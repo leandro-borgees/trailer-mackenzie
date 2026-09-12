@@ -1,0 +1,37 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { IconChart, IconGrid, IconList } from "@/components/icons";
+import { cn } from "@/lib/cn";
+
+const links = [
+  { href: "/admin", label: "Dashboard", Icon: IconChart },
+  { href: "/admin/pedidos", label: "Pedidos", Icon: IconList },
+  { href: "/admin/cardapio", label: "Cardápio", Icon: IconGrid },
+];
+
+export function AdminNav() {
+  const pathname = usePathname();
+
+  return (
+    <div className="fixed inset-x-0 bottom-0 z-10 mx-auto flex max-w-[430px] justify-around rounded-t-3xl bg-dark px-2.5 pt-3 pb-[calc(10px+env(safe-area-inset-bottom))] sm:absolute">
+      {links.map(({ href, label, Icon }) => {
+        const ativo = pathname === href;
+        return (
+          <Link
+            key={href}
+            href={href}
+            className={cn(
+              "flex flex-col items-center gap-1 px-3 text-white",
+              ativo ? "opacity-100" : "opacity-60",
+            )}
+          >
+            <Icon className="h-5 w-5" />
+            <span className="text-[0.66rem] font-bold">{label}</span>
+          </Link>
+        );
+      })}
+    </div>
+  );
+}

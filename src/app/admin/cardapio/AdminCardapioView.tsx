@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { PhoneShell } from "@/components/ui/PhoneShell";
+import { AdminNav } from "@/components/ui/AdminNav";
 import { Toggle } from "@/components/ui/Toggle";
 import { IconTrash } from "@/components/icons";
 import { formatMoney } from "@/lib/format";
@@ -59,7 +60,7 @@ export function AdminCardapioView({
 
   return (
     <PhoneShell>
-      <div className="pb-10">
+      <div className="pb-24">
         <div className="px-5 pt-5.5 pb-1.5">
           <h1 className="font-display text-2xl font-bold">Cardápio</h1>
           <p className="mt-0.5 text-sm text-ink-soft">Trailler Vila Mackenzie · painel do dono</p>
@@ -183,6 +184,7 @@ export function AdminCardapioView({
           ))}
         </div>
       </div>
+      <AdminNav />
     </PhoneShell>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { PhoneShell } from "@/components/ui/PhoneShell";
+import { AdminNav } from "@/components/ui/AdminNav";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { formatMoney, formatHora } from "@/lib/format";
 import { cn } from "@/lib/cn";
@@ -26,7 +27,7 @@ export function AdminPedidosView({
 
   return (
     <PhoneShell>
-      <div className="pb-10">
+      <div className="pb-24">
         <div className="px-5 pt-5.5 pb-1.5">
           <h1 className="font-display text-2xl font-bold">Pedidos</h1>
           <p className="mt-0.5 text-sm text-ink-soft">Trailler Vila Mackenzie · painel do dono</p>
@@ -76,6 +77,7 @@ export function AdminPedidosView({
           ))}
         </div>
       </div>
+      <AdminNav />
     </PhoneShell>
   );
 }

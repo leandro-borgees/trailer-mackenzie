@@ -62,6 +62,29 @@ export function IconList(props: SVGProps<SVGSVGElement>) {
   );
 }
 
+export function IconGrid(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.8} {...props}>
+      <rect x={3} y={3} width={6} height={6} rx={1.3} />
+      <rect x={11} y={3} width={6} height={6} rx={1.3} />
+      <rect x={3} y={11} width={6} height={6} rx={1.3} />
+      <rect x={11} y={11} width={6} height={6} rx={1.3} />
+    </svg>
+  );
+}
+
+export function IconChart(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.8} {...props}>
+      <path d="M3 17V3" strokeLinecap="round" />
+      <path d="M3 17h14" strokeLinecap="round" />
+      <path d="M6.5 14V10" strokeLinecap="round" />
+      <path d="M10.5 14V7" strokeLinecap="round" />
+      <path d="M14.5 14v-5.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 export function IconTrash(props: SVGProps<SVGSVGElement>) {
   return (
     <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.6} {...props}>
