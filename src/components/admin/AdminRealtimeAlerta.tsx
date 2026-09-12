@@ -1,0 +1,79 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { tocarAlertaPedido } from "@/lib/som-alerta";
+import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
+import { createClient } from "@/lib/supabase/client";
+
+/** Fica escutando pedido novo em qualquer tela do painel de gestão — toca um
+ * som e mostra um aviso com link direto pros pedidos, mesmo se o admin
+ * estiver no dashboard ou no cardápio quando o pedido chegar. */
+export function AdminRealtimeAlerta() {
+  const [visivel, setVisivel] = useState(false);
+  const pathname = usePathname();
+
+  useEffect(() => {
+    if (!isSupabaseConfigured) return;
+
+    let desmontado = false;
+    const supabase = createClient();
+    let canal: ReturnType<typeof supabase.channel> | undefined;
+
+    // espera a sessão resolver antes de assinar — senão o "join" do canal sai
+    // sem token de acesso e o RLS trata a conexão como anônima, sem erro
+    // nenhum (só não recebe evento algum). Ver src/lib/supabase/client.ts.
+    supabase.auth.getSession().then(() => {
+      if (desmontado) return;
+      canal = supabase
+        // nome único por montagem — evita reaproveitar um canal que o Strict
+        // Mode (dev) ainda está desinscrevendo de forma assíncrona.
+        .channel(`admin-novo-pedido-${crypto.randomUUID()}`)
+        .on(
+          "postgres_changes",
+          { event: "*", schema: "public", table: "pedidos", filter: "status=eq.recebido" },
+          () => {
+            setVisivel(true);
+            tocarAlertaPedido();
+          },
+        )
+        .subscribe();
+    });
+
+    return () => {
+      desmontado = true;
+      if (canal) supabase.removeChannel(canal);
+    };
+  }, []);
+
+  // ao navegar pra dentro de pedidos, o aviso já cumpriu o papel de chamar atenção.
+  const mostrar = visivel && pathname !== "/gestao/pedidos";
+
+  if (!mostrar) return null;
+
+  return (
+    <div className="fixed inset-x-0 top-0 z-50 flex justify-center px-4 pt-[calc(12px+env(safe-area-inset-top))]">
+      <div className="flex w-full max-w-[400px] items-center justify-between gap-3 rounded-2xl bg-dark px-4 py-3 text-white shadow-[0_10px_24px_rgba(0,0,0,.3)]">
+        <span className="text-[0.86rem] font-bold">🔔 Novo pedido chegou!</span>
+        <div className="flex items-center gap-3">
+          <Link
+            href="/gestao/pedidos"
+            onClick={() => setVisivel(false)}
+            className="rounded-full bg-orange px-3 py-1.5 text-[0.78rem] font-extrabold"
+          >
+            Ver
+          </Link>
+          <button
+            type="button"
+            onClick={() => setVisivel(false)}
+            aria-label="Fechar aviso"
+            className="text-[0.9rem] text-white/70"
+          >
+            ✕
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -1,9 +1,14 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import { PhoneShell } from "@/components/ui/PhoneShell";
 import { TopBackButton } from "@/components/ui/TopBackButton";
 import { Timeline } from "@/components/ui/Timeline";
 import { formatMoney } from "@/lib/format";
+import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
+import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/cn";
-import type { PedidoComItens } from "@/lib/types";
+import type { PedidoComItens, StatusPedido } from "@/lib/types";
 
 const mensagens: Record<string, string> = {
   aguardando_pagamento: "Confirmando seu pagamento...",
@@ -13,8 +18,42 @@ const mensagens: Record<string, string> = {
   cancelado: "Esse pedido foi cancelado.",
 };
 
-export function PedidoTrackingView({ pedido }: { pedido: PedidoComItens }) {
+export function PedidoTrackingView({ pedido: pedidoInicial }: { pedido: PedidoComItens }) {
+  const [pedido, setPedido] = useState(pedidoInicial);
   const cancelado = pedido.status === "cancelado";
+
+  useEffect(() => {
+    if (!isSupabaseConfigured) return;
+
+    let desmontado = false;
+    const supabase = createClient();
+    let canal: ReturnType<typeof supabase.channel> | undefined;
+
+    // espera a sessão resolver antes de assinar — senão o "join" do canal sai
+    // sem token de acesso e o RLS trata a conexão como anônima, sem erro
+    // nenhum (só não recebe evento algum). Ver src/lib/supabase/client.ts.
+    supabase.auth.getSession().then(() => {
+      if (desmontado) return;
+      canal = supabase
+        .channel(`pedido-detalhe-${crypto.randomUUID()}`)
+        .on(
+          "postgres_changes",
+          { event: "UPDATE", schema: "public", table: "pedidos", filter: `id=eq.${pedidoInicial.id}` },
+          (payload) => {
+            const novoStatus = payload.new.status as StatusPedido;
+            setPedido((atual) => ({ ...atual, status: novoStatus }));
+          },
+        )
+        .subscribe((status, err) => {
+          if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") console.error("realtime pedido:", status, err);
+        });
+    });
+
+    return () => {
+      desmontado = true;
+      if (canal) supabase.removeChannel(canal);
+    };
+  }, [pedidoInicial.id]);
 
   return (
     <PhoneShell>
@@ -24,7 +63,7 @@ export function PedidoTrackingView({ pedido }: { pedido: PedidoComItens }) {
         </div>
         <h1 className="mt-3 mb-1 text-center font-display text-2xl font-bold">Seu pedido</h1>
         <p className="mb-7 text-center text-[0.85rem] text-ink-soft">
-          Pedido #{pedido.id} · Trailler Vila Mackenzie
+          Pedido #{pedido.id} · Trailer do Erivan · Vila Mackenzie
         </p>
 
         <div
