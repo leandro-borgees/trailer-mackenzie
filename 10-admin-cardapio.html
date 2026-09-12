@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trailler — Gestão de cardápio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --orange:#F2811E;--orange-deep:#D9690E;--dark:#221E1C;--ink-soft:#8A8580;
+    --bg:#FAF8F6;--line:#ECE7E1;--red:#B0302A;--red-tint:#FBEAE7;
+    --font-display:'Baloo 2',cursive;--font-body:'Nunito',sans-serif;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:var(--font-body);color:var(--dark);background:var(--bg);}
+  .stage{width:100%;max-width:430px;min-height:100dvh;margin:0 auto;background:var(--bg);padding-bottom:40px;}
+  @media(min-width:640px){
+    body{display:flex;justify-content:center;padding:32px;background:#ECE5D8;}
+    .stage{min-height:auto;border-radius:28px;box-shadow:0 30px 70px rgba(0,0,0,.18);overflow:hidden;}
+  }
+  .header{padding:22px 20px 6px;}
+  .header h1{font-family:var(--font-display);font-weight:700;font-size:1.5rem;margin:0;}
+  .header p{color:var(--ink-soft);font-size:.85rem;margin-top:2px;}
+
+  .form{margin:18px 20px;border:1.5px solid var(--line);border-radius:16px;padding:18px;}
+  .form h2{font-family:var(--font-display);font-weight:700;font-size:1.05rem;margin:0 0 14px;}
+  .field{margin-bottom:14px;}
+  .field label{display:block;font-size:.78rem;font-weight:700;color:var(--ink-soft);margin-bottom:5px;}
+  .field input, .field select{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:11px 12px;
+    font-family:var(--font-body);font-size:.92rem;color:var(--dark);background:#fff;}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .btn-add{width:100%;border:none;border-radius:999px;background:var(--orange);color:#fff;font-family:var(--font-body);
+    font-weight:800;font-size:.95rem;padding:14px;margin-top:4px;}
+
+  .section-label{font-family:var(--font-display);font-weight:700;font-size:1.1rem;margin:26px 20px 14px;}
+  .list{margin:0 20px;display:flex;flex-direction:column;gap:10px;}
+  .p-row{display:flex;align-items:center;gap:12px;border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;}
+  .p-row .thumb{width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,#F2A24A,#D9690E);flex:0 0 auto;}
+  .p-row .info{flex:1;min-width:0;}
+  .p-row .nome{font-weight:800;font-size:.92rem;}
+  .p-row .meta{font-size:.78rem;color:var(--ink-soft);margin-top:2px;}
+  .toggle{width:40px;height:24px;border-radius:999px;background:var(--line);position:relative;border:none;flex:0 0 auto;}
+  .toggle .knob{position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;
+    transition:left .2s ease;box-shadow:0 1px 2px rgba(0,0,0,.2);}
+  .toggle.on{background:var(--orange);}
+  .toggle.on .knob{left:18px;}
+  .del{border:none;background:var(--red-tint);color:var(--red);width:32px;height:32px;border-radius:9px;
+    display:flex;align-items:center;justify-content:center;flex:0 0 auto;}
+</style>
+</head>
+<body>
+  <div class="stage">
+    <div class="header">
+      <h1>Cardápio</h1>
+      <p>Trailler Vila Mackenzie · painel do dono</p>
+    </div>
+
+    <div class="form">
+      <h2>Adicionar produto</h2>
+      <div class="field"><label for="nome">Nome do produto</label><input id="nome" placeholder="Ex: Burger Vegano"></div>
+      <div class="row2">
+        <div class="field"><label for="categoria">Categoria</label>
+          <select id="categoria">
+            <option>Lanches</option><option>Bebidas</option><option>Sobremesas</option><option>Promoções</option>
+          </select>
+        </div>
+        <div class="field"><label for="preco">Preço (R$)</label><input id="preco" type="number" placeholder="24.90"></div>
+      </div>
+      <button class="btn-add" id="addBtn" type="button">Cadastrar produto</button>
+    </div>
+
+    <h3 class="section-label">Produtos cadastrados</h3>
+    <div class="list" id="lista"></div>
+  </div>
+
+<script>
+  var produtos = [
+    {nome:'Burger Clássico', categoria:'Lanches', preco:24.90, disponivel:true},
+    {nome:'Frango Grill', categoria:'Lanches', preco:27.90, disponivel:true},
+    {nome:'Frango Crocante', categoria:'Promoções', preco:25.90, disponivel:true},
+    {nome:'Suco Natural', categoria:'Bebidas', preco:9.90, disponivel:false}
+  ];
+
+  function money(v){ return 'R$ ' + v.toFixed(2).replace('.', ','); }
+
+  function render(){
+    document.getElementById('lista').innerHTML = produtos.map(function(p, i){
+      return '<div class="p-row"><div class="thumb"></div>'
+        + '<div class="info"><div class="nome">' + p.nome + '</div>'
+        + '<div class="meta">' + p.categoria + ' · ' + money(p.preco) + '</div></div>'
+        + '<button class="toggle ' + (p.disponivel ? 'on' : '') + '" onclick="toggleDisponivel(' + i + ')" aria-label="Disponível hoje"><span class="knob"></span></button>'
+        + '<button class="del" onclick="remover(' + i + ')" aria-label="Remover">'
+        + '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 6h12M8 6V4.5A1 1 0 0 1 9 3.5h2A1 1 0 0 1 12 4.5V6M6 6l.6 10a1 1 0 0 0 1 1h4.8a1 1 0 0 0 1-1L14 6"/></svg>'
+        + '</button></div>';
+    }).join('');
+  }
+
+  function toggleDisponivel(i){ produtos[i].disponivel = !produtos[i].disponivel; render(); }
+  function remover(i){ produtos.splice(i, 1); render(); }
+
+  document.getElementById('addBtn').addEventListener('click', function(){
+    var nome = document.getElementById('nome').value.trim();
+    var categoria = document.getElementById('categoria').value;
+    var preco = Number(document.getElementById('preco').value);
+    if(!nome || !preco) return;
+    produtos.push({nome:nome, categoria:categoria, preco:preco, disponivel:true});
+    document.getElementById('nome').value = '';
+    document.getElementById('preco').value = '';
+    render();
+  });
+
+  render();
+</script>
+</body>
+</html>

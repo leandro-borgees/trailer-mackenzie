@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trailler — Capa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --grad-top:#F2831E;
+    --grad-bottom:#7C1C1C;
+    --font-display:'Baloo 2',cursive;
+    --font-body:'Nunito',sans-serif;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;min-height:100dvh;display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(180deg,var(--grad-top) 0%,var(--grad-bottom) 100%);
+    font-family:var(--font-body);}
+  .stage{width:100%;max-width:430px;min-height:100dvh;position:relative;overflow:hidden;
+    display:flex;align-items:center;justify-content:center;}
+  @media(min-width:640px){
+    body{padding:32px;}
+    .stage{min-height:800px;border-radius:28px;box-shadow:0 30px 70px rgba(0,0,0,.35);}
+  }
+  .brand{text-align:center;opacity:0;animation:rise 1s ease forwards .2s;}
+  .brand h1{font-family:var(--font-display);font-weight:800;color:#fff;font-size:3.2rem;margin:0;
+    text-shadow:0 4px 18px rgba(0,0,0,.25);}
+  .brand p{font-family:var(--font-display);font-weight:600;color:rgba(255,255,255,.92);
+    font-size:1.15rem;margin:2px 0 0;}
+  .dots{position:absolute;bottom:56px;left:0;right:0;display:flex;justify-content:center;gap:8px;
+    opacity:0;animation:rise 1s ease forwards .6s;}
+  .dots span{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.4);}
+  .dots span:first-child{background:#fff;width:20px;border-radius:4px;}
+  @keyframes rise{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+  @media(prefers-reduced-motion:reduce){.brand,.dots{animation:none;opacity:1;}}
+</style>
+</head>
+<body>
+  <div class="stage">
+    <div class="brand">
+      <h1>Trailler</h1>
+      <p>Vila Mackenzie</p>
+    </div>
+    <div class="dots"><span></span><span></span><span></span></div>
+  </div>
+  <script>
+    // Redireciona pra tela de login depois de um instante — funciona se os
+    // arquivos estiverem na mesma pasta. Remova se for usar cada tela isolada.
+    setTimeout(function(){
+      if (location.protocol !== 'file:') { window.location.href = '2-login.html'; }
+    }, 1800);
+  </script>
+</body>
+</html>

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trailler — Acompanhar pedido</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --orange:#F2811E;--orange-deep:#D9690E;--dark:#221E1C;--ink-soft:#8A8580;
+    --bg:#FAF8F6;--line:#ECE7E1;--green:#2F8F5B;--green-tint:#E5F4EC;
+    --font-display:'Baloo 2',cursive;--font-body:'Nunito',sans-serif;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:var(--font-body);color:var(--dark);background:var(--bg);}
+  .stage{width:100%;max-width:430px;min-height:100dvh;margin:0 auto;background:var(--bg);padding-bottom:40px;}
+  @media(min-width:640px){
+    body{display:flex;justify-content:center;padding:32px;background:#ECE5D8;}
+    .stage{min-height:auto;border-radius:28px;box-shadow:0 30px 70px rgba(0,0,0,.18);overflow:hidden;}
+  }
+  .top-bar{display:flex;align-items:center;padding:18px 20px 4px;}
+  .top-bar a{width:38px;height:38px;border-radius:50%;background:#F1E9DF;display:flex;align-items:center;justify-content:center;}
+  .top-bar svg{width:18px;height:18px;stroke:var(--dark);fill:none;stroke-width:2;}
+  h1.title{font-family:var(--font-display);font-weight:700;font-size:1.5rem;text-align:center;margin:12px 0 4px;}
+  .subtitle{text-align:center;color:var(--ink-soft);font-size:.85rem;margin-bottom:28px;}
+
+  .banner{margin:0 20px 28px;background:var(--green-tint);color:var(--green);border-radius:16px;padding:16px 18px;
+    font-weight:800;font-size:.95rem;text-align:center;}
+
+  .timeline{margin:0 20px 28px;}
+  .step{display:flex;gap:14px;}
+  .step .col{display:flex;flex-direction:column;align-items:center;}
+  .dot{width:30px;height:30px;border-radius:50%;border:2px solid var(--line);background:#fff;
+    display:flex;align-items:center;justify-content:center;flex:0 0 auto;font-size:.85rem;font-weight:800;color:var(--ink-soft);}
+  .bar{width:2px;flex:1;background:var(--line);min-height:34px;}
+  .step:last-child .bar{display:none;}
+  .step .body{padding-bottom:34px;}
+  .step .label{font-weight:800;font-size:.95rem;color:var(--ink-soft);}
+  .step .desc{font-size:.8rem;color:var(--ink-soft);margin-top:2px;}
+
+  .step.done .dot{background:var(--dark);border-color:var(--dark);color:#fff;}
+  .step.done .bar{background:var(--dark);}
+  .step.done .label{color:var(--dark);}
+  .step.active .dot{background:var(--orange);border-color:var(--orange);color:#fff;box-shadow:0 0 0 5px #FCE6D2;}
+  .step.active .label{color:var(--dark);}
+  .step.active .desc{color:var(--orange-deep);font-weight:700;}
+
+  .resumo{margin:0 20px;border:1.5px solid var(--line);border-radius:16px;padding:16px 18px;}
+  .resumo .cabecalho{font-weight:800;font-size:.9rem;margin-bottom:8px;}
+  .item-row{display:flex;justify-content:space-between;font-size:.9rem;padding:4px 0;color:var(--ink-soft);}
+  .divider{height:1px;background:var(--line);margin:10px 0;}
+  .total-row{display:flex;justify-content:space-between;font-weight:800;font-size:.95rem;}
+
+  .dev-tools{margin:32px 20px 0;border-top:1.5px dashed var(--line);padding-top:18px;text-align:center;}
+  .dev-tools p{font-size:.72rem;color:var(--ink-soft);margin-bottom:10px;}
+  .dev-btn{border:1.5px dashed var(--ink-soft);background:none;color:var(--ink-soft);border-radius:999px;
+    padding:10px 20px;font-family:var(--font-body);font-weight:700;font-size:.82rem;}
+  .dev-btn:disabled{opacity:.4;}
+</style>
+</head>
+<body>
+  <div class="stage">
+    <div class="top-bar"><a href="3-home.html" aria-label="Voltar"><svg viewBox="0 0 20 20"><path d="M12 4 7 10l5 6"/></svg></a></div>
+    <h1 class="title">Seu pedido</h1>
+    <p class="subtitle">Pedido #1042 · Trailler Vila Mackenzie</p>
+
+    <div class="banner" id="banner">Recebemos seu pedido!</div>
+
+    <div class="timeline" id="timeline"></div>
+
+    <div class="resumo">
+      <div class="cabecalho">Itens do pedido</div>
+      <div class="item-row"><span>3x Frango Crocante</span><span>R$ 77,70</span></div>
+      <div class="divider"></div>
+      <div class="total-row"><span>Total:</span><span>R$ 77,70</span></div>
+    </div>
+
+    <div class="dev-tools">
+      <p>Ferramenta de demonstração — não faz parte do app real</p>
+      <button class="dev-btn" id="simBtn">Simular próximo status →</button>
+    </div>
+  </div>
+
+<script>
+  var etapas = [
+    {chave:'aguardando_pagamento', label:'Aguardando pagamento', desc:'Confirmando seu pagamento'},
+    {chave:'recebido', label:'Pedido recebido', desc:'A loja recebeu seu pedido'},
+    {chave:'em_preparo', label:'Em preparo', desc:'Seu pedido está sendo feito'},
+    {chave:'finalizado', label:'Pronto para retirada', desc:'Pode vir buscar!'}
+  ];
+  var mensagens = {
+    aguardando_pagamento: 'Confirmando seu pagamento...',
+    recebido: 'Recebemos seu pedido!',
+    em_preparo: 'Seu pedido está sendo preparado com carinho.',
+    finalizado: 'Seu pedido está pronto! Pode vir buscar.'
+  };
+  var atual = 1; // começa em "recebido" pra demonstração
+
+  function render(){
+    var tl = document.getElementById('timeline');
+    tl.innerHTML = etapas.map(function(e, i){
+      var estado = i < atual ? 'done' : (i === atual ? 'active' : '');
+      var marca = i < atual ? '✓' : (i + 1);
+      return '<div class="step ' + estado + '"><div class="col"><div class="dot">' + marca + '</div><div class="bar"></div></div>'
+        + '<div class="body"><div class="label">' + e.label + '</div><div class="desc">' + e.desc + '</div></div></div>';
+    }).join('');
+    document.getElementById('banner').textContent = mensagens[etapas[atual].chave];
+    document.getElementById('simBtn').disabled = atual >= etapas.length - 1;
+  }
+
+  document.getElementById('simBtn').addEventListener('click', function(){
+    if(atual < etapas.length - 1){ atual++; render(); }
+  });
+
+  render();
+</script>
+</body>
+</html>

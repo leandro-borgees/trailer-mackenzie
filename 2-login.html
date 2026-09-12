@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trailler — Login</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --grad-top:#E8791C;
+    --grad-bottom:#5E1414;
+    --orange:#F2811E;
+    --orange-deep:#D9690E;
+    --dark:#221E1C;
+    --ink-soft:#8A8580;
+    --line:#ECE7E1;
+    --font-display:'Baloo 2',cursive;
+    --font-body:'Nunito',sans-serif;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:var(--font-body);color:var(--dark);background:#000;}
+  .stage{width:100%;max-width:430px;min-height:100dvh;margin:0 auto;position:relative;
+    background:
+      linear-gradient(180deg, rgba(30,16,10,.15) 0%, rgba(20,10,8,.75) 65%, rgba(15,8,6,.92) 100%),
+      radial-gradient(120% 70% at 20% 0%, var(--grad-top) 0%, transparent 60%),
+      linear-gradient(180deg, #3A2118 0%, #180C0A 100%);
+    display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;}
+  @media(min-width:640px){
+    body{display:flex;justify-content:center;padding:32px;}
+    .stage{min-height:800px;border-radius:28px;box-shadow:0 30px 70px rgba(0,0,0,.4);}
+  }
+  .top-brand{padding:64px 28px 0;text-align:center;}
+  .top-brand h1{font-family:var(--font-display);font-weight:800;color:#fff;font-size:2.4rem;margin:0;
+    text-shadow:0 4px 16px rgba(0,0,0,.3);}
+  .top-brand p{font-family:var(--font-display);font-weight:600;color:rgba(255,255,255,.9);
+    font-size:1rem;margin:2px 0 0;}
+  .card{background:#fff;border-radius:26px 26px 0 0;padding:32px 26px calc(28px + env(safe-area-inset-bottom));
+    margin-top:56px;}
+  .field{margin-bottom:20px;}
+  .field label{display:block;font-size:.82rem;font-weight:700;color:var(--dark);margin-bottom:6px;}
+  .field input{width:100%;border:none;border-bottom:1.5px solid var(--line);padding:8px 2px;
+    font-family:var(--font-body);font-size:1rem;color:var(--dark);background:transparent;}
+  .field input:focus{outline:none;border-color:var(--orange);}
+  .err{color:#B0302A;font-size:.78rem;margin-top:6px;display:none;}
+  .btn-entrar{width:100%;border:none;border-radius:999px;background:var(--orange);color:#fff;
+    font-family:var(--font-body);font-weight:800;font-size:1.05rem;padding:16px;margin-top:22px;
+    box-shadow:0 10px 22px rgba(242,129,30,.35);}
+  .btn-entrar:active{background:var(--orange-deep);}
+  .links{text-align:center;margin-top:22px;display:flex;flex-direction:column;gap:12px;}
+  .links a{color:var(--dark);font-size:.86rem;font-weight:700;text-decoration:underline;}
+</style>
+</head>
+<body>
+  <div class="stage">
+    <div class="top-brand">
+      <h1>Trailler</h1>
+      <p>Vila Mackenzie</p>
+    </div>
+    <div class="card">
+      <form id="loginForm" novalidate>
+        <div class="field">
+          <label for="ident">E-mail ou Celular</label>
+          <input id="ident" type="text" placeholder="seu@email.com ou (11) 99999-9999" autocomplete="username">
+        </div>
+        <div class="field">
+          <label for="senha">Senha</label>
+          <input id="senha" type="password" placeholder="••••••••" autocomplete="current-password">
+        </div>
+        <p class="err" id="loginErr">Preencha o e-mail/celular e a senha.</p>
+        <button class="btn-entrar" type="submit">Entrar</button>
+      </form>
+      <div class="links">
+        <a href="#" id="esqueceuLink">Esqueceu a senha?</a>
+        <a href="6-cadastro.html">Primeiro acesso</a>
+      </div>
+    </div>
+  </div>
+  <script>
+    document.getElementById('loginForm').addEventListener('submit', function(e){
+      e.preventDefault();
+      var ident = document.getElementById('ident').value.trim();
+      var senha = document.getElementById('senha').value.trim();
+      var err = document.getElementById('loginErr');
+      if(!ident || !senha){
+        err.style.display = 'block';
+        return;
+      }
+      err.style.display = 'none';
+      // Aqui entraria a chamada real de autenticação (Supabase Auth).
+      // Por enquanto, só demonstra o fluxo indo pra Home.
+      window.location.href = '3-home.html';
+    });
+    document.getElementById('esqueceuLink').addEventListener('click', function(e){
+      e.preventDefault();
+      alert('Fluxo de recuperação de senha ainda não implementado neste protótipo.');
+    });
+  </script>
+</body>
+</html>

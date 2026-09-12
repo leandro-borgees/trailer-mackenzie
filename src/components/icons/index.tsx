@@ -1,0 +1,75 @@
+import type { SVGProps } from "react";
+
+// Ícones desenhados à mão (stroke, sem lib externa) — replicam exatamente os
+// SVGs das telas de referência, pra manter o mesmo peso visual em todo o site.
+
+export function IconBack(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={2} {...props}>
+      <path d="M12 4 7 10l5 6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export function IconSearch(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.8} {...props}>
+      <circle cx={9} cy={9} r={6} />
+      <line x1={17} y1={17} x2={13.2} y2={13.2} strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function IconHome(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.8} {...props}>
+      <path d="M3 9.5 10 3l7 6.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M5 8.5V17h10V8.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export function IconUser(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.8} {...props}>
+      <circle cx={10} cy={7} r={3.2} />
+      <path d="M4 17c1-3.5 4-5 6-5s5 1.5 6 5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function IconCart(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.8} {...props}>
+      <circle cx={7} cy={17} r={1.3} />
+      <circle cx={15} cy={17} r={1.3} />
+      <path
+        d="M2 3h2l1.6 9.6a1.5 1.5 0 0 0 1.5 1.4h7.3a1.5 1.5 0 0 0 1.5-1.2L18 6H4.3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+export function IconList(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.8} {...props}>
+      <rect x={3} y={4} width={14} height={13} rx={2} />
+      <line x1={6} y1={8} x2={14} y2={8} />
+      <line x1={6} y1={11.5} x2={14} y2={11.5} />
+    </svg>
+  );
+}
+
+export function IconTrash(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.6} {...props}>
+      <path
+        d="M4 6h12M8 6V4.5A1 1 0 0 1 9 3.5h2A1 1 0 0 1 12 4.5V6M6 6l.6 10a1 1 0 0 0 1 1h4.8a1 1 0 0 0 1-1L14 6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}

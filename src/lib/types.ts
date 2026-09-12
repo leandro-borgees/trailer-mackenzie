@@ -1,0 +1,61 @@
+// Tipos espelham as tabelas de schema-ifood-condominio.sql — mantenha os
+// nomes de campo em português idênticos ao schema pra trocar mock por
+// consulta real ao Supabase sem precisar remapear nada.
+
+export type StatusPedido =
+  | "aguardando_pagamento"
+  | "recebido"
+  | "em_preparo"
+  | "finalizado"
+  | "cancelado";
+
+export interface Perfil {
+  id: string;
+  nome: string;
+  sobrenome: string;
+  celular: string;
+  is_admin: boolean;
+  notificacoes_cardapio: boolean;
+  criado_em: string;
+}
+
+export interface Produto {
+  id: string;
+  nome: string;
+  descricao: string | null;
+  categoria: string | null;
+  preco: number;
+  imagem_url: string | null;
+  disponivel_hoje: boolean;
+  ativo: boolean;
+  criado_em: string;
+}
+
+export interface PedidoItem {
+  id: string;
+  pedido_id: string;
+  produto_id: string;
+  nome_produto_no_momento: string;
+  quantidade: number;
+  preco_no_momento: number;
+  observacoes: string | null;
+}
+
+export interface Pedido {
+  id: string;
+  cliente_id: string;
+  status: StatusPedido;
+  valor_total: number;
+  pagamento_gateway: string;
+  pagamento_referencia: string | null;
+  criado_em: string;
+  atualizado_em: string;
+}
+
+export interface PedidoComItens extends Pedido {
+  itens: PedidoItem[];
+}
+
+export interface PedidoAdmin extends PedidoComItens {
+  cliente_nome: string;
+}

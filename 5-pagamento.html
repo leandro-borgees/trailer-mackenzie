@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trailler — Pagamento</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --orange:#F2811E;
+    --orange-deep:#D9690E;
+    --dark:#221E1C;
+    --ink-soft:#8A8580;
+    --bg:#FAF8F6;
+    --line:#ECE7E1;
+    --font-display:'Baloo 2',cursive;
+    --font-body:'Nunito',sans-serif;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:var(--font-body);color:var(--dark);background:var(--bg);}
+  .stage{width:100%;max-width:430px;min-height:100dvh;margin:0 auto;background:var(--bg);
+    position:relative;padding-bottom:110px;}
+  @media(min-width:640px){
+    body{display:flex;justify-content:center;padding:32px;background:#ECE5D8;}
+    .stage{min-height:auto;border-radius:28px;box-shadow:0 30px 70px rgba(0,0,0,.18);overflow:hidden;}
+  }
+  .top-bar{display:flex;align-items:center;justify-content:space-between;padding:18px 20px 4px;}
+  .top-bar a, .top-bar .search-btn{width:38px;height:38px;border-radius:50%;background:#F1E9DF;
+    display:flex;align-items:center;justify-content:center;}
+  .top-bar svg{width:18px;height:18px;stroke:var(--dark);fill:none;stroke-width:2;}
+  h1.title{font-family:var(--font-display);font-weight:700;font-size:1.5rem;text-align:center;margin:12px 0 24px;}
+
+  .resumo{margin:0 20px;border:1.5px solid var(--line);border-radius:16px;padding:18px 18px 6px;}
+  .item-row{display:flex;justify-content:space-between;font-size:.95rem;padding:6px 0;}
+  .item-row .qtd{color:var(--ink-soft);margin-right:6px;}
+  .divider{height:1px;background:var(--line);margin:12px 0;}
+  .total-row{display:flex;justify-content:space-between;font-weight:800;font-size:1rem;padding-bottom:14px;}
+
+  .section-label{font-family:var(--font-display);font-weight:700;font-size:1.1rem;text-align:center;
+    margin:28px 0 18px;}
+  .pay-list{margin:0 20px;display:flex;flex-direction:column;gap:12px;}
+  .pay-opt{border:1.5px solid var(--line);border-radius:14px;padding:15px 16px;display:flex;
+    align-items:center;justify-content:space-between;font-weight:800;font-size:.92rem;letter-spacing:.02em;
+    text-transform:uppercase;}
+  .pay-opt .radio{width:18px;height:18px;border-radius:50%;border:2px solid var(--line);flex:0 0 auto;}
+  .pay-opt.selected{border-color:var(--orange);background:#FFF6EC;}
+  .pay-opt.selected .radio{border-color:var(--orange);background:var(--orange);box-shadow:inset 0 0 0 3px #fff;}
+
+  .err{color:#B0302A;font-size:.8rem;text-align:center;margin:14px 20px 0;display:none;}
+
+  .bottom-bar{position:fixed;left:0;right:0;bottom:0;max-width:430px;margin:0 auto;background:var(--bg);
+    display:flex;gap:12px;padding:16px 20px calc(16px + env(safe-area-inset-bottom));
+    box-shadow:0 -8px 20px rgba(0,0,0,.06);}
+  @media(min-width:640px){.bottom-bar{position:absolute;}}
+  .btn{flex:1;border:none;border-radius:999px;padding:15px;font-family:var(--font-body);font-weight:800;
+    font-size:.98rem;}
+  .btn-total{background:var(--orange);color:#fff;}
+  .btn-confirmar{background:var(--dark);color:#fff;}
+</style>
+</head>
+<body>
+  <div class="stage">
+    <div class="top-bar">
+      <a href="4-produto.html" aria-label="Voltar"><svg viewBox="0 0 20 20"><path d="M12 4 7 10l5 6"/></svg></a>
+      <div class="search-btn"><svg viewBox="0 0 20 20"><circle cx="9" cy="9" r="6"/><line x1="17" y1="17" x2="13.2" y2="13.2"/></svg></div>
+    </div>
+    <h1 class="title">Resumo do pedido</h1>
+
+    <div class="resumo" id="resumo"></div>
+
+    <h2 class="section-label">Métodos de pagamento</h2>
+    <div class="pay-list" id="payList">
+      <div class="pay-opt" data-metodo="pix"><span>Pix do Mercado Pago</span><span class="radio"></span></div>
+      <div class="pay-opt" data-metodo="debito"><span>Débito</span><span class="radio"></span></div>
+      <div class="pay-opt" data-metodo="credito"><span>Crédito</span><span class="radio"></span></div>
+    </div>
+    <p class="err" id="payErr">Escolha uma forma de pagamento pra continuar.</p>
+  </div>
+
+  <div class="bottom-bar">
+    <button class="btn btn-total" id="btnTotal">R$ 0,00</button>
+    <button class="btn btn-confirmar" id="btnConfirmar">Confirmar</button>
+  </div>
+
+<script>
+  // Itens de exemplo — nesta tela isolada não há carrinho compartilhado com
+  // as outras páginas; num app real esses dados viriam do estado do pedido.
+  var itens = [
+    {nome:'Frango Crocante', qtd:1, preco:25.90},
+    {nome:'Frango Crocante', qtd:1, preco:25.90},
+    {nome:'Frango Crocante', qtd:1, preco:25.90}
+  ];
+
+  function money(v){ return 'R$ ' + v.toFixed(2).replace('.', ','); }
+
+  var total = itens.reduce(function(sum, i){ return sum + i.preco * i.qtd; }, 0);
+
+  document.getElementById('resumo').innerHTML =
+    itens.map(function(i){
+      return '<div class="item-row"><span><span class="qtd">' + i.qtd + 'x</span>' + i.nome + '</span><span>' + money(i.preco * i.qtd) + '</span></div>';
+    }).join('')
+    + '<div class="divider"></div>'
+    + '<div class="total-row"><span>Total:</span><span>' + money(total) + '</span></div>';
+
+  document.getElementById('btnTotal').textContent = money(total);
+
+  var metodoEscolhido = null;
+  document.getElementById('payList').addEventListener('click', function(e){
+    var opt = e.target.closest('.pay-opt');
+    if(!opt) return;
+    document.querySelectorAll('.pay-opt').forEach(function(o){ o.classList.remove('selected'); });
+    opt.classList.add('selected');
+    metodoEscolhido = opt.dataset.metodo;
+    document.getElementById('payErr').style.display = 'none';
+  });
+
+  document.getElementById('btnConfirmar').addEventListener('click', function(){
+    if(!metodoEscolhido){
+      document.getElementById('payErr').style.display = 'block';
+      return;
+    }
+    // Aqui entraria a chamada real ao checkout do Mercado Pago.
+    alert('Protótipo: seguiria para o checkout do Mercado Pago (' + metodoEscolhido + ').');
+  });
+</script>
+</body>
+</html>

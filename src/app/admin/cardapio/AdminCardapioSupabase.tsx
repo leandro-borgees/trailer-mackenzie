@@ -1,0 +1,73 @@
+"use client";
+
+import { useState } from "react";
+import {
+  inserirProdutoSupabase,
+  uploadImagemProdutoSupabase,
+  atualizarDisponibilidadeSupabase,
+  removerProdutoSupabase,
+} from "@/lib/data/produtos-admin";
+import { AdminCardapioView, type NovoProdutoInput } from "./AdminCardapioView";
+import type { Produto } from "@/lib/types";
+
+export function AdminCardapioSupabase({ produtosIniciais }: { produtosIniciais: Produto[] }) {
+  const [produtos, setProdutos] = useState(produtosIniciais);
+  const [enviando, setEnviando] = useState(false);
+
+  async function onAdicionar(input: NovoProdutoInput) {
+    setEnviando(true);
+    try {
+      const imagem_url = input.imagemArquivo
+        ? await uploadImagemProdutoSupabase(input.imagemArquivo)
+        : null;
+      const novo = await inserirProdutoSupabase({
+        nome: input.nome,
+        categoria: input.categoria,
+        preco: input.preco,
+        imagem_url,
+      });
+      setProdutos((atual) => [...atual, novo]);
+    } catch (e) {
+      console.error(e);
+      alert("Não deu pra cadastrar o produto. Tente de novo.");
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  async function onToggleDisponivel(id: string) {
+    const alvo = produtos.find((p) => p.id === id);
+    if (!alvo) return;
+    const novoValor = !alvo.disponivel_hoje;
+    setProdutos((atual) => atual.map((p) => (p.id === id ? { ...p, disponivel_hoje: novoValor } : p)));
+    try {
+      await atualizarDisponibilidadeSupabase(id, novoValor);
+    } catch (e) {
+      setProdutos((atual) => atual.map((p) => (p.id === id ? { ...p, disponivel_hoje: !novoValor } : p)));
+      console.error(e);
+      alert("Não deu pra atualizar a disponibilidade. Tente de novo.");
+    }
+  }
+
+  async function onRemover(id: string) {
+    const anterior = produtos;
+    setProdutos((atual) => atual.filter((p) => p.id !== id));
+    try {
+      await removerProdutoSupabase(id);
+    } catch (e) {
+      setProdutos(anterior);
+      console.error(e);
+      alert("Não deu pra remover o produto. Tente de novo.");
+    }
+  }
+
+  return (
+    <AdminCardapioView
+      produtos={produtos}
+      onAdicionar={onAdicionar}
+      onToggleDisponivel={onToggleDisponivel}
+      onRemover={onRemover}
+      enviando={enviando}
+    />
+  );
+}

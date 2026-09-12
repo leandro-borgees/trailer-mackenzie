@@ -1,0 +1,188 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { PhoneShell } from "@/components/ui/PhoneShell";
+import { Toggle } from "@/components/ui/Toggle";
+import { IconTrash } from "@/components/icons";
+import { formatMoney } from "@/lib/format";
+import { cn } from "@/lib/cn";
+import type { Produto } from "@/lib/types";
+
+const categorias = ["Lanches", "Bebidas", "Sobremesas", "Promoções"];
+
+export interface NovoProdutoInput {
+  nome: string;
+  categoria: string;
+  preco: number;
+  imagemArquivo: File | null;
+}
+
+export function AdminCardapioView({
+  produtos,
+  onAdicionar,
+  onToggleDisponivel,
+  onRemover,
+  enviando = false,
+}: {
+  produtos: Produto[];
+  onAdicionar: (input: NovoProdutoInput) => void;
+  onToggleDisponivel: (id: string) => void;
+  onRemover: (id: string) => void;
+  enviando?: boolean;
+}) {
+  const [nome, setNome] = useState("");
+  const [categoria, setCategoria] = useState(categorias[0]);
+  const [preco, setPreco] = useState("");
+  const [imagemArquivo, setImagemArquivo] = useState<File | null>(null);
+  const inputArquivoRef = useRef<HTMLInputElement>(null);
+
+  const preview = useMemo(
+    () => (imagemArquivo ? URL.createObjectURL(imagemArquivo) : null),
+    [imagemArquivo],
+  );
+  useEffect(() => {
+    return () => {
+      if (preview) URL.revokeObjectURL(preview);
+    };
+  }, [preview]);
+
+  function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    const valor = Number(preco);
+    if (!nome.trim() || !valor) return;
+    onAdicionar({ nome: nome.trim(), categoria, preco: valor, imagemArquivo });
+    setNome("");
+    setPreco("");
+    setImagemArquivo(null);
+    if (inputArquivoRef.current) inputArquivoRef.current.value = "";
+  }
+
+  return (
+    <PhoneShell>
+      <div className="pb-10">
+        <div className="px-5 pt-5.5 pb-1.5">
+          <h1 className="font-display text-2xl font-bold">Cardápio</h1>
+          <p className="mt-0.5 text-sm text-ink-soft">Trailler Vila Mackenzie · painel do dono</p>
+        </div>
+
+        <form onSubmit={handleSubmit} className="mx-5 mt-4.5 rounded-2xl border-[1.5px] border-line p-4.5">
+          <h2 className="mb-3.5 font-display text-[1.05rem] font-bold">Adicionar produto</h2>
+
+          <div className="mb-3.5">
+            <label className="mb-1.5 block text-[0.78rem] font-bold text-ink-soft">Foto do produto</label>
+            <button
+              type="button"
+              onClick={() => inputArquivoRef.current?.click()}
+              className="relative h-24 w-24 overflow-hidden rounded-2xl border-[1.5px] border-dashed border-line bg-[#FAF8F6]"
+            >
+              {preview ? (
+                // eslint-disable-next-line @next/next/no-img-element -- preview local (blob:), next/image não serve blob URL
+                <img src={preview} alt="Prévia da foto" className="h-full w-full object-cover" />
+              ) : (
+                <span className="flex h-full items-center justify-center px-2 text-center text-[0.72rem] font-bold text-ink-soft">
+                  Escolher foto
+                </span>
+              )}
+            </button>
+            <input
+              ref={inputArquivoRef}
+              type="file"
+              accept="image/*"
+              onChange={(e) => setImagemArquivo(e.target.files?.[0] ?? null)}
+              className="hidden"
+            />
+          </div>
+
+          <div className="mb-3.5">
+            <label htmlFor="nome" className="mb-1.5 block text-[0.78rem] font-bold text-ink-soft">
+              Nome do produto
+            </label>
+            <input
+              id="nome"
+              value={nome}
+              onChange={(e) => setNome(e.target.value)}
+              placeholder="Ex: Burger Vegano"
+              className="w-full rounded-[10px] border-[1.5px] border-line bg-white px-3 py-2.5 font-body text-[0.92rem] text-dark"
+            />
+          </div>
+          <div className="mb-1 grid grid-cols-2 gap-3">
+            <div>
+              <label htmlFor="categoria" className="mb-1.5 block text-[0.78rem] font-bold text-ink-soft">
+                Categoria
+              </label>
+              <select
+                id="categoria"
+                value={categoria}
+                onChange={(e) => setCategoria(e.target.value)}
+                className="w-full rounded-[10px] border-[1.5px] border-line bg-white px-3 py-2.5 font-body text-[0.92rem] text-dark"
+              >
+                {categorias.map((c) => (
+                  <option key={c}>{c}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="preco" className="mb-1.5 block text-[0.78rem] font-bold text-ink-soft">
+                Preço (R$)
+              </label>
+              <input
+                id="preco"
+                type="number"
+                step="0.01"
+                value={preco}
+                onChange={(e) => setPreco(e.target.value)}
+                placeholder="24.90"
+                className="w-full rounded-[10px] border-[1.5px] border-line bg-white px-3 py-2.5 font-body text-[0.92rem] text-dark"
+              />
+            </div>
+          </div>
+          <button
+            type="submit"
+            disabled={enviando}
+            className="mt-4 w-full rounded-full bg-orange py-3.5 font-body text-[0.95rem] font-extrabold text-white disabled:opacity-60"
+          >
+            {enviando ? "Cadastrando..." : "Cadastrar produto"}
+          </button>
+        </form>
+
+        <h3 className="mx-5 mt-6.5 mb-3.5 font-display text-[1.1rem] font-bold">Produtos cadastrados</h3>
+        <div className="mx-5 flex flex-col gap-2.5">
+          {produtos.map((p) => (
+            <div key={p.id} className="flex items-center gap-3 rounded-2xl border-[1.5px] border-line px-3.5 py-3">
+              <div
+                className={cn(
+                  "h-11 w-11 flex-none overflow-hidden rounded-[10px]",
+                  !p.imagem_url && "bg-linear-to-br from-[#F2A24A] to-orange-deep",
+                )}
+              >
+                {p.imagem_url && (
+                  // eslint-disable-next-line @next/next/no-img-element -- lista admin, sem necessidade dos recursos do next/image
+                  <img src={p.imagem_url} alt={p.nome} className="h-full w-full object-cover" />
+                )}
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-[0.92rem] font-extrabold">{p.nome}</div>
+                <div className="mt-0.5 text-[0.78rem] text-ink-soft">
+                  {p.categoria} · {formatMoney(p.preco)}
+                </div>
+              </div>
+              <Toggle
+                size="sm"
+                on={p.disponivel_hoje}
+                onToggle={() => onToggleDisponivel(p.id)}
+                label="Disponível hoje"
+              />
+              <button
+                onClick={() => onRemover(p.id)}
+                aria-label="Remover"
+                className="flex h-8 w-8 flex-none items-center justify-center rounded-[9px] bg-red-tint text-red"
+              >
+                <IconTrash className="h-4 w-4" />
+              </button>
+            </div>
+          ))}
+        </div>
+      </div>
+    </PhoneShell>
+  );
+}

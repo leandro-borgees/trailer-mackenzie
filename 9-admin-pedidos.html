@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trailler — Painel de pedidos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --orange:#F2811E;--orange-deep:#D9690E;--dark:#221E1C;--ink-soft:#8A8580;
+    --bg:#FAF8F6;--line:#ECE7E1;
+    --amber:#B9821A;--amber-tint:#FBF0DC;
+    --blue:#2C6FB0;--blue-tint:#E7F0FA;
+    --green:#2F8F5B;--green-tint:#E5F4EC;
+    --red:#B0302A;--red-tint:#FBEAE7;
+    --font-display:'Baloo 2',cursive;--font-body:'Nunito',sans-serif;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:var(--font-body);color:var(--dark);background:var(--bg);}
+  .stage{width:100%;max-width:430px;min-height:100dvh;margin:0 auto;background:var(--bg);padding-bottom:40px;}
+  @media(min-width:640px){
+    body{display:flex;justify-content:center;padding:32px;background:#ECE5D8;}
+    .stage{min-height:auto;border-radius:28px;box-shadow:0 30px 70px rgba(0,0,0,.18);overflow:hidden;}
+  }
+  .header{padding:22px 20px 6px;}
+  .header h1{font-family:var(--font-display);font-weight:700;font-size:1.5rem;margin:0;}
+  .header p{color:var(--ink-soft);font-size:.85rem;margin-top:2px;}
+
+  .tabs{display:flex;gap:8px;padding:18px 20px 16px;}
+  .tabs button{flex:1;border:none;border-radius:999px;padding:11px 0;font-family:var(--font-body);font-weight:700;
+    font-size:.86rem;background:#F1E9DF;color:var(--ink-soft);}
+  .tabs button.active{background:var(--dark);color:#fff;}
+
+  .list{padding:0 20px;display:flex;flex-direction:column;gap:12px;}
+  .order{border:1.5px solid var(--line);border-radius:16px;padding:16px;}
+  .order .top{display:flex;justify-content:space-between;align-items:flex-start;}
+  .order .cliente{font-weight:800;font-size:.98rem;}
+  .order .hora{font-size:.78rem;color:var(--ink-soft);margin-top:2px;}
+  .badge{font-size:.68rem;padding:4px 10px;border-radius:999px;font-weight:800;white-space:nowrap;}
+  .badge.recebido{background:var(--amber-tint);color:var(--amber);}
+  .badge.em_preparo{background:var(--blue-tint);color:var(--blue);}
+  .badge.finalizado{background:var(--green-tint);color:var(--green);}
+  .badge.cancelado{background:var(--red-tint);color:var(--red);}
+  .itens{margin-top:10px;font-size:.86rem;color:var(--ink-soft);}
+  .valor{margin-top:8px;font-weight:800;font-size:.95rem;}
+  .actions{display:flex;gap:8px;margin-top:14px;}
+  .actions button{flex:1;border:none;border-radius:10px;padding:10px;font-family:var(--font-body);font-weight:800;
+    font-size:.82rem;}
+  .actions .primary{background:var(--orange);color:#fff;}
+  .actions .ghost{background:none;border:1.5px solid var(--line);color:var(--ink-soft);}
+  .empty{text-align:center;color:var(--ink-soft);font-size:.9rem;padding:40px 20px;}
+</style>
+</head>
+<body>
+  <div class="stage">
+    <div class="header">
+      <h1>Pedidos</h1>
+      <p>Trailler Vila Mackenzie · painel do dono</p>
+    </div>
+
+    <div class="tabs" id="tabs">
+      <button class="active" data-filtro="abertos">Em aberto</button>
+      <button data-filtro="finalizados">Finalizados hoje</button>
+    </div>
+
+    <div class="list" id="list"></div>
+  </div>
+
+<script>
+  var pedidos = [
+    {id:'#1041', cliente:'Patrícia Alves', hora:'11:04', itens:'2x Burger Clássico, 1x Suco Natural', total:59.70, status:'recebido'},
+    {id:'#1042', cliente:'Camila Rocha', hora:'11:12', itens:'3x Frango Crocante', total:77.70, status:'em_preparo'},
+    {id:'#1039', cliente:'Juliana Prado', hora:'10:40', itens:'1x Burger Fresh, 1x Brownie', total:35.80, status:'finalizado'}
+  ];
+  var labels = {recebido:'Recebido', em_preparo:'Em preparo', finalizado:'Finalizado', cancelado:'Cancelado'};
+
+  function money(v){ return 'R$ ' + v.toFixed(2).replace('.', ','); }
+
+  function acoesPara(p){
+    if(p.status === 'recebido'){
+      return '<div class="actions"><button class="primary" onclick="avancar(\'' + p.id + '\',\'em_preparo\')">Iniciar preparo</button>'
+        + '<button class="ghost" onclick="avancar(\'' + p.id + '\',\'cancelado\')">Cancelar</button></div>';
+    }
+    if(p.status === 'em_preparo'){
+      return '<div class="actions"><button class="primary" onclick="avancar(\'' + p.id + '\',\'finalizado\')">Finalizar</button>'
+        + '<button class="ghost" onclick="avancar(\'' + p.id + '\',\'cancelado\')">Cancelar</button></div>';
+    }
+    return '';
+  }
+
+  function render(filtro){
+    var lista = pedidos.filter(function(p){
+      if(filtro === 'abertos') return p.status === 'recebido' || p.status === 'em_preparo';
+      return p.status === 'finalizado' || p.status === 'cancelado';
+    });
+    var el = document.getElementById('list');
+    if(lista.length === 0){
+      el.innerHTML = '<div class="empty">Nenhum pedido aqui no momento.</div>';
+      return;
+    }
+    el.innerHTML = lista.map(function(p){
+      return '<div class="order"><div class="top"><div><div class="cliente">' + p.cliente + ' · ' + p.id + '</div>'
+        + '<div class="hora">' + p.hora + '</div></div>'
+        + '<span class="badge ' + p.status + '">' + labels[p.status] + '</span></div>'
+        + '<div class="itens">' + p.itens + '</div>'
+        + '<div class="valor">' + money(p.total) + '</div>'
+        + acoesPara(p) + '</div>';
+    }).join('');
+  }
+
+  function avancar(id, novoStatus){
+    pedidos = pedidos.map(function(p){ return p.id === id ? Object.assign({}, p, {status: novoStatus}) : p; });
+    var ativo = document.querySelector('#tabs button.active').dataset.filtro;
+    render(ativo);
+  }
+
+  document.getElementById('tabs').addEventListener('click', function(e){
+    var btn = e.target.closest('button');
+    if(!btn) return;
+    document.querySelectorAll('#tabs button').forEach(function(b){ b.classList.remove('active'); });
+    btn.classList.add('active');
+    render(btn.dataset.filtro);
+  });
+
+  render('abertos');
+</script>
+</body>
+</html>

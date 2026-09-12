@@ -1,0 +1,42 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { IconCart, IconHome, IconList, IconUser } from "@/components/icons";
+import { useCarrinho } from "@/lib/cart/cart-context";
+import { cn } from "@/lib/cn";
+
+const links = [
+  { href: "/cardapio", label: "Início", Icon: IconHome },
+  { href: "/perfil", label: "Perfil", Icon: IconUser },
+  { href: "/pagamento", label: "Carrinho", Icon: IconCart },
+  { href: "/pedido", label: "Meus pedidos", Icon: IconList },
+];
+
+export function BottomNav() {
+  const pathname = usePathname();
+  const { quantidadeTotal } = useCarrinho();
+
+  return (
+    <div className="fixed inset-x-0 bottom-0 z-10 mx-auto flex max-w-[430px] justify-around rounded-t-3xl bg-orange px-2.5 pt-3.5 pb-[calc(14px+env(safe-area-inset-bottom))] sm:absolute">
+      {links.map(({ href, label, Icon }) => {
+        const ativo = pathname === href;
+        return (
+          <Link
+            key={href}
+            href={href}
+            aria-label={label}
+            className={cn("relative flex text-white", ativo ? "opacity-100" : "opacity-80")}
+          >
+            <Icon className="h-[22px] w-[22px]" />
+            {href === "/pagamento" && quantidadeTotal > 0 && (
+              <span className="absolute -top-1.5 -right-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-dark px-[3px] text-[0.62rem] font-extrabold text-white">
+                {quantidadeTotal}
+              </span>
+            )}
+          </Link>
+        );
+      })}
+    </div>
+  );
+}
