@@ -1,4 +1,17 @@
-import type { PedidoItem } from "@/lib/types";
+export type PeriodoFiltro = "hoje" | "7dias" | "30dias";
+
+export interface PeriodoStats {
+  pedidos: number;
+  faturamento: number;
+  ticketMedio: number;
+  produtoMaisVendido: string | null;
+}
+
+export interface PedidosEmAberto {
+  quantidade: number;
+  valorTotal: number;
+  maisAntigoMinutos: number | null;
+}
 
 export interface VendaDoDia {
   data: string; // YYYY-MM-DD (fuso America/Sao_Paulo)
@@ -7,19 +20,17 @@ export interface VendaDoDia {
 }
 
 export interface DashboardStats {
-  pedidosHoje: number;
-  faturamentoHoje: number;
-  ticketMedioHoje: number;
-  produtoMaisVendidoHoje: string | null;
-  pedidosEmAberto: number;
+  periodos: Record<PeriodoFiltro, { atual: PeriodoStats; anterior: PeriodoStats }>;
+  pedidosEmAberto: PedidosEmAberto;
   vendas7Dias: VendaDoDia[];
 }
 
 const FUSO = "America/Sao_Paulo";
 const diasSemana = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+const STATUS_PAGOS = ["recebido", "em_preparo", "finalizado"];
 
 function dataSP(date: Date): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: FUSO }).format(date); // "YYYY-MM-DD"
+  return new Intl.DateTimeFormat("en-CA", { timeZone: FUSO }).format(date);
 }
 
 // America/Sao_Paulo é UTC-03:00 fixo (sem horário de verão desde 2019) —
@@ -28,9 +39,65 @@ function inicioDoDiaSPemUTC(dataYYYYMMDD: string): Date {
   return new Date(`${dataYYYYMMDD}T03:00:00.000Z`);
 }
 
+function addDias(data: Date, dias: number): Date {
+  const nova = new Date(data);
+  nova.setUTCDate(nova.getUTCDate() + dias);
+  return nova;
+}
+
 function nomeDiaSemana(dataYYYYMMDD: string): string {
   const [ano, mes, dia] = dataYYYYMMDD.split("-").map(Number);
   return diasSemana[new Date(Date.UTC(ano, mes - 1, dia)).getUTCDay()];
+}
+
+interface PedidoLinha {
+  id: string;
+  valor_total: number;
+  criado_em: string;
+}
+
+interface ItemLinha {
+  pedido_id: string;
+  nome_produto_no_momento: string;
+  quantidade: number;
+}
+
+function statsParaFaixa(pedidos: PedidoLinha[], itens: ItemLinha[], inicio: Date, fim: Date): PeriodoStats {
+  const doPeriodo = pedidos.filter((p) => {
+    const d = new Date(p.criado_em);
+    return d >= inicio && d < fim;
+  });
+  const idsPeriodo = new Set(doPeriodo.map((p) => p.id));
+  const faturamento = doPeriodo.reduce((s, p) => s + Number(p.valor_total), 0);
+  const pedidosCount = doPeriodo.length;
+  const ticketMedio = pedidosCount > 0 ? faturamento / pedidosCount : 0;
+
+  const porProduto = new Map<string, number>();
+  itens
+    .filter((i) => idsPeriodo.has(i.pedido_id))
+    .forEach((i) => porProduto.set(i.nome_produto_no_momento, (porProduto.get(i.nome_produto_no_momento) ?? 0) + i.quantidade));
+  let produtoMaisVendido: string | null = null;
+  let melhorQtd = 0;
+  for (const [nome, qtd] of porProduto) {
+    if (qtd > melhorQtd) {
+      melhorQtd = qtd;
+      produtoMaisVendido = nome;
+    }
+  }
+
+  return { pedidos: pedidosCount, faturamento, ticketMedio, produtoMaisVendido };
+}
+
+function calcularVendas7Dias(pedidos: PedidoLinha[], inicioHoje: Date): VendaDoDia[] {
+  const porDia = new Map<string, number>();
+  for (let i = 6; i >= 0; i--) {
+    porDia.set(dataSP(addDias(inicioHoje, -i)), 0);
+  }
+  pedidos.forEach((p) => {
+    const dia = dataSP(new Date(p.criado_em));
+    if (porDia.has(dia)) porDia.set(dia, (porDia.get(dia) ?? 0) + Number(p.valor_total));
+  });
+  return [...porDia.entries()].map(([data, total]) => ({ data, dia: nomeDiaSemana(data), total }));
 }
 
 export async function getDashboardStats(): Promise<DashboardStats> {
@@ -39,86 +106,55 @@ export async function getDashboardStats(): Promise<DashboardStats> {
 
   const hoje = dataSP(new Date());
   const inicioHoje = inicioDoDiaSPemUTC(hoje);
-  const fimHoje = new Date(inicioHoje);
-  fimHoje.setUTCDate(fimHoje.getUTCDate() + 1);
+  const fimHoje = addDias(inicioHoje, 1);
+  const inicioJanela = addDias(inicioHoje, -59); // cobre os 60 dias (30 + 30 anteriores)
 
-  const seteDiasAtras = new Date(inicioHoje);
-  seteDiasAtras.setUTCDate(seteDiasAtras.getUTCDate() - 6);
-
-  const [{ data: pedidosSemana, error }, { count: pedidosEmAberto, error: erroAbertos }] = await Promise.all([
+  const [{ data: pedidosJanela, error }, { data: abertos, error: erroAbertos }] = await Promise.all([
     supabase
       .from("pedidos")
       .select("id, valor_total, criado_em")
-      // só pedidos com pagamento confirmado contam como faturamento —
-      // "aguardando_pagamento" ainda não é uma venda de verdade.
-      .in("status", ["recebido", "em_preparo", "finalizado"])
-      .gte("criado_em", seteDiasAtras.toISOString())
+      // só pedidos com pagamento confirmado contam como venda de verdade.
+      .in("status", STATUS_PAGOS)
+      .gte("criado_em", inicioJanela.toISOString())
       .lt("criado_em", fimHoje.toISOString()),
     supabase
       .from("pedidos")
-      .select("id", { count: "exact", head: true })
-      .in("status", ["recebido", "em_preparo"]),
+      .select("id, valor_total, criado_em")
+      .in("status", ["recebido", "em_preparo"])
+      .order("criado_em", { ascending: true }),
   ]);
   if (error) throw error;
   if (erroAbertos) throw erroAbertos;
 
-  const porDia = new Map<string, number>();
-  for (let i = 0; i < 7; i++) {
-    const d = new Date(seteDiasAtras);
-    d.setUTCDate(d.getUTCDate() + i);
-    porDia.set(dataSP(d), 0);
-  }
+  const pedidos = pedidosJanela ?? [];
+  const ids = pedidos.map((p) => p.id);
+  const { data: itens, error: erroItens } = ids.length
+    ? await supabase.from("pedido_itens").select("pedido_id, nome_produto_no_momento, quantidade").in("pedido_id", ids)
+    : { data: [] as ItemLinha[], error: null };
+  if (erroItens) throw erroItens;
 
-  const pedidosHojeArr = (pedidosSemana ?? []).filter((p) => dataSP(new Date(p.criado_em)) === hoje);
-
-  (pedidosSemana ?? []).forEach((p) => {
-    const dia = dataSP(new Date(p.criado_em));
-    porDia.set(dia, (porDia.get(dia) ?? 0) + Number(p.valor_total));
-  });
-
-  const vendas7Dias: VendaDoDia[] = [...porDia.entries()].map(([data, total]) => ({
-    data,
-    dia: nomeDiaSemana(data),
-    total,
-  }));
-
-  const pedidosHoje = pedidosHojeArr.length;
-  const faturamentoHoje = pedidosHojeArr.reduce((soma, p) => soma + Number(p.valor_total), 0);
-  const ticketMedioHoje = pedidosHoje > 0 ? faturamentoHoje / pedidosHoje : 0;
-
-  let produtoMaisVendidoHoje: string | null = null;
-  if (pedidosHoje > 0) {
-    const ids = pedidosHojeArr.map((p) => p.id);
-    const { data: itens, error: erroItens } = await supabase
-      .from("pedido_itens")
-      .select("nome_produto_no_momento, quantidade")
-      .in("pedido_id", ids);
-    if (erroItens) throw erroItens;
-
-    const porProduto = new Map<string, number>();
-    (itens as Pick<PedidoItem, "nome_produto_no_momento" | "quantidade">[] | null ?? []).forEach(
-      (i) => {
-        porProduto.set(
-          i.nome_produto_no_momento,
-          (porProduto.get(i.nome_produto_no_momento) ?? 0) + i.quantidade,
-        );
-      },
-    );
-    let melhorQtd = 0;
-    for (const [nome, qtd] of porProduto) {
-      if (qtd > melhorQtd) {
-        melhorQtd = qtd;
-        produtoMaisVendidoHoje = nome;
-      }
-    }
-  }
-
-  return {
-    pedidosHoje,
-    faturamentoHoje,
-    ticketMedioHoje,
-    produtoMaisVendidoHoje,
-    pedidosEmAberto: pedidosEmAberto ?? 0,
-    vendas7Dias,
+  const periodos: DashboardStats["periodos"] = {
+    hoje: {
+      atual: statsParaFaixa(pedidos, itens ?? [], inicioHoje, fimHoje),
+      anterior: statsParaFaixa(pedidos, itens ?? [], addDias(inicioHoje, -1), inicioHoje),
+    },
+    "7dias": {
+      atual: statsParaFaixa(pedidos, itens ?? [], addDias(inicioHoje, -6), fimHoje),
+      anterior: statsParaFaixa(pedidos, itens ?? [], addDias(inicioHoje, -13), addDias(inicioHoje, -6)),
+    },
+    "30dias": {
+      atual: statsParaFaixa(pedidos, itens ?? [], addDias(inicioHoje, -29), fimHoje),
+      anterior: statsParaFaixa(pedidos, itens ?? [], addDias(inicioHoje, -59), addDias(inicioHoje, -29)),
+    },
   };
+
+  const abertosArr = abertos ?? [];
+  const pedidosEmAberto: PedidosEmAberto = {
+    quantidade: abertosArr.length,
+    valorTotal: abertosArr.reduce((s, p) => s + Number(p.valor_total), 0),
+    maisAntigoMinutos:
+      abertosArr.length > 0 ? Math.max(0, Math.round((Date.now() - new Date(abertosArr[0].criado_em).getTime()) / 60000)) : null,
+  };
+
+  return { periodos, pedidosEmAberto, vendas7Dias: calcularVendas7Dias(pedidos, inicioHoje) };
 }

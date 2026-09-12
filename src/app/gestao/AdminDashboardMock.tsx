@@ -3,7 +3,8 @@
 import { useState, useEffect, useMemo } from "react";
 import { usePedidos } from "@/lib/pedidos/pedidos-store";
 import { AdminDashboardView } from "./AdminDashboardView";
-import type { DashboardStats, VendaDoDia } from "@/lib/data/dashboard";
+import type { DashboardStats, PeriodoStats, VendaDoDia } from "@/lib/data/dashboard";
+import type { PedidoAdmin } from "@/lib/types";
 
 const STORAGE_KEY = "trailler:loja-aberta";
 const FUSO = "America/Sao_Paulo";
@@ -13,9 +14,36 @@ function dataSP(date: Date): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: FUSO }).format(date);
 }
 
+function statsParaFaixa(pedidos: PedidoAdmin[], inicio: Date, fim: Date): PeriodoStats {
+  const doPeriodo = pedidos.filter((p) => {
+    const d = new Date(p.criado_em);
+    return d >= inicio && d < fim;
+  });
+  const faturamento = doPeriodo.reduce((s, p) => s + p.valor_total, 0);
+  const pedidosCount = doPeriodo.length;
+  const ticketMedio = pedidosCount > 0 ? faturamento / pedidosCount : 0;
+
+  const porProduto = new Map<string, number>();
+  doPeriodo.forEach((p) =>
+    p.itens.forEach((i) => porProduto.set(i.nome_produto_no_momento, (porProduto.get(i.nome_produto_no_momento) ?? 0) + i.quantidade)),
+  );
+  let produtoMaisVendido: string | null = null;
+  let melhorQtd = 0;
+  for (const [nome, qtd] of porProduto) {
+    if (qtd > melhorQtd) {
+      melhorQtd = qtd;
+      produtoMaisVendido = nome;
+    }
+  }
+  return { pedidos: pedidosCount, faturamento, ticketMedio, produtoMaisVendido };
+}
+
 export function AdminDashboardMock() {
   const { pedidos } = usePedidos();
   const [aberto, setAberto] = useState(true);
+  // capturado uma vez (não Date.now() direto no cálculo memoizado, que o
+  // lint de pureza do React rejeita dentro de useMemo).
+  const [agora] = useState(() => new Date());
 
   useEffect(() => {
     try {
@@ -40,52 +68,55 @@ export function AdminDashboardMock() {
   }
 
   const stats = useMemo<DashboardStats>(() => {
-    const hojeSP = dataSP(new Date());
-    // só pedidos com pagamento confirmado contam como faturamento.
-    const naoCancelados = pedidos.filter(
-      (p) => p.status === "recebido" || p.status === "em_preparo" || p.status === "finalizado",
-    );
+    const pagos = pedidos.filter((p) => p.status === "recebido" || p.status === "em_preparo" || p.status === "finalizado");
+    const hojeStr = dataSP(agora);
+    const [ano, mes, dia] = hojeStr.split("-").map(Number);
+    const inicioHoje = new Date(Date.UTC(ano, mes - 1, dia, 3, 0, 0));
+    const addDias = (d: Date, n: number) => {
+      const nova = new Date(d);
+      nova.setUTCDate(nova.getUTCDate() + n);
+      return nova;
+    };
+    const fimHoje = addDias(inicioHoje, 1);
 
-    const pedidosHojeArr = naoCancelados.filter((p) => dataSP(new Date(p.criado_em)) === hojeSP);
-    const faturamentoHoje = pedidosHojeArr.reduce((soma, p) => soma + p.valor_total, 0);
-    const pedidosHoje = pedidosHojeArr.length;
-    const ticketMedioHoje = pedidosHoje > 0 ? faturamentoHoje / pedidosHoje : 0;
+    const periodos: DashboardStats["periodos"] = {
+      hoje: {
+        atual: statsParaFaixa(pagos, inicioHoje, fimHoje),
+        anterior: statsParaFaixa(pagos, addDias(inicioHoje, -1), inicioHoje),
+      },
+      "7dias": {
+        atual: statsParaFaixa(pagos, addDias(inicioHoje, -6), fimHoje),
+        anterior: statsParaFaixa(pagos, addDias(inicioHoje, -13), addDias(inicioHoje, -6)),
+      },
+      "30dias": {
+        atual: statsParaFaixa(pagos, addDias(inicioHoje, -29), fimHoje),
+        anterior: statsParaFaixa(pagos, addDias(inicioHoje, -59), addDias(inicioHoje, -29)),
+      },
+    };
 
-    const porProduto = new Map<string, number>();
-    pedidosHojeArr.forEach((p) =>
-      p.itens.forEach((i) => {
-        porProduto.set(i.nome_produto_no_momento, (porProduto.get(i.nome_produto_no_momento) ?? 0) + i.quantidade);
-      }),
-    );
-    let produtoMaisVendidoHoje: string | null = null;
-    let melhorQtd = 0;
-    for (const [nome, qtd] of porProduto) {
-      if (qtd > melhorQtd) {
-        melhorQtd = qtd;
-        produtoMaisVendidoHoje = nome;
-      }
-    }
-
-    const pedidosEmAberto = pedidos.filter((p) => p.status === "recebido" || p.status === "em_preparo").length;
+    const abertos = pedidos
+      .filter((p) => p.status === "recebido" || p.status === "em_preparo")
+      .sort((a, b) => a.criado_em.localeCompare(b.criado_em));
+    const pedidosEmAberto = {
+      quantidade: abertos.length,
+      valorTotal: abertos.reduce((s, p) => s + p.valor_total, 0),
+      maisAntigoMinutos:
+        abertos.length > 0 ? Math.max(0, Math.round((agora.getTime() - new Date(abertos[0].criado_em).getTime()) / 60000)) : null,
+    };
 
     const porDia = new Map<string, number>();
-    const hoje = new Date();
-    for (let i = 6; i >= 0; i--) {
-      const d = new Date(hoje);
-      d.setDate(d.getDate() - i);
-      porDia.set(dataSP(d), 0);
-    }
-    naoCancelados.forEach((p) => {
-      const dia = dataSP(new Date(p.criado_em));
-      if (porDia.has(dia)) porDia.set(dia, (porDia.get(dia) ?? 0) + p.valor_total);
+    for (let i = 6; i >= 0; i--) porDia.set(dataSP(addDias(inicioHoje, -i)), 0);
+    pagos.forEach((p) => {
+      const d = dataSP(new Date(p.criado_em));
+      if (porDia.has(d)) porDia.set(d, (porDia.get(d) ?? 0) + p.valor_total);
     });
     const vendas7Dias: VendaDoDia[] = [...porDia.entries()].map(([data, total]) => {
-      const [ano, mes, dia] = data.split("-").map(Number);
-      return { data, dia: diasSemana[new Date(ano, mes - 1, dia).getDay()], total };
+      const [a, m, dd] = data.split("-").map(Number);
+      return { data, dia: diasSemana[new Date(a, m - 1, dd).getDay()], total };
     });
 
-    return { pedidosHoje, faturamentoHoje, ticketMedioHoje, produtoMaisVendidoHoje, pedidosEmAberto, vendas7Dias };
-  }, [pedidos]);
+    return { periodos, pedidosEmAberto, vendas7Dias };
+  }, [pedidos, agora]);
 
   return <AdminDashboardView aberto={aberto} onToggleAberto={onToggleAberto} stats={stats} />;
 }
