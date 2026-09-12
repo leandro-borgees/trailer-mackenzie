@@ -5,12 +5,11 @@ import { AdminCardapioSupabase } from "./AdminCardapioSupabase";
 import { AdminCardapioMock } from "./AdminCardapioMock";
 
 export default async function AdminCardapio() {
-  await requireAdmin();
-
   if (isSupabaseConfigured) {
-    const produtos = await getProdutos();
+    const [, produtos] = await Promise.all([requireAdmin(), getProdutos()]);
     return <AdminCardapioSupabase produtosIniciais={produtos} />;
   }
 
+  await requireAdmin();
   return <AdminCardapioMock />;
 }

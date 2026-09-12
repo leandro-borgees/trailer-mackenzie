@@ -95,6 +95,15 @@ export function IconLogout(props: SVGProps<SVGSVGElement>) {
   );
 }
 
+export function IconClock(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.8} {...props}>
+      <circle cx={10} cy={10} r={7.2} />
+      <path d="M10 6v4.3l3 2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 export function IconTrash(props: SVGProps<SVGSVGElement>) {
   return (
     <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.6} {...props}>

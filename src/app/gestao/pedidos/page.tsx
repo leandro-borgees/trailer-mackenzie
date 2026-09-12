@@ -5,12 +5,11 @@ import { AdminPedidosSupabase } from "./AdminPedidosSupabase";
 import { AdminPedidosMock } from "./AdminPedidosMock";
 
 export default async function AdminPedidos() {
-  await requireAdmin();
-
   if (isSupabaseConfigured) {
-    const pedidos = await getPedidosAdmin();
+    const [, pedidos] = await Promise.all([requireAdmin(), getPedidosAdmin()]);
     return <AdminPedidosSupabase pedidosIniciais={pedidos} />;
   }
 
+  await requireAdmin();
   return <AdminPedidosMock />;
 }

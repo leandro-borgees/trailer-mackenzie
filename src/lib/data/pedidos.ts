@@ -16,14 +16,12 @@ export async function getPedidoComItens(id: string): Promise<PedidoComItens | nu
   const { createClient } = await import("@/lib/supabase/server");
   const supabase = await createClient();
 
-  const { data: pedido, error } = await supabase.from("pedidos").select("*").eq("id", id).maybeSingle();
+  const [{ data: pedido, error }, { data: itens, error: erroItens }] = await Promise.all([
+    supabase.from("pedidos").select("*").eq("id", id).maybeSingle(),
+    supabase.from("pedido_itens").select("*").eq("pedido_id", id),
+  ]);
   if (error) throw error;
   if (!pedido) return null;
-
-  const { data: itens, error: erroItens } = await supabase
-    .from("pedido_itens")
-    .select("*")
-    .eq("pedido_id", id);
   if (erroItens) throw erroItens;
 
   return { ...pedido, itens: itens ?? [] };

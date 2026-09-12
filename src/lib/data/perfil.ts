@@ -31,25 +31,33 @@ export async function getPerfilAtual(): Promise<Perfil | null> {
   return data;
 }
 
-/** E-mail vive em auth.users, não em `perfis` — busca separado. */
-export async function getEmailAtual(): Promise<string> {
-  if (mockPermitido()) return "camila.rocha@email.com";
-  if (!isSupabaseConfigured) return "";
-
-  const { createClient } = await import("@/lib/supabase/server");
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  return user?.email ?? "";
-}
-
 /** Garante um cliente logado — redireciona pro login quando não há sessão. */
 export async function requireCliente(): Promise<Perfil> {
   if (mockPermitido()) return perfilMock;
   const perfil = await getPerfilAtual();
   if (!perfil) redirect("/login");
   return perfil;
+}
+
+// combina o requireCliente com a busca do e-mail (que vive em auth.users, não
+// em `perfis`) num único getUser(), evitando duas chamadas de rede pro Auth
+// do Supabase quando as duas informações são usadas juntas (tela de perfil).
+export async function requireClienteComEmail(): Promise<{ perfil: Perfil; email: string }> {
+  if (mockPermitido()) return { perfil: perfilMock, email: "camila.rocha@email.com" };
+  if (!isSupabaseConfigured) redirect("/login");
+
+  const { createClient } = await import("@/lib/supabase/server");
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+
+  const { data: perfil, error } = await supabase.from("perfis").select("*").eq("id", user.id).maybeSingle();
+  if (error) throw error;
+  if (!perfil) redirect("/login");
+
+  return { perfil, email: user.email ?? "" };
 }
 
 /** Garante um admin logado — redireciona pro login/cardápio quando não há sessão ou não é admin. */
