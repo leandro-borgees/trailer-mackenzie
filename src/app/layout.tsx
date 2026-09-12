@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Baloo_2, Nunito, Rye } from "next/font/google";
+import { Baloo_2, Nunito, Alfa_Slab_One } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./providers";
 
@@ -15,10 +15,10 @@ const nunito = Nunito({
   weight: ["400", "600", "700", "800"],
 });
 
-// Fonte rústica só pra logo do Trailer do Erivan (tela de capa) — não é a
+// Fonte rústica só pra logo do Trailer do Erivan (capa/login) — não é a
 // fonte de UI do resto do app, essa continua Baloo 2/Nunito.
-const rye = Rye({
-  variable: "--font-rye",
+const alfaSlabOne = Alfa_Slab_One({
+  variable: "--font-rustic-src",
   subsets: ["latin"],
   weight: "400",
 });
@@ -30,7 +30,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="pt-BR" className={`${baloo2.variable} ${nunito.variable} ${rye.variable}`}>
+    <html lang="pt-BR" className={`${baloo2.variable} ${nunito.variable} ${alfaSlabOne.variable}`}>
       <body className="min-h-dvh bg-bg font-body text-dark antialiased">
         <Providers>{children}</Providers>
       </body>

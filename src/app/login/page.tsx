@@ -60,8 +60,8 @@ export default function Login() {
 
   return (
     <PhoneShell studio="escuro">
-      <div className="flex min-h-dvh flex-col justify-end overflow-hidden bg-hero sm:min-h-[800px]">
-        <div className="px-7 pt-4 text-center">
+      <div className="relative min-h-dvh overflow-hidden bg-hero sm:min-h-[800px]">
+        <div className="absolute inset-x-0 top-8 px-7 text-center">
           <Image
             src="/marca/vila-mackenzie.png"
             alt="Vila Mackenzie — Cidade Jaguaré"
@@ -82,7 +82,7 @@ export default function Login() {
           </p>
         </div>
 
-        <div className="mt-8 rounded-t-[26px] bg-white px-6.5 pt-8 pb-[calc(28px+env(safe-area-inset-bottom))]">
+        <div className="absolute inset-x-0 bottom-0 rounded-t-[26px] bg-white px-6.5 pt-8 pb-[calc(28px+env(safe-area-inset-bottom))]">
           <form onSubmit={handleSubmit} noValidate>
             <BackendNotice />
             <div className="mb-5">
