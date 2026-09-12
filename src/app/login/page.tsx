@@ -60,7 +60,7 @@ export default function Login() {
 
   return (
     <PhoneShell studio="escuro">
-      <div className="relative min-h-dvh overflow-hidden bg-hero sm:min-h-[800px]">
+      <div className="relative min-h-dvh overflow-hidden bg-hero-invertido sm:min-h-[800px]">
         <div className="absolute inset-x-0 top-8 px-7 text-center">
           <Image
             src="/marca/vila-mackenzie.png"
@@ -70,16 +70,13 @@ export default function Login() {
             className="mx-auto"
             priority
           />
-          <h1 className="font-rustic mt-3 leading-[0.85] text-white drop-shadow-[0_4px_16px_rgba(0,0,0,.3)]">
+          <h1 className="font-rustic mt-7 leading-[0.85] text-white drop-shadow-[0_4px_16px_rgba(0,0,0,.3)]">
             <span className="block text-[1.35rem] tracking-[0.08em]">TRAILER</span>
             <span className="my-0.5 block font-display text-[0.7rem] font-semibold tracking-[0.3em] text-white/85">
               DO
             </span>
             <span className="block text-[2.7rem] text-[#F7C948]">ERIVAN</span>
           </h1>
-          <p className="mt-2 inline-block rounded-md bg-grad-bottom px-3 py-1 font-display text-[0.8rem] font-bold text-white shadow-[0_4px_12px_rgba(0,0,0,.25)]">
-            Sabor de verdade!
-          </p>
         </div>
 
         <div className="absolute inset-x-0 bottom-0 rounded-t-[26px] bg-white px-6.5 pt-8 pb-[calc(28px+env(safe-area-inset-bottom))]">
