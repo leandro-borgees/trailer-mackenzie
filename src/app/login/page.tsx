@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { PhoneShell } from "@/components/ui/PhoneShell";
 import { BackendNotice } from "@/components/auth/BackendNotice";
@@ -60,14 +61,28 @@ export default function Login() {
   return (
     <PhoneShell studio="escuro">
       <div className="flex min-h-dvh flex-col justify-end overflow-hidden bg-hero sm:min-h-[800px]">
-        <div className="px-7 pt-16 text-center">
-          <h1 className="font-display text-[2.4rem] font-extrabold text-white drop-shadow-[0_4px_16px_rgba(0,0,0,.3)]">
-            Trailler
+        <div className="px-7 pt-10 text-center">
+          <Image
+            src="/marca/vila-mackenzie.jpg"
+            alt="Vila Mackenzie — Cidade Jaguaré"
+            width={124}
+            height={63}
+            className="mx-auto rounded-md shadow-[0_4px_12px_rgba(0,0,0,.35)]"
+            priority
+          />
+          <h1 className="font-rustic mt-4 leading-[0.85] text-white drop-shadow-[0_4px_16px_rgba(0,0,0,.3)]">
+            <span className="block text-[1.35rem] tracking-[0.08em]">TRAILER</span>
+            <span className="my-0.5 block font-display text-[0.7rem] font-semibold tracking-[0.3em] text-white/85">
+              DO
+            </span>
+            <span className="block text-[2.7rem] text-[#F7C948]">ERIVAN</span>
           </h1>
-          <p className="mt-0.5 font-display text-base font-semibold text-white/90">Vila Mackenzie</p>
+          <p className="mt-2 inline-block rounded-md bg-grad-bottom px-3 py-1 font-display text-[0.8rem] font-bold text-white shadow-[0_4px_12px_rgba(0,0,0,.25)]">
+            Sabor de verdade!
+          </p>
         </div>
 
-        <div className="mt-14 rounded-t-[26px] bg-white px-6.5 pt-8 pb-[calc(28px+env(safe-area-inset-bottom))]">
+        <div className="mt-8 rounded-t-[26px] bg-white px-6.5 pt-8 pb-[calc(28px+env(safe-area-inset-bottom))]">
           <form onSubmit={handleSubmit} noValidate>
             <BackendNotice />
             <div className="mb-5">
