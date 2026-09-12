@@ -1,8 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { PhoneShell } from "@/components/ui/PhoneShell";
 import { AdminNav } from "@/components/ui/AdminNav";
+import { AdminLogoutButton } from "@/components/ui/AdminLogoutButton";
 import { Toggle } from "@/components/ui/Toggle";
+import { VendasChart } from "@/components/ui/VendasChart";
 import { formatMoney } from "@/lib/format";
 import type { DashboardStats } from "@/lib/data/dashboard";
 
@@ -18,10 +21,25 @@ export function AdminDashboardView({
   return (
     <PhoneShell>
       <div className="pb-24">
-        <div className="px-5 pt-5.5 pb-1.5">
-          <h1 className="font-display text-2xl font-bold">Dashboard</h1>
-          <p className="mt-0.5 text-sm text-ink-soft">Trailer do Erivan · Vila Mackenzie</p>
+        <div className="flex items-start justify-between px-5 pt-5.5 pb-1.5">
+          <div>
+            <h1 className="font-display text-2xl font-bold">Dashboard</h1>
+            <p className="mt-0.5 text-sm text-ink-soft">Trailer do Erivan · Vila Mackenzie</p>
+          </div>
+          <AdminLogoutButton />
         </div>
+
+        {stats.pedidosEmAberto > 0 && (
+          <Link
+            href="/admin/pedidos"
+            className="mx-5 mt-4 flex items-center justify-between rounded-2xl bg-amber-tint px-4.5 py-3.5 text-amber"
+          >
+            <span className="text-[0.9rem] font-extrabold">
+              {stats.pedidosEmAberto} pedido{stats.pedidosEmAberto > 1 ? "s" : ""} aguardando agora
+            </span>
+            <span className="text-[0.8rem] font-bold underline">Ver</span>
+          </Link>
+        )}
 
         <div className="mx-5 mt-4.5 flex items-center justify-between rounded-2xl border-[1.5px] border-line px-4.5 py-4">
           <div>
@@ -39,6 +57,10 @@ export function AdminDashboardView({
           <Card label="Faturamento" valor={formatMoney(stats.faturamentoHoje)} />
           <Card label="Ticket médio" valor={formatMoney(stats.ticketMedioHoje)} />
           <Card label="Mais vendido" valor={stats.produtoMaisVendidoHoje ?? "—"} pequeno />
+        </div>
+
+        <div className="mx-5 mt-6">
+          <VendasChart dados={stats.vendas7Dias} />
         </div>
       </div>
       <AdminNav />

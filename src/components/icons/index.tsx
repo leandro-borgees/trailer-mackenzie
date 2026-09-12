@@ -85,6 +85,16 @@ export function IconChart(props: SVGProps<SVGSVGElement>) {
   );
 }
 
+export function IconLogout(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.8} {...props}>
+      <path d="M8 17H4.5A1.5 1.5 0 0 1 3 15.5v-11A1.5 1.5 0 0 1 4.5 3H8" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M13 13.5 17 10l-4-3.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M17 10H8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 export function IconTrash(props: SVGProps<SVGSVGElement>) {
   return (
     <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.6} {...props}>

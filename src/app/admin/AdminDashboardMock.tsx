@@ -3,9 +3,15 @@
 import { useState, useEffect, useMemo } from "react";
 import { usePedidos } from "@/lib/pedidos/pedidos-store";
 import { AdminDashboardView } from "./AdminDashboardView";
-import type { DashboardStats } from "@/lib/data/dashboard";
+import type { DashboardStats, VendaDoDia } from "@/lib/data/dashboard";
 
 const STORAGE_KEY = "trailler:loja-aberta";
+const FUSO = "America/Sao_Paulo";
+const diasSemana = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+
+function dataSP(date: Date): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: FUSO }).format(date);
+}
 
 export function AdminDashboardMock() {
   const { pedidos } = usePedidos();
@@ -34,15 +40,13 @@ export function AdminDashboardMock() {
   }
 
   const stats = useMemo<DashboardStats>(() => {
-    const hojeSP = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
-    const pedidosHojeArr = pedidos.filter((p) => {
-      if (p.status === "cancelado") return false;
-      const dataPedidoSP = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(
-        new Date(p.criado_em),
-      );
-      return dataPedidoSP === hojeSP;
-    });
+    const hojeSP = dataSP(new Date());
+    // só pedidos com pagamento confirmado contam como faturamento.
+    const naoCancelados = pedidos.filter(
+      (p) => p.status === "recebido" || p.status === "em_preparo" || p.status === "finalizado",
+    );
 
+    const pedidosHojeArr = naoCancelados.filter((p) => dataSP(new Date(p.criado_em)) === hojeSP);
     const faturamentoHoje = pedidosHojeArr.reduce((soma, p) => soma + p.valor_total, 0);
     const pedidosHoje = pedidosHojeArr.length;
     const ticketMedioHoje = pedidosHoje > 0 ? faturamentoHoje / pedidosHoje : 0;
@@ -62,7 +66,25 @@ export function AdminDashboardMock() {
       }
     }
 
-    return { pedidosHoje, faturamentoHoje, ticketMedioHoje, produtoMaisVendidoHoje };
+    const pedidosEmAberto = pedidos.filter((p) => p.status === "recebido" || p.status === "em_preparo").length;
+
+    const porDia = new Map<string, number>();
+    const hoje = new Date();
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(hoje);
+      d.setDate(d.getDate() - i);
+      porDia.set(dataSP(d), 0);
+    }
+    naoCancelados.forEach((p) => {
+      const dia = dataSP(new Date(p.criado_em));
+      if (porDia.has(dia)) porDia.set(dia, (porDia.get(dia) ?? 0) + p.valor_total);
+    });
+    const vendas7Dias: VendaDoDia[] = [...porDia.entries()].map(([data, total]) => {
+      const [ano, mes, dia] = data.split("-").map(Number);
+      return { data, dia: diasSemana[new Date(ano, mes - 1, dia).getDay()], total };
+    });
+
+    return { pedidosHoje, faturamentoHoje, ticketMedioHoje, produtoMaisVendidoHoje, pedidosEmAberto, vendas7Dias };
   }, [pedidos]);
 
   return <AdminDashboardView aberto={aberto} onToggleAberto={onToggleAberto} stats={stats} />;
