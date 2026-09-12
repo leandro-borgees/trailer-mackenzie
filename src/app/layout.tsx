@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Baloo_2, Nunito, Alfa_Slab_One } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./providers";
@@ -24,8 +24,18 @@ const alfaSlabOne = Alfa_Slab_One({
 });
 
 export const metadata: Metadata = {
-  title: "Trailler — Vila Mackenzie",
+  title: "Trailer do Erivan — Vila Mackenzie",
   description: "Peça no food truck da Vila Mackenzie e retire no local.",
+  manifest: "/manifest.json",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "Trailer do Erivan",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#f2811e",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
