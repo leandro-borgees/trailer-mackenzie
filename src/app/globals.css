@@ -4,6 +4,9 @@
   /* Fontes — Baloo 2 (display/wordmark) + Nunito (corpo/UI) */
   --font-display: var(--font-baloo-2), cursive;
   --font-body: var(--font-nunito), sans-serif;
+  /* nome do token diferente do var injetado pelo next/font (--font-rye),
+     senão vira referência circular */
+  --font-rustic: var(--font-rye), serif;
 
   /* Paleta Trailler, extraída das telas de referência (1-capa..10-admin-cardapio) */
   --color-orange: #f2811e;
