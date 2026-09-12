@@ -31,7 +31,7 @@ export function AdminDashboardView({
 
         {stats.pedidosEmAberto > 0 && (
           <Link
-            href="/admin/pedidos"
+            href="/gestao/pedidos"
             className="mx-5 mt-4 flex items-center justify-between rounded-2xl bg-amber-tint px-4.5 py-3.5 text-amber"
           >
             <span className="text-[0.9rem] font-extrabold">
@@ -56,7 +56,7 @@ export function AdminDashboardView({
           <Card label="Pedidos" valor={String(stats.pedidosHoje)} />
           <Card label="Faturamento" valor={formatMoney(stats.faturamentoHoje)} />
           <Card label="Ticket médio" valor={formatMoney(stats.ticketMedioHoje)} />
-          <Card label="Mais vendido" valor={stats.produtoMaisVendidoHoje ?? "—"} pequeno />
+          <Card label="Mais vendido" valor={stats.produtoMaisVendidoHoje ?? "Nenhuma venda hoje"} pequeno />
         </div>
 
         <div className="mx-5 mt-6">

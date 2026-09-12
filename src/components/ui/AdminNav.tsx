@@ -6,9 +6,9 @@ import { IconChart, IconGrid, IconList } from "@/components/icons";
 import { cn } from "@/lib/cn";
 
 const links = [
-  { href: "/admin", label: "Dashboard", Icon: IconChart },
-  { href: "/admin/pedidos", label: "Pedidos", Icon: IconList },
-  { href: "/admin/cardapio", label: "Cardápio", Icon: IconGrid },
+  { href: "/gestao", label: "Dashboard", Icon: IconChart },
+  { href: "/gestao/pedidos", label: "Pedidos", Icon: IconList },
+  { href: "/gestao/cardapio", label: "Cardápio", Icon: IconGrid },
 ];
 
 export function AdminNav() {
