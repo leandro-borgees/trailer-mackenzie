@@ -6,6 +6,7 @@ import { PhoneShell } from "@/components/ui/PhoneShell";
 import { TopBackButton } from "@/components/ui/TopBackButton";
 import { BackendNotice } from "@/components/auth/BackendNotice";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
+import { emailValido, celularValido, formatarCelular } from "@/lib/validacao";
 import { cn } from "@/lib/cn";
 
 export default function Cadastro() {
@@ -25,8 +26,24 @@ export default function Cadastro() {
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
 
-    if (!nome.trim() || !sobrenome.trim() || !email.trim() || !celular.trim() || !senhasIguais) {
-      setErro("Preencha todos os campos e confirme a senha corretamente.");
+    if (!nome.trim() || !sobrenome.trim() || !email.trim() || !celular.trim()) {
+      setErro("Preencha todos os campos.");
+      return;
+    }
+    if (!emailValido(email)) {
+      setErro("Digite um e-mail válido.");
+      return;
+    }
+    if (!celularValido(celular)) {
+      setErro("Digite um celular válido, com DDD.");
+      return;
+    }
+    if (senha.length < 6) {
+      setErro("A senha precisa ter pelo menos 6 caracteres.");
+      return;
+    }
+    if (!senhasIguais) {
+      setErro("As senhas não são iguais.");
       return;
     }
     setErro(null);
@@ -90,7 +107,7 @@ export default function Cadastro() {
               id="celular"
               type="tel"
               value={celular}
-              onChange={setCelular}
+              onChange={(v) => setCelular(formatarCelular(v))}
               placeholder="(11) 99999-9999"
               autoComplete="tel"
             />
