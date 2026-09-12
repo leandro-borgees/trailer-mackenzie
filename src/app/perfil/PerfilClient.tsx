@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { PhoneShell } from "@/components/ui/PhoneShell";
 import { TopBackButton } from "@/components/ui/TopBackButton";
 import { BottomNav } from "@/components/ui/BottomNav";
-import { IconUser } from "@/components/icons";
+import { IconUser, IconChart } from "@/components/icons";
 import { Toggle } from "@/components/ui/Toggle";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 import type { Perfil } from "@/lib/types";
@@ -64,6 +65,16 @@ export function PerfilClient({ perfil, email }: { perfil: Perfil; email: string 
           </div>
           <Toggle on={notificacoes} onToggle={alternarNotificacoes} label="Ativar/desativar novidades" />
         </div>
+
+        {perfil.is_admin && (
+          <Link
+            href="/gestao"
+            className="mx-5 mt-5 flex items-center justify-center gap-2 rounded-full bg-dark py-3.5 text-center text-[0.95rem] font-extrabold text-white"
+          >
+            <IconChart className="h-[18px] w-[18px]" />
+            Acessar gestão
+          </Link>
+        )}
 
         <button
           type="button"
