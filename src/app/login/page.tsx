@@ -61,16 +61,16 @@ export default function Login() {
   return (
     <PhoneShell studio="escuro">
       <div className="flex min-h-dvh flex-col justify-end overflow-hidden bg-hero sm:min-h-[800px]">
-        <div className="px-7 pt-10 text-center">
+        <div className="px-7 pt-4 text-center">
           <Image
-            src="/marca/vila-mackenzie.jpg"
+            src="/marca/vila-mackenzie.png"
             alt="Vila Mackenzie — Cidade Jaguaré"
-            width={124}
-            height={63}
-            className="mx-auto rounded-md shadow-[0_4px_12px_rgba(0,0,0,.35)]"
+            width={150}
+            height={76}
+            className="mx-auto"
             priority
           />
-          <h1 className="font-rustic mt-4 leading-[0.85] text-white drop-shadow-[0_4px_16px_rgba(0,0,0,.3)]">
+          <h1 className="font-rustic mt-3 leading-[0.85] text-white drop-shadow-[0_4px_16px_rgba(0,0,0,.3)]">
             <span className="block text-[1.35rem] tracking-[0.08em]">TRAILER</span>
             <span className="my-0.5 block font-display text-[0.7rem] font-semibold tracking-[0.3em] text-white/85">
               DO

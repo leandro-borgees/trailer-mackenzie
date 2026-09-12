@@ -9,7 +9,7 @@ export default function Capa() {
   const router = useRouter();
 
   useEffect(() => {
-    const t = setTimeout(() => router.push("/login"), 1800);
+    const t = setTimeout(() => router.push("/login"), 3500);
     return () => clearTimeout(t);
   }, [router]);
 
