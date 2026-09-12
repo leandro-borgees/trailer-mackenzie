@@ -9,16 +9,35 @@ import { BottomNav } from "@/components/ui/BottomNav";
 import { IconUser, IconChart } from "@/components/icons";
 import { Toggle } from "@/components/ui/Toggle";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
+import { ativarNotificacoesCardapio, desativarNotificacoesCardapio } from "@/lib/push/push-client";
 import type { Perfil } from "@/lib/types";
 
 export function PerfilClient({ perfil, email }: { perfil: Perfil; email: string }) {
   const router = useRouter();
   const [notificacoes, setNotificacoes] = useState(perfil.notificacoes_cardapio);
+  const [erroNotificacoes, setErroNotificacoes] = useState<string | null>(null);
 
   async function alternarNotificacoes() {
     const novoValor = !notificacoes;
+    setErroNotificacoes(null);
+
+    if (!isSupabaseConfigured) {
+      setNotificacoes(novoValor);
+      return;
+    }
+
+    if (novoValor) {
+      try {
+        await ativarNotificacoesCardapio();
+      } catch (e) {
+        setErroNotificacoes(e instanceof Error ? e.message : "Não deu pra ativar as notificações.");
+        return;
+      }
+    } else {
+      await desativarNotificacoesCardapio().catch((e) => console.error(e));
+    }
+
     setNotificacoes(novoValor);
-    if (!isSupabaseConfigured) return;
     const { createClient } = await import("@/lib/supabase/client");
     const supabase = createClient();
     await supabase.rpc("atualizar_preferencia_notificacao", { p_notificacoes: novoValor });
@@ -65,6 +84,9 @@ export function PerfilClient({ perfil, email }: { perfil: Perfil; email: string 
           </div>
           <Toggle on={notificacoes} onToggle={alternarNotificacoes} label="Ativar/desativar novidades" />
         </div>
+        {erroNotificacoes && (
+          <p className="mx-5 mt-2 text-[0.78rem] text-red">{erroNotificacoes}</p>
+        )}
 
         {perfil.is_admin && (
           <Link

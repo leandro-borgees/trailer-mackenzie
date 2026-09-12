@@ -27,6 +27,13 @@ export function AdminCardapioSupabase({ produtosIniciais }: { produtosIniciais: 
         imagem_url,
       });
       setProdutos((atual) => [...atual, novo]);
+      // avisa quem ativou "novidades do cardápio" — falha aqui não deve
+      // travar o cadastro do produto, só fica sem notificar dessa vez.
+      fetch("/api/notificar-cardapio", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ nomeProduto: novo.nome }),
+      }).catch((e) => console.error("notificar-cardapio:", e));
     } catch (e) {
       console.error(e);
       alert("Não deu pra cadastrar o produto. Tente de novo.");
