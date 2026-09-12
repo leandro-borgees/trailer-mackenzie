@@ -45,15 +45,6 @@
     linear-gradient(180deg, #3a2118 0%, #180c0a 100%);
 }
 
-/* Mesma ideia do .bg-hero, mas invertida (escuro em cima, laranja embaixo) —
-   só a tela de login usa essa variante por enquanto. */
-.bg-hero-invertido {
-  background:
-    linear-gradient(180deg, rgba(15, 8, 6, 0.92) 0%, rgba(20, 10, 8, 0.75) 35%, rgba(30, 16, 10, 0.15) 100%),
-    radial-gradient(120% 70% at 20% 100%, var(--color-hero-top) 0%, transparent 60%),
-    linear-gradient(180deg, #180c0a 0%, #3a2118 100%);
-}
-
 @keyframes rise {
   from {
     opacity: 0;

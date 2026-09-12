@@ -60,7 +60,7 @@ export default function Login() {
 
   return (
     <PhoneShell studio="escuro">
-      <div className="relative min-h-dvh overflow-hidden bg-hero-invertido sm:min-h-[800px]">
+      <div className="relative min-h-dvh overflow-hidden bg-hero sm:min-h-[800px]">
         <div className="absolute inset-x-0 top-8 px-7 text-center">
           <Image
             src="/marca/vila-mackenzie.png"
