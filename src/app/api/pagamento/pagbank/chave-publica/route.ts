@@ -1,0 +1,22 @@
+import { NextResponse } from "next/server";
+import { createClient } from "@/lib/supabase/server";
+import { criarChavePublicaCartaoPagBank } from "@/lib/pagamento/pagbank";
+import { ErroPagamento } from "@/lib/pagamento/tipos";
+
+/** Chave pública nova pro SDK do PagBank criptografar o cartão no navegador
+ * — exige o token secreto, por isso precisa ser gerada aqui no servidor. */
+export async function GET() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
+
+  try {
+    const publicKey = await criarChavePublicaCartaoPagBank();
+    return NextResponse.json({ publicKey });
+  } catch (e) {
+    const mensagem = e instanceof ErroPagamento ? e.message : "Não foi possível preparar o pagamento com cartão.";
+    return NextResponse.json({ error: mensagem }, { status: 502 });
+  }
+}

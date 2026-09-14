@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import Script from "next/script";
 import { useRouter } from "next/navigation";
 import { PhoneShell } from "@/components/ui/PhoneShell";
 import { TopBackButton } from "@/components/ui/TopBackButton";
@@ -8,24 +9,121 @@ import { BottomActionBar } from "@/components/ui/BottomActionBar";
 import { IconSearch } from "@/components/icons";
 import { useCarrinho } from "@/lib/cart/cart-context";
 import { usePedidos } from "@/lib/pedidos/pedidos-store";
-import { criarPedidoSupabase } from "@/lib/data/pedidos-actions";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
+import { createClient } from "@/lib/supabase/client";
 import { formatMoney } from "@/lib/format";
 import { cn } from "@/lib/cn";
+import type { MetodoPagamento } from "@/lib/pagamento/tipos";
 
-const metodos = [
-  { id: "pix", label: "Pix do Mercado Pago" },
+declare global {
+  interface Window {
+    PagSeguro?: {
+      encryptCard: (input: {
+        publicKey: string;
+        holder: string;
+        number: string;
+        expMonth: string;
+        expYear: string;
+        securityCode: string;
+      }) => { encryptedCard?: string; hasErrors: boolean; errors?: { message: string }[] };
+    };
+  }
+}
+
+interface PixEmAndamento {
+  pedidoId: string;
+  qrCodeTexto: string;
+  qrCodeImagemUrl: string | null;
+}
+
+const metodos: { id: MetodoPagamento; label: string }[] = [
+  { id: "pix", label: "Pix" },
   { id: "debito", label: "Débito" },
   { id: "credito", label: "Crédito" },
-] as const;
+];
+
+function formatarCpf(valor: string): string {
+  const d = valor.replace(/\D/g, "").slice(0, 11);
+  let out = d.slice(0, 3);
+  if (d.length > 3) out += `.${d.slice(3, 6)}`;
+  if (d.length > 6) out += `.${d.slice(6, 9)}`;
+  if (d.length > 9) out += `-${d.slice(9, 11)}`;
+  return out;
+}
+
+function formatarNumeroCartao(valor: string): string {
+  return valor
+    .replace(/\D/g, "")
+    .slice(0, 19)
+    .replace(/(\d{4})(?=\d)/g, "$1 ");
+}
+
+function formatarValidadeCartao(valor: string): string {
+  const d = valor.replace(/\D/g, "").slice(0, 4);
+  return d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d;
+}
 
 export default function Pagamento() {
   const router = useRouter();
   const { itens, total, limpar } = useCarrinho();
   const { criarPedido } = usePedidos();
-  const [metodo, setMetodo] = useState<string | null>(null);
+
+  const [metodo, setMetodo] = useState<MetodoPagamento | null>(null);
+  const [cpf, setCpf] = useState("");
+  const [numeroCartao, setNumeroCartao] = useState("");
+  const [nomeCartao, setNomeCartao] = useState("");
+  const [validadeCartao, setValidadeCartao] = useState("");
+  const [cvvCartao, setCvvCartao] = useState("");
+  const [parcelas, setParcelas] = useState(1);
+
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+  const [pix, setPix] = useState<PixEmAndamento | null>(null);
+  const [copiado, setCopiado] = useState(false);
+
+  // enquanto aguarda o pix, escuta o pedido e navega assim que confirmar —
+  // mesmo padrão de tempo real usado em /pedido/[id]. Espera a sessão
+  // resolver antes de assinar (ver src/lib/supabase/client.ts).
+  useEffect(() => {
+    if (!pix || !isSupabaseConfigured) return;
+
+    let desmontado = false;
+    const supabase = createClient();
+    let canal: ReturnType<typeof supabase.channel> | undefined;
+
+    supabase.auth.getSession().then(() => {
+      if (desmontado) return;
+      canal = supabase
+        .channel(`pagamento-pix-${crypto.randomUUID()}`)
+        .on(
+          "postgres_changes",
+          { event: "UPDATE", schema: "public", table: "pedidos", filter: `id=eq.${pix.pedidoId}` },
+          (payload) => {
+            if (payload.new.status === "recebido") {
+              limpar();
+              router.push(`/pedido/${pix.pedidoId}`);
+            }
+          },
+        )
+        .subscribe();
+    });
+
+    return () => {
+      desmontado = true;
+      if (canal) supabase.removeChannel(canal);
+    };
+  }, [pix, router, limpar]);
+
+  async function copiarCodigoPix() {
+    if (!pix) return;
+    try {
+      await navigator.clipboard.writeText(pix.qrCodeTexto);
+      setCopiado(true);
+      setTimeout(() => setCopiado(false), 2000);
+    } catch {
+      // navegador sem suporte a clipboard — sem feedback, mas o texto já está selecionável.
+    }
+  }
 
   async function confirmar() {
     if (itens.length === 0) return;
@@ -33,34 +131,130 @@ export default function Pagamento() {
       setErro("Escolha uma forma de pagamento pra continuar.");
       return;
     }
+    if (cpf.replace(/\D/g, "").length !== 11) {
+      setErro("Digite um CPF válido.");
+      return;
+    }
+    if (metodo !== "pix") {
+      const validadeOk = validadeCartao.replace(/\D/g, "").length === 4;
+      if (numeroCartao.replace(/\D/g, "").length < 13 || !nomeCartao.trim() || !validadeOk || cvvCartao.length < 3) {
+        setErro("Preencha os dados do cartão corretamente.");
+        return;
+      }
+    }
     setErro(null);
 
-    // Checkout do Mercado Pago ainda não foi desenhado (ver Pendências no
-    // CLAUDE.md) — o pedido nasce como "aguardando_pagamento" de verdade no
-    // Supabase (via criar_pedido) e só um webhook do Mercado Pago, que ainda
-    // não existe, avançaria isso. Sem Supabase configurado, simula a
-    // confirmação de pagamento localmente pra dar pra navegar o fluxo todo.
-    if (isSupabaseConfigured) {
-      setEnviando(true);
-      try {
-        const pedidoId = await criarPedidoSupabase(itens);
-        limpar();
-        router.push(`/pedido/${pedidoId}`);
-      } catch (e) {
-        setErro("Não deu pra confirmar o pedido agora. Tente de novo em instantes.");
-        setEnviando(false);
-        console.error(e);
-      }
+    if (!isSupabaseConfigured) {
+      const pedido = criarPedido(itens);
+      limpar();
+      router.push(`/pedido/${pedido.id}`);
       return;
     }
 
-    const pedido = criarPedido(itens);
-    limpar();
-    router.push(`/pedido/${pedido.id}`);
+    setEnviando(true);
+    try {
+      let cartaoPayload: { criptografado: string; parcelas: number } | undefined;
+
+      if (metodo !== "pix") {
+        if (!window.PagSeguro) throw new Error("O pagamento com cartão ainda está carregando. Tente de novo em instantes.");
+
+        const respostaChave = await fetch("/api/pagamento/pagbank/chave-publica");
+        const dadosChave = await respostaChave.json();
+        if (!respostaChave.ok) throw new Error(dadosChave.error ?? "Não foi possível preparar o pagamento com cartão.");
+
+        const [mes, anoCurto] = validadeCartao.split("/");
+        const criptografia = window.PagSeguro.encryptCard({
+          publicKey: dadosChave.publicKey,
+          holder: nomeCartao.trim(),
+          number: numeroCartao.replace(/\D/g, ""),
+          expMonth: mes,
+          expYear: `20${anoCurto}`,
+          securityCode: cvvCartao,
+        });
+        if (criptografia.hasErrors || !criptografia.encryptedCard) {
+          throw new Error(criptografia.errors?.[0]?.message ?? "Dados do cartão inválidos.");
+        }
+        cartaoPayload = { criptografado: criptografia.encryptedCard, parcelas: metodo === "credito" ? parcelas : 1 };
+      }
+
+      const resposta = await fetch("/api/pagamento/criar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          itens: itens.map((i) => ({ produto_id: i.produto.id, quantidade: i.quantidade, observacoes: i.observacoes })),
+          metodo,
+          cpf: cpf.replace(/\D/g, ""),
+          cartao: cartaoPayload,
+        }),
+      });
+      const dados = await resposta.json();
+
+      if (!resposta.ok) {
+        setErro(dados.error ?? "Não deu pra confirmar o pagamento agora. Tente de novo.");
+        return;
+      }
+
+      if (dados.resultado.tipo === "pix") {
+        setPix({
+          pedidoId: dados.pedidoId,
+          qrCodeTexto: dados.resultado.qrCodeTexto,
+          qrCodeImagemUrl: dados.resultado.qrCodeImagemUrl,
+        });
+        return;
+      }
+
+      if (dados.resultado.status === "recusado") {
+        setErro(dados.resultado.mensagem ?? "Pagamento recusado. Tente outro cartão.");
+        return;
+      }
+
+      limpar();
+      router.push(`/pedido/${dados.pedidoId}`);
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Não deu pra confirmar o pagamento agora. Tente de novo.");
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  if (pix) {
+    return (
+      <PhoneShell>
+        <div className="flex min-h-dvh flex-col items-center px-5 pt-8 pb-10 text-center">
+          <h1 className="font-display text-xl font-bold">Escaneie pra pagar com Pix</h1>
+          <p className="mt-1.5 text-[0.85rem] text-ink-soft">Confirmamos automaticamente assim que cair o pagamento.</p>
+
+          {pix.qrCodeImagemUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element -- vem como data URL do PagBank, não é asset local.
+            <img src={pix.qrCodeImagemUrl} alt="QR code do Pix" className="mt-6 h-56 w-56 rounded-2xl border-[1.5px] border-line" />
+          ) : (
+            <div className="mt-6 flex h-56 w-56 items-center justify-center rounded-2xl border-[1.5px] border-line text-sm text-ink-soft">
+              Gerando QR code...
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={copiarCodigoPix}
+            className="mt-6 w-full rounded-2xl border-[1.5px] border-line px-4 py-3.5 text-[0.82rem] font-bold break-all text-ink-soft"
+          >
+            {copiado ? "Copiado!" : pix.qrCodeTexto || "Carregando código..."}
+          </button>
+
+          <div className="mt-6 flex items-center gap-2 text-[0.82rem] font-bold text-ink-soft">
+            <span className="h-2 w-2 animate-pulse rounded-full bg-orange" />
+            Aguardando confirmação do pagamento...
+          </div>
+        </div>
+      </PhoneShell>
+    );
   }
 
   return (
     <PhoneShell>
+      {metodo !== "pix" && (
+        <Script src="https://assets.pagseguro.com.br/checkout-sdk-js/rc/dist/browser/pagseguro.min.js" strategy="afterInteractive" />
+      )}
       <div className="pb-28">
         <div className="flex items-center justify-between px-5 pt-4.5 pb-1">
           <TopBackButton href="/cardapio" variant="inline" />
@@ -93,9 +287,7 @@ export default function Pagamento() {
           </div>
         )}
 
-        <h2 className="mt-7 mb-4.5 text-center font-display text-[1.1rem] font-bold">
-          Métodos de pagamento
-        </h2>
+        <h2 className="mt-7 mb-4.5 text-center font-display text-[1.1rem] font-bold">Métodos de pagamento</h2>
         <div className="mx-5 flex flex-col gap-3">
           {metodos.map((m) => (
             <button
@@ -120,6 +312,105 @@ export default function Pagamento() {
             </button>
           ))}
         </div>
+
+        {metodo && (
+          <div className="mx-5 mt-5">
+            <label htmlFor="cpf" className="mb-1.5 block text-[0.82rem] font-bold text-dark">
+              CPF (obrigatório pro pagamento)
+            </label>
+            <input
+              id="cpf"
+              type="text"
+              inputMode="numeric"
+              placeholder="000.000.000-00"
+              value={cpf}
+              onChange={(e) => setCpf(formatarCpf(e.target.value))}
+              className="w-full rounded-2xl border-[1.5px] border-line px-3.5 py-3 font-body text-[0.95rem] text-dark placeholder:text-ink-soft"
+            />
+          </div>
+        )}
+
+        {(metodo === "debito" || metodo === "credito") && (
+          <div className="mx-5 mt-4 flex flex-col gap-3 rounded-2xl border-[1.5px] border-line p-4">
+            <div>
+              <label htmlFor="numeroCartao" className="mb-1.5 block text-[0.82rem] font-bold text-dark">
+                Número do cartão
+              </label>
+              <input
+                id="numeroCartao"
+                type="text"
+                inputMode="numeric"
+                placeholder="0000 0000 0000 0000"
+                value={numeroCartao}
+                onChange={(e) => setNumeroCartao(formatarNumeroCartao(e.target.value))}
+                className="w-full rounded-xl border-[1.5px] border-line px-3.5 py-3 font-body text-[0.95rem] text-dark placeholder:text-ink-soft"
+              />
+            </div>
+            <div>
+              <label htmlFor="nomeCartao" className="mb-1.5 block text-[0.82rem] font-bold text-dark">
+                Nome impresso no cartão
+              </label>
+              <input
+                id="nomeCartao"
+                type="text"
+                placeholder="Como está no cartão"
+                value={nomeCartao}
+                onChange={(e) => setNomeCartao(e.target.value)}
+                className="w-full rounded-xl border-[1.5px] border-line px-3.5 py-3 font-body text-[0.95rem] text-dark placeholder:text-ink-soft"
+              />
+            </div>
+            <div className="flex gap-3">
+              <div className="flex-1">
+                <label htmlFor="validadeCartao" className="mb-1.5 block text-[0.82rem] font-bold text-dark">
+                  Validade
+                </label>
+                <input
+                  id="validadeCartao"
+                  type="text"
+                  inputMode="numeric"
+                  placeholder="MM/AA"
+                  value={validadeCartao}
+                  onChange={(e) => setValidadeCartao(formatarValidadeCartao(e.target.value))}
+                  className="w-full rounded-xl border-[1.5px] border-line px-3.5 py-3 font-body text-[0.95rem] text-dark placeholder:text-ink-soft"
+                />
+              </div>
+              <div className="flex-1">
+                <label htmlFor="cvvCartao" className="mb-1.5 block text-[0.82rem] font-bold text-dark">
+                  CVV
+                </label>
+                <input
+                  id="cvvCartao"
+                  type="text"
+                  inputMode="numeric"
+                  placeholder="000"
+                  value={cvvCartao}
+                  onChange={(e) => setCvvCartao(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                  className="w-full rounded-xl border-[1.5px] border-line px-3.5 py-3 font-body text-[0.95rem] text-dark placeholder:text-ink-soft"
+                />
+              </div>
+            </div>
+            {metodo === "credito" && (
+              <div>
+                <label htmlFor="parcelas" className="mb-1.5 block text-[0.82rem] font-bold text-dark">
+                  Parcelas
+                </label>
+                <select
+                  id="parcelas"
+                  value={parcelas}
+                  onChange={(e) => setParcelas(Number(e.target.value))}
+                  className="w-full rounded-xl border-[1.5px] border-line px-3.5 py-3 font-body text-[0.95rem] text-dark"
+                >
+                  {Array.from({ length: 12 }, (_, i) => i + 1).map((n) => (
+                    <option key={n} value={n}>
+                      {n}x de {formatMoney(total / n)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+          </div>
+        )}
+
         {erro && <p className="mt-3.5 mx-5 text-center text-[0.8rem] text-red">{erro}</p>}
       </div>
 
