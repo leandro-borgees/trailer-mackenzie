@@ -1,0 +1,174 @@
+import crypto from "node:crypto";
+import type { ClientePagamento, CobrancaCartaoResultado, CobrancaPixResultado, CriarCobrancaInput } from "./tipos";
+import { ErroPagamento } from "./tipos";
+
+const BASE_URL = "https://api.mercadopago.com";
+
+// Mercado Pago não tem sandbox separado: usa o mesmo endpoint com um
+// access token de teste (gerado no painel), que simula pagamentos sem
+// mexer com dinheiro de verdade.
+function token(): string {
+  const t = process.env.MERCADO_PAGO_ACCESS_TOKEN;
+  if (!t) throw new ErroPagamento("MERCADO_PAGO_ACCESS_TOKEN não configurado.");
+  return t;
+}
+
+async function chamarMercadoPago<T>(caminho: string, corpo: unknown): Promise<T> {
+  const resposta = await fetch(`${BASE_URL}${caminho}`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token()}`,
+      "Content-Type": "application/json",
+      // evita reprocessar a mesma cobrança em caso de retry de rede.
+      "X-Idempotency-Key": crypto.randomUUID(),
+    },
+    body: JSON.stringify(corpo),
+  });
+
+  const dados = await resposta.json().catch(() => null);
+  if (!resposta.ok) {
+    const mensagem = dados?.message || dados?.error;
+    throw new ErroPagamento(mensagem || `Mercado Pago recusou a requisição (status ${resposta.status}).`);
+  }
+  return dados as T;
+}
+
+function clienteParaMercadoPago(cliente: ClientePagamento) {
+  return {
+    email: cliente.email,
+    identification: { type: "CPF", number: cliente.cpf.replace(/\D/g, "") },
+  };
+}
+
+interface RespostaOrderMercadoPago {
+  id: string;
+  status: string;
+  status_detail?: string;
+  transactions?: {
+    payments?: Array<{
+      id: string;
+      status: string;
+      status_detail?: string;
+    }>;
+  };
+}
+
+interface RespostaOrderPixMercadoPago extends RespostaOrderMercadoPago {
+  transactions?: {
+    payments?: Array<{
+      id: string;
+      status: string;
+      status_detail?: string;
+      point_of_interaction?: {
+        transaction_data?: { qr_code?: string; qr_code_base64?: string };
+      };
+    }>;
+  };
+}
+
+export async function criarCobrancaPixMercadoPago(
+  input: CriarCobrancaInput,
+  urlNotificacao: string,
+): Promise<CobrancaPixResultado> {
+  const resposta = await chamarMercadoPago<RespostaOrderPixMercadoPago>("/v1/orders", {
+    type: "online",
+    total_amount: (input.valorCentavos / 100).toFixed(2),
+    external_reference: input.pedidoId,
+    processing_mode: "automatic",
+    notification_url: urlNotificacao,
+    payer: clienteParaMercadoPago(input.cliente),
+    transactions: {
+      payments: [
+        {
+          amount: (input.valorCentavos / 100).toFixed(2),
+          payment_method: { id: "pix", type: "bank_transfer" },
+          expiration_time: "PT15M",
+        },
+      ],
+    },
+  });
+
+  const pagamento = resposta.transactions?.payments?.[0];
+  const dadosPix = pagamento?.point_of_interaction?.transaction_data;
+
+  return {
+    tipo: "pix",
+    referenciaGateway: resposta.id,
+    qrCodeTexto: dadosPix?.qr_code ?? "",
+    qrCodeImagemUrl: dadosPix?.qr_code_base64 ? `data:image/png;base64,${dadosPix.qr_code_base64}` : null,
+  };
+}
+
+export async function criarCobrancaCartaoMercadoPago(
+  input: CriarCobrancaInput,
+  urlNotificacao: string,
+): Promise<CobrancaCartaoResultado> {
+  if (!input.cartao) throw new ErroPagamento("Dados do cartão ausentes.");
+
+  const resposta = await chamarMercadoPago<RespostaOrderMercadoPago>("/v1/orders", {
+    type: "online",
+    total_amount: (input.valorCentavos / 100).toFixed(2),
+    external_reference: input.pedidoId,
+    processing_mode: "automatic",
+    notification_url: urlNotificacao,
+    payer: clienteParaMercadoPago(input.cliente),
+    transactions: {
+      payments: [
+        {
+          amount: (input.valorCentavos / 100).toFixed(2),
+          payment_method: {
+            type: input.metodo === "debito" ? "debit_card" : "credit_card",
+            token: input.cartao.criptografado,
+            installments: input.cartao.parcelas,
+          },
+        },
+      ],
+    },
+  });
+
+  const pagamento = resposta.transactions?.payments?.[0];
+  const statusPagamento = pagamento?.status ?? resposta.status;
+  const status: CobrancaCartaoResultado["status"] =
+    statusPagamento === "processed" || statusPagamento === "accredited"
+      ? "aprovado"
+      : statusPagamento === "rejected" || statusPagamento === "cancelled"
+        ? "recusado"
+        : "em_analise";
+
+  return {
+    tipo: "cartao",
+    referenciaGateway: resposta.id,
+    status,
+    mensagem: pagamento?.status_detail ?? null,
+  };
+}
+
+/** Confere o header x-signature (formato "ts=...,v1=...") — manifest é
+ * "id:{dataId};request-id:{xRequestId};ts:{ts};" assinado com HMAC-SHA256
+ * usando o secret configurado em Webhooks > Configurar notificação. */
+export function validarAutenticidadeWebhookMercadoPago(
+  xSignature: string | null,
+  xRequestId: string | null,
+  dataId: string | null,
+): boolean {
+  const secret = process.env.MERCADO_PAGO_WEBHOOK_SECRET;
+  if (!secret || !xSignature || !dataId) return false;
+
+  const partes = Object.fromEntries(
+    xSignature.split(",").map((p) => {
+      const [chave, valor] = p.split("=");
+      return [chave.trim(), valor?.trim()];
+    }),
+  );
+  const ts = partes.ts;
+  const v1Recebido = partes.v1;
+  if (!ts || !v1Recebido) return false;
+
+  const partesManifest = [`id:${dataId.toLowerCase()}`];
+  if (xRequestId) partesManifest.push(`request-id:${xRequestId}`);
+  partesManifest.push(`ts:${ts}`);
+  const manifest = `${partesManifest.join(";")};`;
+
+  const v1Esperado = crypto.createHmac("sha256", secret).update(manifest).digest("hex");
+  return v1Esperado === v1Recebido;
+}

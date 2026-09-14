@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { criarCobranca } from "@/lib/pagamento/gateway";
+import { criarCobranca, gatewayAtivo } from "@/lib/pagamento/gateway";
 import { ErroPagamento } from "@/lib/pagamento/tipos";
 import { celularValido } from "@/lib/validacao";
 import type { MetodoPagamento } from "@/lib/pagamento/tipos";
@@ -59,6 +59,7 @@ export async function POST(request: Request) {
       quantidade: i.quantidade,
       observacoes: i.observacoes?.trim() || null,
     })),
+    p_gateway: gatewayAtivo(),
   });
   if (erroPedido || !pedidoId) {
     return NextResponse.json({ error: erroPedido?.message ?? "Não foi possível criar o pedido." }, { status: 400 });
@@ -72,7 +73,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Não foi possível carregar o pedido criado." }, { status: 500 });
   }
 
-  const urlNotificacao = `${new URL(request.url).origin}/api/webhooks/pagbank`;
+  const origem = new URL(request.url).origin;
+  const urlNotificacao = `${origem}/api/webhooks/${gatewayAtivo() === "mercado_pago" ? "mercadopago" : "pagbank"}`;
 
   try {
     const resultado = await criarCobranca(

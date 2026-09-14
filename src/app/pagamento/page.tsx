@@ -27,8 +27,23 @@ declare global {
         securityCode: string;
       }) => { encryptedCard?: string; hasErrors: boolean; errors?: { message: string }[] };
     };
+    MercadoPago?: new (publicKey: string, opts?: { locale?: string }) => {
+      createCardToken: (input: {
+        cardNumber: string;
+        cardholderName: string;
+        cardExpirationMonth: string;
+        cardExpirationYear: string;
+        securityCode: string;
+        identificationType: string;
+        identificationNumber: string;
+      }) => Promise<{ id: string }>;
+    };
   }
 }
+
+// "pagbank" (padrão) ou "mercado_pago" — precisa espelhar GATEWAY_PAGAMENTO_ATIVO
+// (a versão sem NEXT_PUBLIC_, usada no servidor) pra saber qual SDK carregar.
+const GATEWAY_ATIVO = process.env.NEXT_PUBLIC_GATEWAY_PAGAMENTO_ATIVO === "mercado_pago" ? "mercado_pago" : "pagbank";
 
 interface PixEmAndamento {
   pedidoId: string;
@@ -156,25 +171,45 @@ export default function Pagamento() {
       let cartaoPayload: { criptografado: string; parcelas: number } | undefined;
 
       if (metodo !== "pix") {
-        if (!window.PagSeguro) throw new Error("O pagamento com cartão ainda está carregando. Tente de novo em instantes.");
-
-        const respostaChave = await fetch("/api/pagamento/pagbank/chave-publica");
-        const dadosChave = await respostaChave.json();
-        if (!respostaChave.ok) throw new Error(dadosChave.error ?? "Não foi possível preparar o pagamento com cartão.");
-
         const [mes, anoCurto] = validadeCartao.split("/");
-        const criptografia = window.PagSeguro.encryptCard({
-          publicKey: dadosChave.publicKey,
-          holder: nomeCartao.trim(),
-          number: numeroCartao.replace(/\D/g, ""),
-          expMonth: mes,
-          expYear: `20${anoCurto}`,
-          securityCode: cvvCartao,
-        });
-        if (criptografia.hasErrors || !criptografia.encryptedCard) {
-          throw new Error(criptografia.errors?.[0]?.message ?? "Dados do cartão inválidos.");
+        const numeroLimpo = numeroCartao.replace(/\D/g, "");
+
+        if (GATEWAY_ATIVO === "mercado_pago") {
+          if (!window.MercadoPago) throw new Error("O pagamento com cartão ainda está carregando. Tente de novo em instantes.");
+          const chavePublica = process.env.NEXT_PUBLIC_MERCADO_PAGO_PUBLIC_KEY;
+          if (!chavePublica) throw new Error("Pagamento com cartão não configurado.");
+
+          const mp = new window.MercadoPago(chavePublica, { locale: "pt-BR" });
+          const resultadoToken = await mp.createCardToken({
+            cardNumber: numeroLimpo,
+            cardholderName: nomeCartao.trim(),
+            cardExpirationMonth: mes,
+            cardExpirationYear: `20${anoCurto}`,
+            securityCode: cvvCartao,
+            identificationType: "CPF",
+            identificationNumber: cpf.replace(/\D/g, ""),
+          });
+          cartaoPayload = { criptografado: resultadoToken.id, parcelas: metodo === "credito" ? parcelas : 1 };
+        } else {
+          if (!window.PagSeguro) throw new Error("O pagamento com cartão ainda está carregando. Tente de novo em instantes.");
+
+          const respostaChave = await fetch("/api/pagamento/pagbank/chave-publica");
+          const dadosChave = await respostaChave.json();
+          if (!respostaChave.ok) throw new Error(dadosChave.error ?? "Não foi possível preparar o pagamento com cartão.");
+
+          const criptografia = window.PagSeguro.encryptCard({
+            publicKey: dadosChave.publicKey,
+            holder: nomeCartao.trim(),
+            number: numeroLimpo,
+            expMonth: mes,
+            expYear: `20${anoCurto}`,
+            securityCode: cvvCartao,
+          });
+          if (criptografia.hasErrors || !criptografia.encryptedCard) {
+            throw new Error(criptografia.errors?.[0]?.message ?? "Dados do cartão inválidos.");
+          }
+          cartaoPayload = { criptografado: criptografia.encryptedCard, parcelas: metodo === "credito" ? parcelas : 1 };
         }
-        cartaoPayload = { criptografado: criptografia.encryptedCard, parcelas: metodo === "credito" ? parcelas : 1 };
       }
 
       const resposta = await fetch("/api/pagamento/criar", {
@@ -252,9 +287,12 @@ export default function Pagamento() {
 
   return (
     <PhoneShell>
-      {metodo !== "pix" && (
-        <Script src="https://assets.pagseguro.com.br/checkout-sdk-js/rc/dist/browser/pagseguro.min.js" strategy="afterInteractive" />
-      )}
+      {metodo !== "pix" &&
+        (GATEWAY_ATIVO === "mercado_pago" ? (
+          <Script src="https://sdk.mercadopago.com/js/v2" strategy="afterInteractive" />
+        ) : (
+          <Script src="https://assets.pagseguro.com.br/checkout-sdk-js/rc/dist/browser/pagseguro.min.js" strategy="afterInteractive" />
+        ))}
       <div className="pb-28">
         <div className="flex items-center justify-between px-5 pt-4.5 pb-1">
           <TopBackButton href="/cardapio" variant="inline" />
