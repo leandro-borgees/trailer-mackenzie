@@ -22,6 +22,7 @@ interface NovoProduto {
   nome: string;
   categoria: string;
   preco: number;
+  descricao?: string | null;
   imagem_url?: string | null;
 }
 
@@ -63,7 +64,7 @@ export function ProdutosProvider({ children }: { children: ReactNode }) {
       const produto: Produto = {
         id: `produto-${Date.now()}`,
         nome: novo.nome,
-        descricao: null,
+        descricao: novo.descricao?.trim() || null,
         categoria: novo.categoria,
         preco: novo.preco,
         imagem_url: novo.imagem_url ?? null,

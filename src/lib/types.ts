@@ -47,6 +47,7 @@ export interface Pedido {
   status: StatusPedido;
   valor_total: number;
   pagamento_gateway: string;
+  pagamento_metodo: "pix" | "debito" | "credito" | null;
   pagamento_referencia: string | null;
   criado_em: string;
   atualizado_em: string;

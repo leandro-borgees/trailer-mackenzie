@@ -62,6 +62,7 @@ export async function POST(request: Request) {
       observacoes: i.observacoes?.trim() || null,
     })),
     p_gateway: gateway,
+    p_metodo: corpo.metodo,
   });
   if (erroPedido || !pedidoId) {
     return NextResponse.json({ error: erroPedido?.message ?? "Não foi possível criar o pedido." }, { status: 400 });

@@ -90,19 +90,24 @@ export function AdminDashboardView({
           </div>
         </div>
 
-        <div className="mx-5 grid grid-cols-2 gap-3">
+        <div className="cartao-suave mx-5 rounded-2xl px-4.5 py-4">
+          <div className="text-[0.78rem] font-bold text-ink-soft">Faturamento</div>
+          <div className="mt-1 text-[2rem] font-extrabold tracking-tight">{formatMoney(atual.faturamento)}</div>
+          <div className="mt-1 text-[0.76rem] font-bold">
+            <DeltaMoney atual={atual.faturamento} anterior={anterior.faturamento} comparacao={comparacao} />
+          </div>
+        </div>
+
+        <div className="mx-5 mt-3 grid grid-cols-2 gap-3">
           <Card
             label="Pedidos"
             valor={atual.pedidos === 0 ? "Nenhum pedido ainda" : String(atual.pedidos)}
             valorPequeno={atual.pedidos === 0}
             delta={<DeltaPedidos atual={atual.pedidos} anterior={anterior.pedidos} comparacao={comparacao} />}
           />
-          <Card
-            label="Faturamento"
-            valor={formatMoney(atual.faturamento)}
-            delta={<DeltaMoney atual={atual.faturamento} anterior={anterior.faturamento} comparacao={comparacao} />}
-          />
           <Card label="Ticket médio" valor={formatMoney(atual.ticketMedio)} />
+        </div>
+        <div className="mx-5 mt-3">
           <Card label="Mais vendido" valor={atual.produtoMaisVendido ?? "Nenhuma venda"} pequeno />
         </div>
 

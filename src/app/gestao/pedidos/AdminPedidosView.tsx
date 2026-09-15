@@ -12,6 +12,12 @@ import { baixarCSV } from "@/lib/csv";
 import { cn } from "@/lib/cn";
 import type { PedidoAdmin, StatusPedido } from "@/lib/types";
 
+const metodoLabel: Record<string, string> = {
+  pix: "Pix",
+  debito: "Débito",
+  credito: "Crédito",
+};
+
 type Filtro = "abertos" | "finalizados";
 type Periodo = "hoje" | "7dias" | "30dias" | "tudo";
 
@@ -159,7 +165,10 @@ export function AdminPedidosView({
                   <div className="text-[0.98rem] font-extrabold">
                     {p.cliente_nome} · #{p.id}
                   </div>
-                  <div className="mt-0.5 text-[0.78rem] text-ink-soft">{formatHora(p.criado_em)}</div>
+                  <div className="mt-0.5 text-[0.78rem] text-ink-soft">
+                    {formatHora(p.criado_em)}
+                    {p.pagamento_metodo && <> · {metodoLabel[p.pagamento_metodo]}</>}
+                  </div>
                 </div>
                 <StatusBadge status={p.status} />
               </div>

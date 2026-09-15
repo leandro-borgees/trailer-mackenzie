@@ -26,6 +26,7 @@ export function AdminCardapioSupabase({ produtosIniciais }: { produtosIniciais: 
         nome: input.nome,
         categoria: input.categoria,
         preco: input.preco,
+        descricao: input.descricao,
         imagem_url,
       });
       setProdutos((atual) => [...atual, novo]);

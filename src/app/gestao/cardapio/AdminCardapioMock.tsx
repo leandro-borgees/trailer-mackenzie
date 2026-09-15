@@ -10,7 +10,13 @@ export function AdminCardapioMock() {
   // preview nesta sessão do navegador — não sobrevive a um reload.
   function onAdicionar(input: NovoProdutoInput) {
     const imagem_url = input.imagemArquivo ? URL.createObjectURL(input.imagemArquivo) : null;
-    adicionarProduto({ nome: input.nome, categoria: input.categoria, preco: input.preco, imagem_url });
+    adicionarProduto({
+      nome: input.nome,
+      categoria: input.categoria,
+      preco: input.preco,
+      descricao: input.descricao,
+      imagem_url,
+    });
   }
 
   return (

@@ -8,6 +8,7 @@ export async function inserirProdutoSupabase(input: {
   nome: string;
   categoria: string;
   preco: number;
+  descricao?: string | null;
   imagem_url?: string | null;
 }): Promise<Produto> {
   const { createClient } = await import("@/lib/supabase/client");
@@ -18,6 +19,7 @@ export async function inserirProdutoSupabase(input: {
       nome: input.nome,
       categoria: input.categoria,
       preco: input.preco,
+      descricao: input.descricao?.trim() || null,
       imagem_url: input.imagem_url ?? null,
     })
     .select()

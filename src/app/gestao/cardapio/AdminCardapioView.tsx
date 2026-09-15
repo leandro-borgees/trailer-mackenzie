@@ -16,6 +16,7 @@ export interface NovoProdutoInput {
   nome: string;
   categoria: string;
   preco: number;
+  descricao: string;
   imagemArquivo: File | null;
 }
 
@@ -35,6 +36,7 @@ export function AdminCardapioView({
   const [nome, setNome] = useState("");
   const [categoria, setCategoria] = useState(categorias[0]);
   const [preco, setPreco] = useState("");
+  const [descricao, setDescricao] = useState("");
   const [imagemArquivo, setImagemArquivo] = useState<File | null>(null);
   const inputArquivoRef = useRef<HTMLInputElement>(null);
 
@@ -52,9 +54,10 @@ export function AdminCardapioView({
     e.preventDefault();
     const valor = Number(preco);
     if (!nome.trim() || !valor) return;
-    onAdicionar({ nome: nome.trim(), categoria, preco: valor, imagemArquivo });
+    onAdicionar({ nome: nome.trim(), categoria, preco: valor, descricao, imagemArquivo });
     setNome("");
     setPreco("");
+    setDescricao("");
     setImagemArquivo(null);
     if (inputArquivoRef.current) inputArquivoRef.current.value = "";
   }
@@ -141,6 +144,35 @@ export function AdminCardapioView({
               />
             </div>
           </div>
+
+          <div className="mt-3.5 mb-1">
+            <label htmlFor="descricao" className="mb-1.5 block text-[0.78rem] font-bold text-ink-soft">
+              Descrição (opcional)
+            </label>
+            <textarea
+              id="descricao"
+              value={descricao}
+              onChange={(e) => setDescricao(e.target.value)}
+              placeholder="Ex: Pão brioche, queijo cheddar e molho da casa"
+              rows={2}
+              className="w-full resize-none rounded-[10px] border border-line/70 bg-bg px-3 py-2.5 font-body text-[0.92rem] text-dark placeholder:text-ink-soft focus:border-orange focus:bg-white focus:outline-none"
+            />
+          </div>
+
+          {(nome.trim() || preview) && (
+            <div className="mt-4">
+              <span className="mb-2 block text-[0.78rem] font-bold text-ink-soft">
+                Como vai aparecer no cardápio
+              </span>
+              <ProdutoPreviewCard
+                nome={nome.trim() || "Nome do produto"}
+                descricao={descricao.trim()}
+                preco={Number(preco) || 0}
+                imagemUrl={preview}
+              />
+            </div>
+          )}
+
           <button
             type="submit"
             disabled={enviando}
@@ -195,5 +227,41 @@ export function AdminCardapioView({
       </div>
       <AdminNav />
     </PhoneShell>
+  );
+}
+
+/** Espelha o card do cliente (CardapioClient.tsx) pra mostrar em tempo real
+ * como o produto vai aparecer no cardápio enquanto o admin ainda está
+ * preenchendo o formulário. */
+function ProdutoPreviewCard({
+  nome,
+  descricao,
+  preco,
+  imagemUrl,
+}: {
+  nome: string;
+  descricao: string;
+  preco: number;
+  imagemUrl: string | null;
+}) {
+  return (
+    <div className="w-[168px] overflow-hidden rounded-2xl bg-card shadow-[0_2px_6px_rgba(34,30,28,.05),0_10px_24px_-8px_rgba(34,30,28,.16)]">
+      <div className="relative h-24 w-full overflow-hidden bg-[#EFEAE3]">
+        {imagemUrl && (
+          // eslint-disable-next-line @next/next/no-img-element -- preview local (blob:), next/image não serve blob URL
+          <img src={imagemUrl} alt={nome} className="h-full w-full object-cover" />
+        )}
+      </div>
+      <div className="px-3 pt-2.5">
+        <div className="truncate text-[0.92rem] leading-tight font-extrabold">{nome}</div>
+        {descricao && <p className="mt-0.5 line-clamp-1 text-[0.74rem] text-ink-soft">{descricao}</p>}
+      </div>
+      <div className="flex items-center justify-between px-3 pt-1.5 pb-3">
+        <span className="text-[0.8rem] font-bold text-dark">{formatMoney(preco)}</span>
+        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-orange text-base leading-none font-extrabold text-white">
+          +
+        </span>
+      </div>
+    </div>
   );
 }
