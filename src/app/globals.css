@@ -1,21 +1,24 @@
 @import "tailwindcss";
 
 @theme inline {
-  /* Fontes — Baloo 2 (display/wordmark) + Nunito (corpo/UI) */
-  --font-display: var(--font-baloo-2), cursive;
+  /* Fontes — serif editorial (DM Serif Display) pros títulos, Nunito no
+     corpo/UI. A fonte rústica (Alfa Slab One) continua só pro logotipo. */
+  --font-display: var(--font-dm-serif), serif;
   --font-body: var(--font-nunito), sans-serif;
   /* nome do token diferente do var injetado pelo next/font (--font-rustic-src),
      senão vira referência circular */
   --font-rustic: var(--font-rustic-src), serif;
 
-  /* Paleta Trailler, extraída das telas de referência (1-capa..10-admin-cardapio) */
-  --color-orange: #f2811e;
-  --color-orange-deep: #d9690e;
-  --color-dark: #221e1c;
-  --color-ink-soft: #8a8580;
-  --color-bg: #faf8f6;
+  /* Paleta "street food premium" — laranja de ação sobre base quente e
+     neutra, texto com mais contraste que o cinza puro. */
+  --color-orange: #ff7a00;
+  --color-orange-deep: #e85d04;
+  --color-dark: #171513;
+  --color-ink-soft: #7f776f;
+  --color-bg: #f7f4ef;
   --color-card: #ffffff;
-  --color-line: #ece7e1;
+  --color-line: #e7e0d7;
+  --color-bege: #eee7dd;
 
   /* Gradiente da capa (hero de topo, tela 1) */
   --color-grad-top: #f2831e;

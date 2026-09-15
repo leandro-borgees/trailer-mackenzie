@@ -20,6 +20,7 @@ interface CarrinhoContextValue {
   itens: ItemCarrinho[];
   adicionarItem: (produto: Produto, quantidade: number, observacoes: string) => void;
   removerItem: (produtoId: string, observacoes: string) => void;
+  decrementarItem: (produtoId: string, observacoes: string) => void;
   limpar: () => void;
   total: number;
   quantidadeTotal: number;
@@ -78,12 +79,28 @@ export function CarrinhoProvider({ children }: { children: ReactNode }) {
       setItens((atual) => atual.filter((i) => chave(i.produto.id, i.observacoes) !== alvo));
     };
 
+    // Decrementa 1 unidade da linha (some a linha se chegar a zero) — usado no
+    // stepper de "adição rápida" direto no card do cardápio.
+    const decrementarItem = (produtoId: string, observacoes: string) => {
+      const alvo = chave(produtoId, observacoes);
+      setItens((atual) => {
+        const existente = atual.find((i) => chave(i.produto.id, i.observacoes) === alvo);
+        if (!existente) return atual;
+        if (existente.quantidade <= 1) {
+          return atual.filter((i) => chave(i.produto.id, i.observacoes) !== alvo);
+        }
+        return atual.map((i) =>
+          chave(i.produto.id, i.observacoes) === alvo ? { ...i, quantidade: i.quantidade - 1 } : i,
+        );
+      });
+    };
+
     const limpar = () => setItens([]);
 
     const total = itens.reduce((soma, i) => soma + i.produto.preco * i.quantidade, 0);
     const quantidadeTotal = itens.reduce((soma, i) => soma + i.quantidade, 0);
 
-    return { itens, adicionarItem, removerItem, limpar, total, quantidadeTotal };
+    return { itens, adicionarItem, removerItem, decrementarItem, limpar, total, quantidadeTotal };
   }, [itens]);
 
   return <CarrinhoContext.Provider value={value}>{children}</CarrinhoContext.Provider>;
