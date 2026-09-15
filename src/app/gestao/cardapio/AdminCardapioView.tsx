@@ -10,7 +10,7 @@ import { formatMoney } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import type { Produto } from "@/lib/types";
 
-const categorias = ["Lanches", "Bebidas", "Sobremesas", "Promoções"];
+const categorias = ["Lanches", "Pratos", "Espetinhos", "Porções", "Bebidas", "Sobremesas", "Promoções"];
 
 export interface NovoProdutoInput {
   nome: string;

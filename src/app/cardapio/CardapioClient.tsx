@@ -12,7 +12,7 @@ import { formatMoney } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import type { Produto } from "@/lib/types";
 
-const ORDEM_CATEGORIAS = ["Promoções", "Lanches", "Bebidas", "Sobremesas"];
+const ORDEM_CATEGORIAS = ["Promoções", "Pratos", "Espetinhos", "Lanches", "Porções", "Bebidas", "Sobremesas"];
 
 export function CardapioClient({ produtos, nome }: { produtos: Produto[]; nome: string }) {
   const [categoria, setCategoria] = useState("Todos");
