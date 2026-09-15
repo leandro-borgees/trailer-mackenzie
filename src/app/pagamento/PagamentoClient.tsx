@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { PhoneShell } from "@/components/ui/PhoneShell";
 import { TopBackButton } from "@/components/ui/TopBackButton";
 import { BottomActionBar } from "@/components/ui/BottomActionBar";
-import { IconSearch } from "@/components/icons";
+import { IconBack, IconSearch } from "@/components/icons";
 import { useCarrinho } from "@/lib/cart/cart-context";
 import { usePedidos } from "@/lib/pedidos/pedidos-store";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
@@ -84,6 +84,7 @@ export function PagamentoClient({ gatewayAtivo, mercadoPagoPublicKey }: Pagament
   const { itens, total, limpar } = useCarrinho();
   const { criarPedido } = usePedidos();
 
+  const [etapa, setEtapa] = useState<"resumo" | "pagamento">("resumo");
   const [metodo, setMetodo] = useState<MetodoPagamento | null>(null);
   const [cpf, setCpf] = useState("");
   const [numeroCartao, setNumeroCartao] = useState("");
@@ -295,18 +296,31 @@ export function PagamentoClient({ gatewayAtivo, mercadoPagoPublicKey }: Pagament
         ))}
       <div className="pb-28">
         <div className="flex items-center justify-between px-5 pt-4.5 pb-1">
-          <TopBackButton href="/cardapio" variant="inline" />
+          {etapa === "pagamento" ? (
+            <button
+              type="button"
+              aria-label="Voltar"
+              onClick={() => setEtapa("resumo")}
+              className="flex h-[38px] w-[38px] items-center justify-center rounded-full bg-[#F1E9DF]"
+            >
+              <IconBack className="h-[18px] w-[18px] text-dark" />
+            </button>
+          ) : (
+            <TopBackButton href="/cardapio" variant="inline" />
+          )}
           <div className="cartao-suave flex h-[38px] w-[38px] items-center justify-center rounded-full text-dark">
             <IconSearch className="h-[18px] w-[18px]" />
           </div>
         </div>
-        <h1 className="mt-3 mb-6 text-center font-display text-2xl font-bold">Resumo do pedido</h1>
+        <h1 className="mt-3 mb-6 text-center font-display text-2xl font-bold">
+          {etapa === "resumo" ? "Resumo do pedido" : "Pagamento"}
+        </h1>
 
         {itens.length === 0 ? (
           <p className="cartao-suave mx-5 rounded-2xl px-4 py-8 text-center text-sm text-ink-soft">
             Seu carrinho está vazio. Volte pro cardápio e escolha algo gostoso.
           </p>
-        ) : (
+        ) : etapa === "resumo" ? (
           <div className="cartao-suave mx-5 rounded-2xl px-4.5 pt-4.5 pb-1.5">
             {itens.map((i) => (
               <div key={`${i.produto.id}-${i.observacoes}`} className="flex justify-between py-1.5 text-[0.95rem]">
@@ -323,146 +337,168 @@ export function PagamentoClient({ gatewayAtivo, mercadoPagoPublicKey }: Pagament
               <span>{formatMoney(total)}</span>
             </div>
           </div>
-        )}
-
-        <h2 className="mt-7 mb-4.5 text-center font-display text-[1.1rem] font-bold">Métodos de pagamento</h2>
-        <div className="mx-5 flex flex-col gap-3">
-          {metodos.map((m) => (
-            <button
-              key={m.id}
-              type="button"
-              onClick={() => {
-                setMetodo(m.id);
-                setErro(null);
-              }}
-              className={cn(
-                "flex items-center justify-between rounded-2xl px-4 py-3.5 text-[0.92rem] font-extrabold tracking-wide uppercase transition-all",
-                metodo === m.id
-                  ? "border border-orange bg-[#FFF6EC] shadow-[0_6px_16px_-6px_rgba(217,105,14,.4)]"
-                  : "cartao-suave",
-              )}
-            >
-              <span>{m.label}</span>
-              <span
-                className={cn(
-                  "h-[18px] w-[18px] flex-none rounded-full border-2",
-                  metodo === m.id ? "border-orange bg-orange shadow-[inset_0_0_0_3px_#fff]" : "border-line",
-                )}
-              />
-            </button>
-          ))}
-        </div>
-
-        {metodo && (
-          <div className="mx-5 mt-5">
-            <label htmlFor="cpf" className="mb-1.5 block text-[0.82rem] font-bold text-dark">
-              CPF (obrigatório pro pagamento)
-            </label>
-            <input
-              id="cpf"
-              type="text"
-              inputMode="numeric"
-              placeholder="000.000.000-00"
-              value={cpf}
-              onChange={(e) => setCpf(formatarCpf(e.target.value))}
-              className="w-full rounded-2xl border border-line/70 bg-bg px-3.5 py-3 font-body text-[0.95rem] text-dark placeholder:text-ink-soft focus:border-orange focus:bg-white focus:outline-none"
-            />
+        ) : (
+          <div className="cartao-suave mx-5 flex items-center justify-between rounded-2xl px-4.5 py-3.5 text-[0.9rem]">
+            <span className="text-ink-soft">
+              {itens.reduce((n, i) => n + i.quantidade, 0)} {itens.reduce((n, i) => n + i.quantidade, 0) === 1 ? "item" : "itens"}
+            </span>
+            <span className="font-extrabold">{formatMoney(total)}</span>
           </div>
         )}
 
-        {(metodo === "debito" || metodo === "credito") && (
-          <div className="cartao-suave mx-5 mt-4 flex flex-col gap-3 rounded-2xl p-4">
-            <div>
-              <label htmlFor="numeroCartao" className="mb-1.5 block text-[0.82rem] font-bold text-dark">
-                Número do cartão
-              </label>
-              <input
-                id="numeroCartao"
-                type="text"
-                inputMode="numeric"
-                placeholder="0000 0000 0000 0000"
-                value={numeroCartao}
-                onChange={(e) => setNumeroCartao(formatarNumeroCartao(e.target.value))}
-                className="w-full rounded-xl border border-line/70 bg-bg px-3.5 py-3 font-body text-[0.95rem] text-dark placeholder:text-ink-soft focus:border-orange focus:bg-white focus:outline-none"
-              />
-            </div>
-            <div>
-              <label htmlFor="nomeCartao" className="mb-1.5 block text-[0.82rem] font-bold text-dark">
-                Nome impresso no cartão
-              </label>
-              <input
-                id="nomeCartao"
-                type="text"
-                placeholder="Como está no cartão"
-                value={nomeCartao}
-                onChange={(e) => setNomeCartao(e.target.value)}
-                className="w-full rounded-xl border border-line/70 bg-bg px-3.5 py-3 font-body text-[0.95rem] text-dark placeholder:text-ink-soft focus:border-orange focus:bg-white focus:outline-none"
-              />
-            </div>
-            <div className="flex gap-3">
-              <div className="flex-1">
-                <label htmlFor="validadeCartao" className="mb-1.5 block text-[0.82rem] font-bold text-dark">
-                  Validade
-                </label>
-                <input
-                  id="validadeCartao"
-                  type="text"
-                  inputMode="numeric"
-                  placeholder="MM/AA"
-                  value={validadeCartao}
-                  onChange={(e) => setValidadeCartao(formatarValidadeCartao(e.target.value))}
-                  className="w-full rounded-xl border border-line/70 bg-bg px-3.5 py-3 font-body text-[0.95rem] text-dark placeholder:text-ink-soft focus:border-orange focus:bg-white focus:outline-none"
-                />
-              </div>
-              <div className="flex-1">
-                <label htmlFor="cvvCartao" className="mb-1.5 block text-[0.82rem] font-bold text-dark">
-                  CVV
-                </label>
-                <input
-                  id="cvvCartao"
-                  type="text"
-                  inputMode="numeric"
-                  placeholder="000"
-                  value={cvvCartao}
-                  onChange={(e) => setCvvCartao(e.target.value.replace(/\D/g, "").slice(0, 4))}
-                  className="w-full rounded-xl border border-line/70 bg-bg px-3.5 py-3 font-body text-[0.95rem] text-dark placeholder:text-ink-soft focus:border-orange focus:bg-white focus:outline-none"
-                />
-              </div>
-            </div>
-            {metodo === "credito" && (
-              <div>
-                <label htmlFor="parcelas" className="mb-1.5 block text-[0.82rem] font-bold text-dark">
-                  Parcelas
-                </label>
-                <select
-                  id="parcelas"
-                  value={parcelas}
-                  onChange={(e) => setParcelas(Number(e.target.value))}
-                  className="w-full rounded-xl border border-line/70 bg-bg px-3.5 py-3 font-body text-[0.95rem] text-dark focus:border-orange focus:bg-white focus:outline-none"
+        {etapa === "pagamento" && (
+          <>
+            <h2 className="mt-7 mb-4.5 text-center font-display text-[1.1rem] font-bold">Métodos de pagamento</h2>
+            <div className="mx-5 flex flex-col gap-3">
+              {metodos.map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => {
+                    setMetodo(m.id);
+                    setErro(null);
+                  }}
+                  className={cn(
+                    "flex items-center justify-between rounded-2xl px-4 py-3.5 text-[0.92rem] font-extrabold tracking-wide uppercase transition-all",
+                    metodo === m.id
+                      ? "border border-orange bg-[#FFF6EC] shadow-[0_6px_16px_-6px_rgba(217,105,14,.4)]"
+                      : "cartao-suave",
+                  )}
                 >
-                  {Array.from({ length: 12 }, (_, i) => i + 1).map((n) => (
-                    <option key={n} value={n}>
-                      {n}x de {formatMoney(total / n)}
-                    </option>
-                  ))}
-                </select>
+                  <span>{m.label}</span>
+                  <span
+                    className={cn(
+                      "h-[18px] w-[18px] flex-none rounded-full border-2",
+                      metodo === m.id ? "border-orange bg-orange shadow-[inset_0_0_0_3px_#fff]" : "border-line",
+                    )}
+                  />
+                </button>
+              ))}
+            </div>
+
+            {metodo && (
+              <div className="mx-5 mt-5">
+                <label htmlFor="cpf" className="mb-1.5 block text-[0.82rem] font-bold text-dark">
+                  CPF (obrigatório pro pagamento)
+                </label>
+                <input
+                  id="cpf"
+                  type="text"
+                  inputMode="numeric"
+                  placeholder="000.000.000-00"
+                  value={cpf}
+                  onChange={(e) => setCpf(formatarCpf(e.target.value))}
+                  className="w-full rounded-2xl border border-line/70 bg-bg px-3.5 py-3 font-body text-[0.95rem] text-dark placeholder:text-ink-soft focus:border-orange focus:bg-white focus:outline-none"
+                />
               </div>
             )}
-          </div>
-        )}
 
-        {erro && <p className="mt-3.5 mx-5 text-center text-[0.8rem] text-red">{erro}</p>}
+            {(metodo === "debito" || metodo === "credito") && (
+              <div className="cartao-suave mx-5 mt-4 flex flex-col gap-3 rounded-2xl p-4">
+                <div>
+                  <label htmlFor="numeroCartao" className="mb-1.5 block text-[0.82rem] font-bold text-dark">
+                    Número do cartão
+                  </label>
+                  <input
+                    id="numeroCartao"
+                    type="text"
+                    inputMode="numeric"
+                    placeholder="0000 0000 0000 0000"
+                    value={numeroCartao}
+                    onChange={(e) => setNumeroCartao(formatarNumeroCartao(e.target.value))}
+                    className="w-full rounded-xl border border-line/70 bg-bg px-3.5 py-3 font-body text-[0.95rem] text-dark placeholder:text-ink-soft focus:border-orange focus:bg-white focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="nomeCartao" className="mb-1.5 block text-[0.82rem] font-bold text-dark">
+                    Nome impresso no cartão
+                  </label>
+                  <input
+                    id="nomeCartao"
+                    type="text"
+                    placeholder="Como está no cartão"
+                    value={nomeCartao}
+                    onChange={(e) => setNomeCartao(e.target.value)}
+                    className="w-full rounded-xl border border-line/70 bg-bg px-3.5 py-3 font-body text-[0.95rem] text-dark placeholder:text-ink-soft focus:border-orange focus:bg-white focus:outline-none"
+                  />
+                </div>
+                <div className="flex gap-3">
+                  <div className="flex-1">
+                    <label htmlFor="validadeCartao" className="mb-1.5 block text-[0.82rem] font-bold text-dark">
+                      Validade
+                    </label>
+                    <input
+                      id="validadeCartao"
+                      type="text"
+                      inputMode="numeric"
+                      placeholder="MM/AA"
+                      value={validadeCartao}
+                      onChange={(e) => setValidadeCartao(formatarValidadeCartao(e.target.value))}
+                      className="w-full rounded-xl border border-line/70 bg-bg px-3.5 py-3 font-body text-[0.95rem] text-dark placeholder:text-ink-soft focus:border-orange focus:bg-white focus:outline-none"
+                    />
+                  </div>
+                  <div className="flex-1">
+                    <label htmlFor="cvvCartao" className="mb-1.5 block text-[0.82rem] font-bold text-dark">
+                      CVV
+                    </label>
+                    <input
+                      id="cvvCartao"
+                      type="text"
+                      inputMode="numeric"
+                      placeholder="000"
+                      value={cvvCartao}
+                      onChange={(e) => setCvvCartao(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                      className="w-full rounded-xl border border-line/70 bg-bg px-3.5 py-3 font-body text-[0.95rem] text-dark placeholder:text-ink-soft focus:border-orange focus:bg-white focus:outline-none"
+                    />
+                  </div>
+                </div>
+                {metodo === "credito" && (
+                  <div>
+                    <label htmlFor="parcelas" className="mb-1.5 block text-[0.82rem] font-bold text-dark">
+                      Parcelas
+                    </label>
+                    <select
+                      id="parcelas"
+                      value={parcelas}
+                      onChange={(e) => setParcelas(Number(e.target.value))}
+                      className="w-full rounded-xl border border-line/70 bg-bg px-3.5 py-3 font-body text-[0.95rem] text-dark focus:border-orange focus:bg-white focus:outline-none"
+                    >
+                      {Array.from({ length: 12 }, (_, i) => i + 1).map((n) => (
+                        <option key={n} value={n}>
+                          {n}x de {formatMoney(total / n)}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {erro && <p className="mt-3.5 mx-5 text-center text-[0.8rem] text-red">{erro}</p>}
+          </>
+        )}
       </div>
 
       <BottomActionBar>
-        <button
-          type="button"
-          onClick={confirmar}
-          disabled={itens.length === 0 || enviando}
-          className="flex-1 rounded-full bg-orange py-3.5 text-[0.98rem] font-extrabold text-white shadow-[0_10px_22px_-6px_rgba(217,105,14,.55)] disabled:opacity-50 disabled:shadow-none"
-        >
-          {enviando ? "Confirmando..." : `Finalizar pedido — ${formatMoney(total)}`}
-        </button>
+        {etapa === "resumo" ? (
+          <button
+            type="button"
+            onClick={() => setEtapa("pagamento")}
+            disabled={itens.length === 0}
+            className="flex-1 rounded-full bg-orange py-3.5 text-[0.98rem] font-extrabold text-white shadow-[0_10px_22px_-6px_rgba(217,105,14,.55)] disabled:opacity-50 disabled:shadow-none"
+          >
+            {itens.length === 0 ? "Carrinho vazio" : `Continuar para pagamento — ${formatMoney(total)}`}
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={confirmar}
+            disabled={itens.length === 0 || enviando}
+            className="flex-1 rounded-full bg-orange py-3.5 text-[0.98rem] font-extrabold text-white shadow-[0_10px_22px_-6px_rgba(217,105,14,.55)] disabled:opacity-50 disabled:shadow-none"
+          >
+            {enviando ? "Confirmando..." : `Finalizar pedido — ${formatMoney(total)}`}
+          </button>
+        )}
       </BottomActionBar>
     </PhoneShell>
   );
