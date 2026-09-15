@@ -43,3 +43,7 @@ next-env.d.ts
 
 # arquivo de lock interno de sessão (Claude Code), não é do projeto
 .claude/scheduled_tasks.lock
+
+# fotos brutas usadas só pra alimentar o cadastro de produtos (já foram
+# pro Supabase Storage) — não precisa versionar
+/fotos_produtos
