@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { IconChart, IconGrid, IconList } from "@/components/icons";
+import { IconCard, IconChart, IconGrid, IconList } from "@/components/icons";
 import { cn } from "@/lib/cn";
 
 const links = [
   { href: "/gestao", label: "Dashboard", Icon: IconChart },
   { href: "/gestao/pedidos", label: "Pedidos", Icon: IconList },
   { href: "/gestao/cardapio", label: "Cardápio", Icon: IconGrid },
+  { href: "/gestao/pagamentos", label: "Pagamentos", Icon: IconCard },
 ];
 
 export function AdminNav() {

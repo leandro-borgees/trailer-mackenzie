@@ -1,23 +1,27 @@
 import { criarCobrancaCartaoPagBank, criarCobrancaPixPagBank } from "./pagbank";
 import { criarCobrancaCartaoMercadoPago, criarCobrancaPixMercadoPago } from "./mercadopago";
+import { getConfiguracaoPagamentoPublica, getConfiguracaoPagamentoSecreta } from "./configuracao";
 import type { CriarCobrancaInput, GatewayPagamento, ResultadoCobranca } from "./tipos";
 
-/** Gateway usado pra novos pedidos — PagBank é o oficial, Mercado Pago é a
- * segunda opção, trocável por env var sem mexer no resto do sistema. */
-export function gatewayAtivo(): GatewayPagamento {
-  return process.env.GATEWAY_PAGAMENTO_ATIVO === "mercado_pago" ? "mercado_pago" : "pagbank";
+/** Gateway ativo agora mora no banco (Gestão > Pagamentos), não em env var —
+ * o dono troca sem precisar de deploy. */
+export async function gatewayAtivo(): Promise<GatewayPagamento> {
+  const config = await getConfiguracaoPagamentoPublica();
+  return config.gatewayAtivo;
 }
 
 export async function criarCobranca(input: CriarCobrancaInput, urlNotificacao: string): Promise<ResultadoCobranca> {
-  const gateway = gatewayAtivo();
+  const [publica, secreta] = await Promise.all([getConfiguracaoPagamentoPublica(), getConfiguracaoPagamentoSecreta()]);
 
-  if (gateway === "mercado_pago") {
+  if (publica.gatewayAtivo === "mercado_pago") {
+    const accessToken = secreta.mercadoPagoAccessToken ?? "";
     return input.metodo === "pix"
-      ? criarCobrancaPixMercadoPago(input, urlNotificacao)
-      : criarCobrancaCartaoMercadoPago(input, urlNotificacao);
+      ? criarCobrancaPixMercadoPago(accessToken, input, urlNotificacao)
+      : criarCobrancaCartaoMercadoPago(accessToken, input, urlNotificacao);
   }
 
+  const credenciaisPagBank = { token: secreta.pagbankToken ?? "", ambiente: secreta.pagbankAmbiente };
   return input.metodo === "pix"
-    ? criarCobrancaPixPagBank(input, urlNotificacao)
-    : criarCobrancaCartaoPagBank(input, urlNotificacao);
+    ? criarCobrancaPixPagBank(credenciaisPagBank, input, urlNotificacao)
+    : criarCobrancaCartaoPagBank(credenciaisPagBank, input, urlNotificacao);
 }

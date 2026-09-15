@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { validarAutenticidadeWebhookPagBank } from "@/lib/pagamento/pagbank";
+import { getConfiguracaoPagamentoSecreta } from "@/lib/pagamento/configuracao";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 
 interface ChargeWebhook {
@@ -20,8 +21,9 @@ interface PayloadWebhookPagBank {
 export async function POST(request: Request) {
   const payloadBruto = await request.text();
   const assinatura = request.headers.get("x-authenticity-token");
+  const secreta = await getConfiguracaoPagamentoSecreta();
 
-  if (!validarAutenticidadeWebhookPagBank(payloadBruto, assinatura)) {
+  if (!validarAutenticidadeWebhookPagBank(secreta.pagbankToken ?? "", payloadBruto, assinatura)) {
     return NextResponse.json({ error: "Assinatura inválida." }, { status: 401 });
   }
 

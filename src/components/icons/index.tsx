@@ -95,6 +95,16 @@ export function IconLogout(props: SVGProps<SVGSVGElement>) {
   );
 }
 
+export function IconCard(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.8} {...props}>
+      <rect x={2.5} y={4.5} width={15} height={11} rx={1.8} />
+      <line x1={2.5} y1={8} x2={17.5} y2={8} strokeLinecap="round" />
+      <line x1={5} y1={12} x2={9} y2={12} strokeLinecap="round" />
+    </svg>
+  );
+}
+
 export function IconClock(props: SVGProps<SVGSVGElement>) {
   return (
     <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.8} {...props}>

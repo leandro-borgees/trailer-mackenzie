@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { criarChavePublicaCartaoPagBank } from "@/lib/pagamento/pagbank";
+import { getConfiguracaoPagamentoSecreta } from "@/lib/pagamento/configuracao";
 import { ErroPagamento } from "@/lib/pagamento/tipos";
 
 /** Chave pública nova pro SDK do PagBank criptografar o cartão no navegador
@@ -13,7 +14,11 @@ export async function GET() {
   if (!user) return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
 
   try {
-    const publicKey = await criarChavePublicaCartaoPagBank();
+    const secreta = await getConfiguracaoPagamentoSecreta();
+    const publicKey = await criarChavePublicaCartaoPagBank({
+      token: secreta.pagbankToken ?? "",
+      ambiente: secreta.pagbankAmbiente,
+    });
     return NextResponse.json({ publicKey });
   } catch (e) {
     const mensagem = e instanceof ErroPagamento ? e.message : "Não foi possível preparar o pagamento com cartão.";

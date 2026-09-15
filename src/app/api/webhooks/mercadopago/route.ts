@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { validarAutenticidadeWebhookMercadoPago } from "@/lib/pagamento/mercadopago";
+import { getConfiguracaoPagamentoSecreta } from "@/lib/pagamento/configuracao";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 
 interface PayloadWebhookMercadoPago {
@@ -24,7 +25,9 @@ export async function POST(request: Request) {
   }
 
   const dataId = url.searchParams.get("data.id") ?? payload.data?.id ?? null;
+  const secreta = await getConfiguracaoPagamentoSecreta();
   const assinaturaValida = validarAutenticidadeWebhookMercadoPago(
+    secreta.mercadoPagoWebhookSecret ?? "",
     request.headers.get("x-signature"),
     request.headers.get("x-request-id"),
     dataId,

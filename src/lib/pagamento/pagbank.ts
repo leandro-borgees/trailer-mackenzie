@@ -2,25 +2,22 @@ import crypto from "node:crypto";
 import type { ClientePagamento, CobrancaCartaoResultado, CobrancaPixResultado, CriarCobrancaInput } from "./tipos";
 import { ErroPagamento } from "./tipos";
 
-// "sandbox" (padrão, seguro) ou "producao" — nunca aponta pra produção sem
-// isso ser setado explicitamente.
-function baseUrl(): string {
-  return process.env.PAGBANK_AMBIENTE === "producao"
-    ? "https://api.pagseguro.com"
-    : "https://sandbox.api.pagseguro.com";
+export interface CredenciaisPagBank {
+  token: string;
+  ambiente: "sandbox" | "producao";
 }
 
-function token(): string {
-  const t = process.env.PAGBANK_TOKEN;
-  if (!t) throw new ErroPagamento("PAGBANK_TOKEN não configurado.");
-  return t;
+function baseUrl(ambiente: "sandbox" | "producao"): string {
+  return ambiente === "producao" ? "https://api.pagseguro.com" : "https://sandbox.api.pagseguro.com";
 }
 
-async function chamarPagBank<T>(caminho: string, corpo: unknown): Promise<T> {
-  const resposta = await fetch(`${baseUrl()}${caminho}`, {
+async function chamarPagBank<T>(credenciais: CredenciaisPagBank, caminho: string, corpo: unknown): Promise<T> {
+  if (!credenciais.token) throw new ErroPagamento("PagBank não configurado — cadastre o token em Gestão > Pagamentos.");
+
+  const resposta = await fetch(`${baseUrl(credenciais.ambiente)}${caminho}`, {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${token()}`,
+      Authorization: `Bearer ${credenciais.token}`,
       Accept: "application/json",
       "Content-Type": "application/json",
     },
@@ -53,8 +50,8 @@ function clienteParaPagBank(cliente: ClientePagamento) {
 
 /** Gera uma chave pública nova (RSA) pra criptografar o cartão no navegador
  * — precisa ser buscada no servidor porque exige o token secreto. */
-export async function criarChavePublicaCartaoPagBank(): Promise<string> {
-  const dados = await chamarPagBank<{ public_key: string }>("/public-keys", { type: "card" });
+export async function criarChavePublicaCartaoPagBank(credenciais: CredenciaisPagBank): Promise<string> {
+  const dados = await chamarPagBank<{ public_key: string }>(credenciais, "/public-keys", { type: "card" });
   return dados.public_key;
 }
 
@@ -70,10 +67,11 @@ interface RespostaOrderPagBank {
 }
 
 export async function criarCobrancaPixPagBank(
+  credenciais: CredenciaisPagBank,
   input: CriarCobrancaInput,
   urlNotificacao: string,
 ): Promise<CobrancaPixResultado> {
-  const resposta = await chamarPagBank<RespostaOrderPagBank>("/orders", {
+  const resposta = await chamarPagBank<RespostaOrderPagBank>(credenciais, "/orders", {
     reference_id: input.pedidoId,
     customer: clienteParaPagBank(input.cliente),
     items: input.itens.map((i) => ({
@@ -108,12 +106,13 @@ export async function criarCobrancaPixPagBank(
 }
 
 export async function criarCobrancaCartaoPagBank(
+  credenciais: CredenciaisPagBank,
   input: CriarCobrancaInput,
   urlNotificacao: string,
 ): Promise<CobrancaCartaoResultado> {
   if (!input.cartao) throw new ErroPagamento("Dados do cartão ausentes.");
 
-  const resposta = await chamarPagBank<RespostaOrderPagBank>("/orders", {
+  const resposta = await chamarPagBank<RespostaOrderPagBank>(credenciais, "/orders", {
     reference_id: input.pedidoId,
     customer: clienteParaPagBank(input.cliente),
     items: input.itens.map((i) => ({
@@ -154,8 +153,12 @@ export async function criarCobrancaCartaoPagBank(
 /** Confere se a notificação webhook realmente veio do PagBank — compara o
  * header x-authenticity-token com SHA256("{token}-{payload bruto}"). Precisa
  * do payload EXATO como chegou (string bruta), não o objeto reserializado. */
-export function validarAutenticidadeWebhookPagBank(payloadBruto: string, assinaturaRecebida: string | null): boolean {
-  if (!assinaturaRecebida) return false;
-  const esperado = crypto.createHash("sha256").update(`${token()}-${payloadBruto}`).digest("hex");
+export function validarAutenticidadeWebhookPagBank(
+  token: string,
+  payloadBruto: string,
+  assinaturaRecebida: string | null,
+): boolean {
+  if (!token || !assinaturaRecebida) return false;
+  const esperado = crypto.createHash("sha256").update(`${token}-${payloadBruto}`).digest("hex");
   return esperado === assinaturaRecebida;
 }

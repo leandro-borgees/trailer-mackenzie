@@ -53,13 +53,15 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Celular cadastrado é inválido — atualize o perfil." }, { status: 400 });
   }
 
+  const gateway = await gatewayAtivo();
+
   const { data: pedidoId, error: erroPedido } = await supabase.rpc("criar_pedido", {
     p_itens: corpo.itens.map((i) => ({
       produto_id: i.produto_id,
       quantidade: i.quantidade,
       observacoes: i.observacoes?.trim() || null,
     })),
-    p_gateway: gatewayAtivo(),
+    p_gateway: gateway,
   });
   if (erroPedido || !pedidoId) {
     return NextResponse.json({ error: erroPedido?.message ?? "Não foi possível criar o pedido." }, { status: 400 });
@@ -74,7 +76,7 @@ export async function POST(request: Request) {
   }
 
   const origem = new URL(request.url).origin;
-  const urlNotificacao = `${origem}/api/webhooks/${gatewayAtivo() === "mercado_pago" ? "mercadopago" : "pagbank"}`;
+  const urlNotificacao = `${origem}/api/webhooks/${gateway === "mercado_pago" ? "mercadopago" : "pagbank"}`;
 
   try {
     const resultado = await criarCobranca(

@@ -7,17 +7,13 @@ const BASE_URL = "https://api.mercadopago.com";
 // Mercado Pago não tem sandbox separado: usa o mesmo endpoint com um
 // access token de teste (gerado no painel), que simula pagamentos sem
 // mexer com dinheiro de verdade.
-function token(): string {
-  const t = process.env.MERCADO_PAGO_ACCESS_TOKEN;
-  if (!t) throw new ErroPagamento("MERCADO_PAGO_ACCESS_TOKEN não configurado.");
-  return t;
-}
+async function chamarMercadoPago<T>(accessToken: string, caminho: string, corpo: unknown): Promise<T> {
+  if (!accessToken) throw new ErroPagamento("Mercado Pago não configurado — cadastre o token em Gestão > Pagamentos.");
 
-async function chamarMercadoPago<T>(caminho: string, corpo: unknown): Promise<T> {
   const resposta = await fetch(`${BASE_URL}${caminho}`, {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${token()}`,
+      Authorization: `Bearer ${accessToken}`,
       "Content-Type": "application/json",
       // evita reprocessar a mesma cobrança em caso de retry de rede.
       "X-Idempotency-Key": crypto.randomUUID(),
@@ -67,10 +63,11 @@ interface RespostaOrderPixMercadoPago extends RespostaOrderMercadoPago {
 }
 
 export async function criarCobrancaPixMercadoPago(
+  accessToken: string,
   input: CriarCobrancaInput,
   urlNotificacao: string,
 ): Promise<CobrancaPixResultado> {
-  const resposta = await chamarMercadoPago<RespostaOrderPixMercadoPago>("/v1/orders", {
+  const resposta = await chamarMercadoPago<RespostaOrderPixMercadoPago>(accessToken, "/v1/orders", {
     type: "online",
     total_amount: (input.valorCentavos / 100).toFixed(2),
     external_reference: input.pedidoId,
@@ -100,12 +97,13 @@ export async function criarCobrancaPixMercadoPago(
 }
 
 export async function criarCobrancaCartaoMercadoPago(
+  accessToken: string,
   input: CriarCobrancaInput,
   urlNotificacao: string,
 ): Promise<CobrancaCartaoResultado> {
   if (!input.cartao) throw new ErroPagamento("Dados do cartão ausentes.");
 
-  const resposta = await chamarMercadoPago<RespostaOrderMercadoPago>("/v1/orders", {
+  const resposta = await chamarMercadoPago<RespostaOrderMercadoPago>(accessToken, "/v1/orders", {
     type: "online",
     total_amount: (input.valorCentavos / 100).toFixed(2),
     external_reference: input.pedidoId,
@@ -147,11 +145,11 @@ export async function criarCobrancaCartaoMercadoPago(
  * "id:{dataId};request-id:{xRequestId};ts:{ts};" assinado com HMAC-SHA256
  * usando o secret configurado em Webhooks > Configurar notificação. */
 export function validarAutenticidadeWebhookMercadoPago(
+  secret: string,
   xSignature: string | null,
   xRequestId: string | null,
   dataId: string | null,
 ): boolean {
-  const secret = process.env.MERCADO_PAGO_WEBHOOK_SECRET;
   if (!secret || !xSignature || !dataId) return false;
 
   const partes = Object.fromEntries(
