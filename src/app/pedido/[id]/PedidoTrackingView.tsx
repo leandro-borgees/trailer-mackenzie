@@ -1,9 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { PhoneShell } from "@/components/ui/PhoneShell";
 import { TopBackButton } from "@/components/ui/TopBackButton";
 import { Timeline } from "@/components/ui/Timeline";
+import { IconCheck } from "@/components/icons";
 import { formatMoney } from "@/lib/format";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 import { createClient } from "@/lib/supabase/client";
@@ -19,8 +22,16 @@ const mensagens: Record<string, string> = {
 };
 
 export function PedidoTrackingView({ pedido: pedidoInicial }: { pedido: PedidoComItens }) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const [pedido, setPedido] = useState(pedidoInicial);
+  const [confirmacaoVisivel, setConfirmacaoVisivel] = useState(searchParams.get("novo") === "1");
   const cancelado = pedido.status === "cancelado";
+
+  function fecharConfirmacao() {
+    setConfirmacaoVisivel(false);
+    router.replace(`/pedido/${pedido.id}`);
+  }
 
   useEffect(() => {
     if (!isSupabaseConfigured) return;
@@ -54,6 +65,38 @@ export function PedidoTrackingView({ pedido: pedidoInicial }: { pedido: PedidoCo
       if (canal) supabase.removeChannel(canal);
     };
   }, [pedidoInicial.id]);
+
+  if (confirmacaoVisivel && !cancelado) {
+    return (
+      <PhoneShell>
+        <div className="flex min-h-dvh flex-col items-center justify-center px-6 text-center">
+          <span className="flex h-16 w-16 flex-none items-center justify-center rounded-full bg-green-tint text-green">
+            <IconCheck className="h-8 w-8" />
+          </span>
+          <h1 className="mt-5 font-display text-2xl font-bold">Pedido confirmado!</h1>
+          <p className="mt-1.5 max-w-64 text-[0.9rem] text-ink-soft">
+            Recebemos seu pedido e já avisamos a cozinha. Total de {formatMoney(pedido.valor_total)}.
+          </p>
+
+          <div className="mt-8 flex w-full max-w-72 flex-col gap-3">
+            <button
+              type="button"
+              onClick={fecharConfirmacao}
+              className="rounded-full bg-orange py-3.5 text-[0.95rem] font-extrabold text-white shadow-[0_10px_22px_-6px_rgba(217,105,14,.55)] active:bg-orange-deep"
+            >
+              Acompanhar pedido
+            </button>
+            <Link
+              href="/cardapio"
+              className="cartao-suave rounded-full py-3.5 text-center text-[0.95rem] font-extrabold text-dark no-underline"
+            >
+              Voltar ao cardápio
+            </Link>
+          </div>
+        </div>
+      </PhoneShell>
+    );
+  }
 
   return (
     <PhoneShell>

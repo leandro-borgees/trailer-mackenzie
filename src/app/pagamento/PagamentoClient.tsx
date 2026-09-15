@@ -117,7 +117,7 @@ export function PagamentoClient({ gatewayAtivo, mercadoPagoPublicKey }: Pagament
           (payload) => {
             if (payload.new.status === "recebido") {
               limpar();
-              router.push(`/pedido/${pix.pedidoId}`);
+              router.push(`/pedido/${pix.pedidoId}?novo=1`);
             }
           },
         )
@@ -163,7 +163,7 @@ export function PagamentoClient({ gatewayAtivo, mercadoPagoPublicKey }: Pagament
     if (!isSupabaseConfigured) {
       const pedido = criarPedido(itens);
       limpar();
-      router.push(`/pedido/${pedido.id}`);
+      router.push(`/pedido/${pedido.id}?novo=1`);
       return;
     }
 
@@ -244,7 +244,7 @@ export function PagamentoClient({ gatewayAtivo, mercadoPagoPublicKey }: Pagament
       }
 
       limpar();
-      router.push(`/pedido/${dados.pedidoId}`);
+      router.push(`/pedido/${dados.pedidoId}?novo=1`);
     } catch (e) {
       setErro(e instanceof Error ? e.message : "Não deu pra confirmar o pagamento agora. Tente de novo.");
     } finally {
@@ -455,16 +455,13 @@ export function PagamentoClient({ gatewayAtivo, mercadoPagoPublicKey }: Pagament
       </div>
 
       <BottomActionBar>
-        <button className="flex-1 rounded-full bg-orange py-3.5 text-[0.98rem] font-extrabold text-white shadow-[0_10px_22px_-6px_rgba(217,105,14,.55)]">
-          {formatMoney(total)}
-        </button>
         <button
           type="button"
           onClick={confirmar}
           disabled={itens.length === 0 || enviando}
-          className="flex-1 rounded-full bg-dark py-3.5 text-[0.98rem] font-extrabold text-white shadow-[0_10px_22px_-6px_rgba(0,0,0,.35)] disabled:opacity-50 disabled:shadow-none"
+          className="flex-1 rounded-full bg-orange py-3.5 text-[0.98rem] font-extrabold text-white shadow-[0_10px_22px_-6px_rgba(217,105,14,.55)] disabled:opacity-50 disabled:shadow-none"
         >
-          {enviando ? "Confirmando..." : "Confirmar"}
+          {enviando ? "Confirmando..." : `Finalizar pedido — ${formatMoney(total)}`}
         </button>
       </BottomActionBar>
     </PhoneShell>

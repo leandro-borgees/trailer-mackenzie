@@ -85,16 +85,13 @@ export function ProdutoClient({ produto }: { produto: Produto }) {
       </div>
 
       <BottomActionBar>
-        <button className="flex-1 rounded-full bg-orange py-3.5 text-[0.98rem] font-extrabold text-white shadow-[0_10px_22px_-6px_rgba(217,105,14,.55)]">
-          {formatMoney(produto.preco * quantidade)}
-        </button>
         <button
           type="button"
           onClick={continuar}
           disabled={!produto.disponivel_hoje}
-          className="flex-1 rounded-full bg-dark py-3.5 text-[0.98rem] font-extrabold text-white shadow-[0_10px_22px_-6px_rgba(0,0,0,.35)] disabled:opacity-50 disabled:shadow-none"
+          className="flex-1 rounded-full bg-orange py-3.5 text-[0.98rem] font-extrabold text-white shadow-[0_10px_22px_-6px_rgba(217,105,14,.55)] disabled:opacity-50 disabled:shadow-none"
         >
-          Continuar
+          Continuar — {formatMoney(produto.preco * quantidade)}
         </button>
       </BottomActionBar>
     </PhoneShell>
