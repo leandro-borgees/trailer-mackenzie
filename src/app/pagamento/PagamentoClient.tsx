@@ -261,9 +261,9 @@ export function PagamentoClient({ gatewayAtivo, mercadoPagoPublicKey }: Pagament
 
           {pix.qrCodeImagemUrl ? (
             // eslint-disable-next-line @next/next/no-img-element -- vem como data URL do gateway, não é asset local.
-            <img src={pix.qrCodeImagemUrl} alt="QR code do Pix" className="mt-6 h-56 w-56 rounded-2xl border-[1.5px] border-line" />
+            <img src={pix.qrCodeImagemUrl} alt="QR code do Pix" className="cartao-suave mt-6 h-56 w-56 rounded-2xl p-2" />
           ) : (
-            <div className="mt-6 flex h-56 w-56 items-center justify-center rounded-2xl border-[1.5px] border-line text-sm text-ink-soft">
+            <div className="cartao-suave mt-6 flex h-56 w-56 items-center justify-center rounded-2xl text-sm text-ink-soft">
               Gerando QR code...
             </div>
           )}
@@ -271,7 +271,7 @@ export function PagamentoClient({ gatewayAtivo, mercadoPagoPublicKey }: Pagament
           <button
             type="button"
             onClick={copiarCodigoPix}
-            className="mt-6 w-full rounded-2xl border-[1.5px] border-line px-4 py-3.5 text-[0.82rem] font-bold break-all text-ink-soft"
+            className="cartao-suave mt-6 w-full rounded-2xl px-4 py-3.5 text-[0.82rem] font-bold break-all text-ink-soft transition-transform active:scale-[0.985]"
           >
             {copiado ? "Copiado!" : pix.qrCodeTexto || "Carregando código..."}
           </button>
@@ -296,18 +296,18 @@ export function PagamentoClient({ gatewayAtivo, mercadoPagoPublicKey }: Pagament
       <div className="pb-28">
         <div className="flex items-center justify-between px-5 pt-4.5 pb-1">
           <TopBackButton href="/cardapio" variant="inline" />
-          <div className="flex h-[38px] w-[38px] items-center justify-center rounded-full bg-[#F1E9DF] text-dark">
+          <div className="cartao-suave flex h-[38px] w-[38px] items-center justify-center rounded-full text-dark">
             <IconSearch className="h-[18px] w-[18px]" />
           </div>
         </div>
         <h1 className="mt-3 mb-6 text-center font-display text-2xl font-bold">Resumo do pedido</h1>
 
         {itens.length === 0 ? (
-          <p className="mx-5 rounded-2xl border-[1.5px] border-line px-4 py-8 text-center text-sm text-ink-soft">
+          <p className="cartao-suave mx-5 rounded-2xl px-4 py-8 text-center text-sm text-ink-soft">
             Seu carrinho está vazio. Volte pro cardápio e escolha algo gostoso.
           </p>
         ) : (
-          <div className="mx-5 rounded-2xl border-[1.5px] border-line px-4.5 pt-4.5 pb-1.5">
+          <div className="cartao-suave mx-5 rounded-2xl px-4.5 pt-4.5 pb-1.5">
             {itens.map((i) => (
               <div key={`${i.produto.id}-${i.observacoes}`} className="flex justify-between py-1.5 text-[0.95rem]">
                 <span>
@@ -336,8 +336,10 @@ export function PagamentoClient({ gatewayAtivo, mercadoPagoPublicKey }: Pagament
                 setErro(null);
               }}
               className={cn(
-                "flex items-center justify-between rounded-2xl border-[1.5px] px-4 py-3.5 text-[0.92rem] font-extrabold tracking-wide uppercase",
-                metodo === m.id ? "border-orange bg-[#FFF6EC]" : "border-line",
+                "flex items-center justify-between rounded-2xl px-4 py-3.5 text-[0.92rem] font-extrabold tracking-wide uppercase transition-all",
+                metodo === m.id
+                  ? "border border-orange bg-[#FFF6EC] shadow-[0_6px_16px_-6px_rgba(217,105,14,.4)]"
+                  : "cartao-suave",
               )}
             >
               <span>{m.label}</span>
@@ -363,13 +365,13 @@ export function PagamentoClient({ gatewayAtivo, mercadoPagoPublicKey }: Pagament
               placeholder="000.000.000-00"
               value={cpf}
               onChange={(e) => setCpf(formatarCpf(e.target.value))}
-              className="w-full rounded-2xl border-[1.5px] border-line px-3.5 py-3 font-body text-[0.95rem] text-dark placeholder:text-ink-soft"
+              className="w-full rounded-2xl border border-line/70 bg-bg px-3.5 py-3 font-body text-[0.95rem] text-dark placeholder:text-ink-soft focus:border-orange focus:bg-white focus:outline-none"
             />
           </div>
         )}
 
         {(metodo === "debito" || metodo === "credito") && (
-          <div className="mx-5 mt-4 flex flex-col gap-3 rounded-2xl border-[1.5px] border-line p-4">
+          <div className="cartao-suave mx-5 mt-4 flex flex-col gap-3 rounded-2xl p-4">
             <div>
               <label htmlFor="numeroCartao" className="mb-1.5 block text-[0.82rem] font-bold text-dark">
                 Número do cartão
@@ -381,7 +383,7 @@ export function PagamentoClient({ gatewayAtivo, mercadoPagoPublicKey }: Pagament
                 placeholder="0000 0000 0000 0000"
                 value={numeroCartao}
                 onChange={(e) => setNumeroCartao(formatarNumeroCartao(e.target.value))}
-                className="w-full rounded-xl border-[1.5px] border-line px-3.5 py-3 font-body text-[0.95rem] text-dark placeholder:text-ink-soft"
+                className="w-full rounded-xl border border-line/70 bg-bg px-3.5 py-3 font-body text-[0.95rem] text-dark placeholder:text-ink-soft focus:border-orange focus:bg-white focus:outline-none"
               />
             </div>
             <div>
@@ -394,7 +396,7 @@ export function PagamentoClient({ gatewayAtivo, mercadoPagoPublicKey }: Pagament
                 placeholder="Como está no cartão"
                 value={nomeCartao}
                 onChange={(e) => setNomeCartao(e.target.value)}
-                className="w-full rounded-xl border-[1.5px] border-line px-3.5 py-3 font-body text-[0.95rem] text-dark placeholder:text-ink-soft"
+                className="w-full rounded-xl border border-line/70 bg-bg px-3.5 py-3 font-body text-[0.95rem] text-dark placeholder:text-ink-soft focus:border-orange focus:bg-white focus:outline-none"
               />
             </div>
             <div className="flex gap-3">
@@ -409,7 +411,7 @@ export function PagamentoClient({ gatewayAtivo, mercadoPagoPublicKey }: Pagament
                   placeholder="MM/AA"
                   value={validadeCartao}
                   onChange={(e) => setValidadeCartao(formatarValidadeCartao(e.target.value))}
-                  className="w-full rounded-xl border-[1.5px] border-line px-3.5 py-3 font-body text-[0.95rem] text-dark placeholder:text-ink-soft"
+                  className="w-full rounded-xl border border-line/70 bg-bg px-3.5 py-3 font-body text-[0.95rem] text-dark placeholder:text-ink-soft focus:border-orange focus:bg-white focus:outline-none"
                 />
               </div>
               <div className="flex-1">
@@ -423,7 +425,7 @@ export function PagamentoClient({ gatewayAtivo, mercadoPagoPublicKey }: Pagament
                   placeholder="000"
                   value={cvvCartao}
                   onChange={(e) => setCvvCartao(e.target.value.replace(/\D/g, "").slice(0, 4))}
-                  className="w-full rounded-xl border-[1.5px] border-line px-3.5 py-3 font-body text-[0.95rem] text-dark placeholder:text-ink-soft"
+                  className="w-full rounded-xl border border-line/70 bg-bg px-3.5 py-3 font-body text-[0.95rem] text-dark placeholder:text-ink-soft focus:border-orange focus:bg-white focus:outline-none"
                 />
               </div>
             </div>
@@ -436,7 +438,7 @@ export function PagamentoClient({ gatewayAtivo, mercadoPagoPublicKey }: Pagament
                   id="parcelas"
                   value={parcelas}
                   onChange={(e) => setParcelas(Number(e.target.value))}
-                  className="w-full rounded-xl border-[1.5px] border-line px-3.5 py-3 font-body text-[0.95rem] text-dark"
+                  className="w-full rounded-xl border border-line/70 bg-bg px-3.5 py-3 font-body text-[0.95rem] text-dark focus:border-orange focus:bg-white focus:outline-none"
                 >
                   {Array.from({ length: 12 }, (_, i) => i + 1).map((n) => (
                     <option key={n} value={n}>
@@ -453,14 +455,14 @@ export function PagamentoClient({ gatewayAtivo, mercadoPagoPublicKey }: Pagament
       </div>
 
       <BottomActionBar>
-        <button className="flex-1 rounded-full bg-orange py-3.5 text-[0.98rem] font-extrabold text-white">
+        <button className="flex-1 rounded-full bg-orange py-3.5 text-[0.98rem] font-extrabold text-white shadow-[0_10px_22px_-6px_rgba(217,105,14,.55)]">
           {formatMoney(total)}
         </button>
         <button
           type="button"
           onClick={confirmar}
           disabled={itens.length === 0 || enviando}
-          className="flex-1 rounded-full bg-dark py-3.5 text-[0.98rem] font-extrabold text-white disabled:opacity-50"
+          className="flex-1 rounded-full bg-dark py-3.5 text-[0.98rem] font-extrabold text-white shadow-[0_10px_22px_-6px_rgba(0,0,0,.35)] disabled:opacity-50 disabled:shadow-none"
         >
           {enviando ? "Confirmando..." : "Confirmar"}
         </button>

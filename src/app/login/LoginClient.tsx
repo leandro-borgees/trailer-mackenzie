@@ -81,7 +81,7 @@ export function LoginClient({ lojaAberta }: { lojaAberta: boolean }) {
           </h1>
         </div>
 
-        <div className="absolute inset-x-0 bottom-0 rounded-t-[26px] bg-white px-6.5 pt-8 pb-[calc(28px+env(safe-area-inset-bottom))]">
+        <div className="absolute inset-x-0 bottom-0 rounded-t-[26px] bg-white px-6.5 pt-8 pb-[calc(28px+env(safe-area-inset-bottom))] shadow-[0_-20px_40px_rgba(0,0,0,.18)]">
           {!mostrarLogin ? (
             <LojaFechadaAviso>
               <button

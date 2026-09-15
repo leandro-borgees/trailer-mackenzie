@@ -18,7 +18,7 @@ export function BottomNav() {
   const { quantidadeTotal } = useCarrinho();
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-10 mx-auto flex max-w-[430px] justify-around rounded-t-3xl bg-orange px-2.5 pt-3.5 pb-[calc(14px+env(safe-area-inset-bottom))] sm:absolute">
+    <div className="fixed inset-x-0 bottom-0 z-10 mx-auto flex max-w-[430px] justify-around rounded-t-3xl bg-orange px-2.5 pt-3.5 pb-[calc(14px+env(safe-area-inset-bottom))] shadow-[0_-10px_28px_-4px_rgba(217,105,14,.4)] sm:absolute">
       {links.map(({ href, label, Icon }) => {
         const ativo = pathname === href;
         return (
@@ -26,14 +26,17 @@ export function BottomNav() {
             key={href}
             href={href}
             aria-label={label}
-            className={cn("relative flex text-white", ativo ? "opacity-100" : "opacity-80")}
+            className={cn("relative flex flex-col items-center gap-1.5 text-white", ativo ? "opacity-100" : "opacity-75")}
           >
-            <Icon className="h-[22px] w-[22px]" />
-            {href === "/pagamento" && quantidadeTotal > 0 && (
-              <span className="absolute -top-1.5 -right-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-dark px-[3px] text-[0.62rem] font-extrabold text-white">
-                {quantidadeTotal}
-              </span>
-            )}
+            <span className="relative flex">
+              <Icon className="h-[22px] w-[22px]" />
+              {href === "/pagamento" && quantidadeTotal > 0 && (
+                <span className="absolute -top-1.5 -right-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-dark px-[3px] text-[0.62rem] font-extrabold text-white">
+                  {quantidadeTotal}
+                </span>
+              )}
+            </span>
+            <span className={cn("h-1 w-1 rounded-full bg-white transition-opacity", ativo ? "opacity-100" : "opacity-0")} />
           </Link>
         );
       })}

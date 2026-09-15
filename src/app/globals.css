@@ -36,6 +36,16 @@
   --color-blue-tint: #e7f0fa;
 }
 
+/* Cartão "elevado" — sombra suave e quente no lugar da borda plana, usado
+   em telas premium (substitui o antigo padrão border-[1.5px] border-line). */
+.cartao-suave {
+  background: var(--color-card);
+  border: 1px solid rgba(34, 30, 28, 0.055);
+  box-shadow:
+    0 1px 2px rgba(34, 30, 28, 0.035),
+    0 8px 24px -8px rgba(34, 30, 28, 0.1);
+}
+
 /* Gradiente escuro das telas de hero (login/cadastro) — camadas demais pra
    caber em tokens simples de @theme, então fica como classe utilitária. */
 .bg-hero {

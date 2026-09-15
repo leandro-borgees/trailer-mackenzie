@@ -53,7 +53,7 @@ export function ProdutoClient({ produto }: { produto: Produto }) {
                 type="button"
                 aria-label="Diminuir"
                 onClick={() => setQuantidade((q) => Math.max(1, q - 1))}
-                className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange text-xl font-extrabold text-white active:bg-orange-deep"
+                className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange text-xl font-extrabold text-white shadow-[0_6px_14px_-4px_rgba(217,105,14,.5)] active:bg-orange-deep"
               >
                 −
               </button>
@@ -62,7 +62,7 @@ export function ProdutoClient({ produto }: { produto: Produto }) {
                 type="button"
                 aria-label="Aumentar"
                 onClick={() => setQuantidade((q) => q + 1)}
-                className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange text-xl font-extrabold text-white active:bg-orange-deep"
+                className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange text-xl font-extrabold text-white shadow-[0_6px_14px_-4px_rgba(217,105,14,.5)] active:bg-orange-deep"
               >
                 +
               </button>
@@ -78,21 +78,21 @@ export function ProdutoClient({ produto }: { produto: Produto }) {
               placeholder="Ex: sem cebola, ponto da carne, etc."
               value={observacoes}
               onChange={(e) => setObservacoes(e.target.value)}
-              className="min-h-18 w-full resize-y rounded-2xl border-[1.5px] border-line px-3.5 py-3 font-body text-[0.9rem] text-dark placeholder:text-ink-soft"
+              className="min-h-18 w-full resize-y rounded-2xl border border-line/70 bg-bg px-3.5 py-3 font-body text-[0.9rem] text-dark placeholder:text-ink-soft focus:border-orange focus:bg-white focus:outline-none"
             />
           </div>
         </div>
       </div>
 
       <BottomActionBar>
-        <button className="flex-1 rounded-full bg-orange py-3.5 text-[0.98rem] font-extrabold text-white">
+        <button className="flex-1 rounded-full bg-orange py-3.5 text-[0.98rem] font-extrabold text-white shadow-[0_10px_22px_-6px_rgba(217,105,14,.55)]">
           {formatMoney(produto.preco * quantidade)}
         </button>
         <button
           type="button"
           onClick={continuar}
           disabled={!produto.disponivel_hoje}
-          className="flex-1 rounded-full bg-dark py-3.5 text-[0.98rem] font-extrabold text-white disabled:opacity-50"
+          className="flex-1 rounded-full bg-dark py-3.5 text-[0.98rem] font-extrabold text-white shadow-[0_10px_22px_-6px_rgba(0,0,0,.35)] disabled:opacity-50 disabled:shadow-none"
         >
           Continuar
         </button>

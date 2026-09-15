@@ -68,7 +68,7 @@ export function PedidoTrackingView({ pedido: pedidoInicial }: { pedido: PedidoCo
 
         <div
           className={cn(
-            "mx-5 mb-7 rounded-2xl px-4.5 py-4 text-center text-[0.95rem] font-extrabold",
+            "mx-5 mb-7 rounded-2xl px-4.5 py-4 text-center text-[0.95rem] font-extrabold shadow-[0_1px_2px_rgba(34,30,28,.04)]",
             cancelado ? "bg-red-tint text-red" : "bg-green-tint text-green",
           )}
         >
@@ -77,7 +77,7 @@ export function PedidoTrackingView({ pedido: pedidoInicial }: { pedido: PedidoCo
 
         {!cancelado && <Timeline status={pedido.status} />}
 
-        <div className="mx-5 rounded-2xl border-[1.5px] border-line px-4.5 py-4">
+        <div className="cartao-suave mx-5 rounded-2xl px-4.5 py-4">
           <div className="mb-2 text-[0.9rem] font-extrabold">Itens do pedido</div>
           {pedido.itens.map((item) => (
             <div key={item.id} className="flex justify-between py-1 text-[0.9rem] text-ink-soft">

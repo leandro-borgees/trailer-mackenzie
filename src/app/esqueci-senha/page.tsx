@@ -54,7 +54,7 @@ export default function EsqueciSenha() {
           <TopBackButton href="/login" />
         </div>
 
-        <div className="mx-4.5 my-auto mb-10 rounded-[26px] bg-white px-6.5 pt-8 pb-[calc(30px+env(safe-area-inset-bottom))]">
+        <div className="mx-4.5 my-auto mb-10 rounded-[26px] bg-white px-6.5 pt-8 pb-[calc(30px+env(safe-area-inset-bottom))] shadow-[0_20px_50px_rgba(0,0,0,.28)]">
           <h1 className="mb-1 font-display text-xl font-bold text-dark">Esqueceu a senha?</h1>
           <p className="mb-5 text-[0.86rem] text-ink-soft">
             Informe o e-mail ou celular cadastrado — se existir uma conta, mandamos um link pra

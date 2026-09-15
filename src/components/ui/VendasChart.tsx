@@ -22,7 +22,7 @@ export function VendasChart({ dados }: { dados: VendaDoDia[] }) {
   const passo = LARGURA_BARRAS / dados.length;
 
   return (
-    <div className="rounded-2xl border-[1.5px] border-line p-4">
+    <div className="cartao-suave rounded-2xl p-4">
       <div className="mb-1 text-[0.95rem] font-extrabold">Vendas — últimos 7 dias</div>
       <div className="mb-3 text-[0.78rem] text-ink-soft">Total: {formatMoney(totalPeriodo)}</div>
 

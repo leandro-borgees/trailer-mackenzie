@@ -70,7 +70,7 @@ export function AdminCardapioView({
           <AdminLogoutButton />
         </div>
 
-        <form onSubmit={handleSubmit} className="mx-5 mt-4.5 rounded-2xl border-[1.5px] border-line p-4.5">
+        <form onSubmit={handleSubmit} className="cartao-suave mx-5 mt-4.5 rounded-2xl p-4.5">
           <h2 className="mb-3.5 font-display text-[1.05rem] font-bold">Adicionar produto</h2>
 
           <div className="mb-3.5">
@@ -78,7 +78,7 @@ export function AdminCardapioView({
             <button
               type="button"
               onClick={() => inputArquivoRef.current?.click()}
-              className="relative h-24 w-24 overflow-hidden rounded-2xl border-[1.5px] border-dashed border-line bg-[#FAF8F6]"
+              className="relative h-24 w-24 overflow-hidden rounded-2xl border-2 border-dashed border-line/80 bg-bg transition-colors hover:border-orange/60"
             >
               {preview ? (
                 // eslint-disable-next-line @next/next/no-img-element -- preview local (blob:), next/image não serve blob URL
@@ -107,7 +107,7 @@ export function AdminCardapioView({
               value={nome}
               onChange={(e) => setNome(e.target.value)}
               placeholder="Ex: Burger Vegano"
-              className="w-full rounded-[10px] border-[1.5px] border-line bg-white px-3 py-2.5 font-body text-[0.92rem] text-dark"
+              className="w-full rounded-[10px] border border-line/70 bg-bg px-3 py-2.5 font-body text-[0.92rem] text-dark focus:border-orange focus:bg-white focus:outline-none"
             />
           </div>
           <div className="mb-1 grid grid-cols-2 gap-3">
@@ -119,7 +119,7 @@ export function AdminCardapioView({
                 id="categoria"
                 value={categoria}
                 onChange={(e) => setCategoria(e.target.value)}
-                className="w-full rounded-[10px] border-[1.5px] border-line bg-white px-3 py-2.5 font-body text-[0.92rem] text-dark"
+                className="w-full rounded-[10px] border border-line/70 bg-bg px-3 py-2.5 font-body text-[0.92rem] text-dark focus:border-orange focus:bg-white focus:outline-none"
               >
                 {categorias.map((c) => (
                   <option key={c}>{c}</option>
@@ -137,14 +137,14 @@ export function AdminCardapioView({
                 value={preco}
                 onChange={(e) => setPreco(e.target.value)}
                 placeholder="24.90"
-                className="w-full rounded-[10px] border-[1.5px] border-line bg-white px-3 py-2.5 font-body text-[0.92rem] text-dark"
+                className="w-full rounded-[10px] border border-line/70 bg-bg px-3 py-2.5 font-body text-[0.92rem] text-dark focus:border-orange focus:bg-white focus:outline-none"
               />
             </div>
           </div>
           <button
             type="submit"
             disabled={enviando}
-            className="mt-4 w-full rounded-full bg-orange py-3.5 font-body text-[0.95rem] font-extrabold text-white disabled:opacity-60"
+            className="mt-4 w-full rounded-full bg-orange py-3.5 font-body text-[0.95rem] font-extrabold text-white shadow-[0_10px_22px_-6px_rgba(217,105,14,.5)] disabled:opacity-60 disabled:shadow-none"
           >
             {enviando ? "Cadastrando..." : "Cadastrar produto"}
           </button>
@@ -153,7 +153,7 @@ export function AdminCardapioView({
         <h3 className="mx-5 mt-6.5 mb-3.5 font-display text-[1.1rem] font-bold">Produtos cadastrados</h3>
         <div className="mx-5 flex flex-col gap-2.5">
           {produtos.map((p) => (
-            <div key={p.id} className="flex items-center gap-3 rounded-2xl border-[1.5px] border-line px-3.5 py-3">
+            <div key={p.id} className="cartao-suave flex items-center gap-3 rounded-2xl px-3.5 py-3">
               <div
                 className={cn(
                   "h-11 w-11 flex-none overflow-hidden rounded-[10px]",

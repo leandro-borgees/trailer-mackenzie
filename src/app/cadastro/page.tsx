@@ -81,7 +81,7 @@ export default function Cadastro() {
           <TopBackButton href="/login" />
         </div>
 
-        <div className="mx-4.5 my-auto mb-10 rounded-[26px] bg-white px-6.5 pt-8 pb-[calc(30px+env(safe-area-inset-bottom))]">
+        <div className="mx-4.5 my-auto mb-10 rounded-[26px] bg-white px-6.5 pt-8 pb-[calc(30px+env(safe-area-inset-bottom))] shadow-[0_20px_50px_rgba(0,0,0,.28)]">
           <form onSubmit={handleSubmit} noValidate>
             <BackendNotice />
             <Campo label="Nome" id="nome" value={nome} onChange={setNome} placeholder="José Maria" autoComplete="given-name" />

@@ -45,7 +45,7 @@ export function AdminDashboardView({
         {pedidosEmAberto.quantidade > 0 && (
           <Link
             href="/gestao/pedidos"
-            className="mx-5 mt-4 block rounded-2xl bg-amber-tint px-4.5 py-3.5 text-amber"
+            className="mx-5 mt-4 block rounded-2xl bg-amber-tint px-4.5 py-3.5 text-amber shadow-[0_6px_18px_-6px_rgba(185,130,26,.35)] transition-transform active:scale-[0.99]"
           >
             <div className="flex items-center justify-between">
               <span className="text-[0.9rem] font-extrabold">
@@ -62,7 +62,7 @@ export function AdminDashboardView({
           </Link>
         )}
 
-        <div className="mx-5 mt-4.5 flex items-center justify-between rounded-2xl border-[1.5px] border-line px-4.5 py-4">
+        <div className="cartao-suave mx-5 mt-4.5 flex items-center justify-between rounded-2xl px-4.5 py-4">
           <div>
             <strong className="block text-[0.95rem]">{aberto ? "Loja aberta" : "Loja fechada"}</strong>
             <span className="mt-0.5 block text-[0.78rem] text-ink-soft">
@@ -161,11 +161,11 @@ function Card({
   delta?: React.ReactNode;
 }) {
   return (
-    <div className="rounded-2xl border-[1.5px] border-line px-4 py-4">
+    <div className="cartao-suave rounded-2xl px-4 py-4">
       <div className="text-[0.76rem] font-bold text-ink-soft">{label}</div>
       <div
         className={
-          pequeno || valorPequeno ? "mt-1 text-[0.92rem] font-extrabold" : "mt-1 text-[1.3rem] font-extrabold"
+          pequeno || valorPequeno ? "mt-1 text-[0.92rem] font-extrabold" : "mt-1 text-[1.4rem] font-extrabold tracking-tight"
         }
       >
         {valor}

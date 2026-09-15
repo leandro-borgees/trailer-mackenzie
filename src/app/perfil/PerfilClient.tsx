@@ -60,7 +60,7 @@ export function PerfilClient({ perfil, email }: { perfil: Perfil; email: string 
         </div>
 
         <div className="px-5 pt-3.5 pb-7 text-center">
-          <div className="mx-auto mb-3.5 flex h-21 w-21 items-center justify-center rounded-full bg-linear-to-br from-[#F2A24A] to-orange-deep text-white">
+          <div className="mx-auto mb-3.5 flex h-21 w-21 items-center justify-center rounded-full bg-linear-to-br from-[#F2A24A] to-orange-deep text-white shadow-[0_10px_24px_-6px_rgba(217,105,14,.55)]">
             <IconUser className="h-9 w-9" />
           </div>
           <h1 className="font-display text-xl font-bold">
@@ -69,13 +69,13 @@ export function PerfilClient({ perfil, email }: { perfil: Perfil; email: string 
           <p className="mt-1 text-[0.86rem] text-ink-soft">{email}</p>
         </div>
 
-        <div className="mx-5 overflow-hidden rounded-2xl border-[1.5px] border-line">
+        <div className="cartao-suave mx-5 overflow-hidden rounded-2xl">
           <Linha label="Nome completo" valor={`${perfil.nome} ${perfil.sobrenome}`} />
           <Linha label="E-mail" valor={email} />
           <Linha label="Celular" valor={perfil.celular} borda={false} />
         </div>
 
-        <div className="mx-5 mt-5 flex items-center justify-between rounded-2xl border-[1.5px] border-line px-4.5 py-4">
+        <div className="cartao-suave mx-5 mt-5 flex items-center justify-between rounded-2xl px-4.5 py-4">
           <div>
             <strong className="block text-[0.92rem]">Novidades do cardápio</strong>
             <span className="mt-0.5 block text-[0.78rem] text-ink-soft">
@@ -91,7 +91,7 @@ export function PerfilClient({ perfil, email }: { perfil: Perfil; email: string 
         {perfil.is_admin && (
           <Link
             href="/gestao"
-            className="mx-5 mt-5 flex items-center justify-center gap-2 rounded-full bg-dark py-3.5 text-center text-[0.95rem] font-extrabold text-white"
+            className="mx-5 mt-5 flex items-center justify-center gap-2 rounded-full bg-dark py-3.5 text-center text-[0.95rem] font-extrabold text-white shadow-[0_10px_22px_-6px_rgba(0,0,0,.35)]"
           >
             <IconChart className="h-[18px] w-[18px]" />
             Acessar gestão
@@ -101,7 +101,7 @@ export function PerfilClient({ perfil, email }: { perfil: Perfil; email: string 
         <button
           type="button"
           onClick={sair}
-          className="mx-5 mt-8 block w-[calc(100%-2.5rem)] rounded-full border-[1.5px] border-line py-3.5 text-center text-[0.95rem] font-extrabold text-red"
+          className="mx-5 mt-8 block w-[calc(100%-2.5rem)] rounded-full border border-line/70 py-3.5 text-center text-[0.95rem] font-extrabold text-red"
         >
           Sair
         </button>

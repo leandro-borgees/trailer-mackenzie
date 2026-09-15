@@ -112,7 +112,7 @@ export function AdminPedidosView({
             placeholder="Buscar por cliente ou nº do pedido"
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
-            className="w-full rounded-2xl bg-[#EFEAE3] py-3 pr-4 pl-10.5 font-body text-[0.9rem] text-dark placeholder:text-ink-soft"
+            className="w-full rounded-2xl border border-transparent bg-[#F1E9DF] py-3 pr-4 pl-10.5 font-body text-[0.9rem] text-dark placeholder:text-ink-soft focus:border-orange focus:bg-white focus:outline-none"
           />
         </div>
 
@@ -135,7 +135,7 @@ export function AdminPedidosView({
             <button
               onClick={exportarCSV}
               disabled={lista.length === 0}
-              className="flex-none rounded-full border-[1.5px] border-line px-3.5 py-2 text-[0.76rem] font-bold text-dark disabled:opacity-40"
+              className="cartao-suave flex-none rounded-full px-3.5 py-2 text-[0.76rem] font-bold text-dark disabled:opacity-40"
             >
               Exportar CSV
             </button>
@@ -147,7 +147,7 @@ export function AdminPedidosView({
             <p className="py-10 text-center text-sm text-ink-soft">Nenhum pedido aqui no momento.</p>
           )}
           {lista.map((p) => (
-            <div key={p.id} className="rounded-2xl border-[1.5px] border-line p-4">
+            <div key={p.id} className="cartao-suave rounded-2xl p-4">
               <div className="flex items-start justify-between">
                 <div>
                   <div className="text-[0.98rem] font-extrabold">
@@ -183,13 +183,13 @@ function Acoes({
       <div className="mt-3.5 flex gap-2">
         <button
           onClick={() => onAvancar("em_preparo")}
-          className="flex-1 rounded-[10px] bg-orange py-2.5 text-[0.82rem] font-extrabold text-white"
+          className="flex-1 rounded-[10px] bg-orange py-2.5 text-[0.82rem] font-extrabold text-white shadow-[0_6px_14px_-4px_rgba(217,105,14,.5)]"
         >
           Iniciar preparo
         </button>
         <button
           onClick={() => onAvancar("cancelado")}
-          className="flex-1 rounded-[10px] border-[1.5px] border-line py-2.5 text-[0.82rem] font-extrabold text-ink-soft"
+          className="flex-1 rounded-[10px] border border-line/70 py-2.5 text-[0.82rem] font-extrabold text-ink-soft"
         >
           Cancelar
         </button>
@@ -201,13 +201,13 @@ function Acoes({
       <div className="mt-3.5 flex gap-2">
         <button
           onClick={() => onAvancar("finalizado")}
-          className="flex-1 rounded-[10px] bg-orange py-2.5 text-[0.82rem] font-extrabold text-white"
+          className="flex-1 rounded-[10px] bg-orange py-2.5 text-[0.82rem] font-extrabold text-white shadow-[0_6px_14px_-4px_rgba(217,105,14,.5)]"
         >
           Finalizar
         </button>
         <button
           onClick={() => onAvancar("cancelado")}
-          className="flex-1 rounded-[10px] border-[1.5px] border-line py-2.5 text-[0.82rem] font-extrabold text-ink-soft"
+          className="flex-1 rounded-[10px] border border-line/70 py-2.5 text-[0.82rem] font-extrabold text-ink-soft"
         >
           Cancelar
         </button>

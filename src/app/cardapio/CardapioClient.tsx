@@ -40,7 +40,7 @@ export function CardapioClient({ produtos, nome }: { produtos: Produto[]; nome: 
           <Link
             href="/perfil"
             aria-label="Perfil"
-            className="flex h-[46px] w-[46px] flex-none items-center justify-center rounded-full bg-linear-to-br from-[#F2A24A] to-orange-deep text-white"
+            className="flex h-[46px] w-[46px] flex-none items-center justify-center rounded-full bg-linear-to-br from-[#F2A24A] to-orange-deep text-white shadow-[0_8px_18px_-6px_rgba(217,105,14,.55)]"
           >
             <IconUser className="h-5 w-5" />
           </Link>
@@ -53,7 +53,7 @@ export function CardapioClient({ produtos, nome }: { produtos: Produto[]; nome: 
             placeholder="Busca"
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
-            className="w-full rounded-2xl bg-[#EFEAE3] py-3.5 pr-4 pl-10.5 font-body text-[0.95rem] text-dark placeholder:text-ink-soft"
+            className="w-full rounded-2xl border border-transparent bg-[#F1E9DF] py-3.5 pr-4 pl-10.5 font-body text-[0.95rem] text-dark placeholder:text-ink-soft focus:border-orange focus:bg-white focus:outline-none"
           />
         </div>
 
@@ -63,8 +63,10 @@ export function CardapioClient({ produtos, nome }: { produtos: Produto[]; nome: 
               key={c}
               onClick={() => setCategoria(c)}
               className={cn(
-                "flex-none rounded-full px-4.5 py-2.5 text-[0.86rem] font-bold whitespace-nowrap",
-                categoria === c ? "bg-orange text-white" : "bg-[#F1E9DF] text-dark",
+                "flex-none rounded-full px-4.5 py-2.5 text-[0.86rem] font-bold whitespace-nowrap transition-all",
+                categoria === c
+                  ? "bg-orange text-white shadow-[0_6px_14px_-4px_rgba(217,105,14,.55)]"
+                  : "bg-[#F1E9DF] text-dark",
               )}
             >
               {c}
@@ -77,11 +79,17 @@ export function CardapioClient({ produtos, nome }: { produtos: Produto[]; nome: 
             <Link
               key={p.id}
               href={`/produto/${p.id}`}
-              className="block overflow-hidden rounded-2xl bg-card text-inherit no-underline shadow-[0_6px_18px_rgba(34,30,28,.08)]"
+              className="group block overflow-hidden rounded-2xl bg-card text-inherit no-underline shadow-[0_2px_6px_rgba(34,30,28,.05),0_10px_24px_-8px_rgba(34,30,28,.16)] transition-transform active:scale-[0.98]"
             >
-              <div className="relative h-24 w-full bg-[#EFEAE3]">
+              <div className="relative h-24 w-full overflow-hidden bg-[#EFEAE3]">
                 {p.imagem_url && (
-                  <Image src={p.imagem_url} alt={p.nome} fill sizes="200px" className="object-cover" />
+                  <Image
+                    src={p.imagem_url}
+                    alt={p.nome}
+                    fill
+                    sizes="200px"
+                    className="object-cover transition-transform duration-300 group-hover:scale-105"
+                  />
                 )}
                 {!p.disponivel_hoje && (
                   <span className="absolute top-2 left-2 rounded-full bg-dark/80 px-2 py-0.5 text-[0.62rem] font-extrabold text-white">

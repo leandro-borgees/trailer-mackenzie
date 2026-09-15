@@ -15,7 +15,7 @@ export function MeusPedidosView({ pedidos }: { pedidos: PedidoComItens[] }) {
         </div>
         <div className="px-5 pt-3 pb-5">
           <h1 className="font-display text-2xl font-bold">Meus pedidos</h1>
-          <p className="mt-0.5 text-sm text-ink-soft">Histórico de pedidos no Trailler</p>
+          <p className="mt-0.5 text-sm text-ink-soft">Histórico de pedidos no Trailer do Erivan</p>
         </div>
 
         <div className="flex flex-col gap-3 px-5">
@@ -28,7 +28,7 @@ export function MeusPedidosView({ pedidos }: { pedidos: PedidoComItens[] }) {
             <Link
               key={p.id}
               href={`/pedido/${p.id}`}
-              className="block rounded-2xl border-[1.5px] border-line px-4 py-4 text-inherit no-underline"
+              className="cartao-suave block rounded-2xl px-4 py-4 text-inherit no-underline transition-transform active:scale-[0.985]"
             >
               <div className="flex items-start justify-between gap-2">
                 <div>
