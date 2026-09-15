@@ -3,6 +3,7 @@ import { PhoneShell } from "@/components/ui/PhoneShell";
 import { TopBackButton } from "@/components/ui/TopBackButton";
 import { BottomNav } from "@/components/ui/BottomNav";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { IconCart } from "@/components/icons";
 import { formatMoney, formatDataHora } from "@/lib/format";
 import type { PedidoComItens } from "@/lib/types";
 
@@ -20,9 +21,21 @@ export function MeusPedidosView({ pedidos }: { pedidos: PedidoComItens[] }) {
 
         <div className="flex flex-col gap-3 px-5">
           {pedidos.length === 0 && (
-            <p className="py-10 text-center text-sm text-ink-soft">
-              Você ainda não fez nenhum pedido.
-            </p>
+            <div className="flex flex-col items-center gap-2.5 py-14 text-center">
+              <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#F1E9DF] text-ink-soft">
+                <IconCart className="h-6 w-6" />
+              </span>
+              <p className="text-[0.95rem] font-extrabold text-dark">Você ainda não fez nenhum pedido</p>
+              <p className="max-w-56 text-[0.82rem] text-ink-soft">
+                Dá uma olhada no cardápio e escolhe algo gostoso pra pedir agora.
+              </p>
+              <Link
+                href="/cardapio"
+                className="mt-1 rounded-full bg-orange px-4.5 py-2 text-[0.82rem] font-bold text-white no-underline active:bg-orange-deep"
+              >
+                Ver cardápio
+              </Link>
+            </div>
           )}
           {pedidos.map((p) => (
             <Link

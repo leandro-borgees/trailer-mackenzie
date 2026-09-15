@@ -151,6 +151,11 @@ export function AdminCardapioView({
         </form>
 
         <h3 className="mx-5 mt-6.5 mb-3.5 font-display text-[1.1rem] font-bold">Produtos cadastrados</h3>
+        {produtos.length === 0 && (
+          <p className="mx-5 py-8 text-center text-[0.85rem] text-ink-soft">
+            Nenhum produto cadastrado ainda. Use o formulário acima pra adicionar o primeiro.
+          </p>
+        )}
         <div className="mx-5 flex flex-col gap-2.5">
           {produtos.map((p) => (
             <div key={p.id} className="cartao-suave flex items-center gap-3 rounded-2xl px-3.5 py-3">

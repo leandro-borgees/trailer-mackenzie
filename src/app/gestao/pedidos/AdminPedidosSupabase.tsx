@@ -3,11 +3,19 @@
 import { useEffect, useState } from "react";
 import { avancarStatusSupabase, buscarPedidosAdminSupabase } from "@/lib/data/pedidos-actions";
 import { createClient } from "@/lib/supabase/client";
+import { useToast } from "@/components/ui/toast/toast-context";
 import { AdminPedidosView } from "./AdminPedidosView";
 import type { PedidoAdmin, StatusPedido } from "@/lib/types";
 
+const mensagensStatus: Partial<Record<StatusPedido, string>> = {
+  em_preparo: "Pedido em preparo",
+  finalizado: "Pedido finalizado",
+  cancelado: "Pedido cancelado",
+};
+
 export function AdminPedidosSupabase({ pedidosIniciais }: { pedidosIniciais: PedidoAdmin[] }) {
   const [pedidos, setPedidos] = useState(pedidosIniciais);
+  const { mostrarToast } = useToast();
 
   useEffect(() => {
     let ativo = true;
@@ -48,10 +56,11 @@ export function AdminPedidosSupabase({ pedidosIniciais }: { pedidosIniciais: Ped
     );
     try {
       await avancarStatusSupabase(pedidoId, novoStatus);
+      mostrarToast(mensagensStatus[novoStatus] ?? "Pedido atualizado");
     } catch (e) {
       setPedidos(anterior);
       console.error(e);
-      alert("Não deu pra atualizar o status desse pedido. Tente de novo.");
+      mostrarToast("Não deu pra atualizar o status desse pedido. Tente de novo.", "erro");
     }
   }
 

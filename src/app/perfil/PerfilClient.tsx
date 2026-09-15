@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { PhoneShell } from "@/components/ui/PhoneShell";
@@ -69,13 +69,15 @@ export function PerfilClient({ perfil, email }: { perfil: Perfil; email: string 
           <p className="mt-1 text-[0.86rem] text-ink-soft">{email}</p>
         </div>
 
+        <SecaoLabel>Minha conta</SecaoLabel>
         <div className="cartao-suave mx-5 overflow-hidden rounded-2xl">
           <Linha label="Nome completo" valor={`${perfil.nome} ${perfil.sobrenome}`} />
           <Linha label="E-mail" valor={email} />
           <Linha label="Celular" valor={perfil.celular} borda={false} />
         </div>
 
-        <div className="cartao-suave mx-5 mt-5 flex items-center justify-between rounded-2xl px-4.5 py-4">
+        <SecaoLabel>Preferências</SecaoLabel>
+        <div className="cartao-suave mx-5 flex items-center justify-between rounded-2xl px-4.5 py-4">
           <div>
             <strong className="block text-[0.92rem]">Novidades do cardápio</strong>
             <span className="mt-0.5 block text-[0.78rem] text-ink-soft">
@@ -89,25 +91,37 @@ export function PerfilClient({ perfil, email }: { perfil: Perfil; email: string 
         )}
 
         {perfil.is_admin && (
-          <Link
-            href="/gestao"
-            className="mx-5 mt-5 flex items-center justify-center gap-2 rounded-full bg-dark py-3.5 text-center text-[0.95rem] font-extrabold text-white shadow-[0_10px_22px_-6px_rgba(0,0,0,.35)]"
-          >
-            <IconChart className="h-[18px] w-[18px]" />
-            Acessar gestão
-          </Link>
+          <>
+            <SecaoLabel>Gestão</SecaoLabel>
+            <Link
+              href="/gestao"
+              className="mx-5 flex items-center justify-center gap-2 rounded-full bg-dark py-3.5 text-center text-[0.95rem] font-extrabold text-white no-underline shadow-[0_10px_22px_-6px_rgba(0,0,0,.35)]"
+            >
+              <IconChart className="h-[18px] w-[18px]" />
+              Acessar gestão
+            </Link>
+          </>
         )}
 
+        <SecaoLabel>Conta</SecaoLabel>
         <button
           type="button"
           onClick={sair}
-          className="mx-5 mt-8 block w-[calc(100%-2.5rem)] rounded-full border border-line/70 py-3.5 text-center text-[0.95rem] font-extrabold text-red"
+          className="mx-5 block w-[calc(100%-2.5rem)] rounded-full border border-line/70 py-3.5 text-center text-[0.95rem] font-extrabold text-red"
         >
           Sair
         </button>
       </div>
       <BottomNav />
     </PhoneShell>
+  );
+}
+
+function SecaoLabel({ children }: { children: ReactNode }) {
+  return (
+    <span className="mx-5 mt-6 mb-2.5 block text-[0.76rem] font-bold tracking-wide text-ink-soft uppercase">
+      {children}
+    </span>
   );
 }
 

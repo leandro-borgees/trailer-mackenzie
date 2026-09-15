@@ -144,7 +144,13 @@ export function AdminPedidosView({
 
         <div className="flex flex-col gap-3 px-5">
           {lista.length === 0 && (
-            <p className="py-10 text-center text-sm text-ink-soft">Nenhum pedido aqui no momento.</p>
+            <p className="py-10 text-center text-sm text-ink-soft">
+              {busca.trim()
+                ? `Nenhum pedido encontrado pra "${busca.trim()}".`
+                : filtro === "abertos"
+                  ? "Nenhum pedido em aberto agora. Assim que chegar um pedido novo, ele aparece aqui."
+                  : "Nenhum pedido finalizado nesse período."}
+            </p>
           )}
           {lista.map((p) => (
             <div key={p.id} className="cartao-suave rounded-2xl p-4">

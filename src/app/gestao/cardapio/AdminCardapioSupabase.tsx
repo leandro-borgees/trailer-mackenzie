@@ -7,12 +7,14 @@ import {
   atualizarDisponibilidadeSupabase,
   removerProdutoSupabase,
 } from "@/lib/data/produtos-admin";
+import { useToast } from "@/components/ui/toast/toast-context";
 import { AdminCardapioView, type NovoProdutoInput } from "./AdminCardapioView";
 import type { Produto } from "@/lib/types";
 
 export function AdminCardapioSupabase({ produtosIniciais }: { produtosIniciais: Produto[] }) {
   const [produtos, setProdutos] = useState(produtosIniciais);
   const [enviando, setEnviando] = useState(false);
+  const { mostrarToast } = useToast();
 
   async function onAdicionar(input: NovoProdutoInput) {
     setEnviando(true);
@@ -27,6 +29,7 @@ export function AdminCardapioSupabase({ produtosIniciais }: { produtosIniciais: 
         imagem_url,
       });
       setProdutos((atual) => [...atual, novo]);
+      mostrarToast("Produto cadastrado!");
       // avisa quem ativou "novidades do cardápio" — falha aqui não deve
       // travar o cadastro do produto, só fica sem notificar dessa vez.
       fetch("/api/notificar-cardapio", {
@@ -36,7 +39,7 @@ export function AdminCardapioSupabase({ produtosIniciais }: { produtosIniciais: 
       }).catch((e) => console.error("notificar-cardapio:", e));
     } catch (e) {
       console.error(e);
-      alert("Não deu pra cadastrar o produto. Tente de novo.");
+      mostrarToast("Não deu pra cadastrar o produto. Tente de novo.", "erro");
     } finally {
       setEnviando(false);
     }
@@ -52,7 +55,7 @@ export function AdminCardapioSupabase({ produtosIniciais }: { produtosIniciais: 
     } catch (e) {
       setProdutos((atual) => atual.map((p) => (p.id === id ? { ...p, disponivel_hoje: !novoValor } : p)));
       console.error(e);
-      alert("Não deu pra atualizar a disponibilidade. Tente de novo.");
+      mostrarToast("Não deu pra atualizar a disponibilidade. Tente de novo.", "erro");
     }
   }
 
@@ -61,10 +64,11 @@ export function AdminCardapioSupabase({ produtosIniciais }: { produtosIniciais: 
     setProdutos((atual) => atual.filter((p) => p.id !== id));
     try {
       await removerProdutoSupabase(id);
+      mostrarToast("Produto removido");
     } catch (e) {
       setProdutos(anterior);
       console.error(e);
-      alert("Não deu pra remover o produto. Tente de novo.");
+      mostrarToast("Não deu pra remover o produto. Tente de novo.", "erro");
     }
   }
 
