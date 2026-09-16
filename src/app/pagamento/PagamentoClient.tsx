@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type ComponentProps } from "react";
 import Script from "next/script";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { initMercadoPago, Payment } from "@mercadopago/sdk-react";
 import { PhoneShell } from "@/components/ui/PhoneShell";
 import { TopBackButton } from "@/components/ui/TopBackButton";
 import { BottomActionBar } from "@/components/ui/BottomActionBar";
-import { IconBack, IconSearch, IconTrash } from "@/components/icons";
+import { IconBack, IconSearch, IconTrash, IconUser } from "@/components/icons";
 import { useCarrinho } from "@/lib/cart/cart-context";
 import { usePedidos } from "@/lib/pedidos/pedidos-store";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
@@ -28,17 +30,6 @@ declare global {
         securityCode: string;
       }) => { encryptedCard?: string; hasErrors: boolean; errors?: { message: string }[] };
     };
-    MercadoPago?: new (publicKey: string, opts?: { locale?: string }) => {
-      createCardToken: (input: {
-        cardNumber: string;
-        cardholderName: string;
-        cardExpirationMonth: string;
-        cardExpirationYear: string;
-        securityCode: string;
-        identificationType: string;
-        identificationNumber: string;
-      }) => Promise<{ id: string }>;
-    };
   }
 }
 
@@ -48,7 +39,7 @@ interface PixEmAndamento {
   qrCodeImagemUrl: string | null;
 }
 
-const metodos: { id: MetodoPagamento; label: string }[] = [
+const metodosPagBank: { id: MetodoPagamento; label: string }[] = [
   { id: "pix", label: "Pix" },
   { id: "debito", label: "Débito" },
   { id: "credito", label: "Crédito" },
@@ -88,6 +79,7 @@ export function PagamentoClient({ gatewayAtivo, mercadoPagoPublicKey }: Pagament
 
   const [etapa, setEtapa] = useState<"resumo" | "pagamento">("resumo");
   const [verificandoLogin, setVerificandoLogin] = useState(false);
+  const [avisoLoginVisivel, setAvisoLoginVisivel] = useState(false);
   const [metodo, setMetodo] = useState<MetodoPagamento | null>(null);
   const [cpf, setCpf] = useState("");
   const [numeroCartao, setNumeroCartao] = useState("");
@@ -100,6 +92,28 @@ export function PagamentoClient({ gatewayAtivo, mercadoPagoPublicKey }: Pagament
   const [enviando, setEnviando] = useState(false);
   const [pix, setPix] = useState<PixEmAndamento | null>(null);
   const [copiado, setCopiado] = useState(false);
+
+  useEffect(() => {
+    if (gatewayAtivo === "mercado_pago" && mercadoPagoPublicKey) {
+      initMercadoPago(mercadoPagoPublicKey, { locale: "pt-BR" });
+    }
+  }, [gatewayAtivo, mercadoPagoPublicKey]);
+
+  // o SDK do Mercado Pago nem sempre chama onError quando falha de vez (ex:
+  // chave pública inválida derruba o carregamento antes disso) — deixando o
+  // widget em branco, sem aviso nenhum. Se onReady não disparar a tempo,
+  // assume que travou e mostra um erro em vez de deixar a tela vazia.
+  const brickProntoRef = useRef(false);
+  useEffect(() => {
+    brickProntoRef.current = false;
+    if (!(etapa === "pagamento" && gatewayAtivo === "mercado_pago" && mercadoPagoPublicKey)) return;
+    const timer = setTimeout(() => {
+      if (!brickProntoRef.current) {
+        setErro("O pagamento está demorando pra carregar. Recarregue a página e tente de novo.");
+      }
+    }, 8000);
+    return () => clearTimeout(timer);
+  }, [etapa, gatewayAtivo, mercadoPagoPublicKey]);
 
   // enquanto aguarda o pix, escuta o pedido e navega assim que confirmar —
   // mesmo padrão de tempo real usado em /pedido/[id]. Espera a sessão
@@ -135,8 +149,10 @@ export function PagamentoClient({ gatewayAtivo, mercadoPagoPublicKey }: Pagament
   }, [pix, router, limpar]);
 
   // navegar (browsing) é livre pro visitante; só a partir daqui — quando ele
-  // decide seguir pro pagamento — é que exigimos login. `next` leva o login
-  // de volta pra cá, sem perder o carrinho (que já está salvo no localStorage).
+  // decide seguir pro pagamento — é que exigimos login. Mostra um aviso
+  // antes de sair da tela (em vez de redirecionar direto), pra não pegar o
+  // cliente de surpresa. `next` leva o login de volta pra cá, sem perder o
+  // carrinho (que já está salvo no localStorage).
   async function irParaPagamento() {
     if (itens.length === 0) return;
     if (!isSupabaseConfigured) {
@@ -150,7 +166,7 @@ export function PagamentoClient({ gatewayAtivo, mercadoPagoPublicKey }: Pagament
         data: { session },
       } = await supabase.auth.getSession();
       if (!session) {
-        router.push("/login?next=/pagamento");
+        setAvisoLoginVisivel(true);
         return;
       }
       setEtapa("pagamento");
@@ -175,13 +191,65 @@ export function PagamentoClient({ gatewayAtivo, mercadoPagoPublicKey }: Pagament
     }
   }
 
-  async function confirmar() {
+  // dispara o pedido pro backend e trata a resposta (pix vira tela de espera,
+  // recusado/erro vira exceção pro chamador mostrar) — parte comum aos dois
+  // gateways, o que muda é só como cada um chega no {metodo, cpf, cartao}.
+  async function enviarPedido(payload: {
+    metodo: MetodoPagamento;
+    cpf: string;
+    cartao?: { criptografado: string; parcelas: number };
+  }) {
+    if (!isSupabaseConfigured) {
+      const pedido = criarPedido(itens);
+      limpar();
+      router.push(`/pedido/${pedido.id}?novo=1`);
+      return;
+    }
+
+    const resposta = await fetch("/api/pagamento/criar", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        itens: itens.map((i) => ({
+          produto_id: i.produto.id,
+          tamanho_id: i.tamanho?.id ?? null,
+          quantidade: i.quantidade,
+          observacoes: i.observacoes,
+        })),
+        metodo: payload.metodo,
+        cpf: payload.cpf,
+        cartao: payload.cartao,
+      }),
+    });
+    const dados = await resposta.json();
+
+    if (!resposta.ok) {
+      throw new Error(dados.error ?? "Não deu pra confirmar o pagamento agora. Tente de novo.");
+    }
+    if (dados.resultado.tipo === "pix") {
+      setPix({
+        pedidoId: dados.pedidoId,
+        qrCodeTexto: dados.resultado.qrCodeTexto,
+        qrCodeImagemUrl: dados.resultado.qrCodeImagemUrl,
+      });
+      return;
+    }
+    if (dados.resultado.status === "recusado") {
+      throw new Error(dados.resultado.mensagem ?? "Pagamento recusado. Tente outro cartão.");
+    }
+
+    limpar();
+    router.push(`/pedido/${dados.pedidoId}?novo=1`);
+  }
+
+  async function confirmarPagBank() {
     if (itens.length === 0) return;
     if (!metodo) {
       setErro("Escolha uma forma de pagamento pra continuar.");
       return;
     }
-    if (cpf.replace(/\D/g, "").length !== 11) {
+    const cpfLimpo = cpf.replace(/\D/g, "");
+    if (cpfLimpo.length !== 11) {
       setErro("Digite um CPF válido.");
       return;
     }
@@ -193,103 +261,67 @@ export function PagamentoClient({ gatewayAtivo, mercadoPagoPublicKey }: Pagament
       }
     }
     setErro(null);
-
-    if (!isSupabaseConfigured) {
-      const pedido = criarPedido(itens);
-      limpar();
-      router.push(`/pedido/${pedido.id}?novo=1`);
-      return;
-    }
-
     setEnviando(true);
     try {
       let cartaoPayload: { criptografado: string; parcelas: number } | undefined;
 
       if (metodo !== "pix") {
+        if (!window.PagSeguro) throw new Error("O pagamento com cartão ainda está carregando. Tente de novo em instantes.");
+
+        const respostaChave = await fetch("/api/pagamento/pagbank/chave-publica");
+        const dadosChave = await respostaChave.json();
+        if (!respostaChave.ok) throw new Error(dadosChave.error ?? "Não foi possível preparar o pagamento com cartão.");
+
         const [mes, anoCurto] = validadeCartao.split("/");
-        const numeroLimpo = numeroCartao.replace(/\D/g, "");
-
-        if (gatewayAtivo === "mercado_pago") {
-          if (!window.MercadoPago) throw new Error("O pagamento com cartão ainda está carregando. Tente de novo em instantes.");
-          if (!mercadoPagoPublicKey) throw new Error("Pagamento com cartão não configurado.");
-
-          const mp = new window.MercadoPago(mercadoPagoPublicKey, { locale: "pt-BR" });
-          const resultadoToken = await mp.createCardToken({
-            cardNumber: numeroLimpo,
-            cardholderName: nomeCartao.trim(),
-            cardExpirationMonth: mes,
-            cardExpirationYear: `20${anoCurto}`,
-            securityCode: cvvCartao,
-            identificationType: "CPF",
-            identificationNumber: cpf.replace(/\D/g, ""),
-          });
-          cartaoPayload = { criptografado: resultadoToken.id, parcelas: metodo === "credito" ? parcelas : 1 };
-        } else {
-          if (!window.PagSeguro) throw new Error("O pagamento com cartão ainda está carregando. Tente de novo em instantes.");
-
-          const respostaChave = await fetch("/api/pagamento/pagbank/chave-publica");
-          const dadosChave = await respostaChave.json();
-          if (!respostaChave.ok) throw new Error(dadosChave.error ?? "Não foi possível preparar o pagamento com cartão.");
-
-          const criptografia = window.PagSeguro.encryptCard({
-            publicKey: dadosChave.publicKey,
-            holder: nomeCartao.trim(),
-            number: numeroLimpo,
-            expMonth: mes,
-            expYear: `20${anoCurto}`,
-            securityCode: cvvCartao,
-          });
-          if (criptografia.hasErrors || !criptografia.encryptedCard) {
-            throw new Error(criptografia.errors?.[0]?.message ?? "Dados do cartão inválidos.");
-          }
-          cartaoPayload = { criptografado: criptografia.encryptedCard, parcelas: metodo === "credito" ? parcelas : 1 };
-        }
-      }
-
-      const resposta = await fetch("/api/pagamento/criar", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          itens: itens.map((i) => ({
-            produto_id: i.produto.id,
-            tamanho_id: i.tamanho?.id ?? null,
-            quantidade: i.quantidade,
-            observacoes: i.observacoes,
-          })),
-          metodo,
-          cpf: cpf.replace(/\D/g, ""),
-          cartao: cartaoPayload,
-        }),
-      });
-      const dados = await resposta.json();
-
-      if (!resposta.ok) {
-        setErro(dados.error ?? "Não deu pra confirmar o pagamento agora. Tente de novo.");
-        return;
-      }
-
-      if (dados.resultado.tipo === "pix") {
-        setPix({
-          pedidoId: dados.pedidoId,
-          qrCodeTexto: dados.resultado.qrCodeTexto,
-          qrCodeImagemUrl: dados.resultado.qrCodeImagemUrl,
+        const criptografia = window.PagSeguro.encryptCard({
+          publicKey: dadosChave.publicKey,
+          holder: nomeCartao.trim(),
+          number: numeroCartao.replace(/\D/g, ""),
+          expMonth: mes,
+          expYear: `20${anoCurto}`,
+          securityCode: cvvCartao,
         });
-        return;
+        if (criptografia.hasErrors || !criptografia.encryptedCard) {
+          throw new Error(criptografia.errors?.[0]?.message ?? "Dados do cartão inválidos.");
+        }
+        cartaoPayload = { criptografado: criptografia.encryptedCard, parcelas: metodo === "credito" ? parcelas : 1 };
       }
 
-      if (dados.resultado.status === "recusado") {
-        setErro(dados.resultado.mensagem ?? "Pagamento recusado. Tente outro cartão.");
-        return;
-      }
-
-      limpar();
-      router.push(`/pedido/${dados.pedidoId}?novo=1`);
+      await enviarPedido({ metodo, cpf: cpfLimpo, cartao: cartaoPayload });
     } catch (e) {
       setErro(e instanceof Error ? e.message : "Não deu pra confirmar o pagamento agora. Tente de novo.");
     } finally {
       setEnviando(false);
     }
   }
+
+  // onSubmit do Payment Brick do Mercado Pago — o widget já cuidou de
+  // escolher pix/débito/crédito e coletar/tokenizar os dados, só precisamos
+  // traduzir pro formato que o nosso backend espera.
+  const confirmarMercadoPago: NonNullable<ComponentProps<typeof Payment>["onSubmit"]> = async ({
+    selectedPaymentMethod,
+    formData,
+  }) => {
+    const metodoEscolhido: MetodoPagamento =
+      selectedPaymentMethod === "bank_transfer" ? "pix" : selectedPaymentMethod === "debitCard" ? "debito" : "credito";
+    const cpfBrick = formData.payer?.identification?.number ?? "";
+    const cartaoBrick =
+      metodoEscolhido !== "pix" && "token" in formData
+        ? { criptografado: formData.token, parcelas: formData.installments ?? 1 }
+        : undefined;
+
+    setErro(null);
+    setEnviando(true);
+    try {
+      await enviarPedido({ metodo: metodoEscolhido, cpf: cpfBrick, cartao: cartaoBrick });
+    } catch (e) {
+      const mensagem = e instanceof Error ? e.message : "Não deu pra confirmar o pagamento agora. Tente de novo.";
+      setErro(mensagem);
+      throw e; // devolve a falha pro Brick, que reabilita o botão de pagar
+    } finally {
+      setEnviando(false);
+    }
+  };
 
   if (pix) {
     return (
@@ -324,15 +356,16 @@ export function PagamentoClient({ gatewayAtivo, mercadoPagoPublicKey }: Pagament
     );
   }
 
+  const mostrarBottomActionBar = !(etapa === "pagamento" && gatewayAtivo === "mercado_pago");
+
   return (
     <PhoneShell>
-      {metodo !== "pix" &&
-        (gatewayAtivo === "mercado_pago" ? (
-          <Script src="https://sdk.mercadopago.com/js/v2" strategy="afterInteractive" />
-        ) : (
+      {etapa === "pagamento" &&
+        gatewayAtivo === "pagbank" &&
+        metodo !== "pix" && (
           <Script src="https://assets.pagseguro.com.br/checkout-sdk-js/rc/dist/browser/pagseguro.min.js" strategy="afterInteractive" />
-        ))}
-      <div className="pb-28">
+        )}
+      <div className={cn("pb-10", mostrarBottomActionBar && "pb-28")}>
         <div className="flex items-center justify-between px-5 pt-4.5 pb-1">
           {etapa === "pagamento" ? (
             <button
@@ -399,11 +432,57 @@ export function PagamentoClient({ gatewayAtivo, mercadoPagoPublicKey }: Pagament
           </div>
         )}
 
-        {etapa === "pagamento" && (
+        {etapa === "pagamento" && gatewayAtivo === "mercado_pago" && (
+          <div className="mt-6">
+            {mercadoPagoPublicKey ? (
+              <Payment
+                key={total}
+                initialization={{ amount: total }}
+                customization={{
+                  paymentMethods: {
+                    creditCard: "all",
+                    debitCard: "all",
+                    bankTransfer: "all",
+                    maxInstallments: 12,
+                  },
+                  visual: {
+                    style: {
+                      customVariables: {
+                        baseColor: "#FF7A00",
+                        borderRadiusLarge: "16px",
+                        borderRadiusMedium: "12px",
+                        borderRadiusSmall: "10px",
+                      },
+                    },
+                  },
+                }}
+                onReady={() => {
+                  brickProntoRef.current = true;
+                  setErro(null);
+                }}
+                onSubmit={confirmarMercadoPago}
+                onError={(erroBrick) => {
+                  console.error(erroBrick);
+                  // qualquer erro no carregamento deixa o widget em branco pro
+                  // cliente — melhor sempre avisar (com um jeito de tentar de
+                  // novo) do que deixar a tela vazia sem explicação nenhuma.
+                  setErro("Não foi possível carregar o pagamento agora. Recarregue a página e tente de novo.");
+                }}
+              />
+            ) : (
+              <p className="cartao-suave mx-5 rounded-2xl px-4 py-8 text-center text-sm text-ink-soft">
+                Pagamento com Mercado Pago ainda não está configurado. Avise o administrador.
+              </p>
+            )}
+            {erro && <p className="mt-3.5 mx-5 text-center text-[0.8rem] text-red">{erro}</p>}
+          </div>
+        )}
+
+        {etapa === "pagamento" && gatewayAtivo === "pagbank" && (
           <>
             <h2 className="mt-7 mb-4.5 text-center font-display text-[1.1rem] font-bold">Métodos de pagamento</h2>
             <div className="mx-5 flex flex-col gap-3">
-              {metodos.map((m) => (
+              {metodosPagBank.map((m) => (
                 <button
                   key={m.id}
                   type="button"
@@ -532,31 +611,77 @@ export function PagamentoClient({ gatewayAtivo, mercadoPagoPublicKey }: Pagament
         )}
       </div>
 
-      <BottomActionBar>
-        {etapa === "resumo" ? (
-          <button
-            type="button"
-            onClick={irParaPagamento}
-            disabled={itens.length === 0 || verificandoLogin}
-            className="flex-1 rounded-full bg-orange py-3.5 text-[0.98rem] font-extrabold text-white shadow-[0_10px_22px_-6px_rgba(217,105,14,.55)] disabled:opacity-50 disabled:shadow-none"
+      {mostrarBottomActionBar && (
+        <BottomActionBar>
+          {etapa === "resumo" ? (
+            <button
+              type="button"
+              onClick={irParaPagamento}
+              disabled={itens.length === 0 || verificandoLogin}
+              className="flex-1 rounded-full bg-orange py-3.5 text-[0.98rem] font-extrabold text-white shadow-[0_10px_22px_-6px_rgba(217,105,14,.55)] disabled:opacity-50 disabled:shadow-none"
+            >
+              {itens.length === 0
+                ? "Carrinho vazio"
+                : verificandoLogin
+                  ? "Verificando..."
+                  : `Continuar para pagamento — ${formatMoney(total)}`}
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={confirmarPagBank}
+              disabled={itens.length === 0 || enviando}
+              className="flex-1 rounded-full bg-orange py-3.5 text-[0.98rem] font-extrabold text-white shadow-[0_10px_22px_-6px_rgba(217,105,14,.55)] disabled:opacity-50 disabled:shadow-none"
+            >
+              {enviando ? "Confirmando..." : `Finalizar pedido — ${formatMoney(total)}`}
+            </button>
+          )}
+        </BottomActionBar>
+      )}
+
+      {avisoLoginVisivel && (
+        <div
+          className="fixed inset-0 z-50 mx-auto flex max-w-[430px] items-end bg-dark/50 sm:absolute"
+          onClick={() => setAvisoLoginVisivel(false)}
+        >
+          <div
+            className="animate-rise w-full rounded-t-[28px] bg-white px-6.5 pt-7 pb-[calc(28px+env(safe-area-inset-bottom))] text-center"
+            style={{ animationDuration: "0.25s" }}
+            onClick={(e) => e.stopPropagation()}
           >
-            {itens.length === 0
-              ? "Carrinho vazio"
-              : verificandoLogin
-                ? "Verificando..."
-                : `Continuar para pagamento — ${formatMoney(total)}`}
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={confirmar}
-            disabled={itens.length === 0 || enviando}
-            className="flex-1 rounded-full bg-orange py-3.5 text-[0.98rem] font-extrabold text-white shadow-[0_10px_22px_-6px_rgba(217,105,14,.55)] disabled:opacity-50 disabled:shadow-none"
-          >
-            {enviando ? "Confirmando..." : `Finalizar pedido — ${formatMoney(total)}`}
-          </button>
-        )}
-      </BottomActionBar>
+            <span className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-[#FFF6EC] text-orange">
+              <IconUser className="h-6 w-6" />
+            </span>
+            <h2 className="font-display text-xl font-bold">Falta só entrar</h2>
+            <p className="mt-2 text-[0.88rem] text-ink-soft">
+              Pra confirmar o pagamento e te avisar quando o pedido ficar pronto, a gente precisa saber quem é você.
+              Entra ou cria uma conta rapidinho — seu carrinho continua aqui do jeitinho que está.
+            </p>
+            <div className="mt-6 flex flex-col gap-2.5">
+              <button
+                type="button"
+                onClick={() => router.push("/login?next=/pagamento")}
+                className="w-full rounded-full bg-orange py-3.5 text-[0.95rem] font-extrabold text-white shadow-[0_10px_22px_-6px_rgba(217,105,14,.55)]"
+              >
+                Entrar
+              </button>
+              <Link
+                href="/cadastro?next=/pagamento"
+                className="cartao-suave w-full rounded-full py-3.5 text-center text-[0.95rem] font-extrabold text-dark no-underline"
+              >
+                Criar conta
+              </Link>
+              <button
+                type="button"
+                onClick={() => setAvisoLoginVisivel(false)}
+                className="mt-1 text-[0.82rem] font-bold text-ink-soft underline"
+              >
+                Agora não
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </PhoneShell>
   );
 }
