@@ -1,9 +1,44 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { criarCobranca, gatewayAtivo } from "@/lib/pagamento/gateway";
+import { getConfiguracaoPagamentoSecreta } from "@/lib/pagamento/configuracao";
+import { obterOuCriarClienteMercadoPago, salvarCartaoMercadoPago } from "@/lib/pagamento/mercadopago-clientes";
 import { ErroPagamento } from "@/lib/pagamento/tipos";
 import { celularValido } from "@/lib/validacao";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import type { MetodoPagamento } from "@/lib/pagamento/tipos";
+
+/** Melhor esforço, nunca bloqueia a resposta do pagamento: garante que o
+ * cliente tem um customer no Mercado Pago e associa a ele o cartão recém
+ * usado, pra oferecer "pagar com cartão salvo" da próxima vez. Reaproveita
+ * o mesmo token que já pagou o pedido — é exatamente pra isso que a API de
+ * cartões do Mercado Pago existe (token "utilizado pelo cliente no
+ * pagamento"). Se qualquer parte falhar, só não salva dessa vez. */
+async function garantirCartaoSalvoMercadoPago(
+  supabase: SupabaseClient,
+  userId: string,
+  email: string,
+  cpf: string,
+  cardToken: string,
+) {
+  const secreta = await getConfiguracaoPagamentoSecreta();
+  if (!secreta.mercadoPagoAccessToken) return;
+
+  const { data: perfil } = await supabase.from("perfis").select("mercadopago_customer_id").eq("id", userId).maybeSingle();
+  let customerId = perfil?.mercadopago_customer_id ?? null;
+
+  if (!customerId) {
+    // CPF fica registrado só do lado do Mercado Pago, junto do customer —
+    // continuamos sem guardar CPF na nossa própria tabela (decisão de
+    // produto já tomada). É o que permite pagamentos futuros com cartão
+    // salvo funcionarem mesmo quando o Brick não pede o CPF de novo.
+    customerId = await obterOuCriarClienteMercadoPago(secreta.mercadoPagoAccessToken, email, cpf);
+    if (!customerId) return;
+    await supabase.rpc("definir_mercadopago_customer_id", { p_customer_id: customerId });
+  }
+
+  await salvarCartaoMercadoPago(secreta.mercadoPagoAccessToken, customerId, cardToken);
+}
 
 interface ItemPedidoInput {
   produto_id: string;
@@ -37,11 +72,20 @@ export async function POST(request: Request) {
   if (!["pix", "debito", "credito"].includes(corpo.metodo)) {
     return NextResponse.json({ error: "Método de pagamento inválido." }, { status: 400 });
   }
-  if (!cpfValido(corpo.cpf)) {
-    return NextResponse.json({ error: "CPF inválido." }, { status: 400 });
-  }
   if (corpo.metodo !== "pix" && !corpo.cartao?.criptografado) {
     return NextResponse.json({ error: "Dados do cartão ausentes." }, { status: 400 });
+  }
+
+  const gateway = await gatewayAtivo();
+
+  // o PagBank sempre pede CPF no nosso próprio formulário, então continua
+  // obrigatório. Já um pagamento com cartão salvo no Mercado Pago pode
+  // chegar sem CPF (o Brick não pede de novo) — nesse caso confiamos no CPF
+  // que já ficou registrado no customer lá na primeira vez.
+  const cpfLimpo = corpo.cpf.replace(/\D/g, "");
+  const cpfObrigatorio = gateway !== "mercado_pago" || cpfLimpo.length > 0;
+  if (cpfObrigatorio && !cpfValido(corpo.cpf)) {
+    return NextResponse.json({ error: "CPF inválido." }, { status: 400 });
   }
 
   const { data: perfil, error: erroPerfil } = await supabase
@@ -53,8 +97,6 @@ export async function POST(request: Request) {
   if (!celularValido(perfil.celular)) {
     return NextResponse.json({ error: "Celular cadastrado é inválido — atualize o perfil." }, { status: 400 });
   }
-
-  const gateway = await gatewayAtivo();
 
   const { data: pedidoId, error: erroPedido } = await supabase.rpc("criar_pedido", {
     p_itens: corpo.itens.map((i) => ({
@@ -103,6 +145,15 @@ export async function POST(request: Request) {
       },
       urlNotificacao,
     );
+
+    // dispara sem esperar — nunca deve atrasar nem quebrar a resposta pro
+    // cliente. Só vale a pena salvar um cartão que realmente funcionou.
+    if (gateway === "mercado_pago" && resultado.tipo === "cartao" && resultado.status !== "recusado" && corpo.cartao) {
+      garantirCartaoSalvoMercadoPago(supabase, user.id, user.email ?? "", corpo.cpf, corpo.cartao.criptografado).catch((e) =>
+        console.error("salvar cartão mercado pago:", e),
+      );
+    }
+
     return NextResponse.json({ pedidoId, resultado });
   } catch (e) {
     const mensagem = e instanceof ErroPagamento ? e.message : "Não foi possível processar o pagamento.";

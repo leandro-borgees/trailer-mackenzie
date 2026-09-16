@@ -92,6 +92,26 @@ export function PagamentoClient({ gatewayAtivo, mercadoPagoPublicKey }: Pagament
   const [enviando, setEnviando] = useState(false);
   const [pix, setPix] = useState<PixEmAndamento | null>(null);
   const [copiado, setCopiado] = useState(false);
+  const [clienteMercadoPago, setClienteMercadoPago] = useState<{ customerId: string; cardsIds: string[] } | null>(null);
+
+  // busca o customer/cartões salvos só quando chega na etapa de pagamento —
+  // se o cliente nunca pagou com cartão antes, vem tudo vazio e o Brick
+  // simplesmente mostra o formulário de cartão novo, sem diferença nenhuma.
+  useEffect(() => {
+    if (!(etapa === "pagamento" && gatewayAtivo === "mercado_pago" && isSupabaseConfigured)) return;
+    let cancelado = false;
+    fetch("/api/pagamento/mercadopago/cliente")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((dados) => {
+        if (!cancelado && dados?.customerId) setClienteMercadoPago(dados);
+      })
+      .catch(() => {
+        // sem cartão salvo pra mostrar dessa vez — sem problema, formulário normal continua funcionando.
+      });
+    return () => {
+      cancelado = true;
+    };
+  }, [etapa, gatewayAtivo]);
 
   useEffect(() => {
     if (gatewayAtivo === "mercado_pago" && mercadoPagoPublicKey) {
@@ -447,7 +467,12 @@ export function PagamentoClient({ gatewayAtivo, mercadoPagoPublicKey }: Pagament
             {mercadoPagoPublicKey ? (
               <Payment
                 key={total}
-                initialization={{ amount: total }}
+                initialization={{
+                  amount: total,
+                  ...(clienteMercadoPago && {
+                    payer: { customerId: clienteMercadoPago.customerId, cardsIds: clienteMercadoPago.cardsIds },
+                  }),
+                }}
                 customization={{
                   paymentMethods: {
                     creditCard: "all",

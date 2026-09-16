@@ -30,9 +30,13 @@ async function chamarMercadoPago<T>(accessToken: string, caminho: string, corpo:
 }
 
 function clienteParaMercadoPago(cliente: ClientePagamento) {
+  const cpfLimpo = cliente.cpf.replace(/\D/g, "");
   return {
     email: cliente.email,
-    identification: { type: "CPF", number: cliente.cpf.replace(/\D/g, "") },
+    // pagamento com cartão salvo pode chegar sem CPF (o customer já tem o
+    // dele registrado no Mercado Pago desde a primeira compra) — manda só
+    // o e-mail nesse caso, em vez de um CPF vazio que a API rejeitaria.
+    ...(cpfLimpo && { identification: { type: "CPF", number: cpfLimpo } }),
   };
 }
 
