@@ -451,7 +451,11 @@ export function PagamentoClient({ gatewayAtivo, mercadoPagoPublicKey }: Pagament
                 customization={{
                   paymentMethods: {
                     creditCard: "all",
-                    debitCard: "all",
+                    // o Mercado Pago não tem cartão de débito genérico no
+                    // Brasil — a única opção de débito é o "Débito Virtual
+                    // Caixa", um produto bem específico. Deixamos de fora de
+                    // propósito (quem precisa de débito de qualquer banco
+                    // usa o PagBank).
                     bankTransfer: "all",
                     maxInstallments: 12,
                   },
