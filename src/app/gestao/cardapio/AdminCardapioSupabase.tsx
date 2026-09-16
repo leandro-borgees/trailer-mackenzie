@@ -28,6 +28,7 @@ export function AdminCardapioSupabase({ produtosIniciais }: { produtosIniciais: 
         preco: input.preco,
         descricao: input.descricao,
         imagem_url,
+        tamanhos: input.tamanhos,
       });
       setProdutos((atual) => [...atual, novo]);
       mostrarToast("Produto cadastrado!");

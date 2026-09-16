@@ -10,6 +10,7 @@ export async function criarPedidoSupabase(itens: ItemCarrinho[]): Promise<string
   const { data, error } = await supabase.rpc("criar_pedido", {
     p_itens: itens.map((i) => ({
       produto_id: i.produto.id,
+      tamanho_id: i.tamanho?.id ?? null,
       quantidade: i.quantidade,
       observacoes: i.observacoes.trim() || null,
     })),

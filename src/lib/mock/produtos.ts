@@ -15,6 +15,7 @@ export const produtosMock: Produto[] = [
     disponivel_hoje: true,
     ativo: true,
     criado_em: "2026-01-10T12:00:00.000Z",
+    tamanhos: [],
   },
   {
     id: "frango-grill",
@@ -28,6 +29,7 @@ export const produtosMock: Produto[] = [
     disponivel_hoje: true,
     ativo: true,
     criado_em: "2026-01-10T12:00:00.000Z",
+    tamanhos: [],
   },
   {
     id: "frango-crocante",
@@ -41,6 +43,7 @@ export const produtosMock: Produto[] = [
     disponivel_hoje: true,
     ativo: true,
     criado_em: "2026-01-10T12:00:00.000Z",
+    tamanhos: [],
   },
   {
     id: "burger-fresh",
@@ -53,6 +56,7 @@ export const produtosMock: Produto[] = [
     disponivel_hoje: false,
     ativo: true,
     criado_em: "2026-01-10T12:00:00.000Z",
+    tamanhos: [],
   },
   {
     id: "suco-natural",
@@ -65,6 +69,7 @@ export const produtosMock: Produto[] = [
     disponivel_hoje: true,
     ativo: true,
     criado_em: "2026-01-10T12:00:00.000Z",
+    tamanhos: [],
   },
   {
     id: "refrigerante-lata",
@@ -77,6 +82,7 @@ export const produtosMock: Produto[] = [
     disponivel_hoje: true,
     ativo: true,
     criado_em: "2026-01-10T12:00:00.000Z",
+    tamanhos: [],
   },
   {
     id: "brownie",
@@ -89,6 +95,7 @@ export const produtosMock: Produto[] = [
     disponivel_hoje: true,
     ativo: true,
     criado_em: "2026-01-10T12:00:00.000Z",
+    tamanhos: [],
   },
   {
     id: "picole-artesanal",
@@ -101,5 +108,6 @@ export const produtosMock: Produto[] = [
     disponivel_hoje: false,
     ativo: true,
     criado_em: "2026-01-10T12:00:00.000Z",
+    tamanhos: [],
   },
 ];

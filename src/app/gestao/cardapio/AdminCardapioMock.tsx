@@ -16,6 +16,7 @@ export function AdminCardapioMock() {
       preco: input.preco,
       descricao: input.descricao,
       imagem_url,
+      tamanhos: input.tamanhos,
     });
   }
 

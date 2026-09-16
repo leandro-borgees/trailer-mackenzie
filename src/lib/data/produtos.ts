@@ -1,6 +1,15 @@
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 import { produtosMock } from "@/lib/mock/produtos";
-import type { Produto } from "@/lib/types";
+import type { Produto, ProdutoTamanho } from "@/lib/types";
+
+interface ProdutoRow extends Omit<Produto, "tamanhos"> {
+  produto_tamanhos: ProdutoTamanho[] | null;
+}
+
+function comTamanhosOrdenados(row: ProdutoRow): Produto {
+  const { produto_tamanhos, ...produto } = row;
+  return { ...produto, tamanhos: [...(produto_tamanhos ?? [])].sort((a, b) => a.ordem - b.ordem) };
+}
 
 export async function getProdutos(): Promise<Produto[]> {
   if (!isSupabaseConfigured) return produtosMock;
@@ -9,12 +18,12 @@ export async function getProdutos(): Promise<Produto[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("produtos")
-    .select("*")
+    .select("*, produto_tamanhos(*)")
     .eq("ativo", true)
     .order("nome");
 
   if (error) throw error;
-  return data;
+  return (data as ProdutoRow[]).map(comTamanhosOrdenados);
 }
 
 export async function getProduto(id: string): Promise<Produto | undefined> {
@@ -24,11 +33,11 @@ export async function getProduto(id: string): Promise<Produto | undefined> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("produtos")
-    .select("*")
+    .select("*, produto_tamanhos(*)")
     .eq("id", id)
     .eq("ativo", true)
     .maybeSingle();
 
   if (error) throw error;
-  return data ?? undefined;
+  return data ? comTamanhosOrdenados(data as ProdutoRow) : undefined;
 }

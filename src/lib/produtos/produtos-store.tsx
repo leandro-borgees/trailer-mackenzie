@@ -24,6 +24,7 @@ interface NovoProduto {
   preco: number;
   descricao?: string | null;
   imagem_url?: string | null;
+  tamanhos?: { nome: string; preco: number }[];
 }
 
 interface ProdutosContextValue {
@@ -61,16 +62,21 @@ export function ProdutosProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<ProdutosContextValue>(() => {
     const adicionarProduto = (novo: NovoProduto) => {
+      const id = `produto-${Date.now()}`;
+      const temTamanhos = (novo.tamanhos?.length ?? 0) > 0;
       const produto: Produto = {
-        id: `produto-${Date.now()}`,
+        id,
         nome: novo.nome,
         descricao: novo.descricao?.trim() || null,
         categoria: novo.categoria,
-        preco: novo.preco,
+        preco: temTamanhos ? Math.min(...novo.tamanhos!.map((t) => t.preco)) : novo.preco,
         imagem_url: novo.imagem_url ?? null,
         disponivel_hoje: true,
         ativo: true,
         criado_em: new Date().toISOString(),
+        tamanhos: temTamanhos
+          ? novo.tamanhos!.map((t, ordem) => ({ id: `${id}-tam-${ordem}`, produto_id: id, nome: t.nome, preco: t.preco, ordem }))
+          : [],
       };
       setProdutos((atual) => [...atual, produto]);
     };

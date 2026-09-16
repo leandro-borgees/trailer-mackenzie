@@ -10,22 +10,39 @@ export async function inserirProdutoSupabase(input: {
   preco: number;
   descricao?: string | null;
   imagem_url?: string | null;
+  tamanhos?: { nome: string; preco: number }[];
 }): Promise<Produto> {
   const { createClient } = await import("@/lib/supabase/client");
   const supabase = createClient();
+
+  // com tamanhos, `preco` na linha do produto vira só um fallback de exibição
+  // (o menor tamanho) — o preço de verdade cobrado é sempre o do tamanho
+  // escolhido, resolvido no servidor (ver função criar_pedido).
+  const temTamanhos = (input.tamanhos?.length ?? 0) > 0;
+  const preco = temTamanhos ? Math.min(...input.tamanhos!.map((t) => t.preco)) : input.preco;
+
   const { data, error } = await supabase
     .from("produtos")
     .insert({
       nome: input.nome,
       categoria: input.categoria,
-      preco: input.preco,
+      preco,
       descricao: input.descricao?.trim() || null,
       imagem_url: input.imagem_url ?? null,
     })
     .select()
     .single();
   if (error) throw error;
-  return data;
+
+  if (!temTamanhos) return { ...data, tamanhos: [] };
+
+  const { data: tamanhos, error: erroTamanhos } = await supabase
+    .from("produto_tamanhos")
+    .insert(input.tamanhos!.map((t, ordem) => ({ produto_id: data.id, nome: t.nome, preco: t.preco, ordem })))
+    .select();
+  if (erroTamanhos) throw erroTamanhos;
+
+  return { ...data, tamanhos: tamanhos ?? [] };
 }
 
 // Sobe a foto pro bucket público `produtos-imagens` e devolve a URL pública

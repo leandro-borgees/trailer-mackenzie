@@ -6,11 +6,12 @@ import { useRouter } from "next/navigation";
 import { PhoneShell } from "@/components/ui/PhoneShell";
 import { TopBackButton } from "@/components/ui/TopBackButton";
 import { BottomActionBar } from "@/components/ui/BottomActionBar";
-import { IconBack, IconSearch } from "@/components/icons";
+import { IconBack, IconSearch, IconTrash } from "@/components/icons";
 import { useCarrinho } from "@/lib/cart/cart-context";
 import { usePedidos } from "@/lib/pedidos/pedidos-store";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 import { createClient } from "@/lib/supabase/client";
+import { useToast } from "@/components/ui/toast/toast-context";
 import { formatMoney } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import type { GatewayPagamento, MetodoPagamento } from "@/lib/pagamento/tipos";
@@ -83,8 +84,10 @@ export function PagamentoClient({ gatewayAtivo, mercadoPagoPublicKey }: Pagament
   const router = useRouter();
   const { itens, total, limpar } = useCarrinho();
   const { criarPedido } = usePedidos();
+  const { mostrarToast } = useToast();
 
   const [etapa, setEtapa] = useState<"resumo" | "pagamento">("resumo");
+  const [verificandoLogin, setVerificandoLogin] = useState(false);
   const [metodo, setMetodo] = useState<MetodoPagamento | null>(null);
   const [cpf, setCpf] = useState("");
   const [numeroCartao, setNumeroCartao] = useState("");
@@ -130,6 +133,36 @@ export function PagamentoClient({ gatewayAtivo, mercadoPagoPublicKey }: Pagament
       if (canal) supabase.removeChannel(canal);
     };
   }, [pix, router, limpar]);
+
+  // navegar (browsing) é livre pro visitante; só a partir daqui — quando ele
+  // decide seguir pro pagamento — é que exigimos login. `next` leva o login
+  // de volta pra cá, sem perder o carrinho (que já está salvo no localStorage).
+  async function irParaPagamento() {
+    if (itens.length === 0) return;
+    if (!isSupabaseConfigured) {
+      setEtapa("pagamento");
+      return;
+    }
+    setVerificandoLogin(true);
+    try {
+      const supabase = createClient();
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      if (!session) {
+        router.push("/login?next=/pagamento");
+        return;
+      }
+      setEtapa("pagamento");
+    } finally {
+      setVerificandoLogin(false);
+    }
+  }
+
+  function esvaziarCarrinho() {
+    limpar();
+    mostrarToast("Carrinho esvaziado");
+  }
 
   async function copiarCodigoPix() {
     if (!pix) return;
@@ -217,7 +250,12 @@ export function PagamentoClient({ gatewayAtivo, mercadoPagoPublicKey }: Pagament
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          itens: itens.map((i) => ({ produto_id: i.produto.id, quantidade: i.quantidade, observacoes: i.observacoes })),
+          itens: itens.map((i) => ({
+            produto_id: i.produto.id,
+            tamanho_id: i.tamanho?.id ?? null,
+            quantidade: i.quantidade,
+            observacoes: i.observacoes,
+          })),
           metodo,
           cpf: cpf.replace(/\D/g, ""),
           cartao: cartaoPayload,
@@ -308,9 +346,20 @@ export function PagamentoClient({ gatewayAtivo, mercadoPagoPublicKey }: Pagament
           ) : (
             <TopBackButton href="/cardapio" variant="inline" />
           )}
-          <div className="cartao-suave flex h-[38px] w-[38px] items-center justify-center rounded-full text-dark">
-            <IconSearch className="h-[18px] w-[18px]" />
-          </div>
+          {etapa === "resumo" && itens.length > 0 ? (
+            <button
+              type="button"
+              aria-label="Esvaziar carrinho"
+              onClick={esvaziarCarrinho}
+              className="cartao-suave flex h-[38px] w-[38px] items-center justify-center rounded-full text-red"
+            >
+              <IconTrash className="h-[18px] w-[18px]" />
+            </button>
+          ) : (
+            <div className="cartao-suave flex h-[38px] w-[38px] items-center justify-center rounded-full text-dark">
+              <IconSearch className="h-[18px] w-[18px]" />
+            </div>
+          )}
         </div>
         <h1 className="mt-3 mb-6 text-center font-display text-2xl font-bold">
           {etapa === "resumo" ? "Resumo do pedido" : "Pagamento"}
@@ -323,12 +372,16 @@ export function PagamentoClient({ gatewayAtivo, mercadoPagoPublicKey }: Pagament
         ) : etapa === "resumo" ? (
           <div className="cartao-suave mx-5 rounded-2xl px-4.5 pt-4.5 pb-1.5">
             {itens.map((i) => (
-              <div key={`${i.produto.id}-${i.observacoes}`} className="flex justify-between py-1.5 text-[0.95rem]">
+              <div
+                key={`${i.produto.id}-${i.tamanho?.nome ?? ""}-${i.observacoes}`}
+                className="flex justify-between py-1.5 text-[0.95rem]"
+              >
                 <span>
                   <span className="mr-1.5 text-ink-soft">{i.quantidade}x</span>
                   {i.produto.nome}
+                  {i.tamanho && <span className="text-ink-soft"> ({i.tamanho.nome})</span>}
                 </span>
-                <span>{formatMoney(i.produto.preco * i.quantidade)}</span>
+                <span>{formatMoney((i.tamanho?.preco ?? i.produto.preco) * i.quantidade)}</span>
               </div>
             ))}
             <div className="my-3 h-px bg-line" />
@@ -483,11 +536,15 @@ export function PagamentoClient({ gatewayAtivo, mercadoPagoPublicKey }: Pagament
         {etapa === "resumo" ? (
           <button
             type="button"
-            onClick={() => setEtapa("pagamento")}
-            disabled={itens.length === 0}
+            onClick={irParaPagamento}
+            disabled={itens.length === 0 || verificandoLogin}
             className="flex-1 rounded-full bg-orange py-3.5 text-[0.98rem] font-extrabold text-white shadow-[0_10px_22px_-6px_rgba(217,105,14,.55)] disabled:opacity-50 disabled:shadow-none"
           >
-            {itens.length === 0 ? "Carrinho vazio" : `Continuar para pagamento — ${formatMoney(total)}`}
+            {itens.length === 0
+              ? "Carrinho vazio"
+              : verificandoLogin
+                ? "Verificando..."
+                : `Continuar para pagamento — ${formatMoney(total)}`}
           </button>
         ) : (
           <button

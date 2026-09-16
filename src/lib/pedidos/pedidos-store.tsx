@@ -37,6 +37,7 @@ function pedidoSeed(
     pedido_id: id,
     produto_id: i.produtoId,
     nome_produto_no_momento: i.nome,
+    tamanho_nome: null,
     quantidade: i.quantidade,
     preco_no_momento: i.preco,
     observacoes: null,
@@ -136,7 +137,7 @@ export function PedidosProvider({ children }: { children: ReactNode }) {
         // Pedido nasce aguardando confirmação do Mercado Pago — na versão
         // mock avançamos direto pra "recebido" pra simular o webhook.
         status: "recebido",
-        valor_total: itens.reduce((s, i) => s + i.produto.preco * i.quantidade, 0),
+        valor_total: itens.reduce((s, i) => s + (i.tamanho?.preco ?? i.produto.preco) * i.quantidade, 0),
         pagamento_gateway: "mercado_pago",
         pagamento_metodo: "pix",
         pagamento_referencia: null,
@@ -147,8 +148,9 @@ export function PedidosProvider({ children }: { children: ReactNode }) {
           pedido_id: id,
           produto_id: i.produto.id,
           nome_produto_no_momento: i.produto.nome,
+          tamanho_nome: i.tamanho?.nome ?? null,
           quantidade: i.quantidade,
-          preco_no_momento: i.produto.preco,
+          preco_no_momento: i.tamanho?.preco ?? i.produto.preco,
           observacoes: i.observacoes.trim() || null,
         })),
       };

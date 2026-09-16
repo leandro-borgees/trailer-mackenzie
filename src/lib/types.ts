@@ -19,6 +19,14 @@ export interface Perfil {
   criado_em: string;
 }
 
+export interface ProdutoTamanho {
+  id: string;
+  produto_id: string;
+  nome: string;
+  preco: number;
+  ordem: number;
+}
+
 export interface Produto {
   id: string;
   nome: string;
@@ -29,6 +37,9 @@ export interface Produto {
   disponivel_hoje: boolean;
   ativo: boolean;
   criado_em: string;
+  // [] = produto de tamanho único (usa `preco` direto). Não-vazio = cliente
+  // escolhe um tamanho antes de adicionar ao carrinho (preço vem do tamanho).
+  tamanhos: ProdutoTamanho[];
 }
 
 export interface PedidoItem {
@@ -36,6 +47,7 @@ export interface PedidoItem {
   pedido_id: string;
   produto_id: string;
   nome_produto_no_momento: string;
+  tamanho_nome: string | null;
   quantidade: number;
   preco_no_momento: number;
   observacoes: string | null;

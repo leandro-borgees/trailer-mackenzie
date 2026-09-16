@@ -7,6 +7,7 @@ import type { MetodoPagamento } from "@/lib/pagamento/tipos";
 
 interface ItemPedidoInput {
   produto_id: string;
+  tamanho_id?: string | null;
   quantidade: number;
   observacoes?: string | null;
 }
@@ -58,6 +59,7 @@ export async function POST(request: Request) {
   const { data: pedidoId, error: erroPedido } = await supabase.rpc("criar_pedido", {
     p_itens: corpo.itens.map((i) => ({
       produto_id: i.produto_id,
+      tamanho_id: i.tamanho_id ?? null,
       quantidade: i.quantidade,
       observacoes: i.observacoes?.trim() || null,
     })),

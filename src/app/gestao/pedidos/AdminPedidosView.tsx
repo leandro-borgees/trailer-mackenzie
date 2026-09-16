@@ -6,7 +6,7 @@ import { AdminNav } from "@/components/ui/AdminNav";
 import { AdminLogoutButton } from "@/components/ui/AdminLogoutButton";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { IconSearch } from "@/components/icons";
-import { formatMoney, formatHora, formatDataHora } from "@/lib/format";
+import { formatMoney, formatHora, formatDataHora, formatNomeItemPedido } from "@/lib/format";
 import { dataSP, inicioDoDiaSPemUTC, addDias } from "@/lib/fuso";
 import { baixarCSV } from "@/lib/csv";
 import { cn } from "@/lib/cn";
@@ -73,7 +73,9 @@ export function AdminPedidosView({
         p.cliente_nome,
         p.status,
         formatDataHora(p.criado_em),
-        p.itens.map((i) => `${i.quantidade}x ${i.nome_produto_no_momento}`).join(", "),
+        p.itens
+          .map((i) => `${i.quantidade}x ${formatNomeItemPedido(i.nome_produto_no_momento, i.tamanho_nome)}`)
+          .join(", "),
         p.valor_total.toFixed(2).replace(".", ","),
       ]),
     ];
@@ -173,7 +175,9 @@ export function AdminPedidosView({
                 <StatusBadge status={p.status} />
               </div>
               <div className="mt-2.5 text-[0.86rem] text-ink-soft">
-                {p.itens.map((i) => `${i.quantidade}x ${i.nome_produto_no_momento}`).join(", ")}
+                {p.itens
+                  .map((i) => `${i.quantidade}x ${formatNomeItemPedido(i.nome_produto_no_momento, i.tamanho_nome)}`)
+                  .join(", ")}
               </div>
               <div className="mt-2 text-[0.95rem] font-extrabold">{formatMoney(p.valor_total)}</div>
               <Acoes status={p.status} onAvancar={(novo) => onAvancar(p.id, novo)} />

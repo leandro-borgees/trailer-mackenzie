@@ -18,6 +18,12 @@ export interface NovoProdutoInput {
   preco: number;
   descricao: string;
   imagemArquivo: File | null;
+  tamanhos: { nome: string; preco: number }[];
+}
+
+interface TamanhoRascunho {
+  nome: string;
+  preco: string;
 }
 
 export function AdminCardapioView({
@@ -38,6 +44,11 @@ export function AdminCardapioView({
   const [preco, setPreco] = useState("");
   const [descricao, setDescricao] = useState("");
   const [imagemArquivo, setImagemArquivo] = useState<File | null>(null);
+  const [temTamanhos, setTemTamanhos] = useState(false);
+  const [tamanhos, setTamanhos] = useState<TamanhoRascunho[]>([
+    { nome: "P", preco: "" },
+    { nome: "G", preco: "" },
+  ]);
   const inputArquivoRef = useRef<HTMLInputElement>(null);
 
   const preview = useMemo(
@@ -50,17 +61,47 @@ export function AdminCardapioView({
     };
   }, [preview]);
 
+  const tamanhosValidos = tamanhos
+    .map((t) => ({ nome: t.nome.trim(), preco: Number(t.preco) }))
+    .filter((t) => t.nome && t.preco > 0);
+
+  function atualizarTamanho(indice: number, campo: keyof TamanhoRascunho, valor: string) {
+    setTamanhos((atual) => atual.map((t, i) => (i === indice ? { ...t, [campo]: valor } : t)));
+  }
+
+  function removerLinhaTamanho(indice: number) {
+    setTamanhos((atual) => atual.filter((_, i) => i !== indice));
+  }
+
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    const valor = Number(preco);
-    if (!nome.trim() || !valor) return;
-    onAdicionar({ nome: nome.trim(), categoria, preco: valor, descricao, imagemArquivo });
+    if (!nome.trim()) return;
+    if (temTamanhos) {
+      if (tamanhosValidos.length === 0) return;
+    } else if (!Number(preco)) {
+      return;
+    }
+
+    onAdicionar({
+      nome: nome.trim(),
+      categoria,
+      preco: Number(preco) || 0,
+      descricao,
+      imagemArquivo,
+      tamanhos: temTamanhos ? tamanhosValidos : [],
+    });
     setNome("");
     setPreco("");
     setDescricao("");
     setImagemArquivo(null);
+    setTemTamanhos(false);
+    setTamanhos([{ nome: "P", preco: "" }, { nome: "G", preco: "" }]);
     if (inputArquivoRef.current) inputArquivoRef.current.value = "";
   }
+
+  const precoPreview = temTamanhos
+    ? (tamanhosValidos.length > 0 ? Math.min(...tamanhosValidos.map((t) => t.preco)) : 0)
+    : Number(preco) || 0;
 
   return (
     <PhoneShell>
@@ -113,23 +154,69 @@ export function AdminCardapioView({
               className="w-full rounded-[10px] border border-line/70 bg-bg px-3 py-2.5 font-body text-[0.92rem] text-dark focus:border-orange focus:bg-white focus:outline-none"
             />
           </div>
-          <div className="mb-1 grid grid-cols-2 gap-3">
+
+          <div className="mb-3.5">
+            <label htmlFor="categoria" className="mb-1.5 block text-[0.78rem] font-bold text-ink-soft">
+              Categoria
+            </label>
+            <select
+              id="categoria"
+              value={categoria}
+              onChange={(e) => setCategoria(e.target.value)}
+              className="w-full rounded-[10px] border border-line/70 bg-bg px-3 py-2.5 font-body text-[0.92rem] text-dark focus:border-orange focus:bg-white focus:outline-none"
+            >
+              {categorias.map((c) => (
+                <option key={c}>{c}</option>
+              ))}
+            </select>
+          </div>
+
+          <div className="mb-1 flex items-center justify-between rounded-[10px] bg-bg px-3 py-2.5">
             <div>
-              <label htmlFor="categoria" className="mb-1.5 block text-[0.78rem] font-bold text-ink-soft">
-                Categoria
-              </label>
-              <select
-                id="categoria"
-                value={categoria}
-                onChange={(e) => setCategoria(e.target.value)}
-                className="w-full rounded-[10px] border border-line/70 bg-bg px-3 py-2.5 font-body text-[0.92rem] text-dark focus:border-orange focus:bg-white focus:outline-none"
-              >
-                {categorias.map((c) => (
-                  <option key={c}>{c}</option>
-                ))}
-              </select>
+              <span className="block text-[0.82rem] font-bold text-dark">Tem tamanhos diferentes?</span>
+              <span className="block text-[0.72rem] text-ink-soft">Ex: P, M e G, cada um com seu preço</span>
             </div>
-            <div>
+            <Toggle size="sm" on={temTamanhos} onToggle={() => setTemTamanhos((v) => !v)} label="Produto com tamanhos" />
+          </div>
+
+          {temTamanhos ? (
+            <div className="mt-3.5 flex flex-col gap-2.5">
+              {tamanhos.map((t, i) => (
+                <div key={i} className="flex items-center gap-2">
+                  <input
+                    value={t.nome}
+                    onChange={(e) => atualizarTamanho(i, "nome", e.target.value)}
+                    placeholder="Nome (P, M, G...)"
+                    className="w-24 rounded-[10px] border border-line/70 bg-bg px-3 py-2.5 font-body text-[0.9rem] text-dark focus:border-orange focus:bg-white focus:outline-none"
+                  />
+                  <input
+                    type="number"
+                    step="0.01"
+                    value={t.preco}
+                    onChange={(e) => atualizarTamanho(i, "preco", e.target.value)}
+                    placeholder="Preço (R$)"
+                    className="flex-1 rounded-[10px] border border-line/70 bg-bg px-3 py-2.5 font-body text-[0.92rem] text-dark focus:border-orange focus:bg-white focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => removerLinhaTamanho(i)}
+                    aria-label="Remover tamanho"
+                    className="flex h-9 w-9 flex-none items-center justify-center rounded-[9px] bg-red-tint text-red"
+                  >
+                    <IconTrash className="h-4 w-4" />
+                  </button>
+                </div>
+              ))}
+              <button
+                type="button"
+                onClick={() => setTamanhos((atual) => [...atual, { nome: "", preco: "" }])}
+                className="self-start text-[0.8rem] font-bold text-orange underline"
+              >
+                + Adicionar tamanho
+              </button>
+            </div>
+          ) : (
+            <div className="mt-3.5">
               <label htmlFor="preco" className="mb-1.5 block text-[0.78rem] font-bold text-ink-soft">
                 Preço (R$)
               </label>
@@ -143,7 +230,7 @@ export function AdminCardapioView({
                 className="w-full rounded-[10px] border border-line/70 bg-bg px-3 py-2.5 font-body text-[0.92rem] text-dark focus:border-orange focus:bg-white focus:outline-none"
               />
             </div>
-          </div>
+          )}
 
           <div className="mt-3.5 mb-1">
             <label htmlFor="descricao" className="mb-1.5 block text-[0.78rem] font-bold text-ink-soft">
@@ -167,7 +254,8 @@ export function AdminCardapioView({
               <ProdutoPreviewCard
                 nome={nome.trim() || "Nome do produto"}
                 descricao={descricao.trim()}
-                preco={Number(preco) || 0}
+                preco={precoPreview}
+                aPartirDe={temTamanhos}
                 imagemUrl={preview}
               />
             </div>
@@ -204,8 +292,11 @@ export function AdminCardapioView({
               </div>
               <div className="min-w-0 flex-1">
                 <div className="truncate text-[0.92rem] font-extrabold">{p.nome}</div>
-                <div className="mt-0.5 text-[0.78rem] text-ink-soft">
-                  {p.categoria} · {formatMoney(p.preco)}
+                <div className="mt-0.5 truncate text-[0.78rem] text-ink-soft">
+                  {p.categoria} ·{" "}
+                  {p.tamanhos.length > 0
+                    ? p.tamanhos.map((t) => `${t.nome} ${formatMoney(t.preco)}`).join(" · ")
+                    : formatMoney(p.preco)}
                 </div>
               </div>
               <Toggle
@@ -237,11 +328,13 @@ function ProdutoPreviewCard({
   nome,
   descricao,
   preco,
+  aPartirDe,
   imagemUrl,
 }: {
   nome: string;
   descricao: string;
   preco: number;
+  aPartirDe: boolean;
   imagemUrl: string | null;
 }) {
   return (
@@ -257,7 +350,10 @@ function ProdutoPreviewCard({
         {descricao && <p className="mt-0.5 line-clamp-1 text-[0.74rem] text-ink-soft">{descricao}</p>}
       </div>
       <div className="flex items-center justify-between px-3 pt-1.5 pb-3">
-        <span className="text-[0.8rem] font-bold text-dark">{formatMoney(preco)}</span>
+        <span className="text-[0.8rem] font-bold text-dark">
+          {aPartirDe ? "a partir de " : ""}
+          {formatMoney(preco)}
+        </span>
         <span className="flex h-7 w-7 items-center justify-center rounded-full bg-orange text-base leading-none font-extrabold text-white">
           +
         </span>

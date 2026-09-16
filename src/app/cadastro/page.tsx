@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useState, type FormEvent } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { PhoneShell } from "@/components/ui/PhoneShell";
 import { TopBackButton } from "@/components/ui/TopBackButton";
 import { BackendNotice } from "@/components/auth/BackendNotice";
@@ -10,7 +10,20 @@ import { emailValido, celularValido, formatarCelular } from "@/lib/validacao";
 import { cn } from "@/lib/cn";
 
 export default function Cadastro() {
+  // useSearchParams exige um limite de Suspense pra não travar a
+  // pré-renderização estática desta página (ela não busca nada no servidor).
+  return (
+    <Suspense fallback={null}>
+      <CadastroForm />
+    </Suspense>
+  );
+}
+
+function CadastroForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const proximo = searchParams.get("next");
+  const destinoAposCadastro = proximo?.startsWith("/") ? proximo : "/cardapio";
   const [nome, setNome] = useState("");
   const [sobrenome, setSobrenome] = useState("");
   const [email, setEmail] = useState("");
@@ -49,7 +62,7 @@ export default function Cadastro() {
     setErro(null);
 
     if (!isSupabaseConfigured) {
-      router.push("/cardapio");
+      router.push(destinoAposCadastro);
       return;
     }
 
@@ -68,7 +81,7 @@ export default function Cadastro() {
         setErro(error.message);
         return;
       }
-      router.push("/cardapio");
+      router.push(destinoAposCadastro);
     } finally {
       setEnviando(false);
     }

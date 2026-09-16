@@ -8,6 +8,7 @@ import { TopBackButton } from "@/components/ui/TopBackButton";
 import { BottomActionBar } from "@/components/ui/BottomActionBar";
 import { useCarrinho } from "@/lib/cart/cart-context";
 import { formatMoney } from "@/lib/format";
+import { cn } from "@/lib/cn";
 import type { Produto } from "@/lib/types";
 
 export function ProdutoClient({ produto }: { produto: Produto }) {
@@ -15,9 +16,18 @@ export function ProdutoClient({ produto }: { produto: Produto }) {
   const { adicionarItem } = useCarrinho();
   const [quantidade, setQuantidade] = useState(1);
   const [observacoes, setObservacoes] = useState("");
+  const [tamanhoId, setTamanhoId] = useState(produto.tamanhos[0]?.id ?? null);
+
+  const tamanhoSelecionado = produto.tamanhos.find((t) => t.id === tamanhoId) ?? null;
+  const precoUnitario = tamanhoSelecionado?.preco ?? produto.preco;
 
   function continuar() {
-    adicionarItem(produto, quantidade, observacoes);
+    adicionarItem(
+      produto,
+      tamanhoSelecionado ? { id: tamanhoSelecionado.id, nome: tamanhoSelecionado.nome, preco: tamanhoSelecionado.preco } : null,
+      quantidade,
+      observacoes,
+    );
     router.push("/pagamento");
   }
 
@@ -44,6 +54,30 @@ export function ProdutoClient({ produto }: { produto: Produto }) {
             <p className="mt-4 rounded-xl bg-red-tint px-3 py-2 text-center text-[0.82rem] font-bold text-red">
               Esse item não está disponível hoje.
             </p>
+          )}
+
+          {produto.tamanhos.length > 0 && (
+            <div className="mt-6.5">
+              <span className="mb-2.5 block text-[0.85rem] font-extrabold">Escolha o tamanho</span>
+              <div className="flex flex-wrap gap-2.5">
+                {produto.tamanhos.map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setTamanhoId(t.id)}
+                    className={cn(
+                      "flex flex-col items-center rounded-2xl px-4 py-2.5 text-center transition-all",
+                      tamanhoId === t.id
+                        ? "border border-orange bg-[#FFF6EC] shadow-[0_6px_16px_-6px_rgba(217,105,14,.4)]"
+                        : "cartao-suave",
+                    )}
+                  >
+                    <span className="text-[0.86rem] font-extrabold">{t.nome}</span>
+                    <span className="text-[0.74rem] text-ink-soft">{formatMoney(t.preco)}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
           )}
 
           <div className="mt-6.5 flex flex-col items-center gap-3">
@@ -91,7 +125,7 @@ export function ProdutoClient({ produto }: { produto: Produto }) {
           disabled={!produto.disponivel_hoje}
           className="flex-1 rounded-full bg-orange py-3.5 text-[0.98rem] font-extrabold text-white shadow-[0_10px_22px_-6px_rgba(217,105,14,.55)] disabled:opacity-50 disabled:shadow-none"
         >
-          Continuar — {formatMoney(produto.preco * quantidade)}
+          Continuar — {formatMoney(precoUnitario * quantidade)}
         </button>
       </BottomActionBar>
     </PhoneShell>

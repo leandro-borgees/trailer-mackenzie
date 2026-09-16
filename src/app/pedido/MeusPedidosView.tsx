@@ -4,7 +4,7 @@ import { TopBackButton } from "@/components/ui/TopBackButton";
 import { BottomNav } from "@/components/ui/BottomNav";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { IconCart } from "@/components/icons";
-import { formatMoney, formatDataHora } from "@/lib/format";
+import { formatMoney, formatDataHora, formatNomeItemPedido } from "@/lib/format";
 import type { PedidoComItens } from "@/lib/types";
 
 export function MeusPedidosView({ pedidos }: { pedidos: PedidoComItens[] }) {
@@ -53,7 +53,9 @@ export function MeusPedidosView({ pedidos }: { pedidos: PedidoComItens[] }) {
                 <StatusBadge status={p.status} />
               </div>
               <div className="mt-2.5 text-[0.86rem] text-ink-soft">
-                {p.itens.map((i) => `${i.quantidade}x ${i.nome_produto_no_momento}`).join(", ")}
+                {p.itens
+                  .map((i) => `${i.quantidade}x ${formatNomeItemPedido(i.nome_produto_no_momento, i.tamanho_nome)}`)
+                  .join(", ")}
               </div>
               <div className="mt-2 text-[0.95rem] font-extrabold">{formatMoney(p.valor_total)}</div>
             </Link>

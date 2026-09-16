@@ -2,6 +2,10 @@ export function formatMoney(valor: number): string {
   return "R$ " + valor.toFixed(2).replace(".", ",");
 }
 
+export function formatNomeItemPedido(nome: string, tamanhoNome: string | null): string {
+  return tamanhoNome ? `${nome} (${tamanhoNome})` : nome;
+}
+
 // Fuso fixo (não o do ambiente) — o Trailler só opera na Vila Mackenzie, e
 // deixar isso variar por ambiente é o que causa mismatch de hidratação entre
 // servidor e cliente quando os dois rodam em fusos diferentes.

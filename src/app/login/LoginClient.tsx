@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { PhoneShell } from "@/components/ui/PhoneShell";
 import { BackendNotice } from "@/components/auth/BackendNotice";
 import { LojaFechadaAviso } from "@/components/ui/LojaFechadaAviso";
@@ -11,6 +11,11 @@ import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 
 export function LoginClient({ lojaAberta }: { lojaAberta: boolean }) {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  // só aceita caminho interno (começa com "/") — evita redirecionar pra fora
+  // do site com um ?next= forjado.
+  const proximo = searchParams.get("next");
+  const destinoAposLogin = proximo?.startsWith("/") ? proximo : "/cardapio";
   const [identificador, setIdentificador] = useState("");
   const [senha, setSenha] = useState("");
   const [erro, setErro] = useState<string | null>(null);
@@ -27,7 +32,7 @@ export function LoginClient({ lojaAberta }: { lojaAberta: boolean }) {
     setErro(null);
 
     if (!isSupabaseConfigured) {
-      router.push("/cardapio");
+      router.push(destinoAposLogin);
       return;
     }
 
@@ -54,7 +59,7 @@ export function LoginClient({ lojaAberta }: { lojaAberta: boolean }) {
         return;
       }
 
-      router.push("/cardapio");
+      router.push(destinoAposLogin);
     } finally {
       setEnviando(false);
     }
@@ -137,7 +142,10 @@ export function LoginClient({ lojaAberta }: { lojaAberta: boolean }) {
                 <Link href="/esqueci-senha" className="text-[0.86rem] font-bold text-dark underline">
                   Esqueceu a senha?
                 </Link>
-                <Link href="/cadastro" className="text-[0.86rem] font-bold text-dark underline">
+                <Link
+                  href={proximo ? `/cadastro?next=${encodeURIComponent(proximo)}` : "/cadastro"}
+                  className="text-[0.86rem] font-bold text-dark underline"
+                >
                   Primeiro acesso
                 </Link>
               </div>

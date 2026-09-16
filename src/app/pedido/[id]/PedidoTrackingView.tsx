@@ -7,7 +7,7 @@ import { PhoneShell } from "@/components/ui/PhoneShell";
 import { TopBackButton } from "@/components/ui/TopBackButton";
 import { Timeline } from "@/components/ui/Timeline";
 import { IconCheck } from "@/components/icons";
-import { formatMoney } from "@/lib/format";
+import { formatMoney, formatNomeItemPedido } from "@/lib/format";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/cn";
@@ -125,7 +125,7 @@ export function PedidoTrackingView({ pedido: pedidoInicial }: { pedido: PedidoCo
           {pedido.itens.map((item) => (
             <div key={item.id} className="flex justify-between py-1 text-[0.9rem] text-ink-soft">
               <span>
-                {item.quantidade}x {item.nome_produto_no_momento}
+                {item.quantidade}x {formatNomeItemPedido(item.nome_produto_no_momento, item.tamanho_nome)}
               </span>
               <span>{formatMoney(item.preco_no_momento * item.quantidade)}</span>
             </div>

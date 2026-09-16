@@ -14,7 +14,7 @@ import type { Produto } from "@/lib/types";
 
 const ORDEM_CATEGORIAS = ["Promoções", "Pratos", "Espetinhos", "Lanches", "Porções", "Bebidas", "Sobremesas"];
 
-export function CardapioClient({ produtos, nome }: { produtos: Produto[]; nome: string }) {
+export function CardapioClient({ produtos, nome }: { produtos: Produto[]; nome: string | null }) {
   const [categoria, setCategoria] = useState("Todos");
   const [busca, setBusca] = useState("");
 
@@ -31,21 +31,21 @@ export function CardapioClient({ produtos, nome }: { produtos: Produto[]; nome: 
     return okCategoria && okBusca;
   });
 
-  const primeiroNome = nome.split(" ")[0];
+  const primeiroNome = nome?.split(" ")[0];
 
   return (
     <PhoneShell>
       <div className="pb-24">
         <div className="flex items-center justify-between px-5 pt-5.5 pb-3.5">
           <div>
-            <p className="text-[0.8rem] font-bold text-ink-soft">Olá, {primeiroNome} 👋</p>
+            <p className="text-[0.8rem] font-bold text-ink-soft">{nome ? `Olá, ${primeiroNome}` : "Olá"} 👋</p>
             <h1 className="mt-0.5 font-display text-[1.55rem] leading-tight font-bold">
               O que vamos pedir hoje?
             </h1>
           </div>
           <Link
-            href="/perfil"
-            aria-label="Perfil"
+            href={nome ? "/perfil" : "/login"}
+            aria-label={nome ? "Perfil" : "Entrar"}
             className="flex h-[46px] w-[46px] flex-none items-center justify-center rounded-full bg-linear-to-br from-[#F2A24A] to-orange-deep text-white shadow-[0_8px_18px_-6px_rgba(217,105,14,.55)]"
           >
             <IconUser className="h-5 w-5" />
@@ -103,7 +103,9 @@ export function CardapioClient({ produtos, nome }: { produtos: Produto[]; nome: 
 
 function ProdutoCard({ produto: p }: { produto: Produto }) {
   const { itens, adicionarItem, decrementarItem } = useCarrinho();
-  const quantidade = itens.find((i) => i.produto.id === p.id && i.observacoes === "")?.quantidade ?? 0;
+  const temTamanhos = p.tamanhos.length > 0;
+  const quantidade = itens.find((i) => i.produto.id === p.id && !i.tamanho && i.observacoes === "")?.quantidade ?? 0;
+  const precoExibido = temTamanhos ? Math.min(...p.tamanhos.map((t) => t.preco)) : p.preco;
 
   return (
     <div className="group overflow-hidden rounded-2xl bg-card shadow-[0_2px_6px_rgba(34,30,28,.05),0_10px_24px_-8px_rgba(34,30,28,.16)]">
@@ -133,13 +135,24 @@ function ProdutoCard({ produto: p }: { produto: Produto }) {
       </Link>
 
       <div className="flex items-center justify-between px-3 pt-1.5 pb-3">
-        <span className="text-[0.8rem] font-bold text-dark">{formatMoney(p.preco)}</span>
+        <span className="text-[0.8rem] font-bold text-dark">
+          {temTamanhos ? "a partir de " : ""}
+          {formatMoney(precoExibido)}
+        </span>
 
-        {!p.disponivel_hoje ? null : quantidade === 0 ? (
+        {!p.disponivel_hoje ? null : temTamanhos ? (
+          <Link
+            href={`/produto/${p.id}`}
+            aria-label={`Escolher tamanho de ${p.nome}`}
+            className="flex h-7 w-7 items-center justify-center rounded-full bg-orange text-base leading-none font-extrabold text-white active:bg-orange-deep"
+          >
+            +
+          </Link>
+        ) : quantidade === 0 ? (
           <button
             type="button"
             aria-label={`Adicionar ${p.nome}`}
-            onClick={() => adicionarItem(p, 1, "")}
+            onClick={() => adicionarItem(p, null, 1, "")}
             className="flex h-7 w-7 items-center justify-center rounded-full bg-orange text-base leading-none font-extrabold text-white active:bg-orange-deep"
           >
             +
@@ -149,7 +162,7 @@ function ProdutoCard({ produto: p }: { produto: Produto }) {
             <button
               type="button"
               aria-label={`Diminuir ${p.nome}`}
-              onClick={() => decrementarItem(p.id, "")}
+              onClick={() => decrementarItem(p.id, null, "")}
               className="flex h-5.5 w-5.5 items-center justify-center rounded-full bg-white text-[0.85rem] leading-none font-extrabold text-dark active:bg-line"
             >
               −
@@ -158,7 +171,7 @@ function ProdutoCard({ produto: p }: { produto: Produto }) {
             <button
               type="button"
               aria-label={`Aumentar ${p.nome}`}
-              onClick={() => adicionarItem(p, 1, "")}
+              onClick={() => adicionarItem(p, null, 1, "")}
               className="flex h-5.5 w-5.5 items-center justify-center rounded-full bg-orange text-[0.85rem] leading-none font-extrabold text-white active:bg-orange-deep"
             >
               +
