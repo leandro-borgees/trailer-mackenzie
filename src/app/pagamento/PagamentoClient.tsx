@@ -73,7 +73,7 @@ interface PagamentoClientProps {
 
 export function PagamentoClient({ gatewayAtivo, mercadoPagoPublicKey }: PagamentoClientProps) {
   const router = useRouter();
-  const { itens, total, limpar } = useCarrinho();
+  const { itens, total, limpar, removerItem } = useCarrinho();
   const { criarPedido } = usePedidos();
   const { mostrarToast } = useToast();
 
@@ -407,14 +407,24 @@ export function PagamentoClient({ gatewayAtivo, mercadoPagoPublicKey }: Pagament
             {itens.map((i) => (
               <div
                 key={`${i.produto.id}-${i.tamanho?.nome ?? ""}-${i.observacoes}`}
-                className="flex justify-between py-1.5 text-[0.95rem]"
+                className="group flex items-center justify-between gap-2 py-1.5 text-[0.95rem]"
               >
-                <span>
+                <span className="min-w-0">
                   <span className="mr-1.5 text-ink-soft">{i.quantidade}x</span>
                   {i.produto.nome}
                   {i.tamanho && <span className="text-ink-soft"> ({i.tamanho.nome})</span>}
                 </span>
-                <span>{formatMoney((i.tamanho?.preco ?? i.produto.preco) * i.quantidade)}</span>
+                <span className="flex flex-none items-center gap-2">
+                  {formatMoney((i.tamanho?.preco ?? i.produto.preco) * i.quantidade)}
+                  <button
+                    type="button"
+                    aria-label={`Remover ${i.produto.nome} do carrinho`}
+                    onClick={() => removerItem(i.produto.id, i.tamanho?.nome ?? null, i.observacoes)}
+                    className="flex h-6 w-6 flex-none items-center justify-center rounded-full text-ink-soft/70 active:bg-red-tint active:text-red"
+                  >
+                    <IconTrash className="h-3.5 w-3.5" />
+                  </button>
+                </span>
               </div>
             ))}
             <div className="my-3 h-px bg-line" />
