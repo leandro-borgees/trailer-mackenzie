@@ -8,5 +8,5 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
   const loja = lojaSlug ? await getLojaPorSlug(lojaSlug) : null;
   const lojaAberta = loja && isSupabaseConfigured ? await getLojaAberta(loja.id) : true;
 
-  return <LoginClient lojaAberta={lojaAberta} lojaSlugPadrao={loja?.slug ?? null} />;
+  return <LoginClient lojaAberta={lojaAberta} loja={loja} />;
 }

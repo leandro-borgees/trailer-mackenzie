@@ -2,15 +2,29 @@
 
 @theme inline {
   /* Fontes — serif editorial (DM Serif Display) pros títulos, Nunito no
-     corpo/UI. A fonte rústica (Alfa Slab One) continua só pro logotipo. */
+     corpo/UI. A fonte rústica (Alfa Slab One) continua só pro logotipo.
+     Precisa de "inline" porque cada valor referencia outra variável CSS
+     (as injetadas pelo next/font, ex: --font-dm-serif) — sem "inline" o
+     Tailwind cria uma indireção em :root que não enxerga essas variáveis
+     (elas só existem no className do <html>, não em :root). */
   --font-display: var(--font-dm-serif), serif;
   --font-body: var(--font-nunito), sans-serif;
   /* nome do token diferente do var injetado pelo next/font (--font-rustic-src),
      senão vira referência circular */
   --font-rustic: var(--font-rustic-src), serif;
+}
 
+/* Cores num @theme SEM "inline" de propósito: assim o Tailwind gera cada
+   utilitário (bg-orange, text-orange...) referenciando var(--color-orange)
+   em vez de gravar o valor literal — é isso que permite uma loja
+   sobrescrever a cor em runtime (ver src/lib/loja/cores.ts) só mudando a
+   variável CSS num elemento pai, sem precisar tocar em nenhum componente. */
+@theme {
   /* Paleta "street food premium" — laranja de ação sobre base quente e
-     neutra, texto com mais contraste que o cinza puro. */
+     neutra, texto com mais contraste que o cinza puro. --color-orange e
+     as variações de gradiente são a identidade visual DA LOJA — sobrescritas
+     por loja via CSS var. O resto (dark/bg/card/line/status) é fixo pra
+     todas as lojas. */
   --color-orange: #ff7a00;
   --color-orange-deep: #e85d04;
   --color-dark: #171513;
@@ -28,7 +42,8 @@
   --color-hero-top: #e8791c;
   --color-hero-bottom: #5e1414;
 
-  /* Cores de status (badges de pedido, mensagens) */
+  /* Cores de status (badges de pedido, mensagens) — fixas, não fazem parte
+     da identidade visual da loja (consistência entre todas as lojas). */
   --color-green: #2f8f5b;
   --color-green-tint: #e5f4ec;
   --color-red: #b0302a;

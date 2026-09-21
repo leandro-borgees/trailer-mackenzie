@@ -133,3 +133,18 @@ export function IconTrash(props: SVGProps<SVGSVGElement>) {
     </svg>
   );
 }
+
+export function IconPalette(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.6} {...props}>
+      <path
+        d="M10 3a7 7 0 1 0 0 14c.9 0 1.5-.7 1.5-1.5 0-.4-.15-.75-.4-1-.25-.25-.4-.6-.4-1 0-.8.65-1.5 1.5-1.5H14a3 3 0 0 0 3-3c0-3.3-3.1-6-7-6Z"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx={6.7} cy={9.5} r={0.9} fill="currentColor" stroke="none" />
+      <circle cx={9} cy={6.3} r={0.9} fill="currentColor" stroke="none" />
+      <circle cx={12.3} cy={7} r={0.9} fill="currentColor" stroke="none" />
+    </svg>
+  );
+}

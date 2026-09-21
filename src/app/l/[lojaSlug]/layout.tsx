@@ -1,8 +1,9 @@
 import { notFound } from "next/navigation";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { getLojaPorSlug } from "@/lib/data/lojas";
 import { LojaProvider } from "@/lib/loja/loja-context";
 import { CarrinhoProvider } from "@/lib/cart/cart-context";
+import { derivarTema, temaCssVars } from "@/lib/loja/cores";
 
 export default async function LojaLayout({
   children,
@@ -15,9 +16,15 @@ export default async function LojaLayout({
   const loja = await getLojaPorSlug(lojaSlug);
   if (!loja || !loja.ativa) notFound();
 
+  // display:contents não gera caixa própria (zero impacto de layout) — só
+  // carrega as variáveis CSS de cor pra toda a árvore abaixo herdar.
+  const estiloTema: CSSProperties = { display: "contents", ...temaCssVars(derivarTema(loja.cor_primaria)) };
+
   return (
-    <LojaProvider loja={loja}>
-      <CarrinhoProvider lojaId={loja.id}>{children}</CarrinhoProvider>
-    </LojaProvider>
+    <div style={estiloTema}>
+      <LojaProvider loja={loja}>
+        <CarrinhoProvider lojaId={loja.id}>{children}</CarrinhoProvider>
+      </LojaProvider>
+    </div>
   );
 }

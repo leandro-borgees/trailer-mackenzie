@@ -23,6 +23,7 @@ export interface Loja {
   slug: string;
   nome: string;
   ativa: boolean;
+  cor_primaria: string;
 }
 
 export interface ProdutoTamanho {

@@ -1,27 +1,24 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, type CSSProperties, type FormEvent } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import { PhoneShell } from "@/components/ui/PhoneShell";
 import { BackendNotice } from "@/components/auth/BackendNotice";
 import { LojaFechadaAviso } from "@/components/ui/LojaFechadaAviso";
+import { LojaHero } from "@/components/auth/LojaHero";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
+import { derivarTema, temaCssVars } from "@/lib/loja/cores";
+import type { Loja } from "@/lib/types";
 
-export function LoginClient({
-  lojaAberta,
-  lojaSlugPadrao,
-}: {
-  lojaAberta: boolean;
-  lojaSlugPadrao: string | null;
-}) {
+export function LoginClient({ lojaAberta, loja }: { lojaAberta: boolean; loja: Loja | null }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   // só aceita caminho interno (começa com "/") — evita redirecionar pra fora
   // do site com um ?next= forjado.
   const proximo = searchParams.get("next");
-  const destinoAposLogin = proximo?.startsWith("/") ? proximo : lojaSlugPadrao ? `/l/${lojaSlugPadrao}/cardapio` : "/";
+  const destinoAposLogin = proximo?.startsWith("/") ? proximo : loja ? `/l/${loja.slug}/cardapio` : "/";
+  const estiloTema: CSSProperties = temaCssVars(derivarTema(loja?.cor_primaria ?? "#ff7a00"));
   const [identificador, setIdentificador] = useState("");
   const [senha, setSenha] = useState("");
   const [erro, setErro] = useState<string | null>(null);
@@ -73,23 +70,9 @@ export function LoginClient({
 
   return (
     <PhoneShell studio="escuro">
-      <div className="relative min-h-dvh overflow-hidden bg-hero sm:min-h-[800px]">
-        <div className="absolute inset-x-0 top-8 px-7 text-center">
-          <Image
-            src="/marca/vila-mackenzie.png"
-            alt="Vila Mackenzie — Cidade Jaguaré"
-            width={150}
-            height={76}
-            className="mx-auto"
-            priority
-          />
-          <h1 className="font-rustic mt-7 leading-[0.85] text-white drop-shadow-[0_4px_16px_rgba(0,0,0,.3)]">
-            <span className="block text-[1.35rem] tracking-[0.08em]">TRAILER</span>
-            <span className="my-0.5 block font-display text-[0.7rem] font-semibold tracking-[0.3em] text-white/85">
-              DO
-            </span>
-            <span className="block text-[2.7rem] text-[#F7C948]">ERIVAN</span>
-          </h1>
+      <div className="relative min-h-dvh overflow-hidden bg-hero sm:min-h-[800px]" style={estiloTema}>
+        <div className="absolute inset-x-0 top-14 px-7 text-center">
+          <LojaHero nome={loja?.nome ?? "Entrar"} />
         </div>
 
         <div className="absolute inset-x-0 bottom-0 rounded-t-[26px] bg-white px-6.5 pt-8 pb-[calc(28px+env(safe-area-inset-bottom))] shadow-[0_-20px_40px_rgba(0,0,0,.18)]">
@@ -152,8 +135,8 @@ export function LoginClient({
                   href={
                     proximo
                       ? `/cadastro?next=${encodeURIComponent(proximo)}`
-                      : lojaSlugPadrao
-                        ? `/cadastro?loja=${lojaSlugPadrao}`
+                      : loja
+                        ? `/cadastro?loja=${loja.slug}`
                         : "/cadastro"
                   }
                   className="text-[0.86rem] font-bold text-dark underline"

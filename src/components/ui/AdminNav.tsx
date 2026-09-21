@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { IconCard, IconChart, IconGrid, IconList } from "@/components/icons";
+import { IconCard, IconChart, IconGrid, IconList, IconPalette } from "@/components/icons";
 import { useLoja } from "@/lib/loja/loja-context";
 import { cn } from "@/lib/cn";
 
@@ -11,6 +11,7 @@ const paths = [
   { path: "/gestao/pedidos", label: "Pedidos", Icon: IconList },
   { path: "/gestao/cardapio", label: "Cardápio", Icon: IconGrid },
   { path: "/gestao/pagamentos", label: "Pagamentos", Icon: IconCard },
+  { path: "/gestao/loja", label: "Loja", Icon: IconPalette },
 ];
 
 export function AdminNav() {
