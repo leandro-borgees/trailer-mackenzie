@@ -20,26 +20,31 @@ export async function POST(request: Request) {
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
 
-  const { data: perfil } = await supabase.from("perfis").select("is_admin").eq("id", user.id).maybeSingle();
-  if (!perfil?.is_admin) return NextResponse.json({ error: "Acesso negado." }, { status: 403 });
+  const { nomeProduto, lojaId } = (await request.json().catch(() => ({}))) as { nomeProduto?: string; lojaId?: string };
+  if (!lojaId) return NextResponse.json({ error: "Loja não informada." }, { status: 400 });
 
-  const { nomeProduto } = (await request.json().catch(() => ({}))) as { nomeProduto?: string };
+  const { data: souAdmin, error: erroAdmin } = await supabase.rpc("is_admin_da_loja", { p_loja_id: lojaId });
+  if (erroAdmin) return NextResponse.json({ error: erroAdmin.message }, { status: 500 });
+  if (!souAdmin) return NextResponse.json({ error: "Acesso negado." }, { status: 403 });
 
+  const { data: inscricoesDaLoja, error: erroInscricoes } = await supabase
+    .from("push_subscriptions")
+    .select("id, cliente_id, endpoint, p256dh, auth")
+    .eq("loja_id", lojaId);
+  if (erroInscricoes) return NextResponse.json({ error: erroInscricoes.message }, { status: 500 });
+  if (!inscricoesDaLoja || inscricoesDaLoja.length === 0) return NextResponse.json({ enviadas: 0 });
+
+  const clienteIds = [...new Set(inscricoesDaLoja.map((i) => i.cliente_id))];
   const { data: perfisComNotificacao, error: erroPerfis } = await supabase
     .from("perfis")
     .select("id")
-    .eq("notificacoes_cardapio", true);
+    .eq("notificacoes_cardapio", true)
+    .in("id", clienteIds);
   if (erroPerfis) return NextResponse.json({ error: erroPerfis.message }, { status: 500 });
 
-  const ids = (perfisComNotificacao ?? []).map((p) => p.id);
-  if (ids.length === 0) return NextResponse.json({ enviadas: 0 });
-
-  const { data: inscricoes, error: erroInscricoes } = await supabase
-    .from("push_subscriptions")
-    .select("id, endpoint, p256dh, auth")
-    .in("cliente_id", ids);
-  if (erroInscricoes) return NextResponse.json({ error: erroInscricoes.message }, { status: 500 });
-  if (!inscricoes || inscricoes.length === 0) return NextResponse.json({ enviadas: 0 });
+  const habilitados = new Set((perfisComNotificacao ?? []).map((p) => p.id));
+  const inscricoes = inscricoesDaLoja.filter((i) => habilitados.has(i.cliente_id));
+  if (inscricoes.length === 0) return NextResponse.json({ enviadas: 0 });
 
   webpush.setVapidDetails(
     "mailto:contato@trailerdoerivan.com.br",

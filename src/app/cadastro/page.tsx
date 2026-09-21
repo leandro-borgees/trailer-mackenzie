@@ -23,7 +23,8 @@ function CadastroForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const proximo = searchParams.get("next");
-  const destinoAposCadastro = proximo?.startsWith("/") ? proximo : "/cardapio";
+  const lojaSlug = searchParams.get("loja");
+  const destinoAposCadastro = proximo?.startsWith("/") ? proximo : lojaSlug ? `/l/${lojaSlug}/cardapio` : "/";
   const [nome, setNome] = useState("");
   const [sobrenome, setSobrenome] = useState("");
   const [email, setEmail] = useState("");
@@ -91,7 +92,7 @@ function CadastroForm() {
     <PhoneShell studio="escuro">
       <div className="flex min-h-dvh flex-col justify-end overflow-hidden bg-hero pt-14 sm:min-h-[800px]">
         <div className="absolute top-4 left-4 z-10">
-          <TopBackButton href="/login" />
+          <TopBackButton href={lojaSlug ? `/login?loja=${lojaSlug}` : "/login"} />
         </div>
 
         <div className="mx-4.5 my-auto mb-10 rounded-[26px] bg-white px-6.5 pt-8 pb-[calc(30px+env(safe-area-inset-bottom))] shadow-[0_20px_50px_rgba(0,0,0,.28)]">

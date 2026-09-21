@@ -61,7 +61,7 @@ export function RedefinirSenhaForm() {
         setErro(error.message);
         return;
       }
-      router.push("/cardapio");
+      router.push("/");
     } finally {
       setEnviando(false);
     }

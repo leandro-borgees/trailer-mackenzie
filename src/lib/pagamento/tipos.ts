@@ -24,6 +24,7 @@ export interface DadosCartao {
 
 export interface CriarCobrancaInput {
   pedidoId: string;
+  nomeLoja: string;
   valorCentavos: number;
   itens: ItemCobranca[];
   cliente: ClientePagamento;

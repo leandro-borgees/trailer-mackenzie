@@ -4,14 +4,17 @@ import type { Produto } from "@/lib/types";
 
 const BUCKET_IMAGENS = "produtos-imagens";
 
-export async function inserirProdutoSupabase(input: {
-  nome: string;
-  categoria: string;
-  preco: number;
-  descricao?: string | null;
-  imagem_url?: string | null;
-  tamanhos?: { nome: string; preco: number }[];
-}): Promise<Produto> {
+export async function inserirProdutoSupabase(
+  lojaId: string,
+  input: {
+    nome: string;
+    categoria: string;
+    preco: number;
+    descricao?: string | null;
+    imagem_url?: string | null;
+    tamanhos?: { nome: string; preco: number }[];
+  },
+): Promise<Produto> {
   const { createClient } = await import("@/lib/supabase/client");
   const supabase = createClient();
 
@@ -24,6 +27,7 @@ export async function inserirProdutoSupabase(input: {
   const { data, error } = await supabase
     .from("produtos")
     .insert({
+      loja_id: lojaId,
       nome: input.nome,
       categoria: input.categoria,
       preco,
@@ -46,13 +50,14 @@ export async function inserirProdutoSupabase(input: {
 }
 
 // Sobe a foto pro bucket público `produtos-imagens` e devolve a URL pública
-// (RLS do bucket só deixa admin subir arquivo — ver migration storage_bucket_imagens_produtos).
-export async function uploadImagemProdutoSupabase(arquivo: File): Promise<string> {
+// (RLS do bucket exige o prefixo <loja_id>/ no path e só deixa o admin
+// daquela loja subir arquivo — ver migration storage_produtos_imagens_por_loja).
+export async function uploadImagemProdutoSupabase(lojaId: string, arquivo: File): Promise<string> {
   const { createClient } = await import("@/lib/supabase/client");
   const supabase = createClient();
 
   const extensao = arquivo.name.split(".").pop() || "jpg";
-  const caminho = `${crypto.randomUUID()}.${extensao}`;
+  const caminho = `${lojaId}/${crypto.randomUUID()}.${extensao}`;
 
   const { error } = await supabase.storage.from(BUCKET_IMAGENS).upload(caminho, arquivo, {
     contentType: arquivo.type,

@@ -14,9 +14,15 @@ export interface Perfil {
   nome: string;
   sobrenome: string;
   celular: string;
-  is_admin: boolean;
   notificacoes_cardapio: boolean;
   criado_em: string;
+}
+
+export interface Loja {
+  id: string;
+  slug: string;
+  nome: string;
+  ativa: boolean;
 }
 
 export interface ProdutoTamanho {
@@ -56,6 +62,8 @@ export interface PedidoItem {
 export interface Pedido {
   id: string;
   cliente_id: string;
+  // ausente só no modo mock (sem Supabase) — sempre presente vindo do banco.
+  loja_id?: string;
   status: StatusPedido;
   valor_total: number;
   pagamento_gateway: string;

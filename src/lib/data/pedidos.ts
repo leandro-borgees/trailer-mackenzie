@@ -28,7 +28,7 @@ export async function getPedidoComItens(id: string): Promise<PedidoComItens | nu
   return { ...pedido, itens: itens ?? [] };
 }
 
-export async function getPedidosDoCliente(clienteId: string): Promise<PedidoComItens[]> {
+export async function getPedidosDoCliente(clienteId: string, lojaId: string): Promise<PedidoComItens[]> {
   const { createClient } = await import("@/lib/supabase/server");
   const supabase = await createClient();
 
@@ -36,13 +36,14 @@ export async function getPedidosDoCliente(clienteId: string): Promise<PedidoComI
     .from("pedidos")
     .select("*, pedido_itens(*)")
     .eq("cliente_id", clienteId)
+    .eq("loja_id", lojaId)
     .order("criado_em", { ascending: false });
   if (error) throw error;
 
   return (data as PedidoRow[] | null ?? []).map((p) => ({ ...p, itens: p.pedido_itens ?? [] }));
 }
 
-export async function getPedidosAdmin(): Promise<PedidoAdmin[]> {
+export async function getPedidosAdmin(lojaId: string): Promise<PedidoAdmin[]> {
   const { createClient } = await import("@/lib/supabase/server");
   const supabase = await createClient();
 
@@ -52,6 +53,7 @@ export async function getPedidosAdmin(): Promise<PedidoAdmin[]> {
   const { data: pedidos, error } = await supabase
     .from("vw_pedidos_admin")
     .select("*")
+    .eq("loja_id", lojaId)
     .order("criado_em", { ascending: false });
   if (error) throw error;
   if (!pedidos || pedidos.length === 0) return [];

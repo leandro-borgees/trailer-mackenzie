@@ -84,7 +84,7 @@ export async function criarCobrancaPixPagBank(
     charges: [
       {
         reference_id: input.pedidoId,
-        description: "Pedido Trailer do Erivan",
+        description: `Pedido ${input.nomeLoja}`,
         amount: { value: input.valorCentavos, currency: "BRL" },
         payment_method: {
           type: "PIX",
@@ -125,7 +125,7 @@ export async function criarCobrancaCartaoPagBank(
     charges: [
       {
         reference_id: input.pedidoId,
-        description: "Pedido Trailer do Erivan",
+        description: `Pedido ${input.nomeLoja}`,
         amount: { value: input.valorCentavos, currency: "BRL" },
         payment_method: {
           type: input.metodo === "debito" ? "DEBIT_CARD" : "CREDIT_CARD",

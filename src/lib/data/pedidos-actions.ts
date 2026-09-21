@@ -3,11 +3,12 @@
 import type { ItemCarrinho } from "@/lib/cart/cart-context";
 import type { PedidoAdmin, StatusPedido } from "@/lib/types";
 
-export async function criarPedidoSupabase(itens: ItemCarrinho[]): Promise<string> {
+export async function criarPedidoSupabase(lojaId: string, itens: ItemCarrinho[]): Promise<string> {
   const { createClient } = await import("@/lib/supabase/client");
   const supabase = createClient();
 
   const { data, error } = await supabase.rpc("criar_pedido", {
+    p_loja_id: lojaId,
     p_itens: itens.map((i) => ({
       produto_id: i.produto.id,
       tamanho_id: i.tamanho?.id ?? null,
@@ -34,13 +35,14 @@ export async function avancarStatusSupabase(pedidoId: string, novoStatus: Status
  * cliente do navegador — usada pra atualizar a lista sozinha quando chega
  * pedido novo em tempo real (Realtime não entrega itens/nome do cliente
  * juntos, então recarrega a lista inteira a cada mudança). */
-export async function buscarPedidosAdminSupabase(): Promise<PedidoAdmin[]> {
+export async function buscarPedidosAdminSupabase(lojaId: string): Promise<PedidoAdmin[]> {
   const { createClient } = await import("@/lib/supabase/client");
   const supabase = createClient();
 
   const { data: pedidos, error } = await supabase
     .from("vw_pedidos_admin")
     .select("*")
+    .eq("loja_id", lojaId)
     .order("criado_em", { ascending: false });
   if (error) throw error;
   if (!pedidos || pedidos.length === 0) return [];

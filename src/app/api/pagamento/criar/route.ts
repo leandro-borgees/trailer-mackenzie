@@ -9,23 +9,29 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { MetodoPagamento } from "@/lib/pagamento/tipos";
 
 /** Melhor esforço, nunca bloqueia a resposta do pagamento: garante que o
- * cliente tem um customer no Mercado Pago e associa a ele o cartão recém
- * usado, pra oferecer "pagar com cartão salvo" da próxima vez. Reaproveita
- * o mesmo token que já pagou o pedido — é exatamente pra isso que a API de
- * cartões do Mercado Pago existe (token "utilizado pelo cliente no
- * pagamento"). Se qualquer parte falhar, só não salva dessa vez. */
+ * cliente tem um customer no Mercado Pago (da conta DESSA loja) e associa a
+ * ele o cartão recém usado, pra oferecer "pagar com cartão salvo" da próxima
+ * vez. Reaproveita o mesmo token que já pagou o pedido — é exatamente pra
+ * isso que a API de cartões do Mercado Pago existe (token "utilizado pelo
+ * cliente no pagamento"). Se qualquer parte falhar, só não salva dessa vez. */
 async function garantirCartaoSalvoMercadoPago(
   supabase: SupabaseClient,
   userId: string,
+  lojaId: string,
   email: string,
   cpf: string,
   cardToken: string,
 ) {
-  const secreta = await getConfiguracaoPagamentoSecreta();
+  const secreta = await getConfiguracaoPagamentoSecreta(lojaId);
   if (!secreta.mercadoPagoAccessToken) return;
 
-  const { data: perfil } = await supabase.from("perfis").select("mercadopago_customer_id").eq("id", userId).maybeSingle();
-  let customerId = perfil?.mercadopago_customer_id ?? null;
+  const { data: existente } = await supabase
+    .from("perfis_mercadopago_clientes")
+    .select("mercadopago_customer_id")
+    .eq("perfil_id", userId)
+    .eq("loja_id", lojaId)
+    .maybeSingle();
+  let customerId = existente?.mercadopago_customer_id ?? null;
 
   if (!customerId) {
     // CPF fica registrado só do lado do Mercado Pago, junto do customer —
@@ -34,7 +40,7 @@ async function garantirCartaoSalvoMercadoPago(
     // salvo funcionarem mesmo quando o Brick não pede o CPF de novo.
     customerId = await obterOuCriarClienteMercadoPago(secreta.mercadoPagoAccessToken, email, cpf);
     if (!customerId) return;
-    await supabase.rpc("definir_mercadopago_customer_id", { p_customer_id: customerId });
+    await supabase.rpc("definir_mercadopago_customer_id", { p_loja_id: lojaId, p_customer_id: customerId });
   }
 
   await salvarCartaoMercadoPago(secreta.mercadoPagoAccessToken, customerId, cardToken);
@@ -48,6 +54,7 @@ interface ItemPedidoInput {
 }
 
 interface CorpoRequisicao {
+  lojaId: string;
   itens: ItemPedidoInput[];
   metodo: MetodoPagamento;
   cpf: string;
@@ -66,7 +73,10 @@ export async function POST(request: Request) {
   if (!user) return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
 
   const corpo = (await request.json().catch(() => null)) as CorpoRequisicao | null;
-  if (!corpo || !Array.isArray(corpo.itens) || corpo.itens.length === 0) {
+  if (!corpo?.lojaId) {
+    return NextResponse.json({ error: "Loja não informada." }, { status: 400 });
+  }
+  if (!Array.isArray(corpo.itens) || corpo.itens.length === 0) {
     return NextResponse.json({ error: "Carrinho vazio ou inválido." }, { status: 400 });
   }
   if (!["pix", "debito", "credito"].includes(corpo.metodo)) {
@@ -76,7 +86,15 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Dados do cartão ausentes." }, { status: 400 });
   }
 
-  const gateway = await gatewayAtivo();
+  const { data: loja, error: erroLoja } = await supabase
+    .from("lojas")
+    .select("id, nome")
+    .eq("id", corpo.lojaId)
+    .eq("ativa", true)
+    .maybeSingle();
+  if (erroLoja || !loja) return NextResponse.json({ error: "Loja inválida ou inativa." }, { status: 400 });
+
+  const gateway = await gatewayAtivo(loja.id);
 
   // o PagBank sempre pede CPF no nosso próprio formulário, então continua
   // obrigatório. Já um pagamento com cartão salvo no Mercado Pago pode
@@ -99,6 +117,7 @@ export async function POST(request: Request) {
   }
 
   const { data: pedidoId, error: erroPedido } = await supabase.rpc("criar_pedido", {
+    p_loja_id: loja.id,
     p_itens: corpo.itens.map((i) => ({
       produto_id: i.produto_id,
       tamanho_id: i.tamanho_id ?? null,
@@ -121,12 +140,14 @@ export async function POST(request: Request) {
   }
 
   const origem = new URL(request.url).origin;
-  const urlNotificacao = `${origem}/api/webhooks/${gateway === "mercado_pago" ? "mercadopago" : "pagbank"}`;
+  const urlNotificacao = `${origem}/api/webhooks/${gateway === "mercado_pago" ? "mercadopago" : "pagbank"}/${loja.id}`;
 
   try {
     const resultado = await criarCobranca(
+      loja.id,
       {
         pedidoId,
+        nomeLoja: loja.nome,
         valorCentavos: Math.round(Number(pedido.valor_total) * 100),
         itens: itens.map((i) => ({
           produtoId: i.produto_id,
@@ -149,7 +170,7 @@ export async function POST(request: Request) {
     // dispara sem esperar — nunca deve atrasar nem quebrar a resposta pro
     // cliente. Só vale a pena salvar um cartão que realmente funcionou.
     if (gateway === "mercado_pago" && resultado.tipo === "cartao" && resultado.status !== "recusado" && corpo.cartao) {
-      garantirCartaoSalvoMercadoPago(supabase, user.id, user.email ?? "", corpo.cpf, corpo.cartao.criptografado).catch((e) =>
+      garantirCartaoSalvoMercadoPago(supabase, user.id, loja.id, user.email ?? "", corpo.cpf, corpo.cartao.criptografado).catch((e) =>
         console.error("salvar cartão mercado pago:", e),
       );
     }

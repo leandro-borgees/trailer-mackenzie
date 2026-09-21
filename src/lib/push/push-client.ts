@@ -12,7 +12,7 @@ export function pushSuportado(): boolean {
 }
 
 /** Pede permissão, registra o service worker e salva a inscrição no Supabase. */
-export async function ativarNotificacoesCardapio(): Promise<void> {
+export async function ativarNotificacoesCardapio(lojaId: string): Promise<void> {
   if (!pushSuportado()) throw new Error("Esse navegador não suporta notificações push.");
 
   const chavePublica = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
@@ -38,11 +38,12 @@ export async function ativarNotificacoesCardapio(): Promise<void> {
   const { error } = await supabase.from("push_subscriptions").upsert(
     {
       cliente_id: user.id,
+      loja_id: lojaId,
       endpoint: subscription.endpoint,
       p256dh: json.keys!.p256dh,
       auth: json.keys!.auth,
     },
-    { onConflict: "cliente_id,endpoint" },
+    { onConflict: "cliente_id,loja_id,endpoint" },
   );
   if (error) throw error;
 }

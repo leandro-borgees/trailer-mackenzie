@@ -6,13 +6,15 @@ import { usePathname } from "next/navigation";
 import { tocarAlertaPedido } from "@/lib/som-alerta";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 import { createClient } from "@/lib/supabase/client";
+import { useLoja } from "@/lib/loja/loja-context";
 
 /** Fica escutando pedido novo em qualquer tela do painel de gestão — toca um
  * som e mostra um aviso com link direto pros pedidos, mesmo se o admin
  * estiver no dashboard ou no cardápio quando o pedido chegar. */
-export function AdminRealtimeAlerta() {
+export function AdminRealtimeAlerta({ lojaId }: { lojaId: string }) {
   const [visivel, setVisivel] = useState(false);
   const pathname = usePathname();
+  const { href } = useLoja();
 
   useEffect(() => {
     if (!isSupabaseConfigured) return;
@@ -24,6 +26,8 @@ export function AdminRealtimeAlerta() {
     // espera a sessão resolver antes de assinar — senão o "join" do canal sai
     // sem token de acesso e o RLS trata a conexão como anônima, sem erro
     // nenhum (só não recebe evento algum). Ver src/lib/supabase/client.ts.
+    // O filtro do Realtime só aceita uma condição, então filtramos por
+    // loja_id aqui e checamos o status=recebido dentro do callback.
     supabase.auth.getSession().then(() => {
       if (desmontado) return;
       canal = supabase
@@ -32,10 +36,12 @@ export function AdminRealtimeAlerta() {
         .channel(`admin-novo-pedido-${crypto.randomUUID()}`)
         .on(
           "postgres_changes",
-          { event: "*", schema: "public", table: "pedidos", filter: "status=eq.recebido" },
-          () => {
-            setVisivel(true);
-            tocarAlertaPedido();
+          { event: "*", schema: "public", table: "pedidos", filter: `loja_id=eq.${lojaId}` },
+          (payload) => {
+            if (payload.new && "status" in payload.new && payload.new.status === "recebido") {
+              setVisivel(true);
+              tocarAlertaPedido();
+            }
           },
         )
         .subscribe();
@@ -45,10 +51,10 @@ export function AdminRealtimeAlerta() {
       desmontado = true;
       if (canal) supabase.removeChannel(canal);
     };
-  }, []);
+  }, [lojaId]);
 
   // ao navegar pra dentro de pedidos, o aviso já cumpriu o papel de chamar atenção.
-  const mostrar = visivel && pathname !== "/gestao/pedidos";
+  const mostrar = visivel && pathname !== href("/gestao/pedidos");
 
   if (!mostrar) return null;
 
@@ -58,7 +64,7 @@ export function AdminRealtimeAlerta() {
         <span className="text-[0.86rem] font-bold">🔔 Novo pedido chegou!</span>
         <div className="flex items-center gap-3">
           <Link
-            href="/gestao/pedidos"
+            href={href("/gestao/pedidos")}
             onClick={() => setVisivel(false)}
             className="rounded-full bg-orange px-3 py-1.5 text-[0.78rem] font-extrabold"
           >

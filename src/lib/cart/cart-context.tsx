@@ -40,8 +40,6 @@ interface CarrinhoContextValue {
 
 const CarrinhoContext = createContext<CarrinhoContextValue | null>(null);
 
-const STORAGE_KEY = "trailler:carrinho";
-
 function chave(produtoId: string, tamanhoNome: string | null, observacoes: string) {
   return `${produtoId}::${tamanhoNome ?? ""}::${observacoes.trim()}`;
 }
@@ -50,29 +48,30 @@ function precoUnitario(item: Pick<ItemCarrinho, "produto" | "tamanho">) {
   return item.tamanho?.preco ?? item.produto.preco;
 }
 
-export function CarrinhoProvider({ children }: { children: ReactNode }) {
+export function CarrinhoProvider({ lojaId, children }: { lojaId: string; children: ReactNode }) {
+  const storageKey = `trailler:carrinho:${lojaId}`;
   const [itens, setItens] = useState<ItemCarrinho[]>([]);
   const [carregado, setCarregado] = useState(false);
 
   useEffect(() => {
     try {
-      const salvo = window.localStorage.getItem(STORAGE_KEY);
+      const salvo = window.localStorage.getItem(storageKey);
       // eslint-disable-next-line react-hooks/set-state-in-effect -- carrega o carrinho salvo só depois da hidratação, de propósito (evita mismatch de SSR)
       if (salvo) setItens(JSON.parse(salvo));
     } catch {
       // localStorage indisponível (modo privado, etc.) — segue com carrinho vazio.
     }
     setCarregado(true);
-  }, []);
+  }, [storageKey]);
 
   useEffect(() => {
     if (!carregado) return;
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(itens));
+      window.localStorage.setItem(storageKey, JSON.stringify(itens));
     } catch {
       // idem — sem persistência nesse caso.
     }
-  }, [itens, carregado]);
+  }, [itens, carregado, storageKey]);
 
   const value = useMemo<CarrinhoContextValue>(() => {
     const adicionarItem = (

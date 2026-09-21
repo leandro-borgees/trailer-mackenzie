@@ -13,7 +13,10 @@ export interface AtualizarConfiguracaoPagamentoInput {
   mercadoPagoWebhookSecret?: string;
 }
 
-export async function atualizarConfiguracaoPagamentoSupabase(input: AtualizarConfiguracaoPagamentoInput): Promise<void> {
+export async function atualizarConfiguracaoPagamentoSupabase(
+  lojaId: string,
+  input: AtualizarConfiguracaoPagamentoInput,
+): Promise<void> {
   const { createClient } = await import("@/lib/supabase/client");
   const supabase = createClient();
 
@@ -23,7 +26,7 @@ export async function atualizarConfiguracaoPagamentoSupabase(input: AtualizarCon
       gateway_pagamento_ativo: input.gatewayAtivo,
       mercadopago_public_key: input.mercadoPagoPublicKey.trim() || null,
     })
-    .eq("id", 1);
+    .eq("loja_id", lojaId);
   if (erroLoja) throw erroLoja;
 
   const atualizacaoSecreta: Record<string, string> = { pagbank_ambiente: input.pagbankAmbiente };
@@ -34,6 +37,6 @@ export async function atualizarConfiguracaoPagamentoSupabase(input: AtualizarCon
   const { error: erroSecreta } = await supabase
     .from("configuracoes_pagamento_secretas")
     .update(atualizacaoSecreta)
-    .eq("id", 1);
+    .eq("loja_id", lojaId);
   if (erroSecreta) throw erroSecreta;
 }

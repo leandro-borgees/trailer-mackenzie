@@ -5,11 +5,15 @@ import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { PhoneShell } from "@/components/ui/PhoneShell";
 
+// Loja padrão pra quem chega na raiz do site (QR code/bookmark físico do
+// food truck) — quando o SaaS tiver uma home própria, isso vira opcional.
+const LOJA_PADRAO_SLUG = process.env.NEXT_PUBLIC_LOJA_PADRAO_SLUG ?? "trailer-do-erivan";
+
 export default function Capa() {
   const router = useRouter();
 
   useEffect(() => {
-    const t = setTimeout(() => router.push("/cardapio"), 1300);
+    const t = setTimeout(() => router.push(`/l/${LOJA_PADRAO_SLUG}/cardapio`), 1300);
     return () => clearTimeout(t);
   }, [router]);
 

@@ -11,7 +11,7 @@ function comTamanhosOrdenados(row: ProdutoRow): Produto {
   return { ...produto, tamanhos: [...(produto_tamanhos ?? [])].sort((a, b) => a.ordem - b.ordem) };
 }
 
-export async function getProdutos(): Promise<Produto[]> {
+export async function getProdutos(lojaId: string): Promise<Produto[]> {
   if (!isSupabaseConfigured) return produtosMock;
 
   const { createClient } = await import("@/lib/supabase/server");
@@ -19,6 +19,7 @@ export async function getProdutos(): Promise<Produto[]> {
   const { data, error } = await supabase
     .from("produtos")
     .select("*, produto_tamanhos(*)")
+    .eq("loja_id", lojaId)
     .eq("ativo", true)
     .order("nome");
 
@@ -26,7 +27,7 @@ export async function getProdutos(): Promise<Produto[]> {
   return (data as ProdutoRow[]).map(comTamanhosOrdenados);
 }
 
-export async function getProduto(id: string): Promise<Produto | undefined> {
+export async function getProduto(id: string, lojaId: string): Promise<Produto | undefined> {
   if (!isSupabaseConfigured) return produtosMock.find((p) => p.id === id);
 
   const { createClient } = await import("@/lib/supabase/server");
@@ -35,6 +36,7 @@ export async function getProduto(id: string): Promise<Produto | undefined> {
     .from("produtos")
     .select("*, produto_tamanhos(*)")
     .eq("id", id)
+    .eq("loja_id", lojaId)
     .eq("ativo", true)
     .maybeSingle();
 

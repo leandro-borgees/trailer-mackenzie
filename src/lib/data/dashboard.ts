@@ -100,7 +100,7 @@ function calcularVendas7Dias(pedidos: PedidoLinha[], inicioHoje: Date): VendaDoD
   return [...porDia.entries()].map(([data, total]) => ({ data, dia: nomeDiaSemana(data), total }));
 }
 
-export async function getDashboardStats(): Promise<DashboardStats> {
+export async function getDashboardStats(lojaId: string): Promise<DashboardStats> {
   const { createClient } = await import("@/lib/supabase/server");
   const supabase = await createClient();
 
@@ -113,6 +113,7 @@ export async function getDashboardStats(): Promise<DashboardStats> {
     supabase
       .from("pedidos")
       .select("id, valor_total, criado_em")
+      .eq("loja_id", lojaId)
       // só pedidos com pagamento confirmado contam como venda de verdade.
       .in("status", STATUS_PAGOS)
       .gte("criado_em", inicioJanela.toISOString())
@@ -120,6 +121,7 @@ export async function getDashboardStats(): Promise<DashboardStats> {
     supabase
       .from("pedidos")
       .select("id, valor_total, criado_em")
+      .eq("loja_id", lojaId)
       .in("status", ["recebido", "em_preparo"])
       .order("criado_em", { ascending: true }),
   ]);

@@ -1,0 +1,14 @@
+import { notFound } from "next/navigation";
+import { requireClienteComEmail, souAdminDaLoja } from "@/lib/data/perfil";
+import { getLojaPorSlug } from "@/lib/data/lojas";
+import { PerfilClient } from "./PerfilClient";
+
+export default async function Perfil({ params }: { params: Promise<{ lojaSlug: string }> }) {
+  const { lojaSlug } = await params;
+  const loja = await getLojaPorSlug(lojaSlug);
+  if (!loja) notFound();
+
+  const { perfil, email } = await requireClienteComEmail();
+  const isAdminDaLoja = await souAdminDaLoja(loja.id);
+  return <PerfilClient perfil={perfil} email={email} isAdminDaLoja={isAdminDaLoja} lojaId={loja.id} />;
+}

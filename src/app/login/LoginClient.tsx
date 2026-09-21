@@ -9,13 +9,19 @@ import { BackendNotice } from "@/components/auth/BackendNotice";
 import { LojaFechadaAviso } from "@/components/ui/LojaFechadaAviso";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 
-export function LoginClient({ lojaAberta }: { lojaAberta: boolean }) {
+export function LoginClient({
+  lojaAberta,
+  lojaSlugPadrao,
+}: {
+  lojaAberta: boolean;
+  lojaSlugPadrao: string | null;
+}) {
   const router = useRouter();
   const searchParams = useSearchParams();
   // só aceita caminho interno (começa com "/") — evita redirecionar pra fora
   // do site com um ?next= forjado.
   const proximo = searchParams.get("next");
-  const destinoAposLogin = proximo?.startsWith("/") ? proximo : "/cardapio";
+  const destinoAposLogin = proximo?.startsWith("/") ? proximo : lojaSlugPadrao ? `/l/${lojaSlugPadrao}/cardapio` : "/";
   const [identificador, setIdentificador] = useState("");
   const [senha, setSenha] = useState("");
   const [erro, setErro] = useState<string | null>(null);
@@ -143,7 +149,13 @@ export function LoginClient({ lojaAberta }: { lojaAberta: boolean }) {
                   Esqueceu a senha?
                 </Link>
                 <Link
-                  href={proximo ? `/cadastro?next=${encodeURIComponent(proximo)}` : "/cadastro"}
+                  href={
+                    proximo
+                      ? `/cadastro?next=${encodeURIComponent(proximo)}`
+                      : lojaSlugPadrao
+                        ? `/cadastro?loja=${lojaSlugPadrao}`
+                        : "/cadastro"
+                  }
                   className="text-[0.86rem] font-bold text-dark underline"
                 >
                   Primeiro acesso

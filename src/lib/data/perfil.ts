@@ -24,7 +24,7 @@ export async function getPerfilAtual(): Promise<Perfil | null> {
 
   const { data, error } = await supabase
     .from("perfis")
-    .select("*")
+    .select("id, nome, sobrenome, celular, notificacoes_cardapio, criado_em")
     .eq("id", user.id)
     .maybeSingle();
   if (error) throw error;
@@ -53,18 +53,54 @@ export async function requireClienteComEmail(): Promise<{ perfil: Perfil; email:
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  const { data: perfil, error } = await supabase.from("perfis").select("*").eq("id", user.id).maybeSingle();
+  const { data: perfil, error } = await supabase
+    .from("perfis")
+    .select("id, nome, sobrenome, celular, notificacoes_cardapio, criado_em")
+    .eq("id", user.id)
+    .maybeSingle();
   if (error) throw error;
   if (!perfil) redirect("/login");
 
   return { perfil, email: user.email ?? "" };
 }
 
-/** Garante um admin logado — redireciona pro login/cardápio quando não há sessão ou não é admin. */
-export async function requireAdmin(): Promise<Perfil> {
+/** true se o usuário logado administra essa loja (ou é super admin) — não redireciona. */
+export async function souAdminDaLoja(lojaId: string): Promise<boolean> {
+  if (mockPermitido()) return true;
+  if (!isSupabaseConfigured) return false;
+
+  const { createClient } = await import("@/lib/supabase/server");
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return false;
+
+  const { data, error } = await supabase.rpc("is_admin_da_loja", { p_loja_id: lojaId });
+  if (error) throw error;
+  return data === true;
+}
+
+/** Garante um admin da loja logado — redireciona pro cardápio da loja quando não é. */
+export async function requireAdminDaLoja(lojaSlug: string, lojaId: string): Promise<Perfil> {
   if (mockPermitido()) return perfilAdminMock;
   const perfil = await getPerfilAtual();
   if (!perfil) redirect("/login");
-  if (!perfil.is_admin) redirect("/cardapio");
+  const admin = await souAdminDaLoja(lojaId);
+  if (!admin) redirect(`/l/${lojaSlug}/cardapio`);
+  return perfil;
+}
+
+/** Garante o super admin do SaaS logado — redireciona pro login quando não é. */
+export async function requireSuperAdmin(): Promise<Perfil> {
+  if (mockPermitido()) return perfilAdminMock;
+  const perfil = await getPerfilAtual();
+  if (!perfil) redirect("/login");
+
+  const { createClient } = await import("@/lib/supabase/server");
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("is_super_admin");
+  if (error) throw error;
+  if (data !== true) redirect("/login");
   return perfil;
 }
