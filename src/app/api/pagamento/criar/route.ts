@@ -177,6 +177,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ pedidoId, resultado });
   } catch (e) {
+    console.error("pagamento/criar: falha ao criar cobrança", { pedidoId, gateway, metodo: corpo.metodo }, e);
     const mensagem = e instanceof ErroPagamento ? e.message : "Não foi possível processar o pagamento.";
     // pedido fica "aguardando_pagamento" — o cliente pode tentar de novo pelo /pedido/[id].
     return NextResponse.json({ pedidoId, error: mensagem }, { status: 502 });
