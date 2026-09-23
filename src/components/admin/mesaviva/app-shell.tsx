@@ -17,6 +17,7 @@ import {
   BookOpen,
   ChevronDown,
   CircleDollarSign,
+  CreditCard,
   LogOut,
   Menu,
   Megaphone,
@@ -59,11 +60,31 @@ function Brand({ nomeLoja }: { nomeLoja: string }) {
         <Utensils className="size-5" />
       </span>
       <div className="min-w-0">
-        <p className="truncate text-lg font-extrabold leading-none text-admin-sidebar-foreground">{nomeLoja}</p>
-        <p className="mt-1 text-[10px] font-semibold uppercase text-admin-sidebar-muted">Gestão do food truck</p>
+        <p className="truncate text-lg font-extrabold leading-none text-admin-sidebar-foreground">
+          {nomeLoja}
+        </p>
+        <p className="mt-1 text-[10px] font-semibold uppercase text-admin-sidebar-muted">
+          Gestão do food truck
+        </p>
       </div>
     </div>
   );
+}
+
+/** Itens do menu — a mesma lista alimenta a lateral (desktop) e a barra
+ * inferior do celular (só os 4 primeiros; o resto vai em "Mais"). */
+function itensNav(lojaSlug: string): AdminNavItem[] {
+  const base = `/l/${lojaSlug}/gestao`;
+  return [
+    { href: base, label: "Início", icon: BarChart3 },
+    { href: `${base}/pedidos`, label: "Pedidos", icon: PackageOpen },
+    { href: `${base}/cardapio`, label: "Cardápio", icon: BookOpen },
+    { href: `${base}/clientes`, label: "Clientes", icon: Users },
+    { href: `${base}/financas`, label: "Finanças", icon: CircleDollarSign },
+    { href: `${base}/marketing`, label: "Marketing", icon: Megaphone },
+    { href: `${base}/pagamentos`, label: "Pagamentos", icon: CreditCard },
+    { href: `${base}/loja`, label: "Configurações", icon: Settings },
+  ];
 }
 
 function SidebarContent({
@@ -85,15 +106,7 @@ function SidebarContent({
   const router = useRouter();
   const base = `/l/${lojaSlug}/gestao`;
 
-  const nav: AdminNavItem[] = [
-    { href: base, label: "Dashboard", icon: BarChart3 },
-    { href: `${base}/pedidos`, label: "Pedidos", icon: PackageOpen },
-    { href: `${base}/cardapio`, label: "Cardápio", icon: BookOpen },
-    { href: `${base}/clientes`, label: "Clientes", icon: Users },
-    { href: `${base}/financas`, label: "Finanças", icon: CircleDollarSign },
-    { href: `${base}/marketing`, label: "Marketing", icon: Megaphone },
-    { href: `${base}/loja`, label: "Configurações", icon: Settings },
-  ];
+  const nav = itensNav(lojaSlug);
 
   async function sair() {
     if (isSupabaseConfigured) {
@@ -107,17 +120,23 @@ function SidebarContent({
   return (
     <div className="flex h-full flex-col">
       <Brand nomeLoja={nomeLoja} />
-      <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-5" aria-label="Navegação principal">
-        <p className="mb-2 px-3 text-[10px] font-bold uppercase text-admin-sidebar-muted">Principal</p>
+      <nav
+        className="flex-1 space-y-1 overflow-y-auto px-3 py-5"
+        aria-label="Navegação principal"
+      >
+        <p className="mb-2 px-3 text-[10px] font-bold uppercase text-admin-sidebar-muted">
+          Principal
+        </p>
         {nav.map(({ href, label, icon: Icon, badge }) => {
-          const active = href === base ? pathname === href : pathname.startsWith(href);
+          const active =
+            href === base ? pathname === href : pathname.startsWith(href);
           return (
             <Link
               key={href}
               href={href}
               onClick={close}
               className={cn(
-                "flex h-10 items-center gap-3 rounded-md px-3 text-sm font-medium transition-colors",
+                "flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-semibold transition-colors",
                 active
                   ? "bg-admin-sidebar-accent text-admin-primary"
                   : "text-admin-sidebar-muted hover:bg-admin-sidebar-accent hover:text-admin-sidebar-foreground",
@@ -137,21 +156,40 @@ function SidebarContent({
       <div className="border-t border-admin-sidebar-border p-3">
         {aberto !== undefined && (
           <div className="mb-2 flex items-center gap-3 rounded-md bg-admin-sidebar-accent p-3">
-            <span className={cn("size-2 rounded-full", aberto ? "bg-admin-success" : "bg-admin-muted-foreground")} />
+            <span
+              className={cn(
+                "size-2 rounded-full",
+                aberto ? "bg-admin-success" : "bg-admin-muted-foreground",
+              )}
+            />
             <div className="flex-1">
-              <p className="text-xs font-semibold text-admin-sidebar-foreground">Loja {aberto ? "aberta" : "fechada"}</p>
-              <p className="text-[10px] text-admin-sidebar-muted">Recebendo pedidos</p>
+              <p className="text-xs font-semibold text-admin-sidebar-foreground">
+                Loja {aberto ? "aberta" : "fechada"}
+              </p>
+              <p className="text-[10px] text-admin-sidebar-muted">
+                Recebendo pedidos
+              </p>
             </div>
-            <Switch aria-label="Alterar status da loja" checked={aberto} onCheckedChange={() => onToggleAberto?.()} />
+            <Switch
+              aria-label="Alterar status da loja"
+              checked={aberto}
+              onCheckedChange={() => onToggleAberto?.()}
+            />
           </div>
         )}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button className="flex w-full items-center gap-3 rounded-md p-2 text-left hover:bg-admin-sidebar-accent">
-              <span className="grid size-9 place-items-center rounded-full bg-admin-secondary text-xs font-bold">{iniciais(nomeAdmin)}</span>
+              <span className="grid size-9 place-items-center rounded-full bg-admin-secondary text-xs font-bold">
+                {iniciais(nomeAdmin)}
+              </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-semibold text-admin-sidebar-foreground">{nomeAdmin}</span>
-                <span className="block text-xs text-admin-sidebar-muted">Administrador</span>
+                <span className="block truncate text-sm font-semibold text-admin-sidebar-foreground">
+                  {nomeAdmin}
+                </span>
+                <span className="block text-xs text-admin-sidebar-muted">
+                  Administrador
+                </span>
               </span>
               <MoreVertical className="size-4 text-admin-sidebar-muted" />
             </button>
@@ -185,14 +223,27 @@ export function AppShell({
   children: React.ReactNode;
 }) {
   const [mobile, setMobile] = useState(false);
+  const pathname = usePathname();
+  const base = `/l/${lojaSlug}/gestao`;
+  const rapidos = itensNav(lojaSlug).slice(0, 4);
   return (
     <div className="admin-theme min-h-screen bg-admin-background text-admin-foreground">
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 border-r border-admin-sidebar-border bg-admin-sidebar md:block">
-        <SidebarContent lojaSlug={lojaSlug} nomeLoja={nomeLoja} nomeAdmin={nomeAdmin} aberto={aberto} onToggleAberto={onToggleAberto} />
+        <SidebarContent
+          lojaSlug={lojaSlug}
+          nomeLoja={nomeLoja}
+          nomeAdmin={nomeAdmin}
+          aberto={aberto}
+          onToggleAberto={onToggleAberto}
+        />
       </aside>
       {mobile && (
         <div className="fixed inset-0 z-50 md:hidden">
-          <button aria-label="Fechar menu" className="absolute inset-0 bg-admin-overlay" onClick={() => setMobile(false)} />
+          <button
+            aria-label="Fechar menu"
+            className="absolute inset-0 bg-admin-overlay"
+            onClick={() => setMobile(false)}
+          />
           <aside className="relative h-full w-[86%] max-w-72 border-r border-admin-sidebar-border bg-admin-sidebar">
             <button
               aria-label="Fechar menu"
@@ -215,7 +266,13 @@ export function AppShell({
       <div className="md:pl-60">
         <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-admin-border bg-admin-background/95 px-4 backdrop-blur sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
-            <Button variant="ghost" size="icon" aria-label="Abrir menu" onClick={() => setMobile(true)} className="md:hidden">
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Abrir menu"
+              onClick={() => setMobile(true)}
+              className="md:hidden"
+            >
               <Menu />
             </Button>
             <div className="md:hidden">
@@ -223,19 +280,58 @@ export function AppShell({
             </div>
           </div>
           <div className="ml-auto flex items-center gap-2">
-            <Button variant="ghost" size="icon" aria-label="Notificações" className="relative">
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Notificações"
+              className="relative"
+            >
               <Bell />
               <span className="absolute right-2 top-2 size-1.5 rounded-full bg-admin-primary" />
             </Button>
             <div className="hidden h-6 w-px bg-admin-border sm:block" />
             <div className="hidden items-center gap-2 rounded-md px-2 py-1.5 sm:flex">
-              <span className="grid size-7 place-items-center rounded-full bg-admin-secondary text-[10px] font-bold">{iniciais(nomeAdmin)}</span>
+              <span className="grid size-7 place-items-center rounded-full bg-admin-secondary text-[10px] font-bold">
+                {iniciais(nomeAdmin)}
+              </span>
               <span className="text-xs font-semibold">{nomeAdmin}</span>
               <ChevronDown className="size-3.5 text-admin-muted-foreground" />
             </div>
           </div>
         </header>
-        <main className="mx-auto max-w-[1600px] p-4 sm:p-6 lg:p-8">{children}</main>
+        <main className="mx-auto max-w-[1600px] p-4 pb-24 sm:p-6 md:pb-8 lg:p-8">
+          {children}
+        </main>
+        <nav
+          aria-label="Navegação rápida"
+          className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-admin-border bg-admin-card/95 px-1 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+        >
+          {rapidos.map(({ href, label, icon: Icon }) => {
+            const ativo =
+              href === base ? pathname === href : pathname.startsWith(href);
+            return (
+              <Link
+                key={href}
+                href={href}
+                className={cn(
+                  "flex min-h-16 flex-col items-center justify-center gap-1 text-[10px] font-bold",
+                  ativo ? "text-admin-primary" : "text-admin-muted-foreground",
+                )}
+              >
+                <Icon className="size-5" />
+                <span>{label}</span>
+              </Link>
+            );
+          })}
+          <button
+            type="button"
+            onClick={() => setMobile(true)}
+            className="flex min-h-16 flex-col items-center justify-center gap-1 text-[10px] font-bold text-admin-muted-foreground"
+          >
+            <Menu className="size-5" />
+            <span>Mais</span>
+          </button>
+        </nav>
       </div>
     </div>
   );
