@@ -14,8 +14,7 @@ export function Wordmark({ claro = false }: { claro?: boolean }) {
   );
 }
 
-/** Cabeçalho do site de venda (comerciante). "Assinar agora" leva à seção de
- * planos enquanto o checkout de assinatura não existe. */
+/** Cabeçalho do site de venda (comerciante). "Assinar agora" leva à escolha do plano. */
 export function SiteHeader() {
   return (
     <header className="absolute inset-x-0 top-0 z-30 border-b border-line/70 bg-bg/90 backdrop-blur-md">
@@ -31,7 +30,7 @@ export function SiteHeader() {
             Entrar
           </Link>
           <Link
-            href="/mesaviva#planos"
+            href="/mesaviva/assinar"
             className="flex h-11 items-center rounded-lg bg-orange px-4 text-[0.95rem] font-bold text-white no-underline active:bg-orange-deep sm:px-5"
           >
             Assinar agora

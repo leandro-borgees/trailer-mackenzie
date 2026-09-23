@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, BarChart3, Check, CreditCard, Link2, MenuSquare, QrCode, ShoppingBag, Store, Utensils } from "lucide-react";
+import { formatarPrecoPlano, planos } from "@/lib/marketing/planos";
 import { SiteHeader, Wordmark } from "./SiteHeader";
 
 const features = [
@@ -14,14 +15,6 @@ const passos = [
   { icon: Store, n: "01", titulo: "Cadastre sua loja", texto: "Defina as informações e o endereço de retirada." },
   { icon: MenuSquare, n: "02", titulo: "Monte o cardápio", texto: "Adicione fotos, descrições, tamanhos e preços." },
   { icon: Link2, n: "03", titulo: "Compartilhe seu link", texto: "Envie no WhatsApp e transforme seguidores em pedidos." },
-];
-
-// TODO(preços): valores de exemplo vindos do protótipo — definir os planos
-// reais antes de divulgar esta página (a rota está com noindex e sem links).
-const planos = [
-  { nome: "Essencial", preco: "R$ 79", destaque: false, itens: ["Cardápio digital", "Pedidos ilimitados", "Pagamento via Pix"] },
-  { nome: "Profissional", preco: "R$ 149", destaque: true, itens: ["Tudo do Essencial", "Pix e cartão", "Relatórios completos"] },
-  { nome: "Rede", preco: "Sob consulta", destaque: false, itens: ["Múltiplas lojas", "Gestão centralizada", "Suporte prioritário"] },
 ];
 
 const faq: Array<[string, string]> = [
@@ -128,7 +121,7 @@ export function LandingPage({
               </p>
               <div className="mt-9 flex flex-col gap-3 sm:flex-row">
                 <Link
-                  href="/mesaviva#planos"
+                  href="/mesaviva/assinar"
                   className="flex h-14 items-center justify-center gap-2 rounded-lg bg-orange px-7 text-[1rem] font-bold text-white no-underline active:bg-orange-deep"
                 >
                   Começar agora <ArrowRight className="h-4 w-4" />
@@ -206,11 +199,11 @@ export function LandingPage({
             <div className="mx-auto mt-14 grid max-w-5xl gap-5 lg:grid-cols-3">
               {planos.map((plano) => (
                 <article
-                  key={plano.nome}
+                  key={plano.id}
                   className={`rounded-xl border p-7 ${plano.destaque ? "border-orange bg-[#f6ecea]" : "border-line bg-card"}`}
                 >
                   <p className="font-extrabold">{plano.nome}</p>
-                  <p className="mt-6 font-display text-[2rem] font-bold">{plano.preco}</p>
+                  <p className="mt-6 font-display text-[2rem] font-bold">{formatarPrecoPlano(plano)}</p>
                   <div className="my-7 h-px bg-line" />
                   <ul className="space-y-3">
                     {plano.itens.map((item) => (
@@ -220,13 +213,14 @@ export function LandingPage({
                       </li>
                     ))}
                   </ul>
-                  <span
-                    className={`mt-8 flex h-12 w-full items-center justify-center rounded-lg text-[0.95rem] font-bold ${
+                  <Link
+                    href={`/mesaviva/assinar?plano=${plano.id}`}
+                    className={`mt-8 flex h-12 w-full items-center justify-center rounded-lg text-[0.95rem] font-bold no-underline ${
                       plano.destaque ? "bg-orange text-white" : "border border-line text-dark"
                     }`}
                   >
-                    Em breve
-                  </span>
+                    Escolher plano
+                  </Link>
                 </article>
               ))}
             </div>
@@ -261,7 +255,7 @@ export function LandingPage({
               Crie sua loja, publique seu cardápio e ofereça uma retirada mais rápida.
             </p>
             <Link
-              href="/mesaviva#planos"
+              href="/mesaviva/assinar"
               className="mt-8 inline-flex h-14 items-center gap-2 rounded-lg bg-orange px-8 text-[1rem] font-bold text-white no-underline active:bg-orange-deep"
             >
               Assinar agora <ArrowRight className="h-4 w-4" />
