@@ -11,7 +11,7 @@ const etapas: Array<{ chave: StatusPedido; label: string; desc: string }> = [
 // Janela de ±5min ao redor da previsão calculada no servidor (ver
 // atualizar_status_pedido) — uma janela transmite mais confiança que um
 // horário exato que pode não bater.
-function formatarJanelaHorario(prontoEstimadoEm: string): string {
+export function formatarJanelaHorario(prontoEstimadoEm: string): string {
   const alvo = new Date(prontoEstimadoEm);
   const inicio = new Date(alvo.getTime() - 5 * 60_000);
   const fim = new Date(alvo.getTime() + 5 * 60_000);
@@ -33,8 +33,8 @@ export function Timeline({ status, prontoEstimadoEm }: { status: StatusPedido; p
             <div className="flex flex-col items-center">
               <div
                 className={cn(
-                  "flex h-[30px] w-[30px] flex-none items-center justify-center rounded-full border-2 text-sm font-extrabold",
-                  estado === "done" && "border-dark bg-dark text-white",
+                  "flex h-[34px] w-[34px] flex-none items-center justify-center rounded-full border-2 text-sm font-extrabold",
+                  estado === "done" && "border-green bg-green text-white",
                   estado === "active" &&
                     "border-orange bg-orange text-white shadow-[0_0_0_5px_#FCE6D2]",
                   estado === "pendente" && "border-line bg-white text-ink-soft",
@@ -43,7 +43,7 @@ export function Timeline({ status, prontoEstimadoEm }: { status: StatusPedido; p
                 {estado === "done" ? "✓" : i + 1}
               </div>
               {!ultimo && (
-                <div className={cn("min-h-[34px] w-0.5 flex-1", estado === "done" ? "bg-dark" : "bg-line")} />
+                <div className={cn("min-h-[34px] w-0.5 flex-1", estado === "done" ? "bg-green" : "bg-line")} />
               )}
             </div>
             <div className={cn("pb-8.5", ultimo && "pb-0")}>

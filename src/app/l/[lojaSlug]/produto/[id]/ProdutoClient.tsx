@@ -33,24 +33,39 @@ export function ProdutoClient({ produto }: { produto: Produto }) {
     router.push(href("/pagamento"));
   }
 
+  const secao = "font-display text-[1.45rem] leading-tight font-bold";
+
   return (
     <PhoneShell>
-      <div className="relative pb-28">
+      <div className="relative pb-32">
         <div className="absolute top-4 left-4 z-10">
           <TopBackButton href={href("/cardapio")} />
         </div>
 
-        <div className="relative h-70 w-full bg-[#EFEAE3]">
+        <div className="relative aspect-[4/3] w-full bg-bege">
           {produto.imagem_url && (
             <Image src={produto.imagem_url} alt={produto.nome} fill sizes="430px" className="object-cover" priority />
           )}
+          {produto.categoria && (
+            <span className="absolute bottom-4 left-4 rounded-full bg-dark/90 px-3 py-1.5 text-[0.72rem] font-bold text-white backdrop-blur">
+              {produto.categoria}
+            </span>
+          )}
         </div>
 
-        <div className="px-5 py-5.5">
-          <h1 className="font-display text-2xl font-bold">{produto.nome}</h1>
+        <div className="px-5 pt-6 pb-2">
+          <h1 className="font-display text-[2.1rem] leading-[1.08] font-bold">{produto.nome}</h1>
           {produto.descricao && (
-            <p className="mt-2 text-[0.92rem] leading-relaxed text-ink-soft">{produto.descricao}</p>
+            <p className="mt-3 text-[1rem] leading-7 text-ink-soft">{produto.descricao}</p>
           )}
+          <p className="mt-4 text-[1.2rem] font-extrabold">
+            {produto.tamanhos.length > 0 && (
+              <span className="mr-1.5 text-[0.85rem] font-bold text-ink-soft">a partir de</span>
+            )}
+            {formatMoney(
+              produto.tamanhos.length > 0 ? Math.min(...produto.tamanhos.map((t) => t.preco)) : produto.preco,
+            )}
+          </p>
 
           {!produto.disponivel_hoje && (
             <p className="mt-4 rounded-xl bg-red-tint px-3 py-2 text-center text-[0.82rem] font-bold text-red">
@@ -59,46 +74,61 @@ export function ProdutoClient({ produto }: { produto: Produto }) {
           )}
 
           {produto.tamanhos.length > 0 && (
-            <div className="mt-6.5">
-              <span className="mb-2.5 block text-[0.85rem] font-extrabold">Escolha o tamanho</span>
-              <div className="flex flex-wrap gap-2.5">
-                {produto.tamanhos.map((t) => (
-                  <button
-                    key={t.id}
-                    type="button"
-                    onClick={() => setTamanhoId(t.id)}
-                    className={cn(
-                      "flex flex-col items-center rounded-2xl px-4 py-2.5 text-center transition-all",
-                      tamanhoId === t.id
-                        ? "border border-orange bg-[#FFF6EC] shadow-[0_6px_16px_-6px_rgba(217,105,14,.4)]"
-                        : "cartao-suave",
-                    )}
-                  >
-                    <span className="text-[0.86rem] font-extrabold">{t.nome}</span>
-                    <span className="text-[0.74rem] text-ink-soft">{formatMoney(t.preco)}</span>
-                  </button>
-                ))}
+            <>
+              <div className="my-7 h-px bg-line" />
+              <p className="mb-1 text-[0.7rem] font-extrabold tracking-wide text-orange uppercase">Escolha 1</p>
+              <h2 className={secao}>Qual o tamanho?</h2>
+              <div className="mt-4 space-y-3">
+                {produto.tamanhos.map((t) => {
+                  const ativo = tamanhoId === t.id;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setTamanhoId(t.id)}
+                      aria-pressed={ativo}
+                      className={cn(
+                        "flex min-h-16 w-full items-center justify-between rounded-xl border bg-card px-4 py-3 text-left transition-colors",
+                        ativo ? "border-orange bg-[#FFF6EC] ring-1 ring-orange" : "border-line",
+                      )}
+                    >
+                      <span className="text-[0.95rem] font-extrabold">{t.nome}</span>
+                      <span className="flex items-center gap-3">
+                        <span className="text-[0.85rem] font-bold">{formatMoney(t.preco)}</span>
+                        <span
+                          className={cn(
+                            "flex h-5 w-5 items-center justify-center rounded-full border text-[0.65rem] text-white",
+                            ativo ? "border-orange bg-orange" : "border-line",
+                          )}
+                        >
+                          {ativo && "✓"}
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
-            </div>
+            </>
           )}
 
-          <div className="mt-6.5 flex flex-col items-center gap-3">
-            <span className="w-full text-center text-[0.85rem] font-extrabold">Adicionar Itens</span>
-            <div className="flex items-center gap-4.5">
+          <div className="my-7 h-px bg-line" />
+          <div className="flex items-center justify-between">
+            <h2 className={secao}>Quantidade</h2>
+            <div className="flex h-12 items-center gap-1 rounded-full border border-line bg-card p-1">
               <button
                 type="button"
                 aria-label="Diminuir"
                 onClick={() => setQuantidade((q) => Math.max(1, q - 1))}
-                className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange text-xl font-extrabold text-white shadow-[0_6px_14px_-4px_rgba(217,105,14,.5)] active:bg-orange-deep"
+                className="flex h-10 w-10 items-center justify-center rounded-full text-xl font-extrabold text-dark active:bg-line"
               >
                 −
               </button>
-              <span className="min-w-6 text-center font-display text-[1.4rem]">{quantidade}</span>
+              <span className="w-7 text-center text-[0.95rem] font-extrabold tabular-nums">{quantidade}</span>
               <button
                 type="button"
                 aria-label="Aumentar"
                 onClick={() => setQuantidade((q) => q + 1)}
-                className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange text-xl font-extrabold text-white shadow-[0_6px_14px_-4px_rgba(217,105,14,.5)] active:bg-orange-deep"
+                className="flex h-10 w-10 items-center justify-center rounded-full text-xl font-extrabold text-dark active:bg-line"
               >
                 +
               </button>
@@ -106,15 +136,16 @@ export function ProdutoClient({ produto }: { produto: Produto }) {
           </div>
 
           <div className="mt-7">
-            <label htmlFor="obs" className="mb-2 block text-[0.85rem] font-extrabold">
-              Observações do pedido
+            <label htmlFor="obs" className={cn(secao, "block")}>
+              Alguma observação?
             </label>
+            <p className="mt-1 text-[0.85rem] text-ink-soft">Ex.: sem cebola, molho à parte.</p>
             <textarea
               id="obs"
-              placeholder="Ex: sem cebola, ponto da carne, etc."
+              placeholder="Escreva aqui (opcional)"
               value={observacoes}
               onChange={(e) => setObservacoes(e.target.value)}
-              className="min-h-18 w-full resize-y rounded-2xl border border-line/70 bg-bg px-3.5 py-3 font-body text-[0.9rem] text-dark placeholder:text-ink-soft focus:border-orange focus:bg-white focus:outline-none"
+              className="mt-3 min-h-24 w-full resize-y rounded-xl border border-line bg-card p-4 font-body text-[0.92rem] text-dark placeholder:text-ink-soft focus:border-orange focus:outline-none"
             />
           </div>
         </div>
@@ -125,9 +156,10 @@ export function ProdutoClient({ produto }: { produto: Produto }) {
           type="button"
           onClick={continuar}
           disabled={!produto.disponivel_hoje}
-          className="flex-1 rounded-full bg-orange py-3.5 text-[0.98rem] font-extrabold text-white shadow-[0_10px_22px_-6px_rgba(217,105,14,.55)] disabled:opacity-50 disabled:shadow-none"
+          className="flex h-14 flex-1 items-center justify-between rounded-xl bg-orange px-5 text-[1rem] font-extrabold text-white disabled:opacity-50"
         >
-          Continuar — {formatMoney(precoUnitario * quantidade)}
+          <span>Continuar</span>
+          <span>{formatMoney(precoUnitario * quantidade)}</span>
         </button>
       </BottomActionBar>
     </PhoneShell>

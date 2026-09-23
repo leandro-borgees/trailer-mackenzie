@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { PhoneShell } from "@/components/ui/PhoneShell";
 import { TopBackButton } from "@/components/ui/TopBackButton";
-import { Timeline } from "@/components/ui/Timeline";
+import { Timeline, formatarJanelaHorario } from "@/components/ui/Timeline";
 import { IconCheck } from "@/components/icons";
 import { formatMoney, formatNomeItemPedido } from "@/lib/format";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
@@ -101,44 +101,85 @@ export function PedidoTrackingView({ pedido: pedidoInicial, nomeLoja }: { pedido
     );
   }
 
+  const pronto = pedido.status === "finalizado";
+  const rotuloStatus: Record<string, string> = {
+    aguardando_pagamento: "Aguardando pagamento",
+    recebido: "Pedido recebido",
+    em_preparo: "Em preparo",
+    finalizado: "Pronto para retirada",
+    cancelado: "Cancelado",
+  };
+  const previsao = pedido.status === "em_preparo" && pedido.pronto_estimado_em;
+
   return (
     <PhoneShell>
       <div className="pb-10">
-        <div className="px-5 pt-4.5 pb-1">
-          <TopBackButton href={href("/pedido")} variant="inline" />
-        </div>
-        <h1 className="mt-3 mb-1 text-center font-display text-2xl font-bold">Seu pedido</h1>
-        <p className="mb-7 text-center text-[0.85rem] text-ink-soft">
-          Pedido #{pedido.id} · {nomeLoja}
-        </p>
-
-        <div
-          className={cn(
-            "mx-5 mb-7 rounded-2xl px-4.5 py-4 text-center text-[0.95rem] font-extrabold shadow-[0_1px_2px_rgba(34,30,28,.04)]",
-            cancelado ? "bg-red-tint text-red" : "bg-green-tint text-green",
+        <header className="relative overflow-hidden bg-dark px-5 pt-4 pb-8 text-center text-white">
+          <span aria-hidden className="absolute inset-x-0 top-0 h-1 bg-linear-to-r from-orange to-grad-bottom" />
+          <div className="flex items-center justify-between">
+            <TopBackButton href={href("/pedido")} variant="inline" />
+            <span className="text-[0.8rem] font-bold text-white/70">{nomeLoja}</span>
+            <span className="w-[38px]" />
+          </div>
+          <p className="mt-6 text-[0.72rem] font-extrabold tracking-wide text-orange uppercase">
+            {pronto ? "Pedido pronto" : "Seu pedido"}
+          </p>
+          <p className="mt-1 font-display text-[2.6rem] leading-none font-bold tabular-nums">#{pedido.id.slice(0, 8)}</p>
+          <div
+            className={cn(
+              "mx-auto mt-5 inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-[0.92rem] font-extrabold",
+              cancelado ? "bg-red-tint text-red" : "bg-green-tint text-green",
+            )}
+          >
+            {rotuloStatus[pedido.status]}
+          </div>
+          {previsao && (
+            <p className="mt-4 text-[0.95rem] font-extrabold">
+              Previsão: entre <span className="text-orange">{formatarJanelaHorario(pedido.pronto_estimado_em!)}</span>
+            </p>
           )}
-        >
-          {mensagens[pedido.status]}
+        </header>
+
+        <div className="px-5 pt-6">
+          <div
+            className={cn(
+              "mb-7 rounded-xl border px-4 py-3.5",
+              cancelado ? "border-red/30 bg-red-tint" : "border-green/30 bg-green-tint",
+            )}
+          >
+            <p className={cn("text-[0.95rem] font-extrabold", cancelado ? "text-red" : "text-green")}>
+              {pronto ? "Pode vir buscar!" : mensagens[pedido.status]}
+            </p>
+            {pronto && (
+              <p className="mt-1 text-[0.85rem] leading-relaxed text-ink-soft">
+                Mostre o pedido #{pedido.id.slice(0, 8)} no balcão. Ele está reservado pra você.
+              </p>
+            )}
+          </div>
         </div>
 
         {!cancelado && <Timeline status={pedido.status} prontoEstimadoEm={pedido.pronto_estimado_em} />}
 
-        <div className="cartao-suave mx-5 rounded-2xl px-4.5 py-4">
-          <div className="mb-2 text-[0.9rem] font-extrabold">Itens do pedido</div>
+        <div className="mx-5 rounded-xl border border-line bg-card px-4 py-4">
+          <div className="mb-2 font-display text-[1.25rem] font-bold">Itens do pedido</div>
           {pedido.itens.map((item) => (
-            <div key={item.id} className="flex justify-between py-1 text-[0.9rem] text-ink-soft">
+            <div key={item.id} className="flex justify-between gap-4 py-1.5 text-[0.9rem] text-ink-soft">
               <span>
                 {item.quantidade}x {formatNomeItemPedido(item.nome_produto_no_momento, item.tamanho_nome)}
               </span>
-              <span>{formatMoney(item.preco_no_momento * item.quantidade)}</span>
+              <span className="font-bold text-dark">{formatMoney(item.preco_no_momento * item.quantidade)}</span>
             </div>
           ))}
           <div className="my-2.5 h-px bg-line" />
-          <div className="flex justify-between text-[0.95rem] font-extrabold">
-            <span>Total:</span>
+          <div className="flex justify-between text-[1.05rem] font-extrabold">
+            <span>Total</span>
             <span>{formatMoney(pedido.valor_total)}</span>
           </div>
         </div>
+
+        <p className="mt-6 px-5 text-center text-[0.75rem] text-ink-soft">
+          Retirada no local · Feito com <span className="font-extrabold text-dark">MesaViva</span>
+        </p>
       </div>
     </PhoneShell>
   );
