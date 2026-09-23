@@ -156,7 +156,9 @@ export function PagamentoClient({ lojaId, gatewayAtivo, mercadoPagoPublicKey }: 
           "postgres_changes",
           { event: "UPDATE", schema: "public", table: "pedidos", filter: `id=eq.${pix.pedidoId}` },
           (payload) => {
-            if (payload.new.status === "recebido") {
+            // o pedido pago entra direto em "em_preparo" (antes entrava como
+            // "recebido"); aceita os dois pra não travar durante a transição.
+            if (payload.new.status === "recebido" || payload.new.status === "em_preparo") {
               limpar();
               router.push(href(`/pedido/${pix.pedidoId}?novo=1`));
             }
