@@ -154,6 +154,11 @@ export function AdminPedidosView({
                     <MapPin className="mt-0.5 size-4 shrink-0" />
                     <span>Retirada presencial no food truck</span>
                   </div>
+                  {selecionado.status === "em_preparo" && selecionado.pronto_estimado_em && (
+                    <p className="mt-2 text-xs font-semibold text-admin-primary">
+                      Previsão informada ao cliente: pronto às {formatHora(selecionado.pronto_estimado_em)}
+                    </p>
+                  )}
                 </div>
                 <div className="rounded-md border border-admin-border p-4">
                   <p className="mb-3 text-xs font-bold uppercase text-admin-muted-foreground">Itens do pedido</p>

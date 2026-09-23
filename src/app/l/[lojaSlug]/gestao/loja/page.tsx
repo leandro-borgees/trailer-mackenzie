@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { getLojaPorSlug } from "@/lib/data/lojas";
+import { getTempoPreparoMinutos } from "@/lib/data/loja-config";
 import { LojaBrandingView } from "./LojaBrandingView";
 
 export default async function GestaoLoja({ params }: { params: Promise<{ lojaSlug: string }> }) {
@@ -7,5 +8,14 @@ export default async function GestaoLoja({ params }: { params: Promise<{ lojaSlu
   const loja = await getLojaPorSlug(lojaSlug);
   if (!loja) notFound();
 
-  return <LojaBrandingView lojaId={loja.id} nomeLoja={loja.nome} corPrimariaInicial={loja.cor_primaria} />;
+  const tempoPreparoMinutos = await getTempoPreparoMinutos(loja.id);
+
+  return (
+    <LojaBrandingView
+      lojaId={loja.id}
+      nomeLoja={loja.nome}
+      corPrimariaInicial={loja.cor_primaria}
+      tempoPreparoMinutosInicial={tempoPreparoMinutos}
+    />
+  );
 }

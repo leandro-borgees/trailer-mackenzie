@@ -54,7 +54,8 @@ export function PedidoTrackingView({ pedido: pedidoInicial, nomeLoja }: { pedido
           { event: "UPDATE", schema: "public", table: "pedidos", filter: `id=eq.${pedidoInicial.id}` },
           (payload) => {
             const novoStatus = payload.new.status as StatusPedido;
-            setPedido((atual) => ({ ...atual, status: novoStatus }));
+            const prontoEstimadoEm = payload.new.pronto_estimado_em as string | null;
+            setPedido((atual) => ({ ...atual, status: novoStatus, pronto_estimado_em: prontoEstimadoEm }));
           },
         )
         .subscribe((status, err) => {
@@ -120,7 +121,7 @@ export function PedidoTrackingView({ pedido: pedidoInicial, nomeLoja }: { pedido
           {mensagens[pedido.status]}
         </div>
 
-        {!cancelado && <Timeline status={pedido.status} />}
+        {!cancelado && <Timeline status={pedido.status} prontoEstimadoEm={pedido.pronto_estimado_em} />}
 
         <div className="cartao-suave mx-5 rounded-2xl px-4.5 py-4">
           <div className="mb-2 text-[0.9rem] font-extrabold">Itens do pedido</div>

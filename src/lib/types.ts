@@ -72,6 +72,9 @@ export interface Pedido {
   pagamento_referencia: string | null;
   criado_em: string;
   atualizado_em: string;
+  // calculado no servidor quando o status vira 'em_preparo' (ver
+  // atualizar_status_pedido) — nulo antes disso.
+  pronto_estimado_em?: string | null;
 }
 
 export interface PedidoComItens extends Pedido {

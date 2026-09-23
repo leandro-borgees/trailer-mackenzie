@@ -8,7 +8,18 @@ const etapas: Array<{ chave: StatusPedido; label: string; desc: string }> = [
   { chave: "finalizado", label: "Pronto para retirada", desc: "Pode vir buscar!" },
 ];
 
-export function Timeline({ status }: { status: StatusPedido }) {
+// Janela de ±5min ao redor da previsão calculada no servidor (ver
+// atualizar_status_pedido) — uma janela transmite mais confiança que um
+// horário exato que pode não bater.
+function formatarJanelaHorario(prontoEstimadoEm: string): string {
+  const alvo = new Date(prontoEstimadoEm);
+  const inicio = new Date(alvo.getTime() - 5 * 60_000);
+  const fim = new Date(alvo.getTime() + 5 * 60_000);
+  const fmt = (d: Date) => d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });
+  return `${fmt(inicio)} e ${fmt(fim)}`;
+}
+
+export function Timeline({ status, prontoEstimadoEm }: { status: StatusPedido; prontoEstimadoEm?: string | null }) {
   const atual = etapas.findIndex((e) => e.chave === status);
 
   return (
@@ -16,6 +27,7 @@ export function Timeline({ status }: { status: StatusPedido }) {
       {etapas.map((etapa, i) => {
         const estado = i < atual ? "done" : i === atual ? "active" : "pendente";
         const ultimo = i === etapas.length - 1;
+        const mostrarPrevisao = etapa.chave === "em_preparo" && estado === "active" && prontoEstimadoEm;
         return (
           <div key={etapa.chave} className="flex gap-3.5">
             <div className="flex flex-col items-center">
@@ -41,6 +53,11 @@ export function Timeline({ status }: { status: StatusPedido }) {
               <div className={cn("mt-0.5 text-[0.8rem]", estado === "active" ? "font-bold text-orange-deep" : "text-ink-soft")}>
                 {etapa.desc}
               </div>
+              {mostrarPrevisao && (
+                <div className="mt-1.5 inline-flex items-center rounded-full bg-[#FFF6EC] px-3 py-1 text-[0.78rem] font-extrabold text-orange-deep">
+                  Previsão: entre {formatarJanelaHorario(prontoEstimadoEm)}
+                </div>
+              )}
             </div>
           </div>
         );

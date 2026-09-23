@@ -9,22 +9,30 @@ import { useParams } from "next/navigation";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { PageHeader, Panel, PanelHeader } from "@/components/admin/mesaviva/shared";
 import { Button } from "@/components/ui/shadcn/button";
+import { Input } from "@/components/ui/shadcn/input";
 import { atualizarBrandingLojaSupabase } from "@/lib/data/loja-branding-admin";
+import { atualizarTempoPreparoSupabase } from "@/lib/data/loja-config-actions";
 import { cn } from "@/lib/cn";
 
 export function LojaBrandingView({
   lojaId,
   nomeLoja,
   corPrimariaInicial,
+  tempoPreparoMinutosInicial,
 }: {
   lojaId: string;
   nomeLoja: string;
   corPrimariaInicial: string;
+  tempoPreparoMinutosInicial: number;
 }) {
   const { lojaSlug } = useParams<{ lojaSlug: string }>();
   const [cor, setCor] = useState(corPrimariaInicial);
   const [salvando, setSalvando] = useState(false);
   const [mensagem, setMensagem] = useState<{ tipo: "sucesso" | "erro"; texto: string } | null>(null);
+
+  const [tempoPreparo, setTempoPreparo] = useState(String(tempoPreparoMinutosInicial));
+  const [salvandoTempo, setSalvandoTempo] = useState(false);
+  const [mensagemTempo, setMensagemTempo] = useState<{ tipo: "sucesso" | "erro"; texto: string } | null>(null);
 
   async function salvar() {
     setSalvando(true);
@@ -37,6 +45,25 @@ export function LojaBrandingView({
       setMensagem({ tipo: "erro", texto: "Não deu pra salvar agora. Tente de novo." });
     } finally {
       setSalvando(false);
+    }
+  }
+
+  async function salvarTempoPreparo() {
+    const minutos = Number(tempoPreparo);
+    if (!minutos || minutos <= 0) {
+      setMensagemTempo({ tipo: "erro", texto: "Digite um número de minutos válido." });
+      return;
+    }
+    setSalvandoTempo(true);
+    setMensagemTempo(null);
+    try {
+      await atualizarTempoPreparoSupabase(lojaId, minutos);
+      setMensagemTempo({ tipo: "sucesso", texto: "Tempo de preparo salvo!" });
+    } catch (e) {
+      console.error(e);
+      setMensagemTempo({ tipo: "erro", texto: "Não deu pra salvar agora. Tente de novo." });
+    } finally {
+      setSalvandoTempo(false);
     }
   }
 
@@ -70,6 +97,34 @@ export function LojaBrandingView({
 
             <Button onClick={salvar} disabled={salvando}>
               {salvando ? "Salvando..." : "Salvar"}
+            </Button>
+          </div>
+        </Panel>
+
+        <Panel>
+          <PanelHeader
+            title="Tempo médio de preparo"
+            description="Usado pra calcular a previsão de horário mostrada ao cliente assim que o pedido entra em preparo."
+          />
+          <div className="space-y-4 p-5">
+            <div className="flex items-center gap-3">
+              <Input
+                type="number"
+                min={1}
+                value={tempoPreparo}
+                onChange={(e) => setTempoPreparo(e.target.value)}
+                className="w-28"
+                aria-label="Tempo médio de preparo em minutos"
+              />
+              <span className="text-sm text-admin-muted-foreground">minutos</span>
+            </div>
+            {mensagemTempo && (
+              <p className={cn("text-sm font-bold", mensagemTempo.tipo === "sucesso" ? "text-admin-success" : "text-admin-destructive")}>
+                {mensagemTempo.texto}
+              </p>
+            )}
+            <Button onClick={salvarTempoPreparo} disabled={salvandoTempo}>
+              {salvandoTempo ? "Salvando..." : "Salvar"}
             </Button>
           </div>
         </Panel>

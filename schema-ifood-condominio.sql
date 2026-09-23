@@ -85,6 +85,8 @@ create table loja_config (
   gateway_pagamento_ativo text not null default 'pagbank'
     check (gateway_pagamento_ativo in ('pagbank', 'mercado_pago')),
   mercadopago_public_key text,
+  -- tempo médio de preparo (minutos) usado pra calcular pedidos.pronto_estimado_em
+  tempo_preparo_minutos int not null default 20 check (tempo_preparo_minutos > 0),
   atualizado_em timestamptz not null default now()
 );
 
@@ -147,6 +149,9 @@ create table pedidos (
   pagamento_gateway text not null default 'pagbank',
   pagamento_metodo text check (pagamento_metodo in ('pix', 'debito', 'credito')),
   pagamento_referencia text,
+  -- calculado por atualizar_status_pedido quando o status vira 'em_preparo'
+  -- (now() + loja_config.tempo_preparo_minutos) — nulo antes disso.
+  pronto_estimado_em timestamptz,
   criado_em timestamptz not null default now(),
   atualizado_em timestamptz not null default now()
 );
@@ -553,6 +558,7 @@ set search_path to 'public'
 as $$
 declare
   v_loja_id uuid;
+  v_tempo_preparo int;
 begin
   select loja_id into v_loja_id from pedidos where id = p_id;
   if v_loja_id is null then
@@ -566,7 +572,18 @@ begin
     raise exception 'Status inválido: %', p_novo_status;
   end if;
 
-  update pedidos set status = p_novo_status, atualizado_em = now() where id = p_id;
+  -- ao entrar em preparo, calcula a previsão de horário mostrada ao
+  -- cliente, usando o tempo médio configurado pela loja.
+  if p_novo_status = 'em_preparo' then
+    select tempo_preparo_minutos into v_tempo_preparo from loja_config where loja_id = v_loja_id;
+    update pedidos
+    set status = p_novo_status,
+        pronto_estimado_em = now() + make_interval(mins => coalesce(v_tempo_preparo, 20)),
+        atualizado_em = now()
+    where id = p_id;
+  else
+    update pedidos set status = p_novo_status, atualizado_em = now() where id = p_id;
+  end if;
 
   -- NOTA: o disparo da notificação (push + WhatsApp) quando o status vira
   -- 'finalizado' acontece na camada de aplicação.
@@ -620,7 +637,7 @@ $$;
 create view vw_pedidos_admin
 with (security_invoker = true) as
 select id, cliente_id, status, valor_total, pagamento_gateway, pagamento_metodo,
-       pagamento_referencia, criado_em, atualizado_em, loja_id
+       pagamento_referencia, criado_em, atualizado_em, loja_id, pronto_estimado_em
 from pedidos
 where status <> 'aguardando_pagamento';
 
