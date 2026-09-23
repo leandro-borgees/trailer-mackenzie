@@ -84,7 +84,14 @@ não usar como fonte de verdade).
 
 Tabelas: `lojas`, `loja_admins`, `loja_config`, `configuracoes_pagamento_secretas`,
 `perfis`, `perfis_mercadopago_clientes`, `produtos`, `produto_tamanhos`,
-`pedidos`, `pedido_itens`, `push_subscriptions`. RLS habilitado em todas.
+`pedidos`, `pedido_itens`, `push_subscriptions`, `clientes_loja`,
+`transacoes`, `campanhas`. RLS habilitado em todas.
+
+`clientes_loja` (resumo de pedidos por cliente) e `transacoes` (um registro
+por pedido pago, com taxa/valor líquido do gateway) são mantidas
+automaticamente pelo trigger `trg_sincroniza_cliente_e_transacao` em
+`pedidos` — a aplicação nunca escreve nelas direto. `campanhas` (marketing)
+é escrita normal via client, RLS por `is_admin_da_loja(loja_id)`.
 
 Funções principais: `criar_pedido` (valida loja/produto/tamanho no servidor),
 `atualizar_status_pedido`, `confirmar_pagamento_pedido` (chamada só pelo

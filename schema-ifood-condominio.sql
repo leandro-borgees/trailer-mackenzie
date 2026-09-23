@@ -639,3 +639,129 @@ create policy "produtos-imagens: admin da loja atualiza" on storage.objects
   for update using (bucket_id = 'produtos-imagens' and is_admin_da_loja((split_part(name, '/', 1))::uuid));
 create policy "produtos-imagens: admin da loja remove" on storage.objects
   for delete using (bucket_id = 'produtos-imagens' and is_admin_da_loja((split_part(name, '/', 1))::uuid));
+
+-- ================================================================
+-- CRM / FINANÇAS / MARKETING (painel administrativo "MesaViva")
+-- ================================================================
+
+-- CLIENTES_LOJA: resumo por (loja, cliente) — mantido por trigger em
+-- pedidos, nunca escrito direto pela aplicação.
+create table clientes_loja (
+  loja_id uuid not null references lojas(id),
+  cliente_id uuid not null references perfis(id),
+  pedidos int not null default 0,
+  total_gasto numeric(10,2) not null default 0,
+  primeiro_pedido_em timestamptz,
+  ultimo_pedido_em timestamptz,
+  atualizado_em timestamptz not null default now(),
+  primary key (loja_id, cliente_id)
+);
+
+create index idx_clientes_loja_loja_id on clientes_loja (loja_id);
+
+alter table clientes_loja enable row level security;
+
+create policy "clientes_loja: admin da loja le" on clientes_loja
+  for select using (is_admin_da_loja(loja_id));
+
+-- TRANSACOES: um registro por pedido pago, com taxa e valor líquido do
+-- gateway (taxa_gateway fica em 0 até algum webhook passar a informá-la).
+-- Mantida pelo mesmo trigger de clientes_loja.
+create table transacoes (
+  id uuid primary key default gen_random_uuid(),
+  pedido_id uuid not null unique references pedidos(id),
+  loja_id uuid not null references lojas(id),
+  cliente_id uuid not null references perfis(id),
+  valor numeric(10,2) not null,
+  taxa_gateway numeric(10,2) not null default 0,
+  valor_liquido numeric(10,2) generated always as (valor - taxa_gateway) stored,
+  gateway text not null,
+  metodo text,
+  status text not null,
+  criado_em timestamptz not null default now(),
+  atualizado_em timestamptz not null default now()
+);
+
+create index idx_transacoes_loja_id on transacoes (loja_id);
+
+alter table transacoes enable row level security;
+
+create policy "transacoes: admin da loja le" on transacoes
+  for select using (is_admin_da_loja(loja_id));
+
+-- TRIGGER: sincroniza clientes_loja e transacoes sempre que um pedido sai
+-- do estado aguardando_pagamento (ou muda de status depois disso).
+-- SECURITY DEFINER pra escrever nas duas tabelas mesmo quando quem disparou
+-- o UPDATE foi o cliente (via criar_pedido) ou o admin (via
+-- atualizar_status_pedido) — mesmo padrão das outras funções. EXECUTE
+-- revogado de anon/authenticated: só o trigger deve chamar isso, nunca via
+-- RPC direta.
+create or replace function sincroniza_cliente_e_transacao_pedido()
+returns trigger
+language plpgsql
+security definer
+set search_path to 'public'
+as $$
+begin
+  if new.status = 'aguardando_pagamento' then
+    return new;
+  end if;
+
+  insert into transacoes (pedido_id, loja_id, cliente_id, valor, gateway, metodo, status)
+  values (new.id, new.loja_id, new.cliente_id, new.valor_total, new.pagamento_gateway, new.pagamento_metodo, new.status)
+  on conflict (pedido_id) do update
+    set valor = excluded.valor,
+        gateway = excluded.gateway,
+        metodo = excluded.metodo,
+        status = excluded.status,
+        atualizado_em = now();
+
+  insert into clientes_loja (loja_id, cliente_id, pedidos, total_gasto, primeiro_pedido_em, ultimo_pedido_em)
+  values (new.loja_id, new.cliente_id, 1, new.valor_total, new.criado_em, new.criado_em)
+  on conflict (loja_id, cliente_id) do update
+    set pedidos = (
+          select count(*) from pedidos
+          where loja_id = new.loja_id and cliente_id = new.cliente_id and status <> 'aguardando_pagamento'
+        ),
+        total_gasto = (
+          select coalesce(sum(valor_total), 0) from pedidos
+          where loja_id = new.loja_id and cliente_id = new.cliente_id and status <> 'aguardando_pagamento'
+        ),
+        ultimo_pedido_em = greatest(clientes_loja.ultimo_pedido_em, new.criado_em),
+        atualizado_em = now();
+
+  return new;
+end;
+$$;
+
+create trigger trg_sincroniza_cliente_e_transacao
+  after insert or update of status on pedidos
+  for each row execute function sincroniza_cliente_e_transacao_pedido();
+
+revoke execute on function sincroniza_cliente_e_transacao_pedido() from public, anon, authenticated;
+
+-- CAMPANHAS: única tabela de verdade nova dessa leva (as outras duas são
+-- resumo derivado de pedidos) — não existe nada equivalente pra derivar.
+create table campanhas (
+  id uuid primary key default gen_random_uuid(),
+  loja_id uuid not null references lojas(id),
+  nome text not null,
+  tipo text not null default 'promocao'
+    check (tipo in ('promocao','recuperacao','novidade','relacionamento')),
+  publico_alvo text not null default 'todos'
+    check (publico_alvo in ('todos','inativos_30_dias','recorrentes','aniversariantes')),
+  canal text check (canal in ('whatsapp','push','notificacao')),
+  mensagem text,
+  status text not null default 'rascunho'
+    check (status in ('rascunho','agendada','ativa','concluida','cancelada')),
+  agendada_para timestamptz,
+  criado_em timestamptz not null default now(),
+  atualizado_em timestamptz not null default now()
+);
+
+create index idx_campanhas_loja_id on campanhas (loja_id);
+
+alter table campanhas enable row level security;
+
+create policy "campanhas: admin da loja gerencia" on campanhas
+  for all using (is_admin_da_loja(loja_id)) with check (is_admin_da_loja(loja_id));
