@@ -8,10 +8,10 @@ import { useLoja } from "@/lib/loja/loja-context";
 import { cn } from "@/lib/cn";
 
 const paths = [
-  { path: "/cardapio", label: "Início", Icon: IconHome },
+  { path: "/cardapio", label: "Cardápio", Icon: IconHome },
   { path: "/perfil", label: "Perfil", Icon: IconUser },
   { path: "/pagamento", label: "Carrinho", Icon: IconCart },
-  { path: "/pedido", label: "Meus pedidos", Icon: IconList },
+  { path: "/pedido", label: "Pedidos", Icon: IconList },
 ];
 
 export function BottomNav() {
@@ -20,7 +20,10 @@ export function BottomNav() {
   const { href } = useLoja();
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-10 mx-auto flex max-w-[430px] justify-around rounded-t-3xl bg-orange px-2.5 pt-3.5 pb-[calc(14px+env(safe-area-inset-bottom))] shadow-[0_-10px_28px_-4px_rgba(217,105,14,.4)] sm:absolute">
+    <nav
+      aria-label="Navegação"
+      className="fixed inset-x-0 bottom-0 z-10 mx-auto flex max-w-[430px] justify-around border-t border-line bg-card/95 px-2.5 pt-2 pb-[calc(10px+env(safe-area-inset-bottom))] backdrop-blur-md sm:absolute"
+    >
       {paths.map(({ path, label, Icon }) => {
         const destino = href(path);
         const ativo = pathname === destino;
@@ -29,20 +32,23 @@ export function BottomNav() {
             key={path}
             href={destino}
             aria-label={label}
-            className={cn("relative flex flex-col items-center gap-1.5 text-white", ativo ? "opacity-100" : "opacity-75")}
+            className={cn(
+              "relative flex min-h-12 min-w-16 flex-col items-center justify-center gap-1 text-[0.68rem] font-bold no-underline transition-colors",
+              ativo ? "text-orange" : "text-ink-soft",
+            )}
           >
             <span className="relative flex">
               <Icon className="h-[22px] w-[22px]" />
               {path === "/pagamento" && quantidadeTotal > 0 && (
-                <span className="absolute -top-1.5 -right-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-dark px-[3px] text-[0.62rem] font-extrabold text-white">
+                <span className="absolute -top-1.5 -right-2.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-orange px-[3px] text-[0.62rem] font-extrabold text-white">
                   {quantidadeTotal}
                 </span>
               )}
             </span>
-            <span className={cn("h-1 w-1 rounded-full bg-white transition-opacity", ativo ? "opacity-100" : "opacity-0")} />
+            <span>{label}</span>
           </Link>
         );
       })}
-    </div>
+    </nav>
   );
 }

@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { getProdutos } from "@/lib/data/produtos";
 import { getPerfilAtual, souAdminDaLoja } from "@/lib/data/perfil";
-import { getLojaAberta } from "@/lib/data/loja-config";
+import { getLojaAberta, getTempoPreparoMinutos } from "@/lib/data/loja-config";
 import { getLojaPorSlug } from "@/lib/data/lojas";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 import { LojaFechadaAviso } from "@/components/ui/LojaFechadaAviso";
@@ -15,11 +15,12 @@ export default async function Cardapio({ params }: { params: Promise<{ lojaSlug:
   const loja = await getLojaPorSlug(lojaSlug);
   if (!loja) notFound();
 
-  const [produtos, perfil, lojaAberta, admin] = await Promise.all([
+  const [produtos, perfil, lojaAberta, admin, tempoPreparo] = await Promise.all([
     getProdutos(loja.id),
     getPerfilAtual(),
     isSupabaseConfigured ? getLojaAberta(loja.id) : Promise.resolve(true),
     souAdminDaLoja(loja.id),
+    isSupabaseConfigured ? getTempoPreparoMinutos(loja.id) : Promise.resolve(20),
   ]);
 
   // admin sempre acessa o cardápio, mesmo fechado, pra poder reabrir a loja.
@@ -33,5 +34,5 @@ export default async function Cardapio({ params }: { params: Promise<{ lojaSlug:
     );
   }
 
-  return <CardapioClient produtos={produtos} nome={perfil?.nome ?? null} />;
+  return <CardapioClient produtos={produtos} nome={perfil?.nome ?? null} aberta={lojaAberta} tempoPreparo={tempoPreparo} />;
 }

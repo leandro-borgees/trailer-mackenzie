@@ -15,7 +15,14 @@ import type { Produto } from "@/lib/types";
 
 const ORDEM_CATEGORIAS = ["Promoções", "Pratos", "Espetinhos", "Lanches", "Porções", "Bebidas", "Sobremesas"];
 
-export function CardapioClient({ produtos, nome }: { produtos: Produto[]; nome: string | null }) {
+interface CardapioClientProps {
+  produtos: Produto[];
+  nome: string | null;
+  aberta: boolean;
+  tempoPreparo: number;
+}
+
+export function CardapioClient({ produtos, nome, aberta, tempoPreparo }: CardapioClientProps) {
   const [categoria, setCategoria] = useState("Todos");
   const [busca, setBusca] = useState("");
   const { href, loja } = useLoja();
@@ -34,68 +41,105 @@ export function CardapioClient({ produtos, nome }: { produtos: Produto[]; nome: 
   });
 
   const primeiroNome = nome?.split(" ")[0];
+  const iniciais = loja.nome
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((parte) => parte[0])
+    .join("")
+    .toUpperCase();
 
   return (
     <PhoneShell>
-      <div className="pb-24">
-        <div className="flex items-center justify-between px-5 pt-5.5 pb-3.5">
-          <div>
-            <p className="text-[0.8rem] font-bold text-ink-soft">{nome ? `Olá, ${primeiroNome}` : "Olá"} 👋</p>
-            <h1 className="mt-0.5 font-display text-[1.55rem] leading-tight font-bold">
-              O que vamos pedir hoje?
-            </h1>
-          </div>
-          <Link
-            href={nome ? href("/perfil") : `/login?loja=${loja.slug}`}
-            aria-label={nome ? "Perfil" : "Entrar"}
-            className="flex h-[46px] w-[46px] flex-none items-center justify-center rounded-full bg-linear-to-br from-[#F2A24A] to-orange-deep text-white shadow-[0_8px_18px_-6px_rgba(217,105,14,.55)]"
-          >
-            <IconUser className="h-5 w-5" />
-          </Link>
-        </div>
-
-        <div className="bg-hero relative mx-5 mb-4 flex items-center gap-3 overflow-hidden rounded-2xl px-4.5 py-3.5">
-          <span className="text-2xl">🔥</span>
-          <div>
-            <p className="text-[0.9rem] font-extrabold text-white">Feito na hora, pra você</p>
-            <p className="text-[0.76rem] text-white/75">Peça agora e retire fresquinho no trailer</p>
-          </div>
-        </div>
-
-        <div className="relative mx-5 mb-4">
-          <IconSearch className="pointer-events-none absolute top-1/2 left-3.5 h-[18px] w-[18px] -translate-y-1/2 text-ink-soft" />
-          <input
-            type="text"
-            placeholder="Buscar no cardápio"
-            value={busca}
-            onChange={(e) => setBusca(e.target.value)}
-            className="w-full rounded-2xl border border-transparent bg-[#F1E9DF] py-3.5 pr-4 pl-10.5 font-body text-[0.95rem] text-dark placeholder:text-ink-soft focus:border-orange focus:bg-white focus:outline-none"
-          />
-        </div>
-
-        <div className="mb-5 flex gap-2.5 overflow-x-auto px-5 pb-1">
-          {categorias.map((c) => (
-            <button
-              key={c}
-              onClick={() => setCategoria(c)}
-              className={cn(
-                "flex-none rounded-full px-4.5 py-2.5 text-[0.86rem] font-bold whitespace-nowrap transition-all",
-                categoria === c
-                  ? "bg-orange text-white shadow-[0_6px_14px_-4px_rgba(217,105,14,.55)]"
-                  : "bg-[#F1E9DF] text-dark",
-              )}
+      <div className="pb-40">
+        <header className="relative overflow-hidden bg-dark px-5 pt-6 pb-7 text-white">
+          <span aria-hidden className="absolute inset-x-0 top-0 h-1 bg-linear-to-r from-orange to-grad-bottom" />
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="flex h-11 w-11 flex-none items-center justify-center rounded-xl bg-orange font-display text-[0.95rem] font-bold text-white">
+                {iniciais}
+              </span>
+              <div className="min-w-0">
+                <p className="text-[0.74rem] text-white/60">
+                  {nome ? `Olá, ${primeiroNome} · pedindo em` : "Você está pedindo em"}
+                </p>
+                <p className="truncate font-display text-[1.15rem] leading-tight font-bold">{loja.nome}</p>
+              </div>
+            </div>
+            <Link
+              href={nome ? href("/perfil") : `/login?loja=${loja.slug}`}
+              aria-label={nome ? "Perfil" : "Entrar"}
+              className="flex h-11 w-11 flex-none items-center justify-center rounded-full text-white/90 active:bg-white/10"
             >
-              {c}
-            </button>
-          ))}
+              <IconUser className="h-5 w-5" />
+            </Link>
+          </div>
+
+          <h1 className="mt-7 max-w-[15rem] font-display text-[2rem] leading-[1.08] font-bold">
+            O que vamos pedir hoje?
+          </h1>
+
+          <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-[0.85rem]">
+            <span className={cn("flex items-center gap-2 font-bold", aberta ? "text-[#5fd08f]" : "text-white/60")}>
+              <span className={cn("h-2 w-2 rounded-full", aberta ? "bg-[#5fd08f]" : "bg-white/50")} />
+              {aberta ? "Aberto agora" : "Fechado"}
+            </span>
+            <span className="text-white/70">Pronto em ~{tempoPreparo} min</span>
+            <span className="text-white/70">Retirada no local</span>
+          </div>
+        </header>
+
+        <div className="sticky top-0 z-20 border-b border-line bg-bg/95 pt-3 pb-3 backdrop-blur-md">
+          <div className="relative mx-4 mb-3">
+            <IconSearch className="pointer-events-none absolute top-1/2 left-4 h-[17px] w-[17px] -translate-y-1/2 text-ink-soft" />
+            <input
+              type="text"
+              placeholder="Buscar no cardápio"
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
+              className="h-12 w-full rounded-full border border-line bg-card pr-4 pl-11 font-body text-[0.95rem] text-dark placeholder:text-ink-soft focus:border-orange focus:outline-none"
+            />
+          </div>
+          <div className="flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]">
+            {categorias.map((c) => (
+              <button
+                key={c}
+                onClick={() => setCategoria(c)}
+                className={cn(
+                  "h-11 flex-none rounded-full px-5 text-[0.86rem] font-bold whitespace-nowrap transition-colors",
+                  categoria === c ? "bg-orange text-white" : "border border-line bg-card text-dark",
+                )}
+              >
+                {c}
+              </button>
+            ))}
+          </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-3.5 px-5">
-          {lista.map((p) => (
-            <ProdutoCard key={p.id} produto={p} />
-          ))}
-          {lista.length === 0 && <EstadoVazio busca={busca} onLimparBusca={() => setBusca("")} />}
-        </div>
+        <section className="px-4 pt-6">
+          <div className="mb-4 flex items-end justify-between">
+            <div>
+              <p className="text-[0.7rem] font-extrabold tracking-wide text-orange uppercase">Escolhas da casa</p>
+              <h2 className="mt-0.5 font-display text-[1.7rem] leading-tight font-bold">
+                {categoria === "Todos" ? "Cardápio" : categoria}
+              </h2>
+            </div>
+            <span className="text-[0.75rem] text-ink-soft">
+              {lista.length} {lista.length === 1 ? "item" : "itens"}
+            </span>
+          </div>
+
+          <div className="space-y-5">
+            {lista.map((p, i) => (
+              <ProdutoCard key={p.id} produto={p} prioridade={i === 0} />
+            ))}
+            {lista.length === 0 && <EstadoVazio busca={busca} onLimparBusca={() => setBusca("")} />}
+          </div>
+        </section>
+
+        <footer className="px-5 pt-10 pb-2 text-center text-[0.75rem] text-ink-soft">
+          Feito com <span className="font-extrabold text-dark">MesaViva</span>
+        </footer>
       </div>
       <CarrinhoFlutuante />
       <BottomNav />
@@ -103,106 +147,111 @@ export function CardapioClient({ produtos, nome }: { produtos: Produto[]; nome: 
   );
 }
 
-function ProdutoCard({ produto: p }: { produto: Produto }) {
+function ProdutoCard({ produto: p, prioridade }: { produto: Produto; prioridade: boolean }) {
   const { itens, adicionarItem, decrementarItem } = useCarrinho();
   const { href } = useLoja();
   const temTamanhos = p.tamanhos.length > 0;
   const quantidade = itens.find((i) => i.produto.id === p.id && !i.tamanho && i.observacoes === "")?.quantidade ?? 0;
   const precoExibido = temTamanhos ? Math.min(...p.tamanhos.map((t) => t.preco)) : p.preco;
+  const botao =
+    "flex h-11 w-11 flex-none items-center justify-center rounded-full bg-orange text-[1.3rem] leading-none font-extrabold text-white active:bg-orange-deep";
 
   return (
-    <div className="group overflow-hidden rounded-2xl bg-card shadow-[0_2px_6px_rgba(34,30,28,.05),0_10px_24px_-8px_rgba(34,30,28,.16)]">
+    <article className="group overflow-hidden rounded-2xl border border-line bg-card shadow-[0_8px_24px_rgba(34,30,28,.07)]">
       <Link href={href(`/produto/${p.id}`)} className="block text-inherit no-underline">
-        <div className="relative h-24 w-full overflow-hidden bg-[#EFEAE3]">
+        <div className="relative aspect-[16/10] w-full overflow-hidden bg-bege">
           {p.imagem_url && (
             <Image
               src={p.imagem_url}
               alt={p.nome}
               fill
-              sizes="200px"
-              className="object-cover transition-transform duration-300 group-hover:scale-105"
+              priority={prioridade}
+              sizes="(max-width: 430px) 100vw, 430px"
+              className="object-cover transition-transform duration-500 group-hover:scale-[1.025]"
             />
           )}
           {!p.disponivel_hoje && (
-            <span className="absolute top-2 left-2 rounded-full bg-dark/80 px-2 py-0.5 text-[0.62rem] font-extrabold text-white">
+            <span className="absolute top-3 left-3 rounded-full bg-dark/85 px-2.5 py-1 text-[0.68rem] font-extrabold text-white">
               Indisponível hoje
             </span>
           )}
         </div>
-        <div className="px-3 pt-2.5">
-          <div className="text-[0.92rem] leading-tight font-extrabold">{p.nome}</div>
-          {p.descricao && (
-            <p className="mt-0.5 line-clamp-1 text-[0.74rem] text-ink-soft">{p.descricao}</p>
-          )}
-        </div>
       </Link>
 
-      <div className="flex items-center justify-between px-3 pt-1.5 pb-3">
-        <span className="text-[0.8rem] font-bold text-dark">
-          {temTamanhos ? "a partir de " : ""}
-          {formatMoney(precoExibido)}
-        </span>
-
-        {!p.disponivel_hoje ? null : temTamanhos ? (
-          <Link
-            href={href(`/produto/${p.id}`)}
-            aria-label={`Escolher tamanho de ${p.nome}`}
-            className="flex h-7 w-7 items-center justify-center rounded-full bg-orange text-base leading-none font-extrabold text-white active:bg-orange-deep"
-          >
-            +
+      <div className="p-4">
+        <div className="flex items-start gap-4">
+          <Link href={href(`/produto/${p.id}`)} className="min-w-0 flex-1 text-inherit no-underline">
+            <h3 className="font-display text-[1.25rem] leading-tight font-bold">{p.nome}</h3>
+            {p.descricao && (
+              <p className="mt-1.5 line-clamp-2 text-[0.85rem] leading-relaxed text-ink-soft">{p.descricao}</p>
+            )}
           </Link>
-        ) : quantidade === 0 ? (
-          <button
-            type="button"
-            aria-label={`Adicionar ${p.nome}`}
-            onClick={() => adicionarItem(p, null, 1, "")}
-            className="flex h-7 w-7 items-center justify-center rounded-full bg-orange text-base leading-none font-extrabold text-white active:bg-orange-deep"
-          >
-            +
-          </button>
-        ) : (
-          <div className="flex items-center gap-1.5 rounded-full bg-[#F1E9DF] px-1 py-1">
-            <button
-              type="button"
-              aria-label={`Diminuir ${p.nome}`}
-              onClick={() => decrementarItem(p.id, null, "")}
-              className="flex h-5.5 w-5.5 items-center justify-center rounded-full bg-white text-[0.85rem] leading-none font-extrabold text-dark active:bg-line"
-            >
-              −
-            </button>
-            <span className="min-w-3.5 text-center text-[0.78rem] font-extrabold">{quantidade}</span>
-            <button
-              type="button"
-              aria-label={`Aumentar ${p.nome}`}
-              onClick={() => adicionarItem(p, null, 1, "")}
-              className="flex h-5.5 w-5.5 items-center justify-center rounded-full bg-orange text-[0.85rem] leading-none font-extrabold text-white active:bg-orange-deep"
-            >
+
+          {!p.disponivel_hoje ? null : temTamanhos ? (
+            <Link href={href(`/produto/${p.id}`)} aria-label={`Escolher tamanho de ${p.nome}`} className={botao}>
+              +
+            </Link>
+          ) : quantidade === 0 ? (
+            <button type="button" aria-label={`Adicionar ${p.nome}`} onClick={() => adicionarItem(p, null, 1, "")} className={botao}>
               +
             </button>
-          </div>
-        )}
+          ) : (
+            <div className="flex h-11 flex-none items-center gap-1 rounded-full border border-line bg-bg p-1">
+              <button
+                type="button"
+                aria-label={`Diminuir ${p.nome}`}
+                onClick={() => decrementarItem(p.id, null, "")}
+                className="flex h-9 w-9 items-center justify-center rounded-full text-[1.1rem] leading-none font-extrabold text-dark active:bg-line"
+              >
+                −
+              </button>
+              <span className="min-w-4 text-center text-[0.9rem] font-extrabold tabular-nums">{quantidade}</span>
+              <button
+                type="button"
+                aria-label={`Aumentar ${p.nome}`}
+                onClick={() => adicionarItem(p, null, 1, "")}
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-orange text-[1.1rem] leading-none font-extrabold text-white active:bg-orange-deep"
+              >
+                +
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div className="mt-4 flex items-center justify-between">
+          <p className="text-[1.05rem] font-extrabold">
+            {temTamanhos && <span className="mr-1 text-[0.78rem] font-bold text-ink-soft">a partir de</span>}
+            {formatMoney(precoExibido)}
+          </p>
+          {p.disponivel_hoje && (
+            <Link
+              href={href(`/produto/${p.id}`)}
+              className="flex min-h-11 items-center text-[0.8rem] font-bold text-orange no-underline"
+            >
+              Personalizar ›
+            </Link>
+          )}
+        </div>
       </div>
-    </div>
+    </article>
   );
 }
 
 function EstadoVazio({ busca, onLimparBusca }: { busca: string; onLimparBusca: () => void }) {
   return (
-    <div className="col-span-2 flex flex-col items-center gap-2.5 py-14 text-center">
-      <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#F1E9DF] text-2xl">
-        🔎
-      </span>
-      <p className="text-[0.95rem] font-extrabold text-dark">Nenhum produto encontrado</p>
-      <p className="max-w-56 text-[0.82rem] text-ink-soft">
+    <div className="flex flex-col items-center gap-2.5 py-14 text-center">
+      <span className="flex h-14 w-14 items-center justify-center rounded-full bg-bege text-2xl">🔎</span>
+      <p className="font-display text-[1.4rem] font-bold text-dark">Nada por aqui</p>
+      <p className="max-w-56 text-[0.85rem] text-ink-soft">
         {busca
-          ? `Não achamos nada pra "${busca}". Tenta buscar com outra palavra.`
+          ? `Não achamos nada pra "${busca}". Tente outra palavra.`
           : "Não há produtos nessa categoria no momento."}
       </p>
       {busca && (
         <button
           type="button"
           onClick={onLimparBusca}
-          className="mt-1 rounded-full bg-orange px-4.5 py-2 text-[0.82rem] font-bold text-white active:bg-orange-deep"
+          className="mt-1 h-11 rounded-full bg-orange px-5 text-[0.85rem] font-bold text-white active:bg-orange-deep"
         >
           Limpar busca
         </button>
