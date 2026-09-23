@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCarrinho } from "@/lib/cart/cart-context";
+import { useLoja } from "@/lib/loja/loja-context";
 import { formatMoney } from "@/lib/format";
 import { IconCart } from "@/components/icons";
 
@@ -9,12 +10,13 @@ import { IconCart } from "@/components/icons";
  * está vazio, some no /pagamento (lá o resumo já cumpre esse papel). */
 export function CarrinhoFlutuante() {
   const { itens, total, quantidadeTotal } = useCarrinho();
+  const { href } = useLoja();
   if (itens.length === 0) return null;
 
   return (
     <div className="fixed inset-x-0 bottom-[calc(84px+env(safe-area-inset-bottom))] z-20 mx-auto flex max-w-[430px] justify-center px-5 sm:absolute">
       <Link
-        href="/pagamento"
+        href={href("/pagamento")}
         className="flex w-full items-center justify-between gap-3 rounded-2xl bg-dark px-4.5 py-3.5 text-white shadow-[0_14px_30px_-8px_rgba(0,0,0,.45)] transition-transform active:scale-[0.985]"
       >
         <span className="flex items-center gap-2.5">
