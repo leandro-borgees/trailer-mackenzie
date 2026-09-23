@@ -87,15 +87,29 @@ comerciante (leva à gestão da loja), `/mesaviva/assinar` = escolha de plano. P
 em `src/lib/marketing/planos.ts` (todos "A definir"); checkout/criação de conta
 por assinatura AINDA NÃO existe (depende de decisão de cobrança).
 
-## Pendências
+## Pendências (atualizado em 2026-09-23)
 
-- Ao mexer com Mercado Pago/PagBank/WhatsApp: checar a doc atual, não inventar endpoints.
-- Testar PagBank em produção (em breve).
-- Impedir o e-mail do MP com o código Pix ao pagador (sem solução documentada ainda).
-- Por último: testar cartão de crédito (MP) em produção.
-- Toggle "leaked password protection" do Supabase Auth: só no painel (baixa prioridade).
-- WhatsApp "pedido pronto": em stand-by, fica pra uma versão futura (provedor não
-  escolhido: Meta Cloud API vs Twilio/Z-API; NÃO supor sem perguntar).
+Redesign Lovable (projeto "Restaurant Hub", id `53cc8ce0-dd49-4420-9e26-6ef29d36fded`;
+preview exige login do dono; `send_message` deve dizer "não mostre plano, implemente
+direto" senão o agente para esperando aprovação). Portado p/ Next e no `master`: telas do
+cliente, landing/login/planos em `/mesaviva`, admin: Pedidos. Portado na branch
+`admin-dashboard-nav` (falta merge): Dashboard + navegação.
+
+1. Portar do Lovable: admin Cardápio (edição rápida + "disponível hoje"), Loja/Config
+   (prévia da cor), Clientes, Finanças, Marketing, Pagamentos. Só visual; sem tocar
+   em banco/pagamento.
+2. Assinatura de comerciante (Assinar → plano → pagar → criar conta+loja): falta o dono
+   definir planos/preços (`src/lib/marketing/planos.ts`, hoje "A definir"), forma de
+   cobrança (assinatura recorrente MP? checar doc atual) e quando criar a loja
+   (webhook). Exige tabelas novas + migration.
+3. Trocar QR codes físicos do Trailer p/ `/l/trailer-do-erivan`; só então a landing
+   pode ocupar `/`. Revisar promessa "sem comissão" antes de divulgar `/mesaviva`.
+4. Testar de ponta a ponta no 1º pedido real: pedido entra em preparo, alerta sonoro,
+   previsão pro cliente, impressão Epson 80 mm (driver + Chrome `--kiosk-printing`).
+5. Endereço da loja (mapa/retirada) não existe em `lojas`: exige migration.
+6. Testar em produção: PagBank e cartão (MP). Impedir e-mail do MP c/ código Pix.
+7. Toggle "leaked password protection" do Supabase Auth (painel; baixa prioridade).
+8. WhatsApp "pedido pronto": stand-by (provedor não escolhido; NÃO supor).
 
 ## Projeto irmão (não confundir)
 
