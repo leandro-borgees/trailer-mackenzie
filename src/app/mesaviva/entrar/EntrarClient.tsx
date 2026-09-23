@@ -145,7 +145,7 @@ export function EntrarClient() {
 
             <p className="mt-7 text-center text-[0.9rem] text-ink-soft">
               Ainda não usa a MesaViva?{" "}
-              <Link href="/mesaviva#planos" className="font-bold text-orange no-underline">
+              <Link href="/mesaviva/assinar" className="font-bold text-orange no-underline">
                 Assinar agora
               </Link>
             </p>
