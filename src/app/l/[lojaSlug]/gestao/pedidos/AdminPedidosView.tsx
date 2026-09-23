@@ -1,32 +1,50 @@
 "use client";
 
+// Visual novo (portado do protótipo Lovable "MesaViva", ver CLAUDE.md).
+// Props inalteradas em relação à versão antiga: dado real via
+// AdminPedidosSupabase (realtime), ou mock via AdminPedidosMock.
+//
+// O Lovable usava um enum de status em PT longo (Pendente/Confirmado/Em
+// preparo/Pronto/Saiu para entrega/Entregue/Cancelado) que NÃO existe no
+// banco. Aqui os labels visuais foram mantidos, mas as transições de botão
+// chamam só os 3 status que atualizar_status_pedido aceita de verdade:
+// em_preparo, finalizado, cancelado. aguardando_pagamento/recebido são
+// estados iniciais só-leitura (não aparecem nesta tela: vw_pedidos_admin já
+// filtra pra pedidos pagos).
 import { useMemo, useState } from "react";
-import { PhoneShell } from "@/components/ui/PhoneShell";
-import { AdminNav } from "@/components/ui/AdminNav";
-import { AdminLogoutButton } from "@/components/ui/AdminLogoutButton";
-import { StatusBadge } from "@/components/ui/StatusBadge";
-import { IconSearch } from "@/components/icons";
-import { formatMoney, formatHora, formatDataHora, formatNomeItemPedido } from "@/lib/format";
-import { dataSP, inicioDoDiaSPemUTC, addDias } from "@/lib/fuso";
-import { baixarCSV } from "@/lib/csv";
-import { cn } from "@/lib/cn";
+import { useParams } from "next/navigation";
+import { Check, ChevronRight, MapPin, Printer, Wallet, X } from "lucide-react";
+import { Button } from "@/components/ui/shadcn/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/shadcn/table";
+import { AppShell } from "@/components/admin/mesaviva/app-shell";
+import { AvatarName, EmptyState, PageHeader, Panel, SearchBox, Segmented, StatusBadge } from "@/components/admin/mesaviva/shared";
+import { formatDataHora, formatHora, formatMoney, formatNomeItemPedido } from "@/lib/format";
 import type { PedidoAdmin, StatusPedido } from "@/lib/types";
 
-const metodoLabel: Record<string, string> = {
-  pix: "Pix",
-  debito: "Débito",
-  credito: "Crédito",
+const statusLabel: Record<StatusPedido, string> = {
+  aguardando_pagamento: "Aguardando pagamento",
+  recebido: "Recebido",
+  em_preparo: "Em preparo",
+  finalizado: "Finalizado",
+  cancelado: "Cancelado",
 };
 
-type Filtro = "abertos" | "finalizados";
-type Periodo = "hoje" | "7dias" | "30dias" | "tudo";
+const metodoLabel: Record<string, string> = { pix: "Pix", debito: "Débito", credito: "Crédito" };
 
-const periodos: { id: Periodo; label: string }[] = [
-  { id: "hoje", label: "Hoje" },
-  { id: "7dias", label: "7 dias" },
-  { id: "30dias", label: "30 dias" },
-  { id: "tudo", label: "Tudo" },
-];
+const filtros = ["Todos", "Recebidos", "Em preparo", "Finalizados", "Cancelados"] as const;
+
+function iniciaisDe(nome: string) {
+  const partes = nome.trim().split(/\s+/);
+  return ((partes[0]?.[0] ?? "") + (partes[1]?.[0] ?? "")).toUpperCase() || "?";
+}
+
+// Próxima ação disponível pra cada status real (a única transição que
+// atualizar_status_pedido aceita a partir daquele estado).
+const proximaAcao: Partial<Record<StatusPedido, { label: string; para: StatusPedido }>> = {
+  recebido: { label: "Iniciar preparo", para: "em_preparo" },
+  em_preparo: { label: "Marcar como pronto/finalizado", para: "finalizado" },
+};
 
 export function AdminPedidosView({
   nomeLoja,
@@ -37,203 +55,175 @@ export function AdminPedidosView({
   pedidos: PedidoAdmin[];
   onAvancar: (pedidoId: string, novoStatus: StatusPedido) => void;
 }) {
-  const [filtro, setFiltro] = useState<Filtro>("abertos");
-  const [periodo, setPeriodo] = useState<Periodo>("hoje");
+  const { lojaSlug } = useParams<{ lojaSlug: string }>();
+  const [filtro, setFiltro] = useState<(typeof filtros)[number]>("Todos");
   const [busca, setBusca] = useState("");
-  const [agora] = useState(() => new Date());
+  const [selecionado, setSelecionado] = useState<PedidoAdmin | null>(null);
 
-  const lista = useMemo(() => {
-    const porStatus = pedidos.filter((p) =>
-      filtro === "abertos"
-        ? p.status === "recebido" || p.status === "em_preparo"
-        : p.status === "finalizado" || p.status === "cancelado",
-    );
-
-    const porPeriodo =
-      filtro === "abertos" || periodo === "tudo"
-        ? porStatus
-        : porStatus.filter((p) => {
-            const dias = periodo === "hoje" ? 0 : periodo === "7dias" ? 6 : 29;
-            const inicio = addDias(inicioDoDiaSPemUTC(dataSP(agora)), -dias);
-            return new Date(p.criado_em) >= inicio;
-          });
-
+  const visiveis = useMemo(() => {
+    const porStatus = pedidos.filter((p) => {
+      if (filtro === "Todos") return true;
+      if (filtro === "Recebidos") return p.status === "recebido";
+      if (filtro === "Em preparo") return p.status === "em_preparo";
+      if (filtro === "Finalizados") return p.status === "finalizado";
+      if (filtro === "Cancelados") return p.status === "cancelado";
+      return true;
+    });
     const buscaNormalizada = busca.trim().toLowerCase();
-    if (!buscaNormalizada) return porPeriodo;
-    return porPeriodo.filter(
-      (p) =>
-        p.cliente_nome.toLowerCase().includes(buscaNormalizada) ||
-        p.id.toLowerCase().includes(buscaNormalizada),
+    if (!buscaNormalizada) return porStatus;
+    return porStatus.filter(
+      (p) => p.cliente_nome.toLowerCase().includes(buscaNormalizada) || p.id.toLowerCase().includes(buscaNormalizada),
     );
-  }, [pedidos, filtro, periodo, busca, agora]);
+  }, [pedidos, filtro, busca]);
 
-  function exportarCSV() {
-    const linhas = [
-      ["Pedido", "Cliente", "Status", "Data/Hora", "Itens", "Valor Total"],
-      ...lista.map((p) => [
-        p.id,
-        p.cliente_nome,
-        p.status,
-        formatDataHora(p.criado_em),
-        p.itens
-          .map((i) => `${i.quantidade}x ${formatNomeItemPedido(i.nome_produto_no_momento, i.tamanho_nome)}`)
-          .join(", "),
-        p.valor_total.toFixed(2).replace(".", ","),
-      ]),
-    ];
-    baixarCSV(`pedidos-trailer-erivan-${dataSP(agora)}.csv`, linhas);
-  }
+  const acaoSelecionado = selecionado ? proximaAcao[selecionado.status] : undefined;
 
   return (
-    <PhoneShell>
-      <div className="pb-24">
-        <div className="flex items-start justify-between px-5 pt-5.5 pb-1.5">
-          <div>
-            <h1 className="font-display text-2xl font-bold">Pedidos</h1>
-            <p className="mt-0.5 text-sm text-ink-soft">{nomeLoja}</p>
-          </div>
-          <AdminLogoutButton />
+    <AppShell lojaSlug={lojaSlug} nomeLoja={nomeLoja}>
+      <div className="space-y-6">
+        <PageHeader title="Pedidos" description="Gerencie os pedidos pagos do food truck." />
+
+        <div className="flex flex-col gap-3">
+          <Segmented items={[...filtros]} value={filtro} onChange={(v) => setFiltro(v as typeof filtro)} />
+          <SearchBox placeholder="Buscar pedido ou cliente" value={busca} onChange={setBusca} />
         </div>
 
-        <div className="flex gap-2 px-5 pt-4.5 pb-4">
-          {(
-            [
-              { id: "abertos", label: "Em aberto" },
-              { id: "finalizados", label: "Finalizados" },
-            ] as const
-          ).map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => setFiltro(tab.id)}
-              className={cn(
-                "flex-1 rounded-full py-2.5 text-[0.86rem] font-bold",
-                filtro === tab.id ? "bg-dark text-white" : "bg-[#F1E9DF] text-ink-soft",
-              )}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
-
-        <div className="relative mx-5 mb-3.5">
-          <IconSearch className="pointer-events-none absolute top-1/2 left-3.5 h-[18px] w-[18px] -translate-y-1/2 text-ink-soft" />
-          <input
-            type="text"
-            placeholder="Buscar por cliente ou nº do pedido"
-            value={busca}
-            onChange={(e) => setBusca(e.target.value)}
-            className="w-full rounded-2xl border border-transparent bg-[#F1E9DF] py-3 pr-4 pl-10.5 font-body text-[0.9rem] text-dark placeholder:text-ink-soft focus:border-orange focus:bg-white focus:outline-none"
-          />
-        </div>
-
-        {filtro === "finalizados" && (
-          <div className="mb-4 flex items-center justify-between gap-2 px-5">
-            <div className="flex gap-1.5 rounded-full bg-[#F1E9DF] p-1">
-              {periodos.map((p) => (
-                <button
-                  key={p.id}
-                  onClick={() => setPeriodo(p.id)}
-                  className={cn(
-                    "rounded-full px-2.5 py-1 text-[0.72rem] font-bold",
-                    periodo === p.id ? "bg-dark text-white" : "text-ink-soft",
-                  )}
-                >
-                  {p.label}
-                </button>
-              ))}
-            </div>
-            <button
-              onClick={exportarCSV}
-              disabled={lista.length === 0}
-              className="cartao-suave flex-none rounded-full px-3.5 py-2 text-[0.76rem] font-bold text-dark disabled:opacity-40"
-            >
-              Exportar CSV
-            </button>
-          </div>
-        )}
-
-        <div className="flex flex-col gap-3 px-5">
-          {lista.length === 0 && (
-            <p className="py-10 text-center text-sm text-ink-soft">
-              {busca.trim()
-                ? `Nenhum pedido encontrado pra "${busca.trim()}".`
-                : filtro === "abertos"
-                  ? "Nenhum pedido em aberto agora. Assim que chegar um pedido novo, ele aparece aqui."
-                  : "Nenhum pedido finalizado nesse período."}
-            </p>
+        <Panel>
+          {visiveis.length === 0 ? (
+            <EmptyState
+              title="Nenhum pedido encontrado"
+              description={busca.trim() ? `Nada pra "${busca.trim()}".` : "Assim que chegar um pedido pago, ele aparece aqui."}
+            />
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="pl-5">Pedido</TableHead>
+                  <TableHead>Cliente</TableHead>
+                  <TableHead>Itens</TableHead>
+                  <TableHead>Valor</TableHead>
+                  <TableHead>Horário</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="pr-5 text-right">Ações</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {visiveis.map((p) => (
+                  <TableRow key={p.id} className="cursor-pointer" onClick={() => setSelecionado(p)}>
+                    <TableCell className="pl-5 font-bold">#{p.id.slice(0, 8)}</TableCell>
+                    <TableCell>
+                      <AvatarName initials={iniciaisDe(p.cliente_nome)} name={p.cliente_nome} />
+                    </TableCell>
+                    <TableCell className="max-w-64 truncate text-admin-muted-foreground">
+                      {p.itens.map((i) => `${i.quantidade}x ${formatNomeItemPedido(i.nome_produto_no_momento, i.tamanho_nome)}`).join(", ")}
+                    </TableCell>
+                    <TableCell className="font-semibold">{formatMoney(p.valor_total)}</TableCell>
+                    <TableCell>{formatHora(p.criado_em)}</TableCell>
+                    <TableCell>
+                      <StatusBadge status={statusLabel[p.status]} />
+                    </TableCell>
+                    <TableCell className="pr-5 text-right">
+                      <Button variant="ghost" size="icon" aria-label={`Ver pedido #${p.id.slice(0, 8)}`}>
+                        <ChevronRight />
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
           )}
-          {lista.map((p) => (
-            <div key={p.id} className="cartao-suave rounded-2xl p-4">
-              <div className="flex items-start justify-between">
+        </Panel>
+      </div>
+
+      <Dialog open={!!selecionado} onOpenChange={(v) => !v && setSelecionado(null)}>
+        {selecionado && (
+          <DialogContent className="max-h-[92vh] max-w-2xl overflow-y-auto p-0">
+            <DialogHeader className="border-b border-admin-border p-5 pr-12">
+              <div className="flex flex-wrap items-center gap-2">
+                <DialogTitle>Pedido #{selecionado.id.slice(0, 8)}</DialogTitle>
+                <StatusBadge status={statusLabel[selecionado.status]} />
+              </div>
+              <DialogDescription>Recebido em {formatDataHora(selecionado.criado_em)}</DialogDescription>
+            </DialogHeader>
+            <div className="grid gap-5 p-5 sm:grid-cols-2">
+              <div className="space-y-4">
                 <div>
-                  <div className="text-[0.98rem] font-extrabold">
-                    {p.cliente_nome} · #{p.id}
-                  </div>
-                  <div className="mt-0.5 text-[0.78rem] text-ink-soft">
-                    {formatHora(p.criado_em)}
-                    {p.pagamento_metodo && <> · {metodoLabel[p.pagamento_metodo]}</>}
+                  <p className="section-label mb-3 text-xs font-bold uppercase text-admin-muted-foreground">Cliente</p>
+                  <AvatarName initials={iniciaisDe(selecionado.cliente_nome)} name={selecionado.cliente_nome} />
+                  <div className="mt-3 flex gap-2 text-sm text-admin-muted-foreground">
+                    <MapPin className="mt-0.5 size-4 shrink-0" />
+                    <span>Retirada presencial no food truck</span>
                   </div>
                 </div>
-                <StatusBadge status={p.status} />
+                <div className="rounded-md border border-admin-border p-4">
+                  <p className="mb-3 text-xs font-bold uppercase text-admin-muted-foreground">Itens do pedido</p>
+                  {selecionado.itens.map((i) => (
+                    <div key={i.id} className="mb-2 flex justify-between text-sm">
+                      <span>
+                        <b>{i.quantidade}×</b> {formatNomeItemPedido(i.nome_produto_no_momento, i.tamanho_nome)}
+                        {i.observacoes && <span className="block text-xs text-admin-muted-foreground">{i.observacoes}</span>}
+                      </span>
+                      <span>{formatMoney(i.preco_no_momento * i.quantidade)}</span>
+                    </div>
+                  ))}
+                </div>
               </div>
-              <div className="mt-2.5 text-[0.86rem] text-ink-soft">
-                {p.itens
-                  .map((i) => `${i.quantidade}x ${formatNomeItemPedido(i.nome_produto_no_momento, i.tamanho_nome)}`)
-                  .join(", ")}
+              <div className="space-y-4">
+                <div className="rounded-md bg-admin-muted p-4">
+                  <p className="mb-3 text-xs font-bold uppercase text-admin-muted-foreground">Resumo</p>
+                  <div className="mt-3 flex justify-between border-t border-admin-border pt-3 font-bold">
+                    <span>Total</span>
+                    <span>{formatMoney(selecionado.valor_total)}</span>
+                  </div>
+                  <div className="mt-3 flex items-center gap-2 text-xs text-admin-muted-foreground">
+                    <Wallet className="size-4" />
+                    {selecionado.pagamento_metodo ? metodoLabel[selecionado.pagamento_metodo] : selecionado.pagamento_gateway}
+                  </div>
+                </div>
+                <div>
+                  <p className="mb-3 text-xs font-bold uppercase text-admin-muted-foreground">Status</p>
+                  <div className="flex gap-3 pb-3">
+                    <span className="mt-1 grid size-5 place-items-center rounded-full bg-admin-success-soft text-admin-success">
+                      <Check className="size-3" />
+                    </span>
+                    <div>
+                      <p className="text-sm font-medium">{statusLabel[selecionado.status]}</p>
+                      <p className="text-xs text-admin-muted-foreground">{formatDataHora(selecionado.atualizado_em)}</p>
+                    </div>
+                  </div>
+                </div>
               </div>
-              <div className="mt-2 text-[0.95rem] font-extrabold">{formatMoney(p.valor_total)}</div>
-              <Acoes status={p.status} onAvancar={(novo) => onAvancar(p.id, novo)} />
             </div>
-          ))}
-        </div>
-      </div>
-      <AdminNav />
-    </PhoneShell>
+            <DialogFooter className="border-t border-admin-border bg-admin-muted/40 p-4">
+              <Button variant="outline">
+                <Printer /> Imprimir
+              </Button>
+              {selecionado.status === "recebido" && (
+                <Button
+                  variant="outline"
+                  className="text-admin-destructive"
+                  onClick={() => {
+                    onAvancar(selecionado.id, "cancelado");
+                    setSelecionado({ ...selecionado, status: "cancelado" });
+                  }}
+                >
+                  <X /> Cancelar
+                </Button>
+              )}
+              {acaoSelecionado && (
+                <Button
+                  onClick={() => {
+                    onAvancar(selecionado.id, acaoSelecionado.para);
+                    setSelecionado({ ...selecionado, status: acaoSelecionado.para });
+                  }}
+                >
+                  {acaoSelecionado.label} <ChevronRight />
+                </Button>
+              )}
+            </DialogFooter>
+          </DialogContent>
+        )}
+      </Dialog>
+    </AppShell>
   );
-}
-
-function Acoes({
-  status,
-  onAvancar,
-}: {
-  status: StatusPedido;
-  onAvancar: (novo: StatusPedido) => void;
-}) {
-  if (status === "recebido") {
-    return (
-      <div className="mt-3.5 flex gap-2">
-        <button
-          onClick={() => onAvancar("em_preparo")}
-          className="flex-1 rounded-[10px] bg-orange py-2.5 text-[0.82rem] font-extrabold text-white shadow-[0_6px_14px_-4px_rgba(217,105,14,.5)]"
-        >
-          Iniciar preparo
-        </button>
-        <button
-          onClick={() => onAvancar("cancelado")}
-          className="flex-1 rounded-[10px] border border-line/70 py-2.5 text-[0.82rem] font-extrabold text-ink-soft"
-        >
-          Cancelar
-        </button>
-      </div>
-    );
-  }
-  if (status === "em_preparo") {
-    return (
-      <div className="mt-3.5 flex gap-2">
-        <button
-          onClick={() => onAvancar("finalizado")}
-          className="flex-1 rounded-[10px] bg-orange py-2.5 text-[0.82rem] font-extrabold text-white shadow-[0_6px_14px_-4px_rgba(217,105,14,.5)]"
-        >
-          Finalizar
-        </button>
-        <button
-          onClick={() => onAvancar("cancelado")}
-          className="flex-1 rounded-[10px] border border-line/70 py-2.5 text-[0.82rem] font-extrabold text-ink-soft"
-        >
-          Cancelar
-        </button>
-      </div>
-    );
-  }
-  return null;
 }

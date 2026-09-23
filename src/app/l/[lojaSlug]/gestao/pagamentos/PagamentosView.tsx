@@ -1,17 +1,20 @@
 "use client";
 
+// Visual novo (portado do protótipo Lovable "MesaViva", ver CLAUDE.md).
 import { useState } from "react";
-import { PhoneShell } from "@/components/ui/PhoneShell";
-import { AdminNav } from "@/components/ui/AdminNav";
-import { AdminLogoutButton } from "@/components/ui/AdminLogoutButton";
+import { useParams } from "next/navigation";
+import { AppShell } from "@/components/admin/mesaviva/app-shell";
+import { PageHeader, Panel, PanelHeader, Segmented } from "@/components/admin/mesaviva/shared";
+import { Button } from "@/components/ui/shadcn/button";
+import { Input } from "@/components/ui/shadcn/input";
 import { atualizarConfiguracaoPagamentoSupabase } from "@/lib/data/pagamentos-admin";
 import { cn } from "@/lib/cn";
 import type { GatewayPagamento } from "@/lib/pagamento/tipos";
 
-const gateways: { id: GatewayPagamento; label: string }[] = [
-  { id: "pagbank", label: "PagBank" },
-  { id: "mercado_pago", label: "Mercado Pago" },
-];
+const gatewayLabel: Record<GatewayPagamento, string> = { pagbank: "PagBank", mercado_pago: "Mercado Pago" };
+
+const fieldClass =
+  "w-full rounded-md border border-admin-input bg-admin-card px-3 py-2 text-sm text-admin-foreground placeholder:text-admin-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-admin-ring";
 
 interface PagamentosViewProps {
   lojaId: string;
@@ -36,6 +39,7 @@ export function PagamentosView({
   mercadoPagoAccessTokenMascarado = null,
   mercadoPagoWebhookSecretMascarado = null,
 }: PagamentosViewProps) {
+  const { lojaSlug } = useParams<{ lojaSlug: string }>();
   const [gatewayAtivo, setGatewayAtivo] = useState<GatewayPagamento>(gatewayAtivoInicial);
   const [pagbankToken, setPagbankToken] = useState("");
   const [pagbankAmbiente, setPagbankAmbiente] = useState<"sandbox" | "producao">(pagbankAmbienteInicial);
@@ -72,142 +76,104 @@ export function PagamentosView({
 
   if (indisponivel) {
     return (
-      <PhoneShell>
-        <div className="flex min-h-dvh flex-col items-center justify-center px-6 text-center">
-          <p className="text-[0.9rem] text-ink-soft">
-            Configuração de pagamentos disponível só com o backend conectado.
-          </p>
-        </div>
-        <AdminNav />
-      </PhoneShell>
+      <AppShell lojaSlug={lojaSlug} nomeLoja={nomeLoja}>
+        <PageHeader title="Pagamentos" description="Configuração de pagamentos disponível só com o backend conectado." />
+      </AppShell>
     );
   }
 
   return (
-    <PhoneShell>
-      <div className="pb-28">
-        <div className="flex items-start justify-between px-5 pt-5.5 pb-1.5">
-          <div>
-            <h1 className="font-display text-2xl font-bold">Pagamentos</h1>
-            <p className="mt-0.5 text-sm text-ink-soft">{nomeLoja}</p>
-          </div>
-          <AdminLogoutButton />
-        </div>
+    <AppShell lojaSlug={lojaSlug} nomeLoja={nomeLoja}>
+      <div className="space-y-6">
+        <PageHeader title="Pagamentos" description="Configure o gateway de pagamento do seu food truck." />
 
-        <div className="mx-5 mt-5">
-          <span className="mb-2.5 block text-[0.8rem] font-bold tracking-wide text-ink-soft uppercase">
-            Gateway ativo
-          </span>
-          <div className="flex gap-1.5 rounded-2xl bg-[#F1E9DF] p-1.5">
-            {gateways.map((g) => (
-              <button
-                key={g.id}
-                type="button"
-                onClick={() => setGatewayAtivo(g.id)}
-                className={cn(
-                  "flex-1 rounded-xl py-3 text-[0.85rem] font-extrabold transition-all",
-                  gatewayAtivo === g.id
-                    ? "cartao-suave bg-white text-dark"
-                    : "text-ink-soft",
-                )}
-              >
-                {g.label}
-              </button>
-            ))}
+        <Panel>
+          <PanelHeader title="Gateway ativo" description="É esse gateway que processa os pedidos dos clientes agora." />
+          <div className="p-5">
+            <Segmented
+              items={Object.values(gatewayLabel)}
+              value={gatewayLabel[gatewayAtivo]}
+              onChange={(v) => setGatewayAtivo((Object.keys(gatewayLabel) as GatewayPagamento[]).find((k) => gatewayLabel[k] === v)!)}
+            />
           </div>
-          <p className="mt-2.5 text-[0.76rem] text-ink-soft">É esse gateway que processa os pedidos dos clientes agora.</p>
-        </div>
+        </Panel>
 
         {gatewayAtivo === "pagbank" ? (
-          <div className="cartao-suave mx-5 mt-6 rounded-2xl p-4.5">
-            <h2 className="mb-4 font-display text-[1.05rem] font-bold">Configuração do PagBank</h2>
-
-            <label htmlFor="pagbankToken" className="mb-1.5 block text-[0.82rem] font-bold text-dark">
-              Token de API
-            </label>
-            <input
-              id="pagbankToken"
-              type="password"
-              placeholder={pagbankTokenMascarado ? `Salvo: ${pagbankTokenMascarado}` : "Cole o token aqui"}
-              value={pagbankToken}
-              onChange={(e) => setPagbankToken(e.target.value)}
-              className="w-full rounded-xl border border-line/70 bg-bg px-3.5 py-3 font-body text-[0.9rem] text-dark placeholder:text-ink-soft focus:border-orange focus:bg-white focus:outline-none"
-            />
-            <p className="mt-1.5 text-[0.74rem] text-ink-soft">Deixe em branco pra manter o token já salvo.</p>
-
-            <label htmlFor="pagbankAmbiente" className="mt-4 mb-1.5 block text-[0.82rem] font-bold text-dark">
-              Ambiente
-            </label>
-            <select
-              id="pagbankAmbiente"
-              value={pagbankAmbiente}
-              onChange={(e) => setPagbankAmbiente(e.target.value as "sandbox" | "producao")}
-              className="w-full rounded-xl border border-line/70 bg-bg px-3.5 py-3 font-body text-[0.9rem] text-dark focus:border-orange focus:bg-white focus:outline-none"
-            >
-              <option value="sandbox">Sandbox (testes, sem dinheiro real)</option>
-              <option value="producao">Produção (dinheiro real)</option>
-            </select>
-          </div>
+          <Panel>
+            <PanelHeader title="Configuração do PagBank" />
+            <div className="space-y-4 p-5">
+              <div>
+                <label htmlFor="pagbankToken" className="mb-1.5 block text-xs font-bold text-admin-muted-foreground">
+                  Token de API
+                </label>
+                <Input
+                  id="pagbankToken"
+                  type="password"
+                  placeholder={pagbankTokenMascarado ? `Salvo: ${pagbankTokenMascarado}` : "Cole o token aqui"}
+                  value={pagbankToken}
+                  onChange={(e) => setPagbankToken(e.target.value)}
+                />
+                <p className="mt-1.5 text-xs text-admin-muted-foreground">Deixe em branco pra manter o token já salvo.</p>
+              </div>
+              <div>
+                <label htmlFor="pagbankAmbiente" className="mb-1.5 block text-xs font-bold text-admin-muted-foreground">
+                  Ambiente
+                </label>
+                <select id="pagbankAmbiente" value={pagbankAmbiente} onChange={(e) => setPagbankAmbiente(e.target.value as "sandbox" | "producao")} className={fieldClass}>
+                  <option value="sandbox">Sandbox (testes, sem dinheiro real)</option>
+                  <option value="producao">Produção (dinheiro real)</option>
+                </select>
+              </div>
+            </div>
+          </Panel>
         ) : (
-          <div className="cartao-suave mx-5 mt-6 rounded-2xl p-4.5">
-            <h2 className="mb-4 font-display text-[1.05rem] font-bold">Configuração do Mercado Pago</h2>
-
-            <label htmlFor="mpToken" className="mb-1.5 block text-[0.82rem] font-bold text-dark">
-              Access Token
-            </label>
-            <input
-              id="mpToken"
-              type="password"
-              placeholder={mercadoPagoAccessTokenMascarado ? `Salvo: ${mercadoPagoAccessTokenMascarado}` : "Cole o access token aqui"}
-              value={mercadoPagoAccessToken}
-              onChange={(e) => setMercadoPagoAccessToken(e.target.value)}
-              className="w-full rounded-xl border border-line/70 bg-bg px-3.5 py-3 font-body text-[0.9rem] text-dark placeholder:text-ink-soft focus:border-orange focus:bg-white focus:outline-none"
-            />
-            <p className="mt-1.5 text-[0.74rem] text-ink-soft">Deixe em branco pra manter o token já salvo.</p>
-
-            <label htmlFor="mpPublicKey" className="mt-4 mb-1.5 block text-[0.82rem] font-bold text-dark">
-              Public Key
-            </label>
-            <input
-              id="mpPublicKey"
-              type="text"
-              placeholder="Cole a public key aqui"
-              value={mercadoPagoPublicKey}
-              onChange={(e) => setMercadoPagoPublicKey(e.target.value)}
-              className="w-full rounded-xl border border-line/70 bg-bg px-3.5 py-3 font-body text-[0.9rem] text-dark placeholder:text-ink-soft focus:border-orange focus:bg-white focus:outline-none"
-            />
-
-            <label htmlFor="mpWebhookSecret" className="mt-4 mb-1.5 block text-[0.82rem] font-bold text-dark">
-              Webhook Secret
-            </label>
-            <input
-              id="mpWebhookSecret"
-              type="password"
-              placeholder={mercadoPagoWebhookSecretMascarado ? `Salvo: ${mercadoPagoWebhookSecretMascarado}` : "Cole a chave secreta do webhook aqui"}
-              value={mercadoPagoWebhookSecret}
-              onChange={(e) => setMercadoPagoWebhookSecret(e.target.value)}
-              className="w-full rounded-xl border border-line/70 bg-bg px-3.5 py-3 font-body text-[0.9rem] text-dark placeholder:text-ink-soft focus:border-orange focus:bg-white focus:outline-none"
-            />
-            <p className="mt-1.5 text-[0.74rem] text-ink-soft">Deixe em branco pra manter a chave já salva.</p>
-          </div>
+          <Panel>
+            <PanelHeader title="Configuração do Mercado Pago" />
+            <div className="space-y-4 p-5">
+              <div>
+                <label htmlFor="mpToken" className="mb-1.5 block text-xs font-bold text-admin-muted-foreground">
+                  Access Token
+                </label>
+                <Input
+                  id="mpToken"
+                  type="password"
+                  placeholder={mercadoPagoAccessTokenMascarado ? `Salvo: ${mercadoPagoAccessTokenMascarado}` : "Cole o access token aqui"}
+                  value={mercadoPagoAccessToken}
+                  onChange={(e) => setMercadoPagoAccessToken(e.target.value)}
+                />
+                <p className="mt-1.5 text-xs text-admin-muted-foreground">Deixe em branco pra manter o token já salvo.</p>
+              </div>
+              <div>
+                <label htmlFor="mpPublicKey" className="mb-1.5 block text-xs font-bold text-admin-muted-foreground">
+                  Public Key
+                </label>
+                <Input id="mpPublicKey" value={mercadoPagoPublicKey} onChange={(e) => setMercadoPagoPublicKey(e.target.value)} placeholder="Cole a public key aqui" />
+              </div>
+              <div>
+                <label htmlFor="mpWebhookSecret" className="mb-1.5 block text-xs font-bold text-admin-muted-foreground">
+                  Webhook Secret
+                </label>
+                <Input
+                  id="mpWebhookSecret"
+                  type="password"
+                  placeholder={mercadoPagoWebhookSecretMascarado ? `Salvo: ${mercadoPagoWebhookSecretMascarado}` : "Cole a chave secreta do webhook aqui"}
+                  value={mercadoPagoWebhookSecret}
+                  onChange={(e) => setMercadoPagoWebhookSecret(e.target.value)}
+                />
+                <p className="mt-1.5 text-xs text-admin-muted-foreground">Deixe em branco pra manter a chave já salva.</p>
+              </div>
+            </div>
+          </Panel>
         )}
 
         {mensagem && (
-          <p className={cn("mx-5 mt-4 text-center text-[0.82rem] font-bold", mensagem.tipo === "sucesso" ? "text-green" : "text-red")}>
-            {mensagem.texto}
-          </p>
+          <p className={cn("text-sm font-bold", mensagem.tipo === "sucesso" ? "text-admin-success" : "text-admin-destructive")}>{mensagem.texto}</p>
         )}
 
-        <button
-          type="button"
-          onClick={salvar}
-          disabled={salvando}
-          className="mx-5 mt-5 block w-[calc(100%-2.5rem)] rounded-full bg-orange py-3.5 text-center text-[0.95rem] font-extrabold text-white shadow-[0_10px_22px_rgba(242,129,30,.3)] transition-opacity disabled:opacity-60"
-        >
+        <Button onClick={salvar} disabled={salvando}>
           {salvando ? "Salvando..." : "Salvar"}
-        </button>
+        </Button>
       </div>
-      <AdminNav />
-    </PhoneShell>
+    </AppShell>
   );
 }

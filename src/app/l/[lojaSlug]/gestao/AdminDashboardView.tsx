@@ -1,21 +1,24 @@
 "use client";
 
+// Visual novo (portado do protótipo Lovable "MesaViva", ver CLAUDE.md) —
+// substitui o antigo layout em PhoneShell. Props inalteradas: continua
+// recebendo dado real via AdminDashboardSupabase, ou mock via
+// AdminDashboardMock, sem precisar mexer nesses dois wrappers.
+import { useParams } from "next/navigation";
 import { useState } from "react";
 import Link from "next/link";
-import { PhoneShell } from "@/components/ui/PhoneShell";
-import { AdminNav } from "@/components/ui/AdminNav";
-import { AdminLogoutButton } from "@/components/ui/AdminLogoutButton";
-import { Toggle } from "@/components/ui/Toggle";
-import { VendasChart } from "@/components/ui/VendasChart";
-import { useLoja } from "@/lib/loja/loja-context";
+import { Banknote, ChevronRight, Hand, ReceiptText, ShoppingBag } from "lucide-react";
+import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { AppShell } from "@/components/admin/mesaviva/app-shell";
+import { KpiCard, PageHeader, Panel, PanelHeader, Segmented } from "@/components/admin/mesaviva/shared";
+import { Button } from "@/components/ui/shadcn/button";
 import { formatMoney } from "@/lib/format";
-import { cn } from "@/lib/cn";
 import type { DashboardStats, PeriodoFiltro } from "@/lib/data/dashboard";
 
-const periodos: { id: PeriodoFiltro; label: string; comparacao: string }[] = [
-  { id: "hoje", label: "Hoje", comparacao: "vs. ontem" },
-  { id: "7dias", label: "7 dias", comparacao: "vs. 7 dias anteriores" },
-  { id: "30dias", label: "30 dias", comparacao: "vs. 30 dias anteriores" },
+const periodos: { id: PeriodoFiltro; label: string; segmentado: string }[] = [
+  { id: "hoje", label: "Hoje", segmentado: "Hoje" },
+  { id: "7dias", label: "7 dias", segmentado: "Últimos 7 dias" },
+  { id: "30dias", label: "30 dias", segmentado: "Últimos 30 dias" },
 ];
 
 export function AdminDashboardView({
@@ -29,98 +32,116 @@ export function AdminDashboardView({
   onToggleAberto: () => void;
   stats: DashboardStats;
 }) {
+  const { lojaSlug } = useParams<{ lojaSlug: string }>();
   const [periodo, setPeriodo] = useState<PeriodoFiltro>("hoje");
-  const { href } = useLoja();
-  const { atual, anterior } = stats.periodos[periodo];
-  const comparacao = periodos.find((p) => p.id === periodo)!.comparacao;
-  const { pedidosEmAberto } = stats;
+  const { atual } = stats.periodos[periodo];
+  const segmentoAtual = periodos.find((p) => p.id === periodo)!.segmentado;
+
+  const change = (atualN: number, anteriorN: number) => {
+    if (anteriorN === 0) return atualN > 0 ? "+100%" : undefined;
+    const pct = ((atualN - anteriorN) / anteriorN) * 100;
+    return `${pct >= 0 ? "+" : ""}${pct.toFixed(1).replace(".", ",")}%`;
+  };
+  const { anterior } = stats.periodos[periodo];
+
+  const vendasChart = stats.vendas7Dias.map((v) => ({ dia: v.dia, total: v.total }));
 
   return (
-    <PhoneShell>
-      <div className="pb-24">
-        <div className="flex items-start justify-between px-5 pt-5.5 pb-1.5">
-          <div>
-            <h1 className="font-display text-2xl font-bold">Dashboard</h1>
-            <p className="mt-0.5 text-sm text-ink-soft">{nomeLoja}</p>
-          </div>
-          <AdminLogoutButton />
-        </div>
+    <AppShell lojaSlug={lojaSlug} nomeLoja={nomeLoja} aberto={aberto} onToggleAberto={onToggleAberto}>
+      <div className="space-y-6">
+        <PageHeader
+          title={`Olá, ${nomeLoja}!`}
+          titleIcon={<Hand className="size-6 text-admin-warning" />}
+          description="Aqui está o resumo do food truck no período selecionado."
+          action={
+            <Segmented
+              items={periodos.map((p) => p.segmentado)}
+              value={segmentoAtual}
+              onChange={(v) => setPeriodo(periodos.find((p) => p.segmentado === v)!.id)}
+            />
+          }
+        />
 
-        {pedidosEmAberto.quantidade > 0 && (
+        {stats.pedidosEmAberto.quantidade > 0 && (
           <Link
-            href={href("/gestao/pedidos")}
-            className="mx-5 mt-4 block rounded-2xl bg-amber-tint px-4.5 py-3.5 text-amber shadow-[0_6px_18px_-6px_rgba(185,130,26,.35)] transition-transform active:scale-[0.99]"
+            href={`/l/${lojaSlug}/gestao/pedidos`}
+            className="block rounded-lg bg-admin-warning-soft px-4 py-3.5 text-admin-warning-foreground transition-opacity hover:opacity-90"
           >
             <div className="flex items-center justify-between">
-              <span className="text-[0.9rem] font-extrabold">
-                {pedidosEmAberto.quantidade} pedido{pedidosEmAberto.quantidade > 1 ? "s" : ""} aguardando agora
+              <span className="text-sm font-bold">
+                {stats.pedidosEmAberto.quantidade} pedido{stats.pedidosEmAberto.quantidade > 1 ? "s" : ""} aguardando agora
               </span>
-              <span className="text-[0.8rem] font-bold underline">Ver</span>
+              <span className="text-xs font-bold underline">Ver pedidos</span>
             </div>
-            <div className="mt-1 text-[0.78rem] font-semibold">
-              {formatMoney(pedidosEmAberto.valorTotal)} no total
-              {pedidosEmAberto.maisAntigoMinutos !== null && (
-                <> · o mais antigo espera há {formatMinutos(pedidosEmAberto.maisAntigoMinutos)}</>
+            <div className="mt-1 text-xs font-semibold">
+              {formatMoney(stats.pedidosEmAberto.valorTotal)} no total
+              {stats.pedidosEmAberto.maisAntigoMinutos !== null && (
+                <> · o mais antigo espera há {formatMinutos(stats.pedidosEmAberto.maisAntigoMinutos)}</>
               )}
             </div>
           </Link>
         )}
 
-        <div className="cartao-suave mx-5 mt-4.5 flex items-center justify-between rounded-2xl px-4.5 py-4">
-          <div>
-            <strong className="block text-[0.95rem]">{aberto ? "Loja aberta" : "Loja fechada"}</strong>
-            <span className="mt-0.5 block text-[0.78rem] text-ink-soft">
-              {aberto ? "Recebendo pedidos agora" : "Não está recebendo pedidos"}
-            </span>
-          </div>
-          <Toggle on={aberto} onToggle={onToggleAberto} label="Loja aberta ou fechada" />
-        </div>
-
-        <div className="mx-5 mt-6.5 mb-3.5 flex items-center justify-between">
-          <h2 className="font-display text-[1.1rem] font-bold">Métricas</h2>
-          <div className="flex gap-1.5 rounded-full bg-[#F1E9DF] p-1">
-            {periodos.map((p) => (
-              <button
-                key={p.id}
-                onClick={() => setPeriodo(p.id)}
-                className={cn(
-                  "rounded-full px-2.5 py-1 text-[0.72rem] font-bold",
-                  periodo === p.id ? "bg-dark text-white" : "text-ink-soft",
-                )}
-              >
-                {p.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="cartao-suave mx-5 rounded-2xl px-4.5 py-4">
-          <div className="text-[0.78rem] font-bold text-ink-soft">Faturamento</div>
-          <div className="mt-1 text-[2rem] font-extrabold tracking-tight">{formatMoney(atual.faturamento)}</div>
-          <div className="mt-1 text-[0.76rem] font-bold">
-            <DeltaMoney atual={atual.faturamento} anterior={anterior.faturamento} comparacao={comparacao} />
-          </div>
-        </div>
-
-        <div className="mx-5 mt-3 grid grid-cols-2 gap-3">
-          <Card
-            label="Pedidos"
-            valor={atual.pedidos === 0 ? "Nenhum pedido ainda" : String(atual.pedidos)}
-            valorPequeno={atual.pedidos === 0}
-            delta={<DeltaPedidos atual={atual.pedidos} anterior={anterior.pedidos} comparacao={comparacao} />}
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <KpiCard
+            label="Pedidos no período"
+            value={String(atual.pedidos)}
+            change={change(atual.pedidos, anterior.pedidos)}
+            caption="vs. período anterior"
+            icon={<ShoppingBag />}
           />
-          <Card label="Ticket médio" valor={formatMoney(atual.ticketMedio)} />
-        </div>
-        <div className="mx-5 mt-3">
-          <Card label="Mais vendido" valor={atual.produtoMaisVendido ?? "Nenhuma venda"} pequeno />
+          <KpiCard
+            label="Receita no período"
+            value={formatMoney(atual.faturamento)}
+            change={change(atual.faturamento, anterior.faturamento)}
+            caption="vs. período anterior"
+            icon={<Banknote />}
+          />
+          <KpiCard label="Ticket médio" value={formatMoney(atual.ticketMedio)} caption="no período" icon={<ReceiptText />} />
+          <KpiCard label="Mais vendido" value={atual.produtoMaisVendido ?? "Nenhuma venda"} caption="no período" icon={<ShoppingBag />} />
         </div>
 
-        <div className="mx-5 mt-6">
-          <VendasChart dados={stats.vendas7Dias} />
-        </div>
+        <Panel>
+          <PanelHeader title="Vendas nos últimos 7 dias" description="Faturamento diário (só pedidos pagos)" />
+          <div className="h-72 p-4 sm:p-5">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={vendasChart} margin={{ top: 10, right: 5, left: -20, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="salesFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="var(--admin-primary)" stopOpacity={0.18} />
+                    <stop offset="100%" stopColor="var(--admin-primary)" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid vertical={false} stroke="var(--admin-border)" strokeDasharray="3 3" />
+                <XAxis dataKey="dia" tickLine={false} axisLine={false} fontSize={12} />
+                <YAxis tickLine={false} axisLine={false} fontSize={11} />
+                <Tooltip formatter={(v) => [formatMoney(Number(v)), ""]} contentStyle={{ borderRadius: 6, border: "1px solid var(--admin-border)", boxShadow: "none" }} />
+                <Area type="monotone" dataKey="total" stroke="var(--admin-primary)" fill="url(#salesFill)" strokeWidth={2.5} />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </Panel>
+
+        <Panel>
+          <PanelHeader
+            title="Pedidos"
+            description="Acompanhe e avance o status dos pedidos em aberto"
+            action={
+              <Button variant="ghost" size="sm" asChild>
+                <Link href={`/l/${lojaSlug}/gestao/pedidos`}>
+                  Ver todos <ChevronRight />
+                </Link>
+              </Button>
+            }
+          />
+          <div className="p-5 text-sm text-admin-muted-foreground">
+            {stats.pedidosEmAberto.quantidade > 0
+              ? `${stats.pedidosEmAberto.quantidade} pedido(s) aguardando preparo ou retirada.`
+              : "Nenhum pedido em aberto agora."}
+          </div>
+        </Panel>
       </div>
-      <AdminNav />
-    </PhoneShell>
+    </AppShell>
   );
 }
 
@@ -130,56 +151,4 @@ function formatMinutos(min: number): string {
   const horas = Math.floor(min / 60);
   const resto = min % 60;
   return resto > 0 ? `${horas}h${resto}min` : `${horas}h`;
-}
-
-function DeltaPedidos({ atual, anterior, comparacao }: { atual: number; anterior: number; comparacao: string }) {
-  const delta = atual - anterior;
-  if (delta === 0) return <span className="text-ink-soft">sem mudança {comparacao}</span>;
-  const positivo = delta > 0;
-  return (
-    <span className={positivo ? "text-green" : "text-red"}>
-      {positivo ? "+" : ""}
-      {delta} {comparacao}
-    </span>
-  );
-}
-
-function DeltaMoney({ atual, anterior, comparacao }: { atual: number; anterior: number; comparacao: string }) {
-  const delta = atual - anterior;
-  if (Math.abs(delta) < 0.01) return <span className="text-ink-soft">sem mudança {comparacao}</span>;
-  const positivo = delta > 0;
-  return (
-    <span className={positivo ? "text-green" : "text-red"}>
-      {positivo ? "+" : "-"}
-      {formatMoney(Math.abs(delta))} {comparacao}
-    </span>
-  );
-}
-
-function Card({
-  label,
-  valor,
-  pequeno = false,
-  valorPequeno = false,
-  delta,
-}: {
-  label: string;
-  valor: string;
-  pequeno?: boolean;
-  valorPequeno?: boolean;
-  delta?: React.ReactNode;
-}) {
-  return (
-    <div className="cartao-suave rounded-2xl px-4 py-4">
-      <div className="text-[0.76rem] font-bold text-ink-soft">{label}</div>
-      <div
-        className={
-          pequeno || valorPequeno ? "mt-1 text-[0.92rem] font-extrabold" : "mt-1 text-[1.4rem] font-extrabold tracking-tight"
-        }
-      >
-        {valor}
-      </div>
-      {delta && <div className="mt-1 text-[0.68rem] font-bold">{delta}</div>}
-    </div>
-  );
 }
