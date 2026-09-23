@@ -9,7 +9,8 @@ O dono do food truck é outra pessoa (não o dono do projeto).
 
 Next.js 16 (App Router) + TypeScript + Tailwind v4 · Supabase (Postgres + Auth)
 · gateway por loja: Mercado Pago ou PagBank (`loja_config.gateway_pagamento_ativo`,
-código em `src/lib/pagamento`) · deploy planejado: Vercel (ainda não publicado).
+código em `src/lib/pagamento`) · produção: Vercel, `https://trailer-mackenzie.vercel.app`
+(deploy a cada push no `master`).
 
 ## Multi-tenant
 
@@ -43,6 +44,17 @@ Status: `aguardando_pagamento` → `recebido` → `em_preparo` → `finalizado`
 ("Pronto para retirada" pro cliente) ou `cancelado`. Pedido só aparece pro
 admin depois de pago. Navegar/montar carrinho é livre; login só antes do pagamento.
 
+## Pagamento (Mercado Pago, validado em produção com Pix)
+
+- Pix: botão próprio na tela (sem Brick, sem pedir e-mail); cartão: Brick do MP.
+  O pagador é o e-mail da conta logada.
+- API `/v1/orders` REJEITA `notification_url` no corpo. O webhook é só pelo
+  painel do MP (evento Orders): `/api/webhooks/mercadopago/<loja_id>`.
+- QR vem em `transactions.payments[0].payment_method.qr_code(_base64)`; erros
+  vêm em `errors[]`. O e-mail com o código Pix é enviado pelo próprio MP.
+- Falha de cobrança: ver log da Vercel (`falha ao criar cobrança`).
+- Testado em produção: só Pix (MP). Cartão (MP) e PagBank ainda não.
+
 ## Cadastro / login
 
 Nome, sobrenome, e-mail, celular, senha — SEM CPF (decisão explícita, não
@@ -62,10 +74,13 @@ reverter sem confirmar). Login: e-mail OU celular + senha (Supabase Auth).
 
 ## Pendências
 
-- Gateway do WhatsApp ("pedido pronto"): não escolhido (Meta Cloud API vs
-  Twilio/Z-API). NÃO supor provedor sem perguntar.
 - Ao mexer com Mercado Pago/PagBank/WhatsApp: checar a doc atual, não inventar endpoints.
-- Toggle "leaked password protection" do Supabase Auth: só no painel, pendente.
+- Testar PagBank em produção (em breve).
+- Impedir o e-mail do MP com o código Pix ao pagador (sem solução documentada ainda).
+- Por último: testar cartão de crédito (MP) em produção.
+- Toggle "leaked password protection" do Supabase Auth: só no painel (baixa prioridade).
+- WhatsApp "pedido pronto": em stand-by, fica pra uma versão futura (provedor não
+  escolhido: Meta Cloud API vs Twilio/Z-API; NÃO supor sem perguntar).
 
 ## Projeto irmão (não confundir)
 
