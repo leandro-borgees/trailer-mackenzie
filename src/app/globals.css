@@ -170,21 +170,26 @@
   --admin-card-foreground: oklch(0.129 0.042 264.695);
   --admin-popover: oklch(1 0 0);
   --admin-popover-foreground: oklch(0.129 0.042 264.695);
-  --admin-primary: oklch(0.57 0.225 27);
+  /* Laranja próprio (não o vermelho do iFood), ancorado no mesmo laranja do
+     gradiente de marca do Trailler (#F2811E) já usado no app do cliente —
+     ver CLAUDE.md. --admin-destructive fica em vermelho separado: antes as
+     duas eram o mesmo valor, então o botão de ação e o de "cancelar
+     pedido" eram indistinguíveis. */
+  --admin-primary: oklch(0.64 0.18 55);
   --admin-primary-foreground: oklch(0.99 0 0);
-  --admin-primary-soft: oklch(0.95 0.025 25);
+  --admin-primary-soft: oklch(0.95 0.03 55);
   --admin-secondary: oklch(0.945 0.006 30);
   --admin-secondary-foreground: oklch(0.28 0.02 25);
   --admin-muted: oklch(0.955 0.004 30);
   --admin-muted-foreground: oklch(0.5 0.018 25);
-  --admin-accent: oklch(0.94 0.02 25);
-  --admin-accent-foreground: oklch(0.48 0.18 27);
-  --admin-destructive: oklch(0.57 0.225 27);
+  --admin-accent: oklch(0.95 0.03 55);
+  --admin-accent-foreground: oklch(0.45 0.16 55);
+  --admin-destructive: oklch(0.55 0.2 25);
   --admin-destructive-foreground: oklch(0.984 0.003 247.858);
   --admin-destructive-soft: oklch(0.95 0.025 25);
   --admin-border: oklch(0.9 0.008 25);
   --admin-input: oklch(0.87 0.01 25);
-  --admin-ring: oklch(0.57 0.225 27);
+  --admin-ring: oklch(0.64 0.18 55);
   --admin-success: oklch(0.49 0.14 150);
   --admin-success-soft: oklch(0.95 0.04 150);
   --admin-warning: oklch(0.7 0.15 70);
@@ -196,8 +201,8 @@
   --admin-overlay: oklch(0.16 0.015 25 / 55%);
   --admin-sidebar: oklch(0.985 0.002 25);
   --admin-sidebar-foreground: oklch(0.23 0.018 25);
-  --admin-sidebar-accent: oklch(0.95 0.02 25);
-  --admin-sidebar-accent-foreground: oklch(0.45 0.18 27);
+  --admin-sidebar-accent: oklch(0.95 0.03 55);
+  --admin-sidebar-accent-foreground: oklch(0.42 0.16 55);
   --admin-sidebar-border: oklch(0.91 0.008 25);
   --admin-sidebar-muted: oklch(0.52 0.015 25);
 
