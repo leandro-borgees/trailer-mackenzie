@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import { PhoneShell } from "@/components/ui/PhoneShell";
 import { TopBackButton } from "@/components/ui/TopBackButton";
@@ -43,11 +45,11 @@ export function MeusPedidosView({ pedidos, nomeLoja }: { pedidos: PedidoComItens
             <Link
               key={p.id}
               href={href(`/pedido/${p.id}`)}
-              className="cartao-suave block rounded-2xl px-4 py-4 text-inherit no-underline transition-transform active:scale-[0.985]"
+              className="block rounded-xl border border-line bg-card px-4 py-4 text-inherit no-underline transition-transform active:scale-[0.985]"
             >
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <div className="text-[0.95rem] font-extrabold">Pedido #{p.id}</div>
+                  <div className="text-[0.95rem] font-extrabold">Pedido #{p.id.slice(0, 8)}</div>
                   <div className="mt-0.5 text-[0.78rem] text-ink-soft">
                     {formatDataHora(p.criado_em)}
                   </div>
@@ -59,7 +61,7 @@ export function MeusPedidosView({ pedidos, nomeLoja }: { pedidos: PedidoComItens
                   .map((i) => `${i.quantidade}x ${formatNomeItemPedido(i.nome_produto_no_momento, i.tamanho_nome)}`)
                   .join(", ")}
               </div>
-              <div className="mt-2 text-[0.95rem] font-extrabold">{formatMoney(p.valor_total)}</div>
+              <div className="mt-3 flex items-center justify-between border-t border-line pt-3"><span className="text-[1rem] font-extrabold">{formatMoney(p.valor_total)}</span><span className="text-[0.8rem] font-bold text-orange">Acompanhar ›</span></div>
             </Link>
           ))}
         </div>

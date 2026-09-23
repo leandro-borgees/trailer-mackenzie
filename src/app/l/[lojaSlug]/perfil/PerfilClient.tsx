@@ -67,29 +67,34 @@ export function PerfilClient({
   return (
     <PhoneShell>
       <div className="pb-24">
-        <div className="px-5 pt-4.5 pb-1">
+        <header className="relative bg-dark px-5 pt-4 pb-8 text-white">
+          <span aria-hidden className="absolute inset-x-0 top-0 h-1 bg-linear-to-r from-orange to-grad-bottom" />
           <TopBackButton href={href("/cardapio")} variant="inline" />
-        </div>
-
-        <div className="px-5 pt-3.5 pb-7 text-center">
-          <div className="mx-auto mb-3.5 flex h-21 w-21 items-center justify-center rounded-full bg-linear-to-br from-[#F2A24A] to-orange-deep text-white shadow-[0_10px_24px_-6px_rgba(217,105,14,.55)]">
-            <IconUser className="h-9 w-9" />
+          <p className="mt-5 text-[0.72rem] font-extrabold tracking-wide text-orange uppercase">
+            Sua conta em {loja.nome}
+          </p>
+          <div className="mt-4 flex items-center gap-4">
+            <span className="flex h-16 w-16 flex-none items-center justify-center rounded-full bg-orange font-display text-[1.35rem] font-bold text-white">
+              {`${perfil.nome[0] ?? ""}${perfil.sobrenome?.[0] ?? ""}`.toUpperCase()}
+            </span>
+            <div className="min-w-0">
+              <h1 className="truncate font-display text-[1.75rem] leading-tight font-bold">
+                {perfil.nome} {perfil.sobrenome}
+              </h1>
+              <p className="mt-0.5 truncate text-[0.85rem] text-white/65">{email}</p>
+            </div>
           </div>
-          <h1 className="font-display text-xl font-bold">
-            {perfil.nome} {perfil.sobrenome}
-          </h1>
-          <p className="mt-1 text-[0.86rem] text-ink-soft">{email}</p>
-        </div>
+        </header>
 
         <SecaoLabel>Minha conta</SecaoLabel>
-        <div className="cartao-suave mx-5 overflow-hidden rounded-2xl">
+        <div className="mx-5 overflow-hidden rounded-xl border border-line bg-card">
           <Linha label="Nome completo" valor={`${perfil.nome} ${perfil.sobrenome}`} />
           <Linha label="E-mail" valor={email} />
           <Linha label="Celular" valor={perfil.celular} borda={false} />
         </div>
 
         <SecaoLabel>Preferências</SecaoLabel>
-        <div className="cartao-suave mx-5 flex items-center justify-between rounded-2xl px-4.5 py-4">
+        <div className="mx-5 flex items-center justify-between rounded-xl border border-line bg-card px-4.5 py-4">
           <div>
             <strong className="block text-[0.92rem]">Novidades do cardápio</strong>
             <span className="mt-0.5 block text-[0.78rem] text-ink-soft">
@@ -107,7 +112,7 @@ export function PerfilClient({
             <SecaoLabel>Gestão</SecaoLabel>
             <Link
               href={href("/gestao")}
-              className="mx-5 flex items-center justify-center gap-2 rounded-full bg-dark py-3.5 text-center text-[0.95rem] font-extrabold text-white no-underline shadow-[0_10px_22px_-6px_rgba(0,0,0,.35)]"
+              className="mx-5 flex items-center justify-center gap-2 h-14 rounded-xl bg-dark text-center text-[0.95rem] font-extrabold text-white no-underline"
             >
               <IconChart className="h-[18px] w-[18px]" />
               Acessar gestão
@@ -119,7 +124,7 @@ export function PerfilClient({
         <button
           type="button"
           onClick={sair}
-          className="mx-5 block w-[calc(100%-2.5rem)] rounded-full border border-line/70 py-3.5 text-center text-[0.95rem] font-extrabold text-red"
+          className="mx-5 block w-[calc(100%-2.5rem)] h-14 rounded-xl border border-line bg-card text-center text-[0.95rem] font-extrabold text-red"
         >
           Sair
         </button>
