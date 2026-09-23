@@ -135,8 +135,8 @@ export function PedidosProvider({ children }: { children: ReactNode }) {
         cliente_id: perfilMock.id,
         cliente_nome: `${perfilMock.nome} ${perfilMock.sobrenome}`,
         // Pedido nasce aguardando confirmação do Mercado Pago — na versão
-        // mock avançamos direto pra "recebido" pra simular o webhook.
-        status: "recebido",
+        // mock avançamos direto pra "em_preparo" pra simular o webhook.
+        status: "em_preparo",
         valor_total: itens.reduce((s, i) => s + (i.tamanho?.preco ?? i.produto.preco) * i.quantidade, 0),
         pagamento_gateway: "mercado_pago",
         pagamento_metodo: "pix",

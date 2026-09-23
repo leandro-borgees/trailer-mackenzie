@@ -23,7 +23,7 @@ create table lojas (
   slug text not null unique check (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
   nome text not null,
   ativa boolean not null default true,
-  cor_primaria text not null default '#ff7a00' check (cor_primaria ~ '^#[0-9a-fA-F]{6}$'),
+  cor_primaria text not null default '#7c1c1c' check (cor_primaria ~ '^#[0-9a-fA-F]{6}$'),
   criado_em timestamptz not null default now(),
   atualizado_em timestamptz not null default now()
 );
@@ -541,9 +541,16 @@ security definer
 set search_path to 'public'
 as $$
 begin
-  update pedidos
-  set status = 'recebido', pagamento_referencia = p_referencia, atualizado_em = now()
-  where id = p_id and status = 'aguardando_pagamento';
+  -- pedido pago já entra em preparo (sem etapa de aceite) e a previsão de
+  -- retirada começa a contar na hora, igual atualizar_status_pedido faz.
+  update pedidos p
+  set status = 'em_preparo',
+      pagamento_referencia = p_referencia,
+      pronto_estimado_em = now() + make_interval(
+        mins => coalesce((select tempo_preparo_minutos from loja_config where loja_id = p.loja_id), 20)
+      ),
+      atualizado_em = now()
+  where p.id = p_id and p.status = 'aguardando_pagamento';
 end;
 $$;
 

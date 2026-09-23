@@ -1,11 +1,12 @@
 "use client";
 
-// Fila de produção (visual do protótipo Lovable "MesaViva"). Props e regras
-// de status inalteradas: dado real via AdminPedidosSupabase (realtime) ou
-// mock via AdminPedidosMock. Só três transições existem de verdade em
-// atualizar_status_pedido: recebido → em_preparo → finalizado, e cancelar
-// (só a partir de "recebido", como sempre foi). aguardando_pagamento não
-// aparece aqui: vw_pedidos_admin já filtra pra pedidos pagos.
+// Fila de produção (visual do protótipo Lovable "MesaViva"). Dado real via
+// AdminPedidosSupabase (realtime) ou mock via AdminPedidosMock.
+// O pedido pago já entra "em_preparo" (sem etapa de aceite): a loja só marca
+// como pronto (finalizado) ou cancela. "recebido" só existe em pedidos
+// antigos, então cai na mesma fila de "Em preparo" pra nada sumir da tela.
+// aguardando_pagamento não aparece aqui: vw_pedidos_admin já filtra pra
+// pedidos pagos.
 import { useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import { AlertTriangle, ChefHat, PackageCheck, ReceiptText, ShoppingBag, Timer, UserRound, Wallet, X } from "lucide-react";
@@ -29,22 +30,25 @@ const metodoLabel: Record<string, string> = { pix: "Pix", debito: "Débito", cre
 
 // Próxima ação disponível pra cada status real.
 const proximaAcao: Partial<Record<StatusPedido, { label: string; para: StatusPedido }>> = {
-  recebido: { label: "Iniciar preparo", para: "em_preparo" },
+  recebido: { label: "Marcar como pronto", para: "finalizado" },
   em_preparo: { label: "Marcar como pronto", para: "finalizado" },
 };
 
+// Só dá pra cancelar enquanto o pedido ainda não ficou pronto.
+const podeCancelar = (status: StatusPedido) => status === "recebido" || status === "em_preparo";
+
 interface Fila {
+  id: "preparo" | "prontos";
   titulo: string;
   subtitulo: string;
-  status: StatusPedido;
+  status: StatusPedido[];
   Icone: typeof ShoppingBag;
   tom: string;
 }
 
 const filas: Fila[] = [
-  { titulo: "Novos", subtitulo: "Aguardando você", status: "recebido", Icone: ShoppingBag, tom: "bg-admin-warning-soft text-admin-warning-foreground" },
-  { titulo: "Em preparo", subtitulo: "Na cozinha agora", status: "em_preparo", Icone: ChefHat, tom: "bg-admin-info-soft text-admin-info" },
-  { titulo: "Prontos", subtitulo: "Aguardando retirada", status: "finalizado", Icone: PackageCheck, tom: "bg-admin-success-soft text-admin-success" },
+  { id: "preparo", titulo: "Em preparo", subtitulo: "Na cozinha agora", status: ["em_preparo", "recebido"], Icone: ChefHat, tom: "bg-admin-info-soft text-admin-info" },
+  { id: "prontos", titulo: "Prontos", subtitulo: "Aguardando retirada", status: ["finalizado"], Icone: PackageCheck, tom: "bg-admin-success-soft text-admin-success" },
 ];
 
 function resumoItens(p: PedidoAdmin) {
@@ -70,7 +74,7 @@ export function AdminPedidosView({
 }) {
   const { lojaSlug } = useParams<{ lojaSlug: string }>();
   const [busca, setBusca] = useState("");
-  const [filaMobile, setFilaMobile] = useState<StatusPedido>("recebido");
+  const [filaMobile, setFilaMobile] = useState<Fila["id"]>("preparo");
   const [selecionado, setSelecionado] = useState<PedidoAdmin | null>(null);
   const [cancelando, setCancelando] = useState<PedidoAdmin | null>(null);
   const [agora, setAgora] = useState(() => Date.now());
@@ -87,7 +91,7 @@ export function AdminPedidosView({
     return pedidos.filter((p) => p.cliente_nome.toLowerCase().includes(q) || p.id.toLowerCase().includes(q));
   }, [pedidos, busca]);
 
-  const novos = pedidos.filter((p) => p.status === "recebido").length;
+  const emPreparo = pedidos.filter((p) => p.status === "em_preparo" || p.status === "recebido").length;
   const cancelados = visiveis.filter((p) => p.status === "cancelado");
   // mantém o modal em sincronia quando o realtime muda o status do pedido aberto
   const aberto = selecionado ? (pedidos.find((p) => p.id === selecionado.id) ?? selecionado) : null;
@@ -112,10 +116,10 @@ export function AdminPedidosView({
           title="Pedidos"
           description="Fila de produção, atualizada em tempo real."
           action={
-            novos > 0 ? (
-              <div className="flex min-h-11 items-center gap-2 rounded-md bg-admin-warning-soft px-3 text-sm font-bold text-admin-warning-foreground">
-                <span className="size-2 animate-pulse rounded-full bg-admin-warning" />
-                {novos} {novos === 1 ? "novo" : "novos"}
+            emPreparo > 0 ? (
+              <div className="flex min-h-11 items-center gap-2 rounded-md bg-admin-info-soft px-3 text-sm font-bold text-admin-info">
+                <span className="size-2 animate-pulse rounded-full bg-admin-info" />
+                {emPreparo} em preparo
               </div>
             ) : undefined
           }
@@ -126,27 +130,27 @@ export function AdminPedidosView({
         <div className="flex gap-2 overflow-x-auto lg:hidden">
           {filas.map((f) => (
             <Button
-              key={f.status}
-              variant={filaMobile === f.status ? "default" : "outline"}
+              key={f.id}
+              variant={filaMobile === f.id ? "default" : "outline"}
               className="h-11 flex-none"
-              onClick={() => setFilaMobile(f.status)}
+              onClick={() => setFilaMobile(f.id)}
             >
               {f.titulo}
               <span className="rounded-full bg-white/20 px-1.5 text-xs">
-                {visiveis.filter((p) => p.status === f.status).length}
+                {visiveis.filter((p) => f.status.includes(p.status)).length}
               </span>
             </Button>
           ))}
         </div>
 
-        <div className="grid gap-4 lg:grid-cols-3">
+        <div className="grid gap-4 lg:grid-cols-2">
           {filas.map((f) => (
             <FilaColuna
-              key={f.status}
+              key={f.id}
               fila={f}
-              pedidos={visiveis.filter((p) => p.status === f.status)}
+              pedidos={visiveis.filter((p) => f.status.includes(p.status))}
               agora={agora}
-              className={cn("lg:block", filaMobile === f.status ? "block" : "hidden")}
+              className={cn("lg:block", filaMobile === f.id ? "block" : "hidden")}
               onAbrir={setSelecionado}
               onAvancar={avancar}
               onCancelar={setCancelando}
@@ -238,9 +242,9 @@ export function AdminPedidosView({
               </section>
             </div>
 
-            {(aberto.status === "recebido" || acaoAberto) && (
+            {(podeCancelar(aberto.status) || acaoAberto) && (
               <DialogFooter className="sticky bottom-0 gap-2 border-t border-admin-border bg-admin-card p-4">
-                {aberto.status === "recebido" && (
+                {podeCancelar(aberto.status) && (
                   <Button variant="outline" className="h-11 text-admin-destructive" onClick={() => setCancelando(aberto)}>
                     <X /> Cancelar
                   </Button>
@@ -328,7 +332,7 @@ function FilaColuna({
                 key={p.id}
                 className={cn(
                   "rounded-lg border bg-admin-card p-4 shadow-sm",
-                  p.status === "recebido" ? "border-admin-warning ring-1 ring-admin-warning/30" : "border-admin-border",
+                  "border-admin-border",
                 )}
               >
                 <button type="button" className="block w-full text-left" onClick={() => onAbrir(p)}>
@@ -337,14 +341,7 @@ function FilaColuna({
                       <p className="text-xl font-extrabold">#{p.id.slice(0, 8)}</p>
                       <p className="mt-1 truncate font-bold">{p.cliente_nome}</p>
                     </div>
-                    <span
-                      className={cn(
-                        "flex-none rounded-full px-2.5 py-1 text-xs font-bold",
-                        p.status === "recebido"
-                          ? "bg-admin-warning-soft text-admin-warning-foreground"
-                          : "bg-admin-muted text-admin-muted-foreground",
-                      )}
-                    >
+                    <span className="flex-none rounded-full bg-admin-muted px-2.5 py-1 text-xs font-bold text-admin-muted-foreground">
                       {formatarDecorrido(p.criado_em, agora)}
                     </span>
                   </div>
@@ -359,8 +356,8 @@ function FilaColuna({
                   </p>
                 </button>
 
-                <div className={cn("mt-4 grid gap-2", p.status === "recebido" ? "grid-cols-[44px_minmax(0,1fr)]" : "grid-cols-1")}>
-                  {p.status === "recebido" && (
+                <div className={cn("mt-4 grid gap-2", podeCancelar(p.status) ? "grid-cols-[44px_minmax(0,1fr)]" : "grid-cols-1")}>
+                  {podeCancelar(p.status) && (
                     <Button
                       variant="outline"
                       size="icon"

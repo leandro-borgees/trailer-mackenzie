@@ -27,7 +27,7 @@ export function AdminRealtimeAlerta({ lojaId }: { lojaId: string }) {
     // sem token de acesso e o RLS trata a conexão como anônima, sem erro
     // nenhum (só não recebe evento algum). Ver src/lib/supabase/client.ts.
     // O filtro do Realtime só aceita uma condição, então filtramos por
-    // loja_id aqui e checamos o status=recebido dentro do callback.
+    // loja_id aqui e checamos o status dentro do callback.
     supabase.auth.getSession().then(() => {
       if (desmontado) return;
       canal = supabase
@@ -38,7 +38,10 @@ export function AdminRealtimeAlerta({ lojaId }: { lojaId: string }) {
           "postgres_changes",
           { event: "*", schema: "public", table: "pedidos", filter: `loja_id=eq.${lojaId}` },
           (payload) => {
-            if (payload.new && "status" in payload.new && payload.new.status === "recebido") {
+            // pedido pago entra direto em "em_preparo" (antes: "recebido"). As
+            // outras mudanças de status (pronto/cancelado) não disparam o alerta.
+            const status = payload.new && "status" in payload.new ? payload.new.status : null;
+            if (status === "recebido" || status === "em_preparo") {
               setVisivel(true);
               tocarAlertaPedido();
             }
