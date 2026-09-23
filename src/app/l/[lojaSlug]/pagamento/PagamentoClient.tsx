@@ -371,9 +371,9 @@ export function PagamentoClient({ lojaId, gatewayAtivo, mercadoPagoPublicKey }: 
 
           {pix.qrCodeImagemUrl ? (
             // eslint-disable-next-line @next/next/no-img-element -- vem como data URL do gateway, não é asset local.
-            <img src={pix.qrCodeImagemUrl} alt="QR code do Pix" className="cartao-suave mt-6 h-56 w-56 rounded-2xl p-2" />
+            <img src={pix.qrCodeImagemUrl} alt="QR code do Pix" className="border border-line bg-card mt-6 h-56 w-56 rounded-2xl p-2" />
           ) : (
-            <div className="cartao-suave mt-6 flex h-56 w-56 items-center justify-center rounded-2xl text-sm text-ink-soft">
+            <div className="border border-line bg-card mt-6 flex h-56 w-56 items-center justify-center rounded-2xl text-sm text-ink-soft">
               Gerando QR code...
             </div>
           )}
@@ -381,7 +381,7 @@ export function PagamentoClient({ lojaId, gatewayAtivo, mercadoPagoPublicKey }: 
           <button
             type="button"
             onClick={copiarCodigoPix}
-            className="cartao-suave mt-6 w-full rounded-2xl px-4 py-3.5 text-[0.82rem] font-bold break-all text-ink-soft transition-transform active:scale-[0.985]"
+            className="border border-line bg-card mt-6 w-full rounded-2xl px-4 py-3.5 text-[0.82rem] font-bold break-all text-ink-soft transition-transform active:scale-[0.985]"
           >
             {copiado ? "Copiado!" : pix.qrCodeTexto || "Carregando código..."}
           </button>
@@ -411,7 +411,7 @@ export function PagamentoClient({ lojaId, gatewayAtivo, mercadoPagoPublicKey }: 
               type="button"
               aria-label="Voltar"
               onClick={() => setEtapa("resumo")}
-              className="flex h-[38px] w-[38px] items-center justify-center rounded-full bg-[#F1E9DF]"
+              className="flex h-[38px] w-[38px] items-center justify-center rounded-full bg-bege"
             >
               <IconBack className="h-[18px] w-[18px] text-dark" />
             </button>
@@ -423,26 +423,26 @@ export function PagamentoClient({ lojaId, gatewayAtivo, mercadoPagoPublicKey }: 
               type="button"
               aria-label="Esvaziar carrinho"
               onClick={esvaziarCarrinho}
-              className="cartao-suave flex h-[38px] w-[38px] items-center justify-center rounded-full text-red"
+              className="border border-line bg-card flex h-[38px] w-[38px] items-center justify-center rounded-full text-red"
             >
               <IconTrash className="h-[18px] w-[18px]" />
             </button>
           ) : (
-            <div className="cartao-suave flex h-[38px] w-[38px] items-center justify-center rounded-full text-dark">
+            <div className="border border-line bg-card flex h-[38px] w-[38px] items-center justify-center rounded-full text-dark">
               <IconSearch className="h-[18px] w-[18px]" />
             </div>
           )}
         </div>
-        <h1 className="mt-3 mb-6 text-center font-display text-2xl font-bold">
+        <h1 className="mt-3 mb-6 px-5 font-display text-[2rem] leading-tight font-bold">
           {etapa === "resumo" ? "Resumo do pedido" : "Pagamento"}
         </h1>
 
         {itens.length === 0 ? (
-          <p className="cartao-suave mx-5 rounded-2xl px-4 py-8 text-center text-sm text-ink-soft">
+          <p className="border border-line bg-card mx-5 rounded-2xl px-4 py-8 text-center text-sm text-ink-soft">
             Seu carrinho está vazio. Volte pro cardápio e escolha algo gostoso.
           </p>
         ) : etapa === "resumo" ? (
-          <div className="cartao-suave mx-5 rounded-2xl px-4.5 pt-4.5 pb-1.5">
+          <div className="border border-line bg-card mx-5 rounded-2xl px-4.5 pt-4.5 pb-1.5">
             {itens.map((i) => (
               <div
                 key={`${i.produto.id}-${i.tamanho?.nome ?? ""}-${i.observacoes}`}
@@ -473,7 +473,7 @@ export function PagamentoClient({ lojaId, gatewayAtivo, mercadoPagoPublicKey }: 
             </div>
           </div>
         ) : (
-          <div className="cartao-suave mx-5 flex items-center justify-between rounded-2xl px-4.5 py-3.5 text-[0.9rem]">
+          <div className="border border-line bg-card mx-5 flex items-center justify-between rounded-2xl px-4.5 py-3.5 text-[0.9rem]">
             <span className="text-ink-soft">
               {itens.reduce((n, i) => n + i.quantidade, 0)} {itens.reduce((n, i) => n + i.quantidade, 0) === 1 ? "item" : "itens"}
             </span>
@@ -487,7 +487,7 @@ export function PagamentoClient({ lojaId, gatewayAtivo, mercadoPagoPublicKey }: 
               type="button"
               onClick={pagarPixMercadoPago}
               disabled={itens.length === 0 || enviando}
-              className="mx-5 mb-5 w-[calc(100%-2.5rem)] rounded-full bg-orange py-3.5 text-[0.98rem] font-extrabold text-white shadow-[0_10px_22px_-6px_rgba(217,105,14,.55)] disabled:opacity-50 disabled:shadow-none"
+              className="mx-5 mb-5 w-[calc(100%-2.5rem)] h-14 rounded-xl bg-orange text-[1rem] font-extrabold text-white disabled:opacity-50"
             >
               {enviando ? "Gerando Pix..." : `Pagar com Pix — ${formatMoney(total)}`}
             </button>
@@ -535,7 +535,7 @@ export function PagamentoClient({ lojaId, gatewayAtivo, mercadoPagoPublicKey }: 
                 }}
               />
             ) : (
-              <p className="cartao-suave mx-5 rounded-2xl px-4 py-8 text-center text-sm text-ink-soft">
+              <p className="border border-line bg-card mx-5 rounded-2xl px-4 py-8 text-center text-sm text-ink-soft">
                 Pagamento com Mercado Pago ainda não está configurado. Avise o administrador.
               </p>
             )}
@@ -559,7 +559,7 @@ export function PagamentoClient({ lojaId, gatewayAtivo, mercadoPagoPublicKey }: 
                     "flex items-center justify-between rounded-2xl px-4 py-3.5 text-[0.92rem] font-extrabold tracking-wide uppercase transition-all",
                     metodo === m.id
                       ? "border border-orange bg-[#FFF6EC] shadow-[0_6px_16px_-6px_rgba(217,105,14,.4)]"
-                      : "cartao-suave",
+                      : "border border-line bg-card",
                   )}
                 >
                   <span>{m.label}</span>
@@ -591,7 +591,7 @@ export function PagamentoClient({ lojaId, gatewayAtivo, mercadoPagoPublicKey }: 
             )}
 
             {(metodo === "debito" || metodo === "credito") && (
-              <div className="cartao-suave mx-5 mt-4 flex flex-col gap-3 rounded-2xl p-4">
+              <div className="border border-line bg-card mx-5 mt-4 flex flex-col gap-3 rounded-2xl p-4">
                 <div>
                   <label htmlFor="numeroCartao" className="mb-1.5 block text-[0.82rem] font-bold text-dark">
                     Número do cartão
@@ -683,7 +683,7 @@ export function PagamentoClient({ lojaId, gatewayAtivo, mercadoPagoPublicKey }: 
               type="button"
               onClick={irParaPagamento}
               disabled={itens.length === 0 || verificandoLogin}
-              className="flex-1 rounded-full bg-orange py-3.5 text-[0.98rem] font-extrabold text-white shadow-[0_10px_22px_-6px_rgba(217,105,14,.55)] disabled:opacity-50 disabled:shadow-none"
+              className="flex-1 h-14 rounded-xl bg-orange text-[1rem] font-extrabold text-white disabled:opacity-50"
             >
               {itens.length === 0
                 ? "Carrinho vazio"
@@ -696,7 +696,7 @@ export function PagamentoClient({ lojaId, gatewayAtivo, mercadoPagoPublicKey }: 
               type="button"
               onClick={confirmarPagBank}
               disabled={itens.length === 0 || enviando}
-              className="flex-1 rounded-full bg-orange py-3.5 text-[0.98rem] font-extrabold text-white shadow-[0_10px_22px_-6px_rgba(217,105,14,.55)] disabled:opacity-50 disabled:shadow-none"
+              className="flex-1 h-14 rounded-xl bg-orange text-[1rem] font-extrabold text-white disabled:opacity-50"
             >
               {enviando ? "Confirmando..." : `Finalizar pedido — ${formatMoney(total)}`}
             </button>
@@ -726,13 +726,13 @@ export function PagamentoClient({ lojaId, gatewayAtivo, mercadoPagoPublicKey }: 
               <button
                 type="button"
                 onClick={() => router.push(`/login?next=${encodeURIComponent(href("/pagamento"))}`)}
-                className="w-full rounded-full bg-orange py-3.5 text-[0.95rem] font-extrabold text-white shadow-[0_10px_22px_-6px_rgba(217,105,14,.55)]"
+                className="w-full h-14 rounded-xl bg-orange text-[1rem] font-extrabold text-white disabled:opacity-50"
               >
                 Entrar
               </button>
               <Link
                 href={`/cadastro?next=${encodeURIComponent(href("/pagamento"))}`}
-                className="cartao-suave w-full rounded-full py-3.5 text-center text-[0.95rem] font-extrabold text-dark no-underline"
+                className="border border-line bg-card flex h-14 w-full items-center justify-center rounded-xl text-center text-[0.95rem] font-extrabold text-dark no-underline"
               >
                 Criar conta
               </Link>
