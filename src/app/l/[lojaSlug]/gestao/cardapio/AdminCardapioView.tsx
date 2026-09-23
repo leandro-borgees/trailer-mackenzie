@@ -6,7 +6,7 @@
 // AdminCardapioMock, sem precisar mexer nesses dois wrappers.
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useParams } from "next/navigation";
-import { Plus, Trash2 } from "lucide-react";
+import { Check, Pencil, Plus, Trash2, X } from "lucide-react";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { EmptyState, PageHeader, Panel, PanelHeader } from "@/components/admin/mesaviva/shared";
 import { Button } from "@/components/ui/shadcn/button";
@@ -41,6 +41,7 @@ export function AdminCardapioView({
   onAdicionar,
   onToggleDisponivel,
   onRemover,
+  onEditar,
   enviando = false,
 }: {
   nomeLoja: string;
@@ -48,6 +49,8 @@ export function AdminCardapioView({
   onAdicionar: (input: NovoProdutoInput) => void;
   onToggleDisponivel: (id: string) => void;
   onRemover: (id: string) => void;
+  // opcional: sem ele (modo mock) a edição rápida não aparece
+  onEditar?: (id: string, campos: { nome: string; preco?: number }) => void;
   enviando?: boolean;
 }) {
   const { lojaSlug } = useParams<{ lojaSlug: string }>();
@@ -61,6 +64,9 @@ export function AdminCardapioView({
     { nome: "P", preco: "" },
     { nome: "G", preco: "" },
   ]);
+  const [editandoId, setEditandoId] = useState<string | null>(null);
+  const [editNome, setEditNome] = useState("");
+  const [editPreco, setEditPreco] = useState("");
   const inputArquivoRef = useRef<HTMLInputElement>(null);
 
   const preview = useMemo(() => (imagemArquivo ? URL.createObjectURL(imagemArquivo) : null), [imagemArquivo]);
@@ -80,6 +86,21 @@ export function AdminCardapioView({
 
   function removerLinhaTamanho(indice: number) {
     setTamanhos((atual) => atual.filter((_, i) => i !== indice));
+  }
+
+  function iniciarEdicao(p: Produto) {
+    setEditandoId(p.id);
+    setEditNome(p.nome);
+    setEditPreco(String(p.preco));
+  }
+
+  function salvarEdicao(p: Produto) {
+    const nomeLimpo = editNome.trim();
+    const precoNum = Number(editPreco);
+    const semTamanhos = p.tamanhos.length === 0;
+    if (!nomeLimpo || (semTamanhos && !(precoNum > 0))) return;
+    onEditar?.(p.id, semTamanhos ? { nome: nomeLimpo, preco: precoNum } : { nome: nomeLimpo });
+    setEditandoId(null);
   }
 
   function handleSubmit(e: FormEvent) {
@@ -239,12 +260,46 @@ export function AdminCardapioView({
                       <img src={p.imagem_url} alt={p.nome} className="h-full w-full object-cover" />
                     )}
                   </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold text-admin-foreground">{p.nome}</p>
-                    <p className="mt-0.5 truncate text-xs text-admin-muted-foreground">
-                      {p.categoria} · {p.tamanhos.length > 0 ? p.tamanhos.map((t) => `${t.nome} ${formatMoney(t.preco)}`).join(" · ") : formatMoney(p.preco)}
-                    </p>
-                  </div>
+                  {editandoId === p.id ? (
+                    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+                      <Input
+                        aria-label="Nome do produto"
+                        value={editNome}
+                        onChange={(e) => setEditNome(e.target.value)}
+                        onKeyDown={(e) => e.key === "Enter" && salvarEdicao(p)}
+                        className="min-w-32 flex-1"
+                      />
+                      {p.tamanhos.length === 0 && (
+                        <Input
+                          aria-label="Preço (R$)"
+                          type="number"
+                          step="0.01"
+                          value={editPreco}
+                          onChange={(e) => setEditPreco(e.target.value)}
+                          onKeyDown={(e) => e.key === "Enter" && salvarEdicao(p)}
+                          className="w-24"
+                        />
+                      )}
+                      <Button type="button" size="icon" aria-label="Salvar" onClick={() => salvarEdicao(p)}>
+                        <Check className="size-4" />
+                      </Button>
+                      <Button type="button" variant="ghost" size="icon" aria-label="Cancelar" onClick={() => setEditandoId(null)}>
+                        <X className="size-4" />
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold text-admin-foreground">{p.nome}</p>
+                      <p className="mt-0.5 truncate text-xs text-admin-muted-foreground">
+                        {p.categoria} · {p.tamanhos.length > 0 ? p.tamanhos.map((t) => `${t.nome} ${formatMoney(t.preco)}`).join(" · ") : formatMoney(p.preco)}
+                      </p>
+                    </div>
+                  )}
+                  {onEditar && editandoId !== p.id && (
+                    <Button variant="ghost" size="icon" aria-label="Editar" onClick={() => iniciarEdicao(p)}>
+                      <Pencil className="size-4" />
+                    </Button>
+                  )}
                   <Switch aria-label="Disponível hoje" checked={p.disponivel_hoje} onCheckedChange={() => onToggleDisponivel(p.id)} />
                   <Button variant="ghost" size="icon" aria-label="Remover" className="text-admin-destructive" onClick={() => onRemover(p.id)}>
                     <Trash2 className="size-4" />

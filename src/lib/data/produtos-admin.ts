@@ -87,3 +87,15 @@ export async function removerProdutoSupabase(id: string): Promise<void> {
   const { error } = await supabase.from("produtos").update({ ativo: false }).eq("id", id);
   if (error) throw error;
 }
+
+// Edição rápida (nome e preço). Produto com tamanhos mantém o preço de cada
+// tamanho — só o nome muda aqui.
+export async function atualizarProdutoSupabase(
+  id: string,
+  campos: { nome: string; preco?: number },
+): Promise<void> {
+  const { createClient } = await import("@/lib/supabase/client");
+  const supabase = createClient();
+  const { error } = await supabase.from("produtos").update(campos).eq("id", id);
+  if (error) throw error;
+}

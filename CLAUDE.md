@@ -95,7 +95,7 @@ direto" senão o agente para esperando aprovação). Portado p/ Next e no `maste
 cliente, landing/login/planos em `/mesaviva`, admin: Pedidos. Portado na branch
 `admin-dashboard-nav` (falta merge): Dashboard + navegação.
 
-1. Portar do Lovable: admin Cardápio (edição rápida + "disponível hoje"), Loja/Config
+1. Portar do Lovable: (Cardápio: edição rápida de nome/preço feita, só falta conferir no navegador) Loja/Config
    (prévia da cor), Clientes, Finanças, Marketing, Pagamentos. Só visual; sem tocar
    em banco/pagamento.
 2. Assinatura de comerciante (Assinar → plano → pagar → criar conta+loja): falta o dono
