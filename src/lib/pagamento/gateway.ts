@@ -23,8 +23,8 @@ export async function criarCobranca(
   if (publica.gatewayAtivo === "mercado_pago") {
     const accessToken = secreta.mercadoPagoAccessToken ?? "";
     return input.metodo === "pix"
-      ? criarCobrancaPixMercadoPago(accessToken, input, urlNotificacao)
-      : criarCobrancaCartaoMercadoPago(accessToken, input, urlNotificacao);
+      ? criarCobrancaPixMercadoPago(accessToken, input)
+      : criarCobrancaCartaoMercadoPago(accessToken, input);
   }
 
   const credenciaisPagBank = { token: secreta.pagbankToken ?? "", ambiente: secreta.pagbankAmbiente };

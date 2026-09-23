@@ -75,14 +75,12 @@ interface RespostaOrderPixMercadoPago extends RespostaOrderMercadoPago {
 export async function criarCobrancaPixMercadoPago(
   accessToken: string,
   input: CriarCobrancaInput,
-  urlNotificacao: string,
 ): Promise<CobrancaPixResultado> {
   const resposta = await chamarMercadoPago<RespostaOrderPixMercadoPago>(accessToken, "/v1/orders", {
     type: "online",
     total_amount: (input.valorCentavos / 100).toFixed(2),
     external_reference: input.pedidoId,
     processing_mode: "automatic",
-    notification_url: urlNotificacao,
     payer: clienteParaMercadoPago(input.cliente),
     transactions: {
       payments: [
@@ -109,7 +107,6 @@ export async function criarCobrancaPixMercadoPago(
 export async function criarCobrancaCartaoMercadoPago(
   accessToken: string,
   input: CriarCobrancaInput,
-  urlNotificacao: string,
 ): Promise<CobrancaCartaoResultado> {
   if (!input.cartao) throw new ErroPagamento("Dados do cartão ausentes.");
 
@@ -118,7 +115,6 @@ export async function criarCobrancaCartaoMercadoPago(
     total_amount: (input.valorCentavos / 100).toFixed(2),
     external_reference: input.pedidoId,
     processing_mode: "automatic",
-    notification_url: urlNotificacao,
     payer: clienteParaMercadoPago(input.cliente),
     transactions: {
       payments: [
