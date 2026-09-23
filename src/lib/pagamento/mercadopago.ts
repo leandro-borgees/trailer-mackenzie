@@ -23,7 +23,13 @@ async function chamarMercadoPago<T>(accessToken: string, caminho: string, corpo:
 
   const dados = await resposta.json().catch(() => null);
   if (!resposta.ok) {
-    const mensagem = dados?.message || dados?.error;
+    // a API de Orders devolve os erros em `errors: [{ code, message, details }]`
+    // (a de Payments usa `message`/`error` na raiz) — cobre os dois formatos.
+    const erroOrder = Array.isArray(dados?.errors) ? dados.errors[0] : null;
+    const detalhes = Array.isArray(erroOrder?.details) ? erroOrder.details.join("; ") : "";
+    const mensagem =
+      [erroOrder?.code, erroOrder?.message, detalhes].filter(Boolean).join(" — ") || dados?.message || dados?.error;
+    console.error(`mercadopago ${caminho}: status ${resposta.status}`, JSON.stringify(dados));
     throw new ErroPagamento(mensagem || `Mercado Pago recusou a requisição (status ${resposta.status}).`);
   }
   return dados as T;
