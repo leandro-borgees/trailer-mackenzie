@@ -6,7 +6,7 @@ import Link from "next/link";
 import { PhoneShell } from "@/components/ui/PhoneShell";
 import { TopBackButton } from "@/components/ui/TopBackButton";
 import { BottomNav } from "@/components/ui/BottomNav";
-import { IconUser, IconChart } from "@/components/icons";
+import { IconChart } from "@/components/icons";
 import { Toggle } from "@/components/ui/Toggle";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 import { ativarNotificacoesCardapio, desativarNotificacoesCardapio } from "@/lib/push/push-client";
