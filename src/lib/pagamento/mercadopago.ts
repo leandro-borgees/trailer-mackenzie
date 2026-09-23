@@ -65,9 +65,9 @@ interface RespostaOrderPixMercadoPago extends RespostaOrderMercadoPago {
       id: string;
       status: string;
       status_detail?: string;
-      point_of_interaction?: {
-        transaction_data?: { qr_code?: string; qr_code_base64?: string };
-      };
+      // na API de Orders o QR vem dentro de payment_method (não em
+      // point_of_interaction, que é o formato da API de Payments).
+      payment_method?: { qr_code?: string; qr_code_base64?: string };
     }>;
   };
 }
@@ -94,13 +94,17 @@ export async function criarCobrancaPixMercadoPago(
   });
 
   const pagamento = resposta.transactions?.payments?.[0];
-  const dadosPix = pagamento?.point_of_interaction?.transaction_data;
+  const dadosPix = pagamento?.payment_method;
+  if (!dadosPix?.qr_code) {
+    console.error("mercadopago: order criada sem qr_code", JSON.stringify(resposta));
+    throw new ErroPagamento("Não foi possível gerar o código Pix. Tente de novo.");
+  }
 
   return {
     tipo: "pix",
     referenciaGateway: resposta.id,
-    qrCodeTexto: dadosPix?.qr_code ?? "",
-    qrCodeImagemUrl: dadosPix?.qr_code_base64 ? `data:image/png;base64,${dadosPix.qr_code_base64}` : null,
+    qrCodeTexto: dadosPix.qr_code,
+    qrCodeImagemUrl: dadosPix.qr_code_base64 ? `data:image/png;base64,${dadosPix.qr_code_base64}` : null,
   };
 }
 

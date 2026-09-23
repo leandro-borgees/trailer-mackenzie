@@ -347,6 +347,21 @@ export function PagamentoClient({ lojaId, gatewayAtivo, mercadoPagoPublicKey }: 
     }
   };
 
+  // Pix no Mercado Pago sai daqui, sem o formulário do Brick: o e-mail do
+  // pagador é o da conta logada (o servidor pega do login), então o cliente
+  // só toca em "Pagar com Pix" e vê o QR code.
+  async function pagarPixMercadoPago() {
+    setErro(null);
+    setEnviando(true);
+    try {
+      await enviarPedido({ metodo: "pix", cpf: "" });
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Não deu pra gerar o Pix agora. Tente de novo.");
+    } finally {
+      setEnviando(false);
+    }
+  }
+
   if (pix) {
     return (
       <PhoneShell>
@@ -468,6 +483,14 @@ export function PagamentoClient({ lojaId, gatewayAtivo, mercadoPagoPublicKey }: 
 
         {etapa === "pagamento" && gatewayAtivo === "mercado_pago" && (
           <div className="mt-6">
+            <button
+              type="button"
+              onClick={pagarPixMercadoPago}
+              disabled={itens.length === 0 || enviando}
+              className="mx-5 mb-5 w-[calc(100%-2.5rem)] rounded-full bg-orange py-3.5 text-[0.98rem] font-extrabold text-white shadow-[0_10px_22px_-6px_rgba(217,105,14,.55)] disabled:opacity-50 disabled:shadow-none"
+            >
+              {enviando ? "Gerando Pix..." : `Pagar com Pix — ${formatMoney(total)}`}
+            </button>
             {mercadoPagoPublicKey ? (
               <Payment
                 key={total}
@@ -485,7 +508,6 @@ export function PagamentoClient({ lojaId, gatewayAtivo, mercadoPagoPublicKey }: 
                     // Caixa", um produto bem específico. Deixamos de fora de
                     // propósito (quem precisa de débito de qualquer banco
                     // usa o PagBank).
-                    bankTransfer: "all",
                     maxInstallments: 12,
                   },
                   visual: {
