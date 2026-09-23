@@ -19,7 +19,9 @@ código em `src/lib/pagamento`) · produção: Vercel, `https://trailer-mackenzi
 - NUNCA proteger dado só com `auth.role() = 'authenticated'` — sempre
   `is_admin_da_loja(loja_id)` ou `is_super_admin()`.
 - RPCs revalidam `loja_id` no servidor; não confiar em `loja_id` vindo do client.
-- Branding por loja: `lojas.cor_primaria` (`src/lib/loja/cores.ts`).
+- Branding por loja: `lojas.cor_primaria` (`src/lib/loja/cores.ts`). Padrão das lojas
+  novas: bordô `#7c1c1c`; o lojista escolhe em Gestão > Configurações (cores prontas
+  ou livre). O Trailer do Erivan segue laranja `#ff7a00`.
 
 ## Banco (Supabase `Trailer Vila Mackenzie`, ref `ggixuniprvuulopbdtgs`)
 
@@ -30,8 +32,8 @@ configuracoes_pagamento_secretas, perfis, perfis_mercadopago_clientes, produtos,
 produto_tamanhos, pedidos (inclui `pronto_estimado_em`), pedido_itens,
 push_subscriptions, clientes_loja, transacoes, campanhas. RLS em todas.
 `clientes_loja` e `transacoes` são mantidas por trigger em `pedidos` (app só lê).
-RPCs: criar_pedido, atualizar_status_pedido (calcula previsão ao entrar em
-preparo), confirmar_pagamento_pedido (só webhook), buscar_email_login,
+RPCs: criar_pedido, atualizar_status_pedido (finalizar/cancelar), confirmar_pagamento_pedido
+(só webhook; entra em preparo com a previsão), buscar_email_login,
 criar_loja, atualizar_branding_loja.
 Projeto pode estar pausado (limite do plano free) — reativar antes de
 investigar como bug.
@@ -40,9 +42,14 @@ nunca criar pedido/cobrança de teste sem autorização explícita.**
 
 ## Fluxo do pedido
 
-Status: `aguardando_pagamento` → `recebido` → `em_preparo` → `finalizado`
-("Pronto para retirada" pro cliente) ou `cancelado`. Pedido só aparece pro
-admin depois de pago. Navegar/montar carrinho é livre; login só antes do pagamento.
+Status: `aguardando_pagamento` → `em_preparo` → `finalizado`
+("Pronto para retirada" pro cliente) ou `cancelado`. O pedido pago JÁ ENTRA em
+`em_preparo` (`confirmar_pagamento_pedido` também grava `pronto_estimado_em`);
+não há etapa de aceite. `recebido` só existe em pedidos antigos (a UI trata como
+em preparo). Pedido só aparece pro admin depois de pago. Navegar/montar carrinho
+é livre; login só antes do pagamento. Admin: fila só com Em preparo/Prontos,
+alerta sonoro no pedido novo e impressão de comanda 80 mm (`src/lib/impressao`),
+manual ou automática por aparelho.
 
 ## Pagamento (Mercado Pago, validado em produção com Pix)
 
@@ -71,6 +78,14 @@ reverter sem confirmar). Login: e-mail OU celular + senha (Supabase Auth).
   client"); escrita client-side em arquivo separado com "use client". Nunca
   misturar os dois no mesmo módulo (quebra o build por `next/headers`).
 - Protótipos HTML estáticos na raiz (1-capa … 10-admin-cardapio) são só referência.
+
+## Site de venda (MesaViva)
+
+`/mesaviva` = landing p/ comerciante (noindex, sem links; `/` continua redirecionando
+pro Trailer do Erivan por causa de QR codes físicos), `/mesaviva/entrar` = login do
+comerciante (leva à gestão da loja), `/mesaviva/assinar` = escolha de plano. Preços
+em `src/lib/marketing/planos.ts` (todos "A definir"); checkout/criação de conta
+por assinatura AINDA NÃO existe (depende de decisão de cobrança).
 
 ## Pendências
 
