@@ -1,10 +1,32 @@
 -- ================================================================
--- MINI-IFOOD DO CONDOMÍNIO — Schema de pedidos (v2, com login)
--- Rode este script no SQL Editor do Supabase.
--- Revise antes de aplicar em produção — não foi testado ainda.
+-- TRAILLER — schema multi-tenant (SaaS de pedidos)
+--
+-- Snapshot real do banco de produção (projeto Supabase
+-- "Trailer Vila Mackenzie", ref ggixuniprvuulopbdtgs), gerado a partir do
+-- schema efetivo do Postgres em 2026-09-23. NÃO é o histórico de migrations
+-- (esse fica no próprio Supabase, `list_migrations` via MCP) — é uma foto
+-- do estado atual, útil como referência e pra recriar o banco do zero se
+-- precisar (ex: projeto novo, ambiente de teste).
+--
+-- Cada loja é um tenant isolado por `loja_id`. NUNCA usar
+-- `auth.role() = 'authenticated'` sozinho pra proteger dado de admin — usar
+-- sempre `is_admin_da_loja(loja_id)` ou `is_super_admin()`.
 -- ================================================================
 
 create extension if not exists pgcrypto;
+
+-- ----------------------------------------------------------------
+-- LOJAS (tenants)
+-- ----------------------------------------------------------------
+create table lojas (
+  id uuid primary key default gen_random_uuid(),
+  slug text not null unique check (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
+  nome text not null,
+  ativa boolean not null default true,
+  cor_primaria text not null default '#ff7a00' check (cor_primaria ~ '^#[0-9a-fA-F]{6}$'),
+  criado_em timestamptz not null default now(),
+  atualizado_em timestamptz not null default now()
+);
 
 -- ----------------------------------------------------------------
 -- PERFIS (dados do cliente/admin, ligados 1:1 com auth.users do Supabase)
@@ -14,19 +36,19 @@ create table perfis (
   nome text not null,
   sobrenome text not null,
   celular text unique not null,
-  is_admin boolean not null default false, -- marque manualmente true pro dono do food truck
+  is_admin boolean not null default false,
+  is_super_admin boolean not null default false,
   notificacoes_cardapio boolean not null default false,
   criado_em timestamptz not null default now()
 );
 
--- Cria o perfil automaticamente quando alguém completa o cadastro (Supabase Auth signUp),
--- lendo nome/cpf/celular que o app deve enviar em options.data no momento do signUp.
--- Conferir, na hora de implementar, se o nome do campo (raw_user_meta_data) e a
--- forma de passar metadata no signUp continuam iguais na versão atual do Supabase.
+-- Cria o perfil automaticamente quando alguém completa o cadastro (Supabase
+-- Auth signUp), lendo nome/sobrenome/celular de options.data no signUp.
 create or replace function handle_new_user()
 returns trigger
 language plpgsql
 security definer
+set search_path to 'public'
 as $$
 begin
   insert into perfis (id, nome, sobrenome, celular)
@@ -45,10 +67,47 @@ create trigger on_auth_user_created
   for each row execute function handle_new_user();
 
 -- ----------------------------------------------------------------
--- PRODUTOS (cardápio)
+-- LOJA_ADMINS (vincula um perfil como admin de uma loja — N:N)
+-- ----------------------------------------------------------------
+create table loja_admins (
+  loja_id uuid not null references lojas(id),
+  perfil_id uuid not null references perfis(id),
+  criado_em timestamptz not null default now(),
+  primary key (loja_id, perfil_id)
+);
+
+-- ----------------------------------------------------------------
+-- LOJA_CONFIG (config pública por loja: aberto/fechado, gateway ativo)
+-- ----------------------------------------------------------------
+create table loja_config (
+  loja_id uuid primary key references lojas(id),
+  aberto boolean not null default true,
+  gateway_pagamento_ativo text not null default 'pagbank'
+    check (gateway_pagamento_ativo in ('pagbank', 'mercado_pago')),
+  mercadopago_public_key text,
+  atualizado_em timestamptz not null default now()
+);
+
+-- ----------------------------------------------------------------
+-- CONFIGURACOES_PAGAMENTO_SECRETAS (tokens de gateway por loja — só admin
+-- da loja lê/atualiza; nunca exposto ao client além da própria loja)
+-- ----------------------------------------------------------------
+create table configuracoes_pagamento_secretas (
+  loja_id uuid primary key references lojas(id),
+  pagbank_token text,
+  pagbank_ambiente text not null default 'sandbox'
+    check (pagbank_ambiente in ('sandbox', 'producao')),
+  mercadopago_access_token text,
+  mercadopago_webhook_secret text,
+  atualizado_em timestamptz not null default now()
+);
+
+-- ----------------------------------------------------------------
+-- PRODUTOS (cardápio, por loja)
 -- ----------------------------------------------------------------
 create table produtos (
   id uuid primary key default gen_random_uuid(),
+  loja_id uuid not null references lojas(id),
   nome text not null,
   descricao text,
   categoria text,
@@ -59,21 +118,40 @@ create table produtos (
   criado_em timestamptz not null default now()
 );
 
+create index idx_produtos_loja_id on produtos (loja_id);
+
+-- ----------------------------------------------------------------
+-- PRODUTO_TAMANHOS (variação de preço por tamanho, opcional por produto)
+-- ----------------------------------------------------------------
+create table produto_tamanhos (
+  id uuid primary key default gen_random_uuid(),
+  produto_id uuid not null references produtos(id),
+  nome text not null,
+  preco numeric(10,2) not null check (preco > 0),
+  ordem int not null default 0,
+  criado_em timestamptz not null default now()
+);
+
+create index idx_produto_tamanhos_produto_id on produto_tamanhos (produto_id);
+
 -- ----------------------------------------------------------------
 -- PEDIDOS
 -- ----------------------------------------------------------------
 create table pedidos (
   id uuid primary key default gen_random_uuid(),
+  loja_id uuid not null references lojas(id),
   cliente_id uuid not null references perfis(id),
   status text not null default 'aguardando_pagamento'
     check (status in ('aguardando_pagamento','recebido','em_preparo','finalizado','cancelado')),
   valor_total numeric(10,2) not null default 0,
-  pagamento_gateway text not null default 'mercado_pago',
+  pagamento_gateway text not null default 'pagbank',
+  pagamento_metodo text check (pagamento_metodo in ('pix', 'debito', 'credito')),
   pagamento_referencia text,
   criado_em timestamptz not null default now(),
   atualizado_em timestamptz not null default now()
 );
 
+create index idx_pedidos_loja_id on pedidos (loja_id);
 create index idx_pedidos_status on pedidos (status);
 create index idx_pedidos_cliente on pedidos (cliente_id);
 
@@ -85,96 +163,224 @@ create table pedido_itens (
   pedido_id uuid not null references pedidos(id) on delete cascade,
   produto_id uuid not null references produtos(id),
   nome_produto_no_momento text not null,
+  tamanho_nome text,
   quantidade int not null check (quantidade > 0),
   preco_no_momento numeric(10,2) not null,
   observacoes text
 );
 
+create index idx_pedido_itens_pedido_id on pedido_itens (pedido_id);
+create index idx_pedido_itens_produto_id on pedido_itens (produto_id);
+
 -- ----------------------------------------------------------------
--- INSCRIÇÕES PUSH (notificação do site)
+-- INSCRIÇÕES PUSH (notificação do site, por loja)
 -- ----------------------------------------------------------------
 create table push_subscriptions (
   id uuid primary key default gen_random_uuid(),
+  loja_id uuid not null references lojas(id),
   cliente_id uuid not null references perfis(id),
   endpoint text not null,
   p256dh text not null,
   auth text not null,
   criado_em timestamptz not null default now(),
-  unique (cliente_id, endpoint)
+  unique (cliente_id, loja_id, endpoint)
 );
 
+create index idx_push_subscriptions_loja_id on push_subscriptions (loja_id);
+
+-- ----------------------------------------------------------------
+-- PERFIS_MERCADOPAGO_CLIENTES (customer_id do Mercado Pago salvo por
+-- loja, pra reaproveitar cartão salvo em pedidos futuros na mesma loja)
+-- ----------------------------------------------------------------
+create table perfis_mercadopago_clientes (
+  perfil_id uuid not null references perfis(id),
+  loja_id uuid not null references lojas(id),
+  mercadopago_customer_id text not null,
+  criado_em timestamptz not null default now(),
+  primary key (perfil_id, loja_id)
+);
+
+create index idx_perfis_mercadopago_clientes_loja_id on perfis_mercadopago_clientes (loja_id);
+create index idx_loja_admins_perfil_id on loja_admins (perfil_id);
+
 -- ================================================================
--- FUNÇÃO AUXILIAR: is_admin() — usada nas policies abaixo
+-- FUNÇÕES AUXILIARES DE PERMISSÃO (usadas nas policies abaixo)
 -- ================================================================
+
+-- admin legado (pré multi-tenant) — mantido só pra push_subscriptions.
 create or replace function is_admin()
 returns boolean
 language sql
-security definer
-stable
+stable security definer
+set search_path to 'public'
 as $$
   select coalesce((select is_admin from perfis where id = auth.uid()), false);
+$$;
+
+create or replace function is_super_admin()
+returns boolean
+language sql
+stable security definer
+set search_path to 'public'
+as $$
+  select coalesce((select is_super_admin from perfis where id = auth.uid()), false);
+$$;
+
+create or replace function is_admin_da_loja(p_loja_id uuid)
+returns boolean
+language sql
+stable security definer
+set search_path to 'public'
+as $$
+  select
+    coalesce((select is_super_admin from perfis where id = auth.uid()), false)
+    or exists (select 1 from loja_admins where loja_id = p_loja_id and perfil_id = auth.uid());
 $$;
 
 -- ================================================================
 -- SEGURANÇA (Row Level Security)
 -- ================================================================
+alter table lojas enable row level security;
 alter table perfis enable row level security;
+alter table loja_admins enable row level security;
+alter table loja_config enable row level security;
+alter table configuracoes_pagamento_secretas enable row level security;
 alter table produtos enable row level security;
+alter table produto_tamanhos enable row level security;
 alter table pedidos enable row level security;
 alter table pedido_itens enable row level security;
 alter table push_subscriptions enable row level security;
+alter table perfis_mercadopago_clientes enable row level security;
 
--- perfis: cada um vê e edita o próprio; admin vê todos
-create policy "perfis: dono le e edita o proprio" on perfis
-  for all using (auth.uid() = id);
-create policy "perfis: admin le todos" on perfis
-  for select using (is_admin());
+-- lojas: leitura pública só de lojas ativas; super admin vê e escreve tudo
+create policy "lojas: leitura publica de ativas, super admin ve tudo" on lojas
+  for select using (ativa = true or is_super_admin());
+create policy "lojas: super admin insere" on lojas
+  for insert with check (is_super_admin());
+create policy "lojas: super admin atualiza" on lojas
+  for update using (is_super_admin()) with check (is_super_admin());
+create policy "lojas: super admin remove" on lojas
+  for delete using (is_super_admin());
 
--- produtos: cardápio é público pra quem está logado ver; admin gerencia
-create policy "produtos: leitura publica" on produtos
-  for select using (ativo = true);
-create policy "produtos: admin total" on produtos
-  for all using (is_admin());
+-- perfis: dono le/edita o proprio; super admin ve tudo; admin de loja ve
+-- perfil de cliente que ja fez pedido na loja dele (sem vazar entre lojas)
+create policy "perfis: select" on perfis
+  for select using (
+    id = (select auth.uid())
+    or is_super_admin()
+    or exists (
+      select 1 from pedidos p join loja_admins la on la.loja_id = p.loja_id
+      where p.cliente_id = perfis.id and la.perfil_id = (select auth.uid())
+    )
+  );
+create policy "perfis: dono insere" on perfis
+  for insert with check ((select auth.uid()) = id);
+create policy "perfis: dono atualiza" on perfis
+  for update using ((select auth.uid()) = id) with check ((select auth.uid()) = id);
+create policy "perfis: dono remove" on perfis
+  for delete using ((select auth.uid()) = id);
 
--- pedidos: cliente vê só os próprios; admin vê e gerencia todos (exceto os
--- ainda não pagos, que ficam de fora pela view vw_pedidos_admin abaixo)
-create policy "pedidos: cliente ve os proprios" on pedidos
-  for select using (auth.uid() = cliente_id);
-create policy "pedidos: admin gerencia" on pedidos
-  for all using (is_admin());
+-- loja_admins: cada um ve suas proprias vinculacoes; so super admin escreve
+create policy "loja_admins: cada um ve suas proprias vinculacoes" on loja_admins
+  for select using (perfil_id = (select auth.uid()) or is_super_admin());
+create policy "loja_admins: super admin insere" on loja_admins
+  for insert with check (is_super_admin());
+create policy "loja_admins: super admin atualiza" on loja_admins
+  for update using (is_super_admin()) with check (is_super_admin());
+create policy "loja_admins: super admin remove" on loja_admins
+  for delete using (is_super_admin());
 
-create policy "pedido_itens: cliente ve os proprios" on pedido_itens
-  for select using (exists (select 1 from pedidos p where p.id = pedido_itens.pedido_id and p.cliente_id = auth.uid()));
-create policy "pedido_itens: admin le" on pedido_itens
-  for select using (is_admin());
+-- loja_config: leitura publica (app cliente precisa saber se ta aberto);
+-- so admin da loja atualiza
+create policy "loja_config: leitura publica" on loja_config
+  for select using (true);
+create policy "loja_config: admin da loja atualiza" on loja_config
+  for update using (is_admin_da_loja(loja_id));
 
-create policy "push_subscriptions: dono gerencia o proprio" on push_subscriptions
-  for all using (auth.uid() = cliente_id);
-create policy "push_subscriptions: admin le" on push_subscriptions
-  for select using (is_admin());
+-- configuracoes_pagamento_secretas: só admin da própria loja lê/atualiza
+create policy "configuracoes_pagamento_secretas: admin da loja le" on configuracoes_pagamento_secretas
+  for select using (is_admin_da_loja(loja_id));
+create policy "configuracoes_pagamento_secretas: admin da loja atualiza" on configuracoes_pagamento_secretas
+  for update using (is_admin_da_loja(loja_id));
+
+-- produtos: cardápio ativo é público; admin da loja gerencia o proprio
+create policy "produtos: select" on produtos
+  for select using (is_admin_da_loja(loja_id) or ativo = true);
+create policy "produtos: admin da loja insere" on produtos
+  for insert with check (is_admin_da_loja(loja_id));
+create policy "produtos: admin da loja atualiza" on produtos
+  for update using (is_admin_da_loja(loja_id));
+create policy "produtos: admin da loja remove" on produtos
+  for delete using (is_admin_da_loja(loja_id));
+
+-- produto_tamanhos: leitura publica; admin da loja dona do produto gerencia
+create policy "produto_tamanhos: leitura publica" on produto_tamanhos
+  for select using (true);
+create policy "produto_tamanhos: admin da loja insere" on produto_tamanhos
+  for insert with check (is_admin_da_loja((select produtos.loja_id from produtos where produtos.id = produto_tamanhos.produto_id)));
+create policy "produto_tamanhos: admin da loja atualiza" on produto_tamanhos
+  for update using (is_admin_da_loja((select produtos.loja_id from produtos where produtos.id = produto_tamanhos.produto_id)))
+  with check (is_admin_da_loja((select produtos.loja_id from produtos where produtos.id = produto_tamanhos.produto_id)));
+create policy "produto_tamanhos: admin da loja remove" on produto_tamanhos
+  for delete using (is_admin_da_loja((select produtos.loja_id from produtos where produtos.id = produto_tamanhos.produto_id)));
+
+-- pedidos: cliente ve so os proprios; admin da loja ve/gerencia os da loja dele
+create policy "pedidos: select" on pedidos
+  for select using (is_admin_da_loja(loja_id) or (select auth.uid()) = cliente_id);
+create policy "pedidos: admin da loja insere" on pedidos
+  for insert with check (is_admin_da_loja(loja_id));
+create policy "pedidos: admin da loja atualiza" on pedidos
+  for update using (is_admin_da_loja(loja_id));
+create policy "pedidos: admin da loja remove" on pedidos
+  for delete using (is_admin_da_loja(loja_id));
+
+create policy "pedido_itens: select" on pedido_itens
+  for select using (
+    exists (
+      select 1 from pedidos p
+      where p.id = pedido_itens.pedido_id
+        and (is_admin_da_loja(p.loja_id) or p.cliente_id = (select auth.uid()))
+    )
+  );
+
+-- push_subscriptions: dono gerencia a propria inscricao; admin (legado) le
+create policy "push_subscriptions: select" on push_subscriptions
+  for select using (is_admin() or (select auth.uid()) = cliente_id);
+create policy "push_subscriptions: dono insere" on push_subscriptions
+  for insert with check ((select auth.uid()) = cliente_id);
+create policy "push_subscriptions: dono atualiza" on push_subscriptions
+  for update using ((select auth.uid()) = cliente_id) with check ((select auth.uid()) = cliente_id);
+create policy "push_subscriptions: dono remove" on push_subscriptions
+  for delete using ((select auth.uid()) = cliente_id);
+
+-- perfis_mercadopago_clientes: dono ve o proprio; sem policy de update/delete
+-- (protecao intencional — customer_id so é gravado via RPC, nunca editado)
+create policy "perfis_mp: dono ve o proprio" on perfis_mercadopago_clientes
+  for select using (perfil_id = (select auth.uid()));
 
 -- ================================================================
 -- FUNÇÃO: resolver identificador de login (celular/e-mail) → e-mail real
 -- Usada pelo app ANTES de chamar o login de verdade do Supabase Auth.
--- CUIDADO: esse tipo de busca pode, em teoria, ser usada pra descobrir se um
--- celular está cadastrado (retorna algo vs. null). Se isso for uma
--- preocupação, vale adicionar limite de tentativas no app.
 -- ================================================================
 create or replace function buscar_email_login(p_identificador text)
 returns text
 language plpgsql
 security definer
+set search_path to 'public'
 as $$
 declare
   v_email text;
+  v_so_digitos text;
 begin
   if p_identificador ~ '^[^@]+@[^@]+\.[^@]+$' then
     return p_identificador;
   end if;
 
+  v_so_digitos := regexp_replace(p_identificador, '\D', '', 'g');
+
   select u.email into v_email
   from perfis p join auth.users u on u.id = p.id
-  where p.celular = p_identificador
+  where regexp_replace(p.celular, '\D', '', 'g') = v_so_digitos
   limit 1;
 
   return v_email;
@@ -184,64 +390,150 @@ $$;
 grant execute on function buscar_email_login(text) to anon;
 
 -- ================================================================
--- FUNÇÃO: criar pedido (cliente precisa estar logado)
--- p_itens: array json, ex: [{"produto_id":"...","quantidade":2,"observacoes":"sem cebola"}]
+-- FUNÇÃO: super admin cadastra uma loja nova
 -- ================================================================
-create or replace function criar_pedido(p_itens jsonb)
+create or replace function criar_loja(p_nome text, p_slug text)
 returns uuid
 language plpgsql
 security definer
+set search_path to 'public'
+as $$
+declare
+  v_loja_id uuid;
+begin
+  if not is_super_admin() then
+    raise exception 'Apenas o super admin pode criar lojas.';
+  end if;
+
+  insert into lojas (nome, slug) values (p_nome, p_slug) returning id into v_loja_id;
+  insert into loja_config (loja_id, aberto) values (v_loja_id, false);
+  insert into configuracoes_pagamento_secretas (loja_id) values (v_loja_id);
+
+  return v_loja_id;
+end;
+$$;
+
+-- ================================================================
+-- FUNÇÃO: admin da loja atualiza a cor de destaque (branding)
+-- ================================================================
+create or replace function atualizar_branding_loja(p_loja_id uuid, p_cor_primaria text)
+returns void
+language plpgsql
+security definer
+set search_path to 'public'
+as $$
+begin
+  if not is_admin_da_loja(p_loja_id) then
+    raise exception 'Apenas o admin da loja pode alterar a marca.';
+  end if;
+  if p_cor_primaria !~ '^#[0-9a-fA-F]{6}$' then
+    raise exception 'Cor inválida.';
+  end if;
+  update lojas set cor_primaria = p_cor_primaria, atualizado_em = now() where id = p_loja_id;
+end;
+$$;
+
+-- ================================================================
+-- FUNÇÃO: criar pedido (cliente precisa estar logado)
+-- p_itens: array json, ex:
+--   [{"produto_id":"...","tamanho_id":null,"quantidade":2,"observacoes":"sem cebola"}]
+-- A defesa real contra loja_id forjado no client é a checagem
+-- "loja_id = p_loja_id" na busca do produto: produto de outra loja
+-- simplesmente não é encontrado e o pedido falha.
+-- ================================================================
+create or replace function criar_pedido(p_loja_id uuid, p_itens jsonb, p_gateway text default 'pagbank', p_metodo text default null)
+returns uuid
+language plpgsql
+security definer
+set search_path to 'public'
 as $$
 declare
   v_pedido_id uuid;
   v_total numeric(10,2) := 0;
   v_item jsonb;
   v_produto produtos%rowtype;
+  v_tamanho produto_tamanhos%rowtype;
+  v_preco numeric(10,2);
+  v_tamanho_nome text;
+  v_uuid_regex text := '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$';
 begin
   if auth.uid() is null then
     raise exception 'É necessário estar logado para fazer um pedido';
   end if;
 
-  insert into pedidos (cliente_id, status, valor_total)
-  values (auth.uid(), 'aguardando_pagamento', 0)
+  if p_gateway not in ('pagbank', 'mercado_pago') then
+    raise exception 'Gateway de pagamento inválido: %', p_gateway;
+  end if;
+
+  if p_metodo is not null and p_metodo not in ('pix', 'debito', 'credito') then
+    raise exception 'Método de pagamento inválido: %', p_metodo;
+  end if;
+
+  if not exists (select 1 from lojas where id = p_loja_id and ativa = true) then
+    raise exception 'Loja inválida ou inativa.';
+  end if;
+
+  insert into pedidos (cliente_id, status, valor_total, pagamento_gateway, pagamento_metodo, loja_id)
+  values (auth.uid(), 'aguardando_pagamento', 0, p_gateway, p_metodo, p_loja_id)
   returning id into v_pedido_id;
 
   for v_item in select * from jsonb_array_elements(p_itens) loop
-    select * into v_produto from produtos
-      where id = (v_item->>'produto_id')::uuid and ativo = true and disponivel_hoje = true;
-
-    if v_produto.id is null then
-      raise exception 'Produto indisponível: %', v_item->>'produto_id';
+    if (v_item->>'produto_id') !~ v_uuid_regex then
+      raise exception 'Um item do carrinho não existe mais. Remova-o e tente novamente.';
     end if;
 
-    insert into pedido_itens (pedido_id, produto_id, nome_produto_no_momento, quantidade, preco_no_momento, observacoes)
+    select * into v_produto from produtos
+      where id = (v_item->>'produto_id')::uuid and ativo = true and disponivel_hoje = true and loja_id = p_loja_id;
+
+    if v_produto.id is null then
+      raise exception 'Um item do carrinho não existe mais. Remova-o e tente novamente.';
+    end if;
+
+    v_tamanho_nome := null;
+    if (v_item->>'tamanho_id') is not null then
+      if (v_item->>'tamanho_id') !~ v_uuid_regex then
+        raise exception 'Um item do carrinho não existe mais. Remova-o e tente novamente.';
+      end if;
+
+      select * into v_tamanho from produto_tamanhos
+        where id = (v_item->>'tamanho_id')::uuid and produto_id = v_produto.id;
+      if v_tamanho.id is null then
+        raise exception 'Um item do carrinho não existe mais. Remova-o e tente novamente.';
+      end if;
+      v_preco := v_tamanho.preco;
+      v_tamanho_nome := v_tamanho.nome;
+    else
+      v_preco := v_produto.preco;
+    end if;
+
+    insert into pedido_itens (pedido_id, produto_id, nome_produto_no_momento, tamanho_nome, quantidade, preco_no_momento, observacoes)
     values (
-      v_pedido_id, v_produto.id, v_produto.nome,
-      (v_item->>'quantidade')::int, v_produto.preco, v_item->>'observacoes'
+      v_pedido_id, v_produto.id, v_produto.nome, v_tamanho_nome,
+      (v_item->>'quantidade')::int, v_preco, v_item->>'observacoes'
     );
 
-    v_total := v_total + v_produto.preco * (v_item->>'quantidade')::int;
+    v_total := v_total + v_preco * (v_item->>'quantidade')::int;
   end loop;
 
   update pedidos set valor_total = v_total where id = v_pedido_id;
 
-  -- NOTA: a criação da cobrança no Mercado Pago acontece na camada de
-  -- aplicação, usando v_pedido_id como referência externa. Ainda não escrevi
-  -- essa parte — vou checar a documentação atual do Mercado Pago antes.
+  -- NOTA: a criação da cobrança no gateway (Mercado Pago/PagBank) acontece
+  -- na camada de aplicação, usando v_pedido_id como referência externa.
   return v_pedido_id;
 end;
 $$;
 
-grant execute on function criar_pedido(jsonb) to authenticated;
+grant execute on function criar_pedido(uuid, jsonb, text, text) to authenticated;
 
 -- ================================================================
 -- FUNÇÃO: confirmar pagamento (chamada pelo backend a partir do webhook
--- do Mercado Pago — não exposta ao público)
+-- do gateway de pagamento — não exposta ao público)
 -- ================================================================
 create or replace function confirmar_pagamento_pedido(p_id uuid, p_referencia text)
 returns void
 language plpgsql
 security definer
+set search_path to 'public'
 as $$
 begin
   update pedidos
@@ -251,16 +543,24 @@ end;
 $$;
 
 -- ================================================================
--- FUNÇÃO: admin avança o status do pedido
+-- FUNÇÃO: admin da loja avança o status do pedido
 -- ================================================================
 create or replace function atualizar_status_pedido(p_id uuid, p_novo_status text)
 returns void
 language plpgsql
 security definer
+set search_path to 'public'
 as $$
+declare
+  v_loja_id uuid;
 begin
-  if not is_admin() then
-    raise exception 'Apenas o admin pode alterar o status do pedido';
+  select loja_id into v_loja_id from pedidos where id = p_id;
+  if v_loja_id is null then
+    raise exception 'Pedido não encontrado';
+  end if;
+
+  if not is_admin_da_loja(v_loja_id) then
+    raise exception 'Apenas o admin da loja pode alterar o status do pedido';
   end if;
   if p_novo_status not in ('em_preparo','finalizado','cancelado') then
     raise exception 'Status inválido: %', p_novo_status;
@@ -269,7 +569,7 @@ begin
   update pedidos set status = p_novo_status, atualizado_em = now() where id = p_id;
 
   -- NOTA: o disparo da notificação (push + WhatsApp) quando o status vira
-  -- 'finalizado' acontece na camada de aplicação — ainda não escrevi isso.
+  -- 'finalizado' acontece na camada de aplicação.
 end;
 $$;
 
@@ -282,6 +582,7 @@ create or replace function atualizar_preferencia_notificacao(p_notificacoes bool
 returns void
 language plpgsql
 security definer
+set search_path to 'public'
 as $$
 begin
   update perfis set notificacoes_cardapio = p_notificacoes where id = auth.uid();
@@ -291,10 +592,50 @@ $$;
 grant execute on function atualizar_preferencia_notificacao(boolean) to authenticated;
 
 -- ================================================================
--- VIEW: pedidos visíveis pro admin (só os que já foram pagos)
+-- FUNÇÃO: salva o customer_id do Mercado Pago pra reaproveitar cartão
+-- salvo em pedidos futuros na mesma loja
 -- ================================================================
-create or replace view vw_pedidos_admin as
-select * from pedidos where status <> 'aguardando_pagamento';
+create or replace function definir_mercadopago_customer_id(p_loja_id uuid, p_customer_id text)
+returns void
+language plpgsql
+security definer
+set search_path to 'public'
+as $$
+begin
+  if auth.uid() is null then
+    raise exception 'Não autenticado';
+  end if;
 
-revoke all on vw_pedidos_admin from public, anon;
+  insert into perfis_mercadopago_clientes (perfil_id, loja_id, mercadopago_customer_id)
+  values (auth.uid(), p_loja_id, p_customer_id)
+  on conflict (perfil_id, loja_id) do nothing;
+end;
+$$;
+
+-- ================================================================
+-- VIEW: pedidos visíveis pro admin (só os que já foram pagos)
+-- security_invoker garante que a view respeita a RLS de `pedidos` do
+-- usuário que consulta, em vez de rodar com o dono da view.
+-- ================================================================
+create view vw_pedidos_admin
+with (security_invoker = true) as
+select id, cliente_id, status, valor_total, pagamento_gateway, pagamento_metodo,
+       pagamento_referencia, criado_em, atualizado_em, loja_id
+from pedidos
+where status <> 'aguardando_pagamento';
+
 grant select on vw_pedidos_admin to authenticated;
+
+-- ================================================================
+-- STORAGE: bucket público de imagens de produto, isolado por loja via
+-- prefixo <loja_id>/ no path do arquivo
+-- ================================================================
+insert into storage.buckets (id, name, public) values ('produtos-imagens', 'produtos-imagens', true)
+on conflict (id) do nothing;
+
+create policy "produtos-imagens: admin da loja insere" on storage.objects
+  for insert with check (bucket_id = 'produtos-imagens' and is_admin_da_loja((split_part(name, '/', 1))::uuid));
+create policy "produtos-imagens: admin da loja atualiza" on storage.objects
+  for update using (bucket_id = 'produtos-imagens' and is_admin_da_loja((split_part(name, '/', 1))::uuid));
+create policy "produtos-imagens: admin da loja remove" on storage.objects
+  for delete using (bucket_id = 'produtos-imagens' and is_admin_da_loja((split_part(name, '/', 1))::uuid));
