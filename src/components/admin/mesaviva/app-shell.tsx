@@ -62,7 +62,7 @@ function iniciais(nome: string) {
 
 function Brand({ nomeLoja }: { nomeLoja: string }) {
   return (
-    <div className="flex h-16 items-center gap-3 px-5">
+    <div className="flex h-16 items-center gap-3 px-5 md:h-[clamp(48px,7vh,64px)]">
       <span className="grid size-9 place-items-center rounded-md bg-admin-primary text-admin-primary-foreground">
         <Utensils className="size-5" />
       </span>
@@ -134,10 +134,10 @@ function SidebarContent({
     <div className="flex h-full flex-col">
       <Brand nomeLoja={nomeLoja} />
       <nav
-        className="flex-1 space-y-1 overflow-y-auto px-3 py-5"
+        className="flex-1 space-y-1 overflow-y-auto px-3 py-5 md:space-y-0.5 md:py-2"
         aria-label="Navegação principal"
       >
-        <p className="mb-2 px-3 text-[10px] font-bold uppercase text-admin-sidebar-muted">
+        <p className="mb-2 px-3 text-[10px] font-bold uppercase text-admin-sidebar-muted md:hidden">
           Principal
         </p>
         {nav.map(({ href, label, icon: Icon, badge, exact }) => {
@@ -149,7 +149,7 @@ function SidebarContent({
               href={href}
               onClick={close}
               className={cn(
-                "flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-semibold transition-colors",
+                "flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-semibold transition-colors md:min-h-[clamp(30px,4.8vh,44px)]",
                 active
                   ? "bg-admin-sidebar-accent text-admin-primary"
                   : "text-admin-sidebar-muted hover:bg-admin-sidebar-accent hover:text-admin-sidebar-foreground",
@@ -168,7 +168,7 @@ function SidebarContent({
       </nav>
       <div className="border-t border-admin-sidebar-border p-3">
         {aberto !== undefined && (
-          <div className="mb-2 flex items-center gap-3 rounded-md bg-admin-sidebar-accent p-3">
+          <div className="mb-2 flex items-center gap-3 rounded-md bg-admin-sidebar-accent p-3 md:p-2">
             <span
               className={cn(
                 "size-2 rounded-full",
