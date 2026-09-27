@@ -1,0 +1,30 @@
+export type EscopoPromocao = "produto" | "categoria";
+
+export interface PromocaoAdmin {
+  id: string;
+  nome: string;
+  percentual: number;
+  escopo: EscopoPromocao;
+  produto_id: string | null;
+  categoria: string | null;
+  inicio: string | null;
+  fim: string | null;
+  ativa: boolean;
+  criado_em: string;
+}
+
+const COLUNAS = "id, nome, percentual, escopo, produto_id, categoria, inicio, fim, ativa, criado_em";
+
+// Leitura server-side, todas as promoções da loja (admin). Sem a tabela
+// (migration ainda não aplicada) devolve lista vazia.
+export async function getPromocoesAdmin(lojaId: string): Promise<PromocaoAdmin[]> {
+  const { createClient } = await import("@/lib/supabase/server");
+  const supabase = await createClient();
+
+  const { data, error } = await supabase.from("promocoes").select(COLUNAS).eq("loja_id", lojaId).order("criado_em", { ascending: false });
+  if (error) {
+    console.error("promocoes:", error.message);
+    return [];
+  }
+  return (data ?? []).map((p) => ({ ...p, percentual: Number(p.percentual) })) as PromocaoAdmin[];
+}

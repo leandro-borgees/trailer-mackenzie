@@ -221,7 +221,17 @@ function ProdutoCard({ produto: p, prioridade }: { produto: Produto; prioridade:
         <div className="mt-4 flex items-center justify-between">
           <p className="text-[1.05rem] font-extrabold">
             {temTamanhos && <span className="mr-1 text-[0.78rem] font-bold text-ink-soft">a partir de</span>}
+            {p.desconto_percentual && (
+              <span className="mr-1.5 text-[0.8rem] font-bold text-ink-soft line-through">
+                {formatMoney(temTamanhos ? Math.min(...p.tamanhos.map((t) => t.preco_original ?? t.preco)) : (p.preco_original ?? p.preco))}
+              </span>
+            )}
             {formatMoney(precoExibido)}
+            {p.desconto_percentual && (
+              <span className="ml-2 rounded-full bg-orange px-2 py-0.5 text-[0.68rem] font-extrabold text-white">
+                -{Math.round(p.desconto_percentual)}%
+              </span>
+            )}
           </p>
           {p.disponivel_hoje && (
             <Link

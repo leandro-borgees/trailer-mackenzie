@@ -62,8 +62,22 @@ export function ProdutoClient({ produto }: { produto: Produto }) {
             {produto.tamanhos.length > 0 && (
               <span className="mr-1.5 text-[0.85rem] font-bold text-ink-soft">a partir de</span>
             )}
+            {produto.desconto_percentual && (
+              <span className="mr-1.5 text-[0.9rem] font-bold text-ink-soft line-through">
+                {formatMoney(
+                  produto.tamanhos.length > 0
+                    ? Math.min(...produto.tamanhos.map((t) => t.preco_original ?? t.preco))
+                    : (produto.preco_original ?? produto.preco),
+                )}
+              </span>
+            )}
             {formatMoney(
               produto.tamanhos.length > 0 ? Math.min(...produto.tamanhos.map((t) => t.preco)) : produto.preco,
+            )}
+            {produto.desconto_percentual && (
+              <span className="ml-2 rounded-full bg-orange px-2 py-0.5 text-[0.7rem] font-extrabold text-white">
+                -{Math.round(produto.desconto_percentual)}%
+              </span>
             )}
           </p>
 
