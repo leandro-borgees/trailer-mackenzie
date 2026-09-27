@@ -100,6 +100,18 @@ function itensNav(lojaSlug: string): AdminNavItem[] {
   ];
 }
 
+function useSair() {
+  const router = useRouter();
+  return async function sair() {
+    if (isSupabaseConfigured) {
+      const { createClient } = await import("@/lib/supabase/client");
+      const supabase = createClient();
+      await supabase.auth.signOut();
+    }
+    router.push("/login");
+  };
+}
+
 function SidebarContent({
   lojaSlug,
   nomeLoja,
@@ -112,25 +124,16 @@ function SidebarContent({
   close?: () => void;
 }) {
   const pathname = usePathname();
-  const router = useRouter();
+  const sair = useSair();
   const base = `/l/${lojaSlug}/gestao`;
 
   const nav = itensNav(lojaSlug);
-
-  async function sair() {
-    if (isSupabaseConfigured) {
-      const { createClient } = await import("@/lib/supabase/client");
-      const supabase = createClient();
-      await supabase.auth.signOut();
-    }
-    router.push("/login");
-  }
 
   return (
     <div className="flex h-full flex-col">
       <Brand nomeLoja={nomeLoja} />
       <nav
-        className="flex-1 space-y-1 overflow-y-auto px-3 py-5 md:space-y-0.5 md:py-2"
+        className="flex flex-1 flex-col gap-1 overflow-y-auto px-3 py-5 md:gap-0.5 md:py-3"
         aria-label="Navegação principal"
       >
         <p className="mb-2 px-3 text-[10px] font-bold uppercase text-admin-sidebar-muted md:hidden">
@@ -145,7 +148,7 @@ function SidebarContent({
               href={href}
               onClick={close}
               className={cn(
-                "flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-semibold transition-colors md:min-h-[clamp(30px,4.8vh,44px)]",
+                "flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-semibold transition-colors md:min-h-8 md:flex-1 md:max-h-14",
                 active
                   ? "bg-admin-sidebar-accent text-admin-primary"
                   : "text-admin-sidebar-muted hover:bg-admin-sidebar-accent hover:text-admin-sidebar-foreground",
@@ -162,7 +165,7 @@ function SidebarContent({
           );
         })}
       </nav>
-      <div className="border-t border-admin-sidebar-border p-3">
+      <div className="border-t border-admin-sidebar-border p-3 md:hidden">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button className="flex w-full items-center gap-3 rounded-md p-2 text-left hover:bg-admin-sidebar-accent">
@@ -209,6 +212,7 @@ export function AppShell({
   children: React.ReactNode;
 }) {
   const [mobile, setMobile] = useState(false);
+  const sair = useSair();
   const pathname = usePathname();
   const base = `/l/${lojaSlug}/gestao`;
   const rapidos = itensNav(lojaSlug).slice(0, 4);
@@ -279,13 +283,24 @@ export function AppShell({
               <span className="absolute right-2 top-2 size-1.5 rounded-full bg-admin-primary" />
             </Button>
             <div className="hidden h-6 w-px bg-admin-border sm:block" />
-            <div className="hidden items-center gap-2 rounded-md px-2 py-1.5 sm:flex">
-              <span className="grid size-7 place-items-center rounded-full bg-admin-secondary text-[10px] font-bold">
-                {iniciais(nomeAdmin)}
-              </span>
-              <span className="text-xs font-semibold">{nomeAdmin}</span>
-              <ChevronDown className="size-3.5 text-admin-muted-foreground" />
-            </div>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button className="hidden items-center gap-2 rounded-md px-2 py-1.5 hover:bg-admin-muted sm:flex">
+                  <span className="grid size-7 place-items-center rounded-full bg-admin-secondary text-[10px] font-bold">
+                    {iniciais(nomeAdmin)}
+                  </span>
+                  <span className="text-xs font-semibold">{nomeAdmin}</span>
+                  <ChevronDown className="size-3.5 text-admin-muted-foreground" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-52">
+                <DropdownMenuLabel>Minha conta</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={sair} className="text-admin-destructive">
+                  <LogOut /> Sair
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </header>
         <main className="mx-auto max-w-[1600px] p-4 pb-24 sm:p-6 md:pb-8 lg:p-8">
