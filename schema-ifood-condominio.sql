@@ -789,3 +789,237 @@ alter table campanhas enable row level security;
 
 create policy "campanhas: admin da loja gerencia" on campanhas
   for all using (is_admin_da_loja(loja_id)) with check (is_admin_da_loja(loja_id));
+
+-- CLIENTES_MANUAIS: cadastro feito pelo lojista, sem login (migration 2026-09-26_clientes_manuais).
+create table clientes_manuais (
+  id uuid primary key default gen_random_uuid(),
+  loja_id uuid not null references lojas(id),
+  nome text not null check (length(trim(nome)) > 0),
+  celular text,
+  email text,
+  observacoes text,
+  criado_em timestamptz not null default now()
+);
+
+create index idx_clientes_manuais_loja_id on clientes_manuais (loja_id);
+
+alter table clientes_manuais enable row level security;
+
+create policy "clientes_manuais: admin da loja gerencia" on clientes_manuais
+  for all using (is_admin_da_loja(loja_id)) with check (is_admin_da_loja(loja_id));
+
+-- PROMOCOES (migration 2026-09-26_promocoes): tabela, percentual_promocao() e
+-- criar_pedido atualizada; a versão vigente de criar_pedido é a abaixo.
+-- PROMOCOES: desconto percentual por produto ou por categoria, com vigência.
+-- O preço com desconto é aplicado no servidor (criar_pedido) — o cardápio só
+-- mostra o mesmo cálculo. Havendo mais de uma promoção vigente pro mesmo
+-- item, vale a de maior percentual (não acumulam).
+create table promocoes (
+  id uuid primary key default gen_random_uuid(),
+  loja_id uuid not null references lojas(id),
+  nome text not null check (length(trim(nome)) > 0),
+  percentual numeric(5,2) not null check (percentual > 0 and percentual <= 90),
+  escopo text not null check (escopo in ('produto', 'categoria')),
+  produto_id uuid references produtos(id),
+  categoria text,
+  inicio timestamptz,
+  fim timestamptz,
+  ativa boolean not null default true,
+  criado_em timestamptz not null default now(),
+  check (
+    (escopo = 'produto' and produto_id is not null and categoria is null)
+    or (escopo = 'categoria' and categoria is not null and produto_id is null)
+  ),
+  check (inicio is null or fim is null or fim > inicio)
+);
+
+create index idx_promocoes_loja_id on promocoes (loja_id);
+
+alter table promocoes enable row level security;
+
+create policy "promocoes: admin da loja gerencia" on promocoes
+  for all using (is_admin_da_loja(loja_id)) with check (is_admin_da_loja(loja_id));
+
+-- O cardápio (cliente) precisa enxergar as promoções vigentes.
+create policy "promocoes: vigentes sao publicas" on promocoes
+  for select using (
+    ativa
+    and (inicio is null or inicio <= now())
+    and (fim is null or fim > now())
+  );
+
+-- Maior percentual vigente pra um produto (0 se não houver promoção).
+create or replace function percentual_promocao(p_loja_id uuid, p_produto_id uuid, p_categoria text)
+returns numeric
+language sql
+stable
+security definer
+set search_path to 'public'
+as $$
+  select coalesce(max(percentual), 0)
+  from promocoes
+  where loja_id = p_loja_id
+    and ativa
+    and (inicio is null or inicio <= now())
+    and (fim is null or fim > now())
+    and (
+      (escopo = 'produto' and produto_id = p_produto_id)
+      or (escopo = 'categoria' and categoria is not distinct from p_categoria)
+    );
+$$;
+
+grant execute on function percentual_promocao(uuid, uuid, text) to authenticated, anon;
+
+-- criar_pedido: igual à versão anterior, só aplica a promoção vigente no
+-- preço unitário (produto de tamanho único ou tamanho escolhido).
+create or replace function criar_pedido(p_loja_id uuid, p_itens jsonb, p_gateway text default 'pagbank', p_metodo text default null)
+returns uuid
+language plpgsql
+security definer
+set search_path to 'public'
+as $$
+declare
+  v_pedido_id uuid;
+  v_total numeric(10,2) := 0;
+  v_item jsonb;
+  v_produto produtos%rowtype;
+  v_tamanho produto_tamanhos%rowtype;
+  v_preco numeric(10,2);
+  v_tamanho_nome text;
+  v_uuid_regex text := '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$';
+begin
+  if auth.uid() is null then
+    raise exception 'É necessário estar logado para fazer um pedido';
+  end if;
+
+  if p_gateway not in ('pagbank', 'mercado_pago') then
+    raise exception 'Gateway de pagamento inválido: %', p_gateway;
+  end if;
+
+  if p_metodo is not null and p_metodo not in ('pix', 'debito', 'credito') then
+    raise exception 'Método de pagamento inválido: %', p_metodo;
+  end if;
+
+  if not exists (select 1 from lojas where id = p_loja_id and ativa = true) then
+    raise exception 'Loja inválida ou inativa.';
+  end if;
+
+  insert into pedidos (cliente_id, status, valor_total, pagamento_gateway, pagamento_metodo, loja_id)
+  values (auth.uid(), 'aguardando_pagamento', 0, p_gateway, p_metodo, p_loja_id)
+  returning id into v_pedido_id;
+
+  for v_item in select * from jsonb_array_elements(p_itens) loop
+    if (v_item->>'produto_id') !~ v_uuid_regex then
+      raise exception 'Um item do carrinho não existe mais. Remova-o e tente novamente.';
+    end if;
+
+    -- a checagem "loja_id = p_loja_id" aqui é a defesa real contra um
+    -- loja_id forjado vindo do client: um produto de outra loja simplesmente
+    -- não é encontrado, cai no "não existe mais" abaixo.
+    select * into v_produto from produtos
+      where id = (v_item->>'produto_id')::uuid and ativo = true and disponivel_hoje = true and loja_id = p_loja_id;
+
+    if v_produto.id is null then
+      raise exception 'Um item do carrinho não existe mais. Remova-o e tente novamente.';
+    end if;
+
+    v_tamanho_nome := null;
+    if (v_item->>'tamanho_id') is not null then
+      if (v_item->>'tamanho_id') !~ v_uuid_regex then
+        raise exception 'Um item do carrinho não existe mais. Remova-o e tente novamente.';
+      end if;
+
+      select * into v_tamanho from produto_tamanhos
+        where id = (v_item->>'tamanho_id')::uuid and produto_id = v_produto.id;
+      if v_tamanho.id is null then
+        raise exception 'Um item do carrinho não existe mais. Remova-o e tente novamente.';
+      end if;
+      v_preco := v_tamanho.preco;
+      v_tamanho_nome := v_tamanho.nome;
+    else
+      v_preco := v_produto.preco;
+    end if;
+
+    -- promoção vigente (maior percentual) sobre o preço unitário
+    v_preco := round(
+      v_preco * (1 - percentual_promocao(p_loja_id, v_produto.id, v_produto.categoria) / 100),
+      2
+    );
+
+    insert into pedido_itens (pedido_id, produto_id, nome_produto_no_momento, tamanho_nome, quantidade, preco_no_momento, observacoes)
+    values (
+      v_pedido_id, v_produto.id, v_produto.nome, v_tamanho_nome,
+      (v_item->>'quantidade')::int, v_preco, v_item->>'observacoes'
+    );
+
+    v_total := v_total + v_preco * (v_item->>'quantidade')::int;
+  end loop;
+
+  update pedidos set valor_total = v_total where id = v_pedido_id;
+
+  return v_pedido_id;
+end;
+$$;
+
+grant execute on function criar_pedido(uuid, jsonb, text, text) to authenticated;
+
+-- FISCAL cadastro (migration 2026-09-26_fiscal_cadastro)
+-- FISCAL (fase 1: cadastro). Guarda os dados da empresa e os dados fiscais dos
+-- produtos que a nota fiscal vai precisar. NÃO há emissão ainda.
+-- Regras: nada aqui é pré-preenchido (NCM, CFOP, CST/CSOSN e alíquotas são
+-- informados pelo lojista/contador) e nenhum segredo é guardado (certificado
+-- digital, senha e CSC ficam fora desta tabela).
+create table loja_fiscal (
+  loja_id uuid primary key references lojas(id),
+  razao_social text,
+  nome_fantasia text,
+  cnpj text,
+  inscricao_estadual text,
+  regime_tributario text
+    check (regime_tributario in ('mei', 'simples_nacional', 'simples_nacional_excesso', 'regime_normal')),
+  cep text,
+  logradouro text,
+  numero text,
+  complemento text,
+  bairro text,
+  municipio text,
+  uf text check (uf is null or length(uf) = 2),
+  ambiente text not null default 'homologacao' check (ambiente in ('homologacao', 'producao')),
+  atualizado_em timestamptz not null default now()
+);
+
+alter table loja_fiscal enable row level security;
+
+create policy "loja_fiscal: admin da loja gerencia" on loja_fiscal
+  for all using (is_admin_da_loja(loja_id)) with check (is_admin_da_loja(loja_id));
+
+-- Dados fiscais por produto (todos opcionais, sem valor padrão).
+alter table produtos
+  add column ncm text,
+  add column cfop text,
+  add column unidade_comercial text,
+  add column origem_mercadoria text,
+  add column cst_csosn text;
+
+-- WHATSAPP preferencias (migration 2026-09-26_whatsapp_config)
+-- WHATSAPP (só preferências). O provedor de envio ainda NÃO foi escolhido, então
+-- nada é enviado: aqui ficam o número da loja, as mensagens e o horário de
+-- atendimento que o bot vai usar. Nenhum token/credencial é guardado.
+create table loja_whatsapp (
+  loja_id uuid primary key references lojas(id),
+  numero text,
+  chatbot_ativo boolean not null default false,
+  mensagem_boas_vindas text,
+  mensagem_fora_horario text,
+  horario_inicio time,
+  horario_fim time,
+  avisar_pedido_pronto boolean not null default false,
+  mensagem_pedido_pronto text,
+  atualizado_em timestamptz not null default now(),
+  check (horario_inicio is null or horario_fim is null or horario_fim <> horario_inicio)
+);
+
+alter table loja_whatsapp enable row level security;
+
+create policy "loja_whatsapp: admin da loja gerencia" on loja_whatsapp
+  for all using (is_admin_da_loja(loja_id)) with check (is_admin_da_loja(loja_id));
