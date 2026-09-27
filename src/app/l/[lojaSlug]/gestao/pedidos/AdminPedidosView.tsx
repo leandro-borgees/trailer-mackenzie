@@ -243,11 +243,11 @@ export function AdminPedidosView({
 
           <section className={cn("min-w-0", !detalheAberto && "hidden lg:block")}>
             {atual ? (
-              <div className="space-y-4">
+              <div className="space-y-5 rounded-2xl border border-admin-border bg-admin-card p-4 sm:p-6">
                 <Button variant="ghost" className="h-10 lg:hidden" onClick={() => setSelecionadoId(null)}>
                   <ArrowLeft /> Voltar à lista
                 </Button>
-                <div>
+                <div className="border-b border-admin-border pb-4">
                   <h2 className="text-2xl font-extrabold">
                     #{atual.id.slice(0, 8)} {atual.cliente_nome}
                   </h2>
@@ -270,15 +270,15 @@ export function AdminPedidosView({
                 </div>
                 <DetalhePedidoCorpo pedido={atual} totalPedidosDoCliente={pedidosPorCliente.get(atual.cliente_id)} />
                 {podeCancelar(atual.status) && (
-                  <div className="sticky bottom-20 flex justify-end md:bottom-4">
-                    <Button className="h-12 bg-admin-success px-8 text-white shadow-lg hover:bg-admin-success/90" onClick={() => onAvancar(atual.id, "finalizado")}>
+                  <div className="flex justify-end border-t border-admin-border pt-4">
+                    <Button className="h-12 px-8" onClick={() => onAvancar(atual.id, "finalizado")}>
                       Marcar como pronto
                     </Button>
                   </div>
                 )}
                 {atual.status === "finalizado" && (
-                  <div className="sticky bottom-20 flex justify-end md:bottom-4">
-                    <Button className="h-12 bg-admin-success px-8 text-white shadow-lg hover:bg-admin-success/90" onClick={() => onAvancar(atual.id, "retirado")}>
+                  <div className="flex justify-end border-t border-admin-border pt-4">
+                    <Button className="h-12 px-8" onClick={() => onAvancar(atual.id, "retirado")}>
                       Cliente retirou o pedido
                     </Button>
                   </div>

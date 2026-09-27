@@ -89,7 +89,7 @@ export function DetalhePedidoCorpo({
           className={cn(
             "px-4 py-3 text-sm font-extrabold text-white",
             pedido.status === "cancelado" && "bg-admin-destructive",
-            (pedido.status === "finalizado" || pedido.status === "retirado") && "bg-admin-success",
+            (pedido.status === "finalizado" || pedido.status === "retirado") && "bg-admin-primary text-admin-primary-foreground",
             (pedido.status === "em_preparo" || pedido.status === "recebido") && "bg-admin-info",
             pedido.status === "aguardando_pagamento" && "bg-admin-muted-foreground",
           )}
