@@ -6,9 +6,10 @@ import {
   uploadImagemProdutoSupabase,
   atualizarDisponibilidadeSupabase,
   removerProdutoSupabase,
+  atualizarProdutoSupabase,
 } from "@/lib/data/produtos-admin";
 import { useToast } from "@/components/ui/toast/toast-context";
-import { AdminCardapioView, type NovoProdutoInput } from "./AdminCardapioView";
+import { AdminCardapioView, type EdicaoProdutoInput, type NovoProdutoInput } from "./AdminCardapioView";
 import type { Produto } from "@/lib/types";
 
 export function AdminCardapioSupabase({
@@ -69,6 +70,27 @@ export function AdminCardapioSupabase({
     }
   }
 
+  async function onEditar(id: string, input: EdicaoProdutoInput) {
+    const anterior = produtos;
+    try {
+      const imagem_url = input.imagemArquivo ? await uploadImagemProdutoSupabase(lojaId, input.imagemArquivo) : undefined;
+      const campos = {
+        nome: input.nome,
+        categoria: input.categoria,
+        descricao: input.descricao.trim() || null,
+        ...(input.preco !== undefined ? { preco: input.preco } : {}),
+        ...(imagem_url ? { imagem_url } : {}),
+      };
+      await atualizarProdutoSupabase(id, campos);
+      setProdutos((atual) => atual.map((p) => (p.id === id ? { ...p, ...campos } : p)));
+      mostrarToast("Produto atualizado");
+    } catch (e) {
+      setProdutos(anterior);
+      console.error(e);
+      mostrarToast("Não deu pra salvar a edição. Tente de novo.", "erro");
+    }
+  }
+
   async function onRemover(id: string) {
     const anterior = produtos;
     setProdutos((atual) => atual.filter((p) => p.id !== id));
@@ -89,6 +111,7 @@ export function AdminCardapioSupabase({
       onAdicionar={onAdicionar}
       onToggleDisponivel={onToggleDisponivel}
       onRemover={onRemover}
+      onEditar={onEditar}
       enviando={enviando}
     />
   );

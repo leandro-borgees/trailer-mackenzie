@@ -1,0 +1,272 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { useParams } from "next/navigation";
+import { Percent, Plus, Trash2 } from "lucide-react";
+import { AppShell } from "@/components/admin/mesaviva/app-shell";
+import { EmptyState, KpiCard, PageHeader, Panel, PanelHeader, StatusBadge } from "@/components/admin/mesaviva/shared";
+import { Button } from "@/components/ui/shadcn/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
+import { Input } from "@/components/ui/shadcn/input";
+import { Label } from "@/components/ui/shadcn/label";
+import { Switch } from "@/components/ui/shadcn/switch";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/shadcn/table";
+import { useToast } from "@/components/ui/toast/toast-context";
+import { cn } from "@/lib/cn";
+import { alternarPromocaoSupabase, criarPromocaoSupabase, removerPromocaoSupabase } from "@/lib/data/promocoes-admin-client";
+import type { EscopoPromocao, PromocaoAdmin } from "@/lib/data/promocoes-admin";
+
+const fieldClass =
+  "w-full rounded-md border border-admin-input bg-admin-card px-3 py-2 text-sm text-admin-foreground placeholder:text-admin-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-admin-ring";
+
+type Situacao = "Ativa" | "Agendada" | "Encerrada" | "Pausada";
+
+function situacaoDe(p: PromocaoAdmin, agora: number): Situacao {
+  if (!p.ativa) return "Pausada";
+  if (p.inicio && new Date(p.inicio).getTime() > agora) return "Agendada";
+  if (p.fim && new Date(p.fim).getTime() <= agora) return "Encerrada";
+  return "Ativa";
+}
+
+// <input type="datetime-local"> vem sem fuso: a loja opera em Brasília (UTC-3 fixo).
+const paraIsoSP = (local: string) => (local ? `${local}:00-03:00` : null);
+
+const dataHoraBR = (iso: string) =>
+  new Date(iso).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" });
+
+export function PromocoesView({
+  lojaId,
+  nomeLoja,
+  promocoesIniciais,
+  produtos,
+  categorias,
+}: {
+  lojaId: string;
+  nomeLoja: string;
+  promocoesIniciais: PromocaoAdmin[];
+  produtos: { id: string; nome: string }[];
+  categorias: string[];
+}) {
+  const { lojaSlug } = useParams<{ lojaSlug: string }>();
+  const { mostrarToast } = useToast();
+  const [promocoes, setPromocoes] = useState(promocoesIniciais);
+  const [modal, setModal] = useState(false);
+  const [salvando, setSalvando] = useState(false);
+  const [agora] = useState(() => Date.now());
+
+  const [nome, setNome] = useState("");
+  const [percentual, setPercentual] = useState("");
+  const [escopo, setEscopo] = useState<EscopoPromocao>("categoria");
+  const [produtoId, setProdutoId] = useState("");
+  const [categoria, setCategoria] = useState("");
+  const [inicio, setInicio] = useState("");
+  const [fim, setFim] = useState("");
+
+  const nomeProduto = useMemo(() => new Map(produtos.map((p) => [p.id, p.nome])), [produtos]);
+  const linhas = promocoes.map((p) => ({ p, situacao: situacaoDe(p, agora) }));
+  const qtd = (s: Situacao) => linhas.filter((l) => l.situacao === s).length;
+
+  const pct = Number(percentual);
+  const valido =
+    nome.trim() && pct > 0 && pct <= 90 && (escopo === "produto" ? !!produtoId : !!categoria) && (!inicio || !fim || fim > inicio);
+
+  function abrirNova() {
+    setNome("");
+    setPercentual("");
+    setEscopo("categoria");
+    setProdutoId(produtos[0]?.id ?? "");
+    setCategoria(categorias[0] ?? "");
+    setInicio("");
+    setFim("");
+    setModal(true);
+  }
+
+  async function salvar() {
+    if (!valido) return;
+    setSalvando(true);
+    try {
+      const nova = await criarPromocaoSupabase(lojaId, {
+        nome,
+        percentual: pct,
+        escopo,
+        produtoId: escopo === "produto" ? produtoId : null,
+        categoria: escopo === "categoria" ? categoria : null,
+        inicio: paraIsoSP(inicio),
+        fim: paraIsoSP(fim),
+      });
+      setPromocoes((atual) => [nova, ...atual]);
+      setModal(false);
+      mostrarToast("Promoção criada!");
+    } catch (e) {
+      console.error(e);
+      mostrarToast("Não deu pra criar a promoção. Tente de novo.", "erro");
+    } finally {
+      setSalvando(false);
+    }
+  }
+
+  async function alternar(p: PromocaoAdmin) {
+    const novo = !p.ativa;
+    setPromocoes((atual) => atual.map((x) => (x.id === p.id ? { ...x, ativa: novo } : x)));
+    try {
+      await alternarPromocaoSupabase(p.id, novo);
+    } catch (e) {
+      setPromocoes((atual) => atual.map((x) => (x.id === p.id ? { ...x, ativa: !novo } : x)));
+      console.error(e);
+      mostrarToast("Não deu pra atualizar a promoção. Tente de novo.", "erro");
+    }
+  }
+
+  async function remover(p: PromocaoAdmin) {
+    const anterior = promocoes;
+    setPromocoes((atual) => atual.filter((x) => x.id !== p.id));
+    try {
+      await removerPromocaoSupabase(p.id);
+      mostrarToast("Promoção removida");
+    } catch (e) {
+      setPromocoes(anterior);
+      console.error(e);
+      mostrarToast("Não deu pra remover a promoção. Tente de novo.", "erro");
+    }
+  }
+
+  return (
+    <AppShell lojaSlug={lojaSlug} nomeLoja={nomeLoja}>
+      <div className="space-y-6">
+        <PageHeader
+          title="Promoções"
+          description="Descontos em produtos ou categorias, aplicados automaticamente no cardápio e no pedido."
+          action={
+            <Button className="h-11" onClick={abrirNova}>
+              <Plus /> Nova promoção
+            </Button>
+          }
+        />
+
+        <div className="grid gap-4 sm:grid-cols-3">
+          <KpiCard label="Ativas agora" value={String(qtd("Ativa"))} caption="com desconto valendo" icon={<Percent />} />
+          <KpiCard label="Agendadas" value={String(qtd("Agendada"))} caption="começam mais tarde" icon={<Percent />} />
+          <KpiCard label="Encerradas ou pausadas" value={String(qtd("Encerrada") + qtd("Pausada"))} caption="sem efeito no preço" icon={<Percent />} />
+        </div>
+
+        <Panel>
+          <PanelHeader
+            title="Suas promoções"
+            description="Se duas promoções valem para o mesmo produto, vale a de maior desconto (não somam)."
+          />
+          {linhas.length === 0 ? (
+            <EmptyState title="Nenhuma promoção ainda" description='Clique em "Nova promoção" para criar a primeira.' />
+          ) : (
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="pl-5">Promoção</TableHead>
+                    <TableHead>Desconto</TableHead>
+                    <TableHead>Vale para</TableHead>
+                    <TableHead>Período</TableHead>
+                    <TableHead>Situação</TableHead>
+                    <TableHead>Ligada</TableHead>
+                    <TableHead className="pr-5 text-right">Remover</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {linhas.map(({ p, situacao }) => (
+                    <TableRow key={p.id}>
+                      <TableCell className="pl-5 font-semibold">{p.nome}</TableCell>
+                      <TableCell className="font-bold">{p.percentual.toString().replace(".", ",")}%</TableCell>
+                      <TableCell>
+                        {p.escopo === "produto" ? (nomeProduto.get(p.produto_id ?? "") ?? "Produto") : `Categoria ${p.categoria}`}
+                      </TableCell>
+                      <TableCell className="text-admin-muted-foreground">
+                        {p.inicio || p.fim ? `${p.inicio ? dataHoraBR(p.inicio) : "já"} → ${p.fim ? dataHoraBR(p.fim) : "sem fim"}` : "Sempre"}
+                      </TableCell>
+                      <TableCell>
+                        <StatusBadge status={situacao} />
+                      </TableCell>
+                      <TableCell>
+                        <Switch aria-label="Promoção ligada" checked={p.ativa} onCheckedChange={() => alternar(p)} />
+                      </TableCell>
+                      <TableCell className="pr-5 text-right">
+                        <Button variant="ghost" size="icon" aria-label="Remover promoção" className="text-admin-destructive" onClick={() => remover(p)}>
+                          <Trash2 className="size-4" />
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </Panel>
+      </div>
+
+      <Dialog open={modal} onOpenChange={setModal}>
+        <DialogContent className="max-h-[92vh] max-w-lg overflow-y-auto">
+          <DialogHeader className="text-left">
+            <DialogTitle>Nova promoção</DialogTitle>
+            <DialogDescription>O desconto entra no preço do cardápio e é cobrado no pedido.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <Label>Nome da promoção</Label>
+              <Input className="mt-2" placeholder="Ex.: Espetinhos em dobro de sabor" value={nome} onChange={(e) => setNome(e.target.value)} />
+            </div>
+            <div>
+              <Label>Desconto (%)</Label>
+              <Input className="mt-2" type="number" min="1" max="90" step="0.5" placeholder="Ex.: 15" value={percentual} onChange={(e) => setPercentual(e.target.value)} />
+              <p className="mt-1.5 text-xs text-admin-muted-foreground">De 1% a 90%.</p>
+            </div>
+            <div>
+              <Label>Vale para</Label>
+              <select className={cn(fieldClass, "mt-2")} value={escopo} onChange={(e) => setEscopo(e.target.value as EscopoPromocao)}>
+                <option value="categoria">Uma categoria inteira</option>
+                <option value="produto">Um produto</option>
+              </select>
+            </div>
+            {escopo === "categoria" ? (
+              <div>
+                <Label>Categoria</Label>
+                <select className={cn(fieldClass, "mt-2")} value={categoria} onChange={(e) => setCategoria(e.target.value)}>
+                  {categorias.map((c) => (
+                    <option key={c}>{c}</option>
+                  ))}
+                </select>
+              </div>
+            ) : (
+              <div>
+                <Label>Produto</Label>
+                <select className={cn(fieldClass, "mt-2")} value={produtoId} onChange={(e) => setProdutoId(e.target.value)}>
+                  {produtos.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.nome}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <Label>Começa em (opcional)</Label>
+                <input type="datetime-local" className={cn(fieldClass, "mt-2")} value={inicio} onChange={(e) => setInicio(e.target.value)} />
+              </div>
+              <div>
+                <Label>Termina em (opcional)</Label>
+                <input type="datetime-local" className={cn(fieldClass, "mt-2")} value={fim} onChange={(e) => setFim(e.target.value)} />
+              </div>
+            </div>
+            <p className="text-xs text-admin-muted-foreground">Horário de Brasília. Sem datas, a promoção vale até você desligar.</p>
+          </div>
+          <DialogFooter className="gap-2">
+            <Button variant="outline" className="h-11" onClick={() => setModal(false)}>
+              Cancelar
+            </Button>
+            <Button className="h-11" onClick={salvar} disabled={salvando || !valido}>
+              {salvando ? "Salvando..." : "Criar promoção"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </AppShell>
+  );
+}

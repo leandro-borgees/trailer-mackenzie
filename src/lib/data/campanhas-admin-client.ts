@@ -26,3 +26,35 @@ export async function criarCampanhaSupabase(
 
   return data;
 }
+
+export async function atualizarCampanhaSupabase(
+  id: string,
+  campos: Partial<{
+    nome: string;
+    tipo: TipoCampanha;
+    publico_alvo: PublicoCampanha;
+    canal: CanalCampanha | null;
+    mensagem: string | null;
+    status: Campanha["status"];
+  }>,
+): Promise<Campanha> {
+  const { createClient } = await import("@/lib/supabase/client");
+  const supabase = createClient();
+
+  const { data, error } = await supabase
+    .from("campanhas")
+    .update({ ...campos, atualizado_em: new Date().toISOString() })
+    .eq("id", id)
+    .select()
+    .single();
+  if (error) throw error;
+
+  return data;
+}
+
+export async function removerCampanhaSupabase(id: string): Promise<void> {
+  const { createClient } = await import("@/lib/supabase/client");
+  const supabase = createClient();
+  const { error } = await supabase.from("campanhas").delete().eq("id", id);
+  if (error) throw error;
+}

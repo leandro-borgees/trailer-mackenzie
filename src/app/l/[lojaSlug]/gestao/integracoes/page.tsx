@@ -1,0 +1,11 @@
+import { notFound } from "next/navigation";
+import { getLojaPorSlug } from "@/lib/data/lojas";
+import { IntegracoesView } from "./IntegracoesView";
+
+export default async function GestaoIntegracoes({ params }: { params: Promise<{ lojaSlug: string }> }) {
+  const { lojaSlug } = await params;
+  const loja = await getLojaPorSlug(lojaSlug);
+  if (!loja) notFound();
+
+  return <IntegracoesView nomeLoja={loja.nome} />;
+}

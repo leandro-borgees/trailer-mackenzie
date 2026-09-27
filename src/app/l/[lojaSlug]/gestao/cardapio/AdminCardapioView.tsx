@@ -6,10 +6,11 @@
 // AdminCardapioMock, sem precisar mexer nesses dois wrappers.
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useParams } from "next/navigation";
-import { Plus, Trash2 } from "lucide-react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
-import { EmptyState, PageHeader, Panel, PanelHeader } from "@/components/admin/mesaviva/shared";
+import { EmptyState, PageHeader, Panel, PanelHeader, SearchBox } from "@/components/admin/mesaviva/shared";
 import { Button } from "@/components/ui/shadcn/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
 import { Input } from "@/components/ui/shadcn/input";
 import { Switch } from "@/components/ui/shadcn/switch";
 import { formatMoney } from "@/lib/format";
@@ -27,6 +28,15 @@ export interface NovoProdutoInput {
   tamanhos: { nome: string; preco: number }[];
 }
 
+export interface EdicaoProdutoInput {
+  nome: string;
+  categoria: string;
+  descricao: string;
+  // só produtos sem tamanhos; com tamanhos o preço fica em cada tamanho
+  preco?: number;
+  imagemArquivo: File | null;
+}
+
 interface TamanhoRascunho {
   nome: string;
   preco: string;
@@ -41,6 +51,7 @@ export function AdminCardapioView({
   onAdicionar,
   onToggleDisponivel,
   onRemover,
+  onEditar,
   enviando = false,
 }: {
   nomeLoja: string;
@@ -48,6 +59,8 @@ export function AdminCardapioView({
   onAdicionar: (input: NovoProdutoInput) => void;
   onToggleDisponivel: (id: string) => void;
   onRemover: (id: string) => void;
+  // opcional: sem ele (modo mock) a edição não aparece
+  onEditar?: (id: string, input: EdicaoProdutoInput) => void;
   enviando?: boolean;
 }) {
   const { lojaSlug } = useParams<{ lojaSlug: string }>();
@@ -61,6 +74,14 @@ export function AdminCardapioView({
     { nome: "P", preco: "" },
     { nome: "G", preco: "" },
   ]);
+  const [editando, setEditando] = useState<Produto | null>(null);
+  const [editNome, setEditNome] = useState("");
+  const [editPreco, setEditPreco] = useState("");
+  const [editCategoria, setEditCategoria] = useState("");
+  const [editDescricao, setEditDescricao] = useState("");
+  const [editImagem, setEditImagem] = useState<File | null>(null);
+  const [busca, setBusca] = useState("");
+  const [filtroCategoria, setFiltroCategoria] = useState("Todas");
   const inputArquivoRef = useRef<HTMLInputElement>(null);
 
   const preview = useMemo(() => (imagemArquivo ? URL.createObjectURL(imagemArquivo) : null), [imagemArquivo]);
@@ -69,6 +90,12 @@ export function AdminCardapioView({
       if (preview) URL.revokeObjectURL(preview);
     };
   }, [preview]);
+  const editImagemUrl = useMemo(() => (editImagem ? URL.createObjectURL(editImagem) : null), [editImagem]);
+  useEffect(() => {
+    return () => {
+      if (editImagemUrl) URL.revokeObjectURL(editImagemUrl);
+    };
+  }, [editImagemUrl]);
 
   const tamanhosValidos = tamanhos
     .map((t) => ({ nome: t.nome.trim(), preco: Number(t.preco) }))
@@ -81,6 +108,43 @@ export function AdminCardapioView({
   function removerLinhaTamanho(indice: number) {
     setTamanhos((atual) => atual.filter((_, i) => i !== indice));
   }
+
+  function iniciarEdicao(p: Produto) {
+    setEditando(p);
+    setEditNome(p.nome);
+    setEditPreco(String(p.preco));
+    setEditCategoria(p.categoria ?? categorias[0]);
+    setEditDescricao(p.descricao ?? "");
+    setEditImagem(null);
+  }
+
+  function salvarEdicao() {
+    if (!editando) return;
+    const nomeLimpo = editNome.trim();
+    const precoNum = Number(editPreco);
+    const semTamanhos = editando.tamanhos.length === 0;
+    if (!nomeLimpo || (semTamanhos && !(precoNum > 0))) return;
+    onEditar?.(editando.id, {
+      nome: nomeLimpo,
+      categoria: editCategoria.trim() || categorias[0],
+      descricao: editDescricao,
+      ...(semTamanhos ? { preco: precoNum } : {}),
+      imagemArquivo: editImagem,
+    });
+    setEditando(null);
+  }
+
+  // categorias padrão + as que já existem nos produtos (o lojista pode digitar uma nova)
+  const todasCategorias = useMemo(
+    () => [...new Set([...categorias, ...produtos.map((p) => p.categoria).filter((c): c is string => !!c)])],
+    [produtos],
+  );
+  const visiveis = useMemo(() => {
+    const q = busca.trim().toLowerCase();
+    return produtos.filter(
+      (p) => (filtroCategoria === "Todas" || p.categoria === filtroCategoria) && (!q || p.nome.toLowerCase().includes(q)),
+    );
+  }, [produtos, busca, filtroCategoria]);
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -152,11 +216,12 @@ export function AdminCardapioView({
               <label htmlFor="categoria" className="mb-1.5 block text-xs font-bold text-admin-muted-foreground">
                 Categoria
               </label>
-              <select id="categoria" value={categoria} onChange={(e) => setCategoria(e.target.value)} className={fieldClass}>
-                {categorias.map((c) => (
-                  <option key={c}>{c}</option>
+              <Input id="categoria" list="categorias-cardapio" value={categoria} onChange={(e) => setCategoria(e.target.value)} placeholder="Escolha ou digite uma nova" />
+              <datalist id="categorias-cardapio">
+                {todasCategorias.map((c) => (
+                  <option key={c} value={c} />
                 ))}
-              </select>
+              </datalist>
             </div>
 
             <div className="sm:col-span-2 flex items-center justify-between rounded-md bg-admin-muted px-3 py-2.5">
@@ -227,11 +292,24 @@ export function AdminCardapioView({
 
         <Panel>
           <PanelHeader title="Produtos cadastrados" description={`${produtos.length} produto${produtos.length === 1 ? "" : "s"}`} />
+          {produtos.length > 0 && (
+            <div className="flex flex-col gap-3 border-b border-admin-border p-4 sm:flex-row sm:items-center">
+              <SearchBox placeholder="Buscar produto" value={busca} onChange={setBusca} />
+              <select aria-label="Filtrar por categoria" value={filtroCategoria} onChange={(e) => setFiltroCategoria(e.target.value)} className={cn(fieldClass, "sm:w-52")}>
+                <option>Todas</option>
+                {todasCategorias.map((c) => (
+                  <option key={c}>{c}</option>
+                ))}
+              </select>
+            </div>
+          )}
           {produtos.length === 0 ? (
             <EmptyState title="Nenhum produto cadastrado" description="Use o formulário acima pra adicionar o primeiro." />
+          ) : visiveis.length === 0 ? (
+            <EmptyState title="Nada encontrado" description="Ajuste a busca ou a categoria." />
           ) : (
             <div className="divide-y divide-admin-border">
-              {produtos.map((p) => (
+              {visiveis.map((p) => (
                 <div key={p.id} className="flex items-center gap-3 px-5 py-3.5">
                   <div className={cn("size-11 flex-none overflow-hidden rounded-md bg-admin-muted", !p.imagem_url && "bg-gradient-to-br from-admin-primary/40 to-admin-primary")}>
                     {p.imagem_url && (
@@ -245,6 +323,11 @@ export function AdminCardapioView({
                       {p.categoria} · {p.tamanhos.length > 0 ? p.tamanhos.map((t) => `${t.nome} ${formatMoney(t.preco)}`).join(" · ") : formatMoney(p.preco)}
                     </p>
                   </div>
+                  {onEditar && (
+                    <Button variant="ghost" size="icon" aria-label="Editar" onClick={() => iniciarEdicao(p)}>
+                      <Pencil className="size-4" />
+                    </Button>
+                  )}
                   <Switch aria-label="Disponível hoje" checked={p.disponivel_hoje} onCheckedChange={() => onToggleDisponivel(p.id)} />
                   <Button variant="ghost" size="icon" aria-label="Remover" className="text-admin-destructive" onClick={() => onRemover(p.id)}>
                     <Trash2 className="size-4" />
@@ -255,6 +338,70 @@ export function AdminCardapioView({
           )}
         </Panel>
       </div>
+
+      <Dialog open={!!editando} onOpenChange={(v) => !v && setEditando(null)}>
+        {editando && (
+          <DialogContent className="max-h-[92vh] max-w-lg overflow-y-auto">
+            <DialogHeader className="text-left">
+              <DialogTitle>Editar produto</DialogTitle>
+              <DialogDescription>
+                {editando.tamanhos.length > 0 ? "O preço de cada tamanho não é alterado por aqui." : "Altere os dados e salve."}
+              </DialogDescription>
+            </DialogHeader>
+            <div className="grid gap-4">
+              <div>
+                <span className="mb-1.5 block text-xs font-bold text-admin-muted-foreground">Foto</span>
+                <label className="flex cursor-pointer items-center gap-3">
+                  <span className="size-16 flex-none overflow-hidden rounded-md bg-admin-muted">
+                    {(editImagemUrl || editando.imagem_url) && (
+                      // eslint-disable-next-line @next/next/no-img-element -- prévia local/lista admin
+                      <img src={editImagemUrl ?? (editando.imagem_url as string)} alt="Foto do produto" className="h-full w-full object-cover" />
+                    )}
+                  </span>
+                  <span className="text-sm font-bold text-admin-primary underline">Trocar foto</span>
+                  <input type="file" accept="image/*" className="hidden" onChange={(e) => setEditImagem(e.target.files?.[0] ?? null)} />
+                </label>
+              </div>
+              <div>
+                <label htmlFor="edit-nome" className="mb-1.5 block text-xs font-bold text-admin-muted-foreground">
+                  Nome do produto
+                </label>
+                <Input id="edit-nome" value={editNome} onChange={(e) => setEditNome(e.target.value)} />
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="edit-categoria" className="mb-1.5 block text-xs font-bold text-admin-muted-foreground">
+                    Categoria
+                  </label>
+                  <Input id="edit-categoria" list="categorias-cardapio" value={editCategoria} onChange={(e) => setEditCategoria(e.target.value)} />
+                </div>
+                {editando.tamanhos.length === 0 && (
+                  <div>
+                    <label htmlFor="edit-preco" className="mb-1.5 block text-xs font-bold text-admin-muted-foreground">
+                      Preço (R$)
+                    </label>
+                    <Input id="edit-preco" type="number" step="0.01" value={editPreco} onChange={(e) => setEditPreco(e.target.value)} />
+                  </div>
+                )}
+              </div>
+              <div>
+                <label htmlFor="edit-descricao" className="mb-1.5 block text-xs font-bold text-admin-muted-foreground">
+                  Descrição
+                </label>
+                <textarea id="edit-descricao" value={editDescricao} onChange={(e) => setEditDescricao(e.target.value)} rows={3} className={cn(fieldClass, "resize-none")} />
+              </div>
+            </div>
+            <DialogFooter className="gap-2">
+              <Button variant="outline" className="h-11" onClick={() => setEditando(null)}>
+                Cancelar
+              </Button>
+              <Button className="h-11" onClick={salvarEdicao}>
+                Salvar
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        )}
+      </Dialog>
     </AppShell>
   );
 }

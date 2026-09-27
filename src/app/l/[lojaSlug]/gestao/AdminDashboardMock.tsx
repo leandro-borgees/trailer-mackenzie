@@ -115,7 +115,13 @@ export function AdminDashboardMock({ nomeLoja }: { nomeLoja: string }) {
       return { data, dia: diasSemana[new Date(a, m - 1, dd).getDay()], total };
     });
 
-    return { periodos, pedidosEmAberto, vendas7Dias };
+    return {
+      periodos,
+      pedidosEmAberto,
+      vendas7Dias,
+      clientes: { total: 0, novos30Dias: 0, recorrentes: 0 },
+      cardapio: { ativos: 0, disponiveisHoje: 0, indisponiveis: [] },
+    };
   }, [pedidos, agora]);
 
   return <AdminDashboardView nomeLoja={nomeLoja} aberto={aberto} onToggleAberto={onToggleAberto} stats={stats} />;

@@ -1,5 +1,7 @@
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 import { produtosMock } from "@/lib/mock/produtos";
+import { aplicarPromocoes } from "@/lib/promocoes/aplicar";
+import { getPromocoesVigentes } from "@/lib/data/promocoes";
 import type { Produto, ProdutoTamanho } from "@/lib/types";
 
 interface ProdutoRow extends Omit<Produto, "tamanhos"> {
@@ -24,7 +26,8 @@ export async function getProdutos(lojaId: string): Promise<Produto[]> {
     .order("nome");
 
   if (error) throw error;
-  return (data as ProdutoRow[]).map(comTamanhosOrdenados);
+  const promocoes = await getPromocoesVigentes(lojaId);
+  return aplicarPromocoes((data as ProdutoRow[]).map(comTamanhosOrdenados), promocoes);
 }
 
 export async function getProduto(id: string, lojaId: string): Promise<Produto | undefined> {
@@ -41,5 +44,7 @@ export async function getProduto(id: string, lojaId: string): Promise<Produto | 
     .maybeSingle();
 
   if (error) throw error;
-  return data ? comTamanhosOrdenados(data as ProdutoRow) : undefined;
+  if (!data) return undefined;
+  const promocoes = await getPromocoesVigentes(lojaId);
+  return aplicarPromocoes([comTamanhosOrdenados(data as ProdutoRow)], promocoes)[0];
 }

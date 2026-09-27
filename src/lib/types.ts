@@ -31,6 +31,8 @@ export interface ProdutoTamanho {
   produto_id: string;
   nome: string;
   preco: number;
+  // preenchido só quando há promoção vigente: `preco` já vem com o desconto
+  preco_original?: number;
   ordem: number;
 }
 
@@ -40,6 +42,9 @@ export interface Produto {
   descricao: string | null;
   categoria: string | null;
   preco: number;
+  // preenchidos só quando há promoção vigente: `preco` já vem com o desconto
+  preco_original?: number;
+  desconto_percentual?: number;
   imagem_url: string | null;
   disponivel_hoje: boolean;
   ativo: boolean;
@@ -83,4 +88,5 @@ export interface PedidoComItens extends Pedido {
 
 export interface PedidoAdmin extends PedidoComItens {
   cliente_nome: string;
+  cliente_celular?: string | null;
 }

@@ -1,4 +1,5 @@
 import { formatDataHora, formatHora, formatMoney, formatNomeItemPedido } from "@/lib/format";
+import { CONFIG_PADRAO, lerConfigImpressaoAtual, type ConfigImpressao } from "@/lib/impressao/config";
 import type { PedidoAdmin } from "@/lib/types";
 
 const metodoLabel: Record<string, string> = { pix: "Pix", debito: "Débito", credito: "Crédito" };
@@ -17,7 +18,7 @@ export function escaparHtml(texto: string): string {
 /** Comanda pra impressora térmica de cupom (papel de 80 mm, ~72 mm úteis).
  * Só preto e branco, fonte grande e sem margens — o driver da Epson corta
  * o papel no fim da página. */
-export function montarComandaHtml(pedido: PedidoAdmin, nomeLoja: string): string {
+export function montarComandaHtml(pedido: PedidoAdmin, nomeLoja: string, config: ConfigImpressao = CONFIG_PADRAO): string {
   const codigo = escaparHtml(pedido.id.slice(0, 8));
   const itens = pedido.itens
     .map((i) => {
@@ -26,15 +27,30 @@ export function montarComandaHtml(pedido: PedidoAdmin, nomeLoja: string): string
       return `<div class="item"><span>${i.quantidade}x ${nome}</span><span>${formatMoney(i.preco_no_momento * i.quantidade)}</span></div>${obs}`;
     })
     .join("");
-  const previsao = pedido.pronto_estimado_em ? `<div>Pronto às ${formatHora(pedido.pronto_estimado_em)}</div>` : "";
+  const previsao = config.mostrarPrevisao && pedido.pronto_estimado_em ? `<div>Pronto às ${formatHora(pedido.pronto_estimado_em)}</div>` : "";
   const pagamento = pedido.pagamento_metodo ? (metodoLabel[pedido.pagamento_metodo] ?? pedido.pagamento_metodo) : pedido.pagamento_gateway;
+
+  const corpo = `  <div class="centro loja">${escaparHtml(nomeLoja)}</div>
+  <div class="centro codigo">#${codigo}</div>
+  <div class="centro">${formatDataHora(pedido.criado_em)}</div>
+  <div class="linha"></div>
+  <div>Cliente: <b>${escaparHtml(pedido.cliente_nome)}</b></div>
+  ${config.mostrarTelefone && pedido.cliente_celular ? `<div>Tel: ${escaparHtml(pedido.cliente_celular)}</div>` : ""}
+  ${previsao}
+  <div class="linha"></div>
+  ${itens}
+  <div class="linha"></div>
+  <div class="total"><span>TOTAL</span><span>${formatMoney(pedido.valor_total)}</span></div>
+  <div>Pago via ${escaparHtml(pagamento)}</div>
+  <div class="linha"></div>
+  ${config.rodape.trim() ? `<div class="centro">${escaparHtml(config.rodape)}</div>` : ""}`;
 
   return `<!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><title>Pedido #${codigo}</title>
 <style>
-  @page { size: 80mm auto; margin: 0; }
+  @page { size: ${config.largura}mm auto; margin: 0; }
   * { box-sizing: border-box; }
-  body { width: 72mm; margin: 0 auto; padding: 4mm 0; font: 13px/1.35 "Courier New", monospace; color: #000; }
+  body { width: ${config.largura === 58 ? 50 : 72}mm; margin: 0 auto; padding: 4mm 0; font: 13px/1.35 "Courier New", monospace; color: #000; }
   .centro { text-align: center; }
   .loja { font-size: 15px; font-weight: bold; }
   .codigo { font-size: 30px; font-weight: bold; margin: 6px 0; }
@@ -44,30 +60,19 @@ export function montarComandaHtml(pedido: PedidoAdmin, nomeLoja: string): string
   .total { display: flex; justify-content: space-between; font-size: 16px; font-weight: bold; }
 </style></head>
 <body>
-  <div class="centro loja">${escaparHtml(nomeLoja)}</div>
-  <div class="centro codigo">#${codigo}</div>
-  <div class="centro">${formatDataHora(pedido.criado_em)}</div>
-  <div class="linha"></div>
-  <div>Cliente: <b>${escaparHtml(pedido.cliente_nome)}</b></div>
-  ${previsao}
-  <div class="linha"></div>
-  ${itens}
-  <div class="linha"></div>
-  <div class="total"><span>TOTAL</span><span>${formatMoney(pedido.valor_total)}</span></div>
-  <div>Pago via ${escaparHtml(pagamento)}</div>
-  <div class="linha"></div>
-  <div class="centro">Retirada no balcão</div>
+${Array.from({ length: config.copias }, () => corpo).join('<div style="break-after:page"></div>')}
 </body></html>`;
 }
 
 /** Imprime a comanda num iframe invisível (sem abrir aba). O navegador mostra
  * a janela de impressão; pra imprimir direto, sem janela, abra o Chrome do
  * aparelho da loja com --kiosk-printing e deixe a Epson como impressora padrão. */
-export function imprimirComanda(pedido: PedidoAdmin, nomeLoja: string): void {
+export function imprimirComanda(pedido: PedidoAdmin, nomeLoja: string, configManual?: ConfigImpressao): void {
+  const config = configManual ?? lerConfigImpressaoAtual();
   const iframe = document.createElement("iframe");
   iframe.setAttribute("aria-hidden", "true");
   iframe.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden";
-  iframe.srcdoc = montarComandaHtml(pedido, nomeLoja);
+  iframe.srcdoc = montarComandaHtml(pedido, nomeLoja, config);
   iframe.onload = () => {
     const janela = iframe.contentWindow;
     if (!janela) {

@@ -19,7 +19,21 @@ export interface VendaDoDia {
   total: number;
 }
 
+export interface ClientesStats {
+  total: number;
+  novos30Dias: number;
+  recorrentes: number;
+}
+
+export interface CardapioStats {
+  ativos: number;
+  disponiveisHoje: number;
+  indisponiveis: string[];
+}
+
 export interface DashboardStats {
+  clientes: ClientesStats;
+  cardapio: CardapioStats;
   periodos: Record<PeriodoFiltro, { atual: PeriodoStats; anterior: PeriodoStats }>;
   pedidosEmAberto: PedidosEmAberto;
   vendas7Dias: VendaDoDia[];
@@ -128,6 +142,27 @@ export async function getDashboardStats(lojaId: string): Promise<DashboardStats>
   if (error) throw error;
   if (erroAbertos) throw erroAbertos;
 
+  const [{ data: clientesLinhas, error: erroClientes }, { data: produtosLinhas, error: erroProdutos }] = await Promise.all([
+    supabase.from("clientes_loja").select("pedidos, primeiro_pedido_em").eq("loja_id", lojaId),
+    supabase.from("produtos").select("nome, disponivel_hoje").eq("loja_id", lojaId).eq("ativo", true).order("nome"),
+  ]);
+  if (erroClientes) throw erroClientes;
+  if (erroProdutos) throw erroProdutos;
+
+  const limiteNovos = addDias(inicioHoje, -29);
+  const clientesArr = clientesLinhas ?? [];
+  const clientes: ClientesStats = {
+    total: clientesArr.length,
+    novos30Dias: clientesArr.filter((c) => c.primeiro_pedido_em && new Date(c.primeiro_pedido_em) >= limiteNovos).length,
+    recorrentes: clientesArr.filter((c) => c.pedidos >= 2).length,
+  };
+  const produtosArr = produtosLinhas ?? [];
+  const cardapio: CardapioStats = {
+    ativos: produtosArr.length,
+    disponiveisHoje: produtosArr.filter((p) => p.disponivel_hoje).length,
+    indisponiveis: produtosArr.filter((p) => !p.disponivel_hoje).map((p) => p.nome),
+  };
+
   const pedidos = pedidosJanela ?? [];
   const ids = pedidos.map((p) => p.id);
   const { data: itens, error: erroItens } = ids.length
@@ -158,5 +193,5 @@ export async function getDashboardStats(lojaId: string): Promise<DashboardStats>
       abertosArr.length > 0 ? Math.max(0, Math.round((Date.now() - new Date(abertosArr[0].criado_em).getTime()) / 60000)) : null,
   };
 
-  return { periodos, pedidosEmAberto, vendas7Dias: calcularVendas7Dias(pedidos, inicioHoje) };
+  return { periodos, pedidosEmAberto, vendas7Dias: calcularVendas7Dias(pedidos, inicioHoje), clientes, cardapio };
 }

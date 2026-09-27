@@ -18,6 +18,12 @@ import {
   ChevronDown,
   CircleDollarSign,
   CreditCard,
+  FileText,
+  History,
+  MessageCircle,
+  Percent,
+  Plug,
+  Printer,
   LogOut,
   Menu,
   Megaphone,
@@ -46,6 +52,7 @@ export interface AdminNavItem {
   label: string;
   icon: typeof BarChart3;
   badge?: string;
+  exact?: boolean;
 }
 
 function iniciais(nome: string) {
@@ -77,12 +84,18 @@ function itensNav(lojaSlug: string): AdminNavItem[] {
   const base = `/l/${lojaSlug}/gestao`;
   return [
     { href: base, label: "Início", icon: BarChart3 },
-    { href: `${base}/pedidos`, label: "Pedidos", icon: PackageOpen },
+    { href: `${base}/pedidos`, label: "Pedidos Novos", icon: PackageOpen, exact: true },
+    { href: `${base}/pedidos/historico`, label: "Pedidos Históricos", icon: History },
     { href: `${base}/cardapio`, label: "Cardápio", icon: BookOpen },
     { href: `${base}/clientes`, label: "Clientes", icon: Users },
-    { href: `${base}/financas`, label: "Finanças", icon: CircleDollarSign },
     { href: `${base}/marketing`, label: "Marketing", icon: Megaphone },
     { href: `${base}/pagamentos`, label: "Pagamentos", icon: CreditCard },
+    { href: `${base}/promocoes`, label: "Promoções", icon: Percent },
+    { href: `${base}/financas`, label: "Receita", icon: CircleDollarSign },
+    { href: `${base}/fiscal`, label: "Fiscal", icon: FileText },
+    { href: `${base}/impressao`, label: "Impressão", icon: Printer },
+    { href: `${base}/integracoes`, label: "Integrações", icon: Plug },
+    { href: `${base}/whatsapp`, label: "WhatsApp Business", icon: MessageCircle },
     { href: `${base}/loja`, label: "Configurações", icon: Settings },
   ];
 }
@@ -127,9 +140,9 @@ function SidebarContent({
         <p className="mb-2 px-3 text-[10px] font-bold uppercase text-admin-sidebar-muted">
           Principal
         </p>
-        {nav.map(({ href, label, icon: Icon, badge }) => {
+        {nav.map(({ href, label, icon: Icon, badge, exact }) => {
           const active =
-            href === base ? pathname === href : pathname.startsWith(href);
+            href === base || exact ? pathname === href : pathname.startsWith(href);
           return (
             <Link
               key={href}
@@ -306,9 +319,9 @@ export function AppShell({
           aria-label="Navegação rápida"
           className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-admin-border bg-admin-card/95 px-1 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
         >
-          {rapidos.map(({ href, label, icon: Icon }) => {
+          {rapidos.map(({ href, label, icon: Icon, exact }) => {
             const ativo =
-              href === base ? pathname === href : pathname.startsWith(href);
+              href === base || exact ? pathname === href : pathname.startsWith(href);
             return (
               <Link
                 key={href}
