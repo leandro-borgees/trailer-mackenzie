@@ -68,7 +68,7 @@ export function AdminDashboardMock({ nomeLoja }: { nomeLoja: string }) {
   }
 
   const stats = useMemo<DashboardStats>(() => {
-    const pagos = pedidos.filter((p) => p.status === "recebido" || p.status === "em_preparo" || p.status === "finalizado");
+    const pagos = pedidos.filter((p) => p.status === "recebido" || p.status === "em_preparo" || p.status === "finalizado" || p.status === "retirado");
     const hojeStr = dataSP(agora);
     const [ano, mes, dia] = hojeStr.split("-").map(Number);
     const inicioHoje = new Date(Date.UTC(ano, mes - 1, dia, 3, 0, 0));

@@ -19,6 +19,7 @@ const mensagens: Record<string, string> = {
   recebido: "Recebemos seu pedido!",
   em_preparo: "Seu pedido está sendo preparado com carinho.",
   finalizado: "Seu pedido está pronto! Pode vir buscar.",
+  retirado: "Pedido retirado. Obrigado!",
   cancelado: "Esse pedido foi cancelado.",
 };
 
@@ -107,6 +108,7 @@ export function PedidoTrackingView({ pedido: pedidoInicial, nomeLoja }: { pedido
     recebido: "Pedido recebido",
     em_preparo: "Em preparo",
     finalizado: "Pronto para retirada",
+    retirado: "Retirado",
     cancelado: "Cancelado",
   };
   const previsao = pedido.status === "em_preparo" && pedido.pronto_estimado_em;

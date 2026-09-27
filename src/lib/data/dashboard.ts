@@ -41,7 +41,7 @@ export interface DashboardStats {
 
 const FUSO = "America/Sao_Paulo";
 const diasSemana = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
-const STATUS_PAGOS = ["recebido", "em_preparo", "finalizado"];
+const STATUS_PAGOS = ["recebido", "em_preparo", "finalizado", "retirado"];
 
 function dataSP(date: Date): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: FUSO }).format(date);

@@ -575,7 +575,7 @@ begin
   if not is_admin_da_loja(v_loja_id) then
     raise exception 'Apenas o admin da loja pode alterar o status do pedido';
   end if;
-  if p_novo_status not in ('em_preparo','finalizado','cancelado') then
+  if p_novo_status not in ('em_preparo','finalizado','retirado','cancelado') then
     raise exception 'Status inválido: %', p_novo_status;
   end if;
 

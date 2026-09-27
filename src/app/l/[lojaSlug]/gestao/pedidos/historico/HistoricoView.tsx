@@ -95,7 +95,8 @@ export function HistoricoView({ nomeLoja, pedidos }: { nomeLoja: string; pedidos
               <select value={status} onChange={(e) => setStatus(e.target.value as "todos" | StatusPedido)} className={fieldClass}>
                 <option value="todos">Todos</option>
                 <option value="em_preparo">Em preparo</option>
-                <option value="finalizado">Pronto para retirada</option>
+                <option value="finalizado">Aguardando retirada</option>
+                <option value="retirado">Retirado</option>
                 <option value="cancelado">Cancelado</option>
               </select>
             </label>

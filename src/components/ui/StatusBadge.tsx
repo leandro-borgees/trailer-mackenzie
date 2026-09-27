@@ -5,7 +5,8 @@ const labels: Record<StatusPedido, string> = {
   aguardando_pagamento: "Aguardando pagamento",
   recebido: "Recebido",
   em_preparo: "Em preparo",
-  finalizado: "Finalizado",
+  finalizado: "Pronto para retirada",
+  retirado: "Retirado",
   cancelado: "Cancelado",
 };
 
@@ -14,6 +15,7 @@ const estilos: Record<StatusPedido, string> = {
   recebido: "bg-amber-tint text-amber",
   em_preparo: "bg-blue-tint text-blue",
   finalizado: "bg-green-tint text-green",
+  retirado: "bg-green-tint text-green",
   cancelado: "bg-red-tint text-red",
 };
 

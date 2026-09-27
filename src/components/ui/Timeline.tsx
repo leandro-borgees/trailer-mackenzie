@@ -20,7 +20,7 @@ export function formatarJanelaHorario(prontoEstimadoEm: string): string {
 }
 
 export function Timeline({ status, prontoEstimadoEm }: { status: StatusPedido; prontoEstimadoEm?: string | null }) {
-  const atual = etapas.findIndex((e) => e.chave === status);
+  const atual = etapas.findIndex((e) => e.chave === (status === "retirado" ? "finalizado" : status));
 
   return (
     <div className="mx-5 mb-7">

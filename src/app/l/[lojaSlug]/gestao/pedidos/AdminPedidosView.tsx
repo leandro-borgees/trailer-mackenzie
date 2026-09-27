@@ -4,8 +4,9 @@
 // real via AdminPedidosSupabase (realtime) ou mock via AdminPedidosMock.
 // O pedido pago já entra "em_preparo" (sem etapa de aceite): a loja só marca
 // como pronto (finalizado) ou cancela. "recebido" só existe em pedidos
-// antigos, então cai junto com "Em preparo". aguardando_pagamento não aparece:
-// vw_pedidos_admin já filtra pra pedidos pagos. Cancelados e prontos antigos
+// antigos, então cai junto com "Em preparo". "finalizado" = pronto aguardando
+// retirada; ao entregar vira "retirado" e sai da fila. aguardando_pagamento não
+// aparece: vw_pedidos_admin já filtra pra pedidos pagos. Cancelados e retirados
 // ficam em "Pedidos Históricos".
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "next/navigation";
@@ -166,7 +167,7 @@ export function AdminPedidosView({
   return (
     <AppShell lojaSlug={lojaSlug} nomeLoja={nomeLoja}>
       <div className="space-y-5">
-        <PageHeader title="Pedidos Novos" description="Fila de produção, atualizada em tempo real." />
+        <PageHeader title="Pedidos Novos" description="Pedidos em preparo e aguardando retirada, em tempo real." />
 
         <div className="grid gap-4 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
           <section className={cn("space-y-3", detalheAberto && "hidden lg:block")}>
@@ -176,7 +177,7 @@ export function AdminPedidosView({
                 [
                   ["todos", `Todos (${qtdPreparo + qtdProntos})`],
                   ["preparo", `Em preparo (${qtdPreparo})`],
-                  ["prontos", `Prontos (${qtdProntos})`],
+                  ["prontos", `Aguardando retirada (${qtdProntos})`],
                 ] as [Filtro, string][]
               ).map(([id, label]) => (
                 <Button key={id} variant={filtro === id ? "default" : "outline"} className="h-10 flex-none" onClick={() => setFiltro(id)}>
@@ -214,7 +215,7 @@ export function AdminPedidosView({
                             pronto ? "bg-admin-success" : "bg-admin-info",
                           )}
                         >
-                          {pronto ? "Pronto" : "Em preparo"}
+                          {pronto ? "Aguardando retirada" : "Em preparo"}
                         </span>
                       </div>
                       <p className="mt-1 line-clamp-2 text-sm text-admin-muted-foreground">{resumoItens(p)}</p>
@@ -270,7 +271,14 @@ export function AdminPedidosView({
                 {podeCancelar(atual.status) && (
                   <div className="sticky bottom-20 flex justify-end md:bottom-4">
                     <Button className="h-12 px-8 shadow-lg" onClick={() => onAvancar(atual.id, "finalizado")}>
-                      Concluir (marcar como pronto)
+                      Marcar como pronto
+                    </Button>
+                  </div>
+                )}
+                {atual.status === "finalizado" && (
+                  <div className="sticky bottom-20 flex justify-end md:bottom-4">
+                    <Button className="h-12 px-8 shadow-lg" onClick={() => onAvancar(atual.id, "retirado")}>
+                      Cliente retirou o pedido
                     </Button>
                   </div>
                 )}

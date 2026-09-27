@@ -7,6 +7,7 @@ export type StatusPedido =
   | "recebido"
   | "em_preparo"
   | "finalizado"
+  | "retirado"
   | "cancelado";
 
 export interface Perfil {

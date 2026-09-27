@@ -10,7 +10,8 @@ export const statusLabel: Record<StatusPedido, string> = {
   aguardando_pagamento: "Aguardando pagamento",
   recebido: "Recebido",
   em_preparo: "Em preparo",
-  finalizado: "Pronto para retirada",
+  finalizado: "Aguardando retirada",
+  retirado: "Retirado",
   cancelado: "Cancelado",
 };
 
@@ -88,7 +89,7 @@ export function DetalhePedidoCorpo({
           className={cn(
             "px-4 py-3 text-sm font-extrabold text-white",
             pedido.status === "cancelado" && "bg-admin-destructive",
-            pedido.status === "finalizado" && "bg-admin-success",
+            (pedido.status === "finalizado" || pedido.status === "retirado") && "bg-admin-success",
             (pedido.status === "em_preparo" || pedido.status === "recebido") && "bg-admin-info",
             pedido.status === "aguardando_pagamento" && "bg-admin-muted-foreground",
           )}

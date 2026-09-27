@@ -87,7 +87,7 @@ export function KpiCard({
 // banco) — mapeados a partir do status real (`StatusPedido`) por quem chama.
 export function StatusBadge({ status }: { status: string }) {
   let tone = "bg-admin-muted text-admin-muted-foreground";
-  if (["Finalizado", "Disponível", "Ativo", "Aprovada", "Concluída"].includes(status)) tone = "bg-admin-success-soft text-admin-success";
+  if (["Finalizado", "Retirado", "Aguardando retirada", "Disponível", "Ativo", "Aprovada", "Concluída"].includes(status)) tone = "bg-admin-success-soft text-admin-success";
   else if (["Pendente", "Aguardando pagamento", "Agendada", "Novo"].includes(status)) tone = "bg-admin-warning-soft text-admin-warning-foreground";
   else if (["Em preparo", "Recebido", "Ativa"].includes(status)) tone = "bg-admin-info-soft text-admin-info";
   else if (["Cancelado", "Pausado", "Inativo"].includes(status)) tone = "bg-admin-destructive-soft text-admin-destructive";
