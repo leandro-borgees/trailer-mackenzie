@@ -104,15 +104,11 @@ function SidebarContent({
   lojaSlug,
   nomeLoja,
   nomeAdmin,
-  aberto,
-  onToggleAberto,
   close,
 }: {
   lojaSlug: string;
   nomeLoja: string;
   nomeAdmin: string;
-  aberto?: boolean;
-  onToggleAberto?: () => void;
   close?: () => void;
 }) {
   const pathname = usePathname();
@@ -167,29 +163,6 @@ function SidebarContent({
         })}
       </nav>
       <div className="border-t border-admin-sidebar-border p-3">
-        {aberto !== undefined && (
-          <div className="mb-2 flex items-center gap-3 rounded-md bg-admin-sidebar-accent p-3 md:p-2">
-            <span
-              className={cn(
-                "size-2 rounded-full",
-                aberto ? "bg-admin-success" : "bg-admin-muted-foreground",
-              )}
-            />
-            <div className="flex-1">
-              <p className="text-xs font-semibold text-admin-sidebar-foreground">
-                Loja {aberto ? "aberta" : "fechada"}
-              </p>
-              <p className="text-[10px] text-admin-sidebar-muted">
-                Recebendo pedidos
-              </p>
-            </div>
-            <Switch
-              aria-label="Alterar status da loja"
-              checked={aberto}
-              onCheckedChange={() => onToggleAberto?.()}
-            />
-          </div>
-        )}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button className="flex w-full items-center gap-3 rounded-md p-2 text-left hover:bg-admin-sidebar-accent">
@@ -246,8 +219,6 @@ export function AppShell({
           lojaSlug={lojaSlug}
           nomeLoja={nomeLoja}
           nomeAdmin={nomeAdmin}
-          aberto={aberto}
-          onToggleAberto={onToggleAberto}
         />
       </aside>
       {mobile && (
@@ -269,8 +240,6 @@ export function AppShell({
               lojaSlug={lojaSlug}
               nomeLoja={nomeLoja}
               nomeAdmin={nomeAdmin}
-              aberto={aberto}
-              onToggleAberto={onToggleAberto}
               close={() => setMobile(false)}
             />
           </aside>
@@ -293,6 +262,13 @@ export function AppShell({
             </div>
           </div>
           <div className="ml-auto flex items-center gap-2">
+            {aberto !== undefined && (
+              <div className="flex items-center gap-2 rounded-full border border-admin-border bg-admin-card py-1 pl-3 pr-2">
+                <span className={cn("size-2 rounded-full", aberto ? "bg-admin-success" : "bg-admin-muted-foreground")} />
+                <span className="hidden text-xs font-semibold sm:inline">Loja {aberto ? "aberta" : "fechada"}</span>
+                <Switch aria-label="Alterar status da loja" checked={aberto} onCheckedChange={() => onToggleAberto?.()} />
+              </div>
+            )}
             <Button
               variant="ghost"
               size="icon"
