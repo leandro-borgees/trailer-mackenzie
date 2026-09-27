@@ -63,16 +63,18 @@ export async function getPedidosAdmin(lojaId: string): Promise<PedidoAdmin[]> {
 
   const [{ data: itens, error: erroItens }, { data: perfis, error: erroPerfis }] = await Promise.all([
     supabase.from("pedido_itens").select("*").in("pedido_id", ids),
-    supabase.from("perfis").select("id, nome, sobrenome").in("id", clienteIds),
+    supabase.from("perfis").select("id, nome, sobrenome, celular").in("id", clienteIds),
   ]);
   if (erroItens) throw erroItens;
   if (erroPerfis) throw erroPerfis;
 
   const nomePorCliente = new Map((perfis ?? []).map((p) => [p.id, `${p.nome} ${p.sobrenome}`]));
+  const celularPorCliente = new Map((perfis ?? []).map((p) => [p.id, p.celular as string | null]));
 
   return pedidos.map((p) => ({
     ...p,
     itens: (itens ?? []).filter((i) => i.pedido_id === p.id),
     cliente_nome: nomePorCliente.get(p.cliente_id) ?? "Cliente",
+    cliente_celular: celularPorCliente.get(p.cliente_id) ?? null,
   }));
 }
