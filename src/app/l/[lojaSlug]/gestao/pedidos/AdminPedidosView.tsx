@@ -137,12 +137,8 @@ export function AdminPedidosView({
       .filter(emAndamento)
       .filter((p) => filtro === "todos" || (filtro === "preparo" ? emPreparoStatus.includes(p.status) : p.status === "finalizado"))
       .filter((p) => !q || p.cliente_nome.toLowerCase().includes(q) || p.id.toLowerCase().includes(q))
-      // em preparo primeiro (o mais antigo na frente), depois os prontos.
-      .sort((a, b) => {
-        const pa = emPreparoStatus.includes(a.status) ? 0 : 1;
-        const pb = emPreparoStatus.includes(b.status) ? 0 : 1;
-        return pa - pb || new Date(a.criado_em).getTime() - new Date(b.criado_em).getTime();
-      });
+      // o pedido mais antigo fica no topo, independente do status.
+      .sort((a, b) => new Date(a.criado_em).getTime() - new Date(b.criado_em).getTime());
   }, [pedidos, busca, filtro]);
 
   const qtdPreparo = pedidos.filter((p) => emPreparoStatus.includes(p.status)).length;
