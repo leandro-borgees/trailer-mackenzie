@@ -218,11 +218,16 @@ export function AdminPedidosView({
                           {pronto ? "Aguardando retirada" : "Em preparo"}
                         </span>
                       </div>
+                      <p className="mt-1 text-sm text-admin-muted-foreground">{formatarDecorrido(p.criado_em, agora)}</p>
+                      {p.cliente_celular && (
+                        <p className="mt-2 text-sm">
+                          <b>Telefone:</b> {p.cliente_celular}
+                        </p>
+                      )}
+                      <p className="text-sm">
+                        <b>Valor:</b> {formatMoney(p.valor_total)}
+                      </p>
                       <p className="mt-1 line-clamp-2 text-sm text-admin-muted-foreground">{resumoItens(p)}</p>
-                      <div className="mt-2 flex items-center justify-between text-sm">
-                        <span className="text-admin-muted-foreground">{formatarDecorrido(p.criado_em, agora)}</span>
-                        <b>{formatMoney(p.valor_total)}</b>
-                      </div>
                     </button>
                   );
                 })}
@@ -259,7 +264,7 @@ export function AdminPedidosView({
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {podeCancelar(atual.status) && (
-                    <Button variant="outline" className="h-11 text-admin-destructive" onClick={() => setCancelando(atual)}>
+                    <Button className="h-11 bg-admin-destructive text-white hover:bg-admin-destructive/90" onClick={() => setCancelando(atual)}>
                       <X /> Cancelar pedido
                     </Button>
                   )}
@@ -270,14 +275,14 @@ export function AdminPedidosView({
                 <DetalhePedidoCorpo pedido={atual} totalPedidosDoCliente={pedidosPorCliente.get(atual.cliente_id)} />
                 {podeCancelar(atual.status) && (
                   <div className="sticky bottom-20 flex justify-end md:bottom-4">
-                    <Button className="h-12 px-8 shadow-lg" onClick={() => onAvancar(atual.id, "finalizado")}>
+                    <Button className="h-12 bg-admin-success px-8 text-white shadow-lg hover:bg-admin-success/90" onClick={() => onAvancar(atual.id, "finalizado")}>
                       Marcar como pronto
                     </Button>
                   </div>
                 )}
                 {atual.status === "finalizado" && (
                   <div className="sticky bottom-20 flex justify-end md:bottom-4">
-                    <Button className="h-12 px-8 shadow-lg" onClick={() => onAvancar(atual.id, "retirado")}>
+                    <Button className="h-12 bg-admin-success px-8 text-white shadow-lg hover:bg-admin-success/90" onClick={() => onAvancar(atual.id, "retirado")}>
                       Cliente retirou o pedido
                     </Button>
                   </div>
