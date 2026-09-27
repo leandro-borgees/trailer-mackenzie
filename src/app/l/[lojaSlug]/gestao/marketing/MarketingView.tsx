@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useParams } from "next/navigation";
-import { BellRing, ChevronRight, MessageCircle, Plus, Send, Tag, Users } from "lucide-react";
+import { BellRing, ChevronRight, MessageCircle, Pencil, Plus, Send, Tag, Trash2, Users } from "lucide-react";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { EmptyState, PageHeader, Panel, PanelHeader, Segmented, StatusBadge } from "@/components/admin/mesaviva/shared";
 import { Button } from "@/components/ui/shadcn/button";
@@ -11,9 +11,10 @@ import { Input } from "@/components/ui/shadcn/input";
 import { Label } from "@/components/ui/shadcn/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/shadcn/table";
 import { Textarea } from "@/components/ui/shadcn/textarea";
+import { useToast } from "@/components/ui/toast/toast-context";
 import { cn } from "@/lib/cn";
-import { criarCampanhaSupabase } from "@/lib/data/campanhas-admin-client";
-import type { CanalCampanha, Campanha, PublicoCampanha, TipoCampanha } from "@/lib/data/campanhas-admin";
+import { atualizarCampanhaSupabase, criarCampanhaSupabase, removerCampanhaSupabase } from "@/lib/data/campanhas-admin-client";
+import type { CanalCampanha, Campanha, PublicoCampanha, StatusCampanha, TipoCampanha } from "@/lib/data/campanhas-admin";
 
 const canais: { id: CanalCampanha; Icon: typeof MessageCircle; label: string }[] = [
   { id: "whatsapp", Icon: MessageCircle, label: "WhatsApp" },
@@ -28,13 +29,56 @@ const publicoLabel: Record<PublicoCampanha, string> = {
   aniversariantes: "Aniversariantes do mês",
 };
 
-const statusLabel: Record<Campanha["status"], string> = {
+const statusLabel: Record<StatusCampanha, string> = {
   rascunho: "Rascunho",
   agendada: "Agendada",
   ativa: "Ativa",
   concluida: "Concluída",
   cancelada: "Cancelada",
 };
+
+const tipoLabel: Record<TipoCampanha, string> = {
+  promocao: "Promoção",
+  recuperacao: "Recuperação",
+  novidade: "Novidade",
+  relacionamento: "Relacionamento",
+};
+
+// Próximos status possíveis a partir de cada um (ações do detalhe).
+const acoesStatus: Record<StatusCampanha, { para: StatusCampanha; label: string }[]> = {
+  rascunho: [{ para: "ativa", label: "Ativar" }],
+  agendada: [{ para: "ativa", label: "Ativar agora" }, { para: "cancelada", label: "Cancelar" }],
+  ativa: [{ para: "concluida", label: "Concluir" }, { para: "cancelada", label: "Cancelar" }],
+  concluida: [],
+  cancelada: [{ para: "rascunho", label: "Voltar para rascunho" }],
+};
+
+const modelos: { titulo: string; tipo: TipoCampanha; publico: PublicoCampanha; texto: string }[] = [
+  {
+    titulo: "Promoção de fim de semana",
+    tipo: "promocao",
+    publico: "todos",
+    texto: "Oi! Neste fim de semana tem promoção especial no nosso cardápio. Peça pelo link e retire no balcão sem fila!",
+  },
+  {
+    titulo: "Sentimos sua falta",
+    tipo: "recuperacao",
+    publico: "inativos_30_dias",
+    texto: "Faz um tempinho que você não pede com a gente. Que tal matar a saudade hoje? Seu pedido já sai quentinho.",
+  },
+  {
+    titulo: "Novidade no cardápio",
+    tipo: "novidade",
+    publico: "todos",
+    texto: "Chegou novidade no cardápio! Vem experimentar e conta pra gente o que achou.",
+  },
+  {
+    titulo: "Obrigado por voltar",
+    tipo: "relacionamento",
+    publico: "recorrentes",
+    texto: "Você é cliente especial pra gente! Obrigado por pedir sempre. Continue de olho, tem novidade chegando.",
+  },
+];
 
 const fieldClass =
   "w-full rounded-md border border-admin-input bg-admin-card px-3 py-2 text-sm text-admin-foreground placeholder:text-admin-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-admin-ring";
@@ -43,16 +87,19 @@ export function MarketingView({
   lojaId,
   nomeLoja,
   campanhasIniciais,
-  totalContatos,
+  tamanhoPublico,
 }: {
   lojaId: string;
   nomeLoja: string;
   campanhasIniciais: Campanha[];
-  totalContatos: number;
+  tamanhoPublico: Record<PublicoCampanha, number>;
 }) {
   const { lojaSlug } = useParams<{ lojaSlug: string }>();
+  const { mostrarToast } = useToast();
   const [tab, setTab] = useState("Campanhas");
   const [modal, setModal] = useState(false);
+  const [editandoId, setEditandoId] = useState<string | null>(null);
+  const [detalhe, setDetalhe] = useState<Campanha | null>(null);
   const [campanhas, setCampanhas] = useState(campanhasIniciais);
   const [salvando, setSalvando] = useState(false);
 
@@ -62,26 +109,78 @@ export function MarketingView({
   const [canal, setCanal] = useState<CanalCampanha | null>(null);
   const [mensagem, setMensagem] = useState("");
 
-  function limparFormulario() {
-    setNome("");
-    setTipo("promocao");
-    setPublico("todos");
+  const totalContatos = tamanhoPublico.todos;
+
+  function abrirNova(modelo?: (typeof modelos)[number]) {
+    setEditandoId(null);
+    setNome(modelo?.titulo ?? "");
+    setTipo(modelo?.tipo ?? "promocao");
+    setPublico(modelo?.publico ?? "todos");
     setCanal(null);
-    setMensagem("");
+    setMensagem(modelo?.texto ?? "");
+    setModal(true);
+  }
+
+  function abrirEdicao(c: Campanha) {
+    setEditandoId(c.id);
+    setNome(c.nome);
+    setTipo(c.tipo);
+    setPublico(c.publico_alvo);
+    setCanal(c.canal);
+    setMensagem(c.mensagem ?? "");
+    setDetalhe(null);
+    setModal(true);
   }
 
   async function salvar() {
     if (!nome.trim()) return;
     setSalvando(true);
     try {
-      const nova = await criarCampanhaSupabase(lojaId, { nome: nome.trim(), tipo, publicoAlvo: publico, canal, mensagem: mensagem.trim() });
-      setCampanhas((atual) => [nova, ...atual]);
+      if (editandoId) {
+        const atualizada = await atualizarCampanhaSupabase(editandoId, {
+          nome: nome.trim(),
+          tipo,
+          publico_alvo: publico,
+          canal,
+          mensagem: mensagem.trim() || null,
+        });
+        setCampanhas((atual) => atual.map((c) => (c.id === editandoId ? atualizada : c)));
+        mostrarToast("Campanha atualizada");
+      } else {
+        const nova = await criarCampanhaSupabase(lojaId, { nome: nome.trim(), tipo, publicoAlvo: publico, canal, mensagem: mensagem.trim() });
+        setCampanhas((atual) => [nova, ...atual]);
+        mostrarToast("Campanha criada");
+      }
       setModal(false);
-      limparFormulario();
     } catch (e) {
       console.error(e);
+      mostrarToast("Não deu pra salvar a campanha. Tente de novo.", "erro");
     } finally {
       setSalvando(false);
+    }
+  }
+
+  async function mudarStatus(c: Campanha, para: StatusCampanha) {
+    try {
+      const atualizada = await atualizarCampanhaSupabase(c.id, { status: para });
+      setCampanhas((atual) => atual.map((x) => (x.id === c.id ? atualizada : x)));
+      setDetalhe(atualizada);
+      mostrarToast(`Campanha: ${statusLabel[para].toLowerCase()}`);
+    } catch (e) {
+      console.error(e);
+      mostrarToast("Não deu pra mudar o status. Tente de novo.", "erro");
+    }
+  }
+
+  async function excluir(c: Campanha) {
+    try {
+      await removerCampanhaSupabase(c.id);
+      setCampanhas((atual) => atual.filter((x) => x.id !== c.id));
+      setDetalhe(null);
+      mostrarToast("Campanha excluída");
+    } catch (e) {
+      console.error(e);
+      mostrarToast("Não deu pra excluir a campanha. Tente de novo.", "erro");
     }
   }
 
@@ -90,9 +189,9 @@ export function MarketingView({
       <div className="space-y-6">
         <PageHeader
           title="Marketing"
-          description="Crie relacionamentos que trazem seus clientes de volta."
+          description="Crie campanhas que trazem seus clientes de volta."
           action={
-            <Button onClick={() => setModal(true)}>
+            <Button onClick={() => abrirNova()}>
               <Plus /> Nova campanha
             </Button>
           }
@@ -100,59 +199,129 @@ export function MarketingView({
 
         <Segmented items={["Campanhas", "Mensagens", "Segmentos"]} value={tab} onChange={setTab} />
 
-        {tab === "Campanhas" ? (
+        {tab === "Campanhas" && (
           <>
             <div className="grid gap-4 sm:grid-cols-3">
               <Insight icon={<Users />} title={`${totalContatos} contato${totalContatos === 1 ? "" : "s"}`} text="Clientes que já pediram na loja" />
               <Insight icon={<Tag />} title={`${campanhas.length} campanha${campanhas.length === 1 ? "" : "s"}`} text="Criadas até agora" />
-              <Insight icon={<MessageCircle />} title="Ainda não rastreado" text="Abertura e receita por campanha dependem do envio real (WhatsApp/push), ainda não conectado" />
+              <Insight icon={<MessageCircle />} title="Envio ainda não conectado" text="Campanhas ficam registradas; o disparo por WhatsApp/push ainda não está ligado" />
             </div>
             <Panel>
-              <PanelHeader title="Campanhas" description="Acompanhe suas ações de relacionamento" />
+              <PanelHeader title="Campanhas" description="Clique numa campanha para ver a mensagem e mudar o status" />
               {campanhas.length === 0 ? (
-                <EmptyState title="Nenhuma campanha ainda" description='Clique em "Nova campanha" pra criar a primeira.' />
+                <EmptyState title="Nenhuma campanha ainda" description='Clique em "Nova campanha" ou use um modelo na aba Mensagens.' />
               ) : (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="pl-5">Campanha</TableHead>
-                      <TableHead>Tipo</TableHead>
-                      <TableHead>Público</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead className="pr-5">Criada em</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {campanhas.map((c) => (
-                      <TableRow key={c.id}>
-                        <TableCell className="pl-5 font-semibold">{c.nome}</TableCell>
-                        <TableCell className="capitalize">{c.tipo}</TableCell>
-                        <TableCell className="text-admin-muted-foreground">{publicoLabel[c.publico_alvo]}</TableCell>
-                        <TableCell>
-                          <StatusBadge status={statusLabel[c.status]} />
-                        </TableCell>
-                        <TableCell className="pr-5">{new Date(c.criado_em).toLocaleDateString("pt-BR")}</TableCell>
+                <div className="overflow-x-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead className="pl-5">Campanha</TableHead>
+                        <TableHead>Tipo</TableHead>
+                        <TableHead>Público</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead className="pr-5">Criada em</TableHead>
                       </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+                    </TableHeader>
+                    <TableBody>
+                      {campanhas.map((c) => (
+                        <TableRow key={c.id} className="cursor-pointer" onClick={() => setDetalhe(c)}>
+                          <TableCell className="pl-5 font-semibold">{c.nome}</TableCell>
+                          <TableCell>{tipoLabel[c.tipo]}</TableCell>
+                          <TableCell className="text-admin-muted-foreground">{publicoLabel[c.publico_alvo]}</TableCell>
+                          <TableCell>
+                            <StatusBadge status={statusLabel[c.status]} />
+                          </TableCell>
+                          <TableCell className="pr-5">{new Date(c.criado_em).toLocaleDateString("pt-BR")}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
               )}
             </Panel>
           </>
-        ) : (
+        )}
+
+        {tab === "Mensagens" && (
           <Panel>
-            <EmptyState
-              title={tab}
-              description={tab === "Mensagens" ? "Organize modelos para WhatsApp, push e notificações." : "Crie públicos a partir do comportamento dos seus clientes."}
-            />
+            <PanelHeader title="Modelos de mensagem" description="Escolha um modelo para começar uma campanha já com o texto pronto" />
+            <div className="grid gap-4 p-5 sm:grid-cols-2">
+              {modelos.map((m) => (
+                <div key={m.titulo} className="flex flex-col justify-between gap-4 rounded-lg border border-admin-border p-4">
+                  <div>
+                    <p className="font-bold">{m.titulo}</p>
+                    <p className="mt-1 text-xs text-admin-muted-foreground">
+                      {tipoLabel[m.tipo]} · {publicoLabel[m.publico]}
+                    </p>
+                    <p className="mt-3 text-sm">{m.texto}</p>
+                  </div>
+                  <Button variant="outline" className="self-start" onClick={() => abrirNova(m)}>
+                    Usar modelo <ChevronRight />
+                  </Button>
+                </div>
+              ))}
+            </div>
+          </Panel>
+        )}
+
+        {tab === "Segmentos" && (
+          <Panel>
+            <PanelHeader title="Públicos" description="Quantos clientes cada público alcança hoje" />
+            <div className="grid gap-4 p-5 sm:grid-cols-2">
+              {(Object.keys(publicoLabel) as PublicoCampanha[]).map((p) => (
+                <div key={p} className="rounded-lg border border-admin-border p-4">
+                  <p className="text-sm text-admin-muted-foreground">{publicoLabel[p]}</p>
+                  <p className="mt-1 text-2xl font-bold">{p === "aniversariantes" ? "-" : tamanhoPublico[p]}</p>
+                  <p className="mt-1 text-xs text-admin-muted-foreground">
+                    {p === "aniversariantes" ? "O cadastro não guarda data de nascimento" : `cliente${tamanhoPublico[p] === 1 ? "" : "s"}`}
+                  </p>
+                </div>
+              ))}
+            </div>
           </Panel>
         )}
       </div>
 
+      <Dialog open={!!detalhe} onOpenChange={(v) => !v && setDetalhe(null)}>
+        {detalhe && (
+          <DialogContent className="max-w-lg">
+            <DialogHeader className="text-left">
+              <div className="flex flex-wrap items-center gap-2">
+                <DialogTitle>{detalhe.nome}</DialogTitle>
+                <StatusBadge status={statusLabel[detalhe.status]} />
+              </div>
+              <DialogDescription>
+                {tipoLabel[detalhe.tipo]} · {publicoLabel[detalhe.publico_alvo]}
+                {detalhe.publico_alvo !== "aniversariantes" && ` (${tamanhoPublico[detalhe.publico_alvo]} clientes)`}
+                {detalhe.canal && ` · ${canais.find((c) => c.id === detalhe.canal)?.label}`}
+              </DialogDescription>
+            </DialogHeader>
+            <div className="rounded-md bg-admin-muted p-4 text-sm">{detalhe.mensagem || "Sem mensagem."}</div>
+            <DialogFooter className="flex-wrap gap-2 sm:justify-between">
+              <div className="flex gap-2">
+                <Button variant="outline" onClick={() => abrirEdicao(detalhe)}>
+                  <Pencil /> Editar
+                </Button>
+                <Button variant="outline" className="text-admin-destructive" onClick={() => excluir(detalhe)}>
+                  <Trash2 /> Excluir
+                </Button>
+              </div>
+              <div className="flex gap-2">
+                {acoesStatus[detalhe.status].map((a) => (
+                  <Button key={a.para} variant={a.para === "cancelada" ? "outline" : "default"} onClick={() => mudarStatus(detalhe, a.para)}>
+                    {a.label}
+                  </Button>
+                ))}
+              </div>
+            </DialogFooter>
+          </DialogContent>
+        )}
+      </Dialog>
+
       <Dialog open={modal} onOpenChange={setModal}>
-        <DialogContent className="max-w-xl">
+        <DialogContent className="max-h-[92vh] max-w-xl overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Nova campanha</DialogTitle>
+            <DialogTitle>{editandoId ? "Editar campanha" : "Nova campanha"}</DialogTitle>
             <DialogDescription>Defina a mensagem e quem deve recebê-la.</DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
@@ -163,10 +332,11 @@ export function MarketingView({
             <div>
               <Label>Tipo</Label>
               <select className={cn(fieldClass, "mt-2")} value={tipo} onChange={(e) => setTipo(e.target.value as TipoCampanha)}>
-                <option value="promocao">Promoção</option>
-                <option value="recuperacao">Recuperação</option>
-                <option value="novidade">Novidade</option>
-                <option value="relacionamento">Relacionamento</option>
+                {(Object.keys(tipoLabel) as TipoCampanha[]).map((t) => (
+                  <option key={t} value={t}>
+                    {tipoLabel[t]}
+                  </option>
+                ))}
               </select>
             </div>
             <div>
@@ -208,7 +378,7 @@ export function MarketingView({
               Cancelar
             </Button>
             <Button onClick={salvar} disabled={salvando || !nome.trim()}>
-              {salvando ? "Salvando..." : "Criar campanha"} <ChevronRight />
+              {salvando ? "Salvando..." : editandoId ? "Salvar" : "Criar campanha"} <ChevronRight />
             </Button>
           </DialogFooter>
         </DialogContent>
