@@ -15,8 +15,12 @@ import {
   ExternalLink,
   Hand,
   Link2,
+  PackageCheck,
   ReceiptText,
+  Repeat,
   ShoppingBag,
+  UserPlus,
+  Users,
 } from "lucide-react";
 import {
   Area,
@@ -261,6 +265,55 @@ export function AdminDashboardView({
                 />
               </AreaChart>
             </ResponsiveContainer>
+          </div>
+        </Panel>
+
+        <Panel>
+          <PanelHeader
+            title="Clientes"
+            description="Quem já comprou na sua loja"
+            action={
+              <Button variant="ghost" size="sm" asChild>
+                <Link href={`/l/${lojaSlug}/gestao/clientes`}>
+                  Ver clientes <ChevronRight />
+                </Link>
+              </Button>
+            }
+          />
+          <div className="grid gap-4 p-4 sm:grid-cols-3 sm:p-5">
+            <KpiCard label="Clientes" value={String(stats.clientes.total)} caption="com pelo menos 1 pedido" icon={<Users />} />
+            <KpiCard label="Novos" value={String(stats.clientes.novos30Dias)} caption="primeiro pedido nos últimos 30 dias" icon={<UserPlus />} />
+            <KpiCard label="Recorrentes" value={String(stats.clientes.recorrentes)} caption="2 pedidos ou mais" icon={<Repeat />} />
+          </div>
+        </Panel>
+
+        <Panel>
+          <PanelHeader
+            title="Estoque do cardápio"
+            description="Disponibilidade dos produtos hoje"
+            action={
+              <Button variant="ghost" size="sm" asChild>
+                <Link href={`/l/${lojaSlug}/gestao/cardapio`}>
+                  Ver cardápio <ChevronRight />
+                </Link>
+              </Button>
+            }
+          />
+          <div className="grid gap-4 p-4 sm:grid-cols-2 sm:p-5">
+            <KpiCard
+              label="Disponíveis hoje"
+              value={`${stats.cardapio.disponiveisHoje} de ${stats.cardapio.ativos}`}
+              caption="produtos ativos no cardápio"
+              icon={<PackageCheck />}
+            />
+            <div className="rounded-lg border border-admin-border p-4 text-sm">
+              <p className="font-medium text-admin-muted-foreground">Em falta hoje</p>
+              <p className="mt-2 font-semibold">
+                {stats.cardapio.indisponiveis.length > 0
+                  ? stats.cardapio.indisponiveis.join(", ")
+                  : "Nenhum produto em falta"}
+              </p>
+            </div>
           </div>
         </Panel>
 
