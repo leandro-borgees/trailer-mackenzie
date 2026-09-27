@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { getLojaPorSlug } from "@/lib/data/lojas";
 import { getClientesAdmin } from "@/lib/data/clientes-admin";
+import { getClientesManuais } from "@/lib/data/clientes-manuais";
 import { ClientesView } from "./ClientesView";
 
 export default async function GestaoClientes({ params }: { params: Promise<{ lojaSlug: string }> }) {
@@ -8,7 +9,7 @@ export default async function GestaoClientes({ params }: { params: Promise<{ loj
   const loja = await getLojaPorSlug(lojaSlug);
   if (!loja) notFound();
 
-  const clientes = await getClientesAdmin(loja.id);
+  const [clientes, manuais] = await Promise.all([getClientesAdmin(loja.id), getClientesManuais(loja.id)]);
 
-  return <ClientesView nomeLoja={loja.nome} clientes={clientes} />;
+  return <ClientesView lojaId={loja.id} nomeLoja={loja.nome} clientes={clientes} manuaisIniciais={manuais} />;
 }
