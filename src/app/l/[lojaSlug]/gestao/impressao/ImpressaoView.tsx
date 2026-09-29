@@ -4,15 +4,24 @@
 // tablet/computador do balcão), então tudo aqui fica no localStorage.
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import { Printer } from "lucide-react";
+import { Printer, Search } from "lucide-react";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { PageHeader, Panel, PanelHeader } from "@/components/admin/mesaviva/shared";
 import { Button } from "@/components/ui/shadcn/button";
-import { Input } from "@/components/ui/shadcn/input";
 import { Label } from "@/components/ui/shadcn/label";
 import { Switch } from "@/components/ui/shadcn/switch";
 import { imprimirComanda, montarComandaHtml } from "@/lib/impressao/comanda";
-import { CONFIG_PADRAO, chaveAutoImprimir, lerConfigImpressao, salvarConfigImpressao, type ConfigImpressao } from "@/lib/impressao/config";
+import {
+  CONFIG_PADRAO,
+  chaveAutoImprimir,
+  lerConfigImpressao,
+  lerImpressoraQz,
+  salvarConfigImpressao,
+  salvarImpressoraQz,
+  type ConfigImpressao,
+} from "@/lib/impressao/config";
+import { montarComandaEscPos } from "@/lib/impressao/escpos";
+import { imprimirQz, listarImpressoras, MSG_QZ_OFF } from "@/lib/impressao/qz";
 import { cn } from "@/lib/cn";
 import type { PedidoAdmin } from "@/lib/types";
 
@@ -40,11 +49,17 @@ export function ImpressaoView({ nomeLoja }: { nomeLoja: string }) {
   const [config, setConfig] = useState<ConfigImpressao>(CONFIG_PADRAO);
   const [auto, setAuto] = useState(false);
   const [carregado, setCarregado] = useState(false);
+  const [impressoras, setImpressoras] = useState<string[]>([]);
+  const [impressora, setImpressora] = useState("");
+  const [buscandoQz, setBuscandoQz] = useState(false);
+  const [testandoQz, setTestandoQz] = useState(false);
+  const [avisoQz, setAvisoQz] = useState<{ tipo: "ok" | "erro"; texto: string } | null>(null);
 
   useEffect(() => {
     // localStorage só existe no navegador; ler no useState causaria erro de hidratação.
     /* eslint-disable react-hooks/set-state-in-effect */
     setConfig(lerConfigImpressao(lojaSlug));
+    setImpressora(lerImpressoraQz(lojaSlug));
     try {
       setAuto(localStorage.getItem(chaveAutoImprimir(lojaSlug)) === "1");
     } catch {
@@ -66,6 +81,40 @@ export function ImpressaoView({ nomeLoja }: { nomeLoja: string }) {
       localStorage.setItem(chaveAutoImprimir(lojaSlug), valor ? "1" : "0");
     } catch {
       // ignora
+    }
+  }
+
+  function escolherImpressora(nome: string) {
+    setImpressora(nome);
+    salvarImpressoraQz(lojaSlug, nome);
+  }
+
+  async function buscarImpressorasQz() {
+    setAvisoQz(null);
+    setBuscandoQz(true);
+    try {
+      const { lista, padrao } = await listarImpressoras();
+      setImpressoras(lista);
+      const escolhida = impressora && lista.includes(impressora) ? impressora : lista.includes(padrao) ? padrao : (lista[0] ?? "");
+      escolherImpressora(escolhida);
+      setAvisoQz({ tipo: "ok", texto: lista.length ? `${lista.length} impressora(s) encontrada(s).` : "Nenhuma impressora encontrada." });
+    } catch (e) {
+      setAvisoQz({ tipo: "erro", texto: e instanceof Error ? e.message : MSG_QZ_OFF });
+    } finally {
+      setBuscandoQz(false);
+    }
+  }
+
+  async function testarImpressoraQz() {
+    setAvisoQz(null);
+    setTestandoQz(true);
+    try {
+      await imprimirQz(impressora, montarComandaEscPos(pedidoExemplo, nomeLoja, config));
+      setAvisoQz({ tipo: "ok", texto: "Teste enviado. Confira se o papel saiu certo (acentos e corte)." });
+    } catch (e) {
+      setAvisoQz({ tipo: "erro", texto: e instanceof Error ? e.message : MSG_QZ_OFF });
+    } finally {
+      setTestandoQz(false);
     }
   }
 
@@ -133,11 +182,47 @@ export function ImpressaoView({ nomeLoja }: { nomeLoja: string }) {
                   <span className="flex-1 text-sm font-semibold">Mostrar telefone do cliente</span>
                   <Switch checked={config.mostrarTelefone} onCheckedChange={(v) => mudar({ mostrarTelefone: v })} aria-label="Mostrar telefone do cliente" />
                 </label>
-                <div>
-                  <Label htmlFor="rodape">Mensagem no rodapé</Label>
-                  <Input id="rodape" className="mt-2" maxLength={80} placeholder="Ex.: Obrigado, volte sempre!" value={config.rodape} onChange={(e) => mudar({ rodape: e.target.value })} />
-                  <p className="mt-1.5 text-xs text-admin-muted-foreground">Deixe em branco para não imprimir rodapé.</p>
+              </div>
+            </Panel>
+
+            <Panel>
+              <PanelHeader title="Impressora deste computador (QZ Tray)" description="Pra imprimir direto na térmica, sem a janela do navegador" />
+              <div className="space-y-3 p-5">
+                <p className="text-sm text-admin-muted-foreground">
+                  Instale o{" "}
+                  <a href="https://qz.io/download" target="_blank" rel="noreferrer" className="font-semibold text-admin-primary underline">
+                    QZ Tray
+                  </a>
+                  , abra o programa e clique em &quot;Buscar impressoras&quot;. Na primeira impressão o QZ pede permissão: marque &quot;lembrar&quot;.
+                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button type="button" variant="outline" onClick={buscarImpressorasQz} disabled={buscandoQz}>
+                    <Search className="size-4" /> {buscandoQz ? "Buscando..." : "Buscar impressoras"}
+                  </Button>
+                  {(impressoras.length > 0 || impressora) && (
+                    <select
+                      value={impressora}
+                      onChange={(e) => escolherImpressora(e.target.value)}
+                      aria-label="Impressora"
+                      className="h-10 min-w-0 flex-1 rounded-md border border-admin-input bg-admin-card px-3 text-sm text-admin-foreground outline-none focus-visible:ring-2 focus-visible:ring-admin-ring"
+                    >
+                      {[...new Set([...(impressora ? [impressora] : []), ...impressoras])].map((n) => (
+                        <option key={n} value={n}>
+                          {n}
+                        </option>
+                      ))}
+                    </select>
+                  )}
                 </div>
+                {impressora && (
+                  <Button type="button" variant="outline" onClick={testarImpressoraQz} disabled={testandoQz}>
+                    <Printer className="size-4" /> {testandoQz ? "Enviando..." : "Testar impressora"}
+                  </Button>
+                )}
+                {avisoQz && <p className={cn("text-sm font-semibold", avisoQz.tipo === "erro" ? "text-admin-destructive" : "text-admin-success")}>{avisoQz.texto}</p>}
+                <p className="text-xs text-admin-muted-foreground">
+                  Sem impressora escolhida aqui, o botão &quot;Imprimir&quot; volta a abrir a janela de impressão do navegador.
+                </p>
               </div>
             </Panel>
           </div>

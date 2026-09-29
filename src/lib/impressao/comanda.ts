@@ -1,5 +1,7 @@
 import { formatDataHora, formatHora, formatMoney, formatNomeItemPedido } from "@/lib/format";
-import { CONFIG_PADRAO, lerConfigImpressaoAtual, type ConfigImpressao } from "@/lib/impressao/config";
+import { CONFIG_PADRAO, lerConfigImpressaoAtual, lerImpressoraQz, slugAtual, type ConfigImpressao } from "@/lib/impressao/config";
+import { montarComandaEscPos } from "@/lib/impressao/escpos";
+import { imprimirQz } from "@/lib/impressao/qz";
 import type { PedidoAdmin } from "@/lib/types";
 
 const metodoLabel: Record<string, string> = { pix: "Pix", debito: "Débito", credito: "Crédito" };
@@ -41,9 +43,7 @@ export function montarComandaHtml(pedido: PedidoAdmin, nomeLoja: string, config:
   ${itens}
   <div class="linha"></div>
   <div class="total"><span>TOTAL</span><span>${formatMoney(pedido.valor_total)}</span></div>
-  <div>Pago via ${escaparHtml(pagamento)}</div>
-  <div class="linha"></div>
-  ${config.rodape.trim() ? `<div class="centro">${escaparHtml(config.rodape)}</div>` : ""}`;
+  <div>Pago via ${escaparHtml(pagamento)}</div>`;
 
   return `<!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><title>Pedido #${codigo}</title>
@@ -64,11 +64,30 @@ ${Array.from({ length: config.copias }, () => corpo).join('<div style="break-aft
 </body></html>`;
 }
 
-/** Imprime a comanda num iframe invisível (sem abrir aba). O navegador mostra
- * a janela de impressão; pra imprimir direto, sem janela, abra o Chrome do
- * aparelho da loja com --kiosk-printing e deixe a Epson como impressora padrão. */
-export function imprimirComanda(pedido: PedidoAdmin, nomeLoja: string, configManual?: ConfigImpressao): void {
+/** Imprime a comanda. Se este aparelho tiver uma impressora QZ Tray
+ * configurada (Gestão > Impressão), imprime direto nela, sem janela nenhuma.
+ * Sem QZ configurado (ou se a impressão via QZ falhar), cai pro modo antigo:
+ * iframe invisível + janela de impressão do navegador — pra imprimir direto
+ * assim, sem essa janela, abra o Chrome do aparelho com --kiosk-printing e
+ * deixe a Epson como impressora padrão. */
+export async function imprimirComanda(pedido: PedidoAdmin, nomeLoja: string, configManual?: ConfigImpressao): Promise<void> {
   const config = configManual ?? lerConfigImpressaoAtual();
+  const slug = slugAtual();
+  const impressoraQz = slug ? lerImpressoraQz(slug) : "";
+
+  if (impressoraQz) {
+    try {
+      await imprimirQz(impressoraQz, montarComandaEscPos(pedido, nomeLoja, config));
+      return;
+    } catch (e) {
+      console.error("Impressão via QZ Tray falhou, caindo pro modo navegador:", e);
+    }
+  }
+
+  imprimirComandaNoNavegador(pedido, nomeLoja, config);
+}
+
+function imprimirComandaNoNavegador(pedido: PedidoAdmin, nomeLoja: string, config: ConfigImpressao): void {
   const iframe = document.createElement("iframe");
   iframe.setAttribute("aria-hidden", "true");
   iframe.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden";

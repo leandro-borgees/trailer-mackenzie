@@ -6,7 +6,6 @@ export interface ConfigImpressao {
   copias: 1 | 2 | 3;
   mostrarPrevisao: boolean;
   mostrarTelefone: boolean;
-  rodape: string;
 }
 
 export const CONFIG_PADRAO: ConfigImpressao = {
@@ -14,11 +13,11 @@ export const CONFIG_PADRAO: ConfigImpressao = {
   copias: 1,
   mostrarPrevisao: true,
   mostrarTelefone: false,
-  rodape: "Retirada no balcão",
 };
 
 const chaveConfig = (slug: string) => `trailler:impressao:${slug}`;
 export const chaveAutoImprimir = (slug: string) => `trailler:autoimprimir:${slug}`;
+const chaveImpressoraQz = (slug: string) => `trailler:impressora-qz:${slug}`;
 
 export function lerConfigImpressao(slug: string): ConfigImpressao {
   try {
@@ -30,10 +29,27 @@ export function lerConfigImpressao(slug: string): ConfigImpressao {
       copias: c.copias === 2 || c.copias === 3 ? c.copias : 1,
       mostrarPrevisao: c.mostrarPrevisao ?? CONFIG_PADRAO.mostrarPrevisao,
       mostrarTelefone: c.mostrarTelefone ?? CONFIG_PADRAO.mostrarTelefone,
-      rodape: typeof c.rodape === "string" ? c.rodape.slice(0, 80) : CONFIG_PADRAO.rodape,
     };
   } catch {
     return CONFIG_PADRAO;
+  }
+}
+
+// nome da impressora escolhida via QZ Tray — é do aparelho, não da loja no
+// banco (o mesmo tablet às vezes serve mais de uma loja num condomínio).
+export function lerImpressoraQz(slug: string): string {
+  try {
+    return localStorage.getItem(chaveImpressoraQz(slug)) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+export function salvarImpressoraQz(slug: string, nome: string): void {
+  try {
+    localStorage.setItem(chaveImpressoraQz(slug), nome);
+  } catch {
+    // sem localStorage: escolhe de novo na próxima vez
   }
 }
 
@@ -45,8 +61,12 @@ export function salvarConfigImpressao(slug: string, config: ConfigImpressao): vo
   }
 }
 
-/** Slug da loja pela URL (/l/<slug>/...), pra imprimir de qualquer tela sem passar a config. */
+/** Slug da loja pela URL (/l/<slug>/...), pra ler config/impressora de qualquer tela sem passar o slug. */
+export function slugAtual(): string | null {
+  return window.location.pathname.match(/^\/l\/([^/]+)/)?.[1] ?? null;
+}
+
 export function lerConfigImpressaoAtual(): ConfigImpressao {
-  const slug = window.location.pathname.match(/^\/l\/([^/]+)/)?.[1];
+  const slug = slugAtual();
   return slug ? lerConfigImpressao(slug) : CONFIG_PADRAO;
 }

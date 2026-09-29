@@ -1,0 +1,88 @@
+// Comanda em ESC/POS (bytes crus), pra imprimir direto via QZ Tray — sem
+// abrir a janela de impressão do navegador. Mesmo conteúdo/opções da
+// pré-visualização em HTML (ver comanda.ts), só que renderizado pra
+// impressora térmica.
+import ReceiptPrinterEncoder from "@point-of-sale/receipt-printer-encoder";
+import { formatDataHora, formatHora, formatMoney, formatNomeItemPedido } from "@/lib/format";
+import { CONFIG_PADRAO, type ConfigImpressao } from "@/lib/impressao/config";
+import type { PedidoAdmin } from "@/lib/types";
+
+const metodoLabel: Record<string, string> = { pix: "Pix", debito: "Débito", credito: "Crédito" };
+
+// tira caracteres de controle: nome/observação vêm do cliente e não podem
+// injetar comando na impressora.
+const limpo = (t: string) => t.replace(/[\u0000-\u001f\u007f]/g, " ").trim();
+
+function quebrar(texto: string, largura: number): string[] {
+  const palavras = limpo(texto).split(/\s+/).filter(Boolean);
+  const linhas: string[] = [];
+  let atual = "";
+  for (const p of palavras) {
+    if (p.length > largura) {
+      if (atual) linhas.push(atual);
+      atual = "";
+      for (let i = 0; i < p.length; i += largura) linhas.push(p.slice(i, i + largura));
+      continue;
+    }
+    if (!atual) atual = p;
+    else if (atual.length + 1 + p.length <= largura) atual += ` ${p}`;
+    else {
+      linhas.push(atual);
+      atual = p;
+    }
+  }
+  if (atual) linhas.push(atual);
+  return linhas;
+}
+
+const doisLados = (esq: string, dir: string, colunas: number) => {
+  const espaco = Math.max(1, colunas - esq.length - dir.length);
+  return `${esq}${" ".repeat(espaco)}${dir}`;
+};
+
+// papel de 80mm cabe ~48 colunas na fonte A da Epson; 58mm cabe ~32.
+export const colunasPorLargura = (largura: ConfigImpressao["largura"]): number => (largura === 58 ? 32 : 48);
+
+function montarUmaVia(pedido: PedidoAdmin, nomeLoja: string, config: ConfigImpressao, e: ReturnType<typeof criarEncoder>) {
+  const colunas = colunasPorLargura(config.largura);
+  const traco = "-".repeat(colunas);
+  const codigo = `#${pedido.id.slice(0, 8)}`;
+  const pagamento = pedido.pagamento_metodo ? (metodoLabel[pedido.pagamento_metodo] ?? pedido.pagamento_metodo) : pedido.pagamento_gateway;
+
+  e.align("center").bold(true).line(limpo(nomeLoja).toUpperCase());
+  e.size(2, 2).line(codigo).size(1, 1).bold(false);
+  e.line(formatDataHora(pedido.criado_em));
+  e.align("left").line(traco);
+  for (const l of quebrar(`Cliente: ${pedido.cliente_nome}`, colunas)) e.line(l);
+  if (config.mostrarTelefone && pedido.cliente_celular) e.line(`Tel: ${pedido.cliente_celular}`);
+  if (config.mostrarPrevisao && pedido.pronto_estimado_em) e.line(`Pronto às ${formatHora(pedido.pronto_estimado_em)}`);
+  e.line(traco);
+  for (const item of pedido.itens) {
+    const nome = formatNomeItemPedido(item.nome_produto_no_momento, item.tamanho_nome);
+    const linhas = quebrar(`${item.quantidade}x ${nome}`, colunas);
+    linhas.forEach((l, i) => {
+      if (i < linhas.length - 1) e.line(l);
+      else e.bold(true).line(doisLados(l, formatMoney(item.preco_no_momento * item.quantidade), colunas)).bold(false);
+    });
+    if (item.observacoes) for (const l of quebrar(`OBS: ${item.observacoes}`, colunas - 2)) e.line(`  ${l}`);
+  }
+  e.line(traco);
+  e.bold(true).line(doisLados("TOTAL", formatMoney(pedido.valor_total), colunas)).bold(false);
+  e.line(`Pago via ${pagamento}`);
+  e.align("left");
+}
+
+function criarEncoder(colunas: number) {
+  return new ReceiptPrinterEncoder({ language: "esc-pos", columns: colunas, codepageMapping: "epson" });
+}
+
+export function montarComandaEscPos(pedido: PedidoAdmin, nomeLoja: string, config: ConfigImpressao = CONFIG_PADRAO): Uint8Array {
+  const colunas = colunasPorLargura(config.largura);
+  const e = criarEncoder(colunas);
+  e.initialize().codepage("auto");
+  for (let i = 0; i < config.copias; i++) {
+    montarUmaVia(pedido, nomeLoja, config, e);
+    e.newline(3).cut("partial");
+  }
+  return e.encode();
+}

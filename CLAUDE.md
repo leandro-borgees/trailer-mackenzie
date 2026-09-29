@@ -49,7 +49,15 @@ não há etapa de aceite. `recebido` só existe em pedidos antigos (a UI trata c
 em preparo). Pedido só aparece pro admin depois de pago. Navegar/montar carrinho
 é livre; login só antes do pagamento. Admin: fila só com Em preparo/Prontos,
 alerta sonoro no pedido novo e impressão de comanda 80 mm (`src/lib/impressao`),
-manual ou automática por aparelho.
+manual ou automática por aparelho. Impressão: se o aparelho tiver o QZ Tray
+instalado e uma impressora escolhida em Gestão > Impressão, imprime direto nela
+via ESC/POS (`src/lib/impressao/escpos.ts` + `qz.ts`, mesmo padrão do DepoX —
+`Documentos\app-deposito\src\lib\impressao\qz.ts`), sem abrir janela nenhuma.
+Sem QZ configurado (ou se a impressão via QZ falhar), cai pro modo antigo:
+janela de impressão do navegador (`--kiosk-printing` pra pular a janela).
+Impressora do QZ fica em localStorage (por aparelho); largura/cópias/toggles
+continuam por loja, também em localStorage. Campo de "mensagem no rodapé" foi
+removido a pedido do usuário.
 
 ## Pagamento (Mercado Pago, validado em produção com Pix)
 
