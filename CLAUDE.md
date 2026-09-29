@@ -143,9 +143,12 @@ cliente, landing/login/planos em `/mesaviva`, admin: Pedidos. Portado na branch
    na tela de Receita, precisa de migration pra também gravar `preco_original`
    por item no momento do pedido.
 10. Carteira digital (ver seção "Financeiro" acima): arquitetura ainda não
-    definida. Em aberto: quem marca um saque como concluído (lojista,
-    super-admin, ou automático quando a carteira existir), e se vai continuar
-    "disponível" sendo calculado a partir de `transacoes` ou virar um saldo
+    definida, mas já DECIDIDO que o `status` de `saques` vai ser atualizado
+    automaticamente pela própria arquitetura (não é o lojista nem o
+    super-admin que marca "concluído" na UI) — quando o dinheiro cair de
+    verdade na conta, o sistema muda o status sozinho. Continua em aberto
+    apenas o "como" (que arquitetura/gatilho faz essa atualização), e se
+    "disponível" continua calculado a partir de `transacoes` ou vira um saldo
     de verdade guardado numa tabela própria.
 11. Configuração de gateway (Mercado Pago/PagBank) não tem mais UI — só a
     tabela `configuracoes_pagamento_secretas` direto no Supabase. Precisa de
