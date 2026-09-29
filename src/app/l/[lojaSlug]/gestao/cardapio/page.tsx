@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { getLojaPorSlug } from "@/lib/data/lojas";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
-import { getProdutos } from "@/lib/data/produtos";
+import { getProdutos, getVendasPorProduto } from "@/lib/data/produtos";
 import { AdminCardapioSupabase } from "./AdminCardapioSupabase";
 import { AdminCardapioMock } from "./AdminCardapioMock";
 
@@ -11,8 +11,15 @@ export default async function AdminCardapio({ params }: { params: Promise<{ loja
   if (!loja) notFound();
 
   if (isSupabaseConfigured) {
-    const produtos = await getProdutos(loja.id);
-    return <AdminCardapioSupabase lojaId={loja.id} nomeLoja={loja.nome} produtosIniciais={produtos} />;
+    const [produtos, vendasPorProduto] = await Promise.all([getProdutos(loja.id), getVendasPorProduto(loja.id)]);
+    return (
+      <AdminCardapioSupabase
+        lojaId={loja.id}
+        nomeLoja={loja.nome}
+        produtosIniciais={produtos}
+        vendasPorProduto={vendasPorProduto}
+      />
+    );
   }
 
   return <AdminCardapioMock nomeLoja={loja.nome} />;

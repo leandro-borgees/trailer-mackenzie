@@ -2,7 +2,7 @@ import type { Produto } from "@/lib/types";
 
 // Dados de demonstração no formato da tabela `produtos` — usados enquanto o
 // Supabase não está configurado (ver isSupabaseConfigured).
-export const produtosMock: Produto[] = [
+const produtosMockBase: Omit<Produto, "gerenciar_estoque" | "estoque_quantidade">[] = [
   {
     id: "burger-classico",
     nome: "Burger Clássico",
@@ -111,3 +111,9 @@ export const produtosMock: Produto[] = [
     tamanhos: [],
   },
 ];
+
+export const produtosMock: Produto[] = produtosMockBase.map((p) => ({
+  ...p,
+  gerenciar_estoque: false,
+  estoque_quantidade: null,
+}));

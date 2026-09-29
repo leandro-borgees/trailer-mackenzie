@@ -50,6 +50,9 @@ export interface Produto {
   disponivel_hoje: boolean;
   ativo: boolean;
   criado_em: string;
+  gerenciar_estoque: boolean;
+  // presente só quando gerenciar_estoque = true
+  estoque_quantidade: number | null;
   // [] = produto de tamanho único (usa `preco` direto). Não-vazio = cliente
   // escolhe um tamanho antes de adicionar ao carrinho (preço vem do tamanho).
   tamanhos: ProdutoTamanho[];

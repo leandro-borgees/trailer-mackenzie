@@ -30,6 +30,29 @@ export async function getProdutos(lojaId: string): Promise<Produto[]> {
   return aplicarPromocoes((data as ProdutoRow[]).map(comTamanhosOrdenados), promocoes);
 }
 
+// Soma quantidade vendida por produto (pedidos pagos, exclui aguardando
+// pagamento e cancelado) — usado pra ordenar o cardápio do admin pelos
+// produtos que mais vendem.
+export async function getVendasPorProduto(lojaId: string): Promise<Record<string, number>> {
+  if (!isSupabaseConfigured) return {};
+
+  const { createClient } = await import("@/lib/supabase/server");
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("pedido_itens")
+    .select("produto_id, quantidade, pedidos!inner(loja_id, status)")
+    .eq("pedidos.loja_id", lojaId)
+    .not("pedidos.status", "in", "(aguardando_pagamento,cancelado)");
+
+  if (error) throw error;
+
+  const contagem: Record<string, number> = {};
+  for (const item of data as { produto_id: string; quantidade: number }[]) {
+    contagem[item.produto_id] = (contagem[item.produto_id] ?? 0) + item.quantidade;
+  }
+  return contagem;
+}
+
 export async function getProduto(id: string, lojaId: string): Promise<Produto | undefined> {
   if (!isSupabaseConfigured) return produtosMock.find((p) => p.id === id);
 

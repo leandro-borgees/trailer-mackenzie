@@ -16,10 +16,12 @@ export function AdminCardapioSupabase({
   lojaId,
   nomeLoja,
   produtosIniciais,
+  vendasPorProduto,
 }: {
   lojaId: string;
   nomeLoja: string;
   produtosIniciais: Produto[];
+  vendasPorProduto: Record<string, number>;
 }) {
   const [produtos, setProdutos] = useState(produtosIniciais);
   const [enviando, setEnviando] = useState(false);
@@ -38,6 +40,8 @@ export function AdminCardapioSupabase({
         descricao: input.descricao,
         imagem_url,
         tamanhos: input.tamanhos,
+        gerenciar_estoque: input.gerenciarEstoque,
+        estoque_quantidade: input.estoqueQuantidade,
       });
       setProdutos((atual) => [...atual, novo]);
       mostrarToast("Produto cadastrado!");
@@ -80,6 +84,8 @@ export function AdminCardapioSupabase({
         descricao: input.descricao.trim() || null,
         ...(input.preco !== undefined ? { preco: input.preco } : {}),
         ...(imagem_url ? { imagem_url } : {}),
+        gerenciar_estoque: input.gerenciarEstoque,
+        estoque_quantidade: input.gerenciarEstoque ? input.estoqueQuantidade ?? 0 : null,
       };
       await atualizarProdutoSupabase(id, campos);
       setProdutos((atual) => atual.map((p) => (p.id === id ? { ...p, ...campos } : p)));
@@ -108,6 +114,7 @@ export function AdminCardapioSupabase({
     <AdminCardapioView
       nomeLoja={nomeLoja}
       produtos={produtos}
+      vendasPorProduto={vendasPorProduto}
       onAdicionar={onAdicionar}
       onToggleDisponivel={onToggleDisponivel}
       onRemover={onRemover}

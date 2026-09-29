@@ -74,6 +74,8 @@ export function ProdutosProvider({ children }: { children: ReactNode }) {
         disponivel_hoje: true,
         ativo: true,
         criado_em: new Date().toISOString(),
+        gerenciar_estoque: false,
+        estoque_quantidade: null,
         tamanhos: temTamanhos
           ? novo.tamanhos!.map((t, ordem) => ({ id: `${id}-tam-${ordem}`, produto_id: id, nome: t.nome, preco: t.preco, ordem }))
           : [],

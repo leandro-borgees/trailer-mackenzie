@@ -117,7 +117,9 @@ create table produtos (
   imagem_url text,
   disponivel_hoje boolean not null default true,
   ativo boolean not null default true,
-  criado_em timestamptz not null default now()
+  criado_em timestamptz not null default now(),
+  gerenciar_estoque boolean not null default false,
+  estoque_quantidade integer check (estoque_quantidade >= 0)
 );
 
 create index idx_produtos_loja_id on produtos (loja_id);

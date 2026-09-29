@@ -13,6 +13,8 @@ export async function inserirProdutoSupabase(
     descricao?: string | null;
     imagem_url?: string | null;
     tamanhos?: { nome: string; preco: number }[];
+    gerenciar_estoque?: boolean;
+    estoque_quantidade?: number | null;
   },
 ): Promise<Produto> {
   const { createClient } = await import("@/lib/supabase/client");
@@ -33,6 +35,8 @@ export async function inserirProdutoSupabase(
       preco,
       descricao: input.descricao?.trim() || null,
       imagem_url: input.imagem_url ?? null,
+      gerenciar_estoque: input.gerenciar_estoque ?? false,
+      estoque_quantidade: input.gerenciar_estoque ? (input.estoque_quantidade ?? 0) : null,
     })
     .select()
     .single();
@@ -92,7 +96,15 @@ export async function removerProdutoSupabase(id: string): Promise<void> {
 // Produto com tamanhos mantém o preço de cada tamanho — só os outros campos mudam.
 export async function atualizarProdutoSupabase(
   id: string,
-  campos: { nome: string; preco?: number; categoria?: string; descricao?: string | null; imagem_url?: string | null },
+  campos: {
+    nome: string;
+    preco?: number;
+    categoria?: string;
+    descricao?: string | null;
+    imagem_url?: string | null;
+    gerenciar_estoque?: boolean;
+    estoque_quantidade?: number | null;
+  },
 ): Promise<void> {
   const { createClient } = await import("@/lib/supabase/client");
   const supabase = createClient();

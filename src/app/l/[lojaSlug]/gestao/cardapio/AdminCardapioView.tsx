@@ -6,7 +6,7 @@
 // AdminCardapioMock, sem precisar mexer nesses dois wrappers.
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useParams } from "next/navigation";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { AlertTriangle, Pencil, Plus, Trash2 } from "lucide-react";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { EmptyState, PageHeader, Panel, PanelHeader, SearchBox } from "@/components/admin/mesaviva/shared";
 import { Button } from "@/components/ui/shadcn/button";
@@ -19,6 +19,9 @@ import type { Produto } from "@/lib/types";
 
 const categorias = ["Lanches", "Pratos", "Espetinhos", "Porções", "Bebidas", "Sobremesas", "Promoções"];
 
+// abaixo disso (e > 0) o produto aparece com aviso de estoque baixo
+const ESTOQUE_BAIXO_LIMIAR = 5;
+
 export interface NovoProdutoInput {
   nome: string;
   categoria: string;
@@ -26,6 +29,8 @@ export interface NovoProdutoInput {
   descricao: string;
   imagemArquivo: File | null;
   tamanhos: { nome: string; preco: number }[];
+  gerenciarEstoque: boolean;
+  estoqueQuantidade: number | null;
 }
 
 export interface EdicaoProdutoInput {
@@ -35,6 +40,8 @@ export interface EdicaoProdutoInput {
   // só produtos sem tamanhos; com tamanhos o preço fica em cada tamanho
   preco?: number;
   imagemArquivo: File | null;
+  gerenciarEstoque: boolean;
+  estoqueQuantidade: number | null;
 }
 
 interface TamanhoRascunho {
@@ -48,6 +55,7 @@ const fieldClass =
 export function AdminCardapioView({
   nomeLoja,
   produtos,
+  vendasPorProduto = {},
   onAdicionar,
   onToggleDisponivel,
   onRemover,
@@ -56,6 +64,8 @@ export function AdminCardapioView({
 }: {
   nomeLoja: string;
   produtos: Produto[];
+  // total vendido por produto (id -> quantidade), usado só pra ordenar a lista
+  vendasPorProduto?: Record<string, number>;
   onAdicionar: (input: NovoProdutoInput) => void;
   onToggleDisponivel: (id: string) => void;
   onRemover: (id: string) => void;
@@ -64,6 +74,7 @@ export function AdminCardapioView({
   enviando?: boolean;
 }) {
   const { lojaSlug } = useParams<{ lojaSlug: string }>();
+  const [modalAberto, setModalAberto] = useState(false);
   const [nome, setNome] = useState("");
   const [categoria, setCategoria] = useState(categorias[0]);
   const [preco, setPreco] = useState("");
@@ -74,12 +85,16 @@ export function AdminCardapioView({
     { nome: "P", preco: "" },
     { nome: "G", preco: "" },
   ]);
+  const [gerenciarEstoque, setGerenciarEstoque] = useState(false);
+  const [estoqueQuantidade, setEstoqueQuantidade] = useState("");
   const [editando, setEditando] = useState<Produto | null>(null);
   const [editNome, setEditNome] = useState("");
   const [editPreco, setEditPreco] = useState("");
   const [editCategoria, setEditCategoria] = useState("");
   const [editDescricao, setEditDescricao] = useState("");
   const [editImagem, setEditImagem] = useState<File | null>(null);
+  const [editGerenciarEstoque, setEditGerenciarEstoque] = useState(false);
+  const [editEstoqueQuantidade, setEditEstoqueQuantidade] = useState("");
   const [busca, setBusca] = useState("");
   const [filtroCategoria, setFiltroCategoria] = useState("Todas");
   const inputArquivoRef = useRef<HTMLInputElement>(null);
@@ -116,6 +131,8 @@ export function AdminCardapioView({
     setEditCategoria(p.categoria ?? categorias[0]);
     setEditDescricao(p.descricao ?? "");
     setEditImagem(null);
+    setEditGerenciarEstoque(p.gerenciar_estoque);
+    setEditEstoqueQuantidade(p.estoque_quantidade != null ? String(p.estoque_quantidade) : "");
   }
 
   function salvarEdicao() {
@@ -130,6 +147,8 @@ export function AdminCardapioView({
       descricao: editDescricao,
       ...(semTamanhos ? { preco: precoNum } : {}),
       imagemArquivo: editImagem,
+      gerenciarEstoque: editGerenciarEstoque,
+      estoqueQuantidade: editGerenciarEstoque ? Number(editEstoqueQuantidade) || 0 : null,
     });
     setEditando(null);
   }
@@ -141,10 +160,12 @@ export function AdminCardapioView({
   );
   const visiveis = useMemo(() => {
     const q = busca.trim().toLowerCase();
-    return produtos.filter(
-      (p) => (filtroCategoria === "Todas" || p.categoria === filtroCategoria) && (!q || p.nome.toLowerCase().includes(q)),
-    );
-  }, [produtos, busca, filtroCategoria]);
+    return produtos
+      .filter(
+        (p) => (filtroCategoria === "Todas" || p.categoria === filtroCategoria) && (!q || p.nome.toLowerCase().includes(q)),
+      )
+      .sort((a, b) => (vendasPorProduto[b.id] ?? 0) - (vendasPorProduto[a.id] ?? 0));
+  }, [produtos, busca, filtroCategoria, vendasPorProduto]);
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -162,6 +183,8 @@ export function AdminCardapioView({
       descricao,
       imagemArquivo,
       tamanhos: temTamanhos ? tamanhosValidos : [],
+      gerenciarEstoque,
+      estoqueQuantidade: gerenciarEstoque ? Number(estoqueQuantidade) || 0 : null,
     });
     setNome("");
     setPreco("");
@@ -169,18 +192,97 @@ export function AdminCardapioView({
     setImagemArquivo(null);
     setTemTamanhos(false);
     setTamanhos([{ nome: "P", preco: "" }, { nome: "G", preco: "" }]);
+    setGerenciarEstoque(false);
+    setEstoqueQuantidade("");
     if (inputArquivoRef.current) inputArquivoRef.current.value = "";
+    setModalAberto(false);
   }
 
   return (
     <AppShell lojaSlug={lojaSlug} nomeLoja={nomeLoja}>
       <div className="space-y-6">
-        <PageHeader title="Cardápio" description="Gerencie os produtos do seu food truck." />
+        <PageHeader
+          title="Cardápio"
+          description="Gerencie os produtos do seu food truck."
+          action={
+            <Button onClick={() => setModalAberto(true)}>
+              <Plus /> Cadastrar produto
+            </Button>
+          }
+        />
 
         <Panel>
-          <PanelHeader title="Adicionar produto" description="Aparece no cardápio assim que for cadastrado" />
-          <form onSubmit={handleSubmit} className="grid gap-4 p-5 sm:grid-cols-2">
-            <div className="sm:col-span-2">
+          <PanelHeader title="Produtos cadastrados" description={`${produtos.length} produto${produtos.length === 1 ? "" : "s"}`} />
+          {produtos.length > 0 && (
+            <div className="flex flex-col gap-3 border-b border-admin-border p-4 sm:flex-row sm:items-center">
+              <SearchBox placeholder="Buscar produto" value={busca} onChange={setBusca} />
+              <select aria-label="Filtrar por categoria" value={filtroCategoria} onChange={(e) => setFiltroCategoria(e.target.value)} className={cn(fieldClass, "sm:w-52")}>
+                <option>Todas</option>
+                {todasCategorias.map((c) => (
+                  <option key={c}>{c}</option>
+                ))}
+              </select>
+            </div>
+          )}
+          {produtos.length === 0 ? (
+            <EmptyState title="Nenhum produto cadastrado" description="Use o formulário acima pra adicionar o primeiro." />
+          ) : visiveis.length === 0 ? (
+            <EmptyState title="Nada encontrado" description="Ajuste a busca ou a categoria." />
+          ) : (
+            <div className="divide-y divide-admin-border">
+              {visiveis.map((p) => (
+                <div key={p.id} className="flex items-center gap-3 px-5 py-3.5">
+                  <div className={cn("size-11 flex-none overflow-hidden rounded-md bg-admin-muted", !p.imagem_url && "bg-gradient-to-br from-admin-primary/40 to-admin-primary")}>
+                    {p.imagem_url && (
+                      // eslint-disable-next-line @next/next/no-img-element -- lista admin, sem necessidade dos recursos do next/image
+                      <img src={p.imagem_url} alt={p.nome} className="h-full w-full object-cover" />
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold text-admin-foreground">{p.nome}</p>
+                    <p className="mt-0.5 truncate text-xs text-admin-muted-foreground">
+                      {p.categoria} · {p.tamanhos.length > 0 ? p.tamanhos.map((t) => `${t.nome} ${formatMoney(t.preco)}`).join(" · ") : formatMoney(p.preco)}
+                    </p>
+                  </div>
+                  {p.gerenciar_estoque && (
+                    <span
+                      className={cn(
+                        "hidden flex-none items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap sm:inline-flex",
+                        p.estoque_quantidade === 0
+                          ? "bg-admin-destructive-soft text-admin-destructive"
+                          : (p.estoque_quantidade ?? 0) <= ESTOQUE_BAIXO_LIMIAR
+                            ? "bg-admin-warning-soft text-admin-warning-foreground"
+                            : "bg-admin-muted text-admin-muted-foreground",
+                      )}
+                    >
+                      {(p.estoque_quantidade ?? 0) <= ESTOQUE_BAIXO_LIMIAR && <AlertTriangle className="size-3.5" />}
+                      {p.estoque_quantidade === 0 ? "Sem estoque" : `Estoque: ${p.estoque_quantidade}`}
+                    </span>
+                  )}
+                  {onEditar && (
+                    <Button variant="ghost" size="icon" aria-label="Editar" onClick={() => iniciarEdicao(p)}>
+                      <Pencil className="size-4" />
+                    </Button>
+                  )}
+                  <Switch aria-label="Disponível hoje" checked={p.disponivel_hoje} onCheckedChange={() => onToggleDisponivel(p.id)} />
+                  <Button variant="ghost" size="icon" aria-label="Remover" className="text-admin-destructive" onClick={() => onRemover(p.id)}>
+                    <Trash2 className="size-4" />
+                  </Button>
+                </div>
+              ))}
+            </div>
+          )}
+        </Panel>
+      </div>
+
+      <Dialog open={modalAberto} onOpenChange={setModalAberto}>
+        <DialogContent className="max-h-[92vh] max-w-lg overflow-y-auto">
+          <DialogHeader className="text-left">
+            <DialogTitle>Cadastrar produto</DialogTitle>
+            <DialogDescription>Aparece no cardápio assim que for cadastrado.</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleSubmit} className="grid gap-4">
+            <div>
               <label className="mb-1.5 block text-xs font-bold text-admin-muted-foreground">Foto do produto</label>
               <button
                 type="button"
@@ -224,7 +326,7 @@ export function AdminCardapioView({
               </datalist>
             </div>
 
-            <div className="sm:col-span-2 flex items-center justify-between rounded-md bg-admin-muted px-3 py-2.5">
+            <div className="flex items-center justify-between rounded-md bg-admin-muted px-3 py-2.5">
               <div>
                 <span className="block text-sm font-semibold text-admin-foreground">Tem tamanhos diferentes?</span>
                 <span className="block text-xs text-admin-muted-foreground">Ex: P, M e G, cada um com seu preço</span>
@@ -233,7 +335,7 @@ export function AdminCardapioView({
             </div>
 
             {temTamanhos ? (
-              <div className="sm:col-span-2 flex flex-col gap-2.5">
+              <div className="flex flex-col gap-2.5">
                 {tamanhos.map((t, i) => (
                   <div key={i} className="flex items-center gap-2">
                     <Input
@@ -268,7 +370,7 @@ export function AdminCardapioView({
               </div>
             )}
 
-            <div className="sm:col-span-2">
+            <div>
               <label htmlFor="descricao" className="mb-1.5 block text-xs font-bold text-admin-muted-foreground">
                 Descrição (opcional)
               </label>
@@ -282,62 +384,43 @@ export function AdminCardapioView({
               />
             </div>
 
-            <div className="sm:col-span-2">
-              <Button type="submit" disabled={enviando} className="w-full sm:w-auto">
+            <div className="rounded-md bg-admin-muted px-3 py-2.5">
+              <div className="flex items-center justify-between">
+                <div>
+                  <span className="block text-sm font-semibold text-admin-foreground">Gerenciar estoque</span>
+                  <span className="block text-xs text-admin-muted-foreground">Acompanhe a quantidade disponível deste produto</span>
+                </div>
+                <Switch aria-label="Gerenciar estoque" checked={gerenciarEstoque} onCheckedChange={() => setGerenciarEstoque((v) => !v)} />
+              </div>
+              {gerenciarEstoque && (
+                <div className="mt-3">
+                  <label htmlFor="estoque" className="mb-1.5 block text-xs font-bold text-admin-muted-foreground">
+                    Quantidade em estoque
+                  </label>
+                  <Input
+                    id="estoque"
+                    type="number"
+                    min={0}
+                    step="1"
+                    value={estoqueQuantidade}
+                    onChange={(e) => setEstoqueQuantidade(e.target.value)}
+                    placeholder="Ex: 20"
+                  />
+                </div>
+              )}
+            </div>
+
+            <DialogFooter className="gap-2">
+              <Button type="button" variant="outline" className="h-11" onClick={() => setModalAberto(false)}>
+                Cancelar
+              </Button>
+              <Button type="submit" disabled={enviando} className="h-11">
                 <Plus /> {enviando ? "Cadastrando..." : "Cadastrar produto"}
               </Button>
-            </div>
+            </DialogFooter>
           </form>
-        </Panel>
-
-        <Panel>
-          <PanelHeader title="Produtos cadastrados" description={`${produtos.length} produto${produtos.length === 1 ? "" : "s"}`} />
-          {produtos.length > 0 && (
-            <div className="flex flex-col gap-3 border-b border-admin-border p-4 sm:flex-row sm:items-center">
-              <SearchBox placeholder="Buscar produto" value={busca} onChange={setBusca} />
-              <select aria-label="Filtrar por categoria" value={filtroCategoria} onChange={(e) => setFiltroCategoria(e.target.value)} className={cn(fieldClass, "sm:w-52")}>
-                <option>Todas</option>
-                {todasCategorias.map((c) => (
-                  <option key={c}>{c}</option>
-                ))}
-              </select>
-            </div>
-          )}
-          {produtos.length === 0 ? (
-            <EmptyState title="Nenhum produto cadastrado" description="Use o formulário acima pra adicionar o primeiro." />
-          ) : visiveis.length === 0 ? (
-            <EmptyState title="Nada encontrado" description="Ajuste a busca ou a categoria." />
-          ) : (
-            <div className="divide-y divide-admin-border">
-              {visiveis.map((p) => (
-                <div key={p.id} className="flex items-center gap-3 px-5 py-3.5">
-                  <div className={cn("size-11 flex-none overflow-hidden rounded-md bg-admin-muted", !p.imagem_url && "bg-gradient-to-br from-admin-primary/40 to-admin-primary")}>
-                    {p.imagem_url && (
-                      // eslint-disable-next-line @next/next/no-img-element -- lista admin, sem necessidade dos recursos do next/image
-                      <img src={p.imagem_url} alt={p.nome} className="h-full w-full object-cover" />
-                    )}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold text-admin-foreground">{p.nome}</p>
-                    <p className="mt-0.5 truncate text-xs text-admin-muted-foreground">
-                      {p.categoria} · {p.tamanhos.length > 0 ? p.tamanhos.map((t) => `${t.nome} ${formatMoney(t.preco)}`).join(" · ") : formatMoney(p.preco)}
-                    </p>
-                  </div>
-                  {onEditar && (
-                    <Button variant="ghost" size="icon" aria-label="Editar" onClick={() => iniciarEdicao(p)}>
-                      <Pencil className="size-4" />
-                    </Button>
-                  )}
-                  <Switch aria-label="Disponível hoje" checked={p.disponivel_hoje} onCheckedChange={() => onToggleDisponivel(p.id)} />
-                  <Button variant="ghost" size="icon" aria-label="Remover" className="text-admin-destructive" onClick={() => onRemover(p.id)}>
-                    <Trash2 className="size-4" />
-                  </Button>
-                </div>
-              ))}
-            </div>
-          )}
-        </Panel>
-      </div>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={!!editando} onOpenChange={(v) => !v && setEditando(null)}>
         {editando && (
@@ -389,6 +472,31 @@ export function AdminCardapioView({
                   Descrição
                 </label>
                 <textarea id="edit-descricao" value={editDescricao} onChange={(e) => setEditDescricao(e.target.value)} rows={3} className={cn(fieldClass, "resize-none")} />
+              </div>
+              <div className="rounded-md bg-admin-muted px-3 py-2.5">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <span className="block text-sm font-semibold text-admin-foreground">Gerenciar estoque</span>
+                    <span className="block text-xs text-admin-muted-foreground">Acompanhe a quantidade disponível deste produto</span>
+                  </div>
+                  <Switch aria-label="Gerenciar estoque" checked={editGerenciarEstoque} onCheckedChange={() => setEditGerenciarEstoque((v) => !v)} />
+                </div>
+                {editGerenciarEstoque && (
+                  <div className="mt-3">
+                    <label htmlFor="edit-estoque" className="mb-1.5 block text-xs font-bold text-admin-muted-foreground">
+                      Quantidade em estoque
+                    </label>
+                    <Input
+                      id="edit-estoque"
+                      type="number"
+                      min={0}
+                      step="1"
+                      value={editEstoqueQuantidade}
+                      onChange={(e) => setEditEstoqueQuantidade(e.target.value)}
+                      placeholder="Ex: 20"
+                    />
+                  </div>
+                )}
               </div>
             </div>
             <DialogFooter className="gap-2">
