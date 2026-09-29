@@ -276,13 +276,13 @@ export function AdminCardapioView({
       </div>
 
       <Dialog open={modalAberto} onOpenChange={setModalAberto}>
-        <DialogContent className="max-h-[92vh] max-w-lg overflow-y-auto">
+        <DialogContent className="max-h-[92vh] max-w-3xl overflow-y-auto">
           <DialogHeader className="text-left">
             <DialogTitle>Cadastrar produto</DialogTitle>
             <DialogDescription>Aparece no cardápio assim que for cadastrado.</DialogDescription>
           </DialogHeader>
-          <form onSubmit={handleSubmit} className="grid gap-4">
-            <div>
+          <form onSubmit={handleSubmit} className="grid gap-4 sm:grid-cols-2">
+            <div className="sm:col-span-2">
               <label className="mb-1.5 block text-xs font-bold text-admin-muted-foreground">Foto do produto</label>
               <button
                 type="button"
@@ -326,7 +326,7 @@ export function AdminCardapioView({
               </datalist>
             </div>
 
-            <div className="flex items-center justify-between rounded-md bg-admin-muted px-3 py-2.5">
+            <div className="flex items-center justify-between rounded-md bg-admin-muted px-3 py-2.5 sm:col-span-2">
               <div>
                 <span className="block text-sm font-semibold text-admin-foreground">Tem tamanhos diferentes?</span>
                 <span className="block text-xs text-admin-muted-foreground">Ex: P, M e G, cada um com seu preço</span>
@@ -335,7 +335,7 @@ export function AdminCardapioView({
             </div>
 
             {temTamanhos ? (
-              <div className="flex flex-col gap-2.5">
+              <div className="flex flex-col gap-2.5 sm:col-span-2">
                 {tamanhos.map((t, i) => (
                   <div key={i} className="flex items-center gap-2">
                     <Input
@@ -370,7 +370,7 @@ export function AdminCardapioView({
               </div>
             )}
 
-            <div>
+            <div className="sm:col-span-2">
               <label htmlFor="descricao" className="mb-1.5 block text-xs font-bold text-admin-muted-foreground">
                 Descrição (opcional)
               </label>
@@ -384,7 +384,7 @@ export function AdminCardapioView({
               />
             </div>
 
-            <div className="rounded-md bg-admin-muted px-3 py-2.5">
+            <div className="rounded-md bg-admin-muted px-3 py-2.5 sm:col-span-2">
               <div className="flex items-center justify-between">
                 <div>
                   <span className="block text-sm font-semibold text-admin-foreground">Gerenciar estoque</span>
@@ -410,7 +410,7 @@ export function AdminCardapioView({
               )}
             </div>
 
-            <DialogFooter className="gap-2">
+            <DialogFooter className="gap-2 sm:col-span-2">
               <Button type="button" variant="outline" className="h-11" onClick={() => setModalAberto(false)}>
                 Cancelar
               </Button>
@@ -424,7 +424,7 @@ export function AdminCardapioView({
 
       <Dialog open={!!editando} onOpenChange={(v) => !v && setEditando(null)}>
         {editando && (
-          <DialogContent className="max-h-[92vh] max-w-lg overflow-y-auto">
+          <DialogContent className="max-h-[92vh] max-w-xl overflow-y-auto">
             <DialogHeader className="text-left">
               <DialogTitle>Editar produto</DialogTitle>
               <DialogDescription>
