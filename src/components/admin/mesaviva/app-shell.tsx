@@ -53,6 +53,9 @@ export interface AdminNavItem {
   icon: typeof BarChart3;
   badge?: string;
   exact?: boolean;
+  // tela ainda não existe de verdade — some do link (fica só um texto "em
+  // breve" ao lado do rótulo) e o clique não navega pra lugar nenhum.
+  emBreve?: boolean;
 }
 
 function iniciais(nome: string) {
@@ -95,7 +98,7 @@ function itensNav(lojaSlug: string): AdminNavItem[] {
     { href: `${base}/fiscal`, label: "Fiscal", icon: FileText },
     { href: `${base}/impressao`, label: "Impressão", icon: Printer },
     { href: `${base}/integracoes`, label: "Integrações", icon: Plug },
-    { href: `${base}/whatsapp`, label: "WhatsApp Business", icon: MessageCircle },
+    { href: `${base}/whatsapp`, label: "WhatsApp Business", icon: MessageCircle, emBreve: true },
     { href: `${base}/loja`, label: "Configurações", icon: Settings },
   ];
 }
@@ -139,28 +142,40 @@ function SidebarContent({
         <p className="mb-2 px-3 text-[10px] font-bold uppercase text-admin-sidebar-muted md:hidden">
           Principal
         </p>
-        {nav.map(({ href, label, icon: Icon, badge, exact }) => {
+        {nav.map(({ href, label, icon: Icon, badge, exact, emBreve }) => {
           const active =
             href === base || exact ? pathname === href : pathname.startsWith(href);
-          return (
-            <Link
-              key={href}
-              href={href}
-              onClick={close}
-              className={cn(
-                "flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-semibold transition-colors md:min-h-8 md:flex-1 md:max-h-14",
-                active
-                  ? "bg-admin-sidebar-accent text-admin-primary"
-                  : "text-admin-sidebar-muted hover:bg-admin-sidebar-accent hover:text-admin-sidebar-foreground",
-              )}
-            >
+          const classeBase = cn(
+            "flex min-h-11 w-full items-center gap-3 rounded-md px-3 text-sm font-semibold transition-colors md:min-h-8 md:flex-1 md:max-h-14",
+            emBreve
+              ? "cursor-default text-admin-sidebar-muted/70"
+              : active
+                ? "bg-admin-sidebar-accent text-admin-primary"
+                : "text-admin-sidebar-muted hover:bg-admin-sidebar-accent hover:text-admin-sidebar-foreground",
+          );
+          const conteudo = (
+            <>
               <Icon className="size-[18px]" />
               <span className="flex-1">{label}</span>
+              {emBreve && <span className="text-[10px] font-bold uppercase tracking-wide text-admin-sidebar-muted/70">em breve</span>}
               {badge && (
                 <span className="grid size-5 place-items-center rounded-full bg-admin-primary text-[10px] font-bold text-admin-primary-foreground">
                   {badge}
                 </span>
               )}
+            </>
+          );
+          // "em breve": nada clicável de verdade — sem navegação, só o rótulo.
+          if (emBreve) {
+            return (
+              <button key={href} type="button" className={classeBase} onClick={(e) => e.preventDefault()} aria-disabled="true">
+                {conteudo}
+              </button>
+            );
+          }
+          return (
+            <Link key={href} href={href} onClick={close} className={classeBase}>
+              {conteudo}
             </Link>
           );
         })}
