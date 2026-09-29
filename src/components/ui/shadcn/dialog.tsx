@@ -22,7 +22,7 @@ export function DialogContent({
         <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-admin-overlay data-[state=open]:animate-in data-[state=open]:fade-in-0" />
         <DialogPrimitive.Content
           className={cn(
-            "fixed left-1/2 top-1/2 z-50 w-[92vw] max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-lg border border-admin-border bg-admin-card text-admin-foreground shadow-lg",
+            "fixed left-1/2 top-1/2 z-50 grid w-[92vw] max-w-lg -translate-x-1/2 -translate-y-1/2 gap-4 rounded-lg border border-admin-border bg-admin-card p-6 text-admin-foreground shadow-lg",
             className,
           )}
           {...props}
