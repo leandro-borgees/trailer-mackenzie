@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useParams } from "next/navigation";
-import { Ban, Banknote, Download, PercentCircle, ReceiptText, Wallet } from "lucide-react";
+import { Ban, Banknote, Download, Wallet } from "lucide-react";
 import { Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { EmptyState, KpiCard, PageHeader, Panel, PanelHeader, Segmented, StatusBadge } from "@/components/admin/mesaviva/shared";
@@ -70,11 +70,9 @@ export function FinancasView({ nomeLoja, transacoes }: { nomeLoja: string; trans
   const faturamento = somar(aprovadas, "valor");
   const receitaLiquida = somar(aprovadas, "valor_liquido");
   const taxas = somar(aprovadas, "taxa_gateway");
-  const ticketMedio = aprovadas.length > 0 ? faturamento / aprovadas.length : 0;
+  const valorReembolsado = somar(canceladas, "valor");
   const anteriorAprovadas = doAnterior?.filter((t) => t.status !== "cancelado") ?? null;
   const faturamentoAnterior = anteriorAprovadas ? somar(anteriorAprovadas, "valor") : null;
-  const ticketMedioAnterior =
-    anteriorAprovadas && anteriorAprovadas.length > 0 ? somar(anteriorAprovadas, "valor") / anteriorAprovadas.length : null;
 
   const [visao, setVisao] = useState<"Por dia" | "Por mês">("Por dia");
 
@@ -82,11 +80,10 @@ export function FinancasView({ nomeLoja, transacoes }: { nomeLoja: string; trans
   // por mês: agrupa todas as vendas aprovadas do período por mês (não só o
   // período em si), pra dar visão de tendência mesmo com filtro curto.
   const evolucaoDiaria = useMemo(() => {
-    const porDia = new Map<string, { valor: number; pedidos: number }>();
+    const porDia = new Map<string, number>();
     aprovadas.forEach((t) => {
       const dia = dataSP(new Date(t.criado_em));
-      const atual = porDia.get(dia) ?? { valor: 0, pedidos: 0 };
-      porDia.set(dia, { valor: atual.valor + t.valor, pedidos: atual.pedidos + 1 });
+      porDia.set(dia, (porDia.get(dia) ?? 0) + t.valor);
     });
     let dias: string[];
     if (periodo === "Tudo") {
@@ -96,25 +93,19 @@ export function FinancasView({ nomeLoja, transacoes }: { nomeLoja: string; trans
       dias = [];
       for (let d = f.inicio; d < f.fim; d = addDias(d, 1)) dias.push(dataSP(d));
     }
-    return dias.map((d) => {
-      const info = porDia.get(d);
-      const ticket = info && info.pedidos > 0 ? info.valor / info.pedidos : 0;
-      return { label: `${d.slice(8)}/${d.slice(5, 7)}`, valor: info?.valor ?? 0, ticket };
-    });
+    return dias.map((d) => ({ label: `${d.slice(8)}/${d.slice(5, 7)}`, valor: porDia.get(d) ?? 0 }));
   }, [aprovadas, periodo, agora]);
 
   const evolucaoMensal = useMemo(() => {
-    const porMes = new Map<string, { valor: number; pedidos: number }>();
+    const porMes = new Map<string, number>();
     aprovadas.forEach((t) => {
       const mes = dataSP(new Date(t.criado_em)).slice(0, 7);
-      const atual = porMes.get(mes) ?? { valor: 0, pedidos: 0 };
-      porMes.set(mes, { valor: atual.valor + t.valor, pedidos: atual.pedidos + 1 });
+      porMes.set(mes, (porMes.get(mes) ?? 0) + t.valor);
     });
     const meses = [...porMes.keys()].sort();
     return meses.map((m) => {
-      const info = porMes.get(m)!;
       const [ano, mes] = m.split("-");
-      return { label: `${MESES_ABREV[Number(mes) - 1]}/${ano.slice(2)}`, valor: info.valor, ticket: info.valor / info.pedidos };
+      return { label: `${MESES_ABREV[Number(mes) - 1]}/${ano.slice(2)}`, valor: porMes.get(m)! };
     });
   }, [aprovadas]);
 
@@ -166,7 +157,7 @@ export function FinancasView({ nomeLoja, transacoes }: { nomeLoja: string; trans
           action={<Segmented items={periodos} value={periodo} onChange={(v) => { setPeriodo(v as Periodo); setVisiveis(POR_PAGINA); }} />}
         />
 
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+        <div className="grid gap-4 sm:grid-cols-3">
           <KpiCard
             label="Vendas brutas"
             value={formatMoney(faturamento)}
@@ -175,25 +166,18 @@ export function FinancasView({ nomeLoja, transacoes }: { nomeLoja: string; trans
             icon={<Banknote />}
           />
           <KpiCard
-            label="Cancelamentos"
-            value={canceladas.length ? `- ${formatMoney(somar(canceladas, "valor"))}` : formatMoney(0)}
-            caption={canceladas.length ? `${canceladas.length} pedido${canceladas.length === 1 ? "" : "s"} cancelado${canceladas.length === 1 ? "" : "s"}` : "nenhum no período"}
+            label="Taxas e reembolsos"
+            value={taxas + valorReembolsado > 0 ? `- ${formatMoney(taxas + valorReembolsado)}` : formatMoney(0)}
+            caption={
+              valorReembolsado > 0
+                ? `${formatMoney(taxas)} de taxas + ${formatMoney(valorReembolsado)} reembolsados`
+                : taxas > 0
+                  ? `${formatMoney(taxas)} de taxas do gateway`
+                  : "nenhum no período"
+            }
             icon={<Ban />}
           />
-          <KpiCard
-            label="Taxas do gateway"
-            value={taxas > 0 ? `- ${formatMoney(taxas)}` : formatMoney(0)}
-            caption={taxas > 0 ? "descontadas do valor líquido" : "ainda não informadas"}
-            icon={<PercentCircle />}
-          />
-          <KpiCard label="Valor líquido a receber" value={formatMoney(receitaLiquida)} caption="vendas − cancelamentos − taxas" icon={<Wallet />} highlight />
-          <KpiCard
-            label="Ticket médio"
-            value={formatMoney(ticketMedio)}
-            change={ticketMedioAnterior === null ? undefined : variacao(ticketMedio, ticketMedioAnterior)}
-            caption={ticketMedioAnterior === null ? "por pedido" : "vs. período anterior"}
-            icon={<ReceiptText />}
-          />
+          <KpiCard label="Valor líquido a receber" value={formatMoney(receitaLiquida)} caption="vendas − taxas − reembolsos" icon={<Wallet />} highlight />
         </div>
 
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1.45fr)_minmax(300px,0.8fr)]">
@@ -255,34 +239,6 @@ export function FinancasView({ nomeLoja, transacoes }: { nomeLoja: string; trans
             )}
           </Panel>
         </div>
-
-        <Panel>
-          <PanelHeader
-            title="Ticket médio"
-            description={visao === "Por dia" ? "Valor médio por pedido, dia a dia — cai quando os pedidos ficam menores, mesmo vendendo mais" : "Valor médio por pedido, mês a mês"}
-          />
-          {evolucao.every((d) => d.ticket === 0) ? (
-            <EmptyState title="Sem pedidos aprovados no período" description="O ticket médio aparece assim que houver vendas." />
-          ) : (
-            <div className="h-56 p-5">
-              <ResponsiveContainer>
-                <AreaChart data={evolucao} margin={{ left: -20, right: 5 }}>
-                  <defs>
-                    <linearGradient id="ticketFill" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="var(--admin-info)" stopOpacity={0.16} />
-                      <stop offset="100%" stopColor="var(--admin-info)" stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid vertical={false} stroke="var(--admin-border)" />
-                  <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={12} minTickGap={20} />
-                  <YAxis tickLine={false} axisLine={false} />
-                  <Tooltip formatter={(v) => [formatMoney(Number(v)), "ticket médio"]} contentStyle={{ borderRadius: 6, border: "1px solid var(--admin-border)" }} />
-                  <Area dataKey="ticket" stroke="var(--admin-info)" fill="url(#ticketFill)" strokeWidth={2.5} />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
-          )}
-        </Panel>
 
         <Panel>
           <PanelHeader
