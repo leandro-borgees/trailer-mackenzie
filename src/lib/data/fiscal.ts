@@ -14,6 +14,9 @@ export interface LojaFiscal {
   municipio: string | null;
   uf: string | null;
   ambiente: "homologacao" | "producao";
+  habilita_nfe: boolean;
+  habilita_nfce: boolean;
+  habilita_nfse: boolean;
 }
 
 export interface ProdutoFiscal {
@@ -34,7 +37,9 @@ export async function getLojaFiscal(lojaId: string): Promise<LojaFiscal | null> 
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("loja_fiscal")
-    .select("razao_social, nome_fantasia, cnpj, inscricao_estadual, regime_tributario, cep, logradouro, numero, complemento, bairro, municipio, uf, ambiente")
+    .select(
+      "razao_social, nome_fantasia, cnpj, inscricao_estadual, regime_tributario, cep, logradouro, numero, complemento, bairro, municipio, uf, ambiente, habilita_nfe, habilita_nfce, habilita_nfse",
+    )
     .eq("loja_id", lojaId)
     .maybeSingle();
   if (error) {

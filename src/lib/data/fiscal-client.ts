@@ -22,8 +22,24 @@ export async function salvarLojaFiscalSupabase(lojaId: string, dados: LojaFiscal
     municipio: vazioParaNull(dados.municipio),
     uf: vazioParaNull(dados.uf)?.toUpperCase() ?? null,
     ambiente: dados.ambiente,
+    habilita_nfe: dados.habilita_nfe,
+    habilita_nfce: dados.habilita_nfce,
+    habilita_nfse: dados.habilita_nfse,
     atualizado_em: new Date().toISOString(),
   });
+  if (error) throw error;
+}
+
+// separado do salvar geral pra bater com o padrão da tela (cada seção do
+// modal "Conta" salva sozinha) — ainda sem efeito real (emissão depende de
+// conectar um emissor fiscal, ver CLAUDE.md).
+export async function salvarTiposNotaSupabase(
+  lojaId: string,
+  tipos: { habilita_nfe: boolean; habilita_nfce: boolean; habilita_nfse: boolean },
+): Promise<void> {
+  const { createClient } = await import("@/lib/supabase/client");
+  const supabase = createClient();
+  const { error } = await supabase.from("loja_fiscal").update({ ...tipos, atualizado_em: new Date().toISOString() }).eq("loja_id", lojaId);
   if (error) throw error;
 }
 

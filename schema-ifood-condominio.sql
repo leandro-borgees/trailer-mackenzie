@@ -1014,6 +1014,11 @@ create table loja_fiscal (
   municipio text,
   uf text check (uf is null or length(uf) = 2),
   ambiente text not null default 'homologacao' check (ambiente in ('homologacao', 'producao')),
+  -- tipos de nota que a loja emite — hoje só preferência marcada pelo lojista,
+  -- sem efeito ainda (emissão depende de conectar um emissor fiscal).
+  habilita_nfe boolean not null default false,
+  habilita_nfce boolean not null default false,
+  habilita_nfse boolean not null default false,
   atualizado_em timestamptz not null default now()
 );
 

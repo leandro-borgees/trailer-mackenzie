@@ -155,6 +155,21 @@ cliente, landing/login/planos em `/mesaviva`, admin: Pedidos. Portado na branch
     uma tela nova (dentro de Loja/Config, por exemplo) quando isso for
     decidido, ou pode ficar assim se a carteira digital substituir o gateway
     por completo.
+12. Tela Fiscal (`FiscalView.tsx`) tem o mesmo padrão visual da tela fiscal do
+    DepoX (`Documentos\app-deposito`, projeto irmão do dono): cards de
+    Situação/Ambiente/Certificado, botões "Emitir nota" + "Conta" no topo, e
+    modal "Conta" com 4 seções em acordeão (Dados da empresa, Regime
+    tributário, Tipo de nota, Certificado Digital A1) — só que com a paleta
+    do admin, sem a integração real com Focus NFe que o DepoX tem. Por
+    decisão explícita: "Emitir nota" fica sempre desabilitado, e a seção de
+    Certificado é só visual (inputs desabilitados) — nada de certificado/
+    senha é aceito ainda, porque não existe onde mandar isso com segurança
+    sem um emissor fiscal conectado. Regime e Tipo de nota (NF-e/NFC-e/NFS-e)
+    já salvam de verdade na tabela `loja_fiscal`, mas sem nenhum efeito além
+    de guardar a preferência. Se um dia conectar um emissor de verdade,
+    seguir o padrão do DepoX (`src/lib/fiscal/focus.ts`,
+    `src/lib/fiscal/sincronizar-empresa.ts`, tabelas `fiscal_config`/
+    `fiscal_credenciais`/`notas_fiscais`) como referência.
 
 ## Projeto irmão (não confundir)
 
