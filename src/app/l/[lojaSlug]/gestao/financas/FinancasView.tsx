@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import { Ban, Banknote, Download, Wallet } from "lucide-react";
-import { Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { EmptyState, KpiCard, PageHeader, Panel, PanelHeader, Segmented, StatusBadge } from "@/components/admin/mesaviva/shared";
 import { Button } from "@/components/ui/shadcn/button";
@@ -15,7 +15,6 @@ import type { Transacao } from "@/lib/data/financas-admin";
 const MESES_ABREV = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 const metodoLabel: Record<string, string> = { pix: "Pix", debito: "Débito", credito: "Crédito" };
 const statusLabel: Record<string, string> = { recebido: "Aprovada", em_preparo: "Aprovada", finalizado: "Aprovada", cancelado: "Cancelada" };
-const paymentColor: Record<string, string> = { Pix: "var(--admin-primary)", Crédito: "var(--admin-info)", Débito: "var(--admin-success)", Outro: "var(--admin-warning)" };
 
 type Periodo = "Hoje" | "7 dias" | "30 dias" | "Este mês" | "Tudo";
 const periodos: Periodo[] = ["Hoje", "7 dias", "30 dias", "Este mês", "Tudo"];
@@ -111,22 +110,6 @@ export function FinancasView({ nomeLoja, transacoes }: { nomeLoja: string; trans
 
   const evolucao = visao === "Por dia" ? evolucaoDiaria : evolucaoMensal;
 
-  const formasPagamento = useMemo(() => {
-    const grupos = new Map<string, { count: number; valor: number }>();
-    for (const t of aprovadas) {
-      const label = t.metodo ? (metodoLabel[t.metodo] ?? "Outro") : "Outro";
-      const g = grupos.get(label) ?? { count: 0, valor: 0 };
-      grupos.set(label, { count: g.count + 1, valor: g.valor + t.valor });
-    }
-    const total = aprovadas.length || 1;
-    return [...grupos.entries()].map(([name, g]) => ({
-      name,
-      value: Math.round((g.count / total) * 100),
-      valor: g.valor,
-      color: paymentColor[name] ?? paymentColor.Outro,
-    }));
-  }, [aprovadas]);
-
   function exportarCsv() {
     const linhas = [
       ["Data", "Valor", "Taxa", "Valor líquido", "Método", "Status"],
@@ -181,70 +164,36 @@ export function FinancasView({ nomeLoja, transacoes }: { nomeLoja: string; trans
           <KpiCard label="Valor líquido a receber" value={formatMoney(receitaLiquida)} caption="vendas − taxas − reembolsos" icon={<Wallet />} tone="primary" />
         </div>
 
-        <div className="grid gap-6 xl:grid-cols-[minmax(0,1.45fr)_minmax(300px,0.8fr)]">
-          <Panel>
-            <PanelHeader
-              title="Evolução das vendas"
-              description={visao === "Por dia" ? `Vendas aprovadas por dia (${periodo.toLowerCase()})` : "Vendas aprovadas por mês"}
-              action={<Segmented items={["Por dia", "Por mês"]} value={visao} onChange={(v) => setVisao(v as "Por dia" | "Por mês")} />}
-            />
-            <div className="h-72 p-5">
-              <ResponsiveContainer>
-                <AreaChart data={evolucao} margin={{ left: -20, right: 5 }}>
-                  <defs>
-                    <linearGradient id="financeFill" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="var(--admin-primary)" stopOpacity={0.16} />
-                      <stop offset="100%" stopColor="var(--admin-primary)" stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid vertical={false} stroke="var(--admin-border)" />
-                  <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={11} minTickGap={20} />
-                  <YAxis tickLine={false} axisLine={false} fontSize={11} />
-                  <Tooltip
-                    formatter={(v) => [formatMoney(Number(v)), ""]}
-                    contentStyle={{ borderRadius: 6, border: "1px solid var(--admin-border)", fontSize: 12 }}
-                    itemStyle={{ fontSize: 12 }}
-                    labelStyle={{ fontSize: 12 }}
-                  />
-                  <Area dataKey="valor" stroke="var(--admin-primary)" fill="url(#financeFill)" strokeWidth={2.5} />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
-          </Panel>
-          <Panel>
-            <PanelHeader title="Formas de pagamento" description="Distribuição dos pedidos e valor recebido" />
-            {formasPagamento.length === 0 ? (
-              <EmptyState title="Sem transações no período" description="Assim que pedidos forem pagos, a distribuição aparece aqui." />
-            ) : (
-              <>
-                <div className="h-56 p-4">
-                  <ResponsiveContainer>
-                    <PieChart>
-                      <Pie data={formasPagamento} dataKey="value" innerRadius={56} outerRadius={82} paddingAngle={3}>
-                        {formasPagamento.map((p) => (
-                          <Cell key={p.name} fill={p.color} />
-                        ))}
-                      </Pie>
-                      <Tooltip contentStyle={{ borderRadius: 6, border: "1px solid var(--admin-border)", fontSize: 12 }} itemStyle={{ fontSize: 12 }} />
-                    </PieChart>
-                  </ResponsiveContainer>
-                </div>
-                <div className="grid grid-cols-2 gap-3 px-5 pb-5">
-                  {formasPagamento.map((p) => (
-                    <div key={p.name} className="rounded-md bg-admin-muted p-3">
-                      <span className="flex items-center gap-2 text-xs text-admin-muted-foreground">
-                        <span className="size-2 rounded-full" style={{ background: p.color }} />
-                        {p.name}
-                      </span>
-                      <p className="mt-1 text-sm font-bold">{p.value}%</p>
-                      <p className="text-xs text-admin-muted-foreground">{formatMoney(p.valor)}</p>
-                    </div>
-                  ))}
-                </div>
-              </>
-            )}
-          </Panel>
-        </div>
+        <Panel>
+          <PanelHeader
+            title="Evolução das vendas"
+            description={visao === "Por dia" ? `Vendas aprovadas por dia (${periodo.toLowerCase()})` : "Vendas aprovadas por mês"}
+            action={<Segmented items={["Por dia", "Por mês"]} value={visao} onChange={(v) => setVisao(v as "Por dia" | "Por mês")} />}
+          />
+          <div className="h-72 p-5">
+            <ResponsiveContainer>
+              <AreaChart data={evolucao} margin={{ left: -20, right: 5 }}>
+                <defs>
+                  <linearGradient id="financeFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="var(--admin-primary)" stopOpacity={0.16} />
+                    <stop offset="100%" stopColor="var(--admin-primary)" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid vertical={false} stroke="var(--admin-border)" />
+                <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={11} minTickGap={20} />
+                <YAxis tickLine={false} axisLine={false} fontSize={11} />
+                <Tooltip
+                  formatter={(v) => [formatMoney(Number(v)), ""]}
+                  contentStyle={{ borderRadius: 6, border: "1px solid var(--admin-border)", fontSize: 11, padding: "4px 8px", whiteSpace: "nowrap" }}
+                  itemStyle={{ fontSize: 11, padding: 0, whiteSpace: "nowrap" }}
+                  labelStyle={{ fontSize: 11, marginBottom: 0 }}
+                  wrapperStyle={{ whiteSpace: "nowrap" }}
+                />
+                <Area dataKey="valor" stroke="var(--admin-primary)" fill="url(#financeFill)" strokeWidth={2.5} />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </Panel>
 
         <Panel>
           <PanelHeader

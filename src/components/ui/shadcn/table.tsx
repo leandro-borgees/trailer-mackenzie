@@ -35,7 +35,7 @@ export const TableHead = React.forwardRef<HTMLTableCellElement, React.ThHTMLAttr
   ({ className, ...props }, ref) => (
     <th
       ref={ref}
-      className={cn("h-11 px-3 text-left align-middle text-xs font-bold uppercase text-admin-muted-foreground", className)}
+      className={cn("h-11 px-3 text-left align-middle text-xs font-bold text-admin-muted-foreground", className)}
       {...props}
     />
   ),
