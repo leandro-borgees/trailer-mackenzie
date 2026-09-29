@@ -138,40 +138,37 @@ export function ImpressaoView({ nomeLoja }: { nomeLoja: string }) {
         />
 
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
-          <div className="space-y-6">
+          <div className="space-y-4">
             <Panel>
-              <PanelHeader title="Impressão automática" description="Imprime sozinho cada pedido novo que chega" />
-              <label className="flex cursor-pointer items-center gap-3 p-5">
-                <span className="flex-1 text-sm font-bold">Imprimir pedidos novos neste aparelho</span>
+              <label className="flex cursor-pointer items-center gap-3 p-4">
+                <span className="flex-1 text-sm font-bold">Imprimir pedidos novos automaticamente</span>
                 <Switch checked={auto} onCheckedChange={mudarAuto} aria-label="Imprimir pedidos novos automaticamente" />
               </label>
-              <p className="border-t border-admin-border p-5 text-xs text-admin-muted-foreground">
-                Funciona com a tela de Pedidos Novos aberta. Para imprimir direto, sem a janela de impressão, abra o Chrome deste aparelho com{" "}
-                <code>--kiosk-printing</code> e deixe a impressora térmica como padrão.
-              </p>
             </Panel>
 
             <Panel>
               <PanelHeader title="Comanda" description="O que sai no papel" />
-              <div className="space-y-5 p-5">
-                <div>
-                  <Label>Largura do papel</Label>
-                  <div className="mt-2 flex gap-2">
-                    {([80, 58] as const).map((l) => (
-                      <button key={l} type="button" className={opcao(config.largura === l)} onClick={() => mudar({ largura: l })}>
-                        {l} mm
-                      </button>
-                    ))}
+              <div className="space-y-4 p-4">
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <Label>Largura</Label>
+                    <div className="mt-1.5 flex gap-2">
+                      {([80, 58] as const).map((l) => (
+                        <button key={l} type="button" className={opcao(config.largura === l)} onClick={() => mudar({ largura: l })}>
+                          {l} mm
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                </div>
-                <div>
-                  <Label>Cópias por pedido</Label>
-                  <div className="mt-2 flex gap-2">
-                    {([1, 2, 3] as const).map((c) => (
-                      <button key={c} type="button" className={opcao(config.copias === c)} onClick={() => mudar({ copias: c })}>
-                        {c}
-                      </button>
-                    ))}
+                  <div>
+                    <Label>Cópias</Label>
+                    <div className="mt-1.5 flex gap-2">
+                      {([1, 2, 3] as const).map((c) => (
+                        <button key={c} type="button" className={opcao(config.copias === c)} onClick={() => mudar({ copias: c })}>
+                          {c}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 </div>
                 <label className="flex cursor-pointer items-center gap-3">
@@ -186,25 +183,28 @@ export function ImpressaoView({ nomeLoja }: { nomeLoja: string }) {
             </Panel>
 
             <Panel>
-              <PanelHeader title="Impressora deste computador (QZ Tray)" description="Pra imprimir direto na térmica, sem a janela do navegador" />
-              <div className="space-y-3 p-5">
-                <p className="text-sm text-admin-muted-foreground">
-                  Instale o{" "}
-                  <a href="https://qz.io/download" target="_blank" rel="noreferrer" className="font-semibold text-admin-primary underline">
-                    QZ Tray
-                  </a>
-                  , abra o programa e clique em &quot;Buscar impressoras&quot;. Na primeira impressão o QZ pede permissão: marque &quot;lembrar&quot;.
-                </p>
+              <PanelHeader
+                title="Impressora (QZ Tray)"
+                description={
+                  <>
+                    Pra imprimir direto na térmica, sem janela.{" "}
+                    <a href="https://qz.io/download" target="_blank" rel="noreferrer" className="font-semibold text-admin-primary underline">
+                      Instalar QZ Tray
+                    </a>
+                  </>
+                }
+              />
+              <div className="space-y-3 p-4">
                 <div className="flex flex-wrap items-center gap-2">
-                  <Button type="button" variant="outline" onClick={buscarImpressorasQz} disabled={buscandoQz}>
-                    <Search className="size-4" /> {buscandoQz ? "Buscando..." : "Buscar impressoras"}
+                  <Button type="button" variant="outline" size="sm" onClick={buscarImpressorasQz} disabled={buscandoQz}>
+                    <Search className="size-4" /> {buscandoQz ? "Buscando..." : "Buscar"}
                   </Button>
                   {(impressoras.length > 0 || impressora) && (
                     <select
                       value={impressora}
                       onChange={(e) => escolherImpressora(e.target.value)}
                       aria-label="Impressora"
-                      className="h-10 min-w-0 flex-1 rounded-md border border-admin-input bg-admin-card px-3 text-sm text-admin-foreground outline-none focus-visible:ring-2 focus-visible:ring-admin-ring"
+                      className="h-9 min-w-0 flex-1 rounded-md border border-admin-input bg-admin-card px-3 text-sm text-admin-foreground outline-none focus-visible:ring-2 focus-visible:ring-admin-ring"
                     >
                       {[...new Set([...(impressora ? [impressora] : []), ...impressoras])].map((n) => (
                         <option key={n} value={n}>
@@ -213,16 +213,13 @@ export function ImpressaoView({ nomeLoja }: { nomeLoja: string }) {
                       ))}
                     </select>
                   )}
+                  {impressora && (
+                    <Button type="button" variant="outline" size="sm" onClick={testarImpressoraQz} disabled={testandoQz}>
+                      <Printer className="size-4" /> {testandoQz ? "Enviando..." : "Testar"}
+                    </Button>
+                  )}
                 </div>
-                {impressora && (
-                  <Button type="button" variant="outline" onClick={testarImpressoraQz} disabled={testandoQz}>
-                    <Printer className="size-4" /> {testandoQz ? "Enviando..." : "Testar impressora"}
-                  </Button>
-                )}
                 {avisoQz && <p className={cn("text-sm font-semibold", avisoQz.tipo === "erro" ? "text-admin-destructive" : "text-admin-success")}>{avisoQz.texto}</p>}
-                <p className="text-xs text-admin-muted-foreground">
-                  Sem impressora escolhida aqui, o botão &quot;Imprimir&quot; volta a abrir a janela de impressão do navegador.
-                </p>
               </div>
             </Panel>
           </div>

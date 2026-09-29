@@ -35,7 +35,7 @@ export function Panel({ children, className }: { children: ReactNode; className?
   return <section className={cn("rounded-lg border border-admin-border bg-admin-card", className)}>{children}</section>;
 }
 
-export function PanelHeader({ title, description, action }: { title: string; description?: string; action?: ReactNode }) {
+export function PanelHeader({ title, description, action }: { title: string; description?: ReactNode; action?: ReactNode }) {
   return (
     <div className="flex items-start justify-between gap-3 border-b border-admin-border px-5 py-4">
       <div>
