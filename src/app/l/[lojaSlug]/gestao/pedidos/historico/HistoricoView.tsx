@@ -2,16 +2,16 @@
 
 // "Pedidos Históricos": visão analítica de todos os pedidos pagos (inclui
 // cancelados), com filtros e detalhe de cada pedido.
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
-import { Ban, Banknote, ReceiptText, ShoppingBag } from "lucide-react";
+import { Ban, Banknote, CalendarDays, ReceiptText, ShoppingBag } from "lucide-react";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { EmptyState, KpiCard, PageHeader, Panel, PanelHeader, SearchBox, StatusBadge } from "@/components/admin/mesaviva/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/shadcn/table";
 import { imprimirComanda } from "@/lib/impressao/comanda";
-import { formatDataHora, formatMoney, formatNomeItemPedido } from "@/lib/format";
+import { formatDataHora, formatHora, formatMoney, formatNomeItemPedido } from "@/lib/format";
 import type { PedidoAdmin, StatusPedido } from "@/lib/types";
 import { DetalhePedidoCorpo, metodoLabel, statusLabel } from "../pedido-comum";
 
@@ -26,6 +26,30 @@ function diaSP(iso: string): string {
 
 function deslocarDias(dias: number): string {
   return diaSP(new Date(Date.now() + dias * 86_400_000).toISOString());
+}
+
+function mesSP(iso: string): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit" }).format(new Date(iso));
+}
+
+function labelDia(dia: string): string {
+  if (dia === deslocarDias(0)) return "Hoje";
+  if (dia === deslocarDias(-1)) return "Ontem";
+  const [ano, mes, diaNum] = dia.split("-");
+  return `${diaNum}/${mes}/${ano}`;
+}
+
+// pedidos já vêm ordenados por criado_em desc (ver getPedidosAdmin) — só
+// agrupa os consecutivos do mesmo dia, sem precisar reordenar.
+function agruparPorDia(pedidos: PedidoAdmin[]) {
+  const grupos: { dia: string; pedidos: PedidoAdmin[] }[] = [];
+  for (const p of pedidos) {
+    const dia = diaSP(p.criado_em);
+    const atual = grupos[grupos.length - 1];
+    if (atual?.dia === dia) atual.pedidos.push(p);
+    else grupos.push({ dia, pedidos: [p] });
+  }
+  return grupos;
 }
 
 export function HistoricoView({ nomeLoja, pedidos }: { nomeLoja: string; pedidos: PedidoAdmin[] }) {
@@ -75,10 +99,34 @@ export function HistoricoView({ nomeLoja, pedidos }: { nomeLoja: string; pedidos
     return m;
   }, [pedidos]);
 
+  // visão geral: sempre olha pra todos os pedidos, independente do filtro
+  // acima — pra responder "quantos pedidos no total" sem precisar zerar filtro.
+  const geral = useMemo(() => {
+    const validos = pedidos.filter((p) => p.status !== "cancelado");
+    const hoje = deslocarDias(0);
+    const ontem = deslocarDias(-1);
+    const mesAtual = mesSP(new Date().toISOString());
+    return {
+      total: validos.length,
+      hoje: validos.filter((p) => diaSP(p.criado_em) === hoje).length,
+      ontem: validos.filter((p) => diaSP(p.criado_em) === ontem).length,
+      mes: validos.filter((p) => mesSP(p.criado_em) === mesAtual).length,
+    };
+  }, [pedidos]);
+
+  const grupos = useMemo(() => agruparPorDia(filtrados), [filtrados]);
+
   return (
     <AppShell lojaSlug={lojaSlug} nomeLoja={nomeLoja}>
       <div className="space-y-6">
         <PageHeader title="Pedidos Históricos" description="Todos os pedidos pagos, com filtros e detalhes." />
+
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <KpiCard label="Total de pedidos" value={String(geral.total)} caption="desde sempre, sem cancelados" icon={<ShoppingBag />} />
+          <KpiCard label="Hoje" value={String(geral.hoje)} caption="pedidos de hoje" icon={<CalendarDays />} />
+          <KpiCard label="Ontem" value={String(geral.ontem)} caption="pedidos de ontem" icon={<CalendarDays />} />
+          <KpiCard label="Este mês" value={String(geral.mes)} caption="no mês atual" icon={<CalendarDays />} />
+        </div>
 
         <Panel className="p-4">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
@@ -164,8 +212,8 @@ export function HistoricoView({ nomeLoja, pedidos }: { nomeLoja: string; pedidos
                 <Table>
                   <TableHeader>
                     <TableRow>
+                      <TableHead>Horário</TableHead>
                       <TableHead>Pedido</TableHead>
-                      <TableHead>Data</TableHead>
                       <TableHead>Cliente</TableHead>
                       <TableHead>Pagamento</TableHead>
                       <TableHead>Status</TableHead>
@@ -174,30 +222,43 @@ export function HistoricoView({ nomeLoja, pedidos }: { nomeLoja: string; pedidos
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {filtrados.map((p) => (
-                      <TableRow key={p.id} className="cursor-pointer" onClick={() => setAberto(p)}>
-                        <TableCell className="font-bold">#{p.id.slice(0, 8)}</TableCell>
-                        <TableCell>{formatDataHora(p.criado_em)}</TableCell>
-                        <TableCell>{p.cliente_nome}</TableCell>
-                        <TableCell>{p.pagamento_metodo ? metodoLabel[p.pagamento_metodo] : "-"}</TableCell>
-                        <TableCell>
-                          <StatusBadge status={statusLabel[p.status]} />
-                        </TableCell>
-                        <TableCell className="text-right font-bold">{formatMoney(p.valor_total)}</TableCell>
-                        <TableCell className="text-right">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setAberto(p);
-                            }}
-                          >
-                            Ver
-                          </Button>
-                        </TableCell>
-                      </TableRow>
-                    ))}
+                    {grupos.map((g) => {
+                      const validosDoDia = g.pedidos.filter((p) => p.status !== "cancelado");
+                      const totalDoDia = validosDoDia.reduce((s, p) => s + Number(p.valor_total), 0);
+                      return (
+                        <Fragment key={g.dia}>
+                          <TableRow className="bg-admin-muted hover:bg-admin-muted">
+                            <TableCell colSpan={7} className="py-2 text-xs font-bold text-admin-muted-foreground">
+                              {labelDia(g.dia)} · {g.pedidos.length} pedido{g.pedidos.length === 1 ? "" : "s"} · Valor das vendas de {formatMoney(totalDoDia)}
+                            </TableCell>
+                          </TableRow>
+                          {g.pedidos.map((p) => (
+                            <TableRow key={p.id} className="cursor-pointer" onClick={() => setAberto(p)}>
+                              <TableCell>{formatHora(p.criado_em)}</TableCell>
+                              <TableCell className="font-bold">#{p.id.slice(0, 8)}</TableCell>
+                              <TableCell>{p.cliente_nome}</TableCell>
+                              <TableCell>{p.pagamento_metodo ? metodoLabel[p.pagamento_metodo] : "-"}</TableCell>
+                              <TableCell>
+                                <StatusBadge status={statusLabel[p.status]} />
+                              </TableCell>
+                              <TableCell className="text-right font-bold">{formatMoney(p.valor_total)}</TableCell>
+                              <TableCell className="text-right">
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setAberto(p);
+                                  }}
+                                >
+                                  Ver
+                                </Button>
+                              </TableCell>
+                            </TableRow>
+                          ))}
+                        </Fragment>
+                      );
+                    })}
                   </TableBody>
                 </Table>
               </div>
