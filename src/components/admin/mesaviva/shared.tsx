@@ -19,14 +19,14 @@ export function PageHeader({
 }) {
   return (
     <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-      <div>
+      <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           <h1 className="text-2xl font-bold text-admin-foreground sm:text-3xl">{title}</h1>
           {titleIcon}
         </div>
         <p className="mt-1 text-sm text-admin-muted-foreground">{description}</p>
       </div>
-      {action}
+      {action && <div className="shrink-0">{action}</div>}
     </header>
   );
 }
@@ -38,11 +38,11 @@ export function Panel({ children, className }: { children: ReactNode; className?
 export function PanelHeader({ title, description, action }: { title: string; description?: ReactNode; action?: ReactNode }) {
   return (
     <div className="flex items-start justify-between gap-3 border-b border-admin-border px-5 py-4">
-      <div>
+      <div className="min-w-0 flex-1">
         <h2 className="font-semibold text-admin-foreground">{title}</h2>
         {description && <p className="mt-0.5 text-xs text-admin-muted-foreground">{description}</p>}
       </div>
-      {action}
+      {action && <div className="shrink-0">{action}</div>}
     </div>
   );
 }
