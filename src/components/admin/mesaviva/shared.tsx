@@ -73,11 +73,11 @@ export function KpiCard({
         tone === "destructive" && "border-admin-destructive/40 bg-admin-destructive-soft/40",
       )}
     >
-      <div className="flex items-start justify-between">
-        <span className="text-sm font-medium text-admin-muted-foreground">{label}</span>
+      <div className="flex items-start justify-between gap-2">
+        <span className="min-w-0 truncate text-sm font-medium text-admin-muted-foreground">{label}</span>
         <span
           className={cn(
-            "grid size-9 place-items-center rounded-md",
+            "grid size-9 shrink-0 place-items-center rounded-md",
             tone === "destructive" ? "bg-admin-destructive-soft text-admin-destructive" : "bg-admin-primary-soft text-admin-primary",
           )}
         >
@@ -86,14 +86,14 @@ export function KpiCard({
       </div>
       <p className={cn("mt-4 text-2xl font-bold", tone === "destructive" ? "text-admin-destructive" : "text-admin-foreground")}>{value}</p>
       {(change || caption) && (
-        <div className="mt-2 flex items-center gap-1.5 text-xs">
+        <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
           {change && (
-            <span className={cn("inline-flex items-center gap-0.5 font-semibold", down ? "text-admin-destructive" : "text-admin-success")}>
+            <span className={cn("inline-flex shrink-0 items-center gap-0.5 font-semibold", down ? "text-admin-destructive" : "text-admin-success")}>
               {down ? <ArrowDownRight className="size-3.5" /> : <ArrowUpRight className="size-3.5" />}
               {change}
             </span>
           )}
-          <span className="text-admin-muted-foreground">{caption}</span>
+          <span className="min-w-0 flex-1 text-admin-muted-foreground">{caption}</span>
         </div>
       )}
     </Panel>

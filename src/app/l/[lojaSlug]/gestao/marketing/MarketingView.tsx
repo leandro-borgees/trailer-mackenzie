@@ -391,7 +391,7 @@ function Insight({ icon, title, text }: { icon: React.ReactNode; title: string; 
   return (
     <Panel className="flex items-center gap-4 p-4">
       <span className="grid size-10 shrink-0 place-items-center rounded-md bg-admin-primary-soft text-admin-primary">{icon}</span>
-      <div>
+      <div className="min-w-0 flex-1">
         <p className="font-bold">{title}</p>
         <p className="text-xs text-admin-muted-foreground">{text}</p>
       </div>
