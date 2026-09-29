@@ -115,6 +115,11 @@ cliente, landing/login/planos em `/mesaviva`, admin: Pedidos. Portado na branch
 6. Testar em produção: PagBank e cartão (MP). Impedir e-mail do MP c/ código Pix.
 7. Toggle "leaked password protection" do Supabase Auth (painel; baixa prioridade).
 8. WhatsApp "pedido pronto": stand-by (provedor não escolhido; NÃO supor).
+9. `pedido_itens` não guarda o preço original quando há promoção (só o preço
+   já com desconto em `preco_no_momento`) — não dá pra calcular "desconto
+   total dado" com precisão para pedidos passados. Se quiser esse indicador
+   na tela de Receita, precisa de migration pra também gravar `preco_original`
+   por item no momento do pedido.
 
 ## Projeto irmão (não confundir)
 

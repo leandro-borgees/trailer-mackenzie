@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useParams } from "next/navigation";
-import { Ban, Banknote, Download, ReceiptText, TrendingUp } from "lucide-react";
+import { Ban, Banknote, Download, PercentCircle, ReceiptText, Wallet } from "lucide-react";
 import { Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { EmptyState, KpiCard, PageHeader, Panel, PanelHeader, Segmented, StatusBadge } from "@/components/admin/mesaviva/shared";
@@ -12,6 +12,7 @@ import { addDias, dataSP, inicioDoDiaSPemUTC } from "@/lib/fuso";
 import { formatDataHora, formatMoney } from "@/lib/format";
 import type { Transacao } from "@/lib/data/financas-admin";
 
+const MESES_ABREV = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 const metodoLabel: Record<string, string> = { pix: "Pix", debito: "Débito", credito: "Crédito" };
 const statusLabel: Record<string, string> = { recebido: "Aprovada", em_preparo: "Aprovada", finalizado: "Aprovada", cancelado: "Cancelada" };
 const paymentColor: Record<string, string> = { Pix: "var(--admin-primary)", Crédito: "var(--admin-info)", Débito: "var(--admin-success)", Outro: "var(--admin-warning)" };
@@ -72,12 +73,20 @@ export function FinancasView({ nomeLoja, transacoes }: { nomeLoja: string; trans
   const ticketMedio = aprovadas.length > 0 ? faturamento / aprovadas.length : 0;
   const anteriorAprovadas = doAnterior?.filter((t) => t.status !== "cancelado") ?? null;
   const faturamentoAnterior = anteriorAprovadas ? somar(anteriorAprovadas, "valor") : null;
+  const ticketMedioAnterior =
+    anteriorAprovadas && anteriorAprovadas.length > 0 ? somar(anteriorAprovadas, "valor") / anteriorAprovadas.length : null;
 
-  const evolucao = useMemo(() => {
-    const porDia = new Map<string, number>();
+  const [visao, setVisao] = useState<"Por dia" | "Por mês">("Por dia");
+
+  // por dia: dentro do período escolhido acima (com dias vazios preenchidos).
+  // por mês: agrupa todas as vendas aprovadas do período por mês (não só o
+  // período em si), pra dar visão de tendência mesmo com filtro curto.
+  const evolucaoDiaria = useMemo(() => {
+    const porDia = new Map<string, { valor: number; pedidos: number }>();
     aprovadas.forEach((t) => {
       const dia = dataSP(new Date(t.criado_em));
-      porDia.set(dia, (porDia.get(dia) ?? 0) + t.valor);
+      const atual = porDia.get(dia) ?? { valor: 0, pedidos: 0 };
+      porDia.set(dia, { valor: atual.valor + t.valor, pedidos: atual.pedidos + 1 });
     });
     let dias: string[];
     if (periodo === "Tudo") {
@@ -87,8 +96,29 @@ export function FinancasView({ nomeLoja, transacoes }: { nomeLoja: string; trans
       dias = [];
       for (let d = f.inicio; d < f.fim; d = addDias(d, 1)) dias.push(dataSP(d));
     }
-    return dias.map((d) => ({ dia: `${d.slice(8)}/${d.slice(5, 7)}`, v: porDia.get(d) ?? 0 }));
+    return dias.map((d) => {
+      const info = porDia.get(d);
+      const ticket = info && info.pedidos > 0 ? info.valor / info.pedidos : 0;
+      return { label: `${d.slice(8)}/${d.slice(5, 7)}`, valor: info?.valor ?? 0, ticket };
+    });
   }, [aprovadas, periodo, agora]);
+
+  const evolucaoMensal = useMemo(() => {
+    const porMes = new Map<string, { valor: number; pedidos: number }>();
+    aprovadas.forEach((t) => {
+      const mes = dataSP(new Date(t.criado_em)).slice(0, 7);
+      const atual = porMes.get(mes) ?? { valor: 0, pedidos: 0 };
+      porMes.set(mes, { valor: atual.valor + t.valor, pedidos: atual.pedidos + 1 });
+    });
+    const meses = [...porMes.keys()].sort();
+    return meses.map((m) => {
+      const info = porMes.get(m)!;
+      const [ano, mes] = m.split("-");
+      return { label: `${MESES_ABREV[Number(mes) - 1]}/${ano.slice(2)}`, valor: info.valor, ticket: info.valor / info.pedidos };
+    });
+  }, [aprovadas]);
+
+  const evolucao = visao === "Por dia" ? evolucaoDiaria : evolucaoMensal;
 
   const formasPagamento = useMemo(() => {
     const grupos = new Map<string, { count: number; valor: number }>();
@@ -138,21 +168,41 @@ export function FinancasView({ nomeLoja, transacoes }: { nomeLoja: string; trans
 
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
           <KpiCard
-            label="Faturamento"
+            label="Vendas brutas"
             value={formatMoney(faturamento)}
             change={faturamentoAnterior === null ? undefined : variacao(faturamento, faturamentoAnterior)}
-            caption={faturamentoAnterior === null ? "pedidos pagos" : "vs. período anterior"}
+            caption={faturamentoAnterior === null ? "pedidos aprovados" : "vs. período anterior"}
             icon={<Banknote />}
           />
-          <KpiCard label="Receita líquida" value={formatMoney(receitaLiquida)} caption={taxas > 0 ? `após ${formatMoney(taxas)} de taxas` : "taxas do gateway ainda não informadas"} icon={<TrendingUp />} />
-          <KpiCard label="Pedidos" value={String(aprovadas.length)} caption="aprovados" icon={<ReceiptText />} />
-          <KpiCard label="Ticket médio" value={formatMoney(ticketMedio)} caption="por pedido" icon={<ReceiptText />} />
-          <KpiCard label="Cancelados" value={String(canceladas.length)} caption={canceladas.length ? `${formatMoney(somar(canceladas, "valor"))} não entram na receita` : "nenhum no período"} icon={<Ban />} />
+          <KpiCard
+            label="Cancelamentos"
+            value={canceladas.length ? `- ${formatMoney(somar(canceladas, "valor"))}` : formatMoney(0)}
+            caption={canceladas.length ? `${canceladas.length} pedido${canceladas.length === 1 ? "" : "s"} cancelado${canceladas.length === 1 ? "" : "s"}` : "nenhum no período"}
+            icon={<Ban />}
+          />
+          <KpiCard
+            label="Taxas do gateway"
+            value={taxas > 0 ? `- ${formatMoney(taxas)}` : formatMoney(0)}
+            caption={taxas > 0 ? "descontadas do valor líquido" : "ainda não informadas"}
+            icon={<PercentCircle />}
+          />
+          <KpiCard label="Valor líquido a receber" value={formatMoney(receitaLiquida)} caption="vendas − cancelamentos − taxas" icon={<Wallet />} highlight />
+          <KpiCard
+            label="Ticket médio"
+            value={formatMoney(ticketMedio)}
+            change={ticketMedioAnterior === null ? undefined : variacao(ticketMedio, ticketMedioAnterior)}
+            caption={ticketMedioAnterior === null ? "por pedido" : "vs. período anterior"}
+            icon={<ReceiptText />}
+          />
         </div>
 
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1.45fr)_minmax(300px,0.8fr)]">
           <Panel>
-            <PanelHeader title="Evolução do faturamento" description={`Vendas aprovadas por dia (${periodo.toLowerCase()})`} />
+            <PanelHeader
+              title="Evolução das vendas"
+              description={visao === "Por dia" ? `Vendas aprovadas por dia (${periodo.toLowerCase()})` : "Vendas aprovadas por mês"}
+              action={<Segmented items={["Por dia", "Por mês"]} value={visao} onChange={(v) => setVisao(v as "Por dia" | "Por mês")} />}
+            />
             <div className="h-72 p-5">
               <ResponsiveContainer>
                 <AreaChart data={evolucao} margin={{ left: -20, right: 5 }}>
@@ -163,10 +213,10 @@ export function FinancasView({ nomeLoja, transacoes }: { nomeLoja: string; trans
                     </linearGradient>
                   </defs>
                   <CartesianGrid vertical={false} stroke="var(--admin-border)" />
-                  <XAxis dataKey="dia" tickLine={false} axisLine={false} fontSize={12} minTickGap={20} />
+                  <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={12} minTickGap={20} />
                   <YAxis tickLine={false} axisLine={false} />
                   <Tooltip formatter={(v) => [formatMoney(Number(v)), ""]} contentStyle={{ borderRadius: 6, border: "1px solid var(--admin-border)" }} />
-                  <Area dataKey="v" stroke="var(--admin-primary)" fill="url(#financeFill)" strokeWidth={2.5} />
+                  <Area dataKey="valor" stroke="var(--admin-primary)" fill="url(#financeFill)" strokeWidth={2.5} />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
@@ -205,6 +255,34 @@ export function FinancasView({ nomeLoja, transacoes }: { nomeLoja: string; trans
             )}
           </Panel>
         </div>
+
+        <Panel>
+          <PanelHeader
+            title="Ticket médio"
+            description={visao === "Por dia" ? "Valor médio por pedido, dia a dia — cai quando os pedidos ficam menores, mesmo vendendo mais" : "Valor médio por pedido, mês a mês"}
+          />
+          {evolucao.every((d) => d.ticket === 0) ? (
+            <EmptyState title="Sem pedidos aprovados no período" description="O ticket médio aparece assim que houver vendas." />
+          ) : (
+            <div className="h-56 p-5">
+              <ResponsiveContainer>
+                <AreaChart data={evolucao} margin={{ left: -20, right: 5 }}>
+                  <defs>
+                    <linearGradient id="ticketFill" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="var(--admin-info)" stopOpacity={0.16} />
+                      <stop offset="100%" stopColor="var(--admin-info)" stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid vertical={false} stroke="var(--admin-border)" />
+                  <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={12} minTickGap={20} />
+                  <YAxis tickLine={false} axisLine={false} />
+                  <Tooltip formatter={(v) => [formatMoney(Number(v)), "ticket médio"]} contentStyle={{ borderRadius: 6, border: "1px solid var(--admin-border)" }} />
+                  <Area dataKey="ticket" stroke="var(--admin-info)" fill="url(#ticketFill)" strokeWidth={2.5} />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </Panel>
 
         <Panel>
           <PanelHeader

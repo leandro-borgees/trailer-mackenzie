@@ -53,16 +53,19 @@ export function KpiCard({
   change,
   caption,
   icon,
+  highlight = false,
 }: {
   label: string;
   value: string;
   change?: string;
   caption?: string;
   icon: ReactNode;
+  // destaca o card (ex: valor líquido a receber) com borda e fundo na cor da loja
+  highlight?: boolean;
 }) {
   const down = change?.startsWith("-");
   return (
-    <Panel className="p-5">
+    <Panel className={cn("p-5", highlight && "border-admin-primary/40 bg-admin-primary-soft/40")}>
       <div className="flex items-start justify-between">
         <span className="text-sm font-medium text-admin-muted-foreground">{label}</span>
         <span className="grid size-9 place-items-center rounded-md bg-admin-primary-soft text-admin-primary">{icon}</span>
