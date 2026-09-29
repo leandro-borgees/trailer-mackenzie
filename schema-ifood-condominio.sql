@@ -766,6 +766,33 @@ create trigger trg_sincroniza_cliente_e_transacao
 
 revoke execute on function sincroniza_cliente_e_transacao_pedido() from public, anon, authenticated;
 
+-- SAQUES: solicitação de retirada de saldo feita pelo lojista (tela
+-- "Financeiro"). Por enquanto só registra o pedido — quem de fato transfere
+-- o dinheiro (fora do app, direto no gateway) marca o status manualmente.
+-- Pendente: carteira digital própria (ver CLAUDE.md) vai mudar esse fluxo.
+create table saques (
+  id uuid primary key default gen_random_uuid(),
+  loja_id uuid not null references lojas(id),
+  valor numeric(10,2) not null check (valor > 0),
+  status text not null default 'solicitado'
+    check (status in ('solicitado', 'processando', 'concluido', 'rejeitado', 'cancelado')),
+  observacao text,
+  criado_em timestamptz not null default now(),
+  atualizado_em timestamptz not null default now()
+);
+
+create index idx_saques_loja_id on saques (loja_id);
+
+alter table saques enable row level security;
+
+create policy "saques: select" on saques
+  for select using (is_admin_da_loja(loja_id) or is_super_admin());
+create policy "saques: admin da loja insere" on saques
+  for insert with check (is_admin_da_loja(loja_id));
+create policy "saques: admin da loja ou super admin atualiza" on saques
+  for update using (is_admin_da_loja(loja_id) or is_super_admin())
+  with check (is_admin_da_loja(loja_id) or is_super_admin());
+
 -- CAMPANHAS: única tabela de verdade nova dessa leva (as outras duas são
 -- resumo derivado de pedidos) — não existe nada equivalente pra derivar.
 create table campanhas (

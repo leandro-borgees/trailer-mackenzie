@@ -30,7 +30,7 @@ snapshot ATUAL do schema (atualizar junto a cada migration).
 Tabelas: lojas, loja_admins, loja_config (inclui `tempo_preparo_minutos`),
 configuracoes_pagamento_secretas, perfis, perfis_mercadopago_clientes, produtos,
 produto_tamanhos, pedidos (inclui `pronto_estimado_em`), pedido_itens,
-push_subscriptions, clientes_loja, transacoes, campanhas. RLS em todas.
+push_subscriptions, clientes_loja, transacoes, campanhas, saques. RLS em todas.
 `clientes_loja` e `transacoes` são mantidas por trigger em `pedidos` (app só lê).
 RPCs: criar_pedido, atualizar_status_pedido (finalizar/cancelar), confirmar_pagamento_pedido
 (só webhook; entra em preparo com a previsão), buscar_email_login,
@@ -61,6 +61,27 @@ manual ou automática por aparelho.
   vêm em `errors[]`. O e-mail com o código Pix é enviado pelo próprio MP.
 - Falha de cobrança: ver log da Vercel (`falha ao criar cobrança`).
 - Testado em produção: só Pix (MP). Cartão (MP) e PagBank ainda não.
+
+## Financeiro / carteira digital (planejado, decisão do dono do projeto)
+
+O dono do projeto (não o do food truck) vai implementar uma carteira digital
+própria na arquitetura do sistema — os lojistas passam a ter saldo dentro do
+próprio Trailler, em vez de só configurar credenciais de um gateway externo.
+Por causa disso, **a tela de configuração de gateway (antiga `PagamentosView`,
+menu "Pagamentos") foi removida** — não existe mais UI pra trocar token do
+Mercado Pago/PagBank; pra mudar credencial hoje em dia é direto na tabela
+`configuracoes_pagamento_secretas` via Supabase. O código de leitura/escrita
+dessa config continua em `src/lib/data/pagamentos-admin.ts`, só sem tela.
+O menu (mesma rota `/gestao/pagamentos`) virou **"Financeiro"**
+(`FinanceiroView.tsx`): tela de solicitação de saque — indicadores (disponível,
+em processamento, já sacado), botão "Nova solicitação" e lista de saques
+(tabela `saques`, RLS igual às demais). **Por enquanto é só registro**: a
+transferência de dinheiro de verdade acontece fora do app; ninguém marca
+"concluído" ainda pela UI (nem lojista nem super-admin) — falta decidir quem
+processa e como (pendência aberta, ver lista de pendências abaixo).
+"Disponível pra saque" é calculado a partir de `transacoes.valor_liquido`
+menos os saques já solicitados/concluídos — puramente derivado, não é um
+saldo de verdade guardado em lugar nenhum ainda.
 
 ## Cadastro / login
 
@@ -101,8 +122,9 @@ cliente, landing/login/planos em `/mesaviva`, admin: Pedidos. Portado na branch
 `admin-dashboard-nav` (falta merge): Dashboard + navegação.
 
 1. Portar do Lovable: (Cardápio: edição rápida de nome/preço feita, só falta conferir no navegador) Loja/Config
-   (prévia da cor), Clientes, Finanças, Marketing, Pagamentos. Só visual; sem tocar
-   em banco/pagamento.
+   (prévia da cor), Clientes, Finanças, Marketing. Só visual; sem tocar em banco/pagamento.
+   ("Pagamentos" saiu dessa lista: virou "Financeiro"/saque, ver seção acima —
+   não é mais o port do Lovable original.)
 2. Assinatura de comerciante (Assinar → plano → pagar → criar conta+loja): falta o dono
    definir planos/preços (`src/lib/marketing/planos.ts`, hoje "A definir"), forma de
    cobrança (assinatura recorrente MP? checar doc atual) e quando criar a loja
@@ -120,6 +142,16 @@ cliente, landing/login/planos em `/mesaviva`, admin: Pedidos. Portado na branch
    total dado" com precisão para pedidos passados. Se quiser esse indicador
    na tela de Receita, precisa de migration pra também gravar `preco_original`
    por item no momento do pedido.
+10. Carteira digital (ver seção "Financeiro" acima): arquitetura ainda não
+    definida. Em aberto: quem marca um saque como concluído (lojista,
+    super-admin, ou automático quando a carteira existir), e se vai continuar
+    "disponível" sendo calculado a partir de `transacoes` ou virar um saldo
+    de verdade guardado numa tabela própria.
+11. Configuração de gateway (Mercado Pago/PagBank) não tem mais UI — só a
+    tabela `configuracoes_pagamento_secretas` direto no Supabase. Precisa de
+    uma tela nova (dentro de Loja/Config, por exemplo) quando isso for
+    decidido, ou pode ficar assim se a carteira digital substituir o gateway
+    por completo.
 
 ## Projeto irmão (não confundir)
 

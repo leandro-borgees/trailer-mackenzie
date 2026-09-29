@@ -17,7 +17,6 @@ import {
   BookOpen,
   ChevronDown,
   CircleDollarSign,
-  CreditCard,
   FileText,
   History,
   MessageCircle,
@@ -32,6 +31,7 @@ import {
   Settings,
   Users,
   Utensils,
+  Wallet,
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/shadcn/button";
@@ -89,7 +89,7 @@ function itensNav(lojaSlug: string): AdminNavItem[] {
     { href: `${base}/cardapio`, label: "Cardápio", icon: BookOpen },
     { href: `${base}/clientes`, label: "Clientes", icon: Users },
     { href: `${base}/marketing`, label: "Marketing", icon: Megaphone },
-    { href: `${base}/pagamentos`, label: "Pagamentos", icon: CreditCard },
+    { href: `${base}/pagamentos`, label: "Financeiro", icon: Wallet },
     { href: `${base}/promocoes`, label: "Promoções", icon: Percent },
     { href: `${base}/financas`, label: "Receita", icon: CircleDollarSign },
     { href: `${base}/fiscal`, label: "Fiscal", icon: FileText },
