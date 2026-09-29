@@ -1,5 +1,14 @@
 @import "tailwindcss";
 
+/* Nenhuma tela deveria ter scroll lateral — a rolagem horizontal que
+   algum elemento largo demais (tabela, código, etc) precisar já é
+   resolvida localmente por overflow-x-auto no próprio elemento. Isso é
+   só uma rede de segurança contra vazamento de largura pra fora da
+   página inteira (barra de rolagem horizontal indevida). */
+html, body {
+  overflow-x: hidden;
+}
+
 @theme inline {
   /* Fontes — serif editorial (DM Serif Display) pros títulos, Nunito no
      corpo/UI. A fonte rústica (Alfa Slab One) continua só pro logotipo.

@@ -185,7 +185,7 @@ export function ClientesView({
 
         <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
           <Segmented items={["Todos", "Ativo", "Novo", "Inativo", "Cadastrado"]} value={filter} onChange={setFilter} />
-          <SearchBox placeholder="Buscar por nome ou celular" value={query} onChange={setQuery} />
+          <SearchBox placeholder="Buscar por nome ou celular" value={query} onChange={setQuery} className="min-w-0" />
         </div>
 
         <Panel>
