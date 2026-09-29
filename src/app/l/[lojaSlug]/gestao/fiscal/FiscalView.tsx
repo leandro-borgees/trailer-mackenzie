@@ -9,17 +9,9 @@
 // real com emissor fiscal (Focus NFe) — isso ainda não existe aqui.
 import { useState, type ReactNode } from "react";
 import { useParams } from "next/navigation";
-import {
-  AlertTriangle,
-  Building2,
-  ChevronDown,
-  FileCheck2,
-  Landmark,
-  Pencil,
-  ShieldCheck,
-} from "lucide-react";
+import { AlertTriangle, Building2, ChevronDown, FileCheck2, Landmark, ShieldCheck } from "lucide-react";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
-import { EmptyState, KpiCard, PageHeader, Panel, PanelHeader, Segmented, StatusBadge } from "@/components/admin/mesaviva/shared";
+import { EmptyState, KpiCard, PageHeader, Panel, PanelHeader, StatusBadge } from "@/components/admin/mesaviva/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
 import { Input } from "@/components/ui/shadcn/input";
@@ -29,8 +21,8 @@ import { useToast } from "@/components/ui/toast/toast-context";
 import { cn } from "@/lib/cn";
 import { cnpjValido, soDigitos } from "@/lib/documento";
 import { formatDataHora, formatMoney } from "@/lib/format";
-import { salvarLojaFiscalSupabase, salvarProdutoFiscalSupabase, salvarTiposNotaSupabase } from "@/lib/data/fiscal-client";
-import type { LojaFiscal, ProdutoFiscal, RegimeTributario } from "@/lib/data/fiscal";
+import { salvarLojaFiscalSupabase, salvarTiposNotaSupabase } from "@/lib/data/fiscal-client";
+import type { LojaFiscal, RegimeTributario } from "@/lib/data/fiscal";
 import type { PedidoAdmin } from "@/lib/types";
 
 const fieldClass =
@@ -61,8 +53,6 @@ const vazia: LojaFiscal = {
   habilita_nfce: false,
   habilita_nfse: false,
 };
-
-const produtoCompleto = (p: ProdutoFiscal) => !!(p.ncm && p.cfop && p.unidade_comercial && p.origem_mercadoria && p.cst_csosn);
 
 // Seção em acordeão do modal "Conta" — mesma ideia visual do DepoX (ícone +
 // título + descrição, clica pra abrir), só com os tokens de cor do admin.
@@ -100,29 +90,20 @@ export function FiscalView({
   lojaId,
   nomeLoja,
   fiscalInicial,
-  produtosIniciais,
-  cadastroPronto,
   pedidos,
 }: {
   lojaId: string;
   nomeLoja: string;
   fiscalInicial: LojaFiscal | null;
-  produtosIniciais: ProdutoFiscal[];
-  cadastroPronto: boolean;
   pedidos: PedidoAdmin[];
 }) {
   const { lojaSlug } = useParams<{ lojaSlug: string }>();
   const { mostrarToast } = useToast();
-  const [tab, setTab] = useState("Produtos");
   const [fiscal, setFiscal] = useState<LojaFiscal>(fiscalInicial ?? vazia);
   const [modalConta, setModalConta] = useState(false);
   const [secaoAberta, setSecaoAberta] = useState("cadastro");
   const [salvandoEmpresa, setSalvandoEmpresa] = useState(false);
   const [salvandoTipos, setSalvandoTipos] = useState(false);
-  const [produtos, setProdutos] = useState(produtosIniciais);
-  const [editando, setEditando] = useState<ProdutoFiscal | null>(null);
-  const [rascunho, setRascunho] = useState<ProdutoFiscal | null>(null);
-  const [salvandoProduto, setSalvandoProduto] = useState(false);
 
   const alternarSecao = (secao: string) => setSecaoAberta((atual) => (atual === secao ? "" : secao));
 
@@ -135,7 +116,6 @@ export function FiscalView({
     cnpjValido(cnpjDigitado) && fiscal.razao_social && fiscal.inscricao_estadual && fiscal.regime_tributario && fiscal.cep && fiscal.logradouro && fiscal.numero && fiscal.bairro && fiscal.municipio && fiscal.uf
   );
   const cadastroIniciado = !!fiscal.razao_social;
-  const produtosCompletos = produtos.filter(produtoCompleto).length;
 
   async function salvarEmpresa() {
     if (cnpjErro) {
@@ -168,30 +148,6 @@ export function FiscalView({
       mostrarToast("Não deu pra salvar. Tente de novo.", "erro");
     } finally {
       setSalvandoTipos(false);
-    }
-  }
-
-  function abrirProduto(p: ProdutoFiscal) {
-    setEditando(p);
-    setRascunho({ ...p });
-  }
-
-  const ncmErro = !!rascunho?.ncm && soDigitos(rascunho.ncm).length !== 8;
-  const cfopErro = !!rascunho?.cfop && soDigitos(rascunho.cfop).length !== 4;
-
-  async function salvarProduto() {
-    if (!rascunho || ncmErro || cfopErro) return;
-    setSalvandoProduto(true);
-    try {
-      await salvarProdutoFiscalSupabase(rascunho.id, rascunho);
-      setProdutos((atual) => atual.map((p) => (p.id === rascunho.id ? { ...rascunho } : p)));
-      setEditando(null);
-      mostrarToast("Dados fiscais do produto salvos");
-    } catch (e) {
-      console.error(e);
-      mostrarToast("Não deu pra salvar. Tente de novo.", "erro");
-    } finally {
-      setSalvandoProduto(false);
     }
   }
 
@@ -238,94 +194,40 @@ export function FiscalView({
           </Panel>
         )}
 
-        <Segmented items={["Produtos", "Notas"]} value={tab} onChange={setTab} />
-
-        {tab === "Produtos" && (
-          <Panel>
-            <PanelHeader
-              title="Dados fiscais dos produtos"
-              description={produtos.length > 0 ? `${produtosCompletos} de ${produtos.length} completos — informados por você ou pelo seu contador` : "Informados por você ou pelo seu contador. Nada vem preenchido."}
-            />
-            {!cadastroPronto && (
-              <p className="border-b border-admin-border bg-admin-warning-soft px-5 py-3 text-sm text-admin-warning-foreground">
-                O cadastro fiscal de produtos ainda não está habilitado no banco de dados.
-              </p>
-            )}
-            {produtos.length === 0 ? (
-              <EmptyState title="Nenhum produto" description="Cadastre produtos no Cardápio primeiro." />
-            ) : (
-              <div className="overflow-x-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="pl-5">Produto</TableHead>
-                      <TableHead>NCM</TableHead>
-                      <TableHead>CFOP</TableHead>
-                      <TableHead>Unidade</TableHead>
-                      <TableHead>Situação</TableHead>
-                      <TableHead className="pr-5 text-right">Editar</TableHead>
+        <Panel>
+          <PanelHeader title="Pedidos" description="Pedidos pagos que poderão receber nota fiscal" />
+          {pedidos.length === 0 ? (
+            <EmptyState title="Nenhum pedido pago" description="Os pedidos aprovados aparecem aqui." />
+          ) : (
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="pl-5">Pedido</TableHead>
+                    <TableHead>Data</TableHead>
+                    <TableHead>Cliente</TableHead>
+                    <TableHead>Total</TableHead>
+                    <TableHead className="pr-5">Nota</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {pedidos.map((p) => (
+                    <TableRow key={p.id}>
+                      <TableCell className="pl-5 font-bold">#{p.id.slice(0, 8)}</TableCell>
+                      <TableCell className="text-admin-muted-foreground">{formatDataHora(p.criado_em)}</TableCell>
+                      <TableCell>{p.cliente_nome}</TableCell>
+                      <TableCell className="font-semibold">{formatMoney(p.valor_total)}</TableCell>
+                      <TableCell className="pr-5">
+                        <StatusBadge status="Não emitida" />
+                      </TableCell>
                     </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {produtos.map((p) => (
-                      <TableRow key={p.id}>
-                        <TableCell className="pl-5 font-semibold">{p.nome}</TableCell>
-                        <TableCell>{p.ncm ?? "-"}</TableCell>
-                        <TableCell>{p.cfop ?? "-"}</TableCell>
-                        <TableCell>{p.unidade_comercial ?? "-"}</TableCell>
-                        <TableCell>
-                          <StatusBadge status={produtoCompleto(p) ? "Completo" : "Pendente"} />
-                        </TableCell>
-                        <TableCell className="pr-5 text-right">
-                          <Button variant="ghost" size="icon" aria-label={`Editar dados fiscais de ${p.nome}`} disabled={!cadastroPronto} onClick={() => abrirProduto(p)}>
-                            <Pencil className="size-4" />
-                          </Button>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            )}
-          </Panel>
-        )}
-
-        {tab === "Notas" && (
-          <Panel>
-            <PanelHeader title="Pedidos" description="Pedidos pagos que poderão receber nota fiscal" />
-            {pedidos.length === 0 ? (
-              <EmptyState title="Nenhum pedido pago" description="Os pedidos aprovados aparecem aqui." />
-            ) : (
-              <div className="overflow-x-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="pl-5">Pedido</TableHead>
-                      <TableHead>Data</TableHead>
-                      <TableHead>Cliente</TableHead>
-                      <TableHead>Total</TableHead>
-                      <TableHead className="pr-5">Nota</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {pedidos.map((p) => (
-                      <TableRow key={p.id}>
-                        <TableCell className="pl-5 font-bold">#{p.id.slice(0, 8)}</TableCell>
-                        <TableCell className="text-admin-muted-foreground">{formatDataHora(p.criado_em)}</TableCell>
-                        <TableCell>{p.cliente_nome}</TableCell>
-                        <TableCell className="font-semibold">{formatMoney(p.valor_total)}</TableCell>
-                        <TableCell className="pr-5">
-                          <StatusBadge status="Não emitida" />
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            )}
-            <p className="border-t border-admin-border p-4 text-xs text-admin-muted-foreground">A emissão de notas será liberada quando o emissor fiscal e o certificado digital estiverem conectados.</p>
-          </Panel>
-        )}
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+          <p className="border-t border-admin-border p-4 text-xs text-admin-muted-foreground">A emissão de notas será liberada quando o emissor fiscal e o certificado digital estiverem conectados.</p>
+        </Panel>
       </div>
 
       {/* Modal "Conta": dados da empresa, regime, tipos de nota e certificado — mesmo padrão do DepoX, em acordeão. */}
@@ -468,49 +370,6 @@ export function FiscalView({
             </Button>
           </DialogFooter>
         </DialogContent>
-      </Dialog>
-
-      <Dialog open={!!editando} onOpenChange={(v) => !v && setEditando(null)}>
-        {editando && rascunho && (
-          <DialogContent className="max-w-md">
-            <DialogHeader className="text-left">
-              <DialogTitle>{editando.nome}</DialogTitle>
-              <DialogDescription>Dados fiscais do produto. Confirme com o seu contador.</DialogDescription>
-            </DialogHeader>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <Label htmlFor="p-ncm">NCM</Label>
-                <Input id="p-ncm" className="mt-2" inputMode="numeric" placeholder="8 dígitos" value={rascunho.ncm ?? ""} onChange={(e) => setRascunho({ ...rascunho, ncm: e.target.value })} />
-                {ncmErro && <p className="mt-1.5 text-xs font-semibold text-admin-destructive">O NCM tem 8 dígitos.</p>}
-              </div>
-              <div>
-                <Label htmlFor="p-cfop">CFOP</Label>
-                <Input id="p-cfop" className="mt-2" inputMode="numeric" placeholder="4 dígitos" value={rascunho.cfop ?? ""} onChange={(e) => setRascunho({ ...rascunho, cfop: e.target.value })} />
-                {cfopErro && <p className="mt-1.5 text-xs font-semibold text-admin-destructive">O CFOP tem 4 dígitos.</p>}
-              </div>
-              <div>
-                <Label htmlFor="p-un">Unidade comercial</Label>
-                <Input id="p-un" className="mt-2" placeholder="Ex.: UN" value={rascunho.unidade_comercial ?? ""} onChange={(e) => setRascunho({ ...rascunho, unidade_comercial: e.target.value })} />
-              </div>
-              <div>
-                <Label htmlFor="p-origem">Origem da mercadoria</Label>
-                <Input id="p-origem" className="mt-2" placeholder="Código, de 0 a 8" value={rascunho.origem_mercadoria ?? ""} onChange={(e) => setRascunho({ ...rascunho, origem_mercadoria: e.target.value })} />
-              </div>
-              <div className="sm:col-span-2">
-                <Label htmlFor="p-cst">CST / CSOSN</Label>
-                <Input id="p-cst" className="mt-2" placeholder="Conforme o regime da empresa" value={rascunho.cst_csosn ?? ""} onChange={(e) => setRascunho({ ...rascunho, cst_csosn: e.target.value })} />
-              </div>
-            </div>
-            <DialogFooter className="gap-2">
-              <Button variant="outline" className="h-11" onClick={() => setEditando(null)}>
-                Cancelar
-              </Button>
-              <Button className="h-11" onClick={salvarProduto} disabled={salvandoProduto || ncmErro || cfopErro}>
-                {salvandoProduto ? "Salvando..." : "Salvar"}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        )}
       </Dialog>
     </AppShell>
   );
