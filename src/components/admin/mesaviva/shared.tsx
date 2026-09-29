@@ -53,24 +53,38 @@ export function KpiCard({
   change,
   caption,
   icon,
-  highlight = false,
+  tone,
 }: {
   label: string;
   value: string;
   change?: string;
   caption?: string;
   icon: ReactNode;
-  // destaca o card (ex: valor líquido a receber) com borda e fundo na cor da loja
-  highlight?: boolean;
+  // destaca o card: "primary" (ex: valor líquido a receber) ou "destructive"
+  // (ex: taxas/reembolsos — deixa claro visualmente que é um desconto)
+  tone?: "primary" | "destructive";
 }) {
   const down = change?.startsWith("-");
   return (
-    <Panel className={cn("p-5", highlight && "border-admin-primary/40 bg-admin-primary-soft/40")}>
+    <Panel
+      className={cn(
+        "p-5",
+        tone === "primary" && "border-admin-primary/40 bg-admin-primary-soft/40",
+        tone === "destructive" && "border-admin-destructive/40 bg-admin-destructive-soft/40",
+      )}
+    >
       <div className="flex items-start justify-between">
         <span className="text-sm font-medium text-admin-muted-foreground">{label}</span>
-        <span className="grid size-9 place-items-center rounded-md bg-admin-primary-soft text-admin-primary">{icon}</span>
+        <span
+          className={cn(
+            "grid size-9 place-items-center rounded-md",
+            tone === "destructive" ? "bg-admin-destructive-soft text-admin-destructive" : "bg-admin-primary-soft text-admin-primary",
+          )}
+        >
+          {icon}
+        </span>
       </div>
-      <p className="mt-4 text-2xl font-bold text-admin-foreground">{value}</p>
+      <p className={cn("mt-4 text-2xl font-bold", tone === "destructive" ? "text-admin-destructive" : "text-admin-foreground")}>{value}</p>
       {(change || caption) && (
         <div className="mt-2 flex items-center gap-1.5 text-xs">
           {change && (

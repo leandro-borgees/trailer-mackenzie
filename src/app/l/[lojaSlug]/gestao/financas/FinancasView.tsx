@@ -176,8 +176,9 @@ export function FinancasView({ nomeLoja, transacoes }: { nomeLoja: string; trans
                   : "nenhum no período"
             }
             icon={<Ban />}
+            tone="destructive"
           />
-          <KpiCard label="Valor líquido a receber" value={formatMoney(receitaLiquida)} caption="vendas − taxas − reembolsos" icon={<Wallet />} highlight />
+          <KpiCard label="Valor líquido a receber" value={formatMoney(receitaLiquida)} caption="vendas − taxas − reembolsos" icon={<Wallet />} tone="primary" />
         </div>
 
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1.45fr)_minmax(300px,0.8fr)]">
@@ -197,9 +198,14 @@ export function FinancasView({ nomeLoja, transacoes }: { nomeLoja: string; trans
                     </linearGradient>
                   </defs>
                   <CartesianGrid vertical={false} stroke="var(--admin-border)" />
-                  <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={12} minTickGap={20} />
-                  <YAxis tickLine={false} axisLine={false} />
-                  <Tooltip formatter={(v) => [formatMoney(Number(v)), ""]} contentStyle={{ borderRadius: 6, border: "1px solid var(--admin-border)" }} />
+                  <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={11} minTickGap={20} />
+                  <YAxis tickLine={false} axisLine={false} fontSize={11} />
+                  <Tooltip
+                    formatter={(v) => [formatMoney(Number(v)), ""]}
+                    contentStyle={{ borderRadius: 6, border: "1px solid var(--admin-border)", fontSize: 12 }}
+                    itemStyle={{ fontSize: 12 }}
+                    labelStyle={{ fontSize: 12 }}
+                  />
                   <Area dataKey="valor" stroke="var(--admin-primary)" fill="url(#financeFill)" strokeWidth={2.5} />
                 </AreaChart>
               </ResponsiveContainer>
@@ -219,7 +225,7 @@ export function FinancasView({ nomeLoja, transacoes }: { nomeLoja: string; trans
                           <Cell key={p.name} fill={p.color} />
                         ))}
                       </Pie>
-                      <Tooltip />
+                      <Tooltip contentStyle={{ borderRadius: 6, border: "1px solid var(--admin-border)", fontSize: 12 }} itemStyle={{ fontSize: 12 }} />
                     </PieChart>
                   </ResponsiveContainer>
                 </div>
@@ -230,7 +236,7 @@ export function FinancasView({ nomeLoja, transacoes }: { nomeLoja: string; trans
                         <span className="size-2 rounded-full" style={{ background: p.color }} />
                         {p.name}
                       </span>
-                      <p className="mt-1 font-bold">{p.value}%</p>
+                      <p className="mt-1 text-sm font-bold">{p.value}%</p>
                       <p className="text-xs text-admin-muted-foreground">{formatMoney(p.valor)}</p>
                     </div>
                   ))}
