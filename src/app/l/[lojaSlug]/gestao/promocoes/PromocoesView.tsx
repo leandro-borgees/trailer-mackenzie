@@ -202,13 +202,13 @@ export function PromocoesView({
       </div>
 
       <Dialog open={modal} onOpenChange={setModal}>
-        <DialogContent className="max-h-[92vh] max-w-lg overflow-y-auto">
+        <DialogContent className="max-h-[92vh] max-w-2xl overflow-y-auto">
           <DialogHeader className="text-left">
             <DialogTitle>Nova promoção</DialogTitle>
             <DialogDescription>O desconto entra no preço do cardápio e é cobrado no pedido.</DialogDescription>
           </DialogHeader>
-          <div className="space-y-4">
-            <div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="sm:col-span-2">
               <Label>Nome da promoção</Label>
               <Input className="mt-2" placeholder="Ex.: Espetinhos em dobro de sabor" value={nome} onChange={(e) => setNome(e.target.value)} />
             </div>
@@ -225,7 +225,7 @@ export function PromocoesView({
               </select>
             </div>
             {escopo === "categoria" ? (
-              <div>
+              <div className="sm:col-span-2">
                 <Label>Categoria</Label>
                 <select className={cn(fieldClass, "mt-2")} value={categoria} onChange={(e) => setCategoria(e.target.value)}>
                   {categorias.map((c) => (
@@ -234,7 +234,7 @@ export function PromocoesView({
                 </select>
               </div>
             ) : (
-              <div>
+              <div className="sm:col-span-2">
                 <Label>Produto</Label>
                 <select className={cn(fieldClass, "mt-2")} value={produtoId} onChange={(e) => setProdutoId(e.target.value)}>
                   {produtos.map((p) => (
@@ -245,17 +245,15 @@ export function PromocoesView({
                 </select>
               </div>
             )}
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <Label>Começa em (opcional)</Label>
-                <input type="datetime-local" className={cn(fieldClass, "mt-2")} value={inicio} onChange={(e) => setInicio(e.target.value)} />
-              </div>
-              <div>
-                <Label>Termina em (opcional)</Label>
-                <input type="datetime-local" className={cn(fieldClass, "mt-2")} value={fim} onChange={(e) => setFim(e.target.value)} />
-              </div>
+            <div>
+              <Label>Começa em (opcional)</Label>
+              <input type="datetime-local" className={cn(fieldClass, "mt-2")} value={inicio} onChange={(e) => setInicio(e.target.value)} />
             </div>
-            <p className="text-xs text-admin-muted-foreground">Horário de Brasília. Sem datas, a promoção vale até você desligar.</p>
+            <div>
+              <Label>Termina em (opcional)</Label>
+              <input type="datetime-local" className={cn(fieldClass, "mt-2")} value={fim} onChange={(e) => setFim(e.target.value)} />
+            </div>
+            <p className="text-xs text-admin-muted-foreground sm:col-span-2">Horário de Brasília. Sem datas, a promoção vale até você desligar.</p>
           </div>
           <DialogFooter className="gap-2">
             <Button variant="outline" className="h-11" onClick={() => setModal(false)}>
