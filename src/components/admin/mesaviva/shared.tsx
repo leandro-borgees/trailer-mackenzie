@@ -98,13 +98,15 @@ export function SearchBox({
   placeholder = "Buscar...",
   value,
   onChange,
+  className,
 }: {
   placeholder?: string;
   value?: string;
   onChange?: (v: string) => void;
+  className?: string;
 }) {
   return (
-    <div className="relative w-full sm:w-72">
+    <div className={cn("relative w-full sm:w-72", className)}>
       <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-admin-muted-foreground" />
       <Input
         aria-label={placeholder}

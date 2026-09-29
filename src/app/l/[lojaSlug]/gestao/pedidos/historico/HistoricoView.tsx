@@ -157,9 +157,9 @@ export function HistoricoView({ nomeLoja, pedidos }: { nomeLoja: string; pedidos
                 <option value="credito">Crédito</option>
               </select>
             </label>
-            <div className="grid gap-1 text-xs font-semibold text-admin-muted-foreground">
+            <div className="grid min-w-0 gap-1 text-xs font-semibold text-admin-muted-foreground">
               Busca
-              <SearchBox placeholder="Pedido ou cliente" value={busca} onChange={setBusca} />
+              <SearchBox placeholder="Pedido ou cliente" value={busca} onChange={setBusca} className="sm:w-full" />
             </div>
           </div>
           <div className="mt-3 flex flex-wrap gap-2">
