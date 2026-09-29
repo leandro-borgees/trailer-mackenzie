@@ -66,6 +66,11 @@ manual ou automática por aparelho.
 
 Nome, sobrenome, e-mail, celular, senha — SEM CPF (decisão explícita, não
 reverter sem confirmar). Login: e-mail OU celular + senha (Supabase Auth).
+Ideia futura (ainda não implementada): antes do pagamento, oferecer opção
+"continuar sem cadastro" (guest) além do login atual; CPF só seria pedido se
+o cliente optar por cadastro. Endereço do cliente também está planejado (o
+dono vai adicionar modelo de entrega em breve, além da retirada presencial),
+mas hoje não existe em `perfis` nem em nenhum formulário.
 
 ## Front
 

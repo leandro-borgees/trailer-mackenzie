@@ -1,10 +1,11 @@
 "use client";
 
 import { useMemo, useState, type FormEvent } from "react";
-import { CalendarDays, HeartHandshake, Trash2, UserPlus, Users } from "lucide-react";
+import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { CalendarDays, HeartHandshake, ShoppingBag, Trash2, UserPlus, Users } from "lucide-react";
 import { useParams } from "next/navigation";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
-import { AvatarName, EmptyState, KpiCard, PageHeader, Panel, SearchBox, Segmented, StatusBadge } from "@/components/admin/mesaviva/shared";
+import { AvatarName, EmptyState, KpiCard, PageHeader, Panel, PanelHeader, SearchBox, Segmented, StatusBadge } from "@/components/admin/mesaviva/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
 import { Input } from "@/components/ui/shadcn/input";
@@ -17,7 +18,7 @@ import { statusCliente } from "@/lib/data/clientes-status";
 import type { ClienteManual } from "@/lib/data/clientes-manuais";
 import { inserirClienteManualSupabase, removerClienteManualSupabase } from "@/lib/data/clientes-manuais-client";
 
-type Cliente = ClienteAdmin & { nome: string; celular: string };
+type Cliente = ClienteAdmin & { nome: string; celular: string; email: string | null };
 type Status = "Ativo" | "Novo" | "Inativo" | "Cadastrado";
 
 // Linha da tabela: cliente que já pediu (vem de clientes_loja) ou cadastro
@@ -35,6 +36,30 @@ function iniciaisDe(nome: string) {
 }
 
 const dataBR = (iso: string) => new Date(iso).toLocaleDateString("pt-BR");
+
+// data em que o cliente passou a existir pra loja: primeiro pedido, ou
+// cadastro manual pra quem ainda não pediu.
+const dataEntradaDe = (l: Linha) => (l.tipo === "pedido" ? l.cliente.primeiro_pedido_em : l.manual.criado_em);
+const emailDe = (l: Linha) => (l.tipo === "pedido" ? l.cliente.email : l.manual.email);
+
+const diasDesde = (iso: string) => (Date.now() - new Date(iso).getTime()) / 86_400_000;
+
+const MESES_ABREV = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+
+// total acumulado de clientes por mês, nos últimos 6 meses — pra mostrar
+// crescimento (o mais recente já inclui todo mundo cadastrado até hoje).
+function evolucaoClientes(linhas: Linha[]) {
+  const agora = new Date();
+  const meses = Array.from({ length: 6 }, (_, i) => {
+    const d = new Date(agora.getFullYear(), agora.getMonth() - (5 - i), 1);
+    return { ano: d.getFullYear(), mes: d.getMonth() };
+  });
+  return meses.map(({ ano, mes }, i) => {
+    const fimDoMes = i === meses.length - 1 ? agora : new Date(ano, mes + 1, 1);
+    const total = linhas.filter((l) => new Date(dataEntradaDe(l)) < fimDoMes).length;
+    return { label: `${MESES_ABREV[mes]}/${String(ano).slice(2)}`, total };
+  });
+}
 
 export function ClientesView({
   lojaId,
@@ -76,6 +101,10 @@ export function ClientesView({
   }, [linhas, query, filter]);
 
   const conta = (s: Status) => linhas.filter((l) => l.status === s).length;
+  const jaCompraram = linhas.filter((l) => l.tipo === "pedido").length;
+  const novosSemana = linhas.filter((l) => diasDesde(dataEntradaDe(l)) <= 7).length;
+  const novosMes = linhas.filter((l) => diasDesde(dataEntradaDe(l)) <= 30).length;
+  const evolucao = useMemo(() => evolucaoClientes(linhas), [linhas]);
 
   async function cadastrar(e: FormEvent) {
     e.preventDefault();
@@ -125,12 +154,34 @@ export function ClientesView({
           }
         />
 
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
           <KpiCard label="Total de clientes" value={String(linhas.length)} caption="cadastrados e que já pediram" icon={<Users />} />
-          <KpiCard label="Novos" value={String(conta("Novo"))} caption="primeiro pedido há até 7 dias" icon={<UserPlus />} />
+          <KpiCard label="Já compraram" value={String(jaCompraram)} caption="fizeram ao menos 1 pedido" icon={<ShoppingBag />} />
+          <KpiCard label="Novos na semana" value={String(novosSemana)} caption="entraram nos últimos 7 dias" icon={<UserPlus />} />
+          <KpiCard label="Novos no mês" value={String(novosMes)} caption="entraram nos últimos 30 dias" icon={<CalendarDays />} />
           <KpiCard label="Ativos" value={String(conta("Ativo"))} caption="pediram nos últimos 30 dias" icon={<HeartHandshake />} />
-          <KpiCard label="Inativos" value={String(conta("Inativo"))} caption="sem pedido há mais de 30 dias" icon={<CalendarDays />} />
         </div>
+
+        <Panel>
+          <PanelHeader title="Crescimento da base" description="Total de clientes acumulado nos últimos 6 meses" />
+          <div className="h-64 p-5">
+            <ResponsiveContainer>
+              <AreaChart data={evolucao} margin={{ left: -20, right: 5 }}>
+                <defs>
+                  <linearGradient id="clientesFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="var(--admin-primary)" stopOpacity={0.16} />
+                    <stop offset="100%" stopColor="var(--admin-primary)" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid vertical={false} stroke="var(--admin-border)" />
+                <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={12} />
+                <YAxis tickLine={false} axisLine={false} allowDecimals={false} width={30} />
+                <Tooltip formatter={(v) => [String(v), "clientes"]} contentStyle={{ borderRadius: 6, border: "1px solid var(--admin-border)" }} />
+                <Area dataKey="total" stroke="var(--admin-primary)" fill="url(#clientesFill)" strokeWidth={2.5} />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </Panel>
 
         <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
           <Segmented items={["Todos", "Ativo", "Novo", "Inativo", "Cadastrado"]} value={filter} onChange={setFilter} />
@@ -149,10 +200,10 @@ export function ClientesView({
                 <TableHeader>
                   <TableRow>
                     <TableHead className="pl-5">Cliente</TableHead>
-                    <TableHead>Contato</TableHead>
-                    <TableHead>Pedidos</TableHead>
+                    <TableHead>E-mail</TableHead>
+                    <TableHead>Telefone</TableHead>
                     <TableHead>Total gasto</TableHead>
-                    <TableHead>Último pedido</TableHead>
+                    <TableHead>Última compra</TableHead>
                     <TableHead className="pr-5">Status</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -162,8 +213,8 @@ export function ClientesView({
                       <TableCell className="pl-5">
                         <AvatarName initials={iniciaisDe(l.nome)} name={l.nome} />
                       </TableCell>
+                      <TableCell className="text-admin-muted-foreground">{emailDe(l) || "-"}</TableCell>
                       <TableCell className="text-admin-muted-foreground">{l.celular || "-"}</TableCell>
-                      <TableCell className="font-semibold">{l.tipo === "pedido" ? l.cliente.pedidos : 0}</TableCell>
                       <TableCell className="font-semibold">{formatMoney(l.tipo === "pedido" ? l.cliente.total_gasto : 0)}</TableCell>
                       <TableCell>{l.tipo === "pedido" ? dataBR(l.cliente.ultimo_pedido_em) : "-"}</TableCell>
                       <TableCell className="pr-5">
@@ -192,6 +243,7 @@ export function ClientesView({
               <div className="mt-5 space-y-3 text-sm">
                 {selecionado.tipo === "pedido" ? (
                   <>
+                    <Metric label="E-mail" value={selecionado.cliente.email ?? "-"} />
                     <Metric label="Total gasto" value={formatMoney(selecionado.cliente.total_gasto)} />
                     <Metric label="Pedidos" value={String(selecionado.cliente.pedidos)} />
                     <Metric label="Ticket médio" value={formatMoney(selecionado.cliente.total_gasto / selecionado.cliente.pedidos)} />
