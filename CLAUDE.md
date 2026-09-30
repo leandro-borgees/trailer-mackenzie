@@ -178,14 +178,19 @@ App **distribuído** do Portal do Desenvolvedor (credenciais `IFOOD_CLIENT_ID`/
 - **Não testado contra o iFood real:** `readyToPickup` e `requestCancellation` pelo painel
   (só o caminho iFood→painel foi validado). Também NÃO testado: pedido real de ponta a ponta
   (site → pagamento) com complementos — só a RPC no banco (9 cenários) e a tela até o resumo.
-- **Pendente:** polling automático a cada 30 s (`pg_cron` + `pg_net` no Supabase chamando a
-  rota `poll`; exige app publicado e `CRON_SECRET` na Vercel — `pg_cron`/`pg_net` ainda NÃO
-  instaladas); sincronizar Trailler → iFood (preço/pausa), handshake/disputa, pizza (fase 4);
-  homologação exige conta CNPJ com CNAE de tecnologia (app de produção separado do de teste);
-  decidir se o faturamento do iFood aparece separado no Dashboard/Finanças.
-- **Antes de publicar (push no `master` = deploy de produção):** abrir um produto do Erivan,
-  adicionar ao carrinho e fazer um pedido de verdade (autorizado pelo dono), porque
-  `criar_pedido` e o site do cliente mudaram; `CRON_SECRET` e `IFOOD_*` na Vercel.
+- **Publicado em produção (2026-09-30, deploy do commit 5b71f2d) e polling automático
+  ativo:** job `ifood-poll` no `pg_cron` do Supabase chama a cada 30 s
+  `https://trailer-mackenzie.vercel.app/api/integracoes/ifood/poll` via `pg_net`; o segredo
+  fica no Vault (`cron_secret_ifood`) e tem que ser igual ao `CRON_SECRET` da Vercel (trocar:
+  ver `supabase/migrations-aplicadas/2026-09-30_ifood_polling_cron.sql`, que também diz como
+  pausar e como ver as execuções). Variáveis na Vercel: `IFOOD_CLIENT_ID`, `IFOOD_CLIENT_SECRET`,
+  `CRON_SECRET`. Validado: 2 ciclos seguidos, 30 s de intervalo, HTTP 200.
+- **Pendente:** sincronizar Trailler → iFood (preço/pausa), handshake/disputa, pizza (fase 4);
+  homologação exige conta CNPJ com CNAE de tecnologia (app de produção separado do de teste;
+  hoje as credenciais são do app de TESTE); decidir se o faturamento do iFood aparece separado
+  no Dashboard/Finanças; pedido real de ponta a ponta (site → pagamento) com complementos
+  NÃO foi exercitado (o dono dispensou o teste; o fluxo sem complemento foi conferido até o
+  resumo do carrinho).
 - Cuidado ao testar: nunca conectar a loja de teste do iFood à loja real (pedido de teste cai
   na fila de produção).
 - Vitest não roda nesta máquina (Windows Application Control bloqueia o binário nativo do
