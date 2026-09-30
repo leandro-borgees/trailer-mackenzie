@@ -33,11 +33,17 @@ snapshot ATUAL do schema (atualizar junto a cada migration).
 Tabelas: lojas, loja_admins, loja_config (inclui `tempo_preparo_minutos`),
 configuracoes_pagamento_secretas, perfis, perfis_mercadopago_clientes, produtos,
 produto_tamanhos, pedidos (inclui `pronto_estimado_em`), pedido_itens,
-push_subscriptions, clientes_loja, transacoes, campanhas. RLS em todas.
+push_subscriptions, clientes_loja, transacoes, campanhas, produto_grupos + produto_opcoes
+(complementos do cardápio), loja_integracoes + loja_integracoes_secretas + ifood_eventos
+(integração iFood). RLS em todas.
 `clientes_loja` e `transacoes` são mantidas por trigger em `pedidos` (app só lê).
 RPCs: criar_pedido, atualizar_status_pedido (finalizar/cancelar), confirmar_pagamento_pedido
 (só webhook; entra em preparo com a previsão), buscar_email_login,
-criar_loja, atualizar_branding_loja.
+criar_loja, atualizar_branding_loja, ifood_registrar_pedido / ifood_atualizar_status (só service_role).
+`criar_pedido` aceita `opcoes: [{opcao_id, quantidade}]` por item e valida/precifica tudo no
+servidor (ver "Complementos"); backup da versão anterior em
+`supabase/migrations-aplicadas/_backup_criar_pedido_antes_3B.sql`.
+Loja de teste do Trailler: `loja-teste` (a conexão iFood de teste vive nela, NÃO no Erivan).
 Projeto pode estar pausado (limite do plano free) — reativar antes de
 investigar como bug.
 **A loja de produção já tem produtos reais e gateway em PRODUÇÃO configurado:
@@ -100,7 +106,8 @@ mas hoje não existe em `perfis` nem em nenhum formulário.
 ## Front
 
 - Cliente (`/l/[slug]/cardapio|produto|pagamento|pedido|perfil`): Baloo 2 +
-  Nunito, laranja `#F2811E`, fundo `#FAF8F6`. Não mexer sem pedido. Revisado
+  Nunito, laranja `#F2811E`, fundo `#FAF8F6`. Não mexer sem pedido (a escolha de
+  complementos na página do produto foi pedida e feita em 2026-09-30). Revisado
   no pente fino de UI de 2026-09-30 (login, cardápio, produto, pedido,
   pagamento, perfil, meus pedidos): todas seguem a paleta certo, sem bug de
   layout. O `PhoneShell` (cartão de celular, `src/components/ui/PhoneShell.tsx`)
@@ -146,14 +153,41 @@ App **distribuído** do Portal do Desenvolvedor (credenciais `IFOOD_CLIENT_ID`/
   o iFood cancela em ~8 min sem confirmação). Admin: "Pronto"/"Cancelar" de pedido iFood
   passam por `/api/integracoes/ifood/pedido-status` (avisa o iFood ANTES de gravar).
   Eventos tratados: PLC, CFM, RTP, DSP, CON, CAN; os demais (DDCR, CAR…) só registram + ack.
+- **Fase 3 (feita, validada na `loja-teste`) — cardápio + complementos:** plano em
+  `docs/plano-fase3-cardapio-ifood.md`.
+  - *Importação iFood → Trailler* (botão em Integrações, com prévia): `src/lib/ifood/
+    catalogo-mapper.ts` (puro, testado contra o JSON real do catálogo v2) +
+    `importar-cardapio.ts`; rotas `cardapio/previa` e `cardapio/importar`. Upsert por
+    `produtos.ifood_item_id` (índice único por loja). Preserva `ativo`/`disponivel_hoje`/estoque
+    e a foto local; produto NOVO entra como **rascunho** (`produtos.rascunho = true`,
+    `ativo = false`: aparece só no painel, com botão "Publicar"). Reimportar SUBSTITUI os
+    grupos/opções do produto (opção criada só no Trailler se perde). Categoria de pizza
+    (`template != DEFAULT`) é ignorada com aviso. Item que sumiu do iFood não é apagado.
+  - *Complementos* (`produto_grupos` mínimo/máximo + `produto_opcoes` com preço/disponível):
+    escolha na página do produto (radio se máx = 1, contador se > 1), carrinho com `opcoes`
+    (`precoUnitarioItem` em `cart-context`), `criar_pedido` valida no servidor (opção do mesmo
+    produto, disponível, mín/máx por grupo; promoção só no preço base) e grava snapshot em
+    `pedido_itens.opcoes` (mesmo formato do iFood). Produto com grupo obrigatório não tem
+    adição rápida no cardápio. Editor no admin: `ComplementosEditor.tsx` no diálogo Editar
+    produto (`src/lib/complementos.ts` valida). O diálogo "Cadastrar produto" ainda NÃO tem o
+    editor (criar e depois editar).
+  - `produtos.ativo = false` significa REMOVIDO (soft delete); rascunho é outra coisa.
+- **Trava:** o mesmo merchant do iFood não pode estar em duas lojas (índice único
+  `uq_loja_integracoes_merchant` + mensagem amigável). Já aconteceu de a importação cair na
+  loja real por a conexão ter sido refeita lá — sempre conferir o slug na URL ao testar.
 - **Não testado contra o iFood real:** `readyToPickup` e `requestCancellation` pelo painel
-  (só o caminho iFood→painel foi validado).
+  (só o caminho iFood→painel foi validado). Também NÃO testado: pedido real de ponta a ponta
+  (site → pagamento) com complementos — só a RPC no banco (9 cenários) e a tela até o resumo.
 - **Pendente:** polling automático a cada 30 s (`pg_cron` + `pg_net` no Supabase chamando a
   rota `poll`; exige app publicado e `CRON_SECRET` na Vercel — `pg_cron`/`pg_net` ainda NÃO
-  instaladas); cardápio (Catalog v2, fase 3); handshake/disputa (fase 4); homologação exige
-  conta CNPJ com CNAE de tecnologia (app de produção separado do de teste).
-- Cuidado: a loja de teste do iFood está conectada à loja REAL `trailer-do-erivan`; pedido de
-  teste cai na fila de produção. Desconectar quando terminar de testar.
+  instaladas); sincronizar Trailler → iFood (preço/pausa), handshake/disputa, pizza (fase 4);
+  homologação exige conta CNPJ com CNAE de tecnologia (app de produção separado do de teste);
+  decidir se o faturamento do iFood aparece separado no Dashboard/Finanças.
+- **Antes de publicar (push no `master` = deploy de produção):** abrir um produto do Erivan,
+  adicionar ao carrinho e fazer um pedido de verdade (autorizado pelo dono), porque
+  `criar_pedido` e o site do cliente mudaram; `CRON_SECRET` e `IFOOD_*` na Vercel.
+- Cuidado ao testar: nunca conectar a loja de teste do iFood à loja real (pedido de teste cai
+  na fila de produção).
 - Vitest não roda nesta máquina (Windows Application Control bloqueia o binário nativo do
   rollup) — validar lógica pura com `node --experimental-strip-types`.
 
