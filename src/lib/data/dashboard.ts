@@ -5,6 +5,9 @@ export interface PeriodoStats {
   faturamento: number;
   ticketMedio: number;
   produtoMaisVendido: string | null;
+  // parte do total que veio do iFood (já incluída em pedidos/faturamento).
+  // Ausente no modo mock.
+  ifood?: { pedidos: number; faturamento: number };
 }
 
 export interface PedidosEmAberto {
@@ -68,6 +71,7 @@ interface PedidoLinha {
   id: string;
   valor_total: number;
   criado_em: string;
+  origem?: string | null;
 }
 
 interface ItemLinha {
@@ -99,7 +103,10 @@ function statsParaFaixa(pedidos: PedidoLinha[], itens: ItemLinha[], inicio: Date
     }
   }
 
-  return { pedidos: pedidosCount, faturamento, ticketMedio, produtoMaisVendido };
+  const doIfood = doPeriodo.filter((p) => p.origem === "ifood");
+  const ifood = { pedidos: doIfood.length, faturamento: doIfood.reduce((s, p) => s + Number(p.valor_total), 0) };
+
+  return { pedidos: pedidosCount, faturamento, ticketMedio, produtoMaisVendido, ifood };
 }
 
 function calcularVendas7Dias(pedidos: PedidoLinha[], inicioHoje: Date): VendaDoDia[] {
@@ -126,7 +133,7 @@ export async function getDashboardStats(lojaId: string): Promise<DashboardStats>
   const [{ data: pedidosJanela, error }, { data: abertos, error: erroAbertos }] = await Promise.all([
     supabase
       .from("pedidos")
-      .select("id, valor_total, criado_em")
+      .select("id, valor_total, criado_em, origem")
       .eq("loja_id", lojaId)
       // só pedidos com pagamento confirmado contam como venda de verdade.
       .in("status", STATUS_PAGOS)

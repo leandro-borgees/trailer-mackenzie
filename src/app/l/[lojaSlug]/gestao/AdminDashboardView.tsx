@@ -187,14 +187,22 @@ export function AdminDashboardView({
             label="Pedidos no período"
             value={String(atual.pedidos)}
             change={change(atual.pedidos, anterior.pedidos)}
-            caption="vs. período anterior"
+            caption={
+              atual.ifood && atual.ifood.pedidos > 0
+                ? `vs. anterior · ${atual.ifood.pedidos} via iFood`
+                : "vs. período anterior"
+            }
             icon={<ShoppingBag />}
           />
           <KpiCard
             label="Receita no período"
             value={formatMoney(atual.faturamento)}
             change={change(atual.faturamento, anterior.faturamento)}
-            caption="vs. período anterior"
+            caption={
+              atual.ifood && atual.ifood.pedidos > 0
+                ? `vs. anterior · ${formatMoney(atual.ifood.faturamento)} via iFood`
+                : "vs. período anterior"
+            }
             icon={<Banknote />}
           />
           <KpiCard

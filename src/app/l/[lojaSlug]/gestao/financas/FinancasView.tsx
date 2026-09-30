@@ -44,7 +44,7 @@ const variacao = (atual: number, anterior: number) => {
   return `${pct >= 0 ? "+" : ""}${pct.toFixed(1).replace(".", ",")}%`;
 };
 
-export function FinancasView({ nomeLoja, transacoes }: { nomeLoja: string; transacoes: Transacao[] }) {
+export function FinancasView({ nomeLoja, transacoes, temIfood = false }: { nomeLoja: string; transacoes: Transacao[]; temIfood?: boolean }) {
   const { lojaSlug } = useParams<{ lojaSlug: string }>();
   const [periodo, setPeriodo] = useState<Periodo>("30 dias");
   const [visiveis, setVisiveis] = useState(POR_PAGINA);
@@ -136,7 +136,11 @@ export function FinancasView({ nomeLoja, transacoes }: { nomeLoja: string; trans
       <div className="space-y-6">
         <PageHeader
           title="Receita"
-          description="Visão completa da receita, recebíveis e formas de pagamento."
+          description={
+            temIfood
+              ? "Receita dos pedidos pagos no site. Vendas do iFood não entram aqui: o iFood repassa direto à sua conta (veja o recorte no Dashboard)."
+              : "Visão completa da receita, recebíveis e formas de pagamento."
+          }
           action={<Segmented items={periodos} value={periodo} onChange={(v) => { setPeriodo(v as Periodo); setVisiveis(POR_PAGINA); }} />}
         />
 
