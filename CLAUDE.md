@@ -127,6 +127,36 @@ comerciante (leva à gestão da loja), `/mesaviva/assinar` = escolha de plano. P
 em `src/lib/marketing/planos.ts` (todos "A definir"); checkout/criação de conta
 por assinatura AINDA NÃO existe (depende de decisão de cobrança).
 
+## Integração iFood (Gestão > Integrações) — plano em `docs/plano-integracao-ifood.md`
+
+App **distribuído** do Portal do Desenvolvedor (credenciais `IFOOD_CLIENT_ID`/
+`IFOOD_CLIENT_SECRET` só em env, hoje as do app de TESTE). Código em `src/lib/ifood`.
+- **Fase 1 (feita, validada):** conexão por código de vínculo (`/api/integracoes/ifood/
+  iniciar|autorizar|vincular|desconectar`), tabelas `loja_integracoes` (status) e
+  `loja_integracoes_secretas` (tokens; RLS sem policy, só service role). Token renova
+  sozinho (`getAccessToken`).
+- **Fase 2 (feita, validada com pedido de teste):** polling de eventos
+  (`/api/integracoes/ifood/poll`, protegida por `CRON_SECRET`) → `ifood_eventos`
+  (idempotência, guarda o JSON cru) → RPCs só-service-role `ifood_registrar_pedido` /
+  `ifood_atualizar_status`. Pedido do iFood vira linha em `pedidos` com `origem='ifood'`,
+  `cliente_id` NULO (nome/telefone em `cliente_*_externo`, detalhes em `origem_dados`),
+  itens com `produto_id` nulo e `opcoes`. O trigger de `transacoes`/`clientes_loja`
+  ignora pedido de fora (iFood não entra em Finanças; entra nos totais do Dashboard sem
+  distinção — decisão do dono pendente). Confirma o pedido no iFood sozinho (`auto_confirmar`;
+  o iFood cancela em ~8 min sem confirmação). Admin: "Pronto"/"Cancelar" de pedido iFood
+  passam por `/api/integracoes/ifood/pedido-status` (avisa o iFood ANTES de gravar).
+  Eventos tratados: PLC, CFM, RTP, DSP, CON, CAN; os demais (DDCR, CAR…) só registram + ack.
+- **Não testado contra o iFood real:** `readyToPickup` e `requestCancellation` pelo painel
+  (só o caminho iFood→painel foi validado).
+- **Pendente:** polling automático a cada 30 s (`pg_cron` + `pg_net` no Supabase chamando a
+  rota `poll`; exige app publicado e `CRON_SECRET` na Vercel — `pg_cron`/`pg_net` ainda NÃO
+  instaladas); cardápio (Catalog v2, fase 3); handshake/disputa (fase 4); homologação exige
+  conta CNPJ com CNAE de tecnologia (app de produção separado do de teste).
+- Cuidado: a loja de teste do iFood está conectada à loja REAL `trailer-do-erivan`; pedido de
+  teste cai na fila de produção. Desconectar quando terminar de testar.
+- Vitest não roda nesta máquina (Windows Application Control bloqueia o binário nativo do
+  rollup) — validar lógica pura com `node --experimental-strip-types`.
+
 ## Pendências (atualizado em 2026-09-30)
 
 Redesign Lovable (projeto "Restaurant Hub", id `53cc8ce0-dd49-4420-9e26-6ef29d36fded`;
