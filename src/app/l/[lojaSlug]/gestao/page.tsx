@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { getLojaPorSlug } from "@/lib/data/lojas";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 import { getDashboardStats } from "@/lib/data/dashboard";
-import { getLojaAberta } from "@/lib/data/loja-config";
+import { getChaveAberto, getLojaAberta } from "@/lib/data/loja-config";
 import { AdminDashboardSupabase } from "./AdminDashboardSupabase";
 import { AdminDashboardMock } from "./AdminDashboardMock";
 
@@ -12,8 +12,20 @@ export default async function AdminDashboard({ params }: { params: Promise<{ loj
   if (!loja) notFound();
 
   if (isSupabaseConfigured) {
-    const [stats, abertoInicial] = await Promise.all([getDashboardStats(loja.id), getLojaAberta(loja.id)]);
-    return <AdminDashboardSupabase lojaId={loja.id} nomeLoja={loja.nome} abertoInicial={abertoInicial} stats={stats} />;
+    const [stats, chaveAberto, abertaAgora] = await Promise.all([
+      getDashboardStats(loja.id),
+      getChaveAberto(loja.id),
+      getLojaAberta(loja.id),
+    ]);
+    return (
+      <AdminDashboardSupabase
+        lojaId={loja.id}
+        nomeLoja={loja.nome}
+        abertoInicial={chaveAberto}
+        foraDoHorario={chaveAberto && !abertaAgora}
+        stats={stats}
+      />
+    );
   }
 
   return <AdminDashboardMock nomeLoja={loja.nome} />;

@@ -20,9 +20,10 @@ interface CardapioClientProps {
   nome: string | null;
   aberta: boolean;
   tempoPreparo: number;
+  enderecoResumo?: string | null;
 }
 
-export function CardapioClient({ produtos, nome, aberta, tempoPreparo }: CardapioClientProps) {
+export function CardapioClient({ produtos, nome, aberta, tempoPreparo, enderecoResumo }: CardapioClientProps) {
   const [categoria, setCategoria] = useState("Todos");
   const [busca, setBusca] = useState("");
   const { href, loja } = useLoja();
@@ -87,6 +88,7 @@ export function CardapioClient({ produtos, nome, aberta, tempoPreparo }: Cardapi
             <span className="text-white/70">Pronto em ~{tempoPreparo} min</span>
             <span className="text-white/70">Retirada no local</span>
           </div>
+          {enderecoResumo && <p className="mt-2 text-[0.8rem] text-white/70">{enderecoResumo}</p>}
         </header>
 
         <div className="sticky top-0 z-20 border-b border-line bg-bg/95 pt-3 pb-3 backdrop-blur-md">

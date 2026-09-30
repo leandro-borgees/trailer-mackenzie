@@ -106,11 +106,13 @@ function LinkDoCardapio({ lojaSlug }: { lojaSlug: string }) {
 export function AdminDashboardView({
   nomeLoja,
   aberto,
+  foraDoHorario,
   onToggleAberto,
   stats,
 }: {
   nomeLoja: string;
   aberto: boolean;
+  foraDoHorario?: boolean;
   onToggleAberto: () => void;
   stats: DashboardStats;
 }) {
@@ -136,6 +138,7 @@ export function AdminDashboardView({
       lojaSlug={lojaSlug}
       nomeLoja={nomeLoja}
       aberto={aberto}
+      foraDoHorario={foraDoHorario}
       onToggleAberto={onToggleAberto}
     >
       <div className="space-y-6">

@@ -1,9 +1,9 @@
 "use client";
 
 // Visual novo (portado do protótipo Lovable "MesaViva", ver CLAUDE.md).
-// Corresponde ao item "Configurações" do menu — só existe branding
-// (cor de destaque) hoje; horário/entrega/usuários ainda não têm suporte
-// no schema, ver resumo da PR.
+// Item "Configurações" do menu: cor da loja, telefone/endereço de retirada,
+// horário de funcionamento (com abertura automática) e tempo de preparo.
+// Entrega e usuários da loja ainda não têm suporte no schema.
 
 // Cores prontas (todas com bom contraste com texto branco). O bordô é o padrão
 // das lojas novas (default de lojas.cor_primaria); qualquer outra cor pode ser
@@ -26,7 +26,14 @@ import { PageHeader, Panel, PanelHeader } from "@/components/admin/mesaviva/shar
 import { Button } from "@/components/ui/shadcn/button";
 import { Input } from "@/components/ui/shadcn/input";
 import { atualizarBrandingLojaSupabase } from "@/lib/data/loja-branding-admin";
-import { atualizarTempoPreparoSupabase } from "@/lib/data/loja-config-actions";
+import {
+  atualizarDadosLojaSupabase,
+  atualizarHorarioLojaSupabase,
+  atualizarTempoPreparoSupabase,
+} from "@/lib/data/loja-config-actions";
+import type { LojaDadosPublicos } from "@/lib/data/loja-config";
+import { NOMES_DIAS, validarHorario, type DiaHorario } from "@/lib/loja/horario";
+import { Switch } from "@/components/ui/shadcn/switch";
 import { cn } from "@/lib/cn";
 
 export function LojaBrandingView({
@@ -34,11 +41,13 @@ export function LojaBrandingView({
   nomeLoja,
   corPrimariaInicial,
   tempoPreparoMinutosInicial,
+  dadosIniciais,
 }: {
   lojaId: string;
   nomeLoja: string;
   corPrimariaInicial: string;
   tempoPreparoMinutosInicial: number;
+  dadosIniciais: LojaDadosPublicos;
 }) {
   const { lojaSlug } = useParams<{ lojaSlug: string }>();
   const [cor, setCor] = useState(corPrimariaInicial);
@@ -48,6 +57,78 @@ export function LojaBrandingView({
   const [tempoPreparo, setTempoPreparo] = useState(String(tempoPreparoMinutosInicial));
   const [salvandoTempo, setSalvandoTempo] = useState(false);
   const [mensagemTempo, setMensagemTempo] = useState<{ tipo: "sucesso" | "erro"; texto: string } | null>(null);
+
+  // --- contato e endereço de retirada ---
+  const [telefone, setTelefone] = useState(dadosIniciais.telefone);
+  const [end, setEnd] = useState(dadosIniciais.endereco);
+  const [salvandoEnd, setSalvandoEnd] = useState(false);
+  const [msgEnd, setMsgEnd] = useState<{ tipo: "sucesso" | "erro"; texto: string } | null>(null);
+  const setCampoEnd = (campo: keyof typeof end, valor: string) => setEnd((e) => ({ ...e, [campo]: valor }));
+
+  // Preenche rua/bairro/cidade pelo CEP (ViaCEP, só o CEP é enviado).
+  async function buscarCep() {
+    const cep = end.cep.replace(/\D/g, "");
+    if (cep.length !== 8) return;
+    try {
+      const r = await fetch(`https://viacep.com.br/ws/${cep}/json/`);
+      const j = await r.json();
+      if (j.erro) return;
+      setEnd((e) => ({
+        ...e,
+        logradouro: e.logradouro || j.logradouro || "",
+        bairro: e.bairro || j.bairro || "",
+        cidade: j.localidade || e.cidade,
+        uf: j.uf || e.uf,
+      }));
+    } catch {
+      // sem internet/serviço fora: o lojista preenche na mão
+    }
+  }
+
+  async function salvarEndereco() {
+    if (end.uf && !/^[A-Za-z]{2}$/.test(end.uf)) {
+      setMsgEnd({ tipo: "erro", texto: "Estado: use a sigla com 2 letras (ex.: SP)." });
+      return;
+    }
+    setSalvandoEnd(true);
+    setMsgEnd(null);
+    try {
+      await atualizarDadosLojaSupabase(lojaId, { telefone, ...end });
+      setMsgEnd({ tipo: "sucesso", texto: "Dados salvos! O cliente já vê o endereço no cardápio." });
+    } catch (e) {
+      console.error(e);
+      setMsgEnd({ tipo: "erro", texto: "Não deu pra salvar agora. Tente de novo." });
+    } finally {
+      setSalvandoEnd(false);
+    }
+  }
+
+  // --- horário de funcionamento ---
+  const [horario, setHorario] = useState<DiaHorario[]>(dadosIniciais.horario);
+  const [auto, setAuto] = useState(dadosIniciais.aberturaAutomatica);
+  const [salvandoHor, setSalvandoHor] = useState(false);
+  const [msgHor, setMsgHor] = useState<{ tipo: "sucesso" | "erro"; texto: string } | null>(null);
+  const setDia = (dia: number, parcial: Partial<DiaHorario>) =>
+    setHorario((h) => h.map((d) => (d.dia === dia ? { ...d, ...parcial } : d)));
+
+  async function salvarHorario() {
+    const erro = auto ? validarHorario(horario) : null;
+    if (erro) {
+      setMsgHor({ tipo: "erro", texto: erro });
+      return;
+    }
+    setSalvandoHor(true);
+    setMsgHor(null);
+    try {
+      await atualizarHorarioLojaSupabase(lojaId, horario, auto);
+      setMsgHor({ tipo: "sucesso", texto: auto ? "Horário salvo! A loja abre e fecha sozinha." : "Horário salvo." });
+    } catch (e) {
+      console.error(e);
+      setMsgHor({ tipo: "erro", texto: "Não deu pra salvar agora. Tente de novo." });
+    } finally {
+      setSalvandoHor(false);
+    }
+  }
 
   async function salvar() {
     setSalvando(true);
@@ -157,6 +238,81 @@ export function LojaBrandingView({
 
         <Panel>
           <PanelHeader
+            title="Contato e endereço de retirada"
+            description="O cliente vê isso no cardápio e na tela do pedido pra saber onde retirar."
+          />
+          <div className="space-y-4 p-5">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <CampoTexto label="Telefone / WhatsApp da loja" value={telefone} onChange={setTelefone} placeholder="(11) 91234-5678" inputMode="tel" />
+              <CampoTexto label="CEP" value={end.cep} onChange={(v) => setCampoEnd("cep", v)} onBlur={buscarCep} placeholder="00000-000" inputMode="numeric" />
+            </div>
+            <div className="grid gap-4 sm:grid-cols-[1fr_8rem]">
+              <CampoTexto label="Rua / Avenida" value={end.logradouro} onChange={(v) => setCampoEnd("logradouro", v)} />
+              <CampoTexto label="Número" value={end.numero} onChange={(v) => setCampoEnd("numero", v)} />
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <CampoTexto label="Complemento" value={end.complemento} onChange={(v) => setCampoEnd("complemento", v)} />
+              <CampoTexto label="Bairro" value={end.bairro} onChange={(v) => setCampoEnd("bairro", v)} />
+            </div>
+            <div className="grid gap-4 sm:grid-cols-[1fr_8rem]">
+              <CampoTexto label="Cidade" value={end.cidade} onChange={(v) => setCampoEnd("cidade", v)} />
+              <CampoTexto label="Estado (UF)" value={end.uf} onChange={(v) => setCampoEnd("uf", v.toUpperCase().slice(0, 2))} />
+            </div>
+            <CampoTexto
+              label="Ponto de referência"
+              value={end.referencia}
+              onChange={(v) => setCampoEnd("referencia", v)}
+              placeholder="Ex.: em frente ao portão principal"
+            />
+            {msgEnd && <Mensagem m={msgEnd} />}
+            <Button onClick={salvarEndereco} disabled={salvandoEnd}>
+              {salvandoEnd ? "Salvando..." : "Salvar"}
+            </Button>
+          </div>
+        </Panel>
+
+        <Panel>
+          <PanelHeader
+            title="Horário de funcionamento"
+            description="Ligue a abertura automática pra loja abrir e fechar sozinha nesses horários. A chave Aberta/Fechada do topo continua valendo: fechada nela, a loja não recebe pedido mesmo dentro do horário."
+          />
+          <div className="space-y-4 p-5">
+            <label className="flex items-center justify-between gap-4 rounded-lg border border-admin-border bg-admin-muted/50 p-4">
+              <span>
+                <span className="block text-sm font-bold text-admin-foreground">Abertura automática</span>
+                <span className="block text-xs text-admin-muted-foreground">
+                  {auto ? "Fora do horário o cardápio mostra Fechado." : "Desligada: vale só a chave Aberta/Fechada."}
+                </span>
+              </span>
+              <Switch aria-label="Abertura automática" checked={auto} onCheckedChange={setAuto} />
+            </label>
+            <div className={cn("space-y-2", !auto && "opacity-60")}>
+              {horario.map((d) => (
+                <div key={d.dia} className="flex flex-wrap items-center gap-3 rounded-lg border border-admin-border p-3">
+                  <Switch aria-label={`${NOMES_DIAS[d.dia]} aberto`} checked={d.ativo} onCheckedChange={(v) => setDia(d.dia, { ativo: v })} />
+                  <span className="w-20 text-sm font-bold text-admin-foreground">{NOMES_DIAS[d.dia]}</span>
+                  {d.ativo ? (
+                    <div className="flex items-center gap-2">
+                      <Input type="time" value={d.abre} onChange={(e) => setDia(d.dia, { abre: e.target.value })} className="w-28" aria-label={`${NOMES_DIAS[d.dia]}: abre às`} />
+                      <span className="text-sm text-admin-muted-foreground">até</span>
+                      <Input type="time" value={d.fecha} onChange={(e) => setDia(d.dia, { fecha: e.target.value })} className="w-28" aria-label={`${NOMES_DIAS[d.dia]}: fecha às`} />
+                      {d.fecha <= d.abre && <span className="text-xs text-admin-muted-foreground">(até o dia seguinte)</span>}
+                    </div>
+                  ) : (
+                    <span className="text-sm text-admin-muted-foreground">Fechado</span>
+                  )}
+                </div>
+              ))}
+            </div>
+            {msgHor && <Mensagem m={msgHor} />}
+            <Button onClick={salvarHorario} disabled={salvandoHor}>
+              {salvandoHor ? "Salvando..." : "Salvar"}
+            </Button>
+          </div>
+        </Panel>
+
+        <Panel>
+          <PanelHeader
             title="Tempo médio de preparo"
             description="Usado pra calcular a previsão de horário mostrada ao cliente assim que o pedido entra em preparo."
           />
@@ -184,5 +340,32 @@ export function LojaBrandingView({
         </Panel>
       </div>
     </AppShell>
+  );
+}
+
+function Mensagem({ m }: { m: { tipo: "sucesso" | "erro"; texto: string } }) {
+  return <p className={cn("text-sm font-bold", m.tipo === "sucesso" ? "text-admin-success" : "text-admin-destructive")}>{m.texto}</p>;
+}
+
+function CampoTexto({
+  label,
+  value,
+  onChange,
+  onBlur,
+  placeholder,
+  inputMode,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  onBlur?: () => void;
+  placeholder?: string;
+  inputMode?: "tel" | "numeric";
+}) {
+  return (
+    <label className="block space-y-1.5">
+      <span className="text-xs font-bold uppercase text-admin-muted-foreground">{label}</span>
+      <Input value={value} onChange={(e) => onChange(e.target.value)} onBlur={onBlur} placeholder={placeholder} inputMode={inputMode} />
+    </label>
   );
 }

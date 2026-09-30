@@ -216,6 +216,7 @@ export function AppShell({
   nomeLoja,
   nomeAdmin = "Admin",
   aberto,
+  foraDoHorario,
   onToggleAberto,
   children,
 }: {
@@ -223,6 +224,7 @@ export function AppShell({
   nomeLoja: string;
   nomeAdmin?: string;
   aberto?: boolean;
+  foraDoHorario?: boolean;
   onToggleAberto?: () => void;
   children: React.ReactNode;
 }) {
@@ -283,8 +285,8 @@ export function AppShell({
           <div className="ml-auto flex items-center gap-2">
             {aberto !== undefined && (
               <div className="flex items-center gap-2 rounded-full border border-admin-border bg-admin-card py-1 pl-3 pr-2">
-                <span className={cn("size-2 rounded-full", aberto ? "bg-admin-success" : "bg-admin-muted-foreground")} />
-                <span className="hidden text-xs font-semibold sm:inline">Loja {aberto ? "aberta" : "fechada"}</span>
+                <span className={cn("size-2 rounded-full", aberto && !foraDoHorario ? "bg-admin-success" : "bg-admin-muted-foreground")} />
+                <span className="hidden text-xs font-semibold sm:inline">Loja {foraDoHorario ? "fora do horário" : aberto ? "aberta" : "fechada"}</span>
                 <Switch aria-label="Alterar status da loja" checked={aberto} onCheckedChange={() => onToggleAberto?.()} />
               </div>
             )}

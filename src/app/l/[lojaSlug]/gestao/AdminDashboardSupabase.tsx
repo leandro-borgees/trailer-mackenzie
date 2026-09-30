@@ -10,11 +10,13 @@ export function AdminDashboardSupabase({
   lojaId,
   nomeLoja,
   abertoInicial,
+  foraDoHorario,
   stats,
 }: {
   lojaId: string;
   nomeLoja: string;
   abertoInicial: boolean;
+  foraDoHorario: boolean;
   stats: DashboardStats;
 }) {
   const [aberto, setAberto] = useState(abertoInicial);
@@ -33,5 +35,5 @@ export function AdminDashboardSupabase({
     }
   }
 
-  return <AdminDashboardView nomeLoja={nomeLoja} aberto={aberto} onToggleAberto={onToggleAberto} stats={stats} />;
+  return <AdminDashboardView nomeLoja={nomeLoja} aberto={aberto} foraDoHorario={foraDoHorario && aberto} onToggleAberto={onToggleAberto} stats={stats} />;
 }

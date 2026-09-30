@@ -1601,3 +1601,17 @@ alter table loja_integracoes
   -- pausa ("interruption") que o Trailler criou no iFood e ainda está valendo
   add column interrupcao_id text,
   add column interrupcao_ate timestamptz;
+
+-- Dados da loja / horário (ver migrations-aplicadas/2026-09-30_loja_dados_horario.sql)
+alter table loja_config
+  add column telefone text,
+  add column endereco_cep text,
+  add column endereco_logradouro text,
+  add column endereco_numero text,
+  add column endereco_complemento text,
+  add column endereco_bairro text,
+  add column endereco_cidade text,
+  add column endereco_uf text check (endereco_uf is null or endereco_uf ~ '^[A-Z]{2}$'),
+  add column endereco_referencia text,
+  add column horario_funcionamento jsonb,
+  add column abertura_automatica boolean not null default false;

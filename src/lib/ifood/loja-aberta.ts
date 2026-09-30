@@ -2,6 +2,7 @@ import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { ifoodFetch, ifoodPost } from "./client";
 import { ErroIfood } from "./config";
 import { fusoDoEstado, horaLocalSemFuso } from "./fuso";
+import { lojaEstaAberta } from "@/lib/loja/horario";
 
 export interface IntegracaoAberto {
   loja_id: string;
@@ -25,8 +26,13 @@ const ATRASO_INICIO_MS = 30 * 1000;
  * seguinte. */
 export async function reconciliarAberto(integracao: IntegracaoAberto): Promise<void> {
   const supabase = createServiceRoleClient();
-  const { data: cfg } = await supabase.from("loja_config").select("aberto").eq("loja_id", integracao.loja_id).maybeSingle();
-  const aberto = cfg?.aberto ?? true;
+  const { data: cfg } = await supabase
+    .from("loja_config")
+    .select("aberto, abertura_automatica, horario_funcionamento, endereco_uf")
+    .eq("loja_id", integracao.loja_id)
+    .maybeSingle();
+  // "aberta" = chave manual + horário de funcionamento (quando a abertura automática está ligada)
+  const aberto = cfg ? lojaEstaAberta(cfg) : true;
 
   const deveFechar = integracao.sincronizar_aberto && !aberto;
   const pausaViva =
