@@ -1,0 +1,18 @@
+export const IFOOD_BASE_URL = "https://merchant-api.ifood.com.br";
+
+export class ErroIfood extends Error {
+  constructor(
+    message: string,
+    public status: number = 502,
+  ) {
+    super(message);
+    this.name = "ErroIfood";
+  }
+}
+
+export function getCredenciaisIfood() {
+  const clientId = process.env.IFOOD_CLIENT_ID;
+  const clientSecret = process.env.IFOOD_CLIENT_SECRET;
+  if (!clientId || !clientSecret) throw new ErroIfood("Integração iFood não configurada no servidor.", 500);
+  return { clientId, clientSecret };
+}

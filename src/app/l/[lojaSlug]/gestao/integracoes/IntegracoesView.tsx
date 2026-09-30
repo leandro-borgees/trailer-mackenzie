@@ -1,63 +1,231 @@
 "use client";
 
-// Integrações com apps de delivery. Por enquanto só visual: solicitar uma
-// integração mostra um aviso, "Minhas integrações" é estado local (não
-// persiste nem liga em nada de verdade ainda).
+// Integrações com apps de delivery. O iFood é real (conexão por código de
+// vínculo, ver src/lib/ifood); os demais apps ainda só registram interesse.
 import { useState } from "react";
-import { useParams } from "next/navigation";
-import { Bike, ShoppingBag, Users, type LucideIcon } from "lucide-react";
+import { useParams, useRouter } from "next/navigation";
+import { Bike, ExternalLink, ShoppingBag, Users, type LucideIcon } from "lucide-react";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { PageHeader, Panel, PanelHeader, StatusBadge } from "@/components/admin/mesaviva/shared";
-import { Switch } from "@/components/ui/shadcn/switch";
+import { Button } from "@/components/ui/shadcn/button";
+import { Input } from "@/components/ui/shadcn/input";
 import { useToast } from "@/components/ui/toast/toast-context";
+import type { IntegracaoLoja } from "@/lib/data/integracoes";
+import {
+  autorizarConexaoIfood,
+  desconectarIfood,
+  iniciarConexaoIfood,
+  vincularLojaIfood,
+} from "@/lib/data/integracoes-actions";
 
-// Catálogo de apps de delivery pra solicitar — clicar só manda um "pedido de
-// interesse" (nada é conectado de verdade ainda).
-const catalogoDelivery: { nome: string; Icone: LucideIcon }[] = [
-  { nome: "iFood", Icone: Bike },
+// Apps que ainda não têm integração — clicar só manda um "pedido de interesse".
+const outrosApps: { nome: string; Icone: LucideIcon }[] = [
   { nome: "Bigdim", Icone: ShoppingBag },
   { nome: "Consumer", Icone: Users },
   { nome: "Rappi", Icone: Bike },
 ];
 
-interface MinhaIntegracao {
-  nome: string;
-  Icone: LucideIcon;
-  ativo: boolean;
+interface CodigoVinculo {
+  userCode: string;
+  verificationUrl: string;
 }
 
-const minhasIniciais: MinhaIntegracao[] = [
-  { nome: "iFood", Icone: Bike, ativo: true },
-  { nome: "Bigdim", Icone: ShoppingBag, ativo: true },
-  { nome: "Consumer", Icone: Users, ativo: false },
-];
-
-export function IntegracoesView({ nomeLoja }: { nomeLoja: string }) {
+export function IntegracoesView({
+  nomeLoja,
+  lojaId,
+  ifood,
+}: {
+  nomeLoja: string;
+  lojaId: string;
+  ifood: IntegracaoLoja | null;
+}) {
   const { lojaSlug } = useParams<{ lojaSlug: string }>();
+  const router = useRouter();
   const { mostrarToast } = useToast();
-  const [minhas, setMinhas] = useState(minhasIniciais);
 
-  function alternar(nome: string) {
-    setMinhas((atual) => atual.map((m) => (m.nome === nome ? { ...m, ativo: !m.ativo } : m)));
+  const status = ifood?.status ?? "desconectada";
+  const [ocupado, setOcupado] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  const [codigo, setCodigo] = useState<CodigoVinculo | null>(null);
+  const [autorizacao, setAutorizacao] = useState("");
+  const [escolher, setEscolher] = useState<{ id: string; nome: string }[] | null>(null);
+
+  async function executar(acao: () => Promise<void>) {
+    setOcupado(true);
+    setErro(null);
+    try {
+      await acao();
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Algo deu errado.");
+    } finally {
+      setOcupado(false);
+    }
   }
 
-  function solicitar(nome: string) {
-    mostrarToast(`Solicitação de integração com ${nome} enviada!`);
-  }
+  const conectar = () =>
+    executar(async () => {
+      const r = await iniciarConexaoIfood(lojaId);
+      setCodigo({ userCode: r.userCode, verificationUrl: r.verificationUrl });
+      setAutorizacao("");
+      router.refresh();
+    });
+
+  const enviarAutorizacao = () =>
+    executar(async () => {
+      const r = await autorizarConexaoIfood(lojaId, autorizacao);
+      if (r.escolher) {
+        setEscolher(r.escolher);
+        return;
+      }
+      mostrarToast("iFood conectado!");
+      router.refresh();
+    });
+
+  const escolherLoja = (merchantId: string) =>
+    executar(async () => {
+      await vincularLojaIfood(lojaId, merchantId);
+      setEscolher(null);
+      mostrarToast("iFood conectado!");
+      router.refresh();
+    });
+
+  const desconectar = () =>
+    executar(async () => {
+      await desconectarIfood(lojaId);
+      setCodigo(null);
+      mostrarToast("iFood desconectado.");
+      router.refresh();
+    });
 
   return (
     <AppShell lojaSlug={lojaSlug} nomeLoja={nomeLoja}>
       <div className="space-y-6">
-        <PageHeader title="Integrações" description="Conecte o cardápio a apps de delivery." />
+        <PageHeader title="Integrações" description="Conecte a loja a apps de delivery." />
 
         <Panel>
-          <PanelHeader title="Apps de delivery" description="Solicite uma integração clicando no ícone do app" />
-          <div className="grid grid-cols-2 gap-4 p-5 sm:grid-cols-4">
-            {catalogoDelivery.map(({ nome, Icone }) => (
+          <PanelHeader
+            title="iFood"
+            description="Traga sua loja do iFood para o painel."
+            action={
+              status === "conectada" ? (
+                <StatusBadge status="Ativo" />
+              ) : status === "aguardando_autorizacao" ? (
+                <StatusBadge status="Pendente" />
+              ) : status === "erro" ? (
+                <span className="inline-flex items-center rounded-full bg-admin-destructive-soft px-2.5 py-1 text-xs font-semibold text-admin-destructive">
+                  Com erro
+                </span>
+              ) : (
+                <StatusBadge status="Inativo" />
+              )
+            }
+          />
+          <div className="space-y-4 p-5">
+            {status === "conectada" && (
+              <>
+                <p className="text-sm text-admin-foreground">
+                  Loja conectada: <strong>{ifood?.merchant_nome}</strong>
+                </p>
+                <p className="text-xs text-admin-muted-foreground">
+                  A chegada de pedidos do iFood no painel será ativada na próxima etapa.
+                </p>
+                <Button variant="outline" onClick={desconectar} disabled={ocupado}>
+                  Desconectar
+                </Button>
+              </>
+            )}
+
+            {status === "erro" && (
+              <>
+                <p className="text-sm text-admin-destructive">{ifood?.ultimo_erro ?? "A conexão com o iFood falhou."}</p>
+                <Button onClick={conectar} disabled={ocupado}>
+                  Reconectar
+                </Button>
+              </>
+            )}
+
+            {status === "desconectada" && (
+              <>
+                <p className="text-sm text-admin-muted-foreground">
+                  Você vai autorizar o Trailler no Portal do Parceiro do iFood usando um código de vínculo.
+                </p>
+                <Button onClick={conectar} disabled={ocupado}>
+                  {ocupado ? "Gerando código..." : "Conectar iFood"}
+                </Button>
+              </>
+            )}
+
+            {status === "aguardando_autorizacao" && !escolher && (
+              <>
+                {codigo ? (
+                  <ol className="list-decimal space-y-3 pl-5 text-sm text-admin-foreground">
+                    <li>
+                      Abra o Portal do Parceiro do iFood e informe o código{" "}
+                      <strong className="rounded bg-admin-muted px-2 py-0.5 font-mono tracking-widest">{codigo.userCode}</strong>.{" "}
+                      <a
+                        href={codigo.verificationUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 font-semibold text-admin-primary underline"
+                      >
+                        Abrir portal <ExternalLink className="size-3.5" />
+                      </a>
+                    </li>
+                    <li>Autorize o acesso. O iFood vai mostrar um código de autorização.</li>
+                    <li>
+                      Cole esse código aqui:
+                      <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+                        <Input
+                          aria-label="Código de autorização do iFood"
+                          value={autorizacao}
+                          onChange={(e) => setAutorizacao(e.target.value)}
+                          placeholder="Código de autorização"
+                          className="sm:max-w-sm"
+                        />
+                        <Button onClick={enviarAutorizacao} disabled={ocupado || !autorizacao.trim()}>
+                          {ocupado ? "Conectando..." : "Concluir conexão"}
+                        </Button>
+                      </div>
+                    </li>
+                  </ol>
+                ) : (
+                  <p className="text-sm text-admin-muted-foreground">
+                    Uma conexão ficou pela metade. Gere um novo código para continuar.
+                  </p>
+                )}
+                <Button variant="outline" onClick={codigo ? desconectar : conectar} disabled={ocupado}>
+                  {codigo ? "Cancelar" : "Gerar novo código"}
+                </Button>
+              </>
+            )}
+
+            {escolher && (
+              <div className="space-y-2">
+                <p className="text-sm text-admin-foreground">Sua conta tem mais de uma loja no iFood. Qual vincular a esta loja?</p>
+                {escolher.map((m) => (
+                  <Button key={m.id} variant="outline" className="w-full justify-start" onClick={() => escolherLoja(m.id)} disabled={ocupado}>
+                    {m.nome}
+                  </Button>
+                ))}
+              </div>
+            )}
+
+            {erro && (
+              <p role="alert" className="text-sm font-medium text-admin-destructive">
+                {erro}
+              </p>
+            )}
+          </div>
+        </Panel>
+
+        <Panel>
+          <PanelHeader title="Outros apps de delivery" description="Solicite uma integração clicando no ícone do app" />
+          <div className="grid grid-cols-2 gap-4 p-5 sm:grid-cols-3">
+            {outrosApps.map(({ nome, Icone }) => (
               <button
                 key={nome}
                 type="button"
-                onClick={() => solicitar(nome)}
+                onClick={() => mostrarToast(`Solicitação de integração com ${nome} enviada!`)}
                 className="flex flex-col items-center gap-2 rounded-lg border border-admin-border p-4 text-center transition-colors hover:border-admin-primary hover:bg-admin-muted/50"
               >
                 <span className="grid size-12 place-items-center rounded-xl bg-admin-primary-soft text-admin-primary">
@@ -65,22 +233,6 @@ export function IntegracoesView({ nomeLoja }: { nomeLoja: string }) {
                 </span>
                 <span className="text-sm font-semibold text-admin-foreground">{nome}</span>
               </button>
-            ))}
-          </div>
-        </Panel>
-
-        <Panel>
-          <PanelHeader title="Minhas integrações" description="Ative ou desative quando quiser" />
-          <div className="divide-y divide-admin-border">
-            {minhas.map(({ nome, Icone, ativo }) => (
-              <div key={nome} className="flex items-center gap-3 px-5 py-3.5">
-                <Switch checked={ativo} onCheckedChange={() => alternar(nome)} aria-label={`Ativar ${nome}`} />
-                <span className="grid size-9 shrink-0 place-items-center rounded-md bg-admin-primary-soft text-admin-primary">
-                  <Icone className="size-4" />
-                </span>
-                <span className="min-w-0 flex-1 truncate font-semibold text-admin-foreground">{nome}</span>
-                <StatusBadge status={ativo ? "Ativo" : "Inativo"} />
-              </div>
             ))}
           </div>
         </Panel>

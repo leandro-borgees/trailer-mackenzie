@@ -1,0 +1,28 @@
+"use client";
+
+async function chamar<T>(caminho: string, corpo: Record<string, unknown>): Promise<T> {
+  const resposta = await fetch(`/api/integracoes/ifood/${caminho}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(corpo),
+  });
+  const dados = await resposta.json().catch(() => ({}));
+  if (!resposta.ok) throw new Error(dados.error ?? "Algo deu errado. Tente de novo.");
+  return dados as T;
+}
+
+export function iniciarConexaoIfood(lojaId: string) {
+  return chamar<{ userCode: string; verificationUrl: string; expiraEm: string }>("iniciar", { lojaId });
+}
+
+export function autorizarConexaoIfood(lojaId: string, authorizationCode: string) {
+  return chamar<{ conectada?: boolean; escolher?: { id: string; nome: string }[] }>("autorizar", { lojaId, authorizationCode });
+}
+
+export function vincularLojaIfood(lojaId: string, merchantId: string) {
+  return chamar<{ conectada: boolean }>("vincular", { lojaId, merchantId });
+}
+
+export function desconectarIfood(lojaId: string) {
+  return chamar<{ ok: boolean }>("desconectar", { lojaId });
+}

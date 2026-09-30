@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { getLojaPorSlug } from "@/lib/data/lojas";
+import { getIntegracoesDaLoja } from "@/lib/data/integracoes";
 import { IntegracoesView } from "./IntegracoesView";
 
 export default async function GestaoIntegracoes({ params }: { params: Promise<{ lojaSlug: string }> }) {
@@ -7,5 +8,8 @@ export default async function GestaoIntegracoes({ params }: { params: Promise<{ 
   const loja = await getLojaPorSlug(lojaSlug);
   if (!loja) notFound();
 
-  return <IntegracoesView nomeLoja={loja.nome} />;
+  const integracoes = await getIntegracoesDaLoja(loja.id);
+  const ifood = integracoes.find((i) => i.provedor === "ifood") ?? null;
+
+  return <IntegracoesView nomeLoja={loja.nome} lojaId={loja.id} ifood={ifood} />;
 }
