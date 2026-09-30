@@ -1,0 +1,100 @@
+// Agregações da página Relatórios (puras: sem acesso a banco, testáveis com node).
+// Horários sempre no fuso de São Paulo, como o resto do painel (src/lib/fuso.ts).
+
+export interface PedidoRelatorio {
+  id: string;
+  valor_total: number;
+  criado_em: string;
+  origem: "proprio" | "ifood";
+  pagamento_metodo: "pix" | "debito" | "credito" | null;
+  cliente_id: string | null;
+  itens: { nome: string; quantidade: number; preco: number }[];
+}
+
+export interface Relatorio {
+  pedidos: number;
+  faturamento: number;
+  ticketMedio: number;
+  itensVendidos: number;
+  clientesDistintos: number;
+  clientesRecorrentes: number; // pediu mais de uma vez no período
+  maisVendidos: { nome: string; quantidade: number; receita: number }[];
+  porDiaSemana: { dia: string; pedidos: number; receita: number }[];
+  porHora: { hora: number; pedidos: number }[];
+  porOrigem: { origem: string; pedidos: number; receita: number }[];
+  porMetodo: { metodo: string; pedidos: number; receita: number }[];
+}
+
+const DIAS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+const METODOS: Record<string, string> = { pix: "Pix", debito: "Débito", credito: "Crédito" };
+
+const fmt = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/Sao_Paulo",
+  weekday: "short",
+  hour: "2-digit",
+  hourCycle: "h23",
+});
+
+function diaEHoraSP(iso: string): { dia: number; hora: number } {
+  const partes = fmt.formatToParts(new Date(iso));
+  const v = (t: string) => partes.find((p) => p.type === t)!.value;
+  return { dia: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(v("weekday")), hora: Number(v("hour")) };
+}
+
+const arred = (n: number) => Math.round(n * 100) / 100;
+
+export function montarRelatorio(pedidos: PedidoRelatorio[]): Relatorio {
+  const faturamento = pedidos.reduce((s, p) => s + p.valor_total, 0);
+  let itensVendidos = 0;
+
+  const produtos = new Map<string, { quantidade: number; receita: number }>();
+  const dias = DIAS.map((dia) => ({ dia, pedidos: 0, receita: 0 }));
+  const horas = new Map<number, number>();
+  const origens = new Map<string, { pedidos: number; receita: number }>();
+  const metodos = new Map<string, { pedidos: number; receita: number }>();
+  const porCliente = new Map<string, number>();
+
+  for (const p of pedidos) {
+    const { dia, hora } = diaEHoraSP(p.criado_em);
+    dias[dia].pedidos += 1;
+    dias[dia].receita += p.valor_total;
+    horas.set(hora, (horas.get(hora) ?? 0) + 1);
+
+    const origem = p.origem === "ifood" ? "iFood" : "Site";
+    const o = origens.get(origem) ?? { pedidos: 0, receita: 0 };
+    origens.set(origem, { pedidos: o.pedidos + 1, receita: o.receita + p.valor_total });
+
+    // iFood não informa o método por aqui: agrupa à parte em vez de chutar
+    const metodo = p.origem === "ifood" ? "iFood (repasse direto)" : p.pagamento_metodo ? METODOS[p.pagamento_metodo] : "Não informado";
+    const m = metodos.get(metodo) ?? { pedidos: 0, receita: 0 };
+    metodos.set(metodo, { pedidos: m.pedidos + 1, receita: m.receita + p.valor_total });
+
+    if (p.cliente_id) porCliente.set(p.cliente_id, (porCliente.get(p.cliente_id) ?? 0) + 1);
+
+    for (const i of p.itens) {
+      itensVendidos += i.quantidade;
+      const x = produtos.get(i.nome) ?? { quantidade: 0, receita: 0 };
+      produtos.set(i.nome, { quantidade: x.quantidade + i.quantidade, receita: x.receita + i.quantidade * i.preco });
+    }
+  }
+
+  const ordenar = (m: Map<string, { pedidos: number; receita: number }>) =>
+    [...m.entries()].map(([nome, v]) => ({ nome, pedidos: v.pedidos, receita: arred(v.receita) })).sort((a, b) => b.receita - a.receita);
+
+  return {
+    pedidos: pedidos.length,
+    faturamento: arred(faturamento),
+    ticketMedio: pedidos.length ? arred(faturamento / pedidos.length) : 0,
+    itensVendidos,
+    clientesDistintos: porCliente.size,
+    clientesRecorrentes: [...porCliente.values()].filter((n) => n >= 2).length,
+    maisVendidos: [...produtos.entries()]
+      .map(([nome, v]) => ({ nome, quantidade: v.quantidade, receita: arred(v.receita) }))
+      .sort((a, b) => b.quantidade - a.quantidade || b.receita - a.receita)
+      .slice(0, 10),
+    porDiaSemana: dias.map((d) => ({ ...d, receita: arred(d.receita) })),
+    porHora: [...horas.entries()].map(([hora, n]) => ({ hora, pedidos: n })).sort((a, b) => a.hora - b.hora),
+    porOrigem: ordenar(origens).map(({ nome, ...r }) => ({ origem: nome, ...r })),
+    porMetodo: ordenar(metodos).map(({ nome, ...r }) => ({ metodo: nome, ...r })),
+  };
+}

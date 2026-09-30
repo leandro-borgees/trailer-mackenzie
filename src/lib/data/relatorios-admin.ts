@@ -1,0 +1,55 @@
+import type { PedidoRelatorio } from "@/lib/relatorios";
+import { addDias, dataSP, inicioDoDiaSPemUTC } from "@/lib/fuso";
+
+const STATUS_PAGOS = ["recebido", "em_preparo", "finalizado", "retirado"];
+export const DIAS_RELATORIO = 90;
+const PAGINA = 1000; // limite de linhas por consulta do PostgREST
+
+interface LinhaPedido {
+  id: string;
+  valor_total: number | string;
+  criado_em: string;
+  origem: "proprio" | "ifood";
+  pagamento_metodo: "pix" | "debito" | "credito" | null;
+  cliente_id: string | null;
+  pedido_itens: { nome_produto_no_momento: string; quantidade: number; preco_no_momento: number | string }[] | null;
+}
+
+/** Pedidos pagos dos últimos 90 dias (com itens), pro filtro de período ser feito na tela. */
+export async function getPedidosParaRelatorio(lojaId: string): Promise<PedidoRelatorio[]> {
+  const { createClient } = await import("@/lib/supabase/server");
+  const supabase = await createClient();
+  const inicio = addDias(inicioDoDiaSPemUTC(dataSP(new Date())), -(DIAS_RELATORIO - 1));
+
+  const linhas: LinhaPedido[] = [];
+  for (let de = 0; ; de += PAGINA) {
+    const { data, error } = await supabase
+      .from("pedidos")
+      .select(
+        "id, valor_total, criado_em, origem, pagamento_metodo, cliente_id, pedido_itens(nome_produto_no_momento, quantidade, preco_no_momento)",
+      )
+      .eq("loja_id", lojaId)
+      .in("status", STATUS_PAGOS)
+      .gte("criado_em", inicio.toISOString())
+      .order("criado_em", { ascending: false })
+      .range(de, de + PAGINA - 1);
+    if (error) throw error;
+    const lote = (data ?? []) as unknown as LinhaPedido[];
+    linhas.push(...lote);
+    if (lote.length < PAGINA) break;
+  }
+
+  return linhas.map((p) => ({
+    id: p.id,
+    valor_total: Number(p.valor_total),
+    criado_em: p.criado_em,
+    origem: p.origem,
+    pagamento_metodo: p.pagamento_metodo,
+    cliente_id: p.cliente_id,
+    itens: (p.pedido_itens ?? []).map((i) => ({
+      nome: i.nome_produto_no_momento,
+      quantidade: i.quantidade,
+      preco: Number(i.preco_no_momento),
+    })),
+  }));
+}

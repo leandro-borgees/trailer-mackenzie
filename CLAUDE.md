@@ -79,6 +79,15 @@ removido a pedido do usuário.
 - Falha de cobrança: ver log da Vercel (`falha ao criar cobrança`).
 - Testado em produção: só Pix (MP). Cartão (MP) e PagBank ainda não.
 
+## Relatórios (menu "Relatórios", `/gestao/relatorios`, 2026-09-30)
+
+Desempenho de vendas dos últimos 90 dias (pedidos pagos, site + iFood): pedidos, faturamento,
+ticket médio, itens, mais vendidos (top 10), dia da semana, horários de pico (fuso de Brasília),
+origem e forma de pagamento; comparação com o período anterior (exceto 90 dias). Agregação pura em
+`src/lib/relatorios.ts`, busca paginada em `src/lib/data/relatorios-admin.ts`. Só leitura, sem migration.
+NÃO verificado logado no navegador (precisa de login de lojista). `taxa_gateway` de `transacoes`
+segue em 0 (nenhum webhook grava a taxa), então "valor líquido" da Receita = bruto.
+
 ## Financeiro (menu "Pagamentos" → configuração de gateway)
 
 **Decisão revertida**: a ideia de carteira digital própria (saldo do lojista
