@@ -2,10 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { avancarStatusSupabase, buscarPedidosAdminSupabase } from "@/lib/data/pedidos-actions";
+import { buscarDisputasPendentesSupabase, responderDisputaIfood } from "@/lib/data/disputas-client";
 import { createClient } from "@/lib/supabase/client";
 import { useToast } from "@/components/ui/toast/toast-context";
 import { AdminPedidosView } from "./AdminPedidosView";
-import type { PedidoAdmin, StatusPedido } from "@/lib/types";
+import type { Disputa, PedidoAdmin, StatusPedido } from "@/lib/types";
 
 const mensagensStatus: Partial<Record<StatusPedido, string>> = {
   em_preparo: "Pedido em preparo",
@@ -17,12 +18,15 @@ export function AdminPedidosSupabase({
   lojaId,
   nomeLoja,
   pedidosIniciais,
+  disputasIniciais = [],
 }: {
   lojaId: string;
   nomeLoja: string;
   pedidosIniciais: PedidoAdmin[];
+  disputasIniciais?: Disputa[];
 }) {
   const [pedidos, setPedidos] = useState(pedidosIniciais);
+  const [disputas, setDisputas] = useState(disputasIniciais);
   const { mostrarToast } = useToast();
 
   useEffect(() => {
@@ -44,6 +48,16 @@ export function AdminPedidosSupabase({
           try {
             const atualizados = await buscarPedidosAdminSupabase(lojaId);
             if (ativo) setPedidos(atualizados);
+          } catch (e) {
+            console.error(e);
+          }
+        })
+        // pedido de cancelamento do cliente (iFood): entra/sai da lista na hora
+        .on("postgres_changes", { event: "*", schema: "public", table: "ifood_disputas", filter: `loja_id=eq.${lojaId}` }, async () => {
+          if (!ativo) return;
+          try {
+            const pendentes = await buscarDisputasPendentesSupabase(lojaId);
+            if (ativo) setDisputas(pendentes);
           } catch (e) {
             console.error(e);
           }
@@ -72,5 +86,24 @@ export function AdminPedidosSupabase({
     }
   }
 
-  return <AdminPedidosView nomeLoja={nomeLoja} pedidos={pedidos} onAvancar={onAvancar} />;
+  async function onResponderDisputa(disputaId: string, acao: "aceitar" | "recusar", motivo?: string) {
+    try {
+      await responderDisputaIfood(disputaId, acao, motivo);
+      setDisputas((atual) => atual.filter((d) => d.id !== disputaId));
+      mostrarToast(acao === "aceitar" ? "Cancelamento aceito" : "Cancelamento recusado");
+    } catch (e) {
+      console.error(e);
+      mostrarToast(e instanceof Error ? e.message : "Não foi possível responder ao iFood.", "erro");
+    }
+  }
+
+  return (
+    <AdminPedidosView
+      nomeLoja={nomeLoja}
+      pedidos={pedidos}
+      onAvancar={onAvancar}
+      disputas={disputas}
+      onResponderDisputa={onResponderDisputa}
+    />
+  );
 }

@@ -1,0 +1,21 @@
+import type { Disputa } from "@/lib/types";
+
+const COLUNAS = "id, pedido_id, pedido_origem_id, acao, mensagem, expira_em, acao_timeout, status";
+
+/** Disputas (pedidos de cancelamento do iFood) ainda sem resposta. A RLS deixa
+ * só o admin da loja ler. Sem Supabase (modo mock) não há disputa. */
+export async function getDisputasPendentes(lojaId: string): Promise<Disputa[]> {
+  const { isSupabaseConfigured } = await import("@/lib/supabase/is-configured");
+  if (!isSupabaseConfigured) return [];
+
+  const { createClient } = await import("@/lib/supabase/server");
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("ifood_disputas")
+    .select(COLUNAS)
+    .eq("loja_id", lojaId)
+    .eq("status", "pendente")
+    .order("expira_em", { ascending: true });
+  if (error) throw error;
+  return (data ?? []) as Disputa[];
+}

@@ -3,6 +3,7 @@ import { confirmarPedido } from "./acoes";
 import { ifoodFetch, ifoodPost } from "./client";
 import { mapearPedidoIfood } from "./pedido-mapper";
 import { acaoDoEvento } from "./status-map";
+import { mapearDisputa, mapearFechamento } from "./disputa-mapper";
 
 interface EventoIfood {
   id: string;
@@ -10,6 +11,7 @@ interface EventoIfood {
   orderId?: string;
   merchantId?: string;
   createdAt?: string;
+  metadata?: Record<string, unknown>;
 }
 
 export interface IntegracaoParaPolling {
@@ -77,7 +79,39 @@ export async function pollLoja(integracao: IntegracaoParaPolling): Promise<{ rec
 async function processarEvento(lojaId: string, autoConfirmar: boolean, evento: EventoIfood) {
   const supabase = createServiceRoleClient();
   const acao = acaoDoEvento(evento.code);
-  if (acao.tipo === "ignorar" || !evento.orderId) return;
+  if (acao.tipo === "ignorar") return;
+
+  // negociação de cancelamento (handshake)
+  if (acao.tipo === "disputa") {
+    const disputa = mapearDisputa(evento);
+    if (!disputa) throw new Error("Evento de disputa em formato inesperado.");
+    const { error } = await supabase.rpc("ifood_registrar_disputa", {
+      p_loja_id: lojaId,
+      p_disputa_id: disputa.disputa_id,
+      p_pedido_origem_id: disputa.pedido_origem_id,
+      p_acao: disputa.acao,
+      p_tipo: disputa.tipo,
+      p_mensagem: disputa.mensagem,
+      p_expira_em: disputa.expira_em,
+      p_acao_timeout: disputa.acao_timeout,
+      p_alternativas: disputa.alternativas,
+    });
+    if (error) throw error;
+    return;
+  }
+  if (acao.tipo === "disputa_fim") {
+    const fechamento = mapearFechamento(evento);
+    if (!fechamento) throw new Error("Evento de fechamento de disputa em formato inesperado.");
+    const { error } = await supabase.rpc("ifood_fechar_disputa", {
+      p_loja_id: lojaId,
+      p_disputa_id: fechamento.disputa_id,
+      p_status: fechamento.status,
+    });
+    if (error) throw error;
+    return;
+  }
+
+  if (!evento.orderId) return;
 
   if (acao.tipo === "status") {
     const { error } = await supabase.rpc("ifood_atualizar_status", {
@@ -86,6 +120,7 @@ async function processarEvento(lojaId: string, autoConfirmar: boolean, evento: E
       p_status: acao.status,
     });
     if (error) throw error;
+    if (acao.status === "cancelado") await guardarMotivoCancelamento(lojaId, evento);
     return;
   }
 
@@ -111,4 +146,34 @@ async function processarEvento(lojaId: string, autoConfirmar: boolean, evento: E
 
   // o iFood cancela sozinho um pedido não confirmado em poucos minutos.
   if (autoConfirmar) await confirmarPedido(lojaId, evento.orderId);
+}
+
+/** Guarda quem cancelou e por quê (metadata do evento CAN) em origem_dados, pra
+ * aparecer no painel. Falha aqui não deve travar o evento: só loga. */
+async function guardarMotivoCancelamento(lojaId: string, evento: EventoIfood) {
+  try {
+    const meta = evento.metadata ?? {};
+    const origem = typeof meta.CANCEL_ORIGIN === "string" ? meta.CANCEL_ORIGIN : null;
+    const motivo =
+      (typeof meta.CANCEL_REASON === "string" && meta.CANCEL_REASON) ||
+      (typeof meta.CANCEL_CODE_DESCRIPTION === "string" && meta.CANCEL_CODE_DESCRIPTION) ||
+      null;
+    if (!origem && !motivo) return;
+
+    const supabase = createServiceRoleClient();
+    const { data } = await supabase
+      .from("pedidos")
+      .select("id, origem_dados")
+      .eq("loja_id", lojaId)
+      .eq("origem", "ifood")
+      .eq("origem_pedido_id", evento.orderId!)
+      .maybeSingle();
+    if (!data) return;
+    await supabase
+      .from("pedidos")
+      .update({ origem_dados: { ...((data.origem_dados as object) ?? {}), cancelamento: { origem, motivo } } })
+      .eq("id", data.id);
+  } catch (e) {
+    console.error("[ifood] não guardou o motivo do cancelamento", e);
+  }
 }

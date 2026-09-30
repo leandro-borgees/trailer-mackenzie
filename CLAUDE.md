@@ -185,7 +185,22 @@ App **distribuído** do Portal do Desenvolvedor (credenciais `IFOOD_CLIENT_ID`/
   ver `supabase/migrations-aplicadas/2026-09-30_ifood_polling_cron.sql`, que também diz como
   pausar e como ver as execuções). Variáveis na Vercel: `IFOOD_CLIENT_ID`, `IFOOD_CLIENT_SECRET`,
   `CRON_SECRET`. Validado: 2 ciclos seguidos, 30 s de intervalo, HTTP 200.
-- **Pendente:** sincronizar Trailler → iFood (preço/pausa), handshake/disputa, pizza (fase 4);
+- **Fase 4 (plano em `docs/plano-fase4-ifood.md`):**
+  - *4A feita:* Dashboard mostra o recorte "via iFood" (pedidos e receita) dentro dos totais;
+    Finanças (só `transacoes`) avisa que o iFood fica fora quando a loja tem iFood conectado.
+  - *4C feita (escrita contra a documentação, sem caso real ainda):* cancelamento negociado
+    (handshake). Evento `HSD` grava `ifood_disputas` (RPC `ifood_registrar_disputa`, idempotente),
+    `HSS` fecha (`ifood_fechar_disputa`, só sai de "pendente"); `CAN` guarda quem cancelou/motivo
+    em `pedidos.origem_dados.cancelamento`. Pedidos: faixa vermelha + contagem regressiva +
+    Aceitar/Recusar (motivo obrigatório) via `/api/integracoes/ifood/disputa`, que avisa o iFood
+    ANTES de fechar localmente; Realtime em `ifood_disputas` + som (`AdminRealtimeAlerta`).
+    Endpoints `POST /order/v1.0/disputes/{id}/accept|reject` CONFERIDOS (existem; id precisa ser
+    UUID, senão o gateway devolve "no Route matched"). O formato do evento HSD/HSS é o da
+    documentação: validar quando aparecer um cancelamento real (o sandbox não tem simulador
+    conhecido). Se ninguém responder, o iFood aplica `acao_timeout` (em geral aceita).
+  - *Faltam:* 4B (abrir/fechar loja + pausar item no iFood), 4D (pizza). Preço Trailler → iFood
+    está FORA do escopo.
+- **Pendente:** ver Fase 4 acima;
   homologação exige conta CNPJ com CNAE de tecnologia (app de produção separado do de teste;
   hoje as credenciais são do app de TESTE); decidir se o faturamento do iFood aparece separado
   no Dashboard/Finanças; pedido real de ponta a ponta (site → pagamento) com complementos

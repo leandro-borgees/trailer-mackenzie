@@ -21,6 +21,11 @@ export const metodoLabel: Record<string, string> = {
   credito: "Crédito",
 };
 
+const origemCancelamento: Record<string, string> = { CONSUMER: "o cliente", RESTAURANT: "a loja", IFOOD: "o iFood", AUTO: "o sistema" };
+function rotuloOrigemCancelamento(origem: string): string {
+  return origemCancelamento[origem.toUpperCase()] ?? origem.toLowerCase();
+}
+
 export function resumoItens(p: PedidoAdmin) {
   return p.itens
     .map((i) => `${i.quantidade}x ${formatNomeItemPedido(i.nome_produto_no_momento, i.tamanho_nome)}`)
@@ -102,6 +107,15 @@ export function DetalhePedidoCorpo({
         <p className="flex items-start gap-2 rounded-lg border border-admin-border px-4 py-3 text-sm">
           <MapPin className="mt-0.5 size-4 shrink-0 text-admin-muted-foreground" />
           {dados.endereco}
+        </p>
+      )}
+      {externo && pedido.status === "cancelado" && (dados?.cancelamento?.origem || dados?.cancelamento?.motivo) && (
+        <p className="flex items-start gap-2 rounded-lg bg-admin-destructive-soft px-4 py-3 text-sm text-admin-destructive">
+          <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+          <span>
+            Cancelado{dados.cancelamento?.origem ? ` por ${rotuloOrigemCancelamento(dados.cancelamento.origem)}` : ""}
+            {dados.cancelamento?.motivo ? `: ${dados.cancelamento.motivo}` : ""}
+          </span>
         </p>
       )}
       {externo && dados?.observacoes && (

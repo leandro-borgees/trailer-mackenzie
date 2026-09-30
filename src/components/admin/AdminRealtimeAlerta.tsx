@@ -13,6 +13,7 @@ import { useLoja } from "@/lib/loja/loja-context";
  * estiver no dashboard ou no cardápio quando o pedido chegar. */
 export function AdminRealtimeAlerta({ lojaId }: { lojaId: string }) {
   const [visivel, setVisivel] = useState(false);
+  const [mensagem, setMensagem] = useState("🔔 Novo pedido chegou!");
   const pathname = usePathname();
   const { href } = useLoja();
 
@@ -42,9 +43,20 @@ export function AdminRealtimeAlerta({ lojaId }: { lojaId: string }) {
             // outras mudanças de status (pronto/cancelado) não disparam o alerta.
             const status = payload.new && "status" in payload.new ? payload.new.status : null;
             if (status === "recebido" || status === "em_preparo") {
+              setMensagem("🔔 Novo pedido chegou!");
               setVisivel(true);
               tocarAlertaPedido();
             }
+          },
+        )
+        // cliente do iFood pediu pra cancelar: a loja tem prazo pra responder
+        .on(
+          "postgres_changes",
+          { event: "INSERT", schema: "public", table: "ifood_disputas", filter: `loja_id=eq.${lojaId}` },
+          () => {
+            setMensagem("⚠️ Cliente do iFood pediu pra cancelar um pedido");
+            setVisivel(true);
+            tocarAlertaPedido();
           },
         )
         .subscribe();
@@ -64,7 +76,7 @@ export function AdminRealtimeAlerta({ lojaId }: { lojaId: string }) {
   return (
     <div className="fixed inset-x-0 top-0 z-50 flex justify-center px-4 pt-[calc(12px+env(safe-area-inset-top))]">
       <div className="flex w-full max-w-[400px] items-center justify-between gap-3 rounded-2xl bg-dark px-4 py-3 text-white shadow-[0_10px_24px_rgba(0,0,0,.3)]">
-        <span className="text-[0.86rem] font-bold">🔔 Novo pedido chegou!</span>
+        <span className="text-[0.86rem] font-bold">{mensagem}</span>
         <div className="flex items-center gap-3">
           <Link
             href={href("/gestao/pedidos")}

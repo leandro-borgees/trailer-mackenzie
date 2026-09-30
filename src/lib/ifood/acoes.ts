@@ -32,3 +32,13 @@ export async function cancelarPedido(lojaId: string, orderId: string) {
     cancellationCode: codigo,
   });
 }
+
+// Negociação de cancelamento (handshake). ⚠️ Caminhos conforme a documentação do
+// módulo de pedidos; confirmar com um caso real.
+export function aceitarDisputa(lojaId: string, disputaId: string) {
+  return ifoodPost(lojaId, `/order/v1.0/disputes/${disputaId}/accept`);
+}
+
+export function recusarDisputa(lojaId: string, disputaId: string, motivo: string) {
+  return ifoodPost(lojaId, `/order/v1.0/disputes/${disputaId}/reject`, { reason: motivo });
+}

@@ -11,7 +11,7 @@
 import { codigoPedido } from "@/lib/pedidos/codigo";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "next/navigation";
-import { ArrowLeft, Printer, X } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Printer, X } from "lucide-react";
 import { Button } from "@/components/ui/shadcn/button";
 import { Switch } from "@/components/ui/shadcn/switch";
 import { imprimirComanda } from "@/lib/impressao/comanda";
@@ -20,7 +20,7 @@ import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { EmptyState, PageHeader, SearchBox } from "@/components/admin/mesaviva/shared";
 import { formatHora, formatMoney } from "@/lib/format";
 import { cn } from "@/lib/cn";
-import type { PedidoAdmin, StatusPedido } from "@/lib/types";
+import type { Disputa, PedidoAdmin, StatusPedido } from "@/lib/types";
 import { DetalhePedidoCorpo, formatarDecorrido, resumoItens, statusLabel } from "./pedido-comum";
 
 type Filtro = "todos" | "preparo" | "prontos";
@@ -109,28 +109,68 @@ function useAutoImpressao(
   return { ativo, alternar };
 }
 
+/** O que o iFood faz se a loja não responder (código cru do iFood -> português). */
+function rotuloTimeout(acao: string): string {
+  const mapa: Record<string, string> = {
+    ACCEPT_CASE: "aceita o cancelamento",
+    REJECT_CASE: "recusa o cancelamento",
+  };
+  return mapa[acao.toUpperCase()] ?? acao;
+}
+
+/** Tempo que falta pra disputa expirar, em mm:ss ("expirou" se já passou). */
+function formatarRestante(expiraEm: string | null, agora: number): string {
+  if (!expiraEm) return "sem prazo informado";
+  const seg = Math.floor((new Date(expiraEm).getTime() - agora) / 1000);
+  if (seg <= 0) return "expirou";
+  return `${String(Math.floor(seg / 60)).padStart(2, "0")}:${String(seg % 60).padStart(2, "0")}`;
+}
+
 export function AdminPedidosView({
   nomeLoja,
   pedidos,
   onAvancar,
+  disputas = [],
+  onResponderDisputa,
 }: {
   nomeLoja: string;
   pedidos: PedidoAdmin[];
   onAvancar: (pedidoId: string, novoStatus: StatusPedido) => void;
+  // pedidos de cancelamento do cliente (iFood) esperando resposta da loja
+  disputas?: Disputa[];
+  onResponderDisputa?: (disputaId: string, acao: "aceitar" | "recusar", motivo?: string) => void | Promise<void>;
 }) {
   const { lojaSlug } = useParams<{ lojaSlug: string }>();
   const [busca, setBusca] = useState("");
   const [filtro, setFiltro] = useState<Filtro>("todos");
   const [selecionadoId, setSelecionadoId] = useState<string | null>(null);
   const [cancelando, setCancelando] = useState<PedidoAdmin | null>(null);
+  const [recusando, setRecusando] = useState<Disputa | null>(null);
+  const [motivoRecusa, setMotivoRecusa] = useState("");
+  const [respondendo, setRespondendo] = useState(false);
   const [agora, setAgora] = useState(() => Date.now());
   const autoImpressao = useAutoImpressao(lojaSlug, nomeLoja, pedidos);
 
-  // "há X min" atualiza sozinho sem precisar recarregar a tela.
+  // "há X min" atualiza sozinho sem precisar recarregar a tela; com pedido de
+  // cancelamento pendente, a contagem regressiva anda de segundo em segundo.
+  const temDisputa = disputas.length > 0;
   useEffect(() => {
-    const t = setInterval(() => setAgora(Date.now()), 30_000);
+    const t = setInterval(() => setAgora(Date.now()), temDisputa ? 1_000 : 30_000);
     return () => clearInterval(t);
-  }, []);
+  }, [temDisputa]);
+
+  const disputaDoPedido = (p: PedidoAdmin) => disputas.find((d) => d.pedido_id === p.id);
+
+  async function responder(disputa: Disputa, acao: "aceitar" | "recusar", motivo?: string) {
+    setRespondendo(true);
+    try {
+      await onResponderDisputa?.(disputa.id, acao, motivo);
+    } finally {
+      setRespondendo(false);
+      setRecusando(null);
+      setMotivoRecusa("");
+    }
+  }
 
   const fila = useMemo(() => {
     const q = busca.trim().toLowerCase();
@@ -165,6 +205,18 @@ export function AdminPedidosView({
     <AppShell lojaSlug={lojaSlug} nomeLoja={nomeLoja}>
       <div className="space-y-5">
         <PageHeader title="Pedidos Novos" description="Pedidos em preparo e aguardando retirada, em tempo real." />
+
+        {temDisputa && (
+          <div role="alert" className="flex items-start gap-3 rounded-lg bg-admin-destructive px-4 py-3 text-white">
+            <AlertTriangle className="mt-0.5 size-5 shrink-0" />
+            <div className="text-sm">
+              <p className="font-extrabold">
+                {disputas.length} pedido{disputas.length > 1 ? "s" : ""} com cancelamento pedido pelo cliente (iFood)
+              </p>
+              <p>Responda antes do prazo: se ninguém responder, o iFood decide sozinho.</p>
+            </div>
+          </div>
+        )}
 
         <div className="grid gap-4 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
           <section className={cn("space-y-3", detalheAberto && "hidden lg:block")}>
@@ -216,6 +268,11 @@ export function AdminPedidosView({
                         </span>
                       </div>
                       <p className="mt-1 text-sm text-admin-muted-foreground">{formatarDecorrido(p.criado_em, agora)}</p>
+                      {disputaDoPedido(p) && (
+                        <p className="mt-1 inline-flex items-center gap-1 rounded bg-admin-destructive-soft px-2 py-0.5 text-xs font-bold text-admin-destructive">
+                          <AlertTriangle className="size-3.5" /> Cliente pediu cancelar · {formatarRestante(disputaDoPedido(p)!.expira_em, agora)}
+                        </p>
+                      )}
                       {p.cliente_celular && (
                         <p className="mt-2 text-sm">
                           <b>Telefone:</b> {p.cliente_celular}
@@ -259,6 +316,30 @@ export function AdminPedidosView({
                       : ""}
                   </p>
                 </div>
+                {disputaDoPedido(atual) && (
+                  <div className="space-y-3 rounded-lg border border-admin-destructive bg-admin-destructive-soft p-4">
+                    <p className="flex items-center gap-2 text-sm font-extrabold text-admin-destructive">
+                      <AlertTriangle className="size-4" /> O cliente pediu para cancelar este pedido
+                    </p>
+                    {disputaDoPedido(atual)!.mensagem && <p className="text-sm">&ldquo;{disputaDoPedido(atual)!.mensagem}&rdquo;</p>}
+                    <p className="text-sm font-semibold">
+                      Responda em <span className="tabular-nums">{formatarRestante(disputaDoPedido(atual)!.expira_em, agora)}</span>
+                      {disputaDoPedido(atual)!.acao_timeout ? ` — sem resposta, o iFood ${rotuloTimeout(disputaDoPedido(atual)!.acao_timeout!)}` : ""}
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        className="h-11 bg-admin-destructive text-white hover:bg-admin-destructive/90"
+                        disabled={respondendo}
+                        onClick={() => responder(disputaDoPedido(atual)!, "aceitar")}
+                      >
+                        Aceitar cancelamento
+                      </Button>
+                      <Button variant="outline" className="h-11" disabled={respondendo} onClick={() => setRecusando(disputaDoPedido(atual)!)}>
+                        Recusar
+                      </Button>
+                    </div>
+                  </div>
+                )}
                 <div className="flex flex-wrap gap-2">
                   {podeCancelar(atual.status) && (
                     <Button className="h-11 bg-admin-destructive text-white hover:bg-admin-destructive/90" onClick={() => setCancelando(atual)}>
@@ -293,6 +374,32 @@ export function AdminPedidosView({
           </section>
         </div>
       </div>
+
+      <Dialog open={!!recusando} onOpenChange={(v) => !v && setRecusando(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader className="text-left">
+            <DialogTitle>Recusar o cancelamento?</DialogTitle>
+            <DialogDescription>O iFood vai ouvir o cliente. Explique o motivo: ele é enviado junto com a recusa.</DialogDescription>
+          </DialogHeader>
+          <textarea
+            aria-label="Motivo da recusa"
+            value={motivoRecusa}
+            onChange={(e) => setMotivoRecusa(e.target.value)}
+            rows={3}
+            maxLength={255}
+            placeholder="Ex.: o pedido já saiu da cozinha"
+            className="w-full resize-none rounded-md border border-admin-input bg-admin-card px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-admin-ring"
+          />
+          <DialogFooter className="gap-2">
+            <Button variant="outline" className="h-11" onClick={() => setRecusando(null)}>
+              Voltar
+            </Button>
+            <Button className="h-11" disabled={!motivoRecusa.trim() || respondendo} onClick={() => recusando && responder(recusando, "recusar", motivoRecusa)}>
+              Recusar cancelamento
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={!!cancelando} onOpenChange={(v) => !v && setCancelando(null)}>
         <DialogContent className="max-w-md">

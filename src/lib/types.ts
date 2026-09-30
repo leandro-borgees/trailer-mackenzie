@@ -115,6 +115,8 @@ export interface OrigemDados {
   agendado_para?: string | null;
   taxa_entrega?: number | null;
   taxa_servico?: number | null;
+  // quando o pedido foi cancelado: quem cancelou e o motivo (evento CAN do iFood)
+  cancelamento?: { origem?: string | null; motivo?: string | null } | null;
 }
 
 export interface Pedido {
@@ -139,6 +141,18 @@ export interface Pedido {
   cliente_nome_externo?: string | null;
   cliente_celular_externo?: string | null;
   origem_dados?: OrigemDados | null;
+}
+
+/** Pedido de cancelamento do cliente (handshake do iFood) esperando resposta da loja. */
+export interface Disputa {
+  id: string;
+  pedido_id: string | null;
+  pedido_origem_id: string;
+  acao: string | null;
+  mensagem: string | null;
+  expira_em: string | null;
+  acao_timeout: string | null;
+  status: "pendente" | "aceita" | "recusada" | "expirada" | "encerrada";
 }
 
 export interface PedidoComItens extends Pedido {
