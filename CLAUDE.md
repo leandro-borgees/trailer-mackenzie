@@ -100,7 +100,13 @@ mas hoje não existe em `perfis` nem em nenhum formulário.
   Nunito, laranja `#F2811E`, fundo `#FAF8F6`. Não mexer sem pedido.
 - Admin (`/l/[slug]/gestao/*`): visual "MesaViva" (do Lovable), escopado em
   `.admin-theme` no `globals.css`, componentes em `src/components/admin/mesaviva`
-  e `src/components/ui/shadcn`. 8 telas, todas com dado real.
+  e `src/components/ui/shadcn`. 14 telas, todas com dado real. Fonte própria
+  (Manrope, `--font-manrope`) separada do Nunito lúdico do site do cliente —
+  pente fino pedido pelo dono pra deixar o painel com cara mais premium
+  (também: sombra sutil nos `Panel`/`KpiCard`, hover leve nos KpiCard).
+  `loading.tsx` de navegação usa `AdminPageLoading` (fundo do admin + pontinhos),
+  NUNCA o `PageLoading`/`PhoneShell` do site do cliente — isso já causou um bug
+  visual real (refresh no admin piscando um layout de celular).
 - Padrão de dados: leitura server-side em `src/lib/data/x.ts` (sem "use
   client"); escrita client-side em arquivo separado com "use client". Nunca
   misturar os dois no mesmo módulo (quebra o build por `next/headers`).
@@ -158,6 +164,12 @@ cliente, landing/login/planos em `/mesaviva`, admin: Pedidos. Portado na branch
     seguir o padrão do DepoX (`src/lib/fiscal/focus.ts`,
     `src/lib/fiscal/sincronizar-empresa.ts`, tabelas `fiscal_config`/
     `fiscal_credenciais`/`notas_fiscais`) como referência.
+11. Achado no pente fino de UI de 2026-09-30, com dado real de produção: existe
+    pelo menos um pedido preso em `em_preparo` há bastante tempo (o card de
+    alerta do dashboard chegou a mostrar "231 dias"). Não mexi nele — decisão
+    do dono se cancela, marca como finalizado/retirado, ou se é um pedido de
+    teste antigo. Só corrigi a exibição desse tempo (dias em vez de "Nh Nmin"
+    ilegível), o dado em si continua intocado.
 
 ## Projeto irmão (não confundir)
 
