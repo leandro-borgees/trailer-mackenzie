@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useParams } from "next/navigation";
-import { Percent, Plus, Trash2 } from "lucide-react";
+import { Pencil, Percent, Plus, Trash2 } from "lucide-react";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { ConfirmarExclusao } from "@/components/admin/mesaviva/confirmar-exclusao";
 import { EmptyState, KpiCard, PageHeader, Panel, PanelHeader, StatusBadge } from "@/components/admin/mesaviva/shared";
@@ -14,7 +14,12 @@ import { Switch } from "@/components/ui/shadcn/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/shadcn/table";
 import { useToast } from "@/components/ui/toast/toast-context";
 import { cn } from "@/lib/cn";
-import { alternarPromocaoSupabase, criarPromocaoSupabase, removerPromocaoSupabase } from "@/lib/data/promocoes-admin-client";
+import {
+  alternarPromocaoSupabase,
+  atualizarPromocaoSupabase,
+  criarPromocaoSupabase,
+  removerPromocaoSupabase,
+} from "@/lib/data/promocoes-admin-client";
 import type { EscopoPromocao, PromocaoAdmin } from "@/lib/data/promocoes-admin";
 
 const fieldClass =
@@ -31,6 +36,9 @@ function situacaoDe(p: PromocaoAdmin, agora: number): Situacao {
 
 // <input type="datetime-local"> vem sem fuso: a loja opera em Brasília (UTC-3 fixo).
 const paraIsoSP = (local: string) => (local ? `${local}:00-03:00` : null);
+
+// inverso de paraIsoSP: ISO (UTC) -> "YYYY-MM-DDTHH:mm" em Brasília, pro <input type="datetime-local">.
+const paraLocalSP = (iso: string | null) => (iso ? new Date(new Date(iso).getTime() - 3 * 3600_000).toISOString().slice(0, 16) : "");
 
 const dataHoraBR = (iso: string) =>
   new Date(iso).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" });
@@ -54,6 +62,7 @@ export function PromocoesView({
   const [modal, setModal] = useState(false);
   const [salvando, setSalvando] = useState(false);
   const [removendo, setRemovendo] = useState<PromocaoAdmin | null>(null);
+  const [editandoId, setEditandoId] = useState<string | null>(null);
   const [agora] = useState(() => Date.now());
 
   const [nome, setNome] = useState("");
@@ -72,7 +81,20 @@ export function PromocoesView({
   const valido =
     nome.trim() && pct > 0 && pct <= 90 && (escopo === "produto" ? !!produtoId : !!categoria) && (!inicio || !fim || fim > inicio);
 
+  function abrirEdicao(p: PromocaoAdmin) {
+    setEditandoId(p.id);
+    setNome(p.nome);
+    setPercentual(String(p.percentual));
+    setEscopo(p.escopo);
+    setProdutoId(p.produto_id ?? produtos[0]?.id ?? "");
+    setCategoria(p.categoria ?? categorias[0] ?? "");
+    setInicio(paraLocalSP(p.inicio));
+    setFim(paraLocalSP(p.fim));
+    setModal(true);
+  }
+
   function abrirNova() {
+    setEditandoId(null);
     setNome("");
     setPercentual("");
     setEscopo("categoria");
@@ -87,7 +109,7 @@ export function PromocoesView({
     if (!valido) return;
     setSalvando(true);
     try {
-      const nova = await criarPromocaoSupabase(lojaId, {
+      const dados = {
         nome,
         percentual: pct,
         escopo,
@@ -95,13 +117,20 @@ export function PromocoesView({
         categoria: escopo === "categoria" ? categoria : null,
         inicio: paraIsoSP(inicio),
         fim: paraIsoSP(fim),
-      });
-      setPromocoes((atual) => [nova, ...atual]);
+      };
+      if (editandoId) {
+        const atualizada = await atualizarPromocaoSupabase(editandoId, dados);
+        setPromocoes((atual) => atual.map((x) => (x.id === editandoId ? atualizada : x)));
+        mostrarToast("Promoção atualizada");
+      } else {
+        const nova = await criarPromocaoSupabase(lojaId, dados);
+        setPromocoes((atual) => [nova, ...atual]);
+        mostrarToast("Promoção criada!");
+      }
       setModal(false);
-      mostrarToast("Promoção criada!");
     } catch (e) {
       console.error(e);
-      mostrarToast("Não deu pra criar a promoção. Tente de novo.", "erro");
+      mostrarToast("Não deu pra salvar a promoção. Tente de novo.", "erro");
     } finally {
       setSalvando(false);
     }
@@ -169,7 +198,7 @@ export function PromocoesView({
                     <TableHead>Período</TableHead>
                     <TableHead>Situação</TableHead>
                     <TableHead>Ligada</TableHead>
-                    <TableHead className="pr-5 text-right">Remover</TableHead>
+                    <TableHead className="pr-5 text-right">Ações</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -189,7 +218,10 @@ export function PromocoesView({
                       <TableCell>
                         <Switch aria-label="Promoção ligada" checked={p.ativa} onCheckedChange={() => alternar(p)} />
                       </TableCell>
-                      <TableCell className="pr-5 text-right">
+                      <TableCell className="pr-5 text-right whitespace-nowrap">
+                        <Button variant="ghost" size="icon" aria-label="Editar promoção" onClick={() => abrirEdicao(p)}>
+                          <Pencil className="size-4" />
+                        </Button>
                         <Button variant="ghost" size="icon" aria-label="Remover promoção" className="text-admin-destructive" onClick={() => setRemovendo(p)}>
                           <Trash2 className="size-4" />
                         </Button>
@@ -206,7 +238,7 @@ export function PromocoesView({
       <Dialog open={modal} onOpenChange={setModal}>
         <DialogContent className="max-h-[92vh] max-w-2xl overflow-y-auto">
           <DialogHeader className="text-left">
-            <DialogTitle>Nova promoção</DialogTitle>
+            <DialogTitle>{editandoId ? "Editar promoção" : "Nova promoção"}</DialogTitle>
             <DialogDescription>O desconto entra no preço do cardápio e é cobrado no pedido.</DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -262,7 +294,7 @@ export function PromocoesView({
               Cancelar
             </Button>
             <Button className="h-11" onClick={salvar} disabled={salvando || !valido}>
-              {salvando ? "Salvando..." : "Criar promoção"}
+              {salvando ? "Salvando..." : editandoId ? "Salvar alterações" : "Criar promoção"}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -50,3 +50,36 @@ export async function removerPromocaoSupabase(id: string): Promise<void> {
   const { error } = await supabase.from("promocoes").delete().eq("id", id);
   if (error) throw error;
 }
+
+export async function atualizarPromocaoSupabase(
+  id: string,
+  input: {
+    nome: string;
+    percentual: number;
+    escopo: EscopoPromocao;
+    produtoId: string | null;
+    categoria: string | null;
+    inicio: string | null;
+    fim: string | null;
+  },
+): Promise<PromocaoAdmin> {
+  const { createClient } = await import("@/lib/supabase/client");
+  const supabase = createClient();
+
+  const { data, error } = await supabase
+    .from("promocoes")
+    .update({
+      nome: input.nome.trim(),
+      percentual: input.percentual,
+      escopo: input.escopo,
+      produto_id: input.escopo === "produto" ? input.produtoId : null,
+      categoria: input.escopo === "categoria" ? input.categoria : null,
+      inicio: input.inicio,
+      fim: input.fim,
+    })
+    .eq("id", id)
+    .select(COLUNAS)
+    .single();
+  if (error) throw error;
+  return { ...data, percentual: Number(data.percentual) } as PromocaoAdmin;
+}
