@@ -210,7 +210,11 @@ App **distribuído** do Portal do Desenvolvedor (credenciais `IFOOD_CLIENT_ID`/
     cedo demais: o ciclo seguinte tenta de novo. **O iFood ignora o fuso enviado e usa o da
     loja:** mandamos hora local sem "Z" (`fuso.ts`, fuso pela UF do endereço; a loja de teste é
     no Acre). Efeito leva até 30 s. Preço Trailler → iFood está FORA do escopo.
-  - *Falta:* 4D (pizza) — começa criando uma categoria PIZZA de exemplo na loja de teste do iFood.
+  - *4D (pizza) investigada e ADIADA:* formato real documentado em `docs/plano-fase4-ifood.md`
+    (criar = `PUT /items` com `type: "PIZZA"` sem `categoryId`; sabor ligado a cada tamanho por
+    `contextModifiers[].parentOptionId`; preço do sabor VARIA por tamanho). O Trailler não tem
+    preço de opção por tamanho nem meio a meio, então importar pizza cobraria errado: a importação
+    continua IGNORANDO categorias PIZZA com aviso. Retomar só com um lojista de pizzaria.
 - **Pendente:** ver Fase 4 acima;
   homologação exige conta CNPJ com CNAE de tecnologia (app de produção separado do de teste;
   hoje as credenciais são do app de TESTE); decidir se o faturamento do iFood aparece separado
