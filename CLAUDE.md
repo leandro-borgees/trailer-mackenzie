@@ -224,6 +224,13 @@ App **distribuído** do Portal do Desenvolvedor (credenciais `IFOOD_CLIENT_ID`/
   > código > colar no widget. Sessão vale 7 dias sem uso e depende de cookies (não bloquear
   cookies de terceiros). Limitações: conversa fica no iFood (sem histórico nosso), não dá pra
   estilizar/reposicionar. NÃO testado: conversa com cliente real (só pedido real).
+- **Homologação (ticket aberto no iFood em 2026-09-30, aguardando resposta):** pedido de app
+  de produção distribuído com módulos Order, Events, Merchant, Catalog e Widget (Shipping
+  desmarcado de propósito: só retirada). Evidências em `docs/evidencias-homologacao-ifood.md`;
+  roteiro do pedido de teste completo (Pronto/DSP/CON, Cancelar, handshake) em
+  `docs/roteiro-pedido-teste-ifood.md`, ainda NÃO executado; um pedido de teste gerado depois
+  não apareceu no banco (não investigado). Quando o iFood aprovar: `client id/secret` novos só
+  na Vercel e `.env.local` (nunca no chat) e reconectar as lojas.
 - **Pendente:** ver Fase 4 acima;
   homologação exige conta CNPJ com CNAE de tecnologia (app de produção separado do de teste;
   hoje as credenciais são do app de TESTE); decidir se o faturamento do iFood aparece separado
