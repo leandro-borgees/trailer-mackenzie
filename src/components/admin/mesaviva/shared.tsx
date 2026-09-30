@@ -68,7 +68,7 @@ export function KpiCard({
   return (
     <Panel
       className={cn(
-        "p-5",
+        "p-5 transition-shadow hover:shadow-md",
         tone === "primary" && "border-admin-primary/40 bg-admin-primary-soft/40",
         tone === "destructive" && "border-admin-destructive/40 bg-admin-destructive-soft/40",
       )}

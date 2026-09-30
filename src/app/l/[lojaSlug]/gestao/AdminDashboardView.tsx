@@ -344,6 +344,13 @@ function formatMinutos(min: number): string {
   if (min < 1) return "menos de 1 min";
   if (min < 60) return `${min} min`;
   const horas = Math.floor(min / 60);
-  const resto = min % 60;
-  return resto > 0 ? `${horas}h${resto}min` : `${horas}h`;
+  if (horas < 24) {
+    const resto = min % 60;
+    return resto > 0 ? `${horas}h${resto}min` : `${horas}h`;
+  }
+  // pedido parado há mais de um dia normalmente é um pedido "esquecido" (ex:
+  // nunca foi finalizado/cancelado) — "Nh Nmin" vira ilegível nesse caso, dias
+  // comunica melhor que algo provavelmente precisa de atenção.
+  const dias = Math.floor(horas / 24);
+  return `${dias} dia${dias > 1 ? "s" : ""}`;
 }
