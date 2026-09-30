@@ -15,7 +15,10 @@ código em `src/lib/pagamento`) · produção: Vercel, `https://trailer-mackenzi
 ## Multi-tenant
 
 - `lojas` é a raiz; `loja_id` está em produtos, pedidos, loja_config, etc.
-- Admin de loja: `loja_admins`; super-admin: `perfis.is_super_admin` (painel `/super-admin`).
+- Admin de loja: `loja_admins`; super-admin: `perfis.is_super_admin` (painel `/super-admin`,
+  layout comum/responsivo desde 2026-09-30 — antes usava por engano o `PhoneShell`
+  do site do cliente, o mesmo bug de "vira layout de celular" já achado no admin
+  de loja; sem modo mock nessa tela, só testa com login real de super-admin).
 - NUNCA proteger dado só com `auth.role() = 'authenticated'` — sempre
   `is_admin_da_loja(loja_id)` ou `is_super_admin()`.
 - RPCs revalidam `loja_id` no servidor; não confiar em `loja_id` vindo do client.
@@ -97,7 +100,11 @@ mas hoje não existe em `perfis` nem em nenhum formulário.
 ## Front
 
 - Cliente (`/l/[slug]/cardapio|produto|pagamento|pedido|perfil`): Baloo 2 +
-  Nunito, laranja `#F2811E`, fundo `#FAF8F6`. Não mexer sem pedido.
+  Nunito, laranja `#F2811E`, fundo `#FAF8F6`. Não mexer sem pedido. Revisado
+  no pente fino de UI de 2026-09-30 (login, cardápio, produto, pedido,
+  pagamento, perfil, meus pedidos): todas seguem a paleta certo, sem bug de
+  layout. O `PhoneShell` (cartão de celular, `src/components/ui/PhoneShell.tsx`)
+  aqui é proposital — é a experiência mobile-first de quem pede pelo celular.
 - Admin (`/l/[slug]/gestao/*`): visual "MesaViva" (do Lovable), escopado em
   `.admin-theme` no `globals.css`, componentes em `src/components/admin/mesaviva`
   e `src/components/ui/shadcn`. 14 telas, todas com dado real. Fonte própria
@@ -120,7 +127,7 @@ comerciante (leva à gestão da loja), `/mesaviva/assinar` = escolha de plano. P
 em `src/lib/marketing/planos.ts` (todos "A definir"); checkout/criação de conta
 por assinatura AINDA NÃO existe (depende de decisão de cobrança).
 
-## Pendências (atualizado em 2026-09-23)
+## Pendências (atualizado em 2026-09-30)
 
 Redesign Lovable (projeto "Restaurant Hub", id `53cc8ce0-dd49-4420-9e26-6ef29d36fded`;
 preview exige login do dono; `send_message` deve dizer "não mostre plano, implemente
@@ -170,6 +177,14 @@ cliente, landing/login/planos em `/mesaviva`, admin: Pedidos. Portado na branch
     do dono se cancela, marca como finalizado/retirado, ou se é um pedido de
     teste antigo. Só corrigi a exibição desse tempo (dias em vez de "Nh Nmin"
     ilegível), o dado em si continua intocado.
+12. Pente fino de UI de 2026-09-30 (autônomo, madrugada) revisou as 14 telas de
+    gestão, o site MesaViva (landing/entrar/assinar), o `/super-admin` e as
+    telas do cliente final. Resumo do que foi corrigido: `loading.tsx` da
+    Gestão e o `/super-admin` paravam de usar por engano o `PhoneShell`
+    (layout de celular) fora do site do cliente; fonte Manrope + sombra/hover
+    nos cards do admin; tempo de espera do pedido preso formatado em dias
+    (ver item 11 acima). Nada mais foi encontrado de errado nas outras telas
+    revisadas — não precisam de retrabalho por enquanto.
 
 ## Projeto irmão (não confundir)
 
