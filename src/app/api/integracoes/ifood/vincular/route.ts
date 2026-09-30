@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { exigirAdminDaLoja } from "@/lib/ifood/permissao";
+import { abortarConexao, ehMerchantDuplicado, MENSAGEM_MERCHANT_DUPLICADO } from "@/lib/ifood/merchant-duplicado";
 
 /** Quando o token enxerga várias lojas do iFood: o admin escolhe qual
  * vincular a esta loja do Trailler. Só aceita ids que o próprio iFood
@@ -37,6 +38,10 @@ export async function POST(request: Request) {
     })
     .eq("loja_id", lojaId)
     .eq("provedor", "ifood");
+  if (ehMerchantDuplicado(error)) {
+    await abortarConexao(lojaId);
+    return NextResponse.json({ error: MENSAGEM_MERCHANT_DUPLICADO }, { status: 409 });
+  }
   if (error) return NextResponse.json({ error: "Não foi possível vincular." }, { status: 500 });
 
   await supabase.from("loja_integracoes_secretas").update({ merchants_pendentes: null }).eq("loja_id", lojaId).eq("provedor", "ifood");

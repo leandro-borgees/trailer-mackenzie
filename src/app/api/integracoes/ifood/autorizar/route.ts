@@ -4,6 +4,7 @@ import { exigirAdminDaLoja } from "@/lib/ifood/permissao";
 import { expiraEm, trocarAuthorizationCode } from "@/lib/ifood/auth";
 import { listarMerchants } from "@/lib/ifood/client";
 import { ErroIfood } from "@/lib/ifood/config";
+import { abortarConexao, ehMerchantDuplicado, MENSAGEM_MERCHANT_DUPLICADO } from "@/lib/ifood/merchant-duplicado";
 
 /** Passo 2: o lojista cola o código de autorização do Portal do Parceiro.
  * Trocamos por token e vinculamos a loja (ou pedimos pra escolher, se o
@@ -73,6 +74,10 @@ export async function POST(request: Request) {
       })
       .eq("loja_id", lojaId)
       .eq("provedor", "ifood");
+    if (ehMerchantDuplicado(error)) {
+      await abortarConexao(lojaId);
+      return NextResponse.json({ error: MENSAGEM_MERCHANT_DUPLICADO }, { status: 409 });
+    }
     if (error) throw error;
 
     return NextResponse.json({ conectada: true });

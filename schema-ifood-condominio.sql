@@ -1336,3 +1336,7 @@ create policy "produto_opcoes: admin da loja atualiza" on produto_opcoes
 create policy "produto_opcoes: admin da loja remove" on produto_opcoes
   for delete using (is_admin_da_loja((
     select p.loja_id from produto_grupos g join produtos p on p.id = g.produto_id where g.id = produto_opcoes.grupo_id)));
+-- Uma loja do iFood só pode estar ligada a UMA loja do Trailler: com duas
+-- conexões ao mesmo merchant, o polling entregaria os pedidos pra uma delas
+-- de forma aleatória.
+create unique index uq_loja_integracoes_merchant on loja_integracoes (provedor, merchant_id) where merchant_id is not null;
