@@ -1749,3 +1749,21 @@ $$;
 
 revoke all on function clientes_externos(uuid) from public;
 grant execute on function clientes_externos(uuid) to authenticated, service_role;
+
+-- E-mail dos clientes numa consulta (ver migrations-aplicadas/2026-09-30_clientes_emails.sql)
+create or replace function clientes_emails(p_loja_id uuid)
+returns table (cliente_id uuid, email text)
+language sql
+stable
+security definer
+set search_path to 'public'
+as $$
+  select c.cliente_id, u.email::text
+  from clientes_loja c
+  join auth.users u on u.id = c.cliente_id
+  where c.loja_id = p_loja_id
+    and is_admin_da_loja(p_loja_id);
+$$;
+
+revoke all on function clientes_emails(uuid) from public;
+grant execute on function clientes_emails(uuid) to authenticated;

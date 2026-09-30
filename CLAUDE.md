@@ -320,8 +320,8 @@ cliente, landing/login/planos em `/mesaviva`, admin: Pedidos. Portado na branch
 - Revisão logada (2026-09-30) de Configurações, Relatórios, Clientes, Marketing, Promoções e cadastro de
   produto no Trailer do Erivan: sem erro de console. Ajustes: confirmação antes de excluir promoção/campanha/
   cliente (`confirmar-exclusao.tsx`), WhatsApp e telefone formatado em Clientes, aviso de que Marketing
-  ainda NÃO envia nada (status só organiza). Ainda falta:
-  e `getEmailsPorId` faz 1 chamada por cliente (vai pesar com base grande).
+  ainda NÃO envia nada (status só organiza). Promoção já pode ser editada. E-mails da lista de Clientes
+  vêm da RPC `clientes_emails` (1 consulta, só admin da loja), não mais 1 chamada ao Auth por cliente.
 
 - **Clientes de integrações (2026-09-30):** Gestão > Clientes junta site + integrações + cadastro manual, com
   filtro por origem. Pedido de fora não tem `cliente_id`; o cliente é reconhecido por
