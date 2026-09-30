@@ -267,8 +267,9 @@ cliente, landing/login/planos em `/mesaviva`, admin: Pedidos. Portado na branch
    (migration `2026-09-30_loja_dados_horario.sql`). Regra única `lojaEstaAberta`
    (`src/lib/loja/horario.ts`, fuso pela UF): chave manual ligada E, se automática, dentro do horário.
    Cardápio do cliente mostra endereço e "Abre hoje às…"; o sync de aberto/fechado do iFood usa a
-   mesma regra. A regra NÃO é imposta no servidor (`criar_pedido` não checa loja aberta; só a UI) —
-   furo antigo, ainda em aberto. Mapa não existe. Cadastro de produto agora também tem o editor
+   mesma regra. No servidor, `criar_pedido` recusa pedido com loja fechada
+   (`loja_aberta_agora()`, mesma regra em SQL; backup da versão anterior em
+   `migrations-aplicadas/_backup_criar_pedido_antes_loja_aberta.sql`). Mapa não existe. Cadastro de produto agora também tem o editor
    de complementos.
 6. Testar em produção: PagBank e cartão (MP). Impedir e-mail do MP c/ código Pix.
 7. Toggle "leaked password protection" do Supabase Auth (painel; baixa prioridade).
