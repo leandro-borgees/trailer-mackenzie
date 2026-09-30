@@ -215,6 +215,15 @@ App **distribuído** do Portal do Desenvolvedor (credenciais `IFOOD_CLIENT_ID`/
     `contextModifiers[].parentOptionId`; preço do sabor VARIA por tamanho). O Trailler não tem
     preço de opção por tamanho nem meio a meio, então importar pizza cobraria errado: a importação
     continua IGNORANDO categorias PIZZA com aviso. Retomar só com um lojista de pizzaria.
+- **Chat com o cliente do iFood (widget, feito 2026-09-30, validado na `loja-teste`):** não existe
+  API REST de chat; o iFood oferece o Widget (botão flutuante, iframe do iFood). `IfoodWidget.tsx`
+  é carregado no layout da Gestão só se a loja tem iFood "conectada" (usa `loja_integracoes.merchant_id`).
+  `widgetId` em `NEXT_PUBLIC_IFOOD_WIDGET_ID` (criado em Portal do Desenvolvedor > Widgets; não
+  exige homologação; precisa estar também na Vercel). Autorização é POR APARELHO, no Portal do
+  Parceiro (perfil Dono/Administrador/Financeiro): botão do widget > "Ir para o Portal do Parceiro"
+  > código > colar no widget. Sessão vale 7 dias sem uso e depende de cookies (não bloquear
+  cookies de terceiros). Limitações: conversa fica no iFood (sem histórico nosso), não dá pra
+  estilizar/reposicionar. NÃO testado: conversa com cliente real (só pedido real).
 - **Pendente:** ver Fase 4 acima;
   homologação exige conta CNPJ com CNAE de tecnologia (app de produção separado do de teste;
   hoje as credenciais são do app de TESTE); decidir se o faturamento do iFood aparece separado
