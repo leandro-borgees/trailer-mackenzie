@@ -16,6 +16,8 @@ import { Switch } from "@/components/ui/shadcn/switch";
 import { formatMoney } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import type { Produto } from "@/lib/types";
+import { paraRascunho, validarGrupos, type GrupoRascunho } from "@/lib/complementos";
+import { ComplementosEditor } from "./ComplementosEditor";
 
 const categorias = ["Lanches", "Pratos", "Espetinhos", "Porções", "Bebidas", "Sobremesas", "Promoções"];
 
@@ -42,6 +44,8 @@ export interface EdicaoProdutoInput {
   imagemArquivo: File | null;
   gerenciarEstoque: boolean;
   estoqueQuantidade: number | null;
+  // presente só quando o editor de complementos está disponível
+  grupos?: GrupoRascunho[];
 }
 
 interface TamanhoRascunho {
@@ -60,6 +64,8 @@ export function AdminCardapioView({
   onToggleDisponivel,
   onRemover,
   onEditar,
+  onPublicar,
+  comComplementos = false,
   enviando = false,
 }: {
   nomeLoja: string;
@@ -71,6 +77,10 @@ export function AdminCardapioView({
   onRemover: (id: string) => void;
   // opcional: sem ele (modo mock) a edição não aparece
   onEditar?: (id: string, input: EdicaoProdutoInput) => void;
+  // publica um rascunho importado do iFood (sem ele o botão não aparece)
+  onPublicar?: (id: string) => void;
+  // liga o editor de complementos no diálogo de edição
+  comComplementos?: boolean;
   enviando?: boolean;
 }) {
   const { lojaSlug } = useParams<{ lojaSlug: string }>();
@@ -95,6 +105,8 @@ export function AdminCardapioView({
   const [editImagem, setEditImagem] = useState<File | null>(null);
   const [editGerenciarEstoque, setEditGerenciarEstoque] = useState(false);
   const [editEstoqueQuantidade, setEditEstoqueQuantidade] = useState("");
+  const [editGrupos, setEditGrupos] = useState<GrupoRascunho[]>([]);
+  const [erroComplementos, setErroComplementos] = useState<string | null>(null);
   const [busca, setBusca] = useState("");
   const [filtroCategoria, setFiltroCategoria] = useState("Todas");
   const inputArquivoRef = useRef<HTMLInputElement>(null);
@@ -133,6 +145,8 @@ export function AdminCardapioView({
     setEditImagem(null);
     setEditGerenciarEstoque(p.gerenciar_estoque);
     setEditEstoqueQuantidade(p.estoque_quantidade != null ? String(p.estoque_quantidade) : "");
+    setEditGrupos(paraRascunho(p.grupos ?? []));
+    setErroComplementos(null);
   }
 
   function salvarEdicao() {
@@ -141,6 +155,13 @@ export function AdminCardapioView({
     const precoNum = Number(editPreco);
     const semTamanhos = editando.tamanhos.length === 0;
     if (!nomeLimpo || (semTamanhos && !(precoNum > 0))) return;
+    if (comComplementos) {
+      const problema = validarGrupos(editGrupos);
+      if (problema) {
+        setErroComplementos(problema);
+        return;
+      }
+    }
     onEditar?.(editando.id, {
       nome: nomeLimpo,
       categoria: editCategoria.trim() || categorias[0],
@@ -149,6 +170,7 @@ export function AdminCardapioView({
       imagemArquivo: editImagem,
       gerenciarEstoque: editGerenciarEstoque,
       estoqueQuantidade: editGerenciarEstoque ? Number(editEstoqueQuantidade) || 0 : null,
+      ...(comComplementos ? { grupos: editGrupos } : {}),
     });
     setEditando(null);
   }
@@ -239,9 +261,17 @@ export function AdminCardapioView({
                     )}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold text-admin-foreground">{p.nome}</p>
+                    <p className="truncate text-sm font-semibold text-admin-foreground">
+                      {p.nome}
+                      {p.rascunho && (
+                        <span className="ml-2 rounded-full bg-admin-warning-soft px-2 py-0.5 text-[11px] font-bold text-admin-warning-foreground">
+                          Rascunho do iFood
+                        </span>
+                      )}
+                    </p>
                     <p className="mt-0.5 truncate text-xs text-admin-muted-foreground">
                       {p.categoria} · {p.tamanhos.length > 0 ? p.tamanhos.map((t) => `${t.nome} ${formatMoney(t.preco)}`).join(" · ") : formatMoney(p.preco)}
+                      {(p.grupos?.length ?? 0) > 0 && ` · ${p.grupos!.length} grupo${p.grupos!.length === 1 ? "" : "s"} de complementos`}
                     </p>
                   </div>
                   {p.gerenciar_estoque && (
@@ -258,6 +288,11 @@ export function AdminCardapioView({
                       {(p.estoque_quantidade ?? 0) <= ESTOQUE_BAIXO_LIMIAR && <AlertTriangle className="size-3.5" />}
                       {p.estoque_quantidade === 0 ? "Sem estoque" : `Estoque: ${p.estoque_quantidade}`}
                     </span>
+                  )}
+                  {p.rascunho && onPublicar && (
+                    <Button size="sm" className="flex-none" onClick={() => onPublicar(p.id)}>
+                      Publicar
+                    </Button>
                   )}
                   {onEditar && (
                     <Button variant="ghost" size="icon" aria-label="Editar" onClick={() => iniciarEdicao(p)}>
@@ -473,6 +508,22 @@ export function AdminCardapioView({
                 </label>
                 <textarea id="edit-descricao" value={editDescricao} onChange={(e) => setEditDescricao(e.target.value)} rows={3} className={cn(fieldClass, "resize-none")} />
               </div>
+              {comComplementos && (
+                <>
+                  <ComplementosEditor
+                    grupos={editGrupos}
+                    onChange={(g) => {
+                      setEditGrupos(g);
+                      setErroComplementos(null);
+                    }}
+                  />
+                  {erroComplementos && (
+                    <p role="alert" className="text-sm font-medium text-admin-destructive">
+                      {erroComplementos}
+                    </p>
+                  )}
+                </>
+              )}
               <div className="rounded-md bg-admin-muted px-3 py-2.5">
                 <div className="flex items-center justify-between">
                   <div>

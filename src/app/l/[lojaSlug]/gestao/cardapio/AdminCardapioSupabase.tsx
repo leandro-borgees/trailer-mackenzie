@@ -7,6 +7,8 @@ import {
   atualizarDisponibilidadeSupabase,
   removerProdutoSupabase,
   atualizarProdutoSupabase,
+  publicarProdutoSupabase,
+  salvarComplementosSupabase,
 } from "@/lib/data/produtos-admin";
 import { useToast } from "@/components/ui/toast/toast-context";
 import { AdminCardapioView, type EdicaoProdutoInput, type NovoProdutoInput } from "./AdminCardapioView";
@@ -88,12 +90,26 @@ export function AdminCardapioSupabase({
         estoque_quantidade: input.gerenciarEstoque ? input.estoqueQuantidade ?? 0 : null,
       };
       await atualizarProdutoSupabase(id, campos);
-      setProdutos((atual) => atual.map((p) => (p.id === id ? { ...p, ...campos } : p)));
+      const grupos = input.grupos ? await salvarComplementosSupabase(id, input.grupos) : undefined;
+      setProdutos((atual) => atual.map((p) => (p.id === id ? { ...p, ...campos, ...(grupos ? { grupos } : {}) } : p)));
       mostrarToast("Produto atualizado");
     } catch (e) {
       setProdutos(anterior);
       console.error(e);
       mostrarToast("Não deu pra salvar a edição. Tente de novo.", "erro");
+    }
+  }
+
+  async function onPublicar(id: string) {
+    const anterior = produtos;
+    setProdutos((atual) => atual.map((p) => (p.id === id ? { ...p, ativo: true, rascunho: false } : p)));
+    try {
+      await publicarProdutoSupabase(id);
+      mostrarToast("Produto publicado no cardápio");
+    } catch (e) {
+      setProdutos(anterior);
+      console.error(e);
+      mostrarToast("Não deu pra publicar o produto. Tente de novo.", "erro");
     }
   }
 
@@ -119,6 +135,8 @@ export function AdminCardapioSupabase({
       onToggleDisponivel={onToggleDisponivel}
       onRemover={onRemover}
       onEditar={onEditar}
+      onPublicar={onPublicar}
+      comComplementos
       enviando={enviando}
     />
   );

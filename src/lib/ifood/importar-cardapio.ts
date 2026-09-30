@@ -120,8 +120,8 @@ export interface ResultadoImportacao {
 }
 
 /** Grava: upsert por (loja, item do iFood). Preserva `ativo`, `disponivel_hoje`
- * e estoque de produto que já existia; produto novo entra INATIVO (o lojista
- * revisa preços e ativa). Grupos/opções do produto são substituídos. */
+ * e estoque de produto que já existia; produto novo entra como RASCUNHO (inativo
+ * no cardápio, visível no painel: o lojista revisa preços e publica). Grupos/opções do produto são substituídos. */
 export async function importarCardapio(lojaId: string): Promise<ResultadoImportacao> {
   const [catalogo, existentes] = await Promise.all([buscarCatalogo(lojaId), lerExistentes(lojaId)]);
   const supabase = createServiceRoleClient();
@@ -151,7 +151,7 @@ export async function importarCardapio(lojaId: string): Promise<ResultadoImporta
       } else {
         const { data, error } = await supabase
           .from("produtos")
-          .insert({ ...campos, loja_id: lojaId, ifood_item_id: produto.ifood_item_id, ativo: false, disponivel_hoje: produto.disponivel })
+          .insert({ ...campos, loja_id: lojaId, ifood_item_id: produto.ifood_item_id, ativo: false, rascunho: true, disponivel_hoje: produto.disponivel })
           .select("id")
           .single();
         if (error) throw error;

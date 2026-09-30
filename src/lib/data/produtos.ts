@@ -29,7 +29,7 @@ function comTamanhosOrdenados(row: ProdutoRow): Produto {
   };
 }
 
-export async function getProdutos(lojaId: string): Promise<Produto[]> {
+export async function getProdutos(lojaId: string, opcoes: { incluirRascunhos?: boolean } = {}): Promise<Produto[]> {
   if (!isSupabaseConfigured) return produtosMock;
 
   const { createClient } = await import("@/lib/supabase/server");
@@ -38,7 +38,8 @@ export async function getProdutos(lojaId: string): Promise<Produto[]> {
     .from("produtos")
     .select(SELECT_PRODUTO)
     .eq("loja_id", lojaId)
-    .eq("ativo", true)
+    // painel do lojista também vê os rascunhos importados (ativo = false, rascunho = true)
+    .or(opcoes.incluirRascunhos ? "ativo.eq.true,rascunho.eq.true" : "ativo.eq.true")
     .order("nome");
 
   if (error) throw error;

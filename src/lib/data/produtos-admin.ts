@@ -1,6 +1,7 @@
 "use client";
 
-import type { Produto } from "@/lib/types";
+import type { Produto, ProdutoGrupo } from "@/lib/types";
+import { limparRascunho, type GrupoRascunho } from "@/lib/complementos";
 
 const BUCKET_IMAGENS = "produtos-imagens";
 
@@ -88,8 +89,80 @@ export async function atualizarDisponibilidadeSupabase(id: string, disponivelHoj
 export async function removerProdutoSupabase(id: string): Promise<void> {
   const { createClient } = await import("@/lib/supabase/client");
   const supabase = createClient();
-  const { error } = await supabase.from("produtos").update({ ativo: false }).eq("id", id);
+  const { error } = await supabase.from("produtos").update({ ativo: false, rascunho: false }).eq("id", id);
   if (error) throw error;
+}
+
+// Publica um rascunho importado do iFood: passa a aparecer no cardápio do cliente.
+export async function publicarProdutoSupabase(id: string): Promise<void> {
+  const { createClient } = await import("@/lib/supabase/client");
+  const supabase = createClient();
+  const { error } = await supabase.from("produtos").update({ ativo: true, rascunho: false }).eq("id", id);
+  if (error) throw error;
+}
+
+// Salva os grupos de complementos do produto comparando com o que já existe
+// (atualiza os que têm id, cria os novos, apaga os que saíram) — assim os
+// vínculos com o iFood e os ids dos que ficaram são preservados. A RLS deixa
+// só o admin da loja dona do produto escrever.
+export async function salvarComplementosSupabase(produtoId: string, rascunho: GrupoRascunho[]): Promise<ProdutoGrupo[]> {
+  const { createClient } = await import("@/lib/supabase/client");
+  const supabase = createClient();
+  const grupos = limparRascunho(rascunho);
+
+  const { data: atuais, error: erroLeitura } = await supabase
+    .from("produto_grupos")
+    .select("id, produto_opcoes(id)")
+    .eq("produto_id", produtoId);
+  if (erroLeitura) throw erroLeitura;
+
+  const idsMantidos = new Set(grupos.map((g) => g.id).filter(Boolean));
+  const gruposRemovidos = (atuais ?? []).map((g) => g.id as string).filter((id) => !idsMantidos.has(id));
+  if (gruposRemovidos.length > 0) {
+    const { error } = await supabase.from("produto_grupos").delete().in("id", gruposRemovidos);
+    if (error) throw error;
+  }
+
+  for (const [ordem, g] of grupos.entries()) {
+    const campos = { nome: g.nome, minimo: Number(g.minimo), maximo: Number(g.maximo), ordem };
+    let grupoId = g.id;
+    if (grupoId) {
+      const { error } = await supabase.from("produto_grupos").update(campos).eq("id", grupoId);
+      if (error) throw error;
+    } else {
+      const { data, error } = await supabase.from("produto_grupos").insert({ ...campos, produto_id: produtoId }).select("id").single();
+      if (error) throw error;
+      grupoId = data.id as string;
+    }
+
+    const opcoesAtuais = ((atuais ?? []).find((a) => a.id === grupoId)?.produto_opcoes ?? []) as { id: string }[];
+    const opcoesMantidas = new Set(g.opcoes.map((o) => o.id).filter(Boolean));
+    const opcoesRemovidas = opcoesAtuais.map((o) => o.id).filter((id) => !opcoesMantidas.has(id));
+    if (opcoesRemovidas.length > 0) {
+      const { error } = await supabase.from("produto_opcoes").delete().in("id", opcoesRemovidas);
+      if (error) throw error;
+    }
+
+    for (const [i, o] of g.opcoes.entries()) {
+      const camposOpcao = { nome: o.nome, preco: Number(o.preco), disponivel: o.disponivel, ordem: i };
+      const { error } = o.id
+        ? await supabase.from("produto_opcoes").update(camposOpcao).eq("id", o.id)
+        : await supabase.from("produto_opcoes").insert({ ...camposOpcao, grupo_id: grupoId });
+      if (error) throw error;
+    }
+  }
+
+  const { data: salvos, error: erroFinal } = await supabase
+    .from("produto_grupos")
+    .select("*, produto_opcoes(*)")
+    .eq("produto_id", produtoId)
+    .order("ordem");
+  if (erroFinal) throw erroFinal;
+
+  return (salvos ?? []).map(({ produto_opcoes, ...g }) => ({
+    ...g,
+    opcoes: [...((produto_opcoes ?? []) as ProdutoGrupo["opcoes"])].sort((a, b) => a.ordem - b.ordem),
+  })) as ProdutoGrupo[];
 }
 
 // Edição do produto (nome, categoria, descrição, foto e, sem tamanhos, preço).

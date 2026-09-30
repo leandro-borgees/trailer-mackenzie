@@ -44,6 +44,7 @@ export interface ProdutoOpcao {
   preco: number;
   disponivel: boolean;
   ordem: number;
+  ifood_opcao_id?: string | null;
 }
 
 /** Grupo de complementos de um produto (ex.: "Adicionais", "Escolha o molho"). */
@@ -54,6 +55,7 @@ export interface ProdutoGrupo {
   minimo: number;
   maximo: number;
   ordem: number;
+  ifood_grupo_id?: string | null;
   opcoes: ProdutoOpcao[];
 }
 
@@ -78,6 +80,8 @@ export interface Produto {
   tamanhos: ProdutoTamanho[];
   // complementos; ausente ou [] = produto sem complementos.
   grupos?: ProdutoGrupo[];
+  // importado do iFood e ainda não publicado: aparece só no painel do lojista.
+  rascunho?: boolean;
 }
 
 export interface PedidoItem {

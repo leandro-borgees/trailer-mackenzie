@@ -11,7 +11,7 @@ export default async function AdminCardapio({ params }: { params: Promise<{ loja
   if (!loja) notFound();
 
   if (isSupabaseConfigured) {
-    const [produtos, vendasPorProduto] = await Promise.all([getProdutos(loja.id), getVendasPorProduto(loja.id)]);
+    const [produtos, vendasPorProduto] = await Promise.all([getProdutos(loja.id, { incluirRascunhos: true }), getVendasPorProduto(loja.id)]);
     return (
       <AdminCardapioSupabase
         lojaId={loja.id}
