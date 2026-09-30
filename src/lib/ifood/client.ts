@@ -14,7 +14,7 @@ export async function ifoodFetch<T = unknown>(lojaId: string, caminho: string, i
   const texto = await resposta.text();
   if (!resposta.ok) {
     console.error("[ifood] falha em", caminho, resposta.status, texto);
-    throw new ErroIfood(`O iFood respondeu com erro ${resposta.status}.`, 502);
+    throw new ErroIfood(`O iFood respondeu com erro ${resposta.status}.`, 502, resposta.status);
   }
   return (texto ? JSON.parse(texto) : undefined) as T;
 }
@@ -24,6 +24,14 @@ export function ifoodPost<T = unknown>(lojaId: string, caminho: string, corpo?: 
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: corpo === undefined ? undefined : JSON.stringify(corpo),
+  });
+}
+
+export function ifoodPatch<T = unknown>(lojaId: string, caminho: string, corpo: unknown) {
+  return ifoodFetch<T>(lojaId, caminho, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(corpo),
   });
 }
 

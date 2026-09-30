@@ -198,8 +198,19 @@ App **distribuído** do Portal do Desenvolvedor (credenciais `IFOOD_CLIENT_ID`/
     UUID, senão o gateway devolve "no Route matched"). O formato do evento HSD/HSS é o da
     documentação: validar quando aparecer um cancelamento real (o sandbox não tem simulador
     conhecido). Se ninguém responder, o iFood aplica `acao_timeout` (em geral aceita).
-  - *Faltam:* 4B (abrir/fechar loja + pausar item no iFood), 4D (pizza). Preço Trailler → iFood
-    está FORA do escopo.
+  - *4B feita (validada na loja de teste do iFood):* (1) **item pausado:** o "Disponível hoje"
+    de produto importado (com `ifood_item_id`) chama `/api/integracoes/ifood/cardapio/status`
+    ANTES de gravar (iFood recusou → nada muda); `PATCH /catalog/v2.0/merchants/{m}/items/status`
+    com CORPO OBJETO `{itemId, status}` (lista dá 400). (2) **aberto/fechado:** opcional por loja,
+    DESLIGADO por padrão (`loja_integracoes.sincronizar_aberto`, chave em Integrações). A cada
+    ciclo do polling, `reconciliarAberto` (`src/lib/ifood/loja-aberta.ts`): loja fechada aqui + sync
+    ligada → `POST .../interruptions` de 24 h ("Trailler: loja fechada", id em `interrupcao_id`);
+    aberta ou sync desligada → `DELETE` da pausa que NÓS criamos (nunca mexe em horário nem em
+    pausa do lojista no iFood). O iFood devolve 409 `RecentlyCreatedInterruption` se removermos
+    cedo demais: o ciclo seguinte tenta de novo. **O iFood ignora o fuso enviado e usa o da
+    loja:** mandamos hora local sem "Z" (`fuso.ts`, fuso pela UF do endereço; a loja de teste é
+    no Acre). Efeito leva até 30 s. Preço Trailler → iFood está FORA do escopo.
+  - *Falta:* 4D (pizza) — começa criando uma categoria PIZZA de exemplo na loja de teste do iFood.
 - **Pendente:** ver Fase 4 acima;
   homologação exige conta CNPJ com CNAE de tecnologia (app de produção separado do de teste;
   hoje as credenciais são do app de TESTE); decidir se o faturamento do iFood aparece separado

@@ -4,6 +4,7 @@ import { ifoodFetch, ifoodPost } from "./client";
 import { mapearPedidoIfood } from "./pedido-mapper";
 import { acaoDoEvento } from "./status-map";
 import { mapearDisputa, mapearFechamento } from "./disputa-mapper";
+import { reconciliarAberto } from "./loja-aberta";
 
 interface EventoIfood {
   id: string;
@@ -18,6 +19,9 @@ export interface IntegracaoParaPolling {
   loja_id: string;
   merchant_id: string;
   auto_confirmar: boolean;
+  sincronizar_aberto: boolean;
+  interrupcao_id: string | null;
+  interrupcao_ate: string | null;
 }
 
 /** Consulta os eventos novos de UMA loja, aplica no banco e confirma (ack) só
@@ -64,11 +68,20 @@ export async function pollLoja(integracao: IntegracaoParaPolling): Promise<{ rec
 
   if (confirmar.length > 0) await ifoodPost(lojaId, "/events/v1.0/events/acknowledgment", confirmar);
 
+  // loja aberta/fechada: falha aqui não atrapalha os pedidos, só aparece na tela.
+  let erroAberto: string | null = null;
+  try {
+    await reconciliarAberto(integracao);
+  } catch (e) {
+    console.error("[ifood] não sincronizou aberto/fechado", lojaId, e);
+    erroAberto = "Não foi possível sincronizar aberto/fechado com o iFood.";
+  }
+
   await supabase
     .from("loja_integracoes")
     .update({
       ultimo_polling_em: new Date().toISOString(),
-      ultimo_erro: erros > 0 ? "Alguns eventos do iFood falharam. Veja os logs." : null,
+      ultimo_erro: erros > 0 ? "Alguns eventos do iFood falharam. Veja os logs." : erroAberto,
     })
     .eq("loja_id", lojaId)
     .eq("provedor", "ifood");

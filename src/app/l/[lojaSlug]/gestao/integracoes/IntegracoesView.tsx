@@ -8,11 +8,13 @@ import { Bike, ExternalLink, ShoppingBag, Users, type LucideIcon } from "lucide-
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { PageHeader, Panel, PanelHeader, StatusBadge } from "@/components/admin/mesaviva/shared";
 import { Button } from "@/components/ui/shadcn/button";
+import { Switch } from "@/components/ui/shadcn/switch";
 import { Input } from "@/components/ui/shadcn/input";
 import { useToast } from "@/components/ui/toast/toast-context";
 import type { IntegracaoLoja } from "@/lib/data/integracoes";
 import {
   autorizarConexaoIfood,
+  configurarIfood,
   desconectarIfood,
   importarCardapioIfood,
   iniciarConexaoIfood,
@@ -54,6 +56,7 @@ export function IntegracoesView({
   const [autorizacao, setAutorizacao] = useState("");
   const [escolher, setEscolher] = useState<{ id: string; nome: string }[] | null>(null);
   const [previa, setPrevia] = useState<PreviaCardapio | null>(null);
+  const [sincAberto, setSincAberto] = useState(ifood?.sincronizar_aberto ?? false);
 
   async function executar(acao: () => Promise<void>) {
     setOcupado(true);
@@ -107,6 +110,13 @@ export function IntegracoesView({
       mostrarToast(r.erros.length ? `Importado com falhas em: ${r.erros.join(", ")}` : `Cardápio importado: ${partes.join(", ")}.`);
     });
 
+  const alternarSincAberto = (valor: boolean) =>
+    executar(async () => {
+      await configurarIfood(lojaId, { sincronizarAberto: valor });
+      setSincAberto(valor);
+      mostrarToast(valor ? "O iFood vai acompanhar o aberto/fechado da loja." : "Sincronização de aberto/fechado desligada.");
+    });
+
   const desconectar = () =>
     executar(async () => {
       await desconectarIfood(lojaId);
@@ -146,6 +156,25 @@ export function IntegracoesView({
                 </p>
                 <p className="text-xs text-admin-muted-foreground">
                   Os pedidos do iFood aparecem em Pedidos, com alerta sonoro e impressão de comanda, e são confirmados automaticamente.
+                </p>
+                <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-admin-border p-3">
+                  <Switch
+                    checked={sincAberto}
+                    onCheckedChange={alternarSincAberto}
+                    disabled={ocupado}
+                    aria-label="Fechar no iFood quando a loja estiver fechada aqui"
+                    className="mt-0.5"
+                  />
+                  <span className="text-sm">
+                    <span className="block font-semibold text-admin-foreground">Fechar no iFood quando a loja estiver fechada aqui</span>
+                    <span className="block text-xs text-admin-muted-foreground">
+                      Ao fechar a loja no painel, pausamos o recebimento de pedidos no iFood (leva até 30 segundos); ao abrir, voltamos.
+                      Não mexemos nos horários de funcionamento do iFood.
+                    </span>
+                  </span>
+                </label>
+                <p className="text-xs text-admin-muted-foreground">
+                  Pausar um produto como indisponível em Cardápio também o pausa no iFood (produtos importados de lá).
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <Button onClick={verPrevia} disabled={ocupado}>

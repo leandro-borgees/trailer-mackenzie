@@ -82,6 +82,8 @@ export interface Produto {
   grupos?: ProdutoGrupo[];
   // importado do iFood e ainda não publicado: aparece só no painel do lojista.
   rascunho?: boolean;
+  // id do item no iFood (produto importado de lá)
+  ifood_item_id?: string | null;
 }
 
 export interface PedidoItem {

@@ -4,6 +4,8 @@ export class ErroIfood extends Error {
   constructor(
     message: string,
     public status: number = 502,
+    // status HTTP que o iFood devolveu (ex.: 409, 404), quando o erro veio dele
+    public statusOrigem?: number,
   ) {
     super(message);
     this.name = "ErroIfood";

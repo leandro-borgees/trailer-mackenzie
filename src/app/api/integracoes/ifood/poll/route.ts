@@ -22,7 +22,7 @@ async function executar(request: Request) {
   const supabase = createServiceRoleClient();
   const { data, error } = await supabase
     .from("loja_integracoes")
-    .select("loja_id, merchant_id, auto_confirmar")
+    .select("loja_id, merchant_id, auto_confirmar, sincronizar_aberto, interrupcao_id, interrupcao_ate")
     .eq("provedor", "ifood")
     .eq("status", "conectada")
     .not("merchant_id", "is", null);

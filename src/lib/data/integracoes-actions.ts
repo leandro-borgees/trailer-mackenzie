@@ -55,3 +55,13 @@ export function previaCardapioIfood(lojaId: string) {
 export function importarCardapioIfood(lojaId: string) {
   return chamar<ResultadoImportacaoCardapio>("cardapio/importar", { lojaId });
 }
+
+export function configurarIfood(lojaId: string, config: { sincronizarAberto: boolean }) {
+  return chamar<{ ok: boolean }>("config", { lojaId, ...config });
+}
+
+/** Pausa/reativa no iFood o item importado; devolve se houve sincronização. */
+export async function sincronizarDisponibilidadeIfood(produtoId: string, disponivel: boolean): Promise<boolean> {
+  const dados = await chamar<{ sincronizado?: boolean }>("cardapio/status", { produtoId, disponivel });
+  return !!dados.sincronizado;
+}

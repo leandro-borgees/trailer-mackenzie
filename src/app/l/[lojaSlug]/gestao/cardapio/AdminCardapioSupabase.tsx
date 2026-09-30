@@ -11,6 +11,7 @@ import {
   salvarComplementosSupabase,
 } from "@/lib/data/produtos-admin";
 import { useToast } from "@/components/ui/toast/toast-context";
+import { sincronizarDisponibilidadeIfood } from "@/lib/data/integracoes-actions";
 import { AdminCardapioView, type EdicaoProdutoInput, type NovoProdutoInput } from "./AdminCardapioView";
 import type { Produto } from "@/lib/types";
 
@@ -68,11 +69,13 @@ export function AdminCardapioSupabase({
     const novoValor = !alvo.disponivel_hoje;
     setProdutos((atual) => atual.map((p) => (p.id === id ? { ...p, disponivel_hoje: novoValor } : p)));
     try {
+      // item importado do iFood: pausa/reativa lá PRIMEIRO (se o iFood recusar, nada muda)
+      if (alvo.ifood_item_id) await sincronizarDisponibilidadeIfood(id, novoValor);
       await atualizarDisponibilidadeSupabase(id, novoValor);
     } catch (e) {
       setProdutos((atual) => atual.map((p) => (p.id === id ? { ...p, disponivel_hoje: !novoValor } : p)));
       console.error(e);
-      mostrarToast("Não deu pra atualizar a disponibilidade. Tente de novo.", "erro");
+      mostrarToast(e instanceof Error && alvo.ifood_item_id ? e.message : "Não deu pra atualizar a disponibilidade. Tente de novo.", "erro");
     }
   }
 

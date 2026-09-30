@@ -8,6 +8,7 @@ export interface IntegracaoLoja {
   merchant_nome: string | null;
   ultimo_polling_em: string | null;
   ultimo_erro: string | null;
+  sincronizar_aberto: boolean;
 }
 
 /** Estado das integrações da loja (sem tokens — esses ficam em outra tabela,
@@ -19,7 +20,7 @@ export async function getIntegracoesDaLoja(lojaId: string): Promise<IntegracaoLo
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("loja_integracoes")
-    .select("provedor, status, merchant_nome, ultimo_polling_em, ultimo_erro")
+    .select("provedor, status, merchant_nome, ultimo_polling_em, ultimo_erro, sincronizar_aberto")
     .eq("loja_id", lojaId);
   if (error) throw error;
   return (data ?? []) as IntegracaoLoja[];
