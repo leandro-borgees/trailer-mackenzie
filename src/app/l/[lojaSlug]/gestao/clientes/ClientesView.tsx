@@ -16,16 +16,20 @@ import { formatMoney } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import type { ClienteAdmin } from "@/lib/data/clientes-admin";
 import { statusCliente } from "@/lib/data/clientes-status";
+import type { ClienteExterno } from "@/lib/data/clientes-externos";
+import { nomeOrigem } from "@/lib/integracoes/origens";
 import type { ClienteManual } from "@/lib/data/clientes-manuais";
 import { inserirClienteManualSupabase, removerClienteManualSupabase } from "@/lib/data/clientes-manuais-client";
 
 type Cliente = ClienteAdmin & { nome: string; celular: string; email: string | null };
 type Status = "Ativo" | "Novo" | "Inativo" | "Cadastrado";
 
-// Linha da tabela: cliente que já pediu (vem de clientes_loja) ou cadastro
-// feito à mão pelo lojista (clientes_manuais, ainda sem pedido).
+// Linha da tabela: cliente que já pediu pelo site (clientes_loja), cliente que veio de uma
+// integração (iFood, 99Food…, via clientes_externos) ou cadastro feito à mão pelo lojista
+// (clientes_manuais, ainda sem pedido).
 type Linha =
   | { tipo: "pedido"; chave: string; nome: string; celular: string; status: Status; cliente: Cliente }
+  | { tipo: "externo"; chave: string; nome: string; celular: string; status: Status; externo: ClienteExterno }
   | { tipo: "manual"; chave: string; nome: string; celular: string; status: Status; manual: ClienteManual };
 
 const fieldClass =
@@ -55,8 +59,13 @@ function linkWhatsapp(celular: string): string | null {
 
 // data em que o cliente passou a existir pra loja: primeiro pedido, ou
 // cadastro manual pra quem ainda não pediu.
-const dataEntradaDe = (l: Linha) => (l.tipo === "pedido" ? l.cliente.primeiro_pedido_em : l.manual.criado_em);
-const emailDe = (l: Linha) => (l.tipo === "pedido" ? l.cliente.email : l.manual.email);
+const dataEntradaDe = (l: Linha) =>
+  l.tipo === "pedido" ? l.cliente.primeiro_pedido_em : l.tipo === "externo" ? l.externo.primeiro_pedido_em : l.manual.criado_em;
+const emailDe = (l: Linha) => (l.tipo === "pedido" ? l.cliente.email : l.tipo === "externo" ? null : l.manual.email);
+// "proprio" = site e cadastros manuais; o resto é o id da integração (ifood, 99food…)
+const origemDe = (l: Linha) => (l.tipo === "externo" ? l.externo.origem : "proprio");
+const totalGastoDe = (l: Linha) => (l.tipo === "pedido" ? l.cliente.total_gasto : l.tipo === "externo" ? l.externo.total_gasto : 0);
+const ultimaCompraDe = (l: Linha) => (l.tipo === "pedido" ? l.cliente.ultimo_pedido_em : l.tipo === "externo" ? l.externo.ultimo_pedido_em : null);
 
 const diasDesde = (iso: string) => (Date.now() - new Date(iso).getTime()) / 86_400_000;
 
@@ -82,16 +91,19 @@ export function ClientesView({
   nomeLoja,
   clientes,
   manuaisIniciais,
+  externos,
 }: {
   lojaId: string;
   nomeLoja: string;
   clientes: Cliente[];
   manuaisIniciais: ClienteManual[];
+  externos: ClienteExterno[];
 }) {
   const { lojaSlug } = useParams<{ lojaSlug: string }>();
   const { mostrarToast } = useToast();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("Todos");
+  const [origemFiltro, setOrigemFiltro] = useState("todas");
   const [selecionado, setSelecionado] = useState<Linha | null>(null);
   const [manuais, setManuais] = useState(manuaisIniciais);
   const [cadastrando, setCadastrando] = useState(false);
@@ -105,20 +117,34 @@ export function ClientesView({
   const linhas = useMemo<Linha[]>(
     () => [
       ...clientes.map<Linha>((c) => ({ tipo: "pedido", chave: c.cliente_id, nome: c.nome, celular: c.celular, status: statusCliente(c), cliente: c })),
+      ...externos.map<Linha>((x) => ({
+        tipo: "externo",
+        chave: `${x.origem}:${x.chave}`,
+        nome: x.nome || `Cliente ${nomeOrigem(x.origem)}`,
+        celular: "",
+        status: statusCliente(x),
+        externo: x,
+      })),
       ...manuais.map<Linha>((m) => ({ tipo: "manual", chave: m.id, nome: m.nome, celular: m.celular ?? "", status: "Cadastrado", manual: m })),
     ],
-    [clientes, manuais],
+    [clientes, manuais, externos],
   );
+
+  // origens presentes (só aparece o seletor quando há cliente de alguma integração)
+  const origens = useMemo(() => [...new Set(externos.map((x) => x.origem))], [externos]);
 
   const visiveis = useMemo(() => {
     const q = query.trim().toLowerCase();
     return linhas.filter(
-      (l) => (filter === "Todos" || l.status === filter) && (!q || l.nome.toLowerCase().includes(q) || l.celular.includes(q)),
+      (l) =>
+        (filter === "Todos" || l.status === filter) &&
+        (origemFiltro === "todas" || origemDe(l) === origemFiltro) &&
+        (!q || l.nome.toLowerCase().includes(q) || l.celular.includes(q)),
     );
-  }, [linhas, query, filter]);
+  }, [linhas, query, filter, origemFiltro]);
 
   const conta = (s: Status) => linhas.filter((l) => l.status === s).length;
-  const jaCompraram = linhas.filter((l) => l.tipo === "pedido").length;
+  const jaCompraram = linhas.filter((l) => l.tipo !== "manual").length;
   const novosSemana = linhas.filter((l) => diasDesde(dataEntradaDe(l)) <= 7).length;
   const novosMes = linhas.filter((l) => diasDesde(dataEntradaDe(l)) <= 30).length;
   const evolucao = useMemo(() => evolucaoClientes(linhas), [linhas]);
@@ -163,7 +189,7 @@ export function ClientesView({
       <div className="space-y-6">
         <PageHeader
           title="Clientes"
-          description="Clientes cadastrados e quem já pediu na sua loja."
+          description={origens.length > 0 ? "Quem pede pelo site, pelas suas integrações e quem você cadastrou." : "Clientes cadastrados e quem já pediu na sua loja."}
           action={
             <Button className="h-11" onClick={() => setCadastrando(true)}>
               <UserPlus /> Cadastrar cliente
@@ -202,7 +228,20 @@ export function ClientesView({
 
         <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
           <Segmented items={["Todos", "Ativo", "Novo", "Inativo", "Cadastrado"]} value={filter} onChange={setFilter} />
-          <SearchBox placeholder="Buscar por nome ou celular" value={query} onChange={setQuery} className="min-w-0" />
+          <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center">
+            {origens.length > 0 && (
+              <select aria-label="Filtrar por origem" className={cn(fieldClass, "sm:w-44")} value={origemFiltro} onChange={(e) => setOrigemFiltro(e.target.value)}>
+                <option value="todas">Todas as origens</option>
+                <option value="proprio">{nomeOrigem("proprio")}</option>
+                {origens.map((o) => (
+                  <option key={o} value={o}>
+                    {nomeOrigem(o)}
+                  </option>
+                ))}
+              </select>
+            )}
+            <SearchBox placeholder="Buscar por nome ou celular" value={query} onChange={setQuery} className="min-w-0" />
+          </div>
         </div>
 
         <Panel>
@@ -240,12 +279,12 @@ export function ClientesView({
                       }}
                     >
                       <TableCell className="pl-5">
-                        <AvatarName initials={iniciaisDe(l.nome)} name={l.nome} />
+                        <AvatarName initials={iniciaisDe(l.nome)} name={l.nome} detail={l.tipo === "externo" ? `via ${nomeOrigem(l.externo.origem)}` : undefined} />
                       </TableCell>
                       <TableCell className="text-admin-muted-foreground">{emailDe(l) || "-"}</TableCell>
                       <TableCell className="text-admin-muted-foreground">{l.celular ? formatarTelefone(l.celular) : "-"}</TableCell>
-                      <TableCell className="font-semibold">{formatMoney(l.tipo === "pedido" ? l.cliente.total_gasto : 0)}</TableCell>
-                      <TableCell>{l.tipo === "pedido" ? dataBR(l.cliente.ultimo_pedido_em) : "-"}</TableCell>
+                      <TableCell className="font-semibold">{formatMoney(totalGastoDe(l))}</TableCell>
+                      <TableCell>{ultimaCompraDe(l) ? dataBR(ultimaCompraDe(l)!) : "-"}</TableCell>
                       <TableCell className="pr-5">
                         <StatusBadge status={l.status} />
                       </TableCell>
@@ -264,11 +303,19 @@ export function ClientesView({
             <DialogHeader>
               <DialogTitle>Perfil do cliente</DialogTitle>
               <DialogDescription>
-                {selecionado.tipo === "pedido" ? "Resumo da relação desse cliente com a loja." : "Cliente cadastrado por você, ainda sem pedidos."}
+                {selecionado.tipo === "pedido"
+                  ? "Resumo da relação desse cliente com a loja."
+                  : selecionado.tipo === "externo"
+                    ? `Cliente que pediu pelo ${nomeOrigem(selecionado.externo.origem)}.`
+                    : "Cliente cadastrado por você, ainda sem pedidos."}
               </DialogDescription>
             </DialogHeader>
             <Panel className="p-5">
-              <AvatarName initials={iniciaisDe(selecionado.nome)} name={selecionado.nome} detail={selecionado.celular ? formatarTelefone(selecionado.celular) : undefined} />
+              <AvatarName
+                initials={iniciaisDe(selecionado.nome)}
+                name={selecionado.nome}
+                detail={selecionado.tipo === "externo" ? `via ${nomeOrigem(selecionado.externo.origem)}` : selecionado.celular ? formatarTelefone(selecionado.celular) : undefined}
+              />
               <div className="mt-5 space-y-3 text-sm">
                 {selecionado.tipo === "pedido" ? (
                   <>
@@ -279,6 +326,18 @@ export function ClientesView({
                     <Metric label="Primeiro pedido" value={dataBR(selecionado.cliente.primeiro_pedido_em)} />
                     <Metric label="Último pedido" value={dataBR(selecionado.cliente.ultimo_pedido_em)} />
                   </>
+                ) : selecionado.tipo === "externo" ? (
+                  <>
+                    <Metric label="Origem" value={nomeOrigem(selecionado.externo.origem)} />
+                    <Metric label="Total gasto" value={formatMoney(selecionado.externo.total_gasto)} />
+                    <Metric label="Pedidos" value={String(selecionado.externo.pedidos)} />
+                    <Metric label="Ticket médio" value={formatMoney(selecionado.externo.total_gasto / selecionado.externo.pedidos)} />
+                    <Metric label="Primeiro pedido" value={dataBR(selecionado.externo.primeiro_pedido_em)} />
+                    <Metric label="Último pedido" value={dataBR(selecionado.externo.ultimo_pedido_em)} />
+                    <p className="pt-1 text-xs text-admin-muted-foreground">
+                      O contato com este cliente é só pela plataforma: ela não repassa telefone nem e-mail de verdade.
+                    </p>
+                  </>
                 ) : (
                   <>
                     <Metric label="E-mail" value={selecionado.manual.email ?? "-"} />
@@ -288,7 +347,7 @@ export function ClientesView({
                 )}
               </div>
             </Panel>
-            {(linkWhatsapp(selecionado.celular) || selecionado.tipo === "manual") && (
+            {selecionado.tipo !== "externo" && (linkWhatsapp(selecionado.celular) || selecionado.tipo === "manual") && (
               <DialogFooter className="gap-2">
                 {linkWhatsapp(selecionado.celular) && (
                   <Button asChild variant="outline" className="h-11">

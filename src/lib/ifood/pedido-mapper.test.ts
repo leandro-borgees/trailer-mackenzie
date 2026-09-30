@@ -65,6 +65,11 @@ describe("mapearPedidoIfood", () => {
     expect(r.dados.taxa_servico).toBe(1);
   });
 
+  it("guarda o id do cliente na plataforma, se vier", () => {
+    expect(mapearPedidoIfood({ id: "x", customer: { id: "c-1", name: "Ana" } })!.dados.cliente_externo_id).toBe("c-1");
+    expect(mapearPedidoIfood({ id: "x" })!.dados.cliente_externo_id).toBeNull();
+  });
+
   it("não quebra com campos ausentes", () => {
     const minimo = mapearPedidoIfood({ id: "x" })!;
     expect(minimo.itens).toEqual([]);

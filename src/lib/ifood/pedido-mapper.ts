@@ -140,6 +140,7 @@ export function mapearPedidoIfood(pedido: unknown): PedidoRegistro | null {
       pagamento: descreverPagamentos(p),
       observacoes: observacoes.length ? observacoes.join(" | ") : null,
       agendado_para: agendado,
+      cliente_externo_id: txt(cliente.id),
       taxa_entrega: num(total.deliveryFee) || null,
       taxa_servico: num(total.additionalFees) || null,
     },

@@ -115,6 +115,8 @@ export interface OrigemDados {
   pagamento?: string | null;
   observacoes?: string | null;
   agendado_para?: string | null;
+  // id do cliente na plataforma de origem (iFood: customer.id); reconhece o mesmo cliente entre pedidos
+  cliente_externo_id?: string | null;
   taxa_entrega?: number | null;
   taxa_servico?: number | null;
   // quando o pedido foi cancelado: quem cancelou e o motivo (evento CAN do iFood)

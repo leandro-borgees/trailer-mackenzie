@@ -320,8 +320,17 @@ cliente, landing/login/planos em `/mesaviva`, admin: Pedidos. Portado na branch
 - Revisão logada (2026-09-30) de Configurações, Relatórios, Clientes, Marketing, Promoções e cadastro de
   produto no Trailer do Erivan: sem erro de console. Ajustes: confirmação antes de excluir promoção/campanha/
   cliente (`confirmar-exclusao.tsx`), WhatsApp e telefone formatado em Clientes, aviso de que Marketing
-  ainda NÃO envia nada (status só organiza). Ainda faltam: editar promoção (hoje só liga/desliga e exclui),
-  clientes do iFood não aparecem em Clientes, e `getEmailsPorId` faz 1 chamada por cliente (vai pesar com base grande).
+  ainda NÃO envia nada (status só organiza). Ainda falta:
+  e `getEmailsPorId` faz 1 chamada por cliente (vai pesar com base grande).
+
+- **Clientes de integrações (2026-09-30):** Gestão > Clientes junta site + integrações + cadastro manual, com
+  filtro por origem. Pedido de fora não tem `cliente_id`; o cliente é reconhecido por
+  `origem_dados->>'cliente_externo_id'` (iFood: `customer.id`, gravado pelo `pedido-mapper`; pedidos antigos
+  preenchidos por migration) ou, sem ele, pelo nome. Telefone NÃO serve (iFood manda 0800 virtual com código
+  do pedido; sem botão de WhatsApp pra esses). RPC `clientes_externos(loja_id)` (security invoker, só pedidos
+  pagos, sem cancelado). **Integração nova (99Food…):** gravar `origem` + `cliente_externo_id` no pedido,
+  acrescentar o valor no check `pedidos_origem_check` e o nome em `src/lib/integracoes/origens.ts`; a tela e a
+  RPC não mudam. Fora do escopo ainda: Dashboard/Marketing/Relatórios contam só cliente do site (`clientes_loja`).
 
 ## Projeto irmão (não confundir)
 

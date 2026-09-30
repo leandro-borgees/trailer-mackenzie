@@ -1703,3 +1703,49 @@ $$;
 
 revoke all on function loja_aberta_agora(uuid) from public;
 grant execute on function loja_aberta_agora(uuid) to authenticated, service_role;
+
+-- Clientes de integrações (ver migrations-aplicadas/2026-09-30_clientes_externos.sql)
+create or replace function clientes_externos(p_loja_id uuid)
+returns table (
+  origem text,
+  chave text,
+  nome text,
+  celular text,
+  pedidos bigint,
+  total_gasto numeric,
+  primeiro_pedido_em timestamptz,
+  ultimo_pedido_em timestamptz
+)
+language sql
+stable
+security invoker
+set search_path to 'public'
+as $$
+  select
+    t.origem,
+    t.chave,
+    (array_agg(t.nome order by t.criado_em desc))[1],
+    (array_agg(t.celular order by t.criado_em desc))[1],
+    count(*),
+    sum(t.valor_total),
+    min(t.criado_em),
+    max(t.criado_em)
+  from (
+    select
+      p.origem,
+      coalesce(nullif(p.origem_dados->>'cliente_externo_id', ''), 'nome:' || lower(trim(coalesce(p.cliente_nome_externo, '')))) as chave,
+      p.cliente_nome_externo as nome,
+      p.cliente_celular_externo as celular,
+      p.valor_total,
+      p.criado_em
+    from pedidos p
+    where p.loja_id = p_loja_id
+      and p.origem <> 'proprio'
+      and p.status not in ('aguardando_pagamento', 'cancelado')
+      and is_admin_da_loja(p_loja_id)
+  ) t
+  group by t.origem, t.chave;
+$$;
+
+revoke all on function clientes_externos(uuid) from public;
+grant execute on function clientes_externos(uuid) to authenticated, service_role;
