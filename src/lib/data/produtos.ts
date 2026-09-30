@@ -2,15 +2,31 @@ import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 import { produtosMock } from "@/lib/mock/produtos";
 import { aplicarPromocoes } from "@/lib/promocoes/aplicar";
 import { getPromocoesVigentes } from "@/lib/data/promocoes";
-import type { Produto, ProdutoTamanho } from "@/lib/types";
+import type { Produto, ProdutoGrupo, ProdutoOpcao, ProdutoTamanho } from "@/lib/types";
 
-interface ProdutoRow extends Omit<Produto, "tamanhos"> {
-  produto_tamanhos: ProdutoTamanho[] | null;
+interface GrupoRow extends Omit<ProdutoGrupo, "opcoes"> {
+  produto_opcoes: ProdutoOpcao[] | null;
 }
 
+interface ProdutoRow extends Omit<Produto, "tamanhos" | "grupos"> {
+  produto_tamanhos: ProdutoTamanho[] | null;
+  produto_grupos: GrupoRow[] | null;
+}
+
+const SELECT_PRODUTO = "*, produto_tamanhos(*), produto_grupos(*, produto_opcoes(*))";
+
 function comTamanhosOrdenados(row: ProdutoRow): Produto {
-  const { produto_tamanhos, ...produto } = row;
-  return { ...produto, tamanhos: [...(produto_tamanhos ?? [])].sort((a, b) => a.ordem - b.ordem) };
+  const { produto_tamanhos, produto_grupos, ...produto } = row;
+  return {
+    ...produto,
+    tamanhos: [...(produto_tamanhos ?? [])].sort((a, b) => a.ordem - b.ordem),
+    grupos: [...(produto_grupos ?? [])]
+      .sort((a, b) => a.ordem - b.ordem)
+      .map(({ produto_opcoes, ...grupo }) => ({
+        ...grupo,
+        opcoes: [...(produto_opcoes ?? [])].sort((a, b) => a.ordem - b.ordem),
+      })),
+  };
 }
 
 export async function getProdutos(lojaId: string): Promise<Produto[]> {
@@ -20,7 +36,7 @@ export async function getProdutos(lojaId: string): Promise<Produto[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("produtos")
-    .select("*, produto_tamanhos(*)")
+    .select(SELECT_PRODUTO)
     .eq("loja_id", lojaId)
     .eq("ativo", true)
     .order("nome");
@@ -60,7 +76,7 @@ export async function getProduto(id: string, lojaId: string): Promise<Produto | 
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("produtos")
-    .select("*, produto_tamanhos(*)")
+    .select(SELECT_PRODUTO)
     .eq("id", id)
     .eq("loja_id", lojaId)
     .eq("ativo", true)

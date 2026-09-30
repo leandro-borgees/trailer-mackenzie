@@ -37,6 +37,26 @@ export interface ProdutoTamanho {
   ordem: number;
 }
 
+export interface ProdutoOpcao {
+  id: string;
+  grupo_id: string;
+  nome: string;
+  preco: number;
+  disponivel: boolean;
+  ordem: number;
+}
+
+/** Grupo de complementos de um produto (ex.: "Adicionais", "Escolha o molho"). */
+export interface ProdutoGrupo {
+  id: string;
+  produto_id: string;
+  nome: string;
+  minimo: number;
+  maximo: number;
+  ordem: number;
+  opcoes: ProdutoOpcao[];
+}
+
 export interface Produto {
   id: string;
   nome: string;
@@ -56,6 +76,8 @@ export interface Produto {
   // [] = produto de tamanho único (usa `preco` direto). Não-vazio = cliente
   // escolhe um tamanho antes de adicionar ao carrinho (preço vem do tamanho).
   tamanhos: ProdutoTamanho[];
+  // complementos; ausente ou [] = produto sem complementos.
+  grupos?: ProdutoGrupo[];
 }
 
 export interface PedidoItem {

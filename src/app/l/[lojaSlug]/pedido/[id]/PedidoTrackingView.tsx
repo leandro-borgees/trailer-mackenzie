@@ -168,6 +168,12 @@ export function PedidoTrackingView({ pedido: pedidoInicial, nomeLoja }: { pedido
             <div key={item.id} className="flex justify-between gap-4 py-1.5 text-[0.9rem] text-ink-soft">
               <span>
                 {item.quantidade}x {formatNomeItemPedido(item.nome_produto_no_momento, item.tamanho_nome)}
+                {(item.opcoes ?? []).map((o, idx) => (
+                  <span key={idx} className="block text-[0.8rem]">
+                    + {o.quantidade > 1 ? `${o.quantidade}x ` : ""}
+                    {o.nome}
+                  </span>
+                ))}
               </span>
               <span className="font-bold text-dark">{formatMoney(item.preco_no_momento * item.quantidade)}</span>
             </div>

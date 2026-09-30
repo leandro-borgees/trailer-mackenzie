@@ -9,7 +9,7 @@ import { PhoneShell } from "@/components/ui/PhoneShell";
 import { TopBackButton } from "@/components/ui/TopBackButton";
 import { BottomActionBar } from "@/components/ui/BottomActionBar";
 import { IconBack, IconSearch, IconTrash, IconUser } from "@/components/icons";
-import { useCarrinho } from "@/lib/cart/cart-context";
+import { precoUnitarioItem, useCarrinho } from "@/lib/cart/cart-context";
 import { usePedidos } from "@/lib/pedidos/pedidos-store";
 import { useLoja } from "@/lib/loja/loja-context";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
@@ -241,6 +241,7 @@ export function PagamentoClient({ lojaId, gatewayAtivo, mercadoPagoPublicKey }: 
           tamanho_id: i.tamanho?.id ?? null,
           quantidade: i.quantidade,
           observacoes: i.observacoes,
+          opcoes: (i.opcoes ?? []).map((o) => ({ opcao_id: o.id, quantidade: o.quantidade })),
         })),
         metodo: payload.metodo,
         cpf: payload.cpf,
@@ -447,20 +448,26 @@ export function PagamentoClient({ lojaId, gatewayAtivo, mercadoPagoPublicKey }: 
           <div className="border border-line bg-card mx-5 rounded-2xl px-4.5 pt-4.5 pb-1.5">
             {itens.map((i) => (
               <div
-                key={`${i.produto.id}-${i.tamanho?.nome ?? ""}-${i.observacoes}`}
+                key={`${i.produto.id}-${i.tamanho?.nome ?? ""}-${i.observacoes}-${(i.opcoes ?? []).map((o) => `${o.id}x${o.quantidade}`).join(",")}`}
                 className="group flex items-center justify-between gap-2 py-1.5 text-[0.95rem]"
               >
                 <span className="min-w-0">
                   <span className="mr-1.5 text-ink-soft">{i.quantidade}x</span>
                   {i.produto.nome}
                   {i.tamanho && <span className="text-ink-soft"> ({i.tamanho.nome})</span>}
+                  {(i.opcoes ?? []).map((o) => (
+                    <span key={o.id} className="block text-[0.8rem] text-ink-soft">
+                      + {o.quantidade > 1 ? `${o.quantidade}x ` : ""}
+                      {o.nome}
+                    </span>
+                  ))}
                 </span>
                 <span className="flex flex-none items-center gap-2">
-                  {formatMoney((i.tamanho?.preco ?? i.produto.preco) * i.quantidade)}
+                  {formatMoney(precoUnitarioItem(i) * i.quantidade)}
                   <button
                     type="button"
                     aria-label={`Remover ${i.produto.nome} do carrinho`}
-                    onClick={() => removerItem(i.produto.id, i.tamanho?.nome ?? null, i.observacoes)}
+                    onClick={() => removerItem(i.produto.id, i.tamanho?.nome ?? null, i.observacoes, i.opcoes)}
                     className="flex h-6 w-6 flex-none items-center justify-center rounded-full text-ink-soft/70 active:bg-red-tint active:text-red"
                   >
                     <IconTrash className="h-3.5 w-3.5" />

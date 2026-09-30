@@ -13,7 +13,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import type { ItemCarrinho } from "@/lib/cart/cart-context";
+import { precoUnitarioItem, type ItemCarrinho } from "@/lib/cart/cart-context";
 import type { PedidoAdmin, PedidoItem, StatusPedido } from "@/lib/types";
 import { perfilMock } from "@/lib/mock/perfil";
 
@@ -137,7 +137,7 @@ export function PedidosProvider({ children }: { children: ReactNode }) {
         // Pedido nasce aguardando confirmação do Mercado Pago — na versão
         // mock avançamos direto pra "em_preparo" pra simular o webhook.
         status: "em_preparo",
-        valor_total: itens.reduce((s, i) => s + (i.tamanho?.preco ?? i.produto.preco) * i.quantidade, 0),
+        valor_total: itens.reduce((s, i) => s + precoUnitarioItem(i) * i.quantidade, 0),
         pagamento_gateway: "mercado_pago",
         pagamento_metodo: "pix",
         pagamento_referencia: null,
@@ -150,8 +150,9 @@ export function PedidosProvider({ children }: { children: ReactNode }) {
           nome_produto_no_momento: i.produto.nome,
           tamanho_nome: i.tamanho?.nome ?? null,
           quantidade: i.quantidade,
-          preco_no_momento: i.tamanho?.preco ?? i.produto.preco,
+          preco_no_momento: precoUnitarioItem(i),
           observacoes: i.observacoes.trim() || null,
+          opcoes: i.opcoes.length ? i.opcoes.map((o) => ({ nome: o.nome, quantidade: o.quantidade, preco: o.preco })) : null,
         })),
       };
       setPedidos((atual) => [novo, ...atual]);

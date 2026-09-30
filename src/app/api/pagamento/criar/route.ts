@@ -51,6 +51,7 @@ interface ItemPedidoInput {
   tamanho_id?: string | null;
   quantidade: number;
   observacoes?: string | null;
+  opcoes?: { opcao_id: string; quantidade?: number }[];
 }
 
 interface CorpoRequisicao {
@@ -123,6 +124,10 @@ export async function POST(request: Request) {
       tamanho_id: i.tamanho_id ?? null,
       quantidade: i.quantidade,
       observacoes: i.observacoes?.trim() || null,
+      // só id e quantidade: nome e preço do complemento vêm do banco, nunca do client.
+      opcoes: Array.isArray(i.opcoes)
+        ? i.opcoes.map((o) => ({ opcao_id: o.opcao_id, quantidade: o.quantidade ?? 1 }))
+        : [],
     })),
     p_gateway: gateway,
     p_metodo: corpo.metodo,

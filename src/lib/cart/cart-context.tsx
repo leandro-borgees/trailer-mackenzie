@@ -16,11 +16,21 @@ export interface TamanhoEscolhido {
   preco: number;
 }
 
+/** Complemento escolhido (`preco` é unitário; `quantidade` pode ser maior que 1 quando o grupo permite). */
+export interface OpcaoEscolhida {
+  id: string;
+  nome: string;
+  preco: number;
+  quantidade: number;
+}
+
 export interface ItemCarrinho {
   produto: Produto;
   tamanho: TamanhoEscolhido | null;
   quantidade: number;
   observacoes: string;
+  // ausente em carrinho salvo antes dos complementos existirem: trate como [].
+  opcoes: OpcaoEscolhida[];
 }
 
 interface CarrinhoContextValue {
@@ -30,9 +40,10 @@ interface CarrinhoContextValue {
     tamanho: TamanhoEscolhido | null,
     quantidade: number,
     observacoes: string,
+    opcoes?: OpcaoEscolhida[],
   ) => void;
-  removerItem: (produtoId: string, tamanhoNome: string | null, observacoes: string) => void;
-  decrementarItem: (produtoId: string, tamanhoNome: string | null, observacoes: string) => void;
+  removerItem: (produtoId: string, tamanhoNome: string | null, observacoes: string, opcoes?: OpcaoEscolhida[]) => void;
+  decrementarItem: (produtoId: string, tamanhoNome: string | null, observacoes: string, opcoes?: OpcaoEscolhida[]) => void;
   limpar: () => void;
   total: number;
   quantidadeTotal: number;
@@ -40,12 +51,24 @@ interface CarrinhoContextValue {
 
 const CarrinhoContext = createContext<CarrinhoContextValue | null>(null);
 
-function chave(produtoId: string, tamanhoNome: string | null, observacoes: string) {
-  return `${produtoId}::${tamanhoNome ?? ""}::${observacoes.trim()}`;
+function assinaturaOpcoes(opcoes: OpcaoEscolhida[] | undefined) {
+  return (opcoes ?? [])
+    .map((o) => `${o.id}x${o.quantidade}`)
+    .sort()
+    .join(",");
 }
 
-function precoUnitario(item: Pick<ItemCarrinho, "produto" | "tamanho">) {
-  return item.tamanho?.preco ?? item.produto.preco;
+function chave(produtoId: string, tamanhoNome: string | null, observacoes: string, opcoes?: OpcaoEscolhida[]) {
+  return `${produtoId}::${tamanhoNome ?? ""}::${observacoes.trim()}::${assinaturaOpcoes(opcoes)}`;
+}
+
+const chaveDoItem = (i: ItemCarrinho) => chave(i.produto.id, i.tamanho?.nome ?? null, i.observacoes, i.opcoes);
+
+/** Preço unitário da linha: tamanho (ou produto, já com promoção) + complementos. */
+export function precoUnitarioItem(item: Pick<ItemCarrinho, "produto" | "tamanho" | "opcoes">): number {
+  const base = item.tamanho?.preco ?? item.produto.preco;
+  const extras = (item.opcoes ?? []).reduce((soma, o) => soma + o.preco * o.quantidade, 0);
+  return base + extras;
 }
 
 export function CarrinhoProvider({ lojaId, children }: { lojaId: string; children: ReactNode }) {
@@ -57,7 +80,7 @@ export function CarrinhoProvider({ lojaId, children }: { lojaId: string; childre
     try {
       const salvo = window.localStorage.getItem(storageKey);
       // eslint-disable-next-line react-hooks/set-state-in-effect -- carrega o carrinho salvo só depois da hidratação, de propósito (evita mismatch de SSR)
-      if (salvo) setItens(JSON.parse(salvo));
+      if (salvo) setItens((JSON.parse(salvo) as ItemCarrinho[]).map((i) => ({ ...i, opcoes: i.opcoes ?? [] })));
     } catch {
       // localStorage indisponível (modo privado, etc.) — segue com carrinho vazio.
     }
@@ -79,47 +102,38 @@ export function CarrinhoProvider({ lojaId, children }: { lojaId: string; childre
       tamanho: TamanhoEscolhido | null,
       quantidade: number,
       observacoes: string,
+      opcoes: OpcaoEscolhida[] = [],
     ) => {
       setItens((atual) => {
-        const alvo = chave(produto.id, tamanho?.nome ?? null, observacoes);
-        const existente = atual.find((i) => chave(i.produto.id, i.tamanho?.nome ?? null, i.observacoes) === alvo);
+        const alvo = chave(produto.id, tamanho?.nome ?? null, observacoes, opcoes);
+        const existente = atual.find((i) => chaveDoItem(i) === alvo);
         if (existente) {
-          return atual.map((i) =>
-            chave(i.produto.id, i.tamanho?.nome ?? null, i.observacoes) === alvo
-              ? { ...i, quantidade: i.quantidade + quantidade }
-              : i,
-          );
+          return atual.map((i) => (chaveDoItem(i) === alvo ? { ...i, quantidade: i.quantidade + quantidade } : i));
         }
-        return [...atual, { produto, tamanho, quantidade, observacoes }];
+        return [...atual, { produto, tamanho, quantidade, observacoes, opcoes }];
       });
     };
 
-    const removerItem = (produtoId: string, tamanhoNome: string | null, observacoes: string) => {
-      const alvo = chave(produtoId, tamanhoNome, observacoes);
-      setItens((atual) => atual.filter((i) => chave(i.produto.id, i.tamanho?.nome ?? null, i.observacoes) !== alvo));
+    const removerItem = (produtoId: string, tamanhoNome: string | null, observacoes: string, opcoes?: OpcaoEscolhida[]) => {
+      const alvo = chave(produtoId, tamanhoNome, observacoes, opcoes);
+      setItens((atual) => atual.filter((i) => chaveDoItem(i) !== alvo));
     };
 
     // Decrementa 1 unidade da linha (some a linha se chegar a zero) — usado no
     // stepper de "adição rápida" direto no card do cardápio.
-    const decrementarItem = (produtoId: string, tamanhoNome: string | null, observacoes: string) => {
-      const alvo = chave(produtoId, tamanhoNome, observacoes);
+    const decrementarItem = (produtoId: string, tamanhoNome: string | null, observacoes: string, opcoes?: OpcaoEscolhida[]) => {
+      const alvo = chave(produtoId, tamanhoNome, observacoes, opcoes);
       setItens((atual) => {
-        const existente = atual.find((i) => chave(i.produto.id, i.tamanho?.nome ?? null, i.observacoes) === alvo);
+        const existente = atual.find((i) => chaveDoItem(i) === alvo);
         if (!existente) return atual;
-        if (existente.quantidade <= 1) {
-          return atual.filter((i) => chave(i.produto.id, i.tamanho?.nome ?? null, i.observacoes) !== alvo);
-        }
-        return atual.map((i) =>
-          chave(i.produto.id, i.tamanho?.nome ?? null, i.observacoes) === alvo
-            ? { ...i, quantidade: i.quantidade - 1 }
-            : i,
-        );
+        if (existente.quantidade <= 1) return atual.filter((i) => chaveDoItem(i) !== alvo);
+        return atual.map((i) => (chaveDoItem(i) === alvo ? { ...i, quantidade: i.quantidade - 1 } : i));
       });
     };
 
     const limpar = () => setItens([]);
 
-    const total = itens.reduce((soma, i) => soma + precoUnitario(i) * i.quantidade, 0);
+    const total = itens.reduce((soma, i) => soma + precoUnitarioItem(i) * i.quantidade, 0);
     const quantidadeTotal = itens.reduce((soma, i) => soma + i.quantidade, 0);
 
     return { itens, adicionarItem, removerItem, decrementarItem, limpar, total, quantidadeTotal };

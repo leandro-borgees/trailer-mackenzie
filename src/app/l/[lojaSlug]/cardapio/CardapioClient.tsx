@@ -150,8 +150,10 @@ export function CardapioClient({ produtos, nome, aberta, tempoPreparo }: Cardapi
 function ProdutoCard({ produto: p, prioridade }: { produto: Produto; prioridade: boolean }) {
   const { itens, adicionarItem, decrementarItem } = useCarrinho();
   const { href } = useLoja();
+  // tamanho ou complemento obrigatório: precisa da página do produto pra escolher.
   const temTamanhos = p.tamanhos.length > 0;
-  const quantidade = itens.find((i) => i.produto.id === p.id && !i.tamanho && i.observacoes === "")?.quantidade ?? 0;
+  const precisaEscolher = temTamanhos || (p.grupos ?? []).some((g) => g.minimo > 0 && g.opcoes.length > 0);
+  const quantidade = itens.find((i) => i.produto.id === p.id && !i.tamanho && i.observacoes === "" && i.opcoes.length === 0)?.quantidade ?? 0;
   const precoExibido = temTamanhos ? Math.min(...p.tamanhos.map((t) => t.preco)) : p.preco;
   const botao =
     "flex h-11 w-11 flex-none items-center justify-center rounded-full bg-orange text-[1.3rem] leading-none font-extrabold text-white active:bg-orange-deep";
@@ -187,8 +189,8 @@ function ProdutoCard({ produto: p, prioridade }: { produto: Produto; prioridade:
             )}
           </Link>
 
-          {!p.disponivel_hoje ? null : temTamanhos ? (
-            <Link href={href(`/produto/${p.id}`)} aria-label={`Escolher tamanho de ${p.nome}`} className={botao}>
+          {!p.disponivel_hoje ? null : precisaEscolher ? (
+            <Link href={href(`/produto/${p.id}`)} aria-label={`Escolher opções de ${p.nome}`} className={botao}>
               +
             </Link>
           ) : quantidade === 0 ? (

@@ -1,16 +1,28 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { PhoneShell } from "@/components/ui/PhoneShell";
 import { TopBackButton } from "@/components/ui/TopBackButton";
 import { BottomActionBar } from "@/components/ui/BottomActionBar";
-import { useCarrinho } from "@/lib/cart/cart-context";
+import { useCarrinho, type OpcaoEscolhida } from "@/lib/cart/cart-context";
 import { useLoja } from "@/lib/loja/loja-context";
 import { formatMoney } from "@/lib/format";
 import { cn } from "@/lib/cn";
-import type { Produto } from "@/lib/types";
+import type { Produto, ProdutoGrupo } from "@/lib/types";
+
+// grupoId -> (opcaoId -> quantidade escolhida)
+type Escolhas = Record<string, Record<string, number>>;
+
+const totalDoGrupo = (escolhas: Escolhas, grupo: ProdutoGrupo) =>
+  Object.values(escolhas[grupo.id] ?? {}).reduce((s, q) => s + q, 0);
+
+function rotuloDoGrupo(g: ProdutoGrupo): string {
+  if (g.maximo === 1) return g.minimo >= 1 ? "Escolha 1 · obrigatório" : "Escolha até 1";
+  if (g.minimo >= 1) return g.minimo === g.maximo ? `Escolha ${g.maximo} · obrigatório` : `Escolha de ${g.minimo} a ${g.maximo} · obrigatório`;
+  return `Escolha até ${g.maximo}`;
+}
 
 export function ProdutoClient({ produto }: { produto: Produto }) {
   const router = useRouter();
@@ -19,16 +31,58 @@ export function ProdutoClient({ produto }: { produto: Produto }) {
   const [quantidade, setQuantidade] = useState(1);
   const [observacoes, setObservacoes] = useState("");
   const [tamanhoId, setTamanhoId] = useState(produto.tamanhos[0]?.id ?? null);
+  const [escolhas, setEscolhas] = useState<Escolhas>({});
 
+  const grupos = useMemo(() => (produto.grupos ?? []).filter((g) => g.opcoes.length > 0), [produto.grupos]);
   const tamanhoSelecionado = produto.tamanhos.find((t) => t.id === tamanhoId) ?? null;
-  const precoUnitario = tamanhoSelecionado?.preco ?? produto.preco;
+
+  const opcoesEscolhidas = useMemo<OpcaoEscolhida[]>(
+    () =>
+      grupos.flatMap((g) =>
+        g.opcoes
+          .filter((o) => (escolhas[g.id]?.[o.id] ?? 0) > 0)
+          .map((o) => ({ id: o.id, nome: o.nome, preco: o.preco, quantidade: escolhas[g.id][o.id] })),
+      ),
+    [grupos, escolhas],
+  );
+  const extras = opcoesEscolhidas.reduce((s, o) => s + o.preco * o.quantidade, 0);
+  const precoUnitario = (tamanhoSelecionado?.preco ?? produto.preco) + extras;
+  const gruposPendentes = grupos.filter((g) => {
+    const total = totalDoGrupo(escolhas, g);
+    return total < g.minimo || total > g.maximo;
+  });
+  const podeContinuar = produto.disponivel_hoje && gruposPendentes.length === 0;
+
+  // grupo de escolha única: trocar por outra opção; tocar de novo desmarca (se opcional).
+  function escolherUnica(g: ProdutoGrupo, opcaoId: string) {
+    setEscolhas((atual) => {
+      const marcada = (atual[g.id]?.[opcaoId] ?? 0) > 0;
+      if (marcada) return g.minimo === 0 ? { ...atual, [g.id]: {} } : atual;
+      return { ...atual, [g.id]: { [opcaoId]: 1 } };
+    });
+  }
+
+  // grupo com várias escolhas: soma/subtrai respeitando o máximo do grupo.
+  function ajustar(g: ProdutoGrupo, opcaoId: string, delta: 1 | -1) {
+    setEscolhas((atual) => {
+      const doGrupo = { ...(atual[g.id] ?? {}) };
+      const total = Object.values(doGrupo).reduce((s, q) => s + q, 0);
+      const novo = (doGrupo[opcaoId] ?? 0) + delta;
+      if (novo < 0 || (delta === 1 && total >= g.maximo)) return atual;
+      if (novo === 0) delete doGrupo[opcaoId];
+      else doGrupo[opcaoId] = novo;
+      return { ...atual, [g.id]: doGrupo };
+    });
+  }
 
   function continuar() {
+    if (!podeContinuar) return;
     adicionarItem(
       produto,
       tamanhoSelecionado ? { id: tamanhoSelecionado.id, nome: tamanhoSelecionado.nome, preco: tamanhoSelecionado.preco } : null,
       quantidade,
       observacoes,
+      opcoesEscolhidas,
     );
     router.push(href("/pagamento"));
   }
@@ -125,6 +179,99 @@ export function ProdutoClient({ produto }: { produto: Produto }) {
             </>
           )}
 
+          {grupos.map((g) => {
+            const total = totalDoGrupo(escolhas, g);
+            const pendente = total < g.minimo;
+            return (
+              <div key={g.id}>
+                <div className="my-7 h-px bg-line" />
+                <p className={cn("mb-1 text-[0.7rem] font-extrabold tracking-wide uppercase", pendente ? "text-red" : "text-orange")}>
+                  {rotuloDoGrupo(g)}
+                </p>
+                <h2 className={secao}>{g.nome}</h2>
+                <div className="mt-4 space-y-3">
+                  {g.opcoes.map((o) => {
+                    const qtd = escolhas[g.id]?.[o.id] ?? 0;
+                    const ativo = qtd > 0;
+
+                    if (g.maximo === 1) {
+                      return (
+                        <button
+                          key={o.id}
+                          type="button"
+                          disabled={!o.disponivel}
+                          onClick={() => escolherUnica(g, o.id)}
+                          aria-pressed={ativo}
+                          className={cn(
+                            "flex min-h-16 w-full items-center justify-between rounded-xl border bg-card px-4 py-3 text-left transition-colors disabled:opacity-50",
+                            ativo ? "border-orange bg-[#FFF6EC] ring-1 ring-orange" : "border-line",
+                          )}
+                        >
+                          <span className="text-[0.95rem] font-extrabold">
+                            {o.nome}
+                            {!o.disponivel && <span className="ml-2 text-[0.72rem] font-bold text-red">indisponível</span>}
+                          </span>
+                          <span className="flex items-center gap-3">
+                            {o.preco > 0 && <span className="text-[0.85rem] font-bold">+ {formatMoney(o.preco)}</span>}
+                            <span
+                              className={cn(
+                                "flex h-5 w-5 items-center justify-center rounded-full border text-[0.65rem] text-white",
+                                ativo ? "border-orange bg-orange" : "border-line",
+                              )}
+                            >
+                              {ativo && "✓"}
+                            </span>
+                          </span>
+                        </button>
+                      );
+                    }
+
+                    return (
+                      <div
+                        key={o.id}
+                        className={cn(
+                          "flex min-h-16 w-full items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3",
+                          ativo ? "border-orange bg-[#FFF6EC] ring-1 ring-orange" : "border-line",
+                          !o.disponivel && "opacity-50",
+                        )}
+                      >
+                        <span className="min-w-0 text-[0.95rem] font-extrabold">
+                          {o.nome}
+                          {!o.disponivel && <span className="ml-2 text-[0.72rem] font-bold text-red">indisponível</span>}
+                          {o.preco > 0 && <span className="block text-[0.82rem] font-bold text-ink-soft">+ {formatMoney(o.preco)}</span>}
+                        </span>
+                        <span className="flex flex-none items-center gap-1">
+                          {ativo && (
+                            <>
+                              <button
+                                type="button"
+                                aria-label={`Diminuir ${o.nome}`}
+                                onClick={() => ajustar(g, o.id, -1)}
+                                className="flex h-9 w-9 items-center justify-center rounded-full border border-line bg-card text-lg font-extrabold active:bg-line"
+                              >
+                                −
+                              </button>
+                              <span className="w-6 text-center text-[0.95rem] font-extrabold tabular-nums">{qtd}</span>
+                            </>
+                          )}
+                          <button
+                            type="button"
+                            aria-label={`Adicionar ${o.nome}`}
+                            disabled={!o.disponivel || total >= g.maximo}
+                            onClick={() => ajustar(g, o.id, 1)}
+                            className="flex h-9 w-9 items-center justify-center rounded-full bg-orange text-lg font-extrabold text-white disabled:opacity-40"
+                          >
+                            +
+                          </button>
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+
           <div className="my-7 h-px bg-line" />
           <div className="flex items-center justify-between">
             <h2 className={secao}>Quantidade</h2>
@@ -169,10 +316,10 @@ export function ProdutoClient({ produto }: { produto: Produto }) {
         <button
           type="button"
           onClick={continuar}
-          disabled={!produto.disponivel_hoje}
+          disabled={!podeContinuar}
           className="flex h-14 flex-1 items-center justify-between rounded-xl bg-orange px-5 text-[1rem] font-extrabold text-white disabled:opacity-50"
         >
-          <span>Continuar</span>
+          <span>{gruposPendentes.length > 0 ? `Falta escolher: ${gruposPendentes[0].nome}` : "Continuar"}</span>
           <span>{formatMoney(precoUnitario * quantidade)}</span>
         </button>
       </BottomActionBar>
