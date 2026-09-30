@@ -33,6 +33,8 @@ export interface NovoProdutoInput {
   tamanhos: { nome: string; preco: number }[];
   gerenciarEstoque: boolean;
   estoqueQuantidade: number | null;
+  // presente só quando o editor de complementos está disponível
+  grupos?: GrupoRascunho[];
 }
 
 export interface EdicaoProdutoInput {
@@ -97,6 +99,8 @@ export function AdminCardapioView({
   ]);
   const [gerenciarEstoque, setGerenciarEstoque] = useState(false);
   const [estoqueQuantidade, setEstoqueQuantidade] = useState("");
+  const [novosGrupos, setNovosGrupos] = useState<GrupoRascunho[]>([]);
+  const [erroNovosComplementos, setErroNovosComplementos] = useState<string | null>(null);
   const [editando, setEditando] = useState<Produto | null>(null);
   const [editNome, setEditNome] = useState("");
   const [editPreco, setEditPreco] = useState("");
@@ -198,6 +202,14 @@ export function AdminCardapioView({
       return;
     }
 
+    if (comComplementos) {
+      const problema = validarGrupos(novosGrupos);
+      if (problema) {
+        setErroNovosComplementos(problema);
+        return;
+      }
+    }
+
     onAdicionar({
       nome: nome.trim(),
       categoria,
@@ -207,7 +219,10 @@ export function AdminCardapioView({
       tamanhos: temTamanhos ? tamanhosValidos : [],
       gerenciarEstoque,
       estoqueQuantidade: gerenciarEstoque ? Number(estoqueQuantidade) || 0 : null,
+      ...(comComplementos ? { grupos: novosGrupos } : {}),
     });
+    setNovosGrupos([]);
+    setErroNovosComplementos(null);
     setNome("");
     setPreco("");
     setDescricao("");
@@ -418,6 +433,23 @@ export function AdminCardapioView({
                 className={cn(fieldClass, "resize-none")}
               />
             </div>
+
+            {comComplementos && (
+              <div className="space-y-2 sm:col-span-2">
+                <ComplementosEditor
+                  grupos={novosGrupos}
+                  onChange={(g) => {
+                    setNovosGrupos(g);
+                    setErroNovosComplementos(null);
+                  }}
+                />
+                {erroNovosComplementos && (
+                  <p role="alert" className="text-sm font-medium text-admin-destructive">
+                    {erroNovosComplementos}
+                  </p>
+                )}
+              </div>
+            )}
 
             <div className="rounded-md bg-admin-muted px-3 py-2.5 sm:col-span-2">
               <div className="flex items-center justify-between">

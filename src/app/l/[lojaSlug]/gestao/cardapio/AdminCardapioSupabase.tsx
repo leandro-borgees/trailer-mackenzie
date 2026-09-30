@@ -46,8 +46,20 @@ export function AdminCardapioSupabase({
         gerenciar_estoque: input.gerenciarEstoque,
         estoque_quantidade: input.estoqueQuantidade,
       });
-      setProdutos((atual) => [...atual, novo]);
-      mostrarToast("Produto cadastrado!");
+      let produtoFinal = novo;
+      let complementosOk = true;
+      if (input.grupos && input.grupos.length > 0) {
+        try {
+          produtoFinal = { ...novo, grupos: await salvarComplementosSupabase(novo.id, input.grupos) };
+        } catch (e) {
+          // o produto já existe; só os complementos falharam — dá pra refazer em Editar
+          console.error(e);
+          complementosOk = false;
+          mostrarToast("Produto cadastrado, mas os complementos não foram salvos. Abra Editar e tente de novo.", "erro");
+        }
+      }
+      setProdutos((atual) => [...atual, produtoFinal]);
+      if (complementosOk) mostrarToast("Produto cadastrado!");
       // avisa quem ativou "novidades do cardápio" — falha aqui não deve
       // travar o cadastro do produto, só fica sem notificar dessa vez.
       fetch("/api/notificar-cardapio", {

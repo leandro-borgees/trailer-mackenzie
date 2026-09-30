@@ -262,7 +262,14 @@ cliente, landing/login/planos em `/mesaviva`, admin: Pedidos. Portado na branch
    pode ocupar `/`. Revisar promessa "sem comissão" antes de divulgar `/mesaviva`.
 4. Testar de ponta a ponta no 1º pedido real: pedido entra em preparo, alerta sonoro,
    previsão pro cliente, impressão Epson 80 mm (driver + Chrome `--kiosk-printing`).
-5. Endereço da loja (mapa/retirada) não existe em `lojas`: exige migration.
+5. (Feito 2026-09-30) Dados da loja: Gestão > Configurações tem telefone, endereço de retirada
+   (CEP preenche via ViaCEP), horário semanal e "abertura automática", tudo em `loja_config`
+   (migration `2026-09-30_loja_dados_horario.sql`). Regra única `lojaEstaAberta`
+   (`src/lib/loja/horario.ts`, fuso pela UF): chave manual ligada E, se automática, dentro do horário.
+   Cardápio do cliente mostra endereço e "Abre hoje às…"; o sync de aberto/fechado do iFood usa a
+   mesma regra. A regra NÃO é imposta no servidor (`criar_pedido` não checa loja aberta; só a UI) —
+   furo antigo, ainda em aberto. Mapa não existe. Cadastro de produto agora também tem o editor
+   de complementos.
 6. Testar em produção: PagBank e cartão (MP). Impedir e-mail do MP c/ código Pix.
 7. Toggle "leaked password protection" do Supabase Auth (painel; baixa prioridade).
 8. WhatsApp "pedido pronto": stand-by (provedor não escolhido; NÃO supor).
