@@ -46,6 +46,14 @@ export async function avancarStatusSupabase(pedidoId: string, novoStatus: Status
   if (error) throw error;
 }
 
+/** Entrega própria: marca "saiu para entrega" / "entregue" (a função do banco confere a ordem e que quem chama é admin da loja). */
+export async function avancarEntregaSupabase(pedidoId: string, novo: "a_caminho" | "entregue"): Promise<void> {
+  const { createClient } = await import("@/lib/supabase/client");
+  const supabase = createClient();
+  const { error } = await supabase.rpc("atualizar_entrega_pedido", { p_id: pedidoId, p_entrega_status: novo });
+  if (error) throw error;
+}
+
 /** Mesma consulta de src/lib/data/pedidos.ts (getPedidosAdmin), só que via
  * cliente do navegador — usada pra atualizar a lista sozinha quando chega
  * pedido novo em tempo real (Realtime não entrega itens/nome do cliente

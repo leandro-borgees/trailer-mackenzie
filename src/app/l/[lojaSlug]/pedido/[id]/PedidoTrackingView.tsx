@@ -13,6 +13,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useLoja } from "@/lib/loja/loja-context";
 import { cn } from "@/lib/cn";
 import type { PedidoComItens, StatusPedido } from "@/lib/types";
+import { ehEntregaPropria, formatarEndereco, type EntregaStatus } from "@/lib/entrega/pedido";
 
 const mensagens: Record<string, string> = {
   aguardando_pagamento: "Confirmando seu pagamento...",
@@ -56,7 +57,8 @@ export function PedidoTrackingView({ pedido: pedidoInicial, nomeLoja }: { pedido
           (payload) => {
             const novoStatus = payload.new.status as StatusPedido;
             const prontoEstimadoEm = payload.new.pronto_estimado_em as string | null;
-            setPedido((atual) => ({ ...atual, status: novoStatus, pronto_estimado_em: prontoEstimadoEm }));
+            const novaEntrega = (payload.new.entrega_status ?? null) as EntregaStatus | null;
+            setPedido((atual) => ({ ...atual, status: novoStatus, pronto_estimado_em: prontoEstimadoEm, entrega_status: novaEntrega }));
           },
         )
         .subscribe((status, err) => {
@@ -102,15 +104,18 @@ export function PedidoTrackingView({ pedido: pedidoInicial, nomeLoja }: { pedido
     );
   }
 
+  const entrega = ehEntregaPropria(pedido);
+  const aCaminho = entrega && pedido.entrega_status === "a_caminho";
   const pronto = pedido.status === "finalizado";
   const rotuloStatus: Record<string, string> = {
     aguardando_pagamento: "Aguardando pagamento",
     recebido: "Pedido recebido",
     em_preparo: "Em preparo",
-    finalizado: "Pronto para retirada",
-    retirado: "Retirado",
+    finalizado: entrega ? (aCaminho ? "Saiu para entrega" : "Pronto, saindo para entrega") : "Pronto para retirada",
+    retirado: entrega ? "Entregue" : "Retirado",
     cancelado: "Cancelado",
   };
+  const taxaEntrega = entrega ? Number(pedido.taxa_entrega ?? 0) : 0;
   const previsao = pedido.status === "em_preparo" && pedido.pronto_estimado_em;
 
   return (
@@ -124,7 +129,7 @@ export function PedidoTrackingView({ pedido: pedidoInicial, nomeLoja }: { pedido
             <span className="w-[38px]" />
           </div>
           <p className="mt-6 text-[0.72rem] font-extrabold tracking-wide text-orange uppercase">
-            {pronto ? "Pedido pronto" : "Seu pedido"}
+            {pronto ? (aCaminho ? "A caminho" : "Pedido pronto") : "Seu pedido"}
           </p>
           <p className="mt-1 font-display text-[2.6rem] leading-none font-bold tabular-nums">#{pedido.id.slice(0, 8)}</p>
           <div
@@ -150,9 +155,9 @@ export function PedidoTrackingView({ pedido: pedidoInicial, nomeLoja }: { pedido
             )}
           >
             <p className={cn("text-[0.95rem] font-extrabold", cancelado ? "text-red" : "text-green")}>
-              {pronto ? "Pode vir buscar!" : mensagens[pedido.status]}
+              {pronto ? (entrega ? (aCaminho ? "Seu pedido saiu para entrega!" : "Seu pedido está pronto e já vai sair.") : "Pode vir buscar!") : entrega && pedido.status === "retirado" ? "Pedido entregue. Bom apetite!" : mensagens[pedido.status]}
             </p>
-            {pronto && (
+            {pronto && !entrega && (
               <p className="mt-1 text-[0.85rem] leading-relaxed text-ink-soft">
                 Mostre o pedido #{pedido.id.slice(0, 8)} no balcão. Ele está reservado pra você.
               </p>
@@ -160,7 +165,15 @@ export function PedidoTrackingView({ pedido: pedidoInicial, nomeLoja }: { pedido
           </div>
         </div>
 
-        {!cancelado && <Timeline status={pedido.status} prontoEstimadoEm={pedido.pronto_estimado_em} />}
+        {entrega && pedido.endereco_entrega && (
+          <div className="mx-5 mb-5 rounded-xl border border-line bg-card px-4 py-3.5 text-[0.88rem]">
+            <p className="font-extrabold text-dark">Entrega em</p>
+            <p className="mt-0.5 text-ink-soft">{formatarEndereco(pedido.endereco_entrega)}</p>
+            {pedido.endereco_entrega.referencia && <p className="text-ink-soft">Referência: {pedido.endereco_entrega.referencia}</p>}
+          </div>
+        )}
+
+        {!cancelado && <Timeline status={pedido.status} prontoEstimadoEm={pedido.pronto_estimado_em} entrega={entrega} entregaStatus={pedido.entrega_status} />}
 
         <div className="mx-5 rounded-xl border border-line bg-card px-4 py-4">
           <div className="mb-2 font-display text-[1.25rem] font-bold">Itens do pedido</div>
@@ -178,6 +191,12 @@ export function PedidoTrackingView({ pedido: pedidoInicial, nomeLoja }: { pedido
               <span className="font-bold text-dark">{formatMoney(item.preco_no_momento * item.quantidade)}</span>
             </div>
           ))}
+          {taxaEntrega > 0 && (
+            <div className="flex justify-between py-1.5 text-[0.9rem] text-ink-soft">
+              <span>Taxa de entrega</span>
+              <span className="font-bold text-dark">{formatMoney(taxaEntrega)}</span>
+            </div>
+          )}
           <div className="my-2.5 h-px bg-line" />
           <div className="flex justify-between text-[1.05rem] font-extrabold">
             <span>Total</span>
@@ -186,7 +205,7 @@ export function PedidoTrackingView({ pedido: pedidoInicial, nomeLoja }: { pedido
         </div>
 
         <p className="mt-6 px-5 text-center text-[0.75rem] text-ink-soft">
-          Retirada no local · Feito com <span className="font-extrabold text-dark">MesaViva</span>
+          {entrega ? "Entrega" : "Retirada no local"} · Feito com <span className="font-extrabold text-dark">MesaViva</span>
         </p>
       </div>
     </PhoneShell>

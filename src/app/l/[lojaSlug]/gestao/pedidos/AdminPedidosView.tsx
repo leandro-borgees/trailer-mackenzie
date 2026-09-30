@@ -21,7 +21,8 @@ import { EmptyState, PageHeader, SearchBox } from "@/components/admin/mesaviva/s
 import { formatHora, formatMoney } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import type { Disputa, PedidoAdmin, StatusPedido } from "@/lib/types";
-import { DetalhePedidoCorpo, formatarDecorrido, resumoItens, statusLabel } from "./pedido-comum";
+import { DetalhePedidoCorpo, formatarDecorrido, resumoItens } from "./pedido-comum";
+import { ehEntregaPropria, rotuloStatusPedido } from "@/lib/entrega/pedido";
 
 type Filtro = "todos" | "preparo" | "prontos";
 
@@ -130,12 +131,15 @@ export function AdminPedidosView({
   nomeLoja,
   pedidos,
   onAvancar,
+  onEntrega,
   disputas = [],
   onResponderDisputa,
 }: {
   nomeLoja: string;
   pedidos: PedidoAdmin[];
   onAvancar: (pedidoId: string, novoStatus: StatusPedido) => void;
+  // andamento da entrega própria: saiu pra entrega / entregue (sem ele os botões de entrega não aparecem)
+  onEntrega?: (pedidoId: string, novo: "a_caminho" | "entregue") => void;
   // pedidos de cancelamento do cliente (iFood) esperando resposta da loja
   disputas?: Disputa[];
   onResponderDisputa?: (disputaId: string, acao: "aceitar" | "recusar", motivo?: string) => void | Promise<void>;
@@ -204,7 +208,7 @@ export function AdminPedidosView({
   return (
     <AppShell lojaSlug={lojaSlug} nomeLoja={nomeLoja}>
       <div className="space-y-5">
-        <PageHeader title="Pedidos Novos" description="Pedidos em preparo e aguardando retirada, em tempo real." />
+        <PageHeader title="Pedidos Novos" description="Pedidos em preparo e prontos (para retirada ou entrega), em tempo real." />
 
         {temDisputa && (
           <div role="alert" className="flex items-start gap-3 rounded-lg bg-admin-destructive px-4 py-3 text-white">
@@ -226,7 +230,7 @@ export function AdminPedidosView({
                 [
                   ["todos", `Todos (${qtdPreparo + qtdProntos})`],
                   ["preparo", `Em preparo (${qtdPreparo})`],
-                  ["prontos", `Aguardando retirada (${qtdProntos})`],
+                  ["prontos", `Prontos (${qtdProntos})`],
                 ] as [Filtro, string][]
               ).map(([id, label]) => (
                 <Button key={id} variant={filtro === id ? "default" : "outline"} className="h-10 flex-none" onClick={() => setFiltro(id)}>
@@ -264,7 +268,7 @@ export function AdminPedidosView({
                             pronto ? "bg-admin-success" : "bg-admin-info",
                           )}
                         >
-                          {pronto ? "Aguardando retirada" : "Em preparo"}
+                          {pronto ? rotuloStatusPedido(p) : "Em preparo"}
                         </span>
                       </div>
                       <p className="mt-1 text-sm text-admin-muted-foreground">{formatarDecorrido(p.criado_em, agora)}</p>
@@ -310,7 +314,7 @@ export function AdminPedidosView({
                     {codigoPedido(atual)} {atual.cliente_nome}
                   </h2>
                   <p className="text-sm text-admin-muted-foreground">
-                    {statusLabel[atual.status]}
+                    {rotuloStatusPedido(atual)}
                     {atual.status === "em_preparo" && atual.pronto_estimado_em
                       ? ` · pronto às ${formatHora(atual.pronto_estimado_em)}`
                       : ""}
@@ -358,7 +362,20 @@ export function AdminPedidosView({
                     </Button>
                   </div>
                 )}
-                {atual.status === "finalizado" && (
+                {atual.status === "finalizado" && ehEntregaPropria(atual) && onEntrega && (
+                  <div className="flex justify-end border-t border-admin-border pt-4">
+                    {atual.entrega_status === "a_caminho" ? (
+                      <Button className="h-12 px-8" onClick={() => onEntrega(atual.id, "entregue")}>
+                        Entregue ao cliente
+                      </Button>
+                    ) : (
+                      <Button className="h-12 px-8" onClick={() => onEntrega(atual.id, "a_caminho")}>
+                        Saiu para entrega
+                      </Button>
+                    )}
+                  </div>
+                )}
+                {atual.status === "finalizado" && !ehEntregaPropria(atual) && (
                   <div className="flex justify-end border-t border-admin-border pt-4">
                     <Button className="h-12 px-8" onClick={() => onAvancar(atual.id, "retirado")}>
                       Cliente retirou o pedido

@@ -14,7 +14,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { imprimirComanda } from "@/lib/impressao/comanda";
 import { formatDataHora, formatHora, formatMoney, formatNomeItemPedido } from "@/lib/format";
 import type { PedidoAdmin, StatusPedido } from "@/lib/types";
-import { DetalhePedidoCorpo, metodoLabel, statusLabel } from "../pedido-comum";
+import { DetalhePedidoCorpo, metodoLabel } from "../pedido-comum";
+import { rotuloStatusPedido } from "@/lib/entrega/pedido";
 
 const fieldClass =
   "h-10 rounded-md border border-admin-input bg-admin-card px-3 text-sm text-admin-foreground outline-none focus-visible:ring-2 focus-visible:ring-admin-ring";
@@ -240,7 +241,7 @@ export function HistoricoView({ nomeLoja, pedidos }: { nomeLoja: string; pedidos
                               <TableCell>{p.cliente_nome}</TableCell>
                               <TableCell>{p.pagamento_metodo ? metodoLabel[p.pagamento_metodo] : "-"}</TableCell>
                               <TableCell>
-                                <StatusBadge status={statusLabel[p.status]} />
+                                <StatusBadge status={rotuloStatusPedido(p)} />
                               </TableCell>
                               <TableCell className="text-right font-bold">{formatMoney(p.valor_total)}</TableCell>
                               <TableCell className="text-right">

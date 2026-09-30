@@ -3,6 +3,7 @@ import { getProdutos } from "@/lib/data/produtos";
 import { getPerfilAtual, souAdminDaLoja } from "@/lib/data/perfil";
 import { getLojaAberta, getLojaDados, getTempoPreparoMinutos } from "@/lib/data/loja-config";
 import { resumoHorario } from "@/lib/loja/horario";
+import { lerConfigEntrega } from "@/lib/entrega/cotar";
 import { getLojaPorSlug } from "@/lib/data/lojas";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 import { LojaFechadaAviso } from "@/components/ui/LojaFechadaAviso";
@@ -16,14 +17,18 @@ export default async function Cardapio({ params }: { params: Promise<{ lojaSlug:
   const loja = await getLojaPorSlug(lojaSlug);
   if (!loja) notFound();
 
-  const [produtos, perfil, lojaAberta, admin, tempoPreparo, dados] = await Promise.all([
+  const [produtos, perfil, lojaAberta, admin, tempoPreparo, dados, cfgEntrega] = await Promise.all([
     getProdutos(loja.id),
     getPerfilAtual(),
     isSupabaseConfigured ? getLojaAberta(loja.id) : Promise.resolve(true),
     souAdminDaLoja(loja.id),
     isSupabaseConfigured ? getTempoPreparoMinutos(loja.id) : Promise.resolve(20),
     isSupabaseConfigured ? getLojaDados(loja.id) : Promise.resolve(null),
+    isSupabaseConfigured ? lerConfigEntrega(loja.id) : Promise.resolve(null),
   ]);
+
+  // mesma regra da tela de pagamento: entrega só aparece se a loja ligou, é própria e tem localização
+  const comEntrega = !!cfgEntrega && cfgEntrega.entrega_ativa && cfgEntrega.entrega_modo === "propria" && cfgEntrega.loja_lat != null;
 
   const e = dados?.endereco;
   const enderecoResumo = e?.logradouro
@@ -42,5 +47,5 @@ export default async function Cardapio({ params }: { params: Promise<{ lojaSlug:
     );
   }
 
-  return <CardapioClient produtos={produtos} nome={perfil?.nome ?? null} aberta={lojaAberta} tempoPreparo={tempoPreparo} enderecoResumo={enderecoResumo} />;
+  return <CardapioClient produtos={produtos} nome={perfil?.nome ?? null} aberta={lojaAberta} tempoPreparo={tempoPreparo} enderecoResumo={enderecoResumo} comEntrega={comEntrega} />;
 }

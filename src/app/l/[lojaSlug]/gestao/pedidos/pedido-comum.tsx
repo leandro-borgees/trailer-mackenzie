@@ -5,6 +5,7 @@ import { AlertTriangle, CalendarClock, MapPin, Timer, UserRound, Wallet } from "
 import { formatDataHora, formatHora, formatMoney, formatNomeItemPedido } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import type { PedidoAdmin, StatusPedido } from "@/lib/types";
+import { ehEntregaPropria, formatarEndereco, linkMapa, rotuloStatusPedido } from "@/lib/entrega/pedido";
 
 export const statusLabel: Record<StatusPedido, string> = {
   aguardando_pagamento: "Aguardando pagamento",
@@ -57,7 +58,9 @@ export function DetalhePedidoCorpo({
   const subtotal = pedido.itens.reduce((s, i) => s + i.preco_no_momento * i.quantidade, 0);
   const externo = pedido.origem === "ifood";
   const dados = pedido.origem_dados;
-  const taxaEntrega = dados?.taxa_entrega ?? 0;
+  const entregaPropria = ehEntregaPropria(pedido);
+  const enderecoPropria = entregaPropria ? pedido.endereco_entrega : null;
+  const taxaEntrega = entregaPropria ? (pedido.taxa_entrega ?? 0) : (dados?.taxa_entrega ?? 0);
   // desconto/ajuste (cupom, benefício do iFood): o que sobra entre total e itens + entrega.
   const taxaServico = dados?.taxa_servico ?? 0;
   const ajuste = externo ? pedido.valor_total - subtotal - taxaEntrega - taxaServico : 0;
@@ -91,9 +94,11 @@ export function DetalhePedidoCorpo({
           <Timer className="size-4 text-admin-muted-foreground" />
           {pedido.status === "em_preparo" && pedido.pronto_estimado_em
             ? `Pronto às ${formatHora(pedido.pronto_estimado_em)}`
-            : externo && dados?.tipo === "entrega"
-              ? "Entrega (iFood)"
-              : "Retirada no balcão"}
+            : entregaPropria
+              ? `Entrega${pedido.distancia_km != null ? ` · ${Number(pedido.distancia_km).toFixed(1).replace(".", ",")} km` : ""}`
+              : externo && dados?.tipo === "entrega"
+                ? "Entrega (iFood)"
+                : "Retirada no balcão"}
         </span>
         {externo && dados?.agendado_para && (
           <span className={chip}>
@@ -103,6 +108,18 @@ export function DetalhePedidoCorpo({
         )}
       </div>
 
+      {enderecoPropria && (
+        <div className="space-y-2 rounded-lg border border-admin-border px-4 py-3 text-sm">
+          <p className="flex items-start gap-2 font-semibold">
+            <MapPin className="mt-0.5 size-4 shrink-0 text-admin-muted-foreground" />
+            {formatarEndereco(enderecoPropria)}
+          </p>
+          {enderecoPropria.referencia && <p className="pl-6 text-admin-muted-foreground">Referência: {enderecoPropria.referencia}</p>}
+          <a href={linkMapa(enderecoPropria)} target="_blank" rel="noreferrer" className="inline-block pl-6 font-bold text-admin-primary underline">
+            Abrir no mapa
+          </a>
+        </div>
+      )}
       {externo && dados?.tipo === "entrega" && dados.endereco && (
         <p className="flex items-start gap-2 rounded-lg border border-admin-border px-4 py-3 text-sm">
           <MapPin className="mt-0.5 size-4 shrink-0 text-admin-muted-foreground" />
@@ -135,7 +152,7 @@ export function DetalhePedidoCorpo({
             pedido.status === "aguardando_pagamento" && "bg-admin-muted-foreground",
           )}
         >
-          {statusLabel[pedido.status]}
+          {rotuloStatusPedido(pedido)}
         </div>
         <div className="divide-y divide-admin-border">
           {pedido.itens.map((i) => (
@@ -165,7 +182,7 @@ export function DetalhePedidoCorpo({
             <span>Subtotal</span>
             <span>{formatMoney(subtotal)}</span>
           </div>
-          {externo && taxaEntrega > 0 && (
+          {(externo || entregaPropria) && taxaEntrega > 0 && (
             <div className="flex justify-between text-sm text-admin-muted-foreground">
               <span>Taxa de entrega</span>
               <span>{formatMoney(taxaEntrega)}</span>

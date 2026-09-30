@@ -342,8 +342,9 @@ Feito: migration base (`loja_config` com faixas/raio/mínimo/coords, `pedidos.ti
 Configurações. Princípio: taxa SEMPRE calculada no servidor; pedido de entrega entrará por RPC só service_role
 (`criar_pedido_entrega`), `criar_pedido` segue só retirada. A `loja-teste` está com entrega ligada (Goiânia, dado de teste).
 Fase 2 feita (cliente escolhe Retirar/Entrega no resumo, taxa pelo servidor, `criar_pedido_entrega` só service_role,
-`_criar_pedido_core` compartilhado). **Falta a Fase 3** (painel/comanda com endereço, "Saiu para entrega"/"Entregue") e a Loggi:
-**não ligar entrega em loja real antes da Fase 3.** RPC só-service_role: revogar de `anon` E `authenticated` (o `revoke from public`
+`_criar_pedido_core` compartilhado). Fase 3 feita (painel, comanda e acompanhamento do cliente com endereço/taxa e "Saiu para entrega"/"Entregue").
+**Falta:** Loggi (entrega parceira) e separar a taxa de entrega nos Relatórios/Finanças. `vw_pedidos_admin` lista colunas à mão:
+coluna nova em `pedidos` precisa ser acrescentada na view. RPC só-service_role: revogar de `anon` E `authenticated` (o `revoke from public`
 não basta no Supabase).
 
 ## Projeto irmão (não confundir)

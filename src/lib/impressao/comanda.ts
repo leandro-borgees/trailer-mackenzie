@@ -4,6 +4,7 @@ import { montarComandaEscPos } from "@/lib/impressao/escpos";
 import { imprimirQz } from "@/lib/impressao/qz";
 import { codigoPedido } from "@/lib/pedidos/codigo";
 import type { PedidoAdmin } from "@/lib/types";
+import { ehEntregaPropria, formatarEndereco } from "@/lib/entrega/pedido";
 
 const metodoLabel: Record<string, string> = { pix: "Pix", debito: "Débito", credito: "Crédito" };
 
@@ -41,6 +42,13 @@ export function montarComandaHtml(pedido: PedidoAdmin, nomeLoja: string, config:
       : pedido.pagamento_gateway;
   const tipoEntrega = externo && dados?.tipo === "entrega" ? "<div><b>ENTREGA (iFood)</b></div>" : externo ? "<div><b>RETIRADA (iFood)</b></div>" : "";
   const endereco = externo && dados?.tipo === "entrega" && dados.endereco ? `<div>End: ${escaparHtml(dados.endereco)}</div>` : "";
+  const propria = ehEntregaPropria(pedido) && pedido.endereco_entrega;
+  const blocoEntrega = propria
+    ? `<div><b>ENTREGA${pedido.distancia_km != null ? ` · ${Number(pedido.distancia_km).toFixed(1).replace(".", ",")} km` : ""}</b></div>` +
+      `<div>End: ${escaparHtml(formatarEndereco(pedido.endereco_entrega!))}</div>` +
+      (pedido.endereco_entrega!.referencia ? `<div>Ref: ${escaparHtml(pedido.endereco_entrega!.referencia)}</div>` : "")
+    : "";
+  const linhaTaxa = propria && (pedido.taxa_entrega ?? 0) > 0 ? `<div class="item"><span>Taxa de entrega</span><span>${formatMoney(pedido.taxa_entrega ?? 0)}</span></div>` : "";
   const obsPedido = externo && dados?.observacoes ? `<div>OBS: ${escaparHtml(dados.observacoes)}</div>` : "";
 
   const corpo = `  <div class="centro loja">${escaparHtml(nomeLoja)}</div>
@@ -49,10 +57,11 @@ export function montarComandaHtml(pedido: PedidoAdmin, nomeLoja: string, config:
   <div class="linha"></div>
   <div>Cliente: <b>${escaparHtml(pedido.cliente_nome)}</b></div>
   ${config.mostrarTelefone && pedido.cliente_celular ? `<div>Tel: ${escaparHtml(pedido.cliente_celular)}</div>` : ""}
-  ${tipoEntrega}${endereco}
+  ${tipoEntrega}${endereco}${blocoEntrega}
   ${previsao}
   <div class="linha"></div>
   ${itens}
+  ${linhaTaxa}
   ${obsPedido}
   <div class="linha"></div>
   <div class="total"><span>TOTAL</span><span>${formatMoney(pedido.valor_total)}</span></div>

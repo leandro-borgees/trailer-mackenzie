@@ -1,5 +1,6 @@
 import { cn } from "@/lib/cn";
 import type { StatusPedido } from "@/lib/types";
+import type { EntregaStatus } from "@/lib/entrega/pedido";
 
 const etapas: Array<{ chave: StatusPedido; label: string; desc: string }> = [
   { chave: "aguardando_pagamento", label: "Aguardando pagamento", desc: "Confirmando seu pagamento" },
@@ -7,6 +8,22 @@ const etapas: Array<{ chave: StatusPedido; label: string; desc: string }> = [
   { chave: "em_preparo", label: "Em preparo", desc: "Seu pedido está sendo feito" },
   { chave: "finalizado", label: "Pronto para retirada", desc: "Pode vir buscar!" },
 ];
+
+// Entrega própria: pronto -> a caminho -> entregue (o status do pedido sozinho não distingue).
+const etapasEntrega: Array<{ chave: string; label: string; desc: string }> = [
+  { chave: "aguardando_pagamento", label: "Aguardando pagamento", desc: "Confirmando seu pagamento" },
+  { chave: "em_preparo", label: "Em preparo", desc: "Seu pedido está sendo feito" },
+  { chave: "pronto", label: "Pronto", desc: "Já vai sair para entrega" },
+  { chave: "a_caminho", label: "Saiu para entrega", desc: "Está a caminho do seu endereço" },
+  { chave: "entregue", label: "Entregue", desc: "Bom apetite!" },
+];
+
+function chaveEntrega(status: StatusPedido, entregaStatus?: EntregaStatus | null): string {
+  if (status === "retirado") return "entregue";
+  if (status === "finalizado") return entregaStatus === "a_caminho" ? "a_caminho" : "pronto";
+  if (status === "recebido") return "em_preparo";
+  return status;
+}
 
 // Janela de ±5min ao redor da previsão calculada no servidor (ver
 // atualizar_status_pedido) — uma janela transmite mais confiança que um
@@ -19,14 +36,27 @@ export function formatarJanelaHorario(prontoEstimadoEm: string): string {
   return `${fmt(inicio)} e ${fmt(fim)}`;
 }
 
-export function Timeline({ status, prontoEstimadoEm }: { status: StatusPedido; prontoEstimadoEm?: string | null }) {
-  const atual = etapas.findIndex((e) => e.chave === (status === "retirado" ? "finalizado" : status));
+export function Timeline({
+  status,
+  prontoEstimadoEm,
+  entrega = false,
+  entregaStatus,
+}: {
+  status: StatusPedido;
+  prontoEstimadoEm?: string | null;
+  entrega?: boolean;
+  entregaStatus?: EntregaStatus | null;
+}) {
+  const etapas_ = entrega ? etapasEntrega : etapas;
+  const chaveAtual = entrega ? chaveEntrega(status, entregaStatus) : status === "retirado" ? "finalizado" : status;
+  // entrega concluída: todas as etapas (inclusive "Entregue") ficam marcadas como feitas
+  const atual = entrega && chaveAtual === "entregue" ? etapas_.length : etapas_.findIndex((e) => e.chave === chaveAtual);
 
   return (
     <div className="mx-5 mb-7">
-      {etapas.map((etapa, i) => {
+      {etapas_.map((etapa, i) => {
         const estado = i < atual ? "done" : i === atual ? "active" : "pendente";
-        const ultimo = i === etapas.length - 1;
+        const ultimo = i === etapas_.length - 1;
         const mostrarPrevisao = etapa.chave === "em_preparo" && estado === "active" && prontoEstimadoEm;
         return (
           <div key={etapa.chave} className="flex gap-3.5">

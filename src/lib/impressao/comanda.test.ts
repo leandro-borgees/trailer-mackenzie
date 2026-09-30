@@ -55,3 +55,43 @@ describe("montarComandaHtml", () => {
     expect(html).toContain("size: 80mm auto");
   });
 });
+
+describe("montarComandaHtml: entrega própria", () => {
+  const entrega: PedidoAdmin = {
+    ...pedido,
+    tipo_entrega: "entrega",
+    distancia_km: 3.14,
+    taxa_entrega: 9,
+    entrega_status: "aguardando_despacho",
+    endereco_entrega: {
+      cep: "74230030",
+      logradouro: "Avenida T 4",
+      numero: "100",
+      complemento: "Apto <1>",
+      bairro: "Setor Bueno",
+      cidade: "Goiânia",
+      uf: "GO",
+      referencia: "portão azul",
+    },
+  };
+  const html = montarComandaHtml(entrega, "Trailer do Erivan");
+
+  it("imprime o endereço, a distância, a referência e a taxa", () => {
+    expect(html).toContain("ENTREGA · 3,1 km");
+    expect(html).toContain("Avenida T 4, 100");
+    expect(html).toContain("CEP 74230-030");
+    expect(html).toContain("Ref: portão azul");
+    expect(html).toContain("Taxa de entrega");
+    expect(html).toContain("R$ 9,00");
+  });
+
+  it("escapa o que o cliente digitou no endereço", () => {
+    expect(html).not.toContain("Apto <1>");
+    expect(html).toContain("Apto &lt;1&gt;");
+  });
+
+  it("retirada não ganha bloco de entrega", () => {
+    expect(montarComandaHtml(pedido, "Trailer do Erivan")).not.toContain("ENTREGA");
+  });
+});
+

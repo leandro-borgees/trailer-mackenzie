@@ -106,6 +106,8 @@ export interface OpcaoItem {
   preco: number;
 }
 
+import type { EnderecoEntrega, EntregaStatus } from "@/lib/entrega/pedido";
+
 export type OrigemPedido = "proprio" | "ifood";
 
 /** Dados extras de pedido vindo de fora, já formatados pra tela/comanda. */
@@ -145,6 +147,12 @@ export interface Pedido {
   cliente_nome_externo?: string | null;
   cliente_celular_externo?: string | null;
   origem_dados?: OrigemDados | null;
+  // entrega própria da loja (ver docs/plano-entrega.md); ausente/retirada = cliente busca no local
+  tipo_entrega?: "retirada" | "entrega";
+  endereco_entrega?: EnderecoEntrega | null;
+  distancia_km?: number | null;
+  taxa_entrega?: number | null;
+  entrega_status?: EntregaStatus | null;
 }
 
 /** Pedido de cancelamento do cliente (handshake do iFood) esperando resposta da loja. */

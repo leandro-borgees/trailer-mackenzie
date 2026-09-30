@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { avancarStatusSupabase, buscarPedidosAdminSupabase } from "@/lib/data/pedidos-actions";
+import { avancarEntregaSupabase, avancarStatusSupabase, buscarPedidosAdminSupabase } from "@/lib/data/pedidos-actions";
 import { buscarDisputasPendentesSupabase, responderDisputaIfood } from "@/lib/data/disputas-client";
 import { createClient } from "@/lib/supabase/client";
 import { useToast } from "@/components/ui/toast/toast-context";
@@ -86,6 +86,23 @@ export function AdminPedidosSupabase({
     }
   }
 
+  async function onEntrega(pedidoId: string, novo: "a_caminho" | "entregue") {
+    const anterior = pedidos;
+    setPedidos((atual) =>
+      atual.map((p) =>
+        p.id === pedidoId ? { ...p, status: novo === "entregue" ? "retirado" : "finalizado", entrega_status: novo } : p,
+      ),
+    );
+    try {
+      await avancarEntregaSupabase(pedidoId, novo);
+      mostrarToast(novo === "a_caminho" ? "Pedido saiu para entrega" : "Pedido entregue");
+    } catch (e) {
+      setPedidos(anterior);
+      console.error(e);
+      mostrarToast("Não deu pra atualizar a entrega desse pedido. Tente de novo.", "erro");
+    }
+  }
+
   async function onResponderDisputa(disputaId: string, acao: "aceitar" | "recusar", motivo?: string) {
     try {
       await responderDisputaIfood(disputaId, acao, motivo);
@@ -102,6 +119,7 @@ export function AdminPedidosSupabase({
       nomeLoja={nomeLoja}
       pedidos={pedidos}
       onAvancar={onAvancar}
+      onEntrega={onEntrega}
       disputas={disputas}
       onResponderDisputa={onResponderDisputa}
     />

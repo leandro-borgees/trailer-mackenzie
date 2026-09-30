@@ -21,9 +21,10 @@ interface CardapioClientProps {
   aberta: boolean;
   tempoPreparo: number;
   enderecoResumo?: string | null;
+  comEntrega?: boolean;
 }
 
-export function CardapioClient({ produtos, nome, aberta, tempoPreparo, enderecoResumo }: CardapioClientProps) {
+export function CardapioClient({ produtos, nome, aberta, tempoPreparo, enderecoResumo, comEntrega }: CardapioClientProps) {
   const [categoria, setCategoria] = useState("Todos");
   const [busca, setBusca] = useState("");
   const { href, loja } = useLoja();
@@ -86,7 +87,7 @@ export function CardapioClient({ produtos, nome, aberta, tempoPreparo, enderecoR
               {aberta ? "Aberto agora" : "Fechado"}
             </span>
             <span className="text-white/70">Pronto em ~{tempoPreparo} min</span>
-            <span className="text-white/70">Retirada no local</span>
+            <span className="text-white/70">{comEntrega ? "Retirada ou entrega" : "Retirada no local"}</span>
           </div>
           {enderecoResumo && <p className="mt-2 text-[0.8rem] text-white/70">{enderecoResumo}</p>}
         </header>

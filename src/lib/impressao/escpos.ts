@@ -7,6 +7,7 @@ import { formatDataHora, formatHora, formatMoney, formatNomeItemPedido } from "@
 import { CONFIG_PADRAO, type ConfigImpressao } from "@/lib/impressao/config";
 import { codigoPedido } from "@/lib/pedidos/codigo";
 import type { PedidoAdmin } from "@/lib/types";
+import { ehEntregaPropria, formatarEndereco } from "@/lib/entrega/pedido";
 
 const metodoLabel: Record<string, string> = { pix: "Pix", debito: "Débito", credito: "Crédito" };
 
@@ -66,6 +67,13 @@ function montarUmaVia(pedido: PedidoAdmin, nomeLoja: string, config: ConfigImpre
     e.bold(true).line(dados?.tipo === "entrega" ? "ENTREGA (iFood)" : "RETIRADA (iFood)").bold(false);
     if (dados?.tipo === "entrega" && dados.endereco) for (const l of quebrar(`End: ${dados.endereco}`, colunas)) e.line(l);
   }
+  const propria = ehEntregaPropria(pedido) ? pedido.endereco_entrega : null;
+  if (propria) {
+    const km = pedido.distancia_km != null ? ` - ${Number(pedido.distancia_km).toFixed(1).replace(".", ",")} km` : "";
+    e.bold(true).line(`ENTREGA${km}`).bold(false);
+    for (const l of quebrar(`End: ${formatarEndereco(propria)}`, colunas)) e.line(l);
+    if (propria.referencia) for (const l of quebrar(`Ref: ${propria.referencia}`, colunas)) e.line(l);
+  }
   if (config.mostrarPrevisao && pedido.pronto_estimado_em) e.line(`Pronto às ${formatHora(pedido.pronto_estimado_em)}`);
   e.line(traco);
   for (const item of pedido.itens) {
@@ -78,6 +86,7 @@ function montarUmaVia(pedido: PedidoAdmin, nomeLoja: string, config: ConfigImpre
     for (const o of item.opcoes ?? []) for (const l of quebrar(`+ ${o.quantidade > 1 ? `${o.quantidade}x ` : ""}${o.nome}`, colunas - 2)) e.line(`  ${l}`);
     if (item.observacoes) for (const l of quebrar(`OBS: ${item.observacoes}`, colunas - 2)) e.line(`  ${l}`);
   }
+  if (propria && (pedido.taxa_entrega ?? 0) > 0) e.line(doisLados("Taxa de entrega", formatMoney(pedido.taxa_entrega ?? 0), colunas));
   if (externo && dados?.observacoes) for (const l of quebrar(`OBS: ${dados.observacoes}`, colunas)) e.line(l);
   e.line(traco);
   e.bold(true).line(doisLados("TOTAL", formatMoney(pedido.valor_total), colunas)).bold(false);
