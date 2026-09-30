@@ -51,11 +51,14 @@ function descreverPagamentos(pedido: Json): string | null {
     .map((m) => {
       const metodo = txt(m.method) ?? "";
       const nome = metodoLabel[metodo] ?? metodo ?? "Pagamento";
-      const pago = txt(m.type) === "PREPAID";
+      // pedido pago no app vem com prepaid=true / type ONLINE; o resto é cobrado na entrega.
+      const pago = m.prepaid === true || txt(m.type) === "ONLINE" || txt(m.type) === "PREPAID";
       const quando = pago ? "pago no iFood" : "cobrar na entrega";
+      const bandeira = txt(obj(m.card).brand);
+      const detalhe = bandeira ? ` ${bandeira}` : "";
       const troco = num(obj(m.cash).changeFor);
       const extra = metodo === "CASH" && troco > 0 ? ` (troco para R$ ${troco.toFixed(2).replace(".", ",")})` : "";
-      return `${nome} — ${quando}${extra}`;
+      return `${nome}${detalhe} — ${quando}${extra}`;
     })
     .join(" + ");
 }
@@ -70,6 +73,15 @@ function formatarEndereco(delivery: Json): string | null {
     txt(e.reference) ? `Ref.: ${txt(e.reference)}` : null,
   ].filter((p): p is string => !!p);
   return partes.length ? partes.join(" · ") : null;
+}
+
+/** O iFood mascara o telefone do cliente (0800...) e manda um "localizador": quem
+ * liga precisa informá-lo pra ser transferido pro cliente. */
+function telefoneDoCliente(phone: Json): string | null {
+  const numero = txt(phone.number);
+  const localizador = txt(phone.localizer);
+  if (!numero) return null;
+  return localizador ? `${numero} (ID ${localizador})` : numero;
 }
 
 export function mapearPedidoIfood(pedido: unknown): PedidoRegistro | null {
@@ -92,11 +104,19 @@ export function mapearPedidoIfood(pedido: unknown): PedidoRegistro | null {
       quantidade,
       preco_unitario: Math.round(unitario * 100) / 100,
       observacoes: txt(item.observations),
-      opcoes: arr(item.options).map((o) => ({
-        nome: txt(o.name) ?? "Opção",
-        quantidade: Math.max(1, Math.round(num(o.quantity)) || 1),
-        preco: num(o.price) || num(o.unitPrice),
-      })),
+      // complemento (2º nível) e, logo abaixo dele, as customizações (3º nível).
+      opcoes: arr(item.options).flatMap((o) => [
+        {
+          nome: txt(o.name) ?? "Opção",
+          quantidade: Math.max(1, Math.round(num(o.quantity)) || 1),
+          preco: num(o.price) || num(o.unitPrice),
+        },
+        ...arr(o.customizations).map((c) => ({
+          nome: `- ${txt(c.name) ?? "Customização"}`,
+          quantidade: Math.max(1, Math.round(num(c.quantity)) || 1),
+          preco: num(c.price) || num(c.unitPrice),
+        })),
+      ]),
     };
   });
 
@@ -111,7 +131,7 @@ export function mapearPedidoIfood(pedido: unknown): PedidoRegistro | null {
     codigo: txt(p.displayId),
     valor_total: num(total.orderAmount),
     nome: txt(cliente.name) ?? "Cliente iFood",
-    celular: txt(obj(cliente.phone).number),
+    celular: telefoneDoCliente(obj(cliente.phone)),
     criado_em: txt(p.createdAt),
     itens,
     dados: {
@@ -121,6 +141,7 @@ export function mapearPedidoIfood(pedido: unknown): PedidoRegistro | null {
       observacoes: observacoes.length ? observacoes.join(" | ") : null,
       agendado_para: agendado,
       taxa_entrega: num(total.deliveryFee) || null,
+      taxa_servico: num(total.additionalFees) || null,
     },
   };
 }

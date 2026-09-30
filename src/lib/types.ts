@@ -88,6 +88,7 @@ export interface OrigemDados {
   observacoes?: string | null;
   agendado_para?: string | null;
   taxa_entrega?: number | null;
+  taxa_servico?: number | null;
 }
 
 export interface Pedido {

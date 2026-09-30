@@ -54,7 +54,8 @@ export function DetalhePedidoCorpo({
   const dados = pedido.origem_dados;
   const taxaEntrega = dados?.taxa_entrega ?? 0;
   // desconto/ajuste (cupom, benefício do iFood): o que sobra entre total e itens + entrega.
-  const ajuste = externo ? pedido.valor_total - subtotal - taxaEntrega : 0;
+  const taxaServico = dados?.taxa_servico ?? 0;
+  const ajuste = externo ? pedido.valor_total - subtotal - taxaEntrega - taxaServico : 0;
   const chip = "flex items-center gap-2 rounded-full border border-admin-border bg-admin-card px-4 py-2 text-sm font-semibold";
   return (
     <div className="space-y-4">
@@ -154,6 +155,12 @@ export function DetalhePedidoCorpo({
             <div className="flex justify-between text-sm text-admin-muted-foreground">
               <span>Taxa de entrega</span>
               <span>{formatMoney(taxaEntrega)}</span>
+            </div>
+          )}
+          {externo && taxaServico > 0 && (
+            <div className="flex justify-between text-sm text-admin-muted-foreground">
+              <span>Taxa de serviço</span>
+              <span>{formatMoney(taxaServico)}</span>
             </div>
           )}
           {Math.abs(ajuste) >= 0.01 && (
