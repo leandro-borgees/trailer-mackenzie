@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { PhoneShell } from "@/components/ui/PhoneShell";
 import { AdminLogoutButton } from "@/components/ui/AdminLogoutButton";
 import { Toggle } from "@/components/ui/Toggle";
 import { useToast } from "@/components/ui/toast/toast-context";
@@ -27,9 +26,9 @@ export function SuperAdminView({ lojasIniciais }: { lojasIniciais: Loja[] }) {
   }
 
   return (
-    <PhoneShell>
-      <div className="pb-10">
-        <div className="flex items-start justify-between px-5 pt-5.5 pb-1.5">
+    <div className="min-h-dvh bg-bg pb-10">
+      <div className="mx-auto max-w-4xl px-5 sm:px-8">
+        <div className="flex items-start justify-between pt-5.5 pb-1.5">
           <div>
             <h1 className="font-display text-2xl font-bold">Super admin</h1>
             <p className="mt-0.5 text-sm text-ink-soft">Todas as lojas do SaaS</p>
@@ -39,14 +38,14 @@ export function SuperAdminView({ lojasIniciais }: { lojasIniciais: Loja[] }) {
 
         <Link
           href="/super-admin/nova"
-          className="mx-5 mt-5 block rounded-full bg-orange py-3.5 text-center text-[0.95rem] font-extrabold text-white shadow-[0_10px_22px_-6px_rgba(217,105,14,.55)]"
+          className="mt-5 block rounded-full bg-orange py-3.5 text-center text-[0.95rem] font-extrabold text-white shadow-[0_10px_22px_-6px_rgba(217,105,14,.55)] sm:inline-block sm:px-8"
         >
           + Nova loja
         </Link>
 
-        <div className="mx-5 mt-6 flex flex-col gap-2.5">
+        <div className="mt-6 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
           {lojas.length === 0 && (
-            <p className="py-10 text-center text-sm text-ink-soft">Nenhuma loja cadastrada ainda.</p>
+            <p className="col-span-full py-10 text-center text-sm text-ink-soft">Nenhuma loja cadastrada ainda.</p>
           )}
           {lojas.map((loja) => (
             <div key={loja.id} className="cartao-suave flex items-center gap-3 rounded-2xl px-4 py-3.5">
@@ -59,6 +58,6 @@ export function SuperAdminView({ lojasIniciais }: { lojasIniciais: Loja[] }) {
           ))}
         </div>
       </div>
-    </PhoneShell>
+    </div>
   );
 }

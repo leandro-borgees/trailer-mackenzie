@@ -2,7 +2,6 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { PhoneShell } from "@/components/ui/PhoneShell";
 import { TopBackButton } from "@/components/ui/TopBackButton";
 import { criarLojaSupabase } from "@/lib/data/lojas-admin";
 
@@ -49,17 +48,17 @@ export default function NovaLoja() {
   }
 
   return (
-    <PhoneShell>
-      <div className="pb-10">
-        <div className="px-5 pt-4.5 pb-1">
+    <div className="min-h-dvh bg-bg pb-10">
+      <div className="mx-auto max-w-lg px-5 sm:px-8">
+        <div className="pt-4.5 pb-1">
           <TopBackButton href="/super-admin" variant="inline" />
         </div>
-        <div className="px-5 pt-3 pb-5">
+        <div className="pt-3 pb-5">
           <h1 className="font-display text-2xl font-bold">Nova loja</h1>
           <p className="mt-0.5 text-sm text-ink-soft">Cadastro manual — o lojista ainda não se cadastra sozinho.</p>
         </div>
 
-        <form onSubmit={handleSubmit} className="cartao-suave mx-5 rounded-2xl p-4.5" noValidate>
+        <form onSubmit={handleSubmit} className="cartao-suave rounded-2xl p-4.5" noValidate>
           <label htmlFor="nome" className="mb-1.5 block text-[0.78rem] font-bold text-ink-soft">
             Nome da loja
           </label>
@@ -97,6 +96,6 @@ export default function NovaLoja() {
           </button>
         </form>
       </div>
-    </PhoneShell>
+    </div>
   );
 }
