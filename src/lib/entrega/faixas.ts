@@ -1,0 +1,50 @@
+// Taxa de entrega por distância (puro: sem banco nem rede, roda no servidor e no client).
+// Faixas guardadas em loja_config.faixas_entrega: [{ ate_km, taxa }]. Vale a PRIMEIRA faixa
+// (em ordem crescente de km) cujo ate_km >= distância. Acima da última, ou do raio máximo, não entrega.
+
+export interface FaixaEntrega {
+  ate_km: number;
+  taxa: number;
+}
+
+const arred2 = (n: number) => Math.round(n * 100) / 100;
+
+/** Lê o jsonb do banco: descarta item inválido e ordena por km. */
+export function normalizarFaixas(bruto: unknown): FaixaEntrega[] {
+  if (!Array.isArray(bruto)) return [];
+  return bruto
+    .map((f) => ({ ate_km: Number((f as FaixaEntrega)?.ate_km), taxa: Number((f as FaixaEntrega)?.taxa) }))
+    .filter((f) => Number.isFinite(f.ate_km) && f.ate_km > 0 && Number.isFinite(f.taxa) && f.taxa >= 0)
+    .map((f) => ({ ate_km: arred2(f.ate_km), taxa: arred2(f.taxa) }))
+    .sort((a, b) => a.ate_km - b.ate_km);
+}
+
+/** Erro de validação pra mostrar na tela do lojista, ou null. */
+export function validarFaixas(faixas: FaixaEntrega[]): string | null {
+  if (faixas.length === 0) return "Cadastre pelo menos uma faixa de distância.";
+  const vistos = new Set<number>();
+  for (const f of faixas) {
+    if (!(f.ate_km > 0)) return "Cada faixa precisa de uma distância maior que zero.";
+    if (!(f.taxa >= 0)) return "A taxa não pode ser negativa.";
+    if (vistos.has(f.ate_km)) return `Há duas faixas até ${f.ate_km} km.`;
+    vistos.add(f.ate_km);
+  }
+  return null;
+}
+
+/** Taxa da entrega, ou null se a distância passa da última faixa / do raio máximo. */
+export function taxaPorDistancia(faixas: FaixaEntrega[], km: number, raioMaxKm?: number | null): number | null {
+  if (!(km >= 0)) return null;
+  if (raioMaxKm != null && km > raioMaxKm) return null;
+  const f = normalizarFaixas(faixas).find((x) => x.ate_km >= km);
+  return f ? f.taxa : null;
+}
+
+/** Distância em linha reta (km) entre dois pontos, fórmula de Haversine. */
+export function distanciaKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
+  const rad = (g: number) => (g * Math.PI) / 180;
+  const dLat = rad(b.lat - a.lat);
+  const dLng = rad(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 6371 * 2 * Math.asin(Math.min(1, Math.sqrt(h)));
+}

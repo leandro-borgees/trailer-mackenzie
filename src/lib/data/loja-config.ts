@@ -1,4 +1,5 @@
 import { lojaEstaAberta, normalizarHorario, type DiaHorario } from "@/lib/loja/horario";
+import { normalizarFaixas, type FaixaEntrega } from "@/lib/entrega/faixas";
 
 export interface LojaEndereco {
   cep: string;
@@ -76,4 +77,32 @@ export async function getTempoPreparoMinutos(lojaId: string): Promise<number> {
     .maybeSingle();
   if (error) throw error;
   return data?.tempo_preparo_minutos ?? 20;
+}
+
+export interface ConfigEntregaAdmin {
+  ativa: boolean;
+  raioMaxKm: number | null;
+  faixas: FaixaEntrega[];
+  pedidoMinimo: number;
+  acrescimoMin: number;
+  localizada: boolean; // a loja já tem coordenadas (CEP geocodificado)
+}
+
+export async function getConfigEntregaAdmin(lojaId: string): Promise<ConfigEntregaAdmin> {
+  const { createClient } = await import("@/lib/supabase/server");
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("loja_config")
+    .select("entrega_ativa, raio_max_km, faixas_entrega, pedido_minimo_entrega, entrega_acrescimo_min, loja_lat, loja_lng")
+    .eq("loja_id", lojaId)
+    .maybeSingle();
+  if (error) throw error;
+  return {
+    ativa: data?.entrega_ativa ?? false,
+    raioMaxKm: data?.raio_max_km == null ? null : Number(data.raio_max_km),
+    faixas: normalizarFaixas(data?.faixas_entrega),
+    pedidoMinimo: Number(data?.pedido_minimo_entrega ?? 0),
+    acrescimoMin: data?.entrega_acrescimo_min ?? 20,
+    localizada: data?.loja_lat != null && data?.loja_lng != null,
+  };
 }

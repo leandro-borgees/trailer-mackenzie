@@ -332,6 +332,17 @@ cliente, landing/login/planos em `/mesaviva`, admin: Pedidos. Portado na branch
   acrescentar o valor no check `pedidos_origem_check` e o nome em `src/lib/integracoes/origens.ts`; a tela e a
   RPC não mudam. Fora do escopo ainda: Dashboard/Marketing/Relatórios contam só cliente do site (`clientes_loja`).
 
+## Entrega (em construção, 2026-09-30) — plano e achados em `docs/plano-entrega.md`
+
+Taxa por distância (km, linha reta) entre o endereço da loja e o do cliente; entrega própria agora, Loggi depois;
+pagamento só online. Cada loja liga a sua (`loja_config.entrega_ativa`, padrão false; Erivan segue só retirada).
+Feito: migration base (`loja_config` com faixas/raio/mínimo/coords, `pedidos.tipo_entrega`/`endereco_entrega`/
+`taxa_entrega`/`entrega_status`, `enderecos_cliente`), geocodificação por RUA via OpenStreetMap (o CEP da BrasilAPI
+é o centro da cidade em vários lugares — não usar como ponto principal), `/api/entrega/cotar`, painel Entrega em
+Configurações. Princípio: taxa SEMPRE calculada no servidor; pedido de entrega entrará por RPC só service_role
+(`criar_pedido_entrega`), `criar_pedido` segue só retirada. A `loja-teste` está com entrega ligada (Goiânia, dado de teste).
+**Falta:** escolha de entrega no site do cliente + endereço + criar pedido; painel/comanda de entrega; Loggi.
+
 ## Projeto irmão (não confundir)
 
 "Spa O Ametista Beauty" (site + agendamento) — outro projeto, identidade diferente.

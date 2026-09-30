@@ -3,7 +3,7 @@
 // Visual novo (portado do protótipo Lovable "MesaViva", ver CLAUDE.md).
 // Item "Configurações" do menu: cor da loja, telefone/endereço de retirada,
 // horário de funcionamento (com abertura automática) e tempo de preparo.
-// Entrega e usuários da loja ainda não têm suporte no schema.
+// Entrega (taxa por distância) tem painel próprio em EntregaPanel.tsx; usuários da loja ainda não têm suporte.
 
 // Cores prontas (todas com bom contraste com texto branco). O bordô é o padrão
 // das lojas novas (default de lojas.cor_primaria); qualquer outra cor pode ser
@@ -31,7 +31,8 @@ import {
   atualizarHorarioLojaSupabase,
   atualizarTempoPreparoSupabase,
 } from "@/lib/data/loja-config-actions";
-import type { LojaDadosPublicos } from "@/lib/data/loja-config";
+import type { ConfigEntregaAdmin, LojaDadosPublicos } from "@/lib/data/loja-config";
+import { EntregaPanel } from "./EntregaPanel";
 import { NOMES_DIAS, validarHorario, type DiaHorario } from "@/lib/loja/horario";
 import { Switch } from "@/components/ui/shadcn/switch";
 import { cn } from "@/lib/cn";
@@ -42,12 +43,14 @@ export function LojaBrandingView({
   corPrimariaInicial,
   tempoPreparoMinutosInicial,
   dadosIniciais,
+  entregaInicial,
 }: {
   lojaId: string;
   nomeLoja: string;
   corPrimariaInicial: string;
   tempoPreparoMinutosInicial: number;
   dadosIniciais: LojaDadosPublicos;
+  entregaInicial: ConfigEntregaAdmin;
 }) {
   const { lojaSlug } = useParams<{ lojaSlug: string }>();
   const [cor, setCor] = useState(corPrimariaInicial);
@@ -310,6 +313,8 @@ export function LojaBrandingView({
             </Button>
           </div>
         </Panel>
+
+        <EntregaPanel lojaId={lojaId} inicial={entregaInicial} />
 
         <Panel>
           <PanelHeader
