@@ -219,4 +219,7 @@ html, body {
   background-color: var(--admin-background);
   color: var(--admin-foreground);
   min-height: 100%;
+  /* Dashboard usa uma sans mais neutra que o Nunito (lúdico, do site do
+     cliente) — pedido explícito pra deixar a Gestão com cara mais premium. */
+  font-family: var(--font-manrope), sans-serif;
 }

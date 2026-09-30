@@ -32,7 +32,7 @@ export function PageHeader({
 }
 
 export function Panel({ children, className }: { children: ReactNode; className?: string }) {
-  return <section className={cn("rounded-lg border border-admin-border bg-admin-card", className)}>{children}</section>;
+  return <section className={cn("rounded-lg border border-admin-border bg-admin-card shadow-sm shadow-black/[0.03]", className)}>{children}</section>;
 }
 
 export function PanelHeader({ title, description, action }: { title: string; description?: ReactNode; action?: ReactNode }) {

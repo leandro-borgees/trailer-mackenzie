@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { DM_Serif_Display, Nunito, Alfa_Slab_One } from "next/font/google";
+import { DM_Serif_Display, Nunito, Alfa_Slab_One, Manrope } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./providers";
 
@@ -26,6 +26,15 @@ const alfaSlabOne = Alfa_Slab_One({
   weight: "400",
 });
 
+// Fonte do painel de gestão (admin), separada da fonte lúdica do site do
+// cliente (Nunito) — dashboard pede uma sans mais neutra/"premium". Só é
+// usada dentro de .admin-theme (ver globals.css), nunca nas telas do cliente.
+const manrope = Manrope({
+  variable: "--font-manrope",
+  subsets: ["latin"],
+  weight: ["500", "600", "700", "800"],
+});
+
 export const metadata: Metadata = {
   title: "Trailer do Erivan — Vila Mackenzie",
   description: "Peça no food truck da Vila Mackenzie e retire no local.",
@@ -43,7 +52,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="pt-BR" className={`${dmSerifDisplay.variable} ${nunito.variable} ${alfaSlabOne.variable}`}>
+    <html lang="pt-BR" className={`${dmSerifDisplay.variable} ${nunito.variable} ${alfaSlabOne.variable} ${manrope.variable}`}>
       <body className="min-h-dvh bg-bg font-body text-dark antialiased">
         <Providers>{children}</Providers>
       </body>

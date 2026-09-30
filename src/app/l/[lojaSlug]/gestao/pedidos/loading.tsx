@@ -1,5 +1,5 @@
-import { PageLoading } from "@/components/ui/PageLoading";
+import { AdminPageLoading } from "@/components/admin/mesaviva/AdminPageLoading";
 
 export default function Loading() {
-  return <PageLoading />;
+  return <AdminPageLoading />;
 }
