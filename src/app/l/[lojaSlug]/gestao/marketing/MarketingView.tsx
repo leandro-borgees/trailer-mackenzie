@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useParams } from "next/navigation";
 import { BellRing, ChevronRight, MessageCircle, Pencil, Plus, Send, Tag, Trash2, Users } from "lucide-react";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
+import { ConfirmarExclusao } from "@/components/admin/mesaviva/confirmar-exclusao";
 import { EmptyState, PageHeader, Panel, PanelHeader, Segmented, StatusBadge } from "@/components/admin/mesaviva/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
@@ -100,6 +101,7 @@ export function MarketingView({
   const [modal, setModal] = useState(false);
   const [editandoId, setEditandoId] = useState<string | null>(null);
   const [detalhe, setDetalhe] = useState<Campanha | null>(null);
+  const [excluindo, setExcluindo] = useState<Campanha | null>(null);
   const [campanhas, setCampanhas] = useState(campanhasIniciais);
   const [salvando, setSalvando] = useState(false);
 
@@ -297,12 +299,18 @@ export function MarketingView({
               </DialogDescription>
             </DialogHeader>
             <div className="rounded-md bg-admin-muted p-4 text-sm">{detalhe.mensagem || "Sem mensagem."}</div>
+            <p className="text-xs text-admin-muted-foreground">
+              O envio ainda não está conectado: mudar o status só organiza a campanha, nenhuma mensagem é enviada aos clientes.
+            </p>
             <DialogFooter className="flex-wrap gap-2 sm:justify-between">
               <div className="flex gap-2">
                 <Button variant="outline" onClick={() => abrirEdicao(detalhe)}>
                   <Pencil /> Editar
                 </Button>
-                <Button variant="outline" className="text-admin-destructive" onClick={() => excluir(detalhe)}>
+                <Button variant="outline" className="text-admin-destructive" onClick={() => {
+                    setExcluindo(detalhe);
+                    setDetalhe(null);
+                  }}>
                   <Trash2 /> Excluir
                 </Button>
               </div>
@@ -383,6 +391,16 @@ export function MarketingView({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <ConfirmarExclusao
+        aberto={!!excluindo}
+        titulo="Excluir campanha?"
+        descricao={`"${excluindo?.nome ?? ""}" será apagada e não dá pra desfazer.`}
+        onCancelar={() => setExcluindo(null)}
+        onConfirmar={() => {
+          if (excluindo) excluir(excluindo);
+          setExcluindo(null);
+        }}
+      />
     </AppShell>
   );
 }

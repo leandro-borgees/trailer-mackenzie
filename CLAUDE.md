@@ -317,6 +317,12 @@ cliente, landing/login/planos em `/mesaviva`, admin: Pedidos. Portado na branch
     (ver item 11 acima). Nada mais foi encontrado de errado nas outras telas
     revisadas — não precisam de retrabalho por enquanto.
 
+- Revisão logada (2026-09-30) de Configurações, Relatórios, Clientes, Marketing, Promoções e cadastro de
+  produto no Trailer do Erivan: sem erro de console. Ajustes: confirmação antes de excluir promoção/campanha/
+  cliente (`confirmar-exclusao.tsx`), WhatsApp e telefone formatado em Clientes, aviso de que Marketing
+  ainda NÃO envia nada (status só organiza). Ainda faltam: editar promoção (hoje só liga/desliga e exclui),
+  clientes do iFood não aparecem em Clientes, e `getEmailsPorId` faz 1 chamada por cliente (vai pesar com base grande).
+
 ## Projeto irmão (não confundir)
 
 "Spa O Ametista Beauty" (site + agendamento) — outro projeto, identidade diferente.

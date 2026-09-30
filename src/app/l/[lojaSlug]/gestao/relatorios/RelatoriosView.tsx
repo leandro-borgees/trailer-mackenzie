@@ -15,6 +15,8 @@ type Periodo = "Hoje" | "7 dias" | "30 dias" | "90 dias";
 const periodos: Periodo[] = ["Hoje", "7 dias", "30 dias", "90 dias"];
 const DIAS_DO_PERIODO: Record<Periodo, number> = { Hoje: 1, "7 dias": 7, "30 dias": 30, "90 dias": 90 };
 
+const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
+
 const variacao = (atual: number, anterior: number) => {
   if (anterior === 0) return atual > 0 ? "+100%" : undefined;
   const pct = ((atual - anterior) / anterior) * 100;
@@ -137,7 +139,7 @@ export function RelatoriosView({ nomeLoja, pedidos }: { nomeLoja: string; pedido
               <Panel>
                 <PanelHeader
                   title="Vendas por dia da semana"
-                  description={melhorDia.pedidos > 0 ? `Melhor dia: ${melhorDia.dia} (${melhorDia.pedidos} pedidos)` : undefined}
+                  description={melhorDia.pedidos > 0 ? `Melhor dia: ${melhorDia.dia} (${plural(melhorDia.pedidos, "pedido", "pedidos")})` : undefined}
                 />
                 <div className="h-64 p-5">
                   <ResponsiveContainer>
@@ -145,7 +147,7 @@ export function RelatoriosView({ nomeLoja, pedidos }: { nomeLoja: string; pedido
                       <CartesianGrid vertical={false} stroke="var(--admin-border)" />
                       <XAxis dataKey="dia" tickLine={false} axisLine={false} fontSize={11} />
                       <YAxis tickLine={false} axisLine={false} fontSize={11} allowDecimals={false} />
-                      <Tooltip {...tooltipProps} formatter={(v) => [`${v} pedidos`, ""]} />
+                      <Tooltip {...tooltipProps} formatter={(v) => [plural(Number(v), "pedido", "pedidos"), ""]} />
                       <Bar dataKey="pedidos" fill="var(--admin-primary)" radius={[4, 4, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
@@ -156,7 +158,7 @@ export function RelatoriosView({ nomeLoja, pedidos }: { nomeLoja: string; pedido
             <Panel>
               <PanelHeader
                 title="Horários de pico"
-                description={melhorHora ? `Hora mais movimentada: ${melhorHora.hora}h (${melhorHora.pedidos} pedidos). Horário de Brasília.` : undefined}
+                description={melhorHora ? `Hora mais movimentada: ${melhorHora.hora}h (${plural(melhorHora.pedidos, "pedido", "pedidos")}). Horário de Brasília.` : undefined}
               />
               <div className="h-64 p-5">
                 <ResponsiveContainer>

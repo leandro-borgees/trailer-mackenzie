@@ -2,9 +2,10 @@
 
 import { useMemo, useState, type FormEvent } from "react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { CalendarDays, HeartHandshake, ShoppingBag, Trash2, UserPlus, Users } from "lucide-react";
+import { CalendarDays, HeartHandshake, MessageCircle, ShoppingBag, Trash2, UserPlus, Users } from "lucide-react";
 import { useParams } from "next/navigation";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
+import { ConfirmarExclusao } from "@/components/admin/mesaviva/confirmar-exclusao";
 import { AvatarName, EmptyState, KpiCard, PageHeader, Panel, PanelHeader, SearchBox, Segmented, StatusBadge } from "@/components/admin/mesaviva/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
@@ -35,7 +36,22 @@ function iniciaisDe(nome: string) {
   return ((partes[0]?.[0] ?? "") + (partes[1]?.[0] ?? "")).toUpperCase() || "?";
 }
 
+// 11943141599 -> (11) 94314-1599 (o que não parece celular/fixo brasileiro fica como veio)
+function formatarTelefone(celular: string): string {
+  const d = celular.replace(/\D/g, "");
+  if (d.length === 11) return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+  if (d.length === 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+  return celular;
+}
+
 const dataBR = (iso: string) => new Date(iso).toLocaleDateString("pt-BR");
+
+// Link do WhatsApp a partir do celular cadastrado (só dígitos; sem DDI assume Brasil).
+function linkWhatsapp(celular: string): string | null {
+  const d = celular.replace(/\D/g, "");
+  if (d.length < 10) return null;
+  return `https://wa.me/${d.length <= 11 ? `55${d}` : d}`;
+}
 
 // data em que o cliente passou a existir pra loja: primeiro pedido, ou
 // cadastro manual pra quem ainda não pediu.
@@ -79,6 +95,7 @@ export function ClientesView({
   const [selecionado, setSelecionado] = useState<Linha | null>(null);
   const [manuais, setManuais] = useState(manuaisIniciais);
   const [cadastrando, setCadastrando] = useState(false);
+  const [removendo, setRemovendo] = useState<ClienteManual | null>(null);
   const [salvando, setSalvando] = useState(false);
   const [nome, setNome] = useState("");
   const [celular, setCelular] = useState("");
@@ -209,12 +226,24 @@ export function ClientesView({
                 </TableHeader>
                 <TableBody>
                   {visiveis.map((l) => (
-                    <TableRow key={l.chave} className="cursor-pointer" onClick={() => setSelecionado(l)}>
+                    <TableRow
+                      key={l.chave}
+                      className="cursor-pointer"
+                      tabIndex={0}
+                      aria-label={`Ver perfil de ${l.nome}`}
+                      onClick={() => setSelecionado(l)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          setSelecionado(l);
+                        }
+                      }}
+                    >
                       <TableCell className="pl-5">
                         <AvatarName initials={iniciaisDe(l.nome)} name={l.nome} />
                       </TableCell>
                       <TableCell className="text-admin-muted-foreground">{emailDe(l) || "-"}</TableCell>
-                      <TableCell className="text-admin-muted-foreground">{l.celular || "-"}</TableCell>
+                      <TableCell className="text-admin-muted-foreground">{l.celular ? formatarTelefone(l.celular) : "-"}</TableCell>
                       <TableCell className="font-semibold">{formatMoney(l.tipo === "pedido" ? l.cliente.total_gasto : 0)}</TableCell>
                       <TableCell>{l.tipo === "pedido" ? dataBR(l.cliente.ultimo_pedido_em) : "-"}</TableCell>
                       <TableCell className="pr-5">
@@ -239,7 +268,7 @@ export function ClientesView({
               </DialogDescription>
             </DialogHeader>
             <Panel className="p-5">
-              <AvatarName initials={iniciaisDe(selecionado.nome)} name={selecionado.nome} detail={selecionado.celular || undefined} />
+              <AvatarName initials={iniciaisDe(selecionado.nome)} name={selecionado.nome} detail={selecionado.celular ? formatarTelefone(selecionado.celular) : undefined} />
               <div className="mt-5 space-y-3 text-sm">
                 {selecionado.tipo === "pedido" ? (
                   <>
@@ -259,11 +288,27 @@ export function ClientesView({
                 )}
               </div>
             </Panel>
-            {selecionado.tipo === "manual" && (
-              <DialogFooter>
-                <Button variant="outline" className="h-11 text-admin-destructive" onClick={() => remover(selecionado.manual)}>
-                  <Trash2 /> Remover cliente
-                </Button>
+            {(linkWhatsapp(selecionado.celular) || selecionado.tipo === "manual") && (
+              <DialogFooter className="gap-2">
+                {linkWhatsapp(selecionado.celular) && (
+                  <Button asChild variant="outline" className="h-11">
+                    <a href={linkWhatsapp(selecionado.celular)!} target="_blank" rel="noopener noreferrer">
+                      <MessageCircle /> Chamar no WhatsApp
+                    </a>
+                  </Button>
+                )}
+                {selecionado.tipo === "manual" && (
+                  <Button
+                    variant="outline"
+                    className="h-11 text-admin-destructive"
+                    onClick={() => {
+                      setRemovendo(selecionado.manual);
+                      setSelecionado(null);
+                    }}
+                  >
+                    <Trash2 /> Remover cliente
+                  </Button>
+                )}
               </DialogFooter>
             )}
           </DialogContent>
@@ -314,6 +359,16 @@ export function ClientesView({
           </form>
         </DialogContent>
       </Dialog>
+      <ConfirmarExclusao
+        aberto={!!removendo}
+        titulo="Remover cliente?"
+        descricao={`${removendo?.nome ?? "O cliente"} sai da sua lista de cadastros. Não dá pra desfazer.`}
+        onCancelar={() => setRemovendo(null)}
+        onConfirmar={() => {
+          if (removendo) remover(removendo);
+          setRemovendo(null);
+        }}
+      />
     </AppShell>
   );
 }

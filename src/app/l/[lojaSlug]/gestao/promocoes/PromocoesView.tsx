@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import { Percent, Plus, Trash2 } from "lucide-react";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
+import { ConfirmarExclusao } from "@/components/admin/mesaviva/confirmar-exclusao";
 import { EmptyState, KpiCard, PageHeader, Panel, PanelHeader, StatusBadge } from "@/components/admin/mesaviva/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
@@ -52,6 +53,7 @@ export function PromocoesView({
   const [promocoes, setPromocoes] = useState(promocoesIniciais);
   const [modal, setModal] = useState(false);
   const [salvando, setSalvando] = useState(false);
+  const [removendo, setRemovendo] = useState<PromocaoAdmin | null>(null);
   const [agora] = useState(() => Date.now());
 
   const [nome, setNome] = useState("");
@@ -146,7 +148,7 @@ export function PromocoesView({
         <div className="grid gap-4 sm:grid-cols-3">
           <KpiCard label="Ativas agora" value={String(qtd("Ativa"))} caption="com desconto valendo" icon={<Percent />} />
           <KpiCard label="Agendadas" value={String(qtd("Agendada"))} caption="começam mais tarde" icon={<Percent />} />
-          <KpiCard label="Encerradas ou pausadas" value={String(qtd("Encerrada") + qtd("Pausada"))} caption="sem efeito no preço" icon={<Percent />} />
+          <KpiCard label="Sem efeito" value={String(qtd("Encerrada") + qtd("Pausada"))} caption="encerradas ou pausadas" icon={<Percent />} />
         </div>
 
         <Panel>
@@ -188,7 +190,7 @@ export function PromocoesView({
                         <Switch aria-label="Promoção ligada" checked={p.ativa} onCheckedChange={() => alternar(p)} />
                       </TableCell>
                       <TableCell className="pr-5 text-right">
-                        <Button variant="ghost" size="icon" aria-label="Remover promoção" className="text-admin-destructive" onClick={() => remover(p)}>
+                        <Button variant="ghost" size="icon" aria-label="Remover promoção" className="text-admin-destructive" onClick={() => setRemovendo(p)}>
                           <Trash2 className="size-4" />
                         </Button>
                       </TableCell>
@@ -265,6 +267,16 @@ export function PromocoesView({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <ConfirmarExclusao
+        aberto={!!removendo}
+        titulo="Excluir promoção?"
+        descricao={`"${removendo?.nome ?? ""}" deixa de valer agora e não dá pra desfazer. Se só quer pausar, use a chave "Ligada".`}
+        onCancelar={() => setRemovendo(null)}
+        onConfirmar={() => {
+          if (removendo) remover(removendo);
+          setRemovendo(null);
+        }}
+      />
     </AppShell>
   );
 }
