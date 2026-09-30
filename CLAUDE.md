@@ -270,12 +270,11 @@ cliente, landing/login/planos em `/mesaviva`, admin: Pedidos. Portado na branch
     seguir o padrão do DepoX (`src/lib/fiscal/focus.ts`,
     `src/lib/fiscal/sincronizar-empresa.ts`, tabelas `fiscal_config`/
     `fiscal_credenciais`/`notas_fiscais`) como referência.
-11. Achado no pente fino de UI de 2026-09-30, com dado real de produção: existe
-    pelo menos um pedido preso em `em_preparo` há bastante tempo (o card de
-    alerta do dashboard chegou a mostrar "231 dias"). Não mexi nele — decisão
-    do dono se cancela, marca como finalizado/retirado, ou se é um pedido de
-    teste antigo. Só corrigi a exibição desse tempo (dias em vez de "Nh Nmin"
-    ilegível), o dado em si continua intocado.
+11. (Resolvido) Achado no pente fino de UI de 2026-09-30: havia um pedido preso em
+    `em_preparo` há muito tempo (o card de alerta do dashboard chegou a mostrar
+    "231 dias"). Conferido depois no banco: não existe mais nenhum pedido em
+    `em_preparo`/`recebido`, então não há o que decidir. A correção de exibição
+    do tempo (dias em vez de "Nh Nmin") continua valendo.
 12. Pente fino de UI de 2026-09-30 (autônomo, madrugada) revisou as 14 telas de
     gestão, o site MesaViva (landing/entrar/assinar), o `/super-admin` e as
     telas do cliente final. Resumo do que foi corrigido: `loading.tsx` da
