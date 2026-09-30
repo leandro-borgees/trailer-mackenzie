@@ -18,6 +18,7 @@ import { useToast } from "@/components/ui/toast/toast-context";
 import { formatMoney } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import type { GatewayPagamento, MetodoPagamento } from "@/lib/pagamento/tipos";
+import { EntregaSelecao, SELECAO_RETIRADA, type SelecaoEntrega } from "./EntregaSelecao";
 
 declare global {
   interface Window {
@@ -69,11 +70,14 @@ function formatarValidadeCartao(valor: string): string {
 
 interface PagamentoClientProps {
   lojaId: string;
+  lojaSlug: string;
   gatewayAtivo: GatewayPagamento;
   mercadoPagoPublicKey: string | null;
+  // presente só quando a loja oferece entrega
+  entrega: { pedidoMinimo: number; acrescimoMin: number } | null;
 }
 
-export function PagamentoClient({ lojaId, gatewayAtivo, mercadoPagoPublicKey }: PagamentoClientProps) {
+export function PagamentoClient({ lojaId, lojaSlug, gatewayAtivo, mercadoPagoPublicKey, entrega }: PagamentoClientProps) {
   const router = useRouter();
   const { href } = useLoja();
   const { itens, total, limpar, removerItem } = useCarrinho();
@@ -81,6 +85,9 @@ export function PagamentoClient({ lojaId, gatewayAtivo, mercadoPagoPublicKey }: 
   const { mostrarToast } = useToast();
 
   const [etapa, setEtapa] = useState<"resumo" | "pagamento">("resumo");
+  // retirada ou entrega (com a taxa já calculada pelo servidor); a cobrança usa totalFinal
+  const [selecao, setSelecao] = useState<SelecaoEntrega>(SELECAO_RETIRADA);
+  const totalFinal = total + selecao.taxa;
   const [verificandoLogin, setVerificandoLogin] = useState(false);
   const [avisoLoginVisivel, setAvisoLoginVisivel] = useState(false);
   const [metodo, setMetodo] = useState<MetodoPagamento | null>(null);
@@ -180,6 +187,7 @@ export function PagamentoClient({ lojaId, gatewayAtivo, mercadoPagoPublicKey }: 
   // carrinho (que já está salvo no localStorage).
   async function irParaPagamento() {
     if (itens.length === 0) return;
+    if (!selecao.pronta) return;
     if (!isSupabaseConfigured) {
       setEtapa("pagamento");
       return;
@@ -243,6 +251,7 @@ export function PagamentoClient({ lojaId, gatewayAtivo, mercadoPagoPublicKey }: 
           observacoes: i.observacoes,
           opcoes: (i.opcoes ?? []).map((o) => ({ opcao_id: o.id, quantidade: o.quantidade })),
         })),
+        entrega: selecao.modo === "entrega" ? selecao.payload : undefined,
         metodo: payload.metodo,
         cpf: payload.cpf,
         cartao: payload.cartao,
@@ -476,9 +485,21 @@ export function PagamentoClient({ lojaId, gatewayAtivo, mercadoPagoPublicKey }: 
               </div>
             ))}
             <div className="my-3 h-px bg-line" />
+            {selecao.modo === "entrega" && (
+              <>
+                <div className="flex justify-between pb-1.5 text-[0.9rem] text-ink-soft">
+                  <span>Subtotal</span>
+                  <span>{formatMoney(total)}</span>
+                </div>
+                <div className="flex justify-between pb-2.5 text-[0.9rem] text-ink-soft">
+                  <span>Entrega{selecao.distanciaKm != null ? ` (${selecao.distanciaKm.toFixed(1).replace(".", ",")} km)` : ""}</span>
+                  <span>{selecao.pronta || selecao.distanciaKm != null ? formatMoney(selecao.taxa) : "—"}</span>
+                </div>
+              </>
+            )}
             <div className="flex justify-between pb-3.5 text-[1rem] font-extrabold">
               <span>Total:</span>
-              <span>{formatMoney(total)}</span>
+              <span>{formatMoney(totalFinal)}</span>
             </div>
           </div>
         ) : (
@@ -486,9 +507,20 @@ export function PagamentoClient({ lojaId, gatewayAtivo, mercadoPagoPublicKey }: 
             <span className="text-ink-soft">
               {itens.reduce((n, i) => n + i.quantidade, 0)} {itens.reduce((n, i) => n + i.quantidade, 0) === 1 ? "item" : "itens"}
             </span>
-            <span className="font-extrabold">{formatMoney(total)}</span>
+            <span className="font-extrabold">{formatMoney(totalFinal)}</span>
           </div>
         )}
+
+        {etapa === "resumo" && itens.length > 0 && entrega && (
+          <EntregaSelecao
+            lojaSlug={lojaSlug}
+            subtotal={total}
+            pedidoMinimo={entrega.pedidoMinimo}
+            acrescimoMin={entrega.acrescimoMin}
+            onChange={setSelecao}
+          />
+        )}
+
 
         {etapa === "pagamento" && gatewayAtivo === "mercado_pago" && (
           <div className="mt-6">
@@ -498,13 +530,13 @@ export function PagamentoClient({ lojaId, gatewayAtivo, mercadoPagoPublicKey }: 
               disabled={itens.length === 0 || enviando}
               className="mx-5 mb-5 w-[calc(100%-2.5rem)] h-14 rounded-xl bg-orange text-[1rem] font-extrabold text-white disabled:opacity-50"
             >
-              {enviando ? "Gerando Pix..." : `Pagar com Pix — ${formatMoney(total)}`}
+              {enviando ? "Gerando Pix..." : `Pagar com Pix — ${formatMoney(totalFinal)}`}
             </button>
             {mercadoPagoPublicKey ? (
               <Payment
-                key={total}
+                key={totalFinal}
                 initialization={{
-                  amount: total,
+                  amount: totalFinal,
                   ...(clienteMercadoPago && {
                     payer: { customerId: clienteMercadoPago.customerId, cardsIds: clienteMercadoPago.cardsIds },
                   }),
@@ -671,7 +703,7 @@ export function PagamentoClient({ lojaId, gatewayAtivo, mercadoPagoPublicKey }: 
                     >
                       {Array.from({ length: 12 }, (_, i) => i + 1).map((n) => (
                         <option key={n} value={n}>
-                          {n}x de {formatMoney(total / n)}
+                          {n}x de {formatMoney(totalFinal / n)}
                         </option>
                       ))}
                     </select>
@@ -691,14 +723,16 @@ export function PagamentoClient({ lojaId, gatewayAtivo, mercadoPagoPublicKey }: 
             <button
               type="button"
               onClick={irParaPagamento}
-              disabled={itens.length === 0 || verificandoLogin}
+              disabled={itens.length === 0 || verificandoLogin || !selecao.pronta}
               className="flex-1 h-14 rounded-xl bg-orange text-[1rem] font-extrabold text-white disabled:opacity-50"
             >
               {itens.length === 0
                 ? "Carrinho vazio"
                 : verificandoLogin
                   ? "Verificando..."
-                  : `Continuar para pagamento — ${formatMoney(total)}`}
+                  : !selecao.pronta
+                    ? "Complete a entrega pra continuar"
+                    : `Continuar para pagamento — ${formatMoney(totalFinal)}`}
             </button>
           ) : (
             <button
@@ -707,7 +741,7 @@ export function PagamentoClient({ lojaId, gatewayAtivo, mercadoPagoPublicKey }: 
               disabled={itens.length === 0 || enviando}
               className="flex-1 h-14 rounded-xl bg-orange text-[1rem] font-extrabold text-white disabled:opacity-50"
             >
-              {enviando ? "Confirmando..." : `Finalizar pedido — ${formatMoney(total)}`}
+              {enviando ? "Confirmando..." : `Finalizar pedido — ${formatMoney(totalFinal)}`}
             </button>
           )}
         </BottomActionBar>

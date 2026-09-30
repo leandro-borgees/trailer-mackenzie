@@ -5,6 +5,8 @@ import { getConfiguracaoPagamentoSecreta } from "@/lib/pagamento/configuracao";
 import { obterOuCriarClienteMercadoPago, salvarCartaoMercadoPago } from "@/lib/pagamento/mercadopago-clientes";
 import { ErroPagamento } from "@/lib/pagamento/tipos";
 import { celularValido } from "@/lib/validacao";
+import { createServiceRoleClient } from "@/lib/supabase/service-role";
+import { cotarEntrega, lerConfigEntrega } from "@/lib/entrega/cotar";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { MetodoPagamento } from "@/lib/pagamento/tipos";
 
@@ -54,16 +56,52 @@ interface ItemPedidoInput {
   opcoes?: { opcao_id: string; quantidade?: number }[];
 }
 
+// Endereço digitado pelo cliente. A distância e a taxa NÃO vêm daqui: são recalculadas no servidor.
+interface EntregaInput {
+  cep: string;
+  numero: string;
+  logradouro?: string;
+  bairro?: string;
+  complemento?: string;
+  referencia?: string;
+}
+
 interface CorpoRequisicao {
   lojaId: string;
   itens: ItemPedidoInput[];
+  entrega?: EntregaInput | null;
   metodo: MetodoPagamento;
   cpf: string;
   cartao?: { criptografado: string; parcelas: number };
 }
 
+const limpar = (s: string | undefined, max: number) => (s ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+
 function cpfValido(cpf: string): boolean {
   return cpf.replace(/\D/g, "").length === 11;
+}
+
+/** Melhor esforço: guarda o endereço usado na entrega (sem duplicar o mesmo CEP + número). */
+async function salvarEndereco(supabase: SupabaseClient, userId: string, e: Record<string, unknown>) {
+  const { data: existente } = await supabase
+    .from("enderecos_cliente")
+    .select("id")
+    .eq("cliente_id", userId)
+    .eq("cep", e.cep as string)
+    .eq("numero", e.numero as string)
+    .maybeSingle();
+  if (existente) return;
+  await supabase.from("enderecos_cliente").insert({
+    cliente_id: userId,
+    cep: e.cep,
+    logradouro: e.logradouro,
+    numero: e.numero,
+    complemento: e.complemento,
+    bairro: e.bairro,
+    cidade: e.cidade,
+    uf: e.uf,
+    referencia: e.referencia,
+  });
 }
 
 export async function POST(request: Request) {
@@ -117,21 +155,72 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Celular cadastrado é inválido — atualize o perfil." }, { status: 400 });
   }
 
-  const { data: pedidoId, error: erroPedido } = await supabase.rpc("criar_pedido", {
-    p_loja_id: loja.id,
-    p_itens: corpo.itens.map((i) => ({
-      produto_id: i.produto_id,
-      tamanho_id: i.tamanho_id ?? null,
-      quantidade: i.quantidade,
-      observacoes: i.observacoes?.trim() || null,
-      // só id e quantidade: nome e preço do complemento vêm do banco, nunca do client.
-      opcoes: Array.isArray(i.opcoes)
-        ? i.opcoes.map((o) => ({ opcao_id: o.opcao_id, quantidade: o.quantidade ?? 1 }))
-        : [],
-    })),
-    p_gateway: gateway,
-    p_metodo: corpo.metodo,
-  });
+  const itensRpc = corpo.itens.map((i) => ({
+    produto_id: i.produto_id,
+    tamanho_id: i.tamanho_id ?? null,
+    quantidade: i.quantidade,
+    observacoes: i.observacoes?.trim() || null,
+    // só id e quantidade: nome e preço do complemento vêm do banco, nunca do client.
+    opcoes: Array.isArray(i.opcoes) ? i.opcoes.map((o) => ({ opcao_id: o.opcao_id, quantidade: o.quantidade ?? 1 })) : [],
+  }));
+
+  // ---- retirada (fluxo de sempre) ou entrega ----
+  let pedidoId: string | null = null;
+  let erroPedido: { message: string } | null = null;
+  let taxaEntregaCentavos = 0;
+  let enderecoEntrega: Record<string, unknown> | null = null;
+
+  if (corpo.entrega) {
+    const cfg = await lerConfigEntrega(loja.id);
+    if (!cfg) return NextResponse.json({ error: "Não foi possível ler a configuração de entrega da loja." }, { status: 500 });
+    if (cfg.entrega_modo !== "propria") {
+      return NextResponse.json({ error: "Esta loja ainda não aceita esse tipo de entrega." }, { status: 400 });
+    }
+    const entrada = {
+      cep: limpar(corpo.entrega.cep, 9),
+      numero: limpar(corpo.entrega.numero, 12),
+      logradouro: limpar(corpo.entrega.logradouro, 120),
+      bairro: limpar(corpo.entrega.bairro, 80),
+    };
+    if (!entrada.numero) return NextResponse.json({ error: "Informe o número do endereço." }, { status: 400 });
+
+    // a taxa e a distância nascem AQUI, do endereço e da configuração da loja — nunca do client
+    const cotacao = await cotarEntrega(cfg, entrada);
+    if (!cotacao.ok) return NextResponse.json({ error: cotacao.mensagem }, { status: 422 });
+
+    const e = cotacao.endereco;
+    enderecoEntrega = {
+      cep: e.cep,
+      logradouro: e.logradouro,
+      numero: entrada.numero,
+      complemento: limpar(corpo.entrega.complemento, 80) || null,
+      bairro: e.bairro,
+      cidade: e.cidade,
+      uf: e.uf,
+      referencia: limpar(corpo.entrega.referencia, 120) || null,
+      lat: e.lat,
+      lng: e.lng,
+      precisao: e.precisao,
+    };
+    taxaEntregaCentavos = Math.round(cotacao.taxa * 100);
+
+    const r = await createServiceRoleClient().rpc("criar_pedido_entrega", {
+      p_cliente_id: user.id,
+      p_loja_id: loja.id,
+      p_itens: itensRpc,
+      p_gateway: gateway,
+      p_metodo: corpo.metodo,
+      p_entrega: enderecoEntrega,
+      p_taxa: cotacao.taxa,
+      p_distancia: cotacao.distancia_km,
+    });
+    pedidoId = r.data;
+    erroPedido = r.error;
+  } else {
+    const r = await supabase.rpc("criar_pedido", { p_loja_id: loja.id, p_itens: itensRpc, p_gateway: gateway, p_metodo: corpo.metodo });
+    pedidoId = r.data;
+    erroPedido = r.error;
+  }
   if (erroPedido || !pedidoId) {
     return NextResponse.json({ error: erroPedido?.message ?? "Não foi possível criar o pedido." }, { status: 400 });
   }
@@ -154,12 +243,18 @@ export async function POST(request: Request) {
         pedidoId,
         nomeLoja: loja.nome,
         valorCentavos: Math.round(Number(pedido.valor_total) * 100),
-        itens: itens.map((i) => ({
-          produtoId: i.produto_id,
-          nome: i.nome_produto_no_momento,
-          quantidade: i.quantidade,
-          precoCentavos: Math.round(Number(i.preco_no_momento) * 100),
-        })),
+        itens: [
+          ...itens.map((i) => ({
+            produtoId: i.produto_id,
+            nome: i.nome_produto_no_momento,
+            quantidade: i.quantidade,
+            precoCentavos: Math.round(Number(i.preco_no_momento) * 100),
+          })),
+          // a taxa entra como uma linha da cobrança, pra soma dos itens bater com o valor total
+          ...(taxaEntregaCentavos > 0
+            ? [{ produtoId: "taxa-entrega", nome: "Taxa de entrega", quantidade: 1, precoCentavos: taxaEntregaCentavos }]
+            : []),
+        ],
         cliente: {
           nome: `${perfil.nome} ${perfil.sobrenome}`,
           email: user.email ?? "",
@@ -179,6 +274,9 @@ export async function POST(request: Request) {
         console.error("salvar cartão mercado pago:", e),
       );
     }
+
+    // guarda o endereço nos "endereços salvos" do cliente (melhor esforço, nunca atrasa a resposta)
+    if (enderecoEntrega) salvarEndereco(supabase, user.id, enderecoEntrega).catch((e) => console.error("salvar endereço:", e));
 
     return NextResponse.json({ pedidoId, resultado });
   } catch (e) {

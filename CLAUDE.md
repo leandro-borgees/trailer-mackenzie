@@ -341,7 +341,10 @@ Feito: migration base (`loja_config` com faixas/raio/mínimo/coords, `pedidos.ti
 é o centro da cidade em vários lugares — não usar como ponto principal), `/api/entrega/cotar`, painel Entrega em
 Configurações. Princípio: taxa SEMPRE calculada no servidor; pedido de entrega entrará por RPC só service_role
 (`criar_pedido_entrega`), `criar_pedido` segue só retirada. A `loja-teste` está com entrega ligada (Goiânia, dado de teste).
-**Falta:** escolha de entrega no site do cliente + endereço + criar pedido; painel/comanda de entrega; Loggi.
+Fase 2 feita (cliente escolhe Retirar/Entrega no resumo, taxa pelo servidor, `criar_pedido_entrega` só service_role,
+`_criar_pedido_core` compartilhado). **Falta a Fase 3** (painel/comanda com endereço, "Saiu para entrega"/"Entregue") e a Loggi:
+**não ligar entrega em loja real antes da Fase 3.** RPC só-service_role: revogar de `anon` E `authenticated` (o `revoke from public`
+não basta no Supabase).
 
 ## Projeto irmão (não confundir)
 

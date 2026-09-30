@@ -61,5 +61,16 @@ pagar taxa menor. Por isso:
 
 - Fase 1 FEITA: migration, `src/lib/entrega/{faixas,geocodificar,cotar}.ts`, `/api/entrega/cotar`,
   `/api/gestao/entrega`, painel Entrega em Configurações. Validado na `loja-teste` (Goiânia).
-- Falta: Fase 2 (cliente: escolher entrega, endereço, `criar_pedido_entrega` service_role), Fase 3 (painel de
-  pedidos/comanda/andamento), Fase 4 (Loggi).
+- Fase 2 FEITA: `_criar_pedido_core` (lógica única do pedido; `criar_pedido` de retirada virou invólucro fino),
+  `criar_pedido_entrega` (SÓ service_role), `/api/pagamento/criar` aceita `entrega` (taxa recalculada no servidor, taxa
+  vai como linha da cobrança), tela do cliente `pagamento/EntregaSelecao.tsx` (Retirar/Entrega, CEP -> ViaCEP, cotação
+  ao vivo, total com taxa, trava se fora da área/abaixo do mínimo), endereço salvo em `enderecos_cliente` após pagar.
+  Previsão de pronto soma `entrega_acrescimo_min`. Testado na `loja-teste`: entrega R$ 6 + taxa R$ 9 = R$ 15; fora da
+  área 422; sem número 400; mínimo/loja sem entrega bloqueiam (SQL).
+- **NÃO LIGAR entrega em loja real antes da Fase 3:** o painel do lojista ainda NÃO mostra endereço/taxa do pedido de
+  entrega nem tem "Saiu para entrega"/"Entregue", e a comanda não imprime o endereço.
+- Falta: Fase 3 (painel de pedidos/comanda/andamento + cliente acompanhando), Fase 4 (Loggi), endereços salvos pré-
+  preenchendo o formulário.
+- **Aprendizado de segurança (Supabase):** função nova em `public` nasce com execute para `anon`/`authenticated`;
+  `revoke ... from public` NÃO basta. RPC "só service_role" precisa `revoke all ... from anon, authenticated` e conferir
+  com `has_function_privilege`.
