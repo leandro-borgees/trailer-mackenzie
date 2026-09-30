@@ -1,8 +1,9 @@
 import type { PedidoComItens, PedidoAdmin, PedidoItem, StatusPedido } from "@/lib/types";
+import { idsDeClientes, montarPedidosAdmin } from "@/lib/pedidos/montar-admin";
 
 interface PedidoRow {
   id: string;
-  cliente_id: string;
+  cliente_id: string | null;
   status: StatusPedido;
   valor_total: number;
   pagamento_gateway: string;
@@ -59,22 +60,16 @@ export async function getPedidosAdmin(lojaId: string): Promise<PedidoAdmin[]> {
   if (!pedidos || pedidos.length === 0) return [];
 
   const ids = pedidos.map((p) => p.id);
-  const clienteIds = [...new Set(pedidos.map((p) => p.cliente_id))];
+  const clienteIds = idsDeClientes(pedidos);
 
   const [{ data: itens, error: erroItens }, { data: perfis, error: erroPerfis }] = await Promise.all([
     supabase.from("pedido_itens").select("*").in("pedido_id", ids),
-    supabase.from("perfis").select("id, nome, sobrenome, celular").in("id", clienteIds),
+    clienteIds.length
+      ? supabase.from("perfis").select("id, nome, sobrenome, celular").in("id", clienteIds)
+      : Promise.resolve({ data: [], error: null }),
   ]);
   if (erroItens) throw erroItens;
   if (erroPerfis) throw erroPerfis;
 
-  const nomePorCliente = new Map((perfis ?? []).map((p) => [p.id, `${p.nome} ${p.sobrenome}`]));
-  const celularPorCliente = new Map((perfis ?? []).map((p) => [p.id, p.celular as string | null]));
-
-  return pedidos.map((p) => ({
-    ...p,
-    itens: (itens ?? []).filter((i) => i.pedido_id === p.id),
-    cliente_nome: nomePorCliente.get(p.cliente_id) ?? "Cliente",
-    cliente_celular: celularPorCliente.get(p.cliente_id) ?? null,
-  }));
+  return montarPedidosAdmin(pedidos, itens ?? [], perfis ?? []);
 }

@@ -2,6 +2,7 @@
 
 import type { ItemCarrinho } from "@/lib/cart/cart-context";
 import type { PedidoAdmin, StatusPedido } from "@/lib/types";
+import { idsDeClientes, montarPedidosAdmin } from "@/lib/pedidos/montar-admin";
 
 export async function criarPedidoSupabase(lojaId: string, itens: ItemCarrinho[]): Promise<string> {
   const { createClient } = await import("@/lib/supabase/client");
@@ -20,7 +21,21 @@ export async function criarPedidoSupabase(lojaId: string, itens: ItemCarrinho[])
   return data as string;
 }
 
-export async function avancarStatusSupabase(pedidoId: string, novoStatus: StatusPedido): Promise<void> {
+export async function avancarStatusSupabase(pedidoId: string, novoStatus: StatusPedido, origem?: "proprio" | "ifood"): Promise<void> {
+  // pedido do iFood: o servidor avisa o iFood primeiro e só então grava aqui.
+  if (origem === "ifood") {
+    const resposta = await fetch("/api/integracoes/ifood/pedido-status", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ pedidoId, novoStatus }),
+    });
+    if (!resposta.ok) {
+      const dados = await resposta.json().catch(() => ({}));
+      throw new Error(dados.error ?? "Falha ao atualizar o pedido no iFood.");
+    }
+    return;
+  }
+
   const { createClient } = await import("@/lib/supabase/client");
   const supabase = createClient();
 
@@ -48,22 +63,16 @@ export async function buscarPedidosAdminSupabase(lojaId: string): Promise<Pedido
   if (!pedidos || pedidos.length === 0) return [];
 
   const ids = pedidos.map((p) => p.id);
-  const clienteIds = [...new Set(pedidos.map((p) => p.cliente_id))];
+  const clienteIds = idsDeClientes(pedidos);
 
   const [{ data: itens, error: erroItens }, { data: perfis, error: erroPerfis }] = await Promise.all([
     supabase.from("pedido_itens").select("*").in("pedido_id", ids),
-    supabase.from("perfis").select("id, nome, sobrenome, celular").in("id", clienteIds),
+    clienteIds.length
+      ? supabase.from("perfis").select("id, nome, sobrenome, celular").in("id", clienteIds)
+      : Promise.resolve({ data: [], error: null }),
   ]);
   if (erroItens) throw erroItens;
   if (erroPerfis) throw erroPerfis;
 
-  const nomePorCliente = new Map((perfis ?? []).map((p) => [p.id, `${p.nome} ${p.sobrenome}`]));
-  const celularPorCliente = new Map((perfis ?? []).map((p) => [p.id, p.celular as string | null]));
-
-  return pedidos.map((p) => ({
-    ...p,
-    itens: (itens ?? []).filter((i) => i.pedido_id === p.id),
-    cliente_nome: nomePorCliente.get(p.cliente_id) ?? "Cliente",
-    cliente_celular: celularPorCliente.get(p.cliente_id) ?? null,
-  }));
+  return montarPedidosAdmin(pedidos, itens ?? [], perfis ?? []);
 }

@@ -2,6 +2,7 @@ import { formatDataHora, formatHora, formatMoney, formatNomeItemPedido } from "@
 import { CONFIG_PADRAO, lerConfigImpressaoAtual, lerImpressoraQz, slugAtual, type ConfigImpressao } from "@/lib/impressao/config";
 import { montarComandaEscPos } from "@/lib/impressao/escpos";
 import { imprimirQz } from "@/lib/impressao/qz";
+import { codigoPedido } from "@/lib/pedidos/codigo";
 import type { PedidoAdmin } from "@/lib/types";
 
 const metodoLabel: Record<string, string> = { pix: "Pix", debito: "Débito", credito: "Crédito" };
@@ -21,32 +22,44 @@ export function escaparHtml(texto: string): string {
  * Só preto e branco, fonte grande e sem margens — o driver da Epson corta
  * o papel no fim da página. */
 export function montarComandaHtml(pedido: PedidoAdmin, nomeLoja: string, config: ConfigImpressao = CONFIG_PADRAO): string {
-  const codigo = escaparHtml(pedido.id.slice(0, 8));
+  const codigo = escaparHtml(codigoPedido(pedido));
   const itens = pedido.itens
     .map((i) => {
       const nome = escaparHtml(formatNomeItemPedido(i.nome_produto_no_momento, i.tamanho_nome));
+      const opcoes = (i.opcoes ?? []).map((o) => `<div class="obs">+ ${o.quantidade > 1 ? `${o.quantidade}x ` : ""}${escaparHtml(o.nome)}</div>`).join("");
       const obs = i.observacoes ? `<div class="obs">OBS: ${escaparHtml(i.observacoes)}</div>` : "";
-      return `<div class="item"><span>${i.quantidade}x ${nome}</span><span>${formatMoney(i.preco_no_momento * i.quantidade)}</span></div>${obs}`;
+      return `<div class="item"><span>${i.quantidade}x ${nome}</span><span>${formatMoney(i.preco_no_momento * i.quantidade)}</span></div>${opcoes}${obs}`;
     })
     .join("");
   const previsao = config.mostrarPrevisao && pedido.pronto_estimado_em ? `<div>Pronto às ${formatHora(pedido.pronto_estimado_em)}</div>` : "";
-  const pagamento = pedido.pagamento_metodo ? (metodoLabel[pedido.pagamento_metodo] ?? pedido.pagamento_metodo) : pedido.pagamento_gateway;
+  const externo = pedido.origem === "ifood";
+  const dados = pedido.origem_dados;
+  const pagamento = externo
+    ? (dados?.pagamento ?? "iFood")
+    : pedido.pagamento_metodo
+      ? (metodoLabel[pedido.pagamento_metodo] ?? pedido.pagamento_metodo)
+      : pedido.pagamento_gateway;
+  const tipoEntrega = externo && dados?.tipo === "entrega" ? "<div><b>ENTREGA (iFood)</b></div>" : externo ? "<div><b>RETIRADA (iFood)</b></div>" : "";
+  const endereco = externo && dados?.tipo === "entrega" && dados.endereco ? `<div>End: ${escaparHtml(dados.endereco)}</div>` : "";
+  const obsPedido = externo && dados?.observacoes ? `<div>OBS: ${escaparHtml(dados.observacoes)}</div>` : "";
 
   const corpo = `  <div class="centro loja">${escaparHtml(nomeLoja)}</div>
-  <div class="centro codigo">#${codigo}</div>
+  <div class="centro codigo">${codigo}</div>
   <div class="centro">${formatDataHora(pedido.criado_em)}</div>
   <div class="linha"></div>
   <div>Cliente: <b>${escaparHtml(pedido.cliente_nome)}</b></div>
   ${config.mostrarTelefone && pedido.cliente_celular ? `<div>Tel: ${escaparHtml(pedido.cliente_celular)}</div>` : ""}
+  ${tipoEntrega}${endereco}
   ${previsao}
   <div class="linha"></div>
   ${itens}
+  ${obsPedido}
   <div class="linha"></div>
   <div class="total"><span>TOTAL</span><span>${formatMoney(pedido.valor_total)}</span></div>
-  <div>Pago via ${escaparHtml(pagamento)}</div>`;
+  <div>${externo ? "" : "Pago via "}${escaparHtml(pagamento)}</div>`;
 
   return `<!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><title>Pedido #${codigo}</title>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Pedido ${codigo}</title>
 <style>
   @page { size: ${config.largura}mm auto; margin: 0; }
   * { box-sizing: border-box; }

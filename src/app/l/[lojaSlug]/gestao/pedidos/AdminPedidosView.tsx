@@ -8,6 +8,7 @@
 // retirada; ao entregar vira "retirado" e sai da fila. aguardando_pagamento não
 // aparece: vw_pedidos_admin já filtra pra pedidos pagos. Cancelados e retirados
 // ficam em "Pedidos Históricos".
+import { codigoPedido } from "@/lib/pedidos/codigo";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import { ArrowLeft, Printer, X } from "lucide-react";
@@ -136,7 +137,7 @@ export function AdminPedidosView({
     return pedidos
       .filter(emAndamento)
       .filter((p) => filtro === "todos" || (filtro === "preparo" ? emPreparoStatus.includes(p.status) : p.status === "finalizado"))
-      .filter((p) => !q || p.cliente_nome.toLowerCase().includes(q) || p.id.toLowerCase().includes(q))
+      .filter((p) => !q || p.cliente_nome.toLowerCase().includes(q) || p.id.toLowerCase().includes(q) || (p.origem_codigo ?? "").toLowerCase().includes(q))
       // o pedido mais antigo fica no topo, independente do status.
       .sort((a, b) => new Date(a.criado_em).getTime() - new Date(b.criado_em).getTime());
   }, [pedidos, busca, filtro]);
@@ -149,7 +150,7 @@ export function AdminPedidosView({
   const detalheAberto = !!escolhido;
   const pedidosPorCliente = useMemo(() => {
     const m = new Map<string, number>();
-    pedidos.filter((p) => p.status !== "cancelado").forEach((p) => m.set(p.cliente_id, (m.get(p.cliente_id) ?? 0) + 1));
+    pedidos.filter((p) => p.status !== "cancelado" && p.cliente_id).forEach((p) => m.set(p.cliente_id!, (m.get(p.cliente_id!) ?? 0) + 1));
     return m;
   }, [pedidos]);
 
@@ -203,7 +204,7 @@ export function AdminPedidosView({
                     >
                       <div className="flex items-start justify-between gap-2">
                         <p className="font-extrabold">
-                          #{p.id.slice(0, 8)} · {p.cliente_nome}
+                          {codigoPedido(p)} · {p.cliente_nome}
                         </p>
                         <span
                           className={cn(
@@ -249,7 +250,7 @@ export function AdminPedidosView({
                 </Button>
                 <div className="border-b border-admin-border pb-4">
                   <h2 className="text-2xl font-extrabold">
-                    #{atual.id.slice(0, 8)} {atual.cliente_nome}
+                    {codigoPedido(atual)} {atual.cliente_nome}
                   </h2>
                   <p className="text-sm text-admin-muted-foreground">
                     {statusLabel[atual.status]}
@@ -268,7 +269,7 @@ export function AdminPedidosView({
                     <Printer /> Imprimir
                   </Button>
                 </div>
-                <DetalhePedidoCorpo pedido={atual} totalPedidosDoCliente={pedidosPorCliente.get(atual.cliente_id)} />
+                <DetalhePedidoCorpo pedido={atual} totalPedidosDoCliente={atual.cliente_id ? pedidosPorCliente.get(atual.cliente_id) : undefined} />
                 {podeCancelar(atual.status) && (
                   <div className="flex justify-end border-t border-admin-border pt-4">
                     <Button className="h-12 px-8" onClick={() => onAvancar(atual.id, "finalizado")}>
@@ -296,8 +297,8 @@ export function AdminPedidosView({
       <Dialog open={!!cancelando} onOpenChange={(v) => !v && setCancelando(null)}>
         <DialogContent className="max-w-md">
           <DialogHeader className="text-left">
-            <DialogTitle>Cancelar pedido #{cancelando?.id.slice(0, 8)}?</DialogTitle>
-            <DialogDescription>O cliente verá o pedido como cancelado. Esta ação não pode ser desfeita.</DialogDescription>
+            <DialogTitle>Cancelar pedido {cancelando ? codigoPedido(cancelando) : ""}?</DialogTitle>
+            <DialogDescription>{cancelando?.origem === "ifood" ? "O iFood será avisado do cancelamento. Esta ação não pode ser desfeita." : "O cliente verá o pedido como cancelado. Esta ação não pode ser desfeita."}</DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2">
             <Button variant="outline" className="h-11" onClick={() => setCancelando(null)}>

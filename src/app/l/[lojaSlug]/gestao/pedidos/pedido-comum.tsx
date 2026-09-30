@@ -1,7 +1,7 @@
 "use client";
 
 // Peças compartilhadas entre "Pedidos Novos" e "Pedidos Históricos".
-import { AlertTriangle, CalendarClock, Timer, UserRound, Wallet } from "lucide-react";
+import { AlertTriangle, CalendarClock, MapPin, Timer, UserRound, Wallet } from "lucide-react";
 import { formatDataHora, formatHora, formatMoney, formatNomeItemPedido } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import type { PedidoAdmin, StatusPedido } from "@/lib/types";
@@ -50,6 +50,11 @@ export function DetalhePedidoCorpo({
   totalPedidosDoCliente?: number;
 }) {
   const subtotal = pedido.itens.reduce((s, i) => s + i.preco_no_momento * i.quantidade, 0);
+  const externo = pedido.origem === "ifood";
+  const dados = pedido.origem_dados;
+  const taxaEntrega = dados?.taxa_entrega ?? 0;
+  // desconto/ajuste (cupom, benefício do iFood): o que sobra entre total e itens + entrega.
+  const ajuste = externo ? pedido.valor_total - subtotal - taxaEntrega : 0;
   const chip = "flex items-center gap-2 rounded-full border border-admin-border bg-admin-card px-4 py-2 text-sm font-semibold";
   return (
     <div className="space-y-4">
@@ -80,9 +85,30 @@ export function DetalhePedidoCorpo({
           <Timer className="size-4 text-admin-muted-foreground" />
           {pedido.status === "em_preparo" && pedido.pronto_estimado_em
             ? `Pronto às ${formatHora(pedido.pronto_estimado_em)}`
-            : "Retirada no balcão"}
+            : externo && dados?.tipo === "entrega"
+              ? "Entrega (iFood)"
+              : "Retirada no balcão"}
         </span>
+        {externo && dados?.agendado_para && (
+          <span className={chip}>
+            <CalendarClock className="size-4 text-admin-muted-foreground" />
+            Agendado para {formatDataHora(dados.agendado_para)}
+          </span>
+        )}
       </div>
+
+      {externo && dados?.tipo === "entrega" && dados.endereco && (
+        <p className="flex items-start gap-2 rounded-lg border border-admin-border px-4 py-3 text-sm">
+          <MapPin className="mt-0.5 size-4 shrink-0 text-admin-muted-foreground" />
+          {dados.endereco}
+        </p>
+      )}
+      {externo && dados?.observacoes && (
+        <p className="flex items-start gap-2 rounded-lg bg-admin-warning-soft px-4 py-3 text-sm text-admin-warning-foreground">
+          <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+          {dados.observacoes}
+        </p>
+      )}
 
       <div className="overflow-hidden rounded-lg border border-admin-border">
         <div
@@ -102,6 +128,12 @@ export function DetalhePedidoCorpo({
               <b>{i.quantidade}×</b>
               <div className="min-w-0">
                 <p className="font-semibold">{formatNomeItemPedido(i.nome_produto_no_momento, i.tamanho_nome)}</p>
+                {i.opcoes?.map((o, idx) => (
+                  <p key={idx} className="text-xs text-admin-muted-foreground">
+                    + {o.quantidade > 1 ? `${o.quantidade}x ` : ""}
+                    {o.nome}
+                  </p>
+                ))}
                 {i.observacoes && (
                   <p className="mt-1 flex items-start gap-1.5 text-xs text-admin-warning-foreground">
                     <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
@@ -118,9 +150,25 @@ export function DetalhePedidoCorpo({
             <span>Subtotal</span>
             <span>{formatMoney(subtotal)}</span>
           </div>
+          {externo && taxaEntrega > 0 && (
+            <div className="flex justify-between text-sm text-admin-muted-foreground">
+              <span>Taxa de entrega</span>
+              <span>{formatMoney(taxaEntrega)}</span>
+            </div>
+          )}
+          {Math.abs(ajuste) >= 0.01 && (
+            <div className="flex justify-between text-sm text-admin-muted-foreground">
+              <span>Descontos / ajustes</span>
+              <span>{formatMoney(ajuste)}</span>
+            </div>
+          )}
           <div className="flex items-center gap-2 text-sm text-admin-muted-foreground">
             <Wallet className="size-4" />
-            {pedido.pagamento_metodo ? metodoLabel[pedido.pagamento_metodo] : pedido.pagamento_gateway}
+            {externo
+              ? (dados?.pagamento ?? "Pagamento pelo iFood")
+              : pedido.pagamento_metodo
+                ? metodoLabel[pedido.pagamento_metodo]
+                : pedido.pagamento_gateway}
           </div>
           <div className="flex justify-between border-t border-admin-border pt-2 text-lg font-extrabold">
             <span>Total</span>

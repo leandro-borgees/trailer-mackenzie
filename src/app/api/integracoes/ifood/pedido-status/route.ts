@@ -1,0 +1,47 @@
+import { NextResponse } from "next/server";
+import { createClient } from "@/lib/supabase/server";
+import { cancelarPedido, pedidoPronto } from "@/lib/ifood/acoes";
+
+const STATUS_VALIDOS = ["em_preparo", "finalizado", "retirado", "cancelado"];
+
+/** Muda o status de um pedido do iFood pelo painel: avisa o iFood PRIMEIRO e,
+ * só se der certo, grava aqui (a própria RPC do admin confere a permissão). */
+export async function POST(request: Request) {
+  const { pedidoId, novoStatus } = await request.json().catch(() => ({}));
+  if (typeof pedidoId !== "string" || !STATUS_VALIDOS.includes(novoStatus)) {
+    return NextResponse.json({ error: "Requisição inválida." }, { status: 400 });
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
+
+  // lido com a sessão do usuário: a RLS só devolve pedido de loja que ele administra.
+  const { data: pedido } = await supabase
+    .from("pedidos")
+    .select("loja_id, origem, origem_pedido_id")
+    .eq("id", pedidoId)
+    .maybeSingle();
+  if (!pedido || pedido.origem !== "ifood" || !pedido.origem_pedido_id) {
+    return NextResponse.json({ error: "Pedido não encontrado." }, { status: 404 });
+  }
+  const { data: ehAdmin } = await supabase.rpc("is_admin_da_loja", { p_loja_id: pedido.loja_id });
+  if (!ehAdmin) return NextResponse.json({ error: "Sem permissão." }, { status: 403 });
+
+  try {
+    // "retirado" não tem chamada no iFood (ele conclui sozinho); "em_preparo"
+    // já foi confirmado na chegada.
+    if (novoStatus === "finalizado") await pedidoPronto(pedido.loja_id, pedido.origem_pedido_id);
+    if (novoStatus === "cancelado") await cancelarPedido(pedido.loja_id, pedido.origem_pedido_id);
+  } catch (e) {
+    console.error("[ifood] ação no pedido falhou", e);
+    return NextResponse.json({ error: "O iFood não aceitou a mudança. O pedido continua como estava." }, { status: 502 });
+  }
+
+  const { error } = await supabase.rpc("atualizar_status_pedido", { p_id: pedidoId, p_novo_status: novoStatus });
+  if (error) return NextResponse.json({ error: "Não foi possível atualizar o pedido." }, { status: 500 });
+
+  return NextResponse.json({ ok: true });
+}

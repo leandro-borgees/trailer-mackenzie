@@ -1,0 +1,48 @@
+import { timingSafeEqual } from "node:crypto";
+import { NextResponse } from "next/server";
+import { createServiceRoleClient } from "@/lib/supabase/service-role";
+import { pollLoja, type IntegracaoParaPolling } from "@/lib/ifood/eventos";
+
+function segredoConfere(recebido: string | null): boolean {
+  const esperado = process.env.CRON_SECRET;
+  if (!esperado || !recebido) return false;
+  const a = Buffer.from(recebido);
+  const b = Buffer.from(`Bearer ${esperado}`);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+/** Chamada de tempos em tempos pelo pg_cron do Supabase (a cada 30 s): faz o
+ * polling de eventos de todas as lojas com o iFood conectado. Protegida por
+ * CRON_SECRET — nunca aberta ao público. */
+async function executar(request: Request) {
+  if (!segredoConfere(request.headers.get("authorization"))) {
+    return NextResponse.json({ error: "Não autorizado." }, { status: 401 });
+  }
+
+  const supabase = createServiceRoleClient();
+  const { data, error } = await supabase
+    .from("loja_integracoes")
+    .select("loja_id, merchant_id, auto_confirmar")
+    .eq("provedor", "ifood")
+    .eq("status", "conectada")
+    .not("merchant_id", "is", null);
+  if (error) return NextResponse.json({ error: "Falha ao listar integrações." }, { status: 500 });
+
+  const lojas = (data ?? []) as IntegracaoParaPolling[];
+  const resultados = await Promise.allSettled(lojas.map((l) => pollLoja(l)));
+
+  resultados.forEach((r, i) => {
+    if (r.status === "rejected") {
+      const mensagem = r.reason instanceof Error ? r.reason.message : String(r.reason);
+      console.error("[ifood] polling falhou para a loja", lojas[i].loja_id, mensagem);
+    }
+  });
+
+  return NextResponse.json({
+    lojas: lojas.length,
+    falhas: resultados.filter((r) => r.status === "rejected").length,
+  });
+}
+
+export const GET = executar;
+export const POST = executar;

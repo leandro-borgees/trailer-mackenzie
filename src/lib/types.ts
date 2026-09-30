@@ -61,17 +61,39 @@ export interface Produto {
 export interface PedidoItem {
   id: string;
   pedido_id: string;
-  produto_id: string;
+  // nulo em item vindo de fora (iFood) que não casa com um produto nosso.
+  produto_id: string | null;
   nome_produto_no_momento: string;
   tamanho_nome: string | null;
   quantidade: number;
   preco_no_momento: number;
   observacoes: string | null;
+  // complementos do item (só pedidos do iFood)
+  opcoes?: OpcaoItem[] | null;
+}
+
+export interface OpcaoItem {
+  nome: string;
+  quantidade: number;
+  preco: number;
+}
+
+export type OrigemPedido = "proprio" | "ifood";
+
+/** Dados extras de pedido vindo de fora, já formatados pra tela/comanda. */
+export interface OrigemDados {
+  tipo?: "entrega" | "retirada" | "local";
+  endereco?: string | null;
+  pagamento?: string | null;
+  observacoes?: string | null;
+  agendado_para?: string | null;
+  taxa_entrega?: number | null;
 }
 
 export interface Pedido {
   id: string;
-  cliente_id: string;
+  // nulo em pedido vindo de fora (iFood): o cliente não tem conta aqui.
+  cliente_id: string | null;
   // ausente só no modo mock (sem Supabase) — sempre presente vindo do banco.
   loja_id?: string;
   status: StatusPedido;
@@ -84,6 +106,12 @@ export interface Pedido {
   // calculado no servidor quando o status vira 'em_preparo' (ver
   // atualizar_status_pedido) — nulo antes disso.
   pronto_estimado_em?: string | null;
+  origem?: OrigemPedido;
+  origem_pedido_id?: string | null;
+  origem_codigo?: string | null;
+  cliente_nome_externo?: string | null;
+  cliente_celular_externo?: string | null;
+  origem_dados?: OrigemDados | null;
 }
 
 export interface PedidoComItens extends Pedido {

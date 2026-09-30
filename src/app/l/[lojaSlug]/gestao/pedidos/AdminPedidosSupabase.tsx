@@ -63,7 +63,7 @@ export function AdminPedidosSupabase({
       atual.map((p) => (p.id === pedidoId ? { ...p, status: novoStatus } : p)),
     );
     try {
-      await avancarStatusSupabase(pedidoId, novoStatus);
+      await avancarStatusSupabase(pedidoId, novoStatus, anterior.find((p) => p.id === pedidoId)?.origem);
       mostrarToast(mensagensStatus[novoStatus] ?? "Pedido atualizado");
     } catch (e) {
       setPedidos(anterior);

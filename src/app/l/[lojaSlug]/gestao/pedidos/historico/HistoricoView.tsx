@@ -2,6 +2,7 @@
 
 // "Pedidos Históricos": visão analítica de todos os pedidos pagos (inclui
 // cancelados), com filtros e detalhe de cada pedido.
+import { codigoPedido } from "@/lib/pedidos/codigo";
 import { Fragment, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import { Ban, Banknote, CalendarDays, ReceiptText, ShoppingBag } from "lucide-react";
@@ -95,7 +96,7 @@ export function HistoricoView({ nomeLoja, pedidos }: { nomeLoja: string; pedidos
 
   const pedidosPorCliente = useMemo(() => {
     const m = new Map<string, number>();
-    pedidos.filter((p) => p.status !== "cancelado").forEach((p) => m.set(p.cliente_id, (m.get(p.cliente_id) ?? 0) + 1));
+    pedidos.filter((p) => p.status !== "cancelado" && p.cliente_id).forEach((p) => m.set(p.cliente_id!, (m.get(p.cliente_id!) ?? 0) + 1));
     return m;
   }, [pedidos]);
 
@@ -235,7 +236,7 @@ export function HistoricoView({ nomeLoja, pedidos }: { nomeLoja: string; pedidos
                           {g.pedidos.map((p) => (
                             <TableRow key={p.id} className="cursor-pointer" onClick={() => setAberto(p)}>
                               <TableCell>{formatHora(p.criado_em)}</TableCell>
-                              <TableCell className="font-bold">#{p.id.slice(0, 8)}</TableCell>
+                              <TableCell className="font-bold">{codigoPedido(p)}</TableCell>
                               <TableCell>{p.cliente_nome}</TableCell>
                               <TableCell>{p.pagamento_metodo ? metodoLabel[p.pagamento_metodo] : "-"}</TableCell>
                               <TableCell>
@@ -291,10 +292,10 @@ export function HistoricoView({ nomeLoja, pedidos }: { nomeLoja: string; pedidos
         {aberto && (
           <DialogContent className="max-h-[92vh] max-w-2xl overflow-y-auto">
             <DialogHeader className="text-left">
-              <DialogTitle className="text-2xl font-extrabold">Pedido #{aberto.id.slice(0, 8)}</DialogTitle>
+              <DialogTitle className="text-2xl font-extrabold">Pedido {codigoPedido(aberto)}</DialogTitle>
               <DialogDescription>Recebido em {formatDataHora(aberto.criado_em)}</DialogDescription>
             </DialogHeader>
-            <DetalhePedidoCorpo pedido={aberto} totalPedidosDoCliente={pedidosPorCliente.get(aberto.cliente_id)} />
+            <DetalhePedidoCorpo pedido={aberto} totalPedidosDoCliente={aberto.cliente_id ? pedidosPorCliente.get(aberto.cliente_id) : undefined} />
             <Button variant="outline" className="h-11" onClick={() => imprimirComanda(aberto, nomeLoja)}>
               Imprimir comanda
             </Button>

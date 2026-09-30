@@ -1,7 +1,8 @@
 import { getAccessToken } from "./auth";
 import { ErroIfood, IFOOD_BASE_URL } from "./config";
 
-/** Chamada autenticada à API do iFood em nome de uma loja. Só servidor. */
+/** Chamada autenticada à API do iFood em nome de uma loja. Só servidor.
+ * Respostas sem corpo (204, ou 202 das ações) devolvem undefined. */
 export async function ifoodFetch<T = unknown>(lojaId: string, caminho: string, init: RequestInit = {}): Promise<T> {
   const token = await getAccessToken(lojaId);
   const resposta = await fetch(`${IFOOD_BASE_URL}${caminho}`, {
@@ -10,12 +11,20 @@ export async function ifoodFetch<T = unknown>(lojaId: string, caminho: string, i
     cache: "no-store",
     signal: AbortSignal.timeout(15_000),
   });
+  const texto = await resposta.text();
   if (!resposta.ok) {
-    console.error("[ifood] falha em", caminho, resposta.status, await resposta.text());
+    console.error("[ifood] falha em", caminho, resposta.status, texto);
     throw new ErroIfood(`O iFood respondeu com erro ${resposta.status}.`, 502);
   }
-  if (resposta.status === 204) return undefined as T;
-  return (await resposta.json()) as T;
+  return (texto ? JSON.parse(texto) : undefined) as T;
+}
+
+export function ifoodPost<T = unknown>(lojaId: string, caminho: string, corpo?: unknown) {
+  return ifoodFetch<T>(lojaId, caminho, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: corpo === undefined ? undefined : JSON.stringify(corpo),
+  });
 }
 
 export interface MerchantIfood {

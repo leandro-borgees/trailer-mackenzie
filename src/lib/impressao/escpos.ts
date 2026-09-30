@@ -5,6 +5,7 @@
 import ReceiptPrinterEncoder from "@point-of-sale/receipt-printer-encoder";
 import { formatDataHora, formatHora, formatMoney, formatNomeItemPedido } from "@/lib/format";
 import { CONFIG_PADRAO, type ConfigImpressao } from "@/lib/impressao/config";
+import { codigoPedido } from "@/lib/pedidos/codigo";
 import type { PedidoAdmin } from "@/lib/types";
 
 const metodoLabel: Record<string, string> = { pix: "Pix", debito: "Débito", credito: "Crédito" };
@@ -46,8 +47,14 @@ export const colunasPorLargura = (largura: ConfigImpressao["largura"]): number =
 function montarUmaVia(pedido: PedidoAdmin, nomeLoja: string, config: ConfigImpressao, e: ReturnType<typeof criarEncoder>) {
   const colunas = colunasPorLargura(config.largura);
   const traco = "-".repeat(colunas);
-  const codigo = `#${pedido.id.slice(0, 8)}`;
-  const pagamento = pedido.pagamento_metodo ? (metodoLabel[pedido.pagamento_metodo] ?? pedido.pagamento_metodo) : pedido.pagamento_gateway;
+  const codigo = codigoPedido(pedido);
+  const externo = pedido.origem === "ifood";
+  const dados = pedido.origem_dados;
+  const pagamento = externo
+    ? (dados?.pagamento ?? "iFood")
+    : pedido.pagamento_metodo
+      ? (metodoLabel[pedido.pagamento_metodo] ?? pedido.pagamento_metodo)
+      : pedido.pagamento_gateway;
 
   e.align("center").bold(true).line(limpo(nomeLoja).toUpperCase());
   e.size(2, 2).line(codigo).size(1, 1).bold(false);
@@ -55,6 +62,10 @@ function montarUmaVia(pedido: PedidoAdmin, nomeLoja: string, config: ConfigImpre
   e.align("left").line(traco);
   for (const l of quebrar(`Cliente: ${pedido.cliente_nome}`, colunas)) e.line(l);
   if (config.mostrarTelefone && pedido.cliente_celular) e.line(`Tel: ${pedido.cliente_celular}`);
+  if (externo) {
+    e.bold(true).line(dados?.tipo === "entrega" ? "ENTREGA (iFood)" : "RETIRADA (iFood)").bold(false);
+    if (dados?.tipo === "entrega" && dados.endereco) for (const l of quebrar(`End: ${dados.endereco}`, colunas)) e.line(l);
+  }
   if (config.mostrarPrevisao && pedido.pronto_estimado_em) e.line(`Pronto às ${formatHora(pedido.pronto_estimado_em)}`);
   e.line(traco);
   for (const item of pedido.itens) {
@@ -64,11 +75,13 @@ function montarUmaVia(pedido: PedidoAdmin, nomeLoja: string, config: ConfigImpre
       if (i < linhas.length - 1) e.line(l);
       else e.bold(true).line(doisLados(l, formatMoney(item.preco_no_momento * item.quantidade), colunas)).bold(false);
     });
+    for (const o of item.opcoes ?? []) for (const l of quebrar(`+ ${o.quantidade > 1 ? `${o.quantidade}x ` : ""}${o.nome}`, colunas - 2)) e.line(`  ${l}`);
     if (item.observacoes) for (const l of quebrar(`OBS: ${item.observacoes}`, colunas - 2)) e.line(`  ${l}`);
   }
+  if (externo && dados?.observacoes) for (const l of quebrar(`OBS: ${dados.observacoes}`, colunas)) e.line(l);
   e.line(traco);
   e.bold(true).line(doisLados("TOTAL", formatMoney(pedido.valor_total), colunas)).bold(false);
-  e.line(`Pago via ${pagamento}`);
+  e.line(externo ? pagamento : `Pago via ${pagamento}`);
   e.align("left");
 }
 

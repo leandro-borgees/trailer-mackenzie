@@ -127,7 +127,7 @@ export function IntegracoesView({
                   Loja conectada: <strong>{ifood?.merchant_nome}</strong>
                 </p>
                 <p className="text-xs text-admin-muted-foreground">
-                  A chegada de pedidos do iFood no painel será ativada na próxima etapa.
+                  Os pedidos do iFood aparecem em Pedidos, com alerta sonoro e impressão de comanda, e são confirmados automaticamente.
                 </p>
                 <Button variant="outline" onClick={desconectar} disabled={ocupado}>
                   Desconectar
