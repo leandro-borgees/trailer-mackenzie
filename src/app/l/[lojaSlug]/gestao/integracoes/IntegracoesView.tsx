@@ -14,9 +14,13 @@ import type { IntegracaoLoja } from "@/lib/data/integracoes";
 import {
   autorizarConexaoIfood,
   desconectarIfood,
+  importarCardapioIfood,
   iniciarConexaoIfood,
+  previaCardapioIfood,
   vincularLojaIfood,
+  type PreviaCardapio,
 } from "@/lib/data/integracoes-actions";
+import { formatMoney } from "@/lib/format";
 
 // Apps que ainda não têm integração — clicar só manda um "pedido de interesse".
 const outrosApps: { nome: string; Icone: LucideIcon }[] = [
@@ -49,6 +53,7 @@ export function IntegracoesView({
   const [codigo, setCodigo] = useState<CodigoVinculo | null>(null);
   const [autorizacao, setAutorizacao] = useState("");
   const [escolher, setEscolher] = useState<{ id: string; nome: string }[] | null>(null);
+  const [previa, setPrevia] = useState<PreviaCardapio | null>(null);
 
   async function executar(acao: () => Promise<void>) {
     setOcupado(true);
@@ -87,6 +92,19 @@ export function IntegracoesView({
       setEscolher(null);
       mostrarToast("iFood conectado!");
       router.refresh();
+    });
+
+  const verPrevia = () =>
+    executar(async () => {
+      setPrevia(await previaCardapioIfood(lojaId));
+    });
+
+  const importar = () =>
+    executar(async () => {
+      const r = await importarCardapioIfood(lojaId);
+      setPrevia(null);
+      const partes = [`${r.criados} novo(s)`, `${r.atualizados} atualizado(s)`];
+      mostrarToast(r.erros.length ? `Importado com falhas em: ${r.erros.join(", ")}` : `Cardápio importado: ${partes.join(", ")}.`);
     });
 
   const desconectar = () =>
@@ -129,9 +147,64 @@ export function IntegracoesView({
                 <p className="text-xs text-admin-muted-foreground">
                   Os pedidos do iFood aparecem em Pedidos, com alerta sonoro e impressão de comanda, e são confirmados automaticamente.
                 </p>
-                <Button variant="outline" onClick={desconectar} disabled={ocupado}>
-                  Desconectar
-                </Button>
+                <div className="flex flex-wrap gap-2">
+                  <Button onClick={verPrevia} disabled={ocupado}>
+                    {ocupado && !previa ? "Lendo cardápio..." : "Importar cardápio do iFood"}
+                  </Button>
+                  <Button variant="outline" onClick={desconectar} disabled={ocupado}>
+                    Desconectar
+                  </Button>
+                </div>
+
+                {previa && (
+                  <div className="space-y-3 rounded-lg border border-admin-border p-4">
+                    <p className="text-sm font-semibold text-admin-foreground">
+                      {previa.itens.filter((i) => i.situacao === "novo").length} novo(s) ·{" "}
+                      {previa.itens.filter((i) => i.situacao === "atualizado").length} a atualizar ·{" "}
+                      {previa.itens.filter((i) => i.situacao === "igual").length} sem mudança
+                    </p>
+                    <ul className="max-h-64 divide-y divide-admin-border overflow-y-auto text-sm">
+                      {previa.itens.map((i) => (
+                        <li key={`${i.categoria}-${i.nome}`} className="flex items-center justify-between gap-3 py-2">
+                          <span className="min-w-0">
+                            <span className="block truncate font-medium text-admin-foreground">{i.nome}</span>
+                            <span className="block truncate text-xs text-admin-muted-foreground">
+                              {i.categoria}
+                              {i.grupos > 0 ? ` · ${i.grupos} grupo(s) de complementos` : ""}
+                            </span>
+                          </span>
+                          <span className="shrink-0 text-right">
+                            <span className="block">{formatMoney(i.preco)}</span>
+                            <span className="text-xs text-admin-muted-foreground">
+                              {i.situacao === "novo" ? "novo" : i.situacao === "atualizado" ? "atualiza" : "igual"}
+                            </span>
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                    {previa.removidos.length > 0 && (
+                      <p className="text-xs text-admin-muted-foreground">
+                        Não vieram mais do iFood (continuam aqui): {previa.removidos.join(", ")}.
+                      </p>
+                    )}
+                    {previa.avisos.map((a) => (
+                      <p key={a} className="text-xs text-admin-warning-foreground">
+                        {a}
+                      </p>
+                    ))}
+                    <p className="text-xs text-admin-muted-foreground">
+                      Produtos novos entram <strong>inativos</strong>: revise preços (no iFood costumam incluir a margem do app) e ative em Cardápio.
+                    </p>
+                    <div className="flex gap-2">
+                      <Button onClick={importar} disabled={ocupado || previa.itens.every((i) => i.situacao === "igual")}>
+                        {ocupado ? "Importando..." : "Confirmar importação"}
+                      </Button>
+                      <Button variant="outline" onClick={() => setPrevia(null)} disabled={ocupado}>
+                        Cancelar
+                      </Button>
+                    </div>
+                  </div>
+                )}
               </>
             )}
 

@@ -26,3 +26,32 @@ export function vincularLojaIfood(lojaId: string, merchantId: string) {
 export function desconectarIfood(lojaId: string) {
   return chamar<{ ok: boolean }>("desconectar", { lojaId });
 }
+
+export interface ItemPreviaCardapio {
+  nome: string;
+  categoria: string;
+  preco: number;
+  grupos: number;
+  situacao: "novo" | "atualizado" | "igual";
+}
+
+export interface PreviaCardapio {
+  itens: ItemPreviaCardapio[];
+  removidos: string[];
+  avisos: string[];
+}
+
+export interface ResultadoImportacaoCardapio {
+  criados: number;
+  atualizados: number;
+  iguais: number;
+  erros: string[];
+}
+
+export function previaCardapioIfood(lojaId: string) {
+  return chamar<PreviaCardapio>("cardapio/previa", { lojaId });
+}
+
+export function importarCardapioIfood(lojaId: string) {
+  return chamar<ResultadoImportacaoCardapio>("cardapio/importar", { lojaId });
+}
