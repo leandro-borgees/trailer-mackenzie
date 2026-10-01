@@ -1,7 +1,7 @@
 "use client";
 
 import type { ItemCarrinho } from "@/lib/cart/cart-context";
-import type { PedidoAdmin, StatusPedido } from "@/lib/types";
+import type { OrigemPedido, PedidoAdmin, StatusPedido } from "@/lib/types";
 import { idsDeClientes, montarPedidosAdmin } from "@/lib/pedidos/montar-admin";
 
 export async function criarPedidoSupabase(lojaId: string, itens: ItemCarrinho[]): Promise<string> {
@@ -21,7 +21,7 @@ export async function criarPedidoSupabase(lojaId: string, itens: ItemCarrinho[])
   return data as string;
 }
 
-export async function avancarStatusSupabase(pedidoId: string, novoStatus: StatusPedido, origem?: "proprio" | "ifood"): Promise<void> {
+export async function avancarStatusSupabase(pedidoId: string, novoStatus: StatusPedido, origem?: OrigemPedido): Promise<void> {
   // pedido do iFood: o servidor avisa o iFood primeiro e só então grava aqui.
   if (origem === "ifood") {
     const resposta = await fetch("/api/integracoes/ifood/pedido-status", {

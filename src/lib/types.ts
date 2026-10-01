@@ -108,7 +108,7 @@ export interface OpcaoItem {
 
 import type { EnderecoEntrega, EntregaStatus } from "@/lib/entrega/pedido";
 
-export type OrigemPedido = "proprio" | "ifood";
+export type OrigemPedido = "proprio" | "ifood" | "99food" | "keeta";
 
 /** Dados extras de pedido vindo de fora, já formatados pra tela/comanda. */
 export interface OrigemDados {

@@ -8,6 +8,7 @@ import { useParams } from "next/navigation";
 import { Ban, Banknote, CalendarDays, ReceiptText, ShoppingBag } from "lucide-react";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { EmptyState, KpiCard, PageHeader, Panel, PanelHeader, SearchBox, StatusBadge } from "@/components/admin/mesaviva/shared";
+import { OrigemBadge } from "@/components/admin/mesaviva/origem-badge";
 import { Button } from "@/components/ui/shadcn/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/shadcn/table";
@@ -216,6 +217,7 @@ export function HistoricoView({ nomeLoja, pedidos }: { nomeLoja: string; pedidos
                     <TableRow>
                       <TableHead>Horário</TableHead>
                       <TableHead>Pedido</TableHead>
+                      <TableHead>Origem</TableHead>
                       <TableHead>Cliente</TableHead>
                       <TableHead>Pagamento</TableHead>
                       <TableHead>Status</TableHead>
@@ -230,7 +232,7 @@ export function HistoricoView({ nomeLoja, pedidos }: { nomeLoja: string; pedidos
                       return (
                         <Fragment key={g.dia}>
                           <TableRow className="bg-admin-muted hover:bg-admin-muted">
-                            <TableCell colSpan={7} className="py-2 text-xs font-bold text-admin-muted-foreground">
+                            <TableCell colSpan={8} className="py-2 text-xs font-bold text-admin-muted-foreground">
                               {labelDia(g.dia)} · {g.pedidos.length} pedido{g.pedidos.length === 1 ? "" : "s"} · Valor das vendas de {formatMoney(totalDoDia)}
                             </TableCell>
                           </TableRow>
@@ -238,6 +240,9 @@ export function HistoricoView({ nomeLoja, pedidos }: { nomeLoja: string; pedidos
                             <TableRow key={p.id} className="cursor-pointer" onClick={() => setAberto(p)}>
                               <TableCell>{formatHora(p.criado_em)}</TableCell>
                               <TableCell className="font-bold">{codigoPedido(p)}</TableCell>
+                              <TableCell>
+                                <OrigemBadge origem={p.origem} />
+                              </TableCell>
                               <TableCell>{p.cliente_nome}</TableCell>
                               <TableCell>{p.pagamento_metodo ? metodoLabel[p.pagamento_metodo] : "-"}</TableCell>
                               <TableCell>
