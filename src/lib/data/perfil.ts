@@ -31,27 +31,33 @@ export async function getPerfilAtual(): Promise<Perfil | null> {
   return data;
 }
 
+// Login do cliente final carrega a loja no endereço (/login?loja=slug); sem ela a
+// tela de login não sabe de quem é o cardápio.
+const loginCliente = (lojaSlug?: string) => (lojaSlug ? `/login?loja=${lojaSlug}` : "/login");
+// Login do lojista/super-admin: tela própria do site da MesaViva (layout normal, não o cartão de celular).
+const LOGIN_LOJISTA = "/mesaviva/entrar";
+
 /** Garante um cliente logado — redireciona pro login quando não há sessão. */
-export async function requireCliente(): Promise<Perfil> {
+export async function requireCliente(lojaSlug?: string): Promise<Perfil> {
   if (mockPermitido()) return perfilMock;
   const perfil = await getPerfilAtual();
-  if (!perfil) redirect("/login");
+  if (!perfil) redirect(loginCliente(lojaSlug));
   return perfil;
 }
 
 // combina o requireCliente com a busca do e-mail (que vive em auth.users, não
 // em `perfis`) num único getUser(), evitando duas chamadas de rede pro Auth
 // do Supabase quando as duas informações são usadas juntas (tela de perfil).
-export async function requireClienteComEmail(): Promise<{ perfil: Perfil; email: string }> {
+export async function requireClienteComEmail(lojaSlug?: string): Promise<{ perfil: Perfil; email: string }> {
   if (mockPermitido()) return { perfil: perfilMock, email: "camila.rocha@email.com" };
-  if (!isSupabaseConfigured) redirect("/login");
+  if (!isSupabaseConfigured) redirect(loginCliente(lojaSlug));
 
   const { createClient } = await import("@/lib/supabase/server");
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  if (!user) redirect(loginCliente(lojaSlug));
 
   const { data: perfil, error } = await supabase
     .from("perfis")
@@ -59,7 +65,7 @@ export async function requireClienteComEmail(): Promise<{ perfil: Perfil; email:
     .eq("id", user.id)
     .maybeSingle();
   if (error) throw error;
-  if (!perfil) redirect("/login");
+  if (!perfil) redirect(loginCliente(lojaSlug));
 
   return { perfil, email: user.email ?? "" };
 }
@@ -85,7 +91,7 @@ export async function souAdminDaLoja(lojaId: string): Promise<boolean> {
 export async function requireAdminDaLoja(lojaSlug: string, lojaId: string): Promise<Perfil> {
   if (mockPermitido()) return perfilAdminMock;
   const perfil = await getPerfilAtual();
-  if (!perfil) redirect("/login");
+  if (!perfil) redirect(LOGIN_LOJISTA);
   const admin = await souAdminDaLoja(lojaId);
   if (!admin) redirect(`/l/${lojaSlug}/cardapio`);
   return perfil;
@@ -95,12 +101,12 @@ export async function requireAdminDaLoja(lojaSlug: string, lojaId: string): Prom
 export async function requireSuperAdmin(): Promise<Perfil> {
   if (mockPermitido()) return perfilAdminMock;
   const perfil = await getPerfilAtual();
-  if (!perfil) redirect("/login");
+  if (!perfil) redirect(LOGIN_LOJISTA);
 
   const { createClient } = await import("@/lib/supabase/server");
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("is_super_admin");
   if (error) throw error;
-  if (data !== true) redirect("/login");
+  if (data !== true) redirect(LOGIN_LOJISTA);
   return perfil;
 }

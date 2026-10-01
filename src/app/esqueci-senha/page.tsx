@@ -1,12 +1,14 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { PhoneShell } from "@/components/ui/PhoneShell";
-import { TopBackButton } from "@/components/ui/TopBackButton";
+import { useRouter } from "next/navigation";
+import { ArrowLeft } from "lucide-react";
+import { AuthShell } from "@/components/ui/AuthShell";
 import { BackendNotice } from "@/components/auth/BackendNotice";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 
 export default function EsqueciSenha() {
+  const router = useRouter();
   const [identificador, setIdentificador] = useState("");
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
@@ -48,52 +50,44 @@ export default function EsqueciSenha() {
   }
 
   return (
-    <PhoneShell studio="escuro">
-      <div className="flex min-h-dvh flex-col justify-end overflow-hidden bg-hero pt-14 sm:min-h-[800px]">
-        <div className="absolute top-4 left-4 z-10">
-          <TopBackButton href="/login" />
-        </div>
+    <AuthShell>
+      <button type="button" onClick={() => router.back()} className="-ml-1 mb-5 flex min-h-11 items-center gap-1.5 text-[0.9rem] font-bold text-ink-soft">
+        <ArrowLeft className="h-4 w-4" /> Voltar
+      </button>
+      <h1 className="mb-1 font-display text-2xl font-bold text-dark">Esqueceu a senha?</h1>
+      <p className="mb-6 text-[0.9rem] leading-6 text-ink-soft">
+        Informe o e-mail ou celular cadastrado: se existir uma conta, mandamos um link pra você criar uma senha nova.
+      </p>
 
-        <div className="mx-4.5 my-auto mb-10 rounded-[26px] bg-white px-6.5 pt-8 pb-[calc(30px+env(safe-area-inset-bottom))] shadow-[0_20px_50px_rgba(0,0,0,.28)]">
-          <h1 className="mb-1 font-display text-xl font-bold text-dark">Esqueceu a senha?</h1>
-          <p className="mb-5 text-[0.86rem] text-ink-soft">
-            Informe o e-mail ou celular cadastrado — se existir uma conta, mandamos um link pra
-            você criar uma senha nova.
-          </p>
-
-          {enviado ? (
-            <p className="rounded-xl bg-green-tint px-3.5 py-3 text-[0.86rem] font-semibold text-green">
-              Se esse e-mail/celular estiver cadastrado, você vai receber um link em instantes.
-              Confira também a caixa de spam.
-            </p>
-          ) : (
-            <form onSubmit={handleSubmit} noValidate>
-              <BackendNotice />
-              <div className="mb-5">
-                <label htmlFor="ident" className="mb-1.5 block text-[0.82rem] font-bold text-dark">
-                  E-mail ou Celular
-                </label>
-                <input
-                  id="ident"
-                  type="text"
-                  placeholder="seu@email.com ou (11) 99999-9999"
-                  value={identificador}
-                  onChange={(e) => setIdentificador(e.target.value)}
-                  className="w-full border-0 border-b-[1.5px] border-line bg-transparent px-0.5 py-2 font-body text-base text-dark outline-none focus:border-orange"
-                />
-              </div>
-              {erro && <p className="mt-1.5 text-[0.78rem] text-red">{erro}</p>}
-              <button
-                type="submit"
-                disabled={enviando}
-                className="mt-5.5 w-full rounded-full bg-orange py-4 font-body text-[1.05rem] font-extrabold text-white shadow-[0_10px_22px_rgba(242,129,30,.35)] active:bg-orange-deep disabled:opacity-70"
-              >
-                {enviando ? "Enviando..." : "Enviar link"}
-              </button>
-            </form>
-          )}
-        </div>
-      </div>
-    </PhoneShell>
+      {enviado ? (
+        <p className="rounded-xl bg-green-tint px-3.5 py-3 text-[0.9rem] font-semibold text-green">
+          Se esse e-mail/celular estiver cadastrado, você vai receber um link em instantes. Confira também a caixa de spam.
+        </p>
+      ) : (
+        <form onSubmit={handleSubmit} noValidate>
+          <BackendNotice />
+          <label htmlFor="ident" className="mb-1.5 block text-[0.85rem] font-bold text-dark">
+            E-mail ou celular
+          </label>
+          <input
+            id="ident"
+            type="text"
+            autoComplete="username"
+            placeholder="seu@email.com ou (11) 99999-9999"
+            value={identificador}
+            onChange={(e) => setIdentificador(e.target.value)}
+            className="h-12 w-full rounded-lg border border-line bg-white px-4 font-body text-base text-dark outline-none focus:border-orange"
+          />
+          {erro && <p className="mt-2 text-[0.82rem] text-red">{erro}</p>}
+          <button
+            type="submit"
+            disabled={enviando}
+            className="mt-6 h-12 w-full rounded-lg bg-orange font-body text-[1rem] font-extrabold text-white active:bg-orange-deep disabled:opacity-70"
+          >
+            {enviando ? "Enviando..." : "Enviar link"}
+          </button>
+        </form>
+      )}
+    </AuthShell>
   );
 }

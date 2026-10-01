@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { PhoneShell } from "@/components/ui/PhoneShell";
+import { AuthShell } from "@/components/ui/AuthShell";
 import { BackendNotice } from "@/components/auth/BackendNotice";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 
@@ -61,30 +61,32 @@ export function RedefinirSenhaForm() {
         setErro(error.message);
         return;
       }
-      router.push("/");
+      // lojista volta pro painel dele; cliente segue pro cardápio (raiz do site)
+      const { data: sessao } = await supabase.auth.getUser();
+      const { data: vinculos } = sessao.user
+        ? await supabase.from("loja_admins").select("lojas(slug)").eq("perfil_id", sessao.user.id)
+        : { data: null };
+      const slug = (vinculos ?? [])
+        .map((v) => (v.lojas as unknown as { slug: string } | null)?.slug)
+        .find((x): x is string => Boolean(x));
+      router.push(slug ? `/l/${slug}/gestao` : "/");
     } finally {
       setEnviando(false);
     }
   }
 
   return (
-    <PhoneShell studio="escuro">
-      <div className="flex min-h-dvh flex-col justify-end overflow-hidden bg-hero sm:min-h-[800px]">
-        <div className="px-7 pt-16 text-center">
-          <h1 className="font-display text-[2.4rem] font-extrabold text-white drop-shadow-[0_4px_16px_rgba(0,0,0,.3)]">
-            Trailler
-          </h1>
-          <p className="mt-0.5 font-display text-base font-semibold text-white/90">Nova senha</p>
-        </div>
-
-        <div className="mt-14 rounded-t-[26px] bg-white px-6.5 pt-8 pb-[calc(28px+env(safe-area-inset-bottom))]">
+    <AuthShell>
+      <h1 className="font-display text-2xl font-bold text-dark">Nova senha</h1>
+      <p className="mb-6 mt-1 text-[0.9rem] text-ink-soft">Escolha uma senha nova para a sua conta.</p>
+      <div>
           {status === "verificando" && (
             <p className="py-4 text-center text-sm text-ink-soft">Verificando o link...</p>
           )}
 
           {status === "invalido" && (
             <div className="text-center">
-              <h1 className="mb-1 font-display text-xl font-bold text-dark">Link inválido ou expirado</h1>
+              <h2 className="mb-1 font-display text-xl font-bold text-dark">Link inválido ou expirado</h2>
               <p className="mb-5 text-[0.86rem] text-ink-soft">
                 Esse link de redefinição não é mais válido. Peça um novo.
               </p>
@@ -118,7 +120,7 @@ export function RedefinirSenhaForm() {
                   placeholder="••••••••"
                   value={senha}
                   onChange={(e) => setSenha(e.target.value)}
-                  className="w-full border-0 border-b-[1.5px] border-line bg-transparent px-0.5 py-2 font-body text-base text-dark outline-none focus:border-orange"
+                  className="h-12 w-full rounded-lg border border-line bg-white px-4 font-body text-base text-dark outline-none focus:border-orange"
                 />
               </div>
               <div className="mb-5">
@@ -132,21 +134,20 @@ export function RedefinirSenhaForm() {
                   placeholder="••••••••"
                   value={confSenha}
                   onChange={(e) => setConfSenha(e.target.value)}
-                  className="w-full border-0 border-b-[1.5px] border-line bg-transparent px-0.5 py-2 font-body text-base text-dark outline-none focus:border-orange"
+                  className="h-12 w-full rounded-lg border border-line bg-white px-4 font-body text-base text-dark outline-none focus:border-orange"
                 />
               </div>
               {erro && <p className="mt-1.5 text-[0.78rem] text-red">{erro}</p>}
               <button
                 type="submit"
                 disabled={enviando}
-                className="mt-5.5 w-full rounded-full bg-orange py-4 font-body text-[1.05rem] font-extrabold text-white shadow-[0_10px_22px_rgba(242,129,30,.35)] active:bg-orange-deep disabled:opacity-70"
+                className="mt-6 h-12 w-full rounded-lg bg-orange font-body text-[1rem] font-extrabold text-white active:bg-orange-deep disabled:opacity-70"
               >
                 {enviando ? "Salvando..." : "Salvar nova senha"}
               </button>
             </form>
           )}
-        </div>
       </div>
-    </PhoneShell>
+    </AuthShell>
   );
 }

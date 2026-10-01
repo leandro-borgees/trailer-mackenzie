@@ -11,7 +11,7 @@ export default async function MeusPedidos({ params }: { params: Promise<{ lojaSl
   const loja = await getLojaPorSlug(lojaSlug);
   if (!loja) notFound();
 
-  const perfil = await requireCliente();
+  const perfil = await requireCliente(lojaSlug);
 
   if (isSupabaseConfigured) {
     const pedidos = await getPedidosDoCliente(perfil.id, loja.id);

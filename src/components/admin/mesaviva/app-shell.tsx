@@ -52,7 +52,7 @@ function useSair() {
       const { createClient } = await import("@/lib/supabase/client");
       await createClient().auth.signOut();
     }
-    router.push("/login");
+    router.push("/mesaviva/entrar");
   }, [router]);
 }
 

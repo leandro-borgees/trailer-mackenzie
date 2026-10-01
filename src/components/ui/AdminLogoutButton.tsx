@@ -13,7 +13,7 @@ export function AdminLogoutButton() {
       const supabase = createClient();
       await supabase.auth.signOut();
     }
-    router.push("/login");
+    router.push("/mesaviva/entrar");
   }
 
   return (

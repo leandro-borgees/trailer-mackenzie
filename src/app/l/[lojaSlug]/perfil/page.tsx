@@ -8,7 +8,7 @@ export default async function Perfil({ params }: { params: Promise<{ lojaSlug: s
   const loja = await getLojaPorSlug(lojaSlug);
   if (!loja) notFound();
 
-  const { perfil, email } = await requireClienteComEmail();
+  const { perfil, email } = await requireClienteComEmail(lojaSlug);
   const isAdminDaLoja = await souAdminDaLoja(loja.id);
   return <PerfilClient perfil={perfil} email={email} isAdminDaLoja={isAdminDaLoja} lojaId={loja.id} />;
 }

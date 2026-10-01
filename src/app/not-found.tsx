@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { PhoneShell } from "@/components/ui/PhoneShell";
+import { AuthShell } from "@/components/ui/AuthShell";
 
 export default function NotFound() {
   return (
-    <PhoneShell>
-      <div className="flex min-h-dvh flex-col items-center justify-center px-7 text-center">
+    <AuthShell>
+      <div className="flex flex-col items-center text-center">
         <span className="font-display text-5xl font-bold text-orange">404</span>
         <h1 className="mt-3 font-display text-xl font-bold text-dark">Página não encontrada</h1>
         <p className="mt-2 text-[0.9rem] text-ink-soft">
@@ -17,6 +17,6 @@ export default function NotFound() {
           Ir para o início
         </Link>
       </div>
-    </PhoneShell>
+    </AuthShell>
   );
 }

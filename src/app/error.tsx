@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { PhoneShell } from "@/components/ui/PhoneShell";
+import { AuthShell } from "@/components/ui/AuthShell";
 
 export default function ErrorPage({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useEffect(() => {
@@ -9,8 +9,8 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
   }, [error]);
 
   return (
-    <PhoneShell>
-      <div className="flex min-h-dvh flex-col items-center justify-center px-7 text-center">
+    <AuthShell>
+      <div className="flex flex-col items-center text-center">
         <h1 className="font-display text-xl font-bold text-dark">Algo deu errado</h1>
         <p className="mt-2 text-[0.9rem] text-ink-soft">
           Não conseguimos carregar essa página agora. Tente de novo em instantes.
@@ -23,6 +23,6 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
           Tentar de novo
         </button>
       </div>
-    </PhoneShell>
+    </AuthShell>
   );
 }

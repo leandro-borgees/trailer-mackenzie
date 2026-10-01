@@ -1,9 +1,12 @@
 import { Suspense } from "react";
+import { redirect } from "next/navigation";
 import { getLojaPorSlug } from "@/lib/data/lojas";
 import { CadastroForm } from "./CadastroForm";
 
-export default async function Cadastro({ searchParams }: { searchParams: Promise<{ loja?: string }> }) {
-  const { loja: lojaSlug } = await searchParams;
+export default async function Cadastro({ searchParams }: { searchParams: Promise<{ loja?: string; next?: string }> }) {
+  const { loja: lojaSlug, next } = await searchParams;
+  // Cadastro de CLIENTE precisa de uma loja; sem ela, quem quer criar conta é lojista.
+  if (!lojaSlug && !next?.startsWith("/l/")) redirect("/mesaviva/assinar");
   const loja = lojaSlug ? await getLojaPorSlug(lojaSlug) : null;
 
   // Suspense por causa do useSearchParams dentro do form (client) — evita
