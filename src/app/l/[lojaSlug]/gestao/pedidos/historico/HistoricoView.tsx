@@ -5,7 +5,7 @@
 import { codigoPedido } from "@/lib/pedidos/codigo";
 import { Fragment, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
-import { Ban, Banknote, CalendarDays, ReceiptText, ShoppingBag } from "lucide-react";
+import { Ban, Banknote, CalendarDays, Download, ReceiptText, ShoppingBag } from "lucide-react";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { EmptyState, KpiCard, PageHeader, Panel, PanelHeader, SearchBox, StatusBadge } from "@/components/admin/mesaviva/shared";
 import { OrigemBadge } from "@/components/admin/mesaviva/origem-badge";
@@ -17,6 +17,7 @@ import { formatDataHora, formatHora, formatMoney, formatNomeItemPedido } from "@
 import type { PedidoAdmin, StatusPedido } from "@/lib/types";
 import { DetalhePedidoCorpo, metodoLabel } from "../pedido-comum";
 import { rotuloStatusPedido } from "@/lib/entrega/pedido";
+import { nomeOrigem } from "@/lib/integracoes/origens";
 
 const fieldClass =
   "h-10 rounded-md border border-admin-input bg-admin-card px-3 text-sm text-admin-foreground outline-none focus-visible:ring-2 focus-visible:ring-admin-ring";
@@ -29,6 +30,35 @@ function diaSP(iso: string): string {
 
 function deslocarDias(dias: number): string {
   return diaSP(new Date(Date.now() + dias * 86_400_000).toISOString());
+}
+
+function csvCelula(v: string | number): string {
+  const t = String(v);
+  return /[";\r\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+}
+
+// CSV com ";" e BOM, pra abrir direto no Excel em português.
+function baixarCsv(pedidos: PedidoAdmin[]) {
+  const linhas = [["Data", "Hora", "Pedido", "Origem", "Cliente", "Pagamento", "Status", "Total"]];
+  for (const p of pedidos) {
+    linhas.push([
+      diaSP(p.criado_em).split("-").reverse().join("/"),
+      formatHora(p.criado_em),
+      codigoPedido(p),
+      nomeOrigem(p.origem ?? "proprio"),
+      p.cliente_nome,
+      p.pagamento_metodo ? metodoLabel[p.pagamento_metodo] : "-",
+      rotuloStatusPedido(p),
+      Number(p.valor_total).toFixed(2).replace(".", ","),
+    ]);
+  }
+  const csv = "﻿" + linhas.map((l) => l.map(csvCelula).join(";")).join("\r\n");
+  const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `pedidos-${deslocarDias(0)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
 }
 
 function mesSP(iso: string): string {
@@ -61,6 +91,7 @@ export function HistoricoView({ nomeLoja, pedidos }: { nomeLoja: string; pedidos
   const [ate, setAte] = useState(() => deslocarDias(0));
   const [status, setStatus] = useState<"todos" | StatusPedido>("todos");
   const [metodo, setMetodo] = useState("todos");
+  const [origem, setOrigem] = useState("todas");
   const [busca, setBusca] = useState("");
   const [aberto, setAberto] = useState<PedidoAdmin | null>(null);
 
@@ -72,9 +103,12 @@ export function HistoricoView({ nomeLoja, pedidos }: { nomeLoja: string; pedidos
       if (ate && dia > ate) return false;
       if (status !== "todos" && p.status !== status) return false;
       if (metodo !== "todos" && p.pagamento_metodo !== metodo) return false;
-      return !q || p.cliente_nome.toLowerCase().includes(q) || p.id.toLowerCase().includes(q);
+      if (origem !== "todas" && (p.origem ?? "proprio") !== origem) return false;
+      return !q || p.cliente_nome.toLowerCase().includes(q) || p.id.toLowerCase().includes(q) || (p.origem_codigo ?? "").toLowerCase().includes(q);
     });
-  }, [pedidos, de, ate, status, metodo, busca]);
+  }, [pedidos, de, ate, status, metodo, origem, busca]);
+
+  const origens = useMemo(() => [...new Set(pedidos.map((p) => p.origem ?? "proprio"))], [pedidos]);
 
   const resumo = useMemo(() => {
     const validos = filtrados.filter((p) => p.status !== "cancelado");
@@ -132,7 +166,7 @@ export function HistoricoView({ nomeLoja, pedidos }: { nomeLoja: string; pedidos
         </div>
 
         <Panel className="p-4">
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
             <label className="grid gap-1 text-xs font-semibold text-admin-muted-foreground">
               De
               <input type="date" value={de} onChange={(e) => setDe(e.target.value)} className={fieldClass} />
@@ -160,9 +194,20 @@ export function HistoricoView({ nomeLoja, pedidos }: { nomeLoja: string; pedidos
                 <option value="credito">Crédito</option>
               </select>
             </label>
+            <label className="grid gap-1 text-xs font-semibold text-admin-muted-foreground">
+              Origem
+              <select value={origem} onChange={(e) => setOrigem(e.target.value)} className={fieldClass}>
+                <option value="todas">Todas</option>
+                {origens.map((o) => (
+                  <option key={o} value={o}>
+                    {nomeOrigem(o)}
+                  </option>
+                ))}
+              </select>
+            </label>
             <div className="grid min-w-0 gap-1 text-xs font-semibold text-admin-muted-foreground">
               Busca
-              <SearchBox placeholder="Pedido ou cliente" value={busca} onChange={setBusca} className="sm:w-full" />
+              <SearchBox placeholder="Pedido, código ou cliente" value={busca} onChange={setBusca} className="sm:w-full" />
             </div>
           </div>
           <div className="mt-3 flex flex-wrap gap-2">
@@ -207,7 +252,15 @@ export function HistoricoView({ nomeLoja, pedidos }: { nomeLoja: string; pedidos
 
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
           <Panel>
-            <PanelHeader title="Pedidos" description={`${filtrados.length} no filtro`} />
+            <PanelHeader
+              title="Pedidos"
+              description={`${filtrados.length} no filtro`}
+              action={
+                <Button variant="outline" size="sm" disabled={filtrados.length === 0} onClick={() => baixarCsv(filtrados)}>
+                  <Download className="size-4" /> Exportar CSV
+                </Button>
+              }
+            />
             {filtrados.length === 0 ? (
               <EmptyState title="Nenhum pedido" description="Ajuste os filtros para ver outros pedidos." />
             ) : (
