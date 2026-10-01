@@ -19,6 +19,8 @@ export interface Relatorio {
   clientesDistintos: number;
   clientesRecorrentes: number; // pediu mais de uma vez no período
   maisVendidos: { nome: string; quantidade: number; receita: number }[];
+  /** todos os produtos vendidos (por quantidade), pra ordenar/exportar na tela */
+  produtos: { nome: string; quantidade: number; receita: number }[];
   porDiaSemana: { dia: string; pedidos: number; receita: number }[];
   porHora: { hora: number; pedidos: number }[];
   porOrigem: { origem: string; pedidos: number; receita: number }[];
@@ -81,6 +83,10 @@ export function montarRelatorio(pedidos: PedidoRelatorio[]): Relatorio {
   const ordenar = (m: Map<string, { pedidos: number; receita: number }>) =>
     [...m.entries()].map(([nome, v]) => ({ nome, pedidos: v.pedidos, receita: arred(v.receita) })).sort((a, b) => b.receita - a.receita);
 
+  const todosProdutos = [...produtos.entries()]
+    .map(([nome, v]) => ({ nome, quantidade: v.quantidade, receita: arred(v.receita) }))
+    .sort((a, b) => b.quantidade - a.quantidade || b.receita - a.receita);
+
   return {
     pedidos: pedidos.length,
     faturamento: arred(faturamento),
@@ -88,10 +94,8 @@ export function montarRelatorio(pedidos: PedidoRelatorio[]): Relatorio {
     itensVendidos,
     clientesDistintos: porCliente.size,
     clientesRecorrentes: [...porCliente.values()].filter((n) => n >= 2).length,
-    maisVendidos: [...produtos.entries()]
-      .map(([nome, v]) => ({ nome, quantidade: v.quantidade, receita: arred(v.receita) }))
-      .sort((a, b) => b.quantidade - a.quantidade || b.receita - a.receita)
-      .slice(0, 10),
+    maisVendidos: todosProdutos.slice(0, 10),
+    produtos: todosProdutos,
     porDiaSemana: dias.map((d) => ({ ...d, receita: arred(d.receita) })),
     porHora: [...horas.entries()].map(([hora, n]) => ({ hora, pedidos: n })).sort((a, b) => a.hora - b.hora),
     porOrigem: ordenar(origens).map(({ nome, ...r }) => ({ origem: nome, ...r })),

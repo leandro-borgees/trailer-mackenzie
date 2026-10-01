@@ -2,10 +2,12 @@
 
 import { useMemo, useState } from "react";
 import { useParams } from "next/navigation";
-import { Banknote, Receipt, ShoppingBag, UtensilsCrossed } from "lucide-react";
+import { Banknote, Download, Receipt, ShoppingBag, UtensilsCrossed } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { EmptyState, KpiCard, PageHeader, Panel, PanelHeader, Segmented } from "@/components/admin/mesaviva/shared";
+import { Button } from "@/components/ui/shadcn/button";
+import { baixarCSV } from "@/lib/csv";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/shadcn/table";
 import { addDias, dataSP, inicioDoDiaSPemUTC } from "@/lib/fuso";
 import { formatMoney } from "@/lib/format";
@@ -62,7 +64,32 @@ export function RelatoriosView({ nomeLoja, pedidos }: { nomeLoja: string; pedido
 
   const melhorDia = atual.porDiaSemana.reduce((m, d) => (d.pedidos > m.pedidos ? d : m), atual.porDiaSemana[0]);
   const melhorHora = atual.porHora.reduce<{ hora: number; pedidos: number } | null>((m, h) => (!m || h.pedidos > m.pedidos ? h : m), null);
-  const maxVendido = atual.maisVendidos[0]?.quantidade ?? 1;
+  const [ordem, setOrdem] = useState<"Quantidade" | "Receita">("Quantidade");
+  const topProdutos = useMemo(
+    () => (ordem === "Quantidade" ? atual.maisVendidos : [...atual.produtos].sort((a, b) => b.receita - a.receita).slice(0, 10)),
+    [atual, ordem],
+  );
+  const maxVendido = Math.max(...topProdutos.map((p) => (ordem === "Quantidade" ? p.quantidade : p.receita)), 1);
+
+  function exportarCsv() {
+    const dec = (n: number) => n.toFixed(2).replace(".", ",");
+    baixarCSV(`relatorio-vendas-${periodo.replace(" ", "")}-${dataSP(new Date())}.csv`, [
+      ["Resumo", periodo],
+      ["Pedidos", String(atual.pedidos)],
+      ["Faturamento", dec(atual.faturamento)],
+      ["Ticket médio", dec(atual.ticketMedio)],
+      ["Itens vendidos", String(atual.itensVendidos)],
+      [],
+      ["Produto", "Unidades", "Receita"],
+      ...atual.produtos.map((p) => [p.nome, String(p.quantidade), dec(p.receita)]),
+      [],
+      ["Origem", "Pedidos", "Receita"],
+      ...atual.porOrigem.map((o) => [o.origem, String(o.pedidos), dec(o.receita)]),
+      [],
+      ["Forma de pagamento", "Pedidos", "Receita"],
+      ...atual.porMetodo.map((m) => [m.metodo, String(m.pedidos), dec(m.receita)]),
+    ]);
+  }
 
   return (
     <AppShell lojaSlug={lojaSlug} nomeLoja={nomeLoja}>
@@ -70,7 +97,16 @@ export function RelatoriosView({ nomeLoja, pedidos }: { nomeLoja: string; pedido
         <PageHeader
           title="Relatórios"
           description="Como a sua loja está vendendo: o que sai mais, quando e como o cliente paga. Só pedidos pagos entram."
-          action={<Segmented items={periodos} value={periodo} onChange={(v) => setPeriodo(v as Periodo)} />}
+          action={
+            <div className="flex flex-wrap items-center gap-2">
+              {atual.pedidos > 0 && (
+                <Button variant="outline" size="sm" onClick={exportarCsv}>
+                  <Download /> Exportar CSV
+                </Button>
+              )}
+              <Segmented items={periodos} value={periodo} onChange={(v) => setPeriodo(v as Periodo)} />
+            </div>
+          }
         />
 
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -115,9 +151,13 @@ export function RelatoriosView({ nomeLoja, pedidos }: { nomeLoja: string; pedido
           <>
             <div className="grid gap-6 xl:grid-cols-2">
               <Panel>
-                <PanelHeader title="Mais vendidos" description="Por quantidade de unidades, top 10 do período" />
+                <PanelHeader
+                  title="Mais vendidos"
+                  description={`Top 10 do período, por ${ordem === "Quantidade" ? "unidades vendidas" : "receita"}`}
+                  action={<Segmented items={["Quantidade", "Receita"]} value={ordem} onChange={(v) => setOrdem(v as "Quantidade" | "Receita")} />}
+                />
                 <ol className="space-y-3 p-5">
-                  {atual.maisVendidos.map((p, i) => (
+                  {topProdutos.map((p, i) => (
                     <li key={p.nome}>
                       <div className="flex items-baseline justify-between gap-3 text-sm">
                         <span className="min-w-0 truncate font-semibold text-admin-foreground">
@@ -129,7 +169,7 @@ export function RelatoriosView({ nomeLoja, pedidos }: { nomeLoja: string; pedido
                         </span>
                       </div>
                       <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-admin-muted">
-                        <div className="h-full rounded-full bg-admin-primary" style={{ width: `${(p.quantidade / maxVendido) * 100}%` }} />
+                        <div className="h-full rounded-full bg-admin-primary" style={{ width: `${((ordem === "Quantidade" ? p.quantidade : p.receita) / maxVendido) * 100}%` }} />
                       </div>
                     </li>
                   ))}
