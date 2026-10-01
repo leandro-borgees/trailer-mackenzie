@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useParams } from "next/navigation";
-import { Pencil, Percent, Plus, Trash2 } from "lucide-react";
+import { Copy, Pencil, Percent, Plus, Trash2 } from "lucide-react";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { ConfirmarExclusao } from "@/components/admin/mesaviva/confirmar-exclusao";
 import { EmptyState, KpiCard, PageHeader, Panel, PanelHeader, StatusBadge } from "@/components/admin/mesaviva/shared";
@@ -53,7 +53,7 @@ export function PromocoesView({
   lojaId: string;
   nomeLoja: string;
   promocoesIniciais: PromocaoAdmin[];
-  produtos: { id: string; nome: string }[];
+  produtos: { id: string; nome: string; categoria: string | null; preco: number }[];
   categorias: string[];
 }) {
   const { lojaSlug } = useParams<{ lojaSlug: string }>();
@@ -73,11 +73,20 @@ export function PromocoesView({
   const [inicio, setInicio] = useState("");
   const [fim, setFim] = useState("");
 
+  const [filtro, setFiltro] = useState<Situacao | "Todas">("Todas");
+
   const nomeProduto = useMemo(() => new Map(produtos.map((p) => [p.id, p.nome])), [produtos]);
   const linhas = promocoes.map((p) => ({ p, situacao: situacaoDe(p, agora) }));
+  const visiveis = filtro === "Todas" ? linhas : linhas.filter((l) => l.situacao === filtro);
   const qtd = (s: Situacao) => linhas.filter((l) => l.situacao === s).length;
 
+  const alcance = (p: Pick<PromocaoAdmin, "escopo" | "produto_id" | "categoria">) =>
+    produtos.filter((x) => (p.escopo === "produto" ? x.id === p.produto_id : p.categoria !== null && x.categoria === p.categoria));
+
   const pct = Number(percentual);
+  const afetados = alcance({ escopo, produto_id: produtoId || null, categoria: categoria || null });
+  const exemplo = afetados[0];
+  const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   const valido =
     nome.trim() && pct > 0 && pct <= 90 && (escopo === "produto" ? !!produtoId : !!categoria) && (!inicio || !fim || fim > inicio);
 
@@ -91,6 +100,12 @@ export function PromocoesView({
     setInicio(paraLocalSP(p.inicio));
     setFim(paraLocalSP(p.fim));
     setModal(true);
+  }
+
+  function duplicar(p: PromocaoAdmin) {
+    abrirEdicao(p);
+    setEditandoId(null);
+    setNome(`${p.nome} (cópia)`);
   }
 
   function abrirNova() {
@@ -185,8 +200,19 @@ export function PromocoesView({
             title="Suas promoções"
             description="Se duas promoções valem para o mesmo produto, vale a de maior desconto (não somam)."
           />
+          {linhas.length > 0 && (
+            <div className="flex flex-wrap gap-2 px-5 pb-3">
+              {(["Todas", "Ativa", "Agendada", "Pausada", "Encerrada"] as const).map((f) => (
+                <Button key={f} size="sm" variant={filtro === f ? "default" : "outline"} onClick={() => setFiltro(f)}>
+                  {f === "Todas" ? `Todas (${linhas.length})` : `${f} (${qtd(f)})`}
+                </Button>
+              ))}
+            </div>
+          )}
           {linhas.length === 0 ? (
             <EmptyState title="Nenhuma promoção ainda" description='Clique em "Nova promoção" para criar a primeira.' />
+          ) : visiveis.length === 0 ? (
+            <EmptyState title="Nenhuma promoção nesta situação" description='Escolha "Todas" para ver as demais.' />
           ) : (
             <div className="overflow-x-auto">
               <Table>
@@ -202,12 +228,15 @@ export function PromocoesView({
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {linhas.map(({ p, situacao }) => (
+                  {visiveis.map(({ p, situacao }) => (
                     <TableRow key={p.id}>
                       <TableCell className="pl-5 font-semibold">{p.nome}</TableCell>
                       <TableCell className="font-bold">{p.percentual.toString().replace(".", ",")}%</TableCell>
                       <TableCell>
                         {p.escopo === "produto" ? (nomeProduto.get(p.produto_id ?? "") ?? "Produto") : `Categoria ${p.categoria}`}
+                        <span className="block text-xs text-admin-muted-foreground">
+                          {alcance(p).length} {alcance(p).length === 1 ? "produto" : "produtos"}
+                        </span>
                       </TableCell>
                       <TableCell className="text-admin-muted-foreground">
                         {p.inicio || p.fim ? `${p.inicio ? dataHoraBR(p.inicio) : "já"} → ${p.fim ? dataHoraBR(p.fim) : "sem fim"}` : "Sempre"}
@@ -221,6 +250,9 @@ export function PromocoesView({
                       <TableCell className="pr-5 text-right whitespace-nowrap">
                         <Button variant="ghost" size="icon" aria-label="Editar promoção" onClick={() => abrirEdicao(p)}>
                           <Pencil className="size-4" />
+                        </Button>
+                        <Button variant="ghost" size="icon" aria-label="Duplicar promoção" onClick={() => duplicar(p)}>
+                          <Copy className="size-4" />
                         </Button>
                         <Button variant="ghost" size="icon" aria-label="Remover promoção" className="text-admin-destructive" onClick={() => setRemovendo(p)}>
                           <Trash2 className="size-4" />
@@ -287,6 +319,15 @@ export function PromocoesView({
               <Label>Termina em (opcional)</Label>
               <input type="datetime-local" className={cn(fieldClass, "mt-2")} value={fim} onChange={(e) => setFim(e.target.value)} />
             </div>
+            <p className="rounded-md bg-admin-muted px-3 py-2 text-sm sm:col-span-2">
+              {afetados.length === 0
+                ? "Nenhum produto cadastrado neste alvo: a promoção não terá efeito."
+                : `Vale para ${afetados.length} ${afetados.length === 1 ? "produto" : "produtos"}.${
+                    exemplo && pct > 0 && pct <= 90
+                      ? ` Ex.: ${exemplo.nome} de ${brl(exemplo.preco)} por ${brl(Math.round(exemplo.preco * (1 - pct / 100) * 100) / 100)}.`
+                      : ""
+                  }`}
+            </p>
             <p className="text-xs text-admin-muted-foreground sm:col-span-2">Horário de Brasília. Sem datas, a promoção vale até você desligar.</p>
           </div>
           <DialogFooter className="gap-2">
