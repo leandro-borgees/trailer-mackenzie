@@ -121,7 +121,18 @@ mas hoje não existe em `perfis` nem em nenhum formulário.
   pagamento, perfil, meus pedidos): todas seguem a paleta certo, sem bug de
   layout. O `PhoneShell` (cartão de celular, `src/components/ui/PhoneShell.tsx`)
   aqui é proposital — é a experiência mobile-first de quem pede pelo celular.
-- Admin (`/l/[slug]/gestao/*`): REDESIGN "Balcão Vivo" em andamento (2026-10-01; plano em `.lovable/plan.md` do projeto Lovable "Restaurant Hub"). Etapas 1 a 6 feitas (6 = Configurações com navegação por seções; também corrigiu o cabeçalho sticky: `overflow-x: hidden` no body quebrava, agora `clip`). Etapas 1 a 5 (5 = Relatórios com destaques em frases + mapa de calor dia×hora, Receita e Clientes com cartões no celular e contagens). Etapas 1 a 4 (4 = Cardápio + Promoções: banner de rascunhos do iFood, caixas de situação que filtram, linha de produto maior, promoções em cartões; lógica intacta). Etapas 1, 2 e 3 (3 = Início: resumo de hoje vs ontem/média, "Precisa de você" derivado de dado real, sem meta/projeção por não existirem no banco). Etapas 1 e 2 (2 = Pedidos: cronômetro de preparo contra `pronto_estimado_em`, atrasados em destaque, faixa de números, Modo Balcão (tecla F), abas no celular, atalho N no detalhe; só visual, lógica de disputas/impressão/realtime intacta; NÃO verificado logado com dado real). Etapa 1: tokens bordô (saiu do laranja), shell com menu agrupado (`mesaviva/nav.ts`), busca Ctrl+K, barra inferior + "Mais", `PageHeader` com eyebrow, estados vazio/erro. Etapa 7 feita (telas enxutas: sobretítulos, ilustrações nos estados vazios, prévia em balão no WhatsApp; Histórico, Marketing, Pagamentos, Integrações, Impressão e Fiscal herdam o novo visual, sem mudança de lógica). REDESIGN COMPLETO, falta só conferir logado e publicar (nada foi enviado ao `master` remoto). Visual "MesaViva" (do Lovable), escopado em
+- Admin (`/l/[slug]/gestao/*`): REDESIGN "Balcão Vivo" CONCLUÍDO e no `master` (2026-10-01; desenho do Lovable, projeto
+  "Restaurant Hub", plano em `.lovable/plan.md` de lá). Bordô `#7c1c1c` (saiu do laranja), menu agrupado em 4 grupos
+  (`mesaviva/nav.ts`), busca Ctrl+K, atalhos G+tecla, barra inferior + "Mais" no celular, `PageHeader` com sobretítulo,
+  estados vazio/erro com ilustração. Por tela: Pedidos (cronômetro de preparo vs `pronto_estimado_em`, atrasados em destaque,
+  Modo Balcão tecla F, abas no celular, N avança), Início (hoje vs ontem/média, "Precisa de você" com dado real; SEM meta
+  do dia/projeção porque não existem no banco), Cardápio (banner de rascunhos iFood, caixas que filtram), Promoções em
+  cartões, Relatórios (frases de destaque + mapa de calor dia×hora em `mapaDeCalor`), Receita e Clientes (cartões no
+  celular), Configurações (âncoras por seção), telas enxutas com sobretítulos. Só visual: lógica de iFood/disputas/
+  impressão/realtime intacta. O painel usa bordô FIXO (não a cor da loja, pois a do Erivan é laranja).
+  Conferido logado (leitura) em 2026-10-01: as 15 telas abrem com dado real, sem erro de console nem rolagem lateral.
+  NÃO exercitado: ações que gravam (pausar, salvar, publicar, imprimir), cartão do iFood com cancelamento, "Sair".
+  `overflow-x: hidden` no body quebrava o cabeçalho sticky (agora `clip`). Visual "MesaViva" (do Lovable), escopado em
   `.admin-theme` no `globals.css`, componentes em `src/components/admin/mesaviva`
   e `src/components/ui/shadcn`. 14 telas, todas com dado real. Fonte própria
   (Manrope, `--font-manrope`) separada do Nunito lúdico do site do cliente —
@@ -138,6 +149,9 @@ mas hoje não existe em `perfis` nem em nenhum formulário.
 ## Site de venda (MesaViva) — redesenhado em 2026-10-01 (Lovable + port)
 
 Conceito "Todos os seus pedidos. Uma fila só." (diferencial = centralizar cardápio próprio + iFood + balcão).
+Ordem da home: hero, provas, ANTES×DEPOIS (a pedido do dono, logo no começo), centralização, painel ao vivo, 4 passos,
+recursos, "O que muda" (antes "Soa familiar?": reescrita em tom positivo e descida, pra não parecer que o sistema é
+bagunçado), painel no celular, planos, FAQ, CTA. Referência de estrutura: www.depox.com.br (projeto irmão do dono).
 `/mesaviva` = home (noindex; `/` continua redirecionando pro Trailer do Erivan por causa de QR codes
 físicos), `/mesaviva/entrar` = login do lojista (real, Supabase), `/mesaviva/esqueci-senha` (real),
 fluxo de assinatura `/mesaviva/assinar` (plano, `?plano=&periodo=`) → `/assinar/conta` → `/assinar/pagamento`.
