@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useParams } from "next/navigation";
-import { Ban, Banknote, Download, Wallet } from "lucide-react";
+import { Ban, Banknote, Download, Receipt, Wallet } from "lucide-react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { EmptyState, KpiCard, PageHeader, Panel, PanelHeader, Segmented, StatusBadge } from "@/components/admin/mesaviva/shared";
@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/shadcn/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/shadcn/table";
 import { addDias, dataSP, inicioDoDiaSPemUTC } from "@/lib/fuso";
 import { formatDataHora, formatMoney } from "@/lib/format";
+import { baixarCSV } from "@/lib/csv";
 import type { Transacao } from "@/lib/data/financas-admin";
 
 const MESES_ABREV = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
@@ -110,25 +111,31 @@ export function FinancasView({ nomeLoja, transacoes, temIfood = false }: { nomeL
 
   const evolucao = visao === "Por dia" ? evolucaoDiaria : evolucaoMensal;
 
+  const ticketMedio = aprovadas.length > 0 ? faturamento / aprovadas.length : 0;
+
+  const porMetodo = useMemo(() => {
+    const mapa = new Map<string, { qtd: number; valor: number }>();
+    aprovadas.forEach((t) => {
+      const nome = t.metodo ? (metodoLabel[t.metodo] ?? t.metodo) : t.gateway;
+      const atual = mapa.get(nome) ?? { qtd: 0, valor: 0 };
+      mapa.set(nome, { qtd: atual.qtd + 1, valor: atual.valor + t.valor });
+    });
+    return [...mapa.entries()].map(([nome, v]) => ({ nome, ...v })).sort((x, y) => y.valor - x.valor);
+  }, [aprovadas]);
+
   function exportarCsv() {
-    const linhas = [
+    const dec = (n: number) => n.toFixed(2).replace(".", ",");
+    baixarCSV(`receita-${dataSP(new Date())}.csv`, [
       ["Data", "Valor", "Taxa", "Valor líquido", "Método", "Status"],
       ...noPeriodo.map((t) => [
         formatDataHora(t.criado_em),
-        t.valor.toFixed(2).replace(".", ","),
-        t.taxa_gateway.toFixed(2).replace(".", ","),
-        t.valor_liquido.toFixed(2).replace(".", ","),
+        dec(t.valor),
+        dec(t.taxa_gateway),
+        dec(t.valor_liquido),
         t.metodo ? (metodoLabel[t.metodo] ?? t.metodo) : t.gateway,
         statusLabel[t.status] ?? t.status,
       ]),
-    ];
-    const csv = linhas.map((l) => l.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(";")).join("\n");
-    const url = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" }));
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `receita-${dataSP(new Date())}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    ]);
   }
 
   return (
@@ -144,7 +151,7 @@ export function FinancasView({ nomeLoja, transacoes, temIfood = false }: { nomeL
           action={<Segmented items={periodos} value={periodo} onChange={(v) => { setPeriodo(v as Periodo); setVisiveis(POR_PAGINA); }} />}
         />
 
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <KpiCard
             label="Vendas brutas"
             value={formatMoney(faturamento)}
@@ -165,6 +172,7 @@ export function FinancasView({ nomeLoja, transacoes, temIfood = false }: { nomeL
             icon={<Ban />}
             tone="destructive"
           />
+          <KpiCard label="Ticket médio" value={formatMoney(ticketMedio)} caption={`${aprovadas.length} ${aprovadas.length === 1 ? "pedido aprovado" : "pedidos aprovados"}`} icon={<Receipt />} />
           <KpiCard label="Valor líquido a receber" value={formatMoney(receitaLiquida)} caption="vendas − taxas − reembolsos" icon={<Wallet />} tone="primary" />
         </div>
 
@@ -198,6 +206,25 @@ export function FinancasView({ nomeLoja, transacoes, temIfood = false }: { nomeL
             </ResponsiveContainer>
           </div>
         </Panel>
+
+        {porMetodo.length > 0 && (
+          <Panel>
+            <PanelHeader title="Formas de pagamento" description="Vendas aprovadas no período" />
+            <div className="divide-y divide-admin-border">
+              {porMetodo.map((m) => (
+                <div key={m.nome} className="flex items-center gap-4 px-5 py-3 text-sm">
+                  <span className="w-24 font-medium">{m.nome}</span>
+                  <div className="h-2 flex-1 overflow-hidden rounded-full bg-admin-muted">
+                    <div className="h-full rounded-full bg-admin-primary" style={{ width: `${faturamento > 0 ? (m.valor / faturamento) * 100 : 0}%` }} />
+                  </div>
+                  <span className="w-12 text-right text-admin-muted-foreground">{faturamento > 0 ? Math.round((m.valor / faturamento) * 100) : 0}%</span>
+                  <span className="w-28 text-right font-semibold">{formatMoney(m.valor)}</span>
+                  <span className="hidden w-20 text-right text-admin-muted-foreground sm:block">{m.qtd} {m.qtd === 1 ? "pedido" : "pedidos"}</span>
+                </div>
+              ))}
+            </div>
+          </Panel>
+        )}
 
         <Panel>
           <PanelHeader

@@ -9,7 +9,7 @@ export default async function GestaoFinancas({ params }: { params: Promise<{ loj
   const loja = await getLojaPorSlug(lojaSlug);
   if (!loja) notFound();
 
-  const [transacoes, integracoes] = await Promise.all([getTransacoesAdmin(loja.id, 2000), getIntegracoesDaLoja(loja.id)]);
+  const [transacoes, integracoes] = await Promise.all([getTransacoesAdmin(loja.id), getIntegracoesDaLoja(loja.id)]);
   const temIfood = integracoes.some((i) => i.provedor === "ifood" && i.status === "conectada");
 
   return <FinancasView nomeLoja={loja.nome} transacoes={transacoes} temIfood={temIfood} />;
