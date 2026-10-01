@@ -11,7 +11,6 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/shadcn/input";
 import { Label } from "@/components/ui/shadcn/label";
 import { Switch } from "@/components/ui/shadcn/switch";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/shadcn/table";
 import { useToast } from "@/components/ui/toast/toast-context";
 import { cn } from "@/lib/cn";
 import {
@@ -197,6 +196,7 @@ export function PromocoesView({
 
         <Panel>
           <PanelHeader
+            eyebrow="Ofertas"
             title="Suas promoções"
             description="Se duas promoções valem para o mesmo produto, vale a de maior desconto (não somam)."
           />
@@ -210,58 +210,46 @@ export function PromocoesView({
             </div>
           )}
           {linhas.length === 0 ? (
-            <EmptyState title="Nenhuma promoção ainda" description='Clique em "Nova promoção" para criar a primeira.' />
+            <EmptyState illustration="receipt" title="Nenhuma promoção ainda" description='Que tal começar por um dia fraco da semana?' action={<Button className="h-11" onClick={abrirNova}>Criar a primeira</Button>} />
           ) : visiveis.length === 0 ? (
-            <EmptyState title="Nenhuma promoção nesta situação" description='Escolha "Todas" para ver as demais.' />
+            <EmptyState illustration="receipt" title="Nenhuma promoção nesta situação" description='Escolha "Todas" para ver as demais.' />
           ) : (
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="pl-5">Promoção</TableHead>
-                    <TableHead>Desconto</TableHead>
-                    <TableHead>Vale para</TableHead>
-                    <TableHead>Período</TableHead>
-                    <TableHead>Situação</TableHead>
-                    <TableHead>Ligada</TableHead>
-                    <TableHead className="pr-5 text-right">Ações</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {visiveis.map(({ p, situacao }) => (
-                    <TableRow key={p.id}>
-                      <TableCell className="pl-5 font-semibold">{p.nome}</TableCell>
-                      <TableCell className="font-bold">{p.percentual.toString().replace(".", ",")}%</TableCell>
-                      <TableCell>
-                        {p.escopo === "produto" ? (nomeProduto.get(p.produto_id ?? "") ?? "Produto") : `Categoria ${p.categoria}`}
-                        <span className="block text-xs text-admin-muted-foreground">
-                          {alcance(p).length} {alcance(p).length === 1 ? "produto" : "produtos"}
-                        </span>
-                      </TableCell>
-                      <TableCell className="text-admin-muted-foreground">
-                        {p.inicio || p.fim ? `${p.inicio ? dataHoraBR(p.inicio) : "já"} → ${p.fim ? dataHoraBR(p.fim) : "sem fim"}` : "Sempre"}
-                      </TableCell>
-                      <TableCell>
-                        <StatusBadge status={situacao} />
-                      </TableCell>
-                      <TableCell>
-                        <Switch aria-label="Promoção ligada" checked={p.ativa} onCheckedChange={() => alternar(p)} />
-                      </TableCell>
-                      <TableCell className="pr-5 text-right whitespace-nowrap">
-                        <Button variant="ghost" size="icon" aria-label="Editar promoção" onClick={() => abrirEdicao(p)}>
-                          <Pencil className="size-4" />
-                        </Button>
-                        <Button variant="ghost" size="icon" aria-label="Duplicar promoção" onClick={() => duplicar(p)}>
-                          <Copy className="size-4" />
-                        </Button>
-                        <Button variant="ghost" size="icon" aria-label="Remover promoção" className="text-admin-destructive" onClick={() => setRemovendo(p)}>
-                          <Trash2 className="size-4" />
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+            <div className="grid gap-4 p-4 sm:p-5 md:grid-cols-2 xl:grid-cols-3">
+              {visiveis.map(({ p, situacao }) => (
+                <article
+                  key={p.id}
+                  className={cn(
+                    "flex flex-col rounded-xl border p-5",
+                    situacao === "Ativa" ? "border-admin-primary/30 bg-admin-primary-soft/60" : "border-admin-border bg-admin-card",
+                    (situacao === "Encerrada" || situacao === "Pausada") && "opacity-80",
+                  )}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <StatusBadge status={situacao} />
+                    <Switch aria-label="Promoção ligada" checked={p.ativa} onCheckedChange={() => alternar(p)} />
+                  </div>
+                  <p className="mt-4 text-4xl font-extrabold tabular-nums text-admin-primary">{p.percentual.toString().replace(".", ",")}%</p>
+                  <p className="mt-1 text-lg font-extrabold leading-tight">{p.nome}</p>
+                  <p className="mt-1 text-sm text-admin-muted-foreground">
+                    {p.escopo === "produto" ? (nomeProduto.get(p.produto_id ?? "") ?? "Produto") : `Categoria ${p.categoria}`} · {alcance(p).length}{" "}
+                    {alcance(p).length === 1 ? "produto" : "produtos"}
+                  </p>
+                  <p className="mt-3 border-t border-admin-border pt-3 text-xs font-semibold text-admin-muted-foreground">
+                    {p.inicio || p.fim ? `${p.inicio ? dataHoraBR(p.inicio) : "já"} → ${p.fim ? dataHoraBR(p.fim) : "sem fim"}` : "Vale até você desligar"}
+                  </p>
+                  <div className="mt-3 flex justify-end gap-1">
+                    <Button variant="ghost" size="icon" aria-label="Editar promoção" onClick={() => abrirEdicao(p)}>
+                      <Pencil className="size-4" />
+                    </Button>
+                    <Button variant="ghost" size="icon" aria-label="Duplicar promoção" onClick={() => duplicar(p)}>
+                      <Copy className="size-4" />
+                    </Button>
+                    <Button variant="ghost" size="icon" aria-label="Remover promoção" className="text-admin-destructive" onClick={() => setRemovendo(p)}>
+                      <Trash2 className="size-4" />
+                    </Button>
+                  </div>
+                </article>
+              ))}
             </div>
           )}
         </Panel>
