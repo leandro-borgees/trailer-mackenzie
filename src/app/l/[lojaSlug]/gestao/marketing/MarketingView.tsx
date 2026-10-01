@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useParams } from "next/navigation";
-import { BellRing, ChevronRight, MessageCircle, Pencil, Plus, Send, Tag, Trash2, Users } from "lucide-react";
+import { BellRing, ChevronRight, Download, MessageCircle, Pencil, Plus, Send, Tag, Trash2, Users } from "lucide-react";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { ConfirmarExclusao } from "@/components/admin/mesaviva/confirmar-exclusao";
-import { EmptyState, PageHeader, Panel, PanelHeader, Segmented, StatusBadge } from "@/components/admin/mesaviva/shared";
+import { EmptyState, PageHeader, Panel, PanelHeader, SearchBox, Segmented, StatusBadge } from "@/components/admin/mesaviva/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
 import { Input } from "@/components/ui/shadcn/input";
@@ -15,7 +15,10 @@ import { Textarea } from "@/components/ui/shadcn/textarea";
 import { useToast } from "@/components/ui/toast/toast-context";
 import { cn } from "@/lib/cn";
 import { atualizarCampanhaSupabase, criarCampanhaSupabase, removerCampanhaSupabase } from "@/lib/data/campanhas-admin-client";
-import type { CanalCampanha, Campanha, PublicoCampanha, StatusCampanha, TipoCampanha } from "@/lib/data/campanhas-admin";
+import type { CanalCampanha, Campanha, EnvioCampanha, PublicoCampanha, StatusCampanha, TipoCampanha } from "@/lib/data/campanhas-admin";
+import { baixarCSV } from "@/lib/csv";
+import { aplicarVariaveis, pertenceAoPublico, type ClienteCampanha } from "@/lib/marketing/campanha";
+import { EnviarCampanha } from "./EnviarCampanha";
 
 const canais: { id: CanalCampanha; Icon: typeof MessageCircle; label: string }[] = [
   { id: "whatsapp", Icon: MessageCircle, label: "WhatsApp" },
@@ -88,12 +91,16 @@ export function MarketingView({
   lojaId,
   nomeLoja,
   campanhasIniciais,
-  tamanhoPublico,
+  clientes,
+  enviosIniciais,
+  comPush,
 }: {
   lojaId: string;
   nomeLoja: string;
   campanhasIniciais: Campanha[];
-  tamanhoPublico: Record<PublicoCampanha, number>;
+  clientes: ClienteCampanha[];
+  enviosIniciais: EnvioCampanha[];
+  comPush: string[];
 }) {
   const { lojaSlug } = useParams<{ lojaSlug: string }>();
   const { mostrarToast } = useToast();
@@ -111,7 +118,47 @@ export function MarketingView({
   const [canal, setCanal] = useState<CanalCampanha | null>(null);
   const [mensagem, setMensagem] = useState("");
 
+  const [envios, setEnvios] = useState(enviosIniciais);
+  const [busca, setBusca] = useState("");
+  const [filtroStatus, setFiltroStatus] = useState<"todas" | StatusCampanha>("todas");
+  const comPushSet = useMemo(() => new Set(comPush), [comPush]);
+
+  // mesmas regras do envio: o número da tela é o número de quem recebe.
+  const tamanhoPublico = useMemo(() => {
+    const t = {} as Record<PublicoCampanha, number>;
+    for (const p of Object.keys(publicoLabel) as PublicoCampanha[]) t[p] = clientes.filter((c) => pertenceAoPublico(c, p)).length;
+    return t;
+  }, [clientes]);
   const totalContatos = tamanhoPublico.todos;
+
+  const visiveis = campanhas.filter(
+    (c) => (filtroStatus === "todas" || c.status === filtroStatus) && c.nome.toLowerCase().includes(busca.trim().toLowerCase()),
+  );
+  const enviadosDe = (id: string) => new Set(envios.filter((e) => e.campanha_id === id).map((e) => e.cliente_id)).size;
+
+  function registrarEnvios(campanha: Campanha, novos: EnvioCampanha[]) {
+    setEnvios((atual) => {
+      const chaves = new Set(atual.map((e) => `${e.campanha_id}|${e.cliente_id}|${e.canal}`));
+      return [...atual, ...novos.filter((e) => !chaves.has(`${e.campanha_id}|${e.cliente_id}|${e.canal}`))];
+    });
+    // primeiro envio coloca a campanha em andamento
+    if (campanha.status === "rascunho" || campanha.status === "agendada") void mudarStatus(campanha, "ativa", true);
+  }
+
+  function exportarCSV() {
+    baixarCSV("campanhas.csv", [
+      ["Campanha", "Tipo", "Público", "Canal", "Status", "Clientes alcançados", "Criada em"],
+      ...visiveis.map((c) => [
+        c.nome,
+        tipoLabel[c.tipo],
+        publicoLabel[c.publico_alvo],
+        c.canal ? canais.find((x) => x.id === c.canal)!.label : "",
+        statusLabel[c.status],
+        String(enviadosDe(c.id)),
+        new Date(c.criado_em).toLocaleDateString("pt-BR"),
+      ]),
+    ]);
+  }
 
   function abrirNova(modelo?: (typeof modelos)[number]) {
     setEditandoId(null);
@@ -162,12 +209,12 @@ export function MarketingView({
     }
   }
 
-  async function mudarStatus(c: Campanha, para: StatusCampanha) {
+  async function mudarStatus(c: Campanha, para: StatusCampanha, silencioso = false) {
     try {
       const atualizada = await atualizarCampanhaSupabase(c.id, { status: para });
       setCampanhas((atual) => atual.map((x) => (x.id === c.id ? atualizada : x)));
-      setDetalhe(atualizada);
-      mostrarToast(`Campanha: ${statusLabel[para].toLowerCase()}`);
+      setDetalhe((d) => (d?.id === c.id ? atualizada : d));
+      if (!silencioso) mostrarToast(`Campanha: ${statusLabel[para].toLowerCase()}`);
     } catch (e) {
       console.error(e);
       mostrarToast("Não deu pra mudar o status. Tente de novo.", "erro");
@@ -206,12 +253,33 @@ export function MarketingView({
             <div className="grid gap-4 sm:grid-cols-3">
               <Insight icon={<Users />} title={`${totalContatos} contato${totalContatos === 1 ? "" : "s"}`} text="Clientes que já pediram na loja" />
               <Insight icon={<Tag />} title={`${campanhas.length} campanha${campanhas.length === 1 ? "" : "s"}`} text="Criadas até agora" />
-              <Insight icon={<MessageCircle />} title="Envio ainda não conectado" text="Campanhas ficam registradas; o disparo por WhatsApp/push ainda não está ligado" />
+              <Insight icon={<BellRing />} title={`${comPush.length} com push`} text="Clientes que ativaram os avisos e recebem por notificação" />
             </div>
             <Panel>
-              <PanelHeader title="Campanhas" description="Clique numa campanha para ver a mensagem e mudar o status" />
+              <PanelHeader
+                title="Campanhas"
+                description="Clique numa campanha para enviar, ver a mensagem e mudar o status"
+                action={
+                  <Button variant="outline" size="sm" onClick={exportarCSV} disabled={visiveis.length === 0}>
+                    <Download /> Exportar CSV
+                  </Button>
+                }
+              />
+              <div className="flex flex-col gap-3 border-b border-admin-border p-4 sm:flex-row sm:items-center">
+                <SearchBox placeholder="Buscar campanha..." value={busca} onChange={setBusca} />
+                <select className={cn(fieldClass, "sm:w-48")} aria-label="Filtrar por status" value={filtroStatus} onChange={(e) => setFiltroStatus(e.target.value as typeof filtroStatus)}>
+                  <option value="todas">Todos os status</option>
+                  {(Object.keys(statusLabel) as StatusCampanha[]).map((s) => (
+                    <option key={s} value={s}>
+                      {statusLabel[s]}
+                    </option>
+                  ))}
+                </select>
+              </div>
               {campanhas.length === 0 ? (
                 <EmptyState title="Nenhuma campanha ainda" description='Clique em "Nova campanha" ou use um modelo na aba Mensagens.' />
+              ) : visiveis.length === 0 ? (
+                <EmptyState title="Nada encontrado" description="Nenhuma campanha bate com a busca ou o filtro." />
               ) : (
                 <div className="overflow-x-auto">
                   <Table>
@@ -221,11 +289,12 @@ export function MarketingView({
                         <TableHead>Tipo</TableHead>
                         <TableHead>Público</TableHead>
                         <TableHead>Status</TableHead>
+                        <TableHead>Alcançados</TableHead>
                         <TableHead className="pr-5">Criada em</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {campanhas.map((c) => (
+                      {visiveis.map((c) => (
                         <TableRow key={c.id} className="cursor-pointer" onClick={() => setDetalhe(c)}>
                           <TableCell className="pl-5 font-semibold">{c.nome}</TableCell>
                           <TableCell>{tipoLabel[c.tipo]}</TableCell>
@@ -233,6 +302,7 @@ export function MarketingView({
                           <TableCell>
                             <StatusBadge status={statusLabel[c.status]} />
                           </TableCell>
+                          <TableCell>{enviadosDe(c.id)}</TableCell>
                           <TableCell className="pr-5">{new Date(c.criado_em).toLocaleDateString("pt-BR")}</TableCell>
                         </TableRow>
                       ))}
@@ -286,7 +356,7 @@ export function MarketingView({
 
       <Dialog open={!!detalhe} onOpenChange={(v) => !v && setDetalhe(null)}>
         {detalhe && (
-          <DialogContent className="max-w-lg">
+          <DialogContent className="max-h-[92vh] max-w-lg overflow-y-auto">
             <DialogHeader className="text-left">
               <div className="flex flex-wrap items-center gap-2">
                 <DialogTitle>{detalhe.nome}</DialogTitle>
@@ -299,9 +369,14 @@ export function MarketingView({
               </DialogDescription>
             </DialogHeader>
             <div className="rounded-md bg-admin-muted p-4 text-sm">{detalhe.mensagem || "Sem mensagem."}</div>
-            <p className="text-xs text-admin-muted-foreground">
-              O envio ainda não está conectado: mudar o status só organiza a campanha, nenhuma mensagem é enviada aos clientes.
-            </p>
+            <EnviarCampanha
+              campanha={detalhe}
+              lojaId={lojaId}
+              clientes={clientes}
+              envios={envios}
+              comPush={comPushSet}
+              onEnvio={(novos) => registrarEnvios(detalhe, novos)}
+            />
             <DialogFooter className="flex-wrap gap-2 sm:justify-between">
               <div className="flex gap-2">
                 <Button variant="outline" onClick={() => abrirEdicao(detalhe)}>
@@ -379,6 +454,19 @@ export function MarketingView({
             <div>
               <Label>Mensagem</Label>
               <Textarea className="mt-2 min-h-28" placeholder="Escreva uma mensagem curta e convidativa..." value={mensagem} onChange={(e) => setMensagem(e.target.value)} />
+              <div className="mt-2 flex items-center justify-between text-xs text-admin-muted-foreground">
+                <button type="button" className="font-medium text-admin-primary hover:underline" onClick={() => setMensagem((m) => `${m}${m && !m.endsWith(" ") ? " " : ""}{nome}`)}>
+                  + Inserir nome do cliente
+                </button>
+                <span className={cn(mensagem.length > 240 && "text-admin-destructive")}>{mensagem.length} caracteres</span>
+              </div>
+              {mensagem.trim() && (
+                <div className="mt-3 rounded-md bg-admin-muted p-3 text-sm">
+                  <p className="mb-1 text-xs font-semibold text-admin-muted-foreground">Prévia (como a cliente Maria Silva recebe)</p>
+                  {aplicarVariaveis(mensagem, "Maria Silva")}
+                </div>
+              )}
+              <p className="mt-2 text-xs text-admin-muted-foreground">Push mostra só as primeiras linhas; mantenha curto.</p>
             </div>
           </div>
           <DialogFooter>

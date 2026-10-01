@@ -58,3 +58,13 @@ export async function removerCampanhaSupabase(id: string): Promise<void> {
   const { error } = await supabase.from("campanhas").delete().eq("id", id);
   if (error) throw error;
 }
+
+/** Marca que o cliente já recebeu a campanha (WhatsApp assistido). Idempotente. */
+export async function registrarEnvioWhatsapp(lojaId: string, campanhaId: string, clienteId: string): Promise<void> {
+  const { createClient } = await import("@/lib/supabase/client");
+  const supabase = createClient();
+  const { error } = await supabase
+    .from("campanha_envios")
+    .upsert({ loja_id: lojaId, campanha_id: campanhaId, cliente_id: clienteId, canal: "whatsapp" }, { onConflict: "campanha_id,cliente_id,canal", ignoreDuplicates: true });
+  if (error) throw error;
+}

@@ -2165,3 +2165,23 @@ $$;
 -- Toda função nova nasce liberada pra anon/authenticated no Supabase. Esta é de admin logado:
 -- authenticated pode (ela mesma checa is_admin_da_loja); anon não.
 revoke all on function atualizar_entrega_pedido(uuid, text) from anon;
+
+-- CAMPANHA_ENVIOS (migration 2026-10-01_campanha_envios): quem já recebeu cada campanha.
+create table campanha_envios (
+  id uuid primary key default gen_random_uuid(),
+  loja_id uuid not null references lojas(id),
+  campanha_id uuid not null references campanhas(id) on delete cascade,
+  cliente_id uuid not null references perfis(id),
+  canal text not null check (canal in ('whatsapp','push')),
+  enviado_em timestamptz not null default now(),
+  unique (campanha_id, cliente_id, canal)
+);
+
+create index idx_campanha_envios_campanha on campanha_envios (campanha_id);
+
+alter table campanha_envios enable row level security;
+
+create policy "campanha_envios: admin da loja le" on campanha_envios
+  for select using (is_admin_da_loja(loja_id));
+create policy "campanha_envios: admin da loja registra" on campanha_envios
+  for insert with check (is_admin_da_loja(loja_id));
