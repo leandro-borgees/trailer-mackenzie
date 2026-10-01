@@ -39,12 +39,12 @@ const proofs = [
   { icon: MonitorSmartphone, text: "Sem instalar nada" },
 ];
 const pains = [
-  { icon: Tablet, title: "Um tablet para cada app", fix: "Uma tela só para todos os canais." },
-  { icon: SearchX, title: "Pedido que se perde no caos", fix: "Alerta sonoro e cronômetro em cada pedido." },
-  { icon: ToggleLeft, title: "Aberta no iFood, fechada no site", fix: "Abriu aqui, abriu em todo lugar." },
-  { icon: Copy, title: "Cardápio cadastrado duas vezes", fix: "Cardápio do iFood importado em minutos." },
-  { icon: UserX, title: "Cliente que pede uma vez e some", fix: "Clientes do site e do iFood numa lista só." },
-  { icon: Percent, title: "Comissão comendo a margem", fix: "Seu cardápio próprio com Pix e cartão na sua conta." },
+  { icon: Tablet, fix: "Uma tela só para todos os canais", title: "Em vez de um tablet para cada app" },
+  { icon: SearchX, fix: "Alerta sonoro e cronômetro em cada pedido", title: "Em vez de pedido que se perde no caos" },
+  { icon: ToggleLeft, fix: "Abriu aqui, abriu em todo lugar", title: "Em vez de aberta no iFood e fechada no site" },
+  { icon: Copy, fix: "Cardápio do iFood importado em minutos", title: "Em vez de cadastrar o cardápio duas vezes" },
+  { icon: UserX, fix: "Clientes do site e do iFood numa lista só", title: "Em vez de cliente que pede uma vez e some" },
+  { icon: Percent, fix: "Seu cardápio próprio com Pix e cartão na sua conta", title: "Em vez de a comissão comer a sua margem" },
 ];
 const channelDetails = {
   site: { icon: Link2, label: "Cardápio próprio", points: ["Link e QR com a cara da sua loja", "Pix e cartão caindo na sua conta", "Retirada no balcão ou entrega por km"] },
@@ -143,23 +143,34 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* DORES */}
+        {/* ANTES x DEPOIS */}
         <section className="py-20 sm:py-28">
           <div className={wrap}>
-            <SectionHeading eyebrow="Soa familiar?" title="O pico chega e a bagunça vem junto." text="Cada plataforma com sua tela, seu cardápio e seu horário. A gente conhece essa correria." />
-            <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {pains.map((p) => (
-                <article key={p.title} className="rounded-2xl border border-admin-border bg-admin-card p-6 shadow-site">
-                  <span className="grid size-11 place-items-center rounded-xl bg-admin-destructive-soft text-admin-destructive">
-                    <p.icon className="size-5" />
-                  </span>
-                  <h3 className="mt-5 text-lg font-extrabold">{p.title}</h3>
-                  <p className="mt-3 flex gap-2 border-t border-admin-border pt-3 text-sm font-semibold text-admin-success">
-                    <Check className="mt-0.5 size-4 shrink-0" />
-                    {p.fix}
-                  </p>
-                </article>
-              ))}
+            <SectionHeading center eyebrow="Antes x depois" title="A diferença aparece no primeiro pico." />
+            <div className="mt-8 flex justify-center md:hidden">
+              <div role="tablist" className="inline-flex rounded-xl border border-admin-border bg-admin-card p-1">
+                {([["Antes", false], ["Depois", true]] as const).map(([l, v]) => (
+                  <button
+                    key={l}
+                    role="tab"
+                    aria-selected={after === v}
+                    onClick={() => setAfter(v)}
+                    className={cn("min-h-11 rounded-lg px-6 text-sm font-bold", after === v ? "bg-admin-primary text-admin-primary-foreground" : "text-admin-muted-foreground")}
+                  >
+                    {l}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="mt-8 grid gap-6 md:mt-12 md:grid-cols-2">
+              <div className={cn(after && "hidden md:block")}>
+                <p className="mb-3 text-sm font-extrabold tracking-wide text-admin-muted-foreground uppercase">Antes</p>
+                <BeforeScene />
+              </div>
+              <div className={cn(!after && "hidden md:block")}>
+                <p className="mb-3 text-sm font-extrabold tracking-wide text-admin-primary uppercase">Depois, com MesaViva</p>
+                <AfterScene />
+              </div>
             </div>
           </div>
         </section>
@@ -271,6 +282,24 @@ export function LandingPage() {
           </div>
         </section>
 
+        {/* O QUE MUDA (antes "Soa familiar?"): em tom positivo, longe do topo pra não parecer que o sistema é bagunçado */}
+        <section className="border-y border-admin-border bg-admin-card py-20 sm:py-28">
+          <div className={wrap}>
+            <SectionHeading eyebrow="O que muda" title="Menos correria. Mais controle." text="O que costuma tirar o sono de quem vende por vários canais, resolvido num lugar só." />
+            <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {pains.map((p) => (
+                <article key={p.title} className="rounded-2xl border border-admin-border bg-admin-background p-6">
+                  <span className="grid size-11 place-items-center rounded-xl bg-admin-primary-soft text-admin-primary">
+                    <p.icon className="size-5" />
+                  </span>
+                  <h3 className="mt-5 text-lg font-extrabold">{p.fix}</h3>
+                  <p className="mt-2 border-t border-admin-border pt-3 text-sm text-admin-muted-foreground">{p.title}</p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
         {/* CELULAR */}
         <section className="bg-admin-primary-soft/60 py-20 sm:py-28">
           <div className={cn(wrap, "grid items-center gap-12 lg:grid-cols-2")}>
@@ -289,38 +318,6 @@ export function LandingPage() {
                   </li>
                 ))}
               </ul>
-            </div>
-          </div>
-        </section>
-
-        {/* ANTES x DEPOIS */}
-        <section className="py-20 sm:py-28">
-          <div className={wrap}>
-            <SectionHeading center eyebrow="Antes x depois" title="A diferença aparece no primeiro pico." />
-            <div className="mt-8 flex justify-center md:hidden">
-              <div role="tablist" className="inline-flex rounded-xl border border-admin-border bg-admin-card p-1">
-                {([["Antes", false], ["Depois", true]] as const).map(([l, v]) => (
-                  <button
-                    key={l}
-                    role="tab"
-                    aria-selected={after === v}
-                    onClick={() => setAfter(v)}
-                    className={cn("min-h-11 rounded-lg px-6 text-sm font-bold", after === v ? "bg-admin-primary text-admin-primary-foreground" : "text-admin-muted-foreground")}
-                  >
-                    {l}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="mt-8 grid gap-6 md:mt-12 md:grid-cols-2">
-              <div className={cn(after && "hidden md:block")}>
-                <p className="mb-3 text-sm font-extrabold tracking-wide text-admin-muted-foreground uppercase">Antes</p>
-                <BeforeScene />
-              </div>
-              <div className={cn(!after && "hidden md:block")}>
-                <p className="mb-3 text-sm font-extrabold tracking-wide text-admin-primary uppercase">Depois, com MesaViva</p>
-                <AfterScene />
-              </div>
             </div>
           </div>
         </section>
