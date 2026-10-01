@@ -1,25 +1,15 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "MesaViva — cardápio digital e pedidos para o seu restaurante",
-  description: "Cardápio digital, pedidos com Pix e cartão e retirada presencial. Sem comissão por pedido.",
+  title: "MesaViva — todos os seus pedidos numa fila só",
+  description: "Cardápio próprio, iFood e balcão no mesmo painel, com Pix e cartão direto na sua conta.",
   // sem indexação até os planos e preços reais estarem definidos.
   robots: { index: false, follow: false },
 };
 
-// Vermelho profundo da marca MesaViva no lugar do laranja do app do cliente —
-// mesma técnica das lojas (sobrescrever a variável CSS num elemento pai).
-const tema: CSSProperties = {
-  ["--color-orange" as string]: "#7c1c1c",
-  ["--color-orange-deep" as string]: "#5e1414",
-  ["--color-bg" as string]: "#faf8f6",
-};
-
+// Cada página do site (home, entrar, assinar…) aplica o próprio `.admin-theme`
+// (mesma identidade bordô do painel da loja) e o próprio layout de tela cheia.
 export default function MesaVivaLayout({ children }: { children: ReactNode }) {
-  return (
-    <div style={tema} className="min-h-dvh bg-bg text-dark">
-      {children}
-    </div>
-  );
+  return children;
 }

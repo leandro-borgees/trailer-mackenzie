@@ -1,275 +1,384 @@
-import Image from "next/image";
+"use client";
+
+// Home do site de vendas da MesaViva (/mesaviva): conceito "Todos os seus pedidos. Uma fila só."
+// Desenhada no Lovable (projeto "Restaurant Hub") e portada em 2026-10-01. Só promete o que o
+// sistema faz hoje: cardápio próprio com Pix/cartão, iFood, balcão, retirada e entrega própria.
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
-import { ArrowRight, BarChart3, Check, CreditCard, Link2, MenuSquare, QrCode, ShoppingBag, Store, Utensils } from "lucide-react";
-import { formatarPrecoPlano, planos } from "@/lib/marketing/planos";
-import { SiteHeader, Wordmark } from "./SiteHeader";
+import {
+  ArrowRight, BarChart3, Bell, Bike, Check, ClipboardList, Copy, CreditCard, Layers, Link2, MessageCircle, MonitorSmartphone,
+  Percent, Printer, QrCode, SearchX, ShoppingBag, Smartphone, Store, Tablet, Tag, Timer, ToggleLeft, UserX, Users, Utensils,
+} from "lucide-react";
+import { Button } from "@/components/ui/shadcn/button";
+import { cn } from "@/lib/cn";
+import { planos, type PeriodId } from "@/lib/marketing/planos";
+import { HREF_ASSINAR, SiteFooter, SiteHeader } from "./SiteHeader";
+import { AfterScene, BeforeScene, ChannelConvergence, LivePanelMockup, PhoneScreen } from "./Visuals";
+import { BillingToggle, FaqAccordion, PlanCard, PlanComparison } from "./Pricing";
 
+function Eyebrow({ children, className }: { children: ReactNode; className?: string }) {
+  return <p className={cn("text-xs font-extrabold tracking-[0.14em] text-admin-primary uppercase", className)}>{children}</p>;
+}
+
+function SectionHeading({ eyebrow, title, text, center, dark }: { eyebrow: string; title: ReactNode; text?: string; center?: boolean; dark?: boolean }) {
+  return (
+    <div className={cn("max-w-2xl", center && "mx-auto text-center")}>
+      <Eyebrow className={dark ? "text-[color-mix(in_oklab,var(--admin-primary)_40%,white)]" : undefined}>{eyebrow}</Eyebrow>
+      <h2 className="site-h2 mt-3 font-extrabold tracking-tight">{title}</h2>
+      {text && <p className={cn("mt-4 text-base leading-7 sm:text-lg", dark ? "text-admin-ink-muted" : "text-admin-muted-foreground")}>{text}</p>}
+    </div>
+  );
+}
+
+const wrap = "mx-auto max-w-7xl px-4 sm:px-8";
+
+const proofs = [
+  { icon: QrCode, text: "Pix e cartão direto na sua conta" },
+  { icon: ShoppingBag, text: "iFood na mesma fila" },
+  { icon: Link2, text: "Seu cardápio no seu link" },
+  { icon: MonitorSmartphone, text: "Sem instalar nada" },
+];
+const pains = [
+  { icon: Tablet, title: "Um tablet para cada app", fix: "Uma tela só para todos os canais." },
+  { icon: SearchX, title: "Pedido que se perde no caos", fix: "Alerta sonoro e cronômetro em cada pedido." },
+  { icon: ToggleLeft, title: "Aberta no iFood, fechada no site", fix: "Abriu aqui, abriu em todo lugar." },
+  { icon: Copy, title: "Cardápio cadastrado duas vezes", fix: "Cardápio do iFood importado em minutos." },
+  { icon: UserX, title: "Cliente que pede uma vez e some", fix: "Clientes do site e do iFood numa lista só." },
+  { icon: Percent, title: "Comissão comendo a margem", fix: "Seu cardápio próprio com Pix e cartão na sua conta." },
+];
+const channelDetails = {
+  site: { icon: Link2, label: "Cardápio próprio", points: ["Link e QR com a cara da sua loja", "Pix e cartão caindo na sua conta", "Retirada no balcão ou entrega por km"] },
+  ifood: { icon: ShoppingBag, label: "iFood", points: ["Pedidos entram sozinhos na fila", "Cardápio importado, sem redigitar", "Loja abre e fecha junto", "Chat com o cliente pelo painel"] },
+  balcao: { icon: Store, label: "Balcão", points: ["Lance o pedido de quem chegou", "Mesma comanda, mesmo cronômetro", "Tudo conta nos seus relatórios"] },
+};
+const steps = [
+  { icon: Smartphone, title: "O cliente pede", text: "Pelo seu link, pelo QR na mesa ou pelo iFood." },
+  { icon: Bell, title: "Toca no seu painel", text: "Alerta sonoro, origem do pedido e itens claros." },
+  { icon: Timer, title: "Você prepara", text: "Cronômetro de preparo e comanda de 80 mm impressa." },
+  { icon: Bike, title: "Retira ou entrega", text: "No balcão ou com entrega própria por faixa de km." },
+];
 const features = [
-  { icon: MenuSquare, title: "Cardápio que dá fome", text: "Fotos, tamanhos e disponibilidade atualizados em poucos cliques." },
-  { icon: ShoppingBag, title: "Pedidos organizados", text: "Acompanhe cada etapa, do recebimento até a retirada." },
-  { icon: QrCode, title: "Pix e cartão", text: "Seu cliente escolhe como pagar no mesmo fluxo." },
-  { icon: BarChart3, title: "Gestão clara", text: "Vendas, produtos e clientes para decidir melhor." },
+  { icon: ClipboardList, title: "Fila em tempo real", text: "Todos os pedidos, de todos os canais, em ordem." },
+  { icon: Tablet, title: "Modo Balcão", text: "Tela grande e toque fácil no tablet da cozinha." },
+  { icon: Printer, title: "Comanda de 80 mm", text: "Impressão direto do painel, sem programa extra." },
+  { icon: Layers, title: "Complementos", text: "Tamanhos, adicionais e observações do jeito certo." },
+  { icon: Tag, title: "Promoções", text: "Preço de oferta por produto e por período." },
+  { icon: Users, title: "Clientes unificados", text: "Quem pede no site e no iFood, numa lista só." },
+  { icon: BarChart3, title: "Relatórios", text: "Mais vendidos, horários de pico e ticket médio." },
+  { icon: Bike, title: "Retirada e entrega", text: "Taxa de entrega por faixa de distância em km." },
+];
+const benefitsPhone: [string, typeof Bell][] = [
+  ["Aceite e acompanhe pedidos de onde estiver", Bell],
+  ["Abra e feche a loja em todos os canais com um toque", ToggleLeft],
+  ["Veja quanto vendeu hoje em segundos", BarChart3],
+];
+const liveNotes: [typeof Bell, string][] = [
+  [Bell, "Alerta sonoro"],
+  [Timer, "Cronômetro de preparo"],
+  [Printer, "Comanda de 80 mm"],
+  [ShoppingBag, "Origem de cada pedido"],
 ];
 
-const passos = [
-  { icon: Store, n: "01", titulo: "Cadastre sua loja", texto: "Defina as informações e o endereço de retirada." },
-  { icon: MenuSquare, n: "02", titulo: "Monte o cardápio", texto: "Adicione fotos, descrições, tamanhos e preços." },
-  { icon: Link2, n: "03", titulo: "Compartilhe seu link", texto: "Envie no WhatsApp e transforme seguidores em pedidos." },
-];
+export function LandingPage() {
+  const [period, setPeriod] = useState<PeriodId>("anual");
+  const [channel, setChannel] = useState<keyof typeof channelDetails>("ifood");
+  const [after, setAfter] = useState(true);
+  const detail = channelDetails[channel];
 
-const faq: Array<[string, string]> = [
-  ["A MesaViva cobra comissão por pedido?", "Não. Você paga uma mensalidade previsível e não divide cada venda com a MesaViva."],
-  ["Preciso ter um site?", "Não. Você recebe um link próprio para divulgar no Instagram, WhatsApp ou onde preferir."],
-  ["Funciona para retirada presencial?", "Sim. A experiência foi pensada para o cliente pedir antes e retirar no seu balcão."],
-  ["Posso alterar meu cardápio?", "Sim. Produtos, preços, fotos e disponibilidade ficam sob seu controle."],
-];
-
-const rotulo = "text-[0.72rem] font-extrabold tracking-wide text-orange uppercase";
-const titulo = "font-display font-bold leading-[1.05]";
-
-function CelularCliente({ nomeLoja, foto, foto2 }: { nomeLoja: string; foto: string | null; foto2: string | null }) {
   return (
-    <div className="mx-auto w-[248px] overflow-hidden rounded-[2rem] border-[7px] border-dark bg-bg shadow-2xl">
-      <div className="relative aspect-[4/3] w-full bg-bege">
-        {foto && <Image src={foto} alt="Prato do cardápio digital" fill sizes="248px" className="object-cover" priority />}
-      </div>
-      <div className="p-4">
-        <p className="text-[0.7rem] font-bold text-orange uppercase">{nomeLoja}</p>
-        <h3 className="mt-1 font-display text-[1.35rem] font-bold">Feito na hora.</h3>
-        <p className="mt-1 text-[0.72rem] text-ink-soft">Aberto agora · retirada no local</p>
-        <div className="mt-4 overflow-hidden rounded-lg border border-line bg-card">
-          <div className="relative h-24 w-full bg-bege">
-            {foto2 && <Image src={foto2} alt="" fill sizes="248px" className="object-cover" />}
-          </div>
-          <div className="p-3">
-            <p className="text-[0.85rem] font-bold">Mais pedidos</p>
-            <p className="mt-1 text-[0.85rem] font-extrabold">R$ 24,90</p>
-          </div>
-        </div>
-        <div className="mt-3 flex h-11 items-center justify-between rounded-lg bg-orange px-3 text-[0.72rem] font-bold text-white">
-          <span>2 itens · R$ 58,20</span>
-          <span>Ver carrinho</span>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function MockupPainel() {
-  return (
-    <div className="overflow-hidden rounded-xl border border-white/15 bg-bg text-dark shadow-2xl">
-      <div className="flex h-10 items-center gap-2 border-b border-line px-4">
-        <span className="h-2.5 w-2.5 rounded-full bg-red" />
-        <span className="h-2.5 w-2.5 rounded-full bg-amber" />
-        <span className="h-2.5 w-2.5 rounded-full bg-green" />
-      </div>
-      <div className="grid min-h-[300px] grid-cols-[72px_1fr]">
-        <div className="bg-dark p-3">
-          <span className="flex h-9 w-9 items-center justify-center rounded-md bg-orange text-white">
-            <Utensils className="h-4 w-4" />
-          </span>
-        </div>
-        <div className="p-5">
-          <p className="text-[0.72rem] text-ink-soft">Visão geral</p>
-          <h3 className="mt-1 text-[1.05rem] font-extrabold">Olá! Resumo de hoje</h3>
-          <div className="mt-5 grid grid-cols-2 gap-3">
-            {[
-              ["Pedidos hoje", "86"],
-              ["Receita", "R$ 4.284"],
-            ].map(([label, valor]) => (
-              <div key={label} className="rounded-md border border-line p-3">
-                <p className="text-[0.62rem] text-ink-soft">{label}</p>
-                <p className="mt-2 text-[1rem] font-extrabold">{valor}</p>
-              </div>
-            ))}
-          </div>
-          <div className="mt-4 flex h-32 items-end gap-2 rounded-md border border-line p-4">
-            {[44, 63, 51, 76, 68, 92, 82].map((h, i) => (
-              <span key={i} className="flex-1 rounded-t-sm bg-orange/25" style={{ height: `${h}%` }} />
-            ))}
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-export function LandingPage({
-  nomeLoja,
-  fotoPrincipal,
-  fotoSecundaria,
-}: {
-  nomeLoja: string;
-  fotoPrincipal: string | null;
-  fotoSecundaria: string | null;
-}) {
-  return (
-    <div>
+    <div className="admin-theme min-h-dvh overflow-x-clip bg-admin-background text-admin-foreground">
       <SiteHeader />
       <main>
-        <section className="overflow-hidden border-b border-line pt-28">
-          <div className="mx-auto grid max-w-6xl items-center gap-14 px-5 pb-20 sm:px-8 lg:grid-cols-[1.05fr_.95fr] lg:pt-10">
-            <div>
-              <p className={`mb-5 ${rotulo}`}>Seu restaurante, direto no celular do cliente</p>
-              <h1 className={`${titulo} text-[3rem] sm:text-[4rem] lg:text-[4.6rem]`}>
-                Mais pedidos.
+        {/* HERO */}
+        <section className="relative pt-24 sm:pt-32">
+          <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[520px] bg-[radial-gradient(60%_60%_at_80%_20%,color-mix(in_oklab,var(--admin-primary)_10%,transparent),transparent)]" />
+          <div className={cn(wrap, "relative grid items-center gap-12 pb-16 lg:grid-cols-[1.05fr_.95fr] lg:pb-24")}>
+            <div className="min-w-0">
+              <span className="inline-flex items-center gap-2 rounded-full border border-admin-border bg-admin-card px-3 py-1.5 text-xs font-bold shadow-site">
+                <span className="site-pulse size-2 rounded-full bg-admin-success" />
+                Cardápio próprio + iFood num painel só
+              </span>
+              <h1 className="site-h1 mt-6 font-extrabold tracking-tight">
+                Todos os seus pedidos.
                 <br />
-                Menos complicação.
+                <span className="text-admin-primary">Uma fila só.</span>
               </h1>
-              <p className="mt-7 max-w-xl text-[1.1rem] leading-8 text-ink-soft">
-                Cardápio digital, pedidos com Pix e cartão e retirada presencial em uma experiência com a cara da sua loja.
+              <p className="mt-6 max-w-xl text-lg leading-8 text-admin-muted-foreground">
+                Cardápio próprio, iFood e balcão chegando no mesmo painel, com alerta sonoro e cronômetro de preparo. Sem instalar nada.
               </p>
-              <div className="mt-9 flex flex-col gap-3 sm:flex-row">
-                <Link
-                  href="/mesaviva/assinar"
-                  className="flex h-14 items-center justify-center gap-2 rounded-lg bg-orange px-7 text-[1rem] font-bold text-white no-underline active:bg-orange-deep"
-                >
-                  Começar agora <ArrowRight className="h-4 w-4" />
-                </Link>
-                <Link
-                  href="/mesaviva/entrar"
-                  className="flex h-14 items-center justify-center rounded-lg border border-line bg-card px-7 text-[1rem] font-bold text-dark no-underline"
-                >
-                  Já sou cliente
-                </Link>
+              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+                <Button asChild className="h-14 rounded-xl px-7 text-base font-bold">
+                  <Link href={HREF_ASSINAR} className="no-underline">
+                    Assinar agora <ArrowRight />
+                  </Link>
+                </Button>
+                <Button asChild variant="outline" className="h-14 rounded-xl px-7 text-base font-bold">
+                  <a href="#planos" className="no-underline">Ver planos</a>
+                </Button>
               </div>
-              <p className="mt-8 flex items-center gap-2 text-[0.88rem] font-semibold text-ink-soft">
-                <Check className="h-4 w-4 text-green" />
-                Sem comissão por pedido
+              <p className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold text-admin-muted-foreground">
+                {["Pix e cartão na sua conta", "Funciona no celular"].map((t) => (
+                  <span key={t} className="flex items-center gap-1.5">
+                    <Check className="size-4 text-admin-success" />
+                    {t}
+                  </span>
+                ))}
               </p>
             </div>
-            <div className="relative min-h-[480px]">
-              <div className="absolute inset-x-4 top-10 bottom-0 overflow-hidden rounded-xl bg-dark">
-                {fotoPrincipal && (
-                  <Image src={fotoPrincipal} alt="" fill sizes="(max-width: 1024px) 100vw, 480px" className="object-cover opacity-45" />
-                )}
-              </div>
-              <div className="absolute inset-x-0 bottom-0">
-                <CelularCliente nomeLoja={nomeLoja} foto={fotoPrincipal} foto2={fotoSecundaria} />
-              </div>
-            </div>
+            <ChannelConvergence />
           </div>
         </section>
 
-        <section className="border-b border-line py-24">
-          <div className="mx-auto max-w-6xl px-5 sm:px-8">
-            <p className={rotulo}>Do cadastro ao primeiro pedido</p>
-            <h2 className={`${titulo} mt-3 max-w-2xl text-[2.4rem] sm:text-[3rem]`}>Sua loja online em três passos.</h2>
-            <div className="mt-14 grid gap-px overflow-hidden rounded-xl border border-line bg-line md:grid-cols-3">
-              {passos.map(({ icon: Icon, n, titulo: t, texto }) => (
-                <article key={n} className="bg-bg p-8">
-                  <div className="flex items-center justify-between">
-                    <Icon className="h-6 w-6 text-orange" />
-                    <span className="text-[0.85rem] font-extrabold text-ink-soft">{n}</span>
-                  </div>
-                  <h3 className="mt-12 text-[1.2rem] font-extrabold">{t}</h3>
-                  <p className="mt-3 leading-7 text-ink-soft">{texto}</p>
+        {/* PROVAS */}
+        <section aria-label="Garantias" className="border-y border-admin-border bg-admin-card">
+          <div className={cn(wrap, "grid grid-cols-2 gap-px lg:grid-cols-4")}>
+            {proofs.map((p) => (
+              <div key={p.text} className="flex min-h-20 items-center gap-3 py-4">
+                <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-admin-primary-soft text-admin-primary">
+                  <p.icon className="size-5" />
+                </span>
+                <span className="text-sm leading-5 font-bold">{p.text}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* DORES */}
+        <section className="py-20 sm:py-28">
+          <div className={wrap}>
+            <SectionHeading eyebrow="Soa familiar?" title="O pico chega e a bagunça vem junto." text="Cada plataforma com sua tela, seu cardápio e seu horário. A gente conhece essa correria." />
+            <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {pains.map((p) => (
+                <article key={p.title} className="rounded-2xl border border-admin-border bg-admin-card p-6 shadow-site">
+                  <span className="grid size-11 place-items-center rounded-xl bg-admin-destructive-soft text-admin-destructive">
+                    <p.icon className="size-5" />
+                  </span>
+                  <h3 className="mt-5 text-lg font-extrabold">{p.title}</h3>
+                  <p className="mt-3 flex gap-2 border-t border-admin-border pt-3 text-sm font-semibold text-admin-success">
+                    <Check className="mt-0.5 size-4 shrink-0" />
+                    {p.fix}
+                  </p>
                 </article>
               ))}
             </div>
           </div>
         </section>
 
-        <section className="bg-dark py-24 text-white">
-          <div className="mx-auto grid max-w-6xl items-center gap-16 px-5 sm:px-8 lg:grid-cols-2">
-            <div>
-              <p className={rotulo}>Tudo no mesmo fluxo</p>
-              <h2 className={`${titulo} mt-3 text-[2.4rem] sm:text-[3rem]`}>Uma operação simples para vender melhor.</h2>
-              <div className="mt-10 grid gap-7 sm:grid-cols-2">
-                {features.map(({ icon: Icon, title, text }) => (
-                  <div key={title}>
-                    <Icon className="h-6 w-6 text-orange" />
-                    <h3 className="mt-4 font-extrabold">{title}</h3>
-                    <p className="mt-2 text-[0.88rem] leading-6 text-white/65">{text}</p>
+        {/* CENTRALIZAÇÃO */}
+        <section id="recursos" className="scroll-mt-20 bg-admin-ink py-20 text-admin-ink-foreground sm:py-28">
+          <div className={cn(wrap, "grid items-center gap-12 lg:grid-cols-2")}>
+            <div className="min-w-0">
+              <SectionHeading dark eyebrow="O diferencial" title="Um painel. Todos os canais." text="É raro achar um sistema que junte tudo. A MesaViva junta: escolha um canal e veja o que entra na sua fila." />
+              <div role="tablist" aria-label="Canais" className="mt-8 grid grid-cols-3 gap-2">
+                {(Object.keys(channelDetails) as (keyof typeof channelDetails)[]).map((k) => {
+                  const c = channelDetails[k];
+                  return (
+                    <button
+                      key={k}
+                      role="tab"
+                      aria-selected={channel === k}
+                      onClick={() => setChannel(k)}
+                      className={cn(
+                        "flex min-h-20 flex-col items-center justify-center gap-1.5 rounded-xl border p-2 text-center text-xs font-bold transition-colors sm:text-sm",
+                        channel === k
+                          ? "border-admin-primary bg-admin-primary text-admin-primary-foreground"
+                          : "border-admin-ink-foreground/15 text-admin-ink-muted hover:text-admin-ink-foreground",
+                      )}
+                    >
+                      <c.icon className="size-5" />
+                      {c.label}
+                    </button>
+                  );
+                })}
+              </div>
+              <ul className="mt-6 grid gap-3" aria-live="polite">
+                {detail.points.map((p) => (
+                  <li key={p} className="flex items-start gap-3 text-base">
+                    <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-admin-success text-white">
+                      <Check className="size-3.5" />
+                    </span>
+                    {p}
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-8 rounded-xl border border-dashed border-admin-ink-foreground/20 p-4 text-sm text-admin-ink-muted">Mais plataformas em breve, chegando à mesma fila.</p>
+            </div>
+            <div className="min-w-0 rounded-3xl bg-admin-background p-4 text-admin-foreground sm:p-6">
+              <ChannelConvergence />
+              <div className="mt-5 grid grid-cols-2 gap-2 text-xs font-bold sm:grid-cols-4">
+                {["Fila", "Status da loja", "Cardápio", "Clientes"].map((t) => (
+                  <span key={t} className="rounded-lg bg-admin-muted px-2 py-2 text-center">
+                    {t} unificado
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* PAINEL AO VIVO */}
+        <section className="py-20 sm:py-28">
+          <div className={wrap}>
+            <SectionHeading center eyebrow="Painel ao vivo" title="Bateu o olho, sabe o que fazer." text="Origem de cada pedido, tempo correndo e alerta quando chega um novo. O balcão inteiro em uma tela." />
+            <div className="relative mx-auto mt-12 max-w-5xl">
+              <LivePanelMockup />
+              <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                {liveNotes.map(([Icon, t]) => (
+                  <div key={t} className="flex items-center gap-2 rounded-xl border border-admin-border bg-admin-card p-3 text-sm font-bold shadow-site">
+                    <Icon className="size-4 shrink-0 text-admin-primary" />
+                    {t}
                   </div>
                 ))}
               </div>
             </div>
-            <MockupPainel />
           </div>
         </section>
 
-        <section id="planos" className="scroll-mt-24 py-24">
-          <div className="mx-auto max-w-6xl px-5 sm:px-8">
-            <div className="text-center">
-              <p className={rotulo}>Planos simples</p>
-              <h2 className={`${titulo} mt-3 text-[2.4rem] sm:text-[3rem]`}>Escolha o ritmo da sua operação.</h2>
-              <p className="mt-5 text-ink-soft">Sem comissão sobre os pedidos.</p>
-            </div>
-            <div className="mx-auto mt-14 grid max-w-5xl gap-5 lg:grid-cols-3">
-              {planos.map((plano) => (
-                <article
-                  key={plano.id}
-                  className={`rounded-xl border p-7 ${plano.destaque ? "border-orange bg-[#f6ecea]" : "border-line bg-card"}`}
-                >
-                  <p className="font-extrabold">{plano.nome}</p>
-                  <p className="mt-6 font-display text-[2rem] font-bold">{formatarPrecoPlano(plano)}</p>
-                  <div className="my-7 h-px bg-line" />
-                  <ul className="space-y-3">
-                    {plano.itens.map((item) => (
-                      <li key={item} className="flex items-center gap-2 text-[0.9rem]">
-                        <Check className="h-4 w-4 text-green" />
-                        {item}
-                      </li>
-                    ))}
-                  </ul>
-                  <Link
-                    href={`/mesaviva/assinar?plano=${plano.id}`}
-                    className={`mt-8 flex h-12 w-full items-center justify-center rounded-lg text-[0.95rem] font-bold no-underline ${
-                      plano.destaque ? "bg-orange text-white" : "border border-line text-dark"
-                    }`}
-                  >
-                    Escolher plano
-                  </Link>
+        {/* 4 PASSOS */}
+        <section className="border-y border-admin-border bg-admin-card py-20 sm:py-28">
+          <div className={wrap}>
+            <SectionHeading eyebrow="Do pedido à retirada" title="Quatro passos. Zero papelzinho." />
+            <ol className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {steps.map((s, i) => (
+                <li key={s.title} className="relative rounded-2xl border border-admin-border bg-admin-background p-6">
+                  <div className="flex items-center justify-between">
+                    <span className="grid size-11 place-items-center rounded-xl bg-admin-primary text-admin-primary-foreground">
+                      <s.icon className="size-5" />
+                    </span>
+                    <span className="text-3xl font-extrabold text-admin-muted-foreground/30">0{i + 1}</span>
+                  </div>
+                  <h3 className="mt-6 text-lg font-extrabold">{s.title}</h3>
+                  <p className="mt-2 text-sm leading-6 text-admin-muted-foreground">{s.text}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        {/* RECURSOS */}
+        <section className="py-20 sm:py-28">
+          <div className={wrap}>
+            <SectionHeading eyebrow="Recursos" title="Tudo que o balcão precisa." text="Sem módulo escondido. O que está aqui, funciona hoje." />
+            <div className="mt-12 grid gap-px overflow-hidden rounded-2xl border border-admin-border bg-admin-border sm:grid-cols-2 lg:grid-cols-4">
+              {features.map((f) => (
+                <article key={f.title} className="bg-admin-card p-6">
+                  <f.icon className="size-6 text-admin-primary" />
+                  <h3 className="mt-5 font-extrabold">{f.title}</h3>
+                  <p className="mt-2 text-sm leading-6 text-admin-muted-foreground">{f.text}</p>
                 </article>
               ))}
             </div>
           </div>
         </section>
 
-        <section className="border-y border-line bg-bege/50 py-24">
-          <div className="mx-auto grid max-w-6xl gap-12 px-5 sm:px-8 lg:grid-cols-[.7fr_1.3fr]">
-            <div>
-              <p className={rotulo}>Dúvidas frequentes</p>
-              <h2 className={`${titulo} mt-3 text-[2.4rem]`}>Antes de começar.</h2>
+        {/* CELULAR */}
+        <section className="bg-admin-primary-soft/60 py-20 sm:py-28">
+          <div className={cn(wrap, "grid items-center gap-12 lg:grid-cols-2")}>
+            <div className="order-2 lg:order-1">
+              <PhoneScreen />
             </div>
-            <div className="divide-y divide-line border-y border-line">
-              {faq.map(([pergunta, resposta]) => (
-                <details key={pergunta} className="group py-5">
-                  <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-5 font-extrabold">
-                    {pergunta}
-                    <span className="text-orange transition-transform group-open:rotate-45">+</span>
-                  </summary>
-                  <p className="max-w-2xl pr-10 pb-2 leading-7 text-ink-soft">{resposta}</p>
-                </details>
-              ))}
+            <div className="order-1 min-w-0 lg:order-2">
+              <SectionHeading eyebrow="No bolso" title="O painel inteiro no seu celular." text="Saiu para buscar mercadoria? A fila vai junto. Nada para instalar: abre no navegador." />
+              <ul className="mt-8 grid gap-4">
+                {benefitsPhone.map(([t, Icon]) => (
+                  <li key={t} className="flex items-center gap-3 font-semibold">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-admin-card text-admin-primary shadow-site">
+                      <Icon className="size-5" />
+                    </span>
+                    {t}
+                  </li>
+                ))}
+              </ul>
             </div>
           </div>
         </section>
 
-        <section className="py-24">
-          <div className="mx-auto max-w-4xl px-5 text-center">
-            <CreditCard className="mx-auto h-8 w-8 text-orange" />
-            <h2 className={`${titulo} mt-6 text-[2.4rem] sm:text-[3rem]`}>Seu próximo pedido pode começar com um link.</h2>
-            <p className="mt-5 text-[1.1rem] text-ink-soft">
-              Crie sua loja, publique seu cardápio e ofereça uma retirada mais rápida.
-            </p>
-            <Link
-              href="/mesaviva/assinar"
-              className="mt-8 inline-flex h-14 items-center gap-2 rounded-lg bg-orange px-8 text-[1rem] font-bold text-white no-underline active:bg-orange-deep"
-            >
-              Assinar agora <ArrowRight className="h-4 w-4" />
-            </Link>
+        {/* ANTES x DEPOIS */}
+        <section className="py-20 sm:py-28">
+          <div className={wrap}>
+            <SectionHeading center eyebrow="Antes x depois" title="A diferença aparece no primeiro pico." />
+            <div className="mt-8 flex justify-center md:hidden">
+              <div role="tablist" className="inline-flex rounded-xl border border-admin-border bg-admin-card p-1">
+                {([["Antes", false], ["Depois", true]] as const).map(([l, v]) => (
+                  <button
+                    key={l}
+                    role="tab"
+                    aria-selected={after === v}
+                    onClick={() => setAfter(v)}
+                    className={cn("min-h-11 rounded-lg px-6 text-sm font-bold", after === v ? "bg-admin-primary text-admin-primary-foreground" : "text-admin-muted-foreground")}
+                  >
+                    {l}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="mt-8 grid gap-6 md:mt-12 md:grid-cols-2">
+              <div className={cn(after && "hidden md:block")}>
+                <p className="mb-3 text-sm font-extrabold tracking-wide text-admin-muted-foreground uppercase">Antes</p>
+                <BeforeScene />
+              </div>
+              <div className={cn(!after && "hidden md:block")}>
+                <p className="mb-3 text-sm font-extrabold tracking-wide text-admin-primary uppercase">Depois, com MesaViva</p>
+                <AfterScene />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* PLANOS */}
+        <section id="planos" className="scroll-mt-20 border-t border-admin-border bg-admin-card py-20 sm:py-28">
+          <div className={wrap}>
+            <SectionHeading center eyebrow="Planos" title="Escolha o ritmo da sua operação." text="Todos os planos incluem iFood, cardápio próprio e Pix e cartão. Valores ilustrativos." />
+            <div className="mt-8 flex justify-center">
+              <BillingToggle value={period} onChange={setPeriod} />
+            </div>
+            <div className="mt-12 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+              {planos.map((p) => (
+                <PlanCard key={p.id} plano={p} periodo={period} />
+              ))}
+            </div>
+            <div className="mt-20">
+              <h3 className="mb-6 text-2xl font-extrabold">Compare os planos</h3>
+              <PlanComparison />
+            </div>
+          </div>
+        </section>
+
+        {/* FAQ */}
+        <section id="duvidas" className="scroll-mt-20 py-20 sm:py-28">
+          <div className={cn(wrap, "grid gap-10 lg:grid-cols-[.7fr_1.3fr]")}>
+            <div>
+              <SectionHeading eyebrow="Dúvidas" title="Antes de começar." />
+              <p className="mt-4 flex items-center gap-2 text-sm text-admin-muted-foreground">
+                <MessageCircle className="size-4" />
+                Ficou alguma? Fale com a gente depois de assinar.
+              </p>
+            </div>
+            <FaqAccordion />
+          </div>
+        </section>
+
+        {/* CTA FINAL */}
+        <section className="px-4 pb-20 sm:px-8 sm:pb-28">
+          <div className="relative mx-auto max-w-6xl overflow-hidden rounded-3xl bg-admin-primary px-6 py-14 text-center text-admin-primary-foreground sm:px-12 sm:py-20">
+            <Utensils aria-hidden className="absolute -top-6 -right-6 size-40 opacity-10" />
+            <CreditCard aria-hidden className="absolute -bottom-8 -left-6 size-40 opacity-10" />
+            <h2 className="site-h2 relative mx-auto max-w-3xl font-extrabold tracking-tight">Seu próximo pico pode ser organizado.</h2>
+            <p className="relative mx-auto mt-4 max-w-xl text-lg text-white/80">Assine hoje e veja todos os seus pedidos chegando numa fila só.</p>
+            <div className="relative mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+              <Button asChild className="h-14 rounded-xl bg-white px-8 text-base font-bold text-admin-primary hover:bg-white/90">
+                <Link href={HREF_ASSINAR} className="no-underline">
+                  Assinar agora <ArrowRight />
+                </Link>
+              </Button>
+              <Button asChild variant="ghost" className="h-14 rounded-xl px-8 text-base font-bold text-white hover:bg-white/10">
+                <Link href="/mesaviva/entrar" className="no-underline">Já sou cliente</Link>
+              </Button>
+            </div>
           </div>
         </section>
       </main>
-
-      <footer className="bg-dark text-white">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-10 sm:px-8">
-          <Wordmark claro />
-          <p className="text-[0.75rem] text-white/55">© 2026 MesaViva</p>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

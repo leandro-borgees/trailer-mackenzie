@@ -1,45 +1,136 @@
+// Planos e textos do site de vendas da MesaViva (/mesaviva). Desenhado no Lovable
+// ("Restaurant Hub", site/ data), portado em 2026-10-01.
+// TODO(dono): PREÇOS ILUSTRATIVOS — substituir pelos valores comerciais reais antes de
+// divulgar. Nenhum valor daqui é cobrado de ninguém: o checkout de assinatura ainda não existe.
+
+export type PeriodId = "mensal" | "semestral" | "anual";
+export type PlanId = "inicio" | "balcao" | "completo" | "turbo";
+
+export const periodos: { id: PeriodId; label: string; months: number; discount: number; badge?: string }[] = [
+  { id: "mensal", label: "Mensal", months: 1, discount: 0 },
+  { id: "semestral", label: "Semestral", months: 6, discount: 0.15, badge: "-15%" },
+  { id: "anual", label: "Anual", months: 12, discount: 0.24, badge: "-24%" },
+];
+
 export interface Plano {
-  id: string;
-  nome: string;
-  descricao: string;
-  /** Valor mensal em reais. `null` = ainda não definido (a tela mostra "A definir"). */
-  precoMensal: number | null;
-  destaque: boolean;
-  itens: string[];
+  id: PlanId;
+  name: string;
+  tagline: string;
+  /** valor mensal ilustrativo, em reais */
+  monthly: number;
+  ordersLabel: string;
+  featured?: boolean;
+  highlights: string[];
 }
 
-// TODO(preços): preencher `precoMensal` de cada plano quando os valores forem
-// definidos. Os nomes e os itens abaixo são um ponto de partida (vieram do
-// protótipo) e também podem mudar. Nenhum valor aqui é cobrado de ninguém:
-// o checkout de assinatura ainda não existe.
 export const planos: Plano[] = [
   {
-    id: "essencial",
-    nome: "Essencial",
-    descricao: "Para começar a vender com o seu link.",
-    precoMensal: null,
-    destaque: false,
-    itens: ["Cardápio digital", "Pedidos ilimitados", "Pagamento via Pix"],
+    id: "inicio",
+    name: "Início",
+    tagline: "Para quem está começando a vender pelo link.",
+    monthly: 79,
+    ordersLabel: "até 300 pedidos digitais/mês",
+    highlights: ["Cardápio próprio com link e QR", "Integração com iFood", "Pix e cartão na sua conta", "Suporte por e-mail"],
   },
   {
-    id: "profissional",
-    nome: "Profissional",
-    descricao: "Para quem quer vender mais e acompanhar tudo.",
-    precoMensal: null,
-    destaque: true,
-    itens: ["Tudo do Essencial", "Pix e cartão", "Relatórios completos"],
+    id: "balcao",
+    name: "Balcão",
+    tagline: "Para a operação que já tem movimento todo dia.",
+    monthly: 129,
+    ordersLabel: "até 1.000 pedidos digitais/mês",
+    highlights: ["Tudo do Início", "Comanda de 80 mm", "Promoções e complementos", "Suporte por chat"],
   },
   {
-    id: "rede",
-    nome: "Rede",
-    descricao: "Para quem tem mais de uma loja.",
-    precoMensal: null,
-    destaque: false,
-    itens: ["Múltiplas lojas", "Gestão centralizada", "Suporte prioritário"],
+    id: "completo",
+    name: "Completo",
+    tagline: "Para quem quer o balcão organizado e números na mão.",
+    monthly: 199,
+    ordersLabel: "até 3.000 pedidos digitais/mês",
+    featured: true,
+    highlights: ["Tudo do Balcão", "Modo Balcão para tablet", "Relatórios completos", "Suporte prioritário"],
+  },
+  {
+    id: "turbo",
+    name: "Turbo",
+    tagline: "Para casas de alto volume e horário de pico cheio.",
+    monthly: 299,
+    ordersLabel: "pedidos digitais ilimitados",
+    highlights: ["Tudo do Completo", "Pedidos ilimitados", "Ajuda na implantação", "Suporte prioritário com telefone"],
   },
 ];
 
-export function formatarPrecoPlano(plano: Plano): string {
-  if (plano.precoMensal === null) return "A definir";
-  return plano.precoMensal.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+export const precoDoPlano = (plano: Plano, periodo: PeriodId) => {
+  const p = periodos.find((x) => x.id === periodo)!;
+  const perMonth = plano.monthly * (1 - p.discount);
+  return { perMonth, total: perMonth * p.months, months: p.months, discount: p.discount };
+};
+
+export const brl = (v: number) =>
+  v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 });
+
+export const PLANO_PADRAO: PlanId = "completo";
+export const PERIODO_PADRAO: PeriodId = "anual";
+export const isPlanId = (v: unknown): v is PlanId => planos.some((p) => p.id === v);
+export const isPeriodId = (v: unknown): v is PeriodId => periodos.some((p) => p.id === v);
+
+export interface EscolhaAssinatura {
+  plano: PlanId;
+  periodo: PeriodId;
 }
+export const lerEscolha = (s: { plano?: string; periodo?: string }): EscolhaAssinatura => ({
+  plano: isPlanId(s.plano) ? s.plano : PLANO_PADRAO,
+  periodo: isPeriodId(s.periodo) ? s.periodo : PERIODO_PADRAO,
+});
+export const queryEscolha = (e: EscolhaAssinatura) => `plano=${e.plano}&periodo=${e.periodo}`;
+
+// Comparação: true = incluso, false = não incluso, string = valor
+export const comparacao: { group: string; rows: { label: string; values: Record<PlanId, boolean | string> }[] }[] = [
+  {
+    group: "Pedidos",
+    rows: [
+      { label: "Pedidos digitais por mês", values: { inicio: "300", balcao: "1.000", completo: "3.000", turbo: "Ilimitado" } },
+      { label: "Integração com iFood", values: { inicio: true, balcao: true, completo: true, turbo: true } },
+      { label: "Fila única com alerta sonoro", values: { inicio: true, balcao: true, completo: true, turbo: true } },
+      { label: "Cronômetro de preparo", values: { inicio: true, balcao: true, completo: true, turbo: true } },
+      { label: "Comanda de 80 mm", values: { inicio: false, balcao: true, completo: true, turbo: true } },
+      { label: "Modo Balcão para tablet", values: { inicio: false, balcao: false, completo: true, turbo: true } },
+    ],
+  },
+  {
+    group: "Vendas",
+    rows: [
+      { label: "Cardápio próprio com link e QR", values: { inicio: true, balcao: true, completo: true, turbo: true } },
+      { label: "Pix e cartão na sua conta", values: { inicio: true, balcao: true, completo: true, turbo: true } },
+      { label: "Retirada e entrega por km", values: { inicio: true, balcao: true, completo: true, turbo: true } },
+      { label: "Promoções e complementos", values: { inicio: false, balcao: true, completo: true, turbo: true } },
+    ],
+  },
+  {
+    group: "Gestão",
+    rows: [
+      { label: "Clientes unificados (site + iFood)", values: { inicio: true, balcao: true, completo: true, turbo: true } },
+      { label: "Relatórios", values: { inicio: "Básicos", balcao: "Básicos", completo: "Completos", turbo: "Completos" } },
+      { label: "Suporte", values: { inicio: "E-mail", balcao: "Chat", completo: "Prioritário", turbo: "Prioritário + telefone" } },
+    ],
+  },
+];
+
+export const faq: [string, string][] = [
+  // TODO(dono): confirmar esta promessa comercial sobre comissão antes de divulgar o site.
+  [
+    "A MesaViva cobra comissão por pedido?",
+    "O valor é o da assinatura. A MesaViva não fica com percentual dos pedidos do seu cardápio próprio. Nos pedidos que vêm do iFood, o iFood continua cobrando a taxa dele normalmente.",
+  ],
+  ["Preciso instalar alguma coisa?", "Não. O painel abre no navegador do celular, do tablet ou do computador. É só entrar com seu e-mail e senha."],
+  [
+    "Como os pedidos do iFood chegam?",
+    "Você conecta sua loja do iFood uma vez. Depois disso, os pedidos entram sozinhos na mesma fila, o cardápio é importado e a loja abre e fecha junto. Todos os planos incluem a integração.",
+  ],
+  ["Onde cai o dinheiro do Pix e do cartão?", "Direto na conta da sua loja, pelo seu gateway de pagamento. A MesaViva não segura o seu dinheiro."],
+  ["Funciona com impressora?", "Sim. O painel imprime comanda em impressoras térmicas de 80 mm."],
+  ["Dá para fazer entrega?", "Sim. Você atende retirada no balcão e entrega própria, com taxa por faixa de distância em km."],
+  ["Posso cancelar a assinatura?", "Pode. Sem multa no plano mensal. Nos planos semestral e anual, o acesso segue até o fim do período pago."],
+  ["E outras plataformas além do iFood?", "Estão no nosso caminho. Novas integrações vão chegar à mesma fila, sem custo extra de configuração."],
+];
+
+export const tiposDeNegocio = ["Food truck", "Lanchonete", "Hamburgueria", "Pizzaria", "Restaurante", "Açaí e sorveteria", "Outro"];

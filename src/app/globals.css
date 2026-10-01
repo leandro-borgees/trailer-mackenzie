@@ -244,3 +244,48 @@ html, body {
 @media (prefers-reduced-motion: reduce) {
   .admin-theme .animate-breathe { animation: none; }
 }
+
+/* ------------------------------------------------------------------ */
+/* Site de vendas MesaViva (/mesaviva) — desenhado no Lovable.         */
+/* Reaproveita os tokens do .admin-theme (mesma identidade bordô).     */
+/* ------------------------------------------------------------------ */
+@theme inline {
+  --shadow-site: 0 1px 2px oklch(0.22 0.018 25 / 6%);
+}
+.site-h1 {
+  font-size: clamp(2.5rem, 1.6rem + 4.2vw, 4.75rem);
+  line-height: 1.02;
+}
+.site-h2 {
+  font-size: clamp(1.875rem, 1.4rem + 2vw, 3rem);
+  line-height: 1.08;
+}
+@keyframes site-dash {
+  from { stroke-dashoffset: 120; }
+  to { stroke-dashoffset: 0; }
+}
+.site-flow {
+  stroke-dasharray: 18 102;
+  animation: site-dash 1.8s linear infinite;
+}
+@keyframes site-arrive-k {
+  0% { transform: translateY(-10px); opacity: 0; }
+  15%, 100% { transform: none; opacity: 1; }
+}
+.site-arrive {
+  animation: site-arrive-k 4s ease-out infinite;
+}
+.site-pulse {
+  animation: admin-breathe 1.6s ease-in-out infinite;
+}
+@keyframes site-ring-k {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--admin-primary) 40%, transparent); }
+  50% { box-shadow: 0 0 0 8px transparent; }
+}
+.site-ring {
+  animation: site-ring-k 2s ease-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-flow, .site-arrive, .site-pulse, .site-ring { animation: none; }
+  .site-flow { stroke-dasharray: none; }
+}

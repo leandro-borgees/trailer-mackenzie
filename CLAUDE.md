@@ -135,13 +135,26 @@ mas hoje não existe em `perfis` nem em nenhum formulário.
   misturar os dois no mesmo módulo (quebra o build por `next/headers`).
 - Protótipos HTML estáticos na raiz (1-capa … 10-admin-cardapio) são só referência.
 
-## Site de venda (MesaViva)
+## Site de venda (MesaViva) — redesenhado em 2026-10-01 (Lovable + port)
 
-`/mesaviva` = landing p/ comerciante (noindex, sem links; `/` continua redirecionando
-pro Trailer do Erivan por causa de QR codes físicos), `/mesaviva/entrar` = login do
-comerciante (leva à gestão da loja), `/mesaviva/assinar` = escolha de plano. Preços
-em `src/lib/marketing/planos.ts` (todos "A definir"); checkout/criação de conta
-por assinatura AINDA NÃO existe (depende de decisão de cobrança).
+Conceito "Todos os seus pedidos. Uma fila só." (diferencial = centralizar cardápio próprio + iFood + balcão).
+`/mesaviva` = home (noindex; `/` continua redirecionando pro Trailer do Erivan por causa de QR codes
+físicos), `/mesaviva/entrar` = login do lojista (real, Supabase), `/mesaviva/esqueci-senha` (real),
+fluxo de assinatura `/mesaviva/assinar` (plano, `?plano=&periodo=`) → `/assinar/conta` → `/assinar/pagamento`.
+Código em `src/components/marketing/*` (LandingPage, SiteHeader, Visuals, Pricing, Signup, AuthLayout) e dados em
+`src/lib/marketing/planos.ts`. Usa os tokens `admin-*` (`.admin-theme`), mesma identidade do painel.
+- **O fluxo de assinatura é SÓ INTERFACE**: nenhuma conta é criada e nada é cobrado (botão final desabilitado, aviso
+  de pré-lançamento). Falta: criar conta + loja (`criar_loja`) e cobrança recorrente (gateway a definir).
+- **PREÇOS/PLANOS SÃO ILUSTRATIVOS** (Início R$79, Balcão R$129, Completo R$199, Turbo R$299; semestral -15%, anual -24%)
+  e a FAQ promete "sem percentual sobre pedidos do cardápio próprio" — o dono precisa confirmar os dois antes de divulgar
+  (TODOs em `planos.ts`). Só prometer o que existe: nada de nota fiscal, WhatsApp automático, 99Food/Rappi.
+- **Bug do "visual de celular" (corrigido):** `PhoneShell` (cartão de 430 px) é só do site do cliente final
+  (`/l/[slug]/*` e `/login?loja=`). Sair do painel / sessão expirada de lojista agora vai pra `/mesaviva/entrar`
+  (`requireAdminDaLoja`, `requireSuperAdmin`, botões de sair); `/login` e `/cadastro` sem `?loja=`/`next=/l/…`
+  redirecionam pra login/assinar do lojista; `/esqueci-senha`, `/redefinir-senha`, 404 e erro usam `AuthShell` (responsivo).
+  Também: `overflow-x: hidden` no body quebrava `position: sticky` (agora `clip`).
+- Armadilha: `backdrop-filter` num pai vira o bloco de referência de filhos `fixed` (menu mobile do header ficava
+  encolhido) — drawer fica fora do `<header>`.
 
 ## Integração iFood (Gestão > Integrações) — plano em `docs/plano-integracao-ifood.md`
 
