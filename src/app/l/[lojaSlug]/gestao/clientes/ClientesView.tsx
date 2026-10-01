@@ -2,7 +2,8 @@
 
 import { useMemo, useState, type FormEvent } from "react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { CalendarDays, HeartHandshake, MessageCircle, ShoppingBag, Trash2, UserPlus, Users } from "lucide-react";
+import { baixarCSV } from "@/lib/csv";
+import { CalendarDays, Download, HeartHandshake, MessageCircle, ShoppingBag, Trash2, UserPlus, Users } from "lucide-react";
 import { useParams } from "next/navigation";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { ConfirmarExclusao } from "@/components/admin/mesaviva/confirmar-exclusao";
@@ -104,6 +105,7 @@ export function ClientesView({
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("Todos");
   const [origemFiltro, setOrigemFiltro] = useState("todas");
+  const [ordem, setOrdem] = useState<"recente" | "gasto" | "nome" | "entrada">("recente");
   const [selecionado, setSelecionado] = useState<Linha | null>(null);
   const [manuais, setManuais] = useState(manuaisIniciais);
   const [cadastrando, setCadastrando] = useState(false);
@@ -135,13 +137,36 @@ export function ClientesView({
 
   const visiveis = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return linhas.filter(
+    const filtradas = linhas.filter(
       (l) =>
         (filter === "Todos" || l.status === filter) &&
         (origemFiltro === "todas" || origemDe(l) === origemFiltro) &&
         (!q || l.nome.toLowerCase().includes(q) || l.celular.includes(q)),
     );
-  }, [linhas, query, filter, origemFiltro]);
+    const tempo = (iso: string | null) => (iso ? new Date(iso).getTime() : 0);
+    return filtradas.sort((a, b) => {
+      if (ordem === "gasto") return totalGastoDe(b) - totalGastoDe(a);
+      if (ordem === "nome") return a.nome.localeCompare(b.nome, "pt-BR");
+      if (ordem === "entrada") return tempo(dataEntradaDe(b)) - tempo(dataEntradaDe(a));
+      return tempo(ultimaCompraDe(b)) - tempo(ultimaCompraDe(a));
+    });
+  }, [linhas, query, filter, origemFiltro, ordem]);
+
+  function exportarCsv() {
+    baixarCSV(`clientes-${new Date().toISOString().slice(0, 10)}.csv`, [
+      ["Nome", "E-mail", "Telefone", "Origem", "Total gasto", "Última compra", "Cliente desde", "Status"],
+      ...visiveis.map((l) => [
+        l.nome,
+        emailDe(l) ?? "",
+        l.celular ? formatarTelefone(l.celular) : "",
+        nomeOrigem(origemDe(l)),
+        totalGastoDe(l).toFixed(2).replace(".", ","),
+        ultimaCompraDe(l) ? dataBR(ultimaCompraDe(l)!) : "",
+        dataBR(dataEntradaDe(l)),
+        l.status,
+      ]),
+    ]);
+  }
 
   const conta = (s: Status) => linhas.filter((l) => l.status === s).length;
   const jaCompraram = linhas.filter((l) => l.tipo !== "manual").length;
@@ -240,7 +265,16 @@ export function ClientesView({
                 ))}
               </select>
             )}
+            <select aria-label="Ordenar clientes" className={cn(fieldClass, "sm:w-48")} value={ordem} onChange={(e) => setOrdem(e.target.value as typeof ordem)}>
+              <option value="recente">Compra mais recente</option>
+              <option value="gasto">Maior gasto</option>
+              <option value="nome">Nome (A–Z)</option>
+              <option value="entrada">Cliente mais novo</option>
+            </select>
             <SearchBox placeholder="Buscar por nome ou celular" value={query} onChange={setQuery} className="min-w-0" />
+            <Button variant="outline" className="h-10" disabled={visiveis.length === 0} onClick={exportarCsv}>
+              <Download /> Exportar CSV
+            </Button>
           </div>
         </div>
 
