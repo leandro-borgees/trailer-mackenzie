@@ -46,8 +46,8 @@ export function PageHeader({
   );
 }
 
-export function Panel({ children, className }: { children: ReactNode; className?: string }) {
-  return <section className={cn("rounded-xl border border-admin-border bg-admin-card shadow-[0_1px_2px_oklch(0.22_0.018_25/6%)]", className)}>{children}</section>;
+export function Panel({ children, className, id }: { children: ReactNode; className?: string; id?: string }) {
+  return <section id={id} className={cn("rounded-xl border border-admin-border bg-admin-card shadow-[0_1px_2px_oklch(0.22_0.018_25/6%)]", className)}>{children}</section>;
 }
 
 export function PanelHeader({

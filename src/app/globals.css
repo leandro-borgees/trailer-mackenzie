@@ -4,9 +4,11 @@
    algum elemento largo demais (tabela, código, etc) precisar já é
    resolvida localmente por overflow-x-auto no próprio elemento. Isso é
    só uma rede de segurança contra vazamento de largura pra fora da
-   página inteira (barra de rolagem horizontal indevida). */
+   página inteira (barra de rolagem horizontal indevida). Usa `clip` e não
+   `hidden`: `hidden` no body vira contêiner de rolagem e quebra o
+   `position: sticky` (o cabeçalho da Gestão não ficava fixo). */
 html, body {
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 @theme inline {

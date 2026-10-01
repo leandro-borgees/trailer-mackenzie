@@ -37,6 +37,14 @@ import { NOMES_DIAS, validarHorario, type DiaHorario } from "@/lib/loja/horario"
 import { Switch } from "@/components/ui/shadcn/switch";
 import { cn } from "@/lib/cn";
 
+const SECOES: [string, string][] = [
+  ["marca", "Cor da loja"],
+  ["contato", "Contato e endereço"],
+  ["horario", "Horário"],
+  ["entrega", "Entrega"],
+  ["preparo", "Tempo de preparo"],
+];
+
 /** Contraste do texto branco sobre a cor (WCAG): abaixo de 3 o texto some. */
 function contrasteComBranco(hex: string): number {
   const m = /^#?([0-9a-f]{6})$/i.exec(hex);
@@ -186,10 +194,25 @@ export function LojaBrandingView({
   return (
     <AppShell lojaSlug={lojaSlug} nomeLoja={nomeLoja}>
       <div className="space-y-6">
-        <PageHeader title="Configurações" description="Dados e identidade visual do seu food truck." />
+        <PageHeader title="Configurações" description="Dados, horário e identidade visual do seu food truck." />
 
-        <Panel>
-          <PanelHeader title="Cor da sua loja" description="Usada nos botões e destaques do cardápio que o seu cliente vê." />
+        <nav
+          aria-label="Seções das configurações"
+          className="sticky top-[68px] z-10 -mx-4 flex gap-2 overflow-x-auto border-b border-admin-border bg-admin-background/90 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8"
+        >
+          {SECOES.map(([id, rotulo]) => (
+            <a
+              key={id}
+              href={`#${id}`}
+              className="shrink-0 rounded-full border border-admin-border bg-admin-card px-3.5 py-1.5 text-sm font-bold text-admin-muted-foreground hover:border-admin-primary/40 hover:text-admin-primary"
+            >
+              {rotulo}
+            </a>
+          ))}
+        </nav>
+
+        <Panel id="marca" className="scroll-mt-32">
+          <PanelHeader eyebrow="Identidade" title="Cor da sua loja" description="Usada nos botões e destaques do cardápio que o seu cliente vê." />
           <div className="space-y-5 p-5">
             <div>
               <p className="mb-3 text-xs font-bold uppercase text-admin-muted-foreground">Cores prontas</p>
@@ -242,13 +265,30 @@ export function LojaBrandingView({
               </p>
             )}
 
-            <div className="rounded-lg border border-admin-border bg-admin-muted/50 p-4">
+            <div className="rounded-xl border border-admin-border bg-admin-muted/50 p-4">
               <p className="mb-3 text-xs font-bold uppercase text-admin-muted-foreground">Prévia no cardápio</p>
-              <div className="flex items-center justify-between gap-3 rounded-xl bg-white p-3 shadow-sm">
-                <span className="text-sm font-bold text-admin-foreground">2 itens · R$ 58,20</span>
-                <span style={{ backgroundColor: cor }} className="rounded-lg px-4 py-2.5 text-sm font-extrabold text-white">
-                  Ver carrinho
-                </span>
+              <div className="mx-auto max-w-xs overflow-hidden rounded-2xl bg-white shadow-sm">
+                <div style={{ backgroundColor: cor }} className="px-4 py-3 text-white">
+                  <p className="text-[11px] font-bold uppercase opacity-80">Aberto agora</p>
+                  <p className="text-base font-extrabold">{nomeLoja}</p>
+                </div>
+                <div className="flex items-center justify-between gap-3 border-b border-neutral-100 p-3">
+                  <div>
+                    <p className="text-sm font-bold text-neutral-900">Produto de exemplo</p>
+                    <p style={{ color: cor }} className="text-sm font-extrabold">
+                      R$ 24,90
+                    </p>
+                  </div>
+                  <span style={{ backgroundColor: cor }} className="grid size-8 place-items-center rounded-full text-lg font-bold leading-none text-white">
+                    +
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-3 p-3">
+                  <span className="text-sm font-bold text-neutral-900">2 itens · R$ 58,20</span>
+                  <span style={{ backgroundColor: cor }} className="rounded-lg px-4 py-2 text-sm font-extrabold text-white">
+                    Ver carrinho
+                  </span>
+                </div>
               </div>
             </div>
 
@@ -262,8 +302,9 @@ export function LojaBrandingView({
           </div>
         </Panel>
 
-        <Panel>
+        <Panel id="contato" className="scroll-mt-32">
           <PanelHeader
+            eyebrow="Onde estamos"
             title="Contato e endereço de retirada"
             description="O cliente vê isso no cardápio e na tela do pedido pra saber onde retirar."
           />
@@ -297,8 +338,9 @@ export function LojaBrandingView({
           </div>
         </Panel>
 
-        <Panel>
+        <Panel id="horario" className="scroll-mt-32">
           <PanelHeader
+            eyebrow="Quando abrimos"
             title="Horário de funcionamento"
             description="Ligue a abertura automática pra loja abrir e fechar sozinha nesses horários. A chave Aberta/Fechada do topo continua valendo: fechada nela, a loja não recebe pedido mesmo dentro do horário."
           />
@@ -342,10 +384,13 @@ export function LojaBrandingView({
           </div>
         </Panel>
 
-        <EntregaPanel lojaId={lojaId} inicial={entregaInicial} />
+        <div id="entrega" className="scroll-mt-32">
+          <EntregaPanel lojaId={lojaId} inicial={entregaInicial} />
+        </div>
 
-        <Panel>
+        <Panel id="preparo" className="scroll-mt-32">
           <PanelHeader
+            eyebrow="Cozinha"
             title="Tempo médio de preparo"
             description="Usado pra calcular a previsão de horário mostrada ao cliente assim que o pedido entra em preparo."
           />
