@@ -9,6 +9,7 @@ import {
   atualizarProdutoSupabase,
   publicarProdutoSupabase,
   salvarComplementosSupabase,
+  atualizarTamanhosSupabase,
 } from "@/lib/data/produtos-admin";
 import { useToast } from "@/components/ui/toast/toast-context";
 import { sincronizarDisponibilidadeIfood } from "@/lib/data/integracoes-actions";
@@ -105,8 +106,23 @@ export function AdminCardapioSupabase({
         estoque_quantidade: input.gerenciarEstoque ? input.estoqueQuantidade ?? 0 : null,
       };
       await atualizarProdutoSupabase(id, campos);
+      const tamanhos = input.tamanhos ? await atualizarTamanhosSupabase(id, input.tamanhos) : undefined;
       const grupos = input.grupos ? await salvarComplementosSupabase(id, input.grupos) : undefined;
-      setProdutos((atual) => atual.map((p) => (p.id === id ? { ...p, ...campos, ...(grupos ? { grupos } : {}) } : p)));
+      // o preço salvo é o BASE: some a marca de promoção (preco_original) até a página recarregar.
+      const mudouPreco = input.preco !== undefined || !!tamanhos;
+      setProdutos((atual) =>
+        atual.map((p) =>
+          p.id === id
+            ? {
+                ...p,
+                ...campos,
+                ...(mudouPreco ? { preco_original: undefined } : {}),
+                ...(tamanhos ? { tamanhos, preco: Math.min(...tamanhos.map((t) => t.preco)) } : {}),
+                ...(grupos ? { grupos } : {}),
+              }
+            : p,
+        ),
+      );
       mostrarToast("Produto atualizado");
     } catch (e) {
       setProdutos(anterior);

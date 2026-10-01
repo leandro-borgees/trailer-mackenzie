@@ -8,6 +8,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useParams } from "next/navigation";
 import { AlertTriangle, Pencil, Plus, Trash2 } from "lucide-react";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
+import { ConfirmarExclusao } from "@/components/admin/mesaviva/confirmar-exclusao";
 import { EmptyState, PageHeader, Panel, PanelHeader, SearchBox } from "@/components/admin/mesaviva/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
@@ -43,6 +44,8 @@ export interface EdicaoProdutoInput {
   descricao: string;
   // só produtos sem tamanhos; com tamanhos o preço fica em cada tamanho
   preco?: number;
+  // só produtos com tamanhos: nome/preço de cada um (sem `id` = tamanho novo)
+  tamanhos?: { id?: string; nome: string; preco: number }[];
   imagemArquivo: File | null;
   gerenciarEstoque: boolean;
   estoqueQuantidade: number | null;
@@ -54,6 +57,17 @@ interface TamanhoRascunho {
   nome: string;
   preco: string;
 }
+
+interface TamanhoEdicao extends TamanhoRascunho {
+  id?: string;
+}
+
+// Em promoção o admin recebe `preco` já com desconto; o que o lojista edita e vê aqui é o preço BASE.
+const precoBase = (x: { preco: number; preco_original?: number }) => x.preco_original ?? x.preco;
+const emPromocao = (p: Produto) => p.preco_original != null || p.tamanhos.some((t) => t.preco_original != null);
+const estoqueBaixo = (p: Produto) => p.gerenciar_estoque && (p.estoque_quantidade ?? 0) <= ESTOQUE_BAIXO_LIMIAR;
+
+type FiltroSituacao = "todos" | "disponiveis" | "pausados" | "estoque" | "rascunhos";
 
 const fieldClass =
   "w-full rounded-md border border-admin-input bg-admin-card px-3 py-2 text-sm text-admin-foreground placeholder:text-admin-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-admin-ring";
@@ -110,9 +124,13 @@ export function AdminCardapioView({
   const [editGerenciarEstoque, setEditGerenciarEstoque] = useState(false);
   const [editEstoqueQuantidade, setEditEstoqueQuantidade] = useState("");
   const [editGrupos, setEditGrupos] = useState<GrupoRascunho[]>([]);
+  const [editTamanhos, setEditTamanhos] = useState<TamanhoEdicao[]>([]);
   const [erroComplementos, setErroComplementos] = useState<string | null>(null);
+  const [removendo, setRemovendo] = useState<Produto | null>(null);
+  const [erroTamanhos, setErroTamanhos] = useState<string | null>(null);
   const [busca, setBusca] = useState("");
   const [filtroCategoria, setFiltroCategoria] = useState("Todas");
+  const [situacao, setSituacao] = useState<FiltroSituacao>("todos");
   const inputArquivoRef = useRef<HTMLInputElement>(null);
 
   const preview = useMemo(() => (imagemArquivo ? URL.createObjectURL(imagemArquivo) : null), [imagemArquivo]);
@@ -143,7 +161,8 @@ export function AdminCardapioView({
   function iniciarEdicao(p: Produto) {
     setEditando(p);
     setEditNome(p.nome);
-    setEditPreco(String(p.preco));
+    setEditPreco(String(precoBase(p)));
+    setEditTamanhos(p.tamanhos.map((t) => ({ id: t.id, nome: t.nome, preco: String(precoBase(t)) })));
     setEditCategoria(p.categoria ?? categorias[0]);
     setEditDescricao(p.descricao ?? "");
     setEditImagem(null);
@@ -151,6 +170,7 @@ export function AdminCardapioView({
     setEditEstoqueQuantidade(p.estoque_quantidade != null ? String(p.estoque_quantidade) : "");
     setEditGrupos(paraRascunho(p.grupos ?? []));
     setErroComplementos(null);
+    setErroTamanhos(null);
   }
 
   function salvarEdicao() {
@@ -159,6 +179,13 @@ export function AdminCardapioView({
     const precoNum = Number(editPreco);
     const semTamanhos = editando.tamanhos.length === 0;
     if (!nomeLimpo || (semTamanhos && !(precoNum > 0))) return;
+    const tamanhosEditados = editTamanhos.map((t) => ({ ...(t.id ? { id: t.id } : {}), nome: t.nome.trim(), preco: Number(t.preco) }));
+    if (!semTamanhos && tamanhosEditados.some((t) => !t.nome || !(t.preco > 0))) {
+      setErroComplementos(null);
+      setErroTamanhos("Cada tamanho precisa de nome e preço maior que zero.");
+      return;
+    }
+    setErroTamanhos(null);
     if (comComplementos) {
       const problema = validarGrupos(editGrupos);
       if (problema) {
@@ -170,7 +197,7 @@ export function AdminCardapioView({
       nome: nomeLimpo,
       categoria: editCategoria.trim() || categorias[0],
       descricao: editDescricao,
-      ...(semTamanhos ? { preco: precoNum } : {}),
+      ...(semTamanhos ? { preco: precoNum } : { tamanhos: tamanhosEditados }),
       imagemArquivo: editImagem,
       gerenciarEstoque: editGerenciarEstoque,
       estoqueQuantidade: editGerenciarEstoque ? Number(editEstoqueQuantidade) || 0 : null,
@@ -184,14 +211,41 @@ export function AdminCardapioView({
     () => [...new Set([...categorias, ...produtos.map((p) => p.categoria).filter((c): c is string => !!c)])],
     [produtos],
   );
+  const contagemSituacao = useMemo(
+    () => ({
+      todos: produtos.length,
+      disponiveis: produtos.filter((p) => p.disponivel_hoje && !p.rascunho).length,
+      pausados: produtos.filter((p) => !p.disponivel_hoje && !p.rascunho).length,
+      estoque: produtos.filter(estoqueBaixo).length,
+      rascunhos: produtos.filter((p) => p.rascunho).length,
+    }),
+    [produtos],
+  );
   const visiveis = useMemo(() => {
     const q = busca.trim().toLowerCase();
     return produtos
-      .filter(
-        (p) => (filtroCategoria === "Todas" || p.categoria === filtroCategoria) && (!q || p.nome.toLowerCase().includes(q)),
-      )
+      .filter((p) => {
+        if (filtroCategoria !== "Todas" && p.categoria !== filtroCategoria) return false;
+        if (q && !p.nome.toLowerCase().includes(q)) return false;
+        if (situacao === "disponiveis") return p.disponivel_hoje && !p.rascunho;
+        if (situacao === "pausados") return !p.disponivel_hoje && !p.rascunho;
+        if (situacao === "estoque") return estoqueBaixo(p);
+        if (situacao === "rascunhos") return !!p.rascunho;
+        return true;
+      })
       .sort((a, b) => (vendasPorProduto[b.id] ?? 0) - (vendasPorProduto[a.id] ?? 0));
-  }, [produtos, busca, filtroCategoria, vendasPorProduto]);
+  }, [produtos, busca, filtroCategoria, situacao, vendasPorProduto]);
+
+  // agrupa por categoria (ordem: as padrão, depois as que o lojista criou); dentro de cada uma, mais vendidos primeiro
+  const porCategoria = useMemo(() => {
+    const mapa = new Map<string, Produto[]>();
+    for (const p of visiveis) {
+      const c = p.categoria?.trim() || "Sem categoria";
+      mapa.set(c, [...(mapa.get(c) ?? []), p]);
+    }
+    const ordem = [...todasCategorias, "Sem categoria"];
+    return [...mapa.entries()].sort((a, b) => ordem.indexOf(a[0]) - ordem.indexOf(b[0]));
+  }, [visiveis, todasCategorias]);
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -251,24 +305,53 @@ export function AdminCardapioView({
         <Panel>
           <PanelHeader title="Produtos cadastrados" description={`${produtos.length} produto${produtos.length === 1 ? "" : "s"}`} />
           {produtos.length > 0 && (
-            <div className="flex flex-col gap-3 border-b border-admin-border p-4 sm:flex-row sm:items-center">
-              <SearchBox placeholder="Buscar produto" value={busca} onChange={setBusca} />
-              <select aria-label="Filtrar por categoria" value={filtroCategoria} onChange={(e) => setFiltroCategoria(e.target.value)} className={cn(fieldClass, "sm:w-52")}>
-                <option>Todas</option>
-                {todasCategorias.map((c) => (
-                  <option key={c}>{c}</option>
-                ))}
-              </select>
+            <div className="space-y-3 border-b border-admin-border p-4">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                <SearchBox placeholder="Buscar produto" value={busca} onChange={setBusca} />
+                <select aria-label="Filtrar por categoria" value={filtroCategoria} onChange={(e) => setFiltroCategoria(e.target.value)} className={cn(fieldClass, "sm:w-52")}>
+                  <option>Todas</option>
+                  {todasCategorias.map((c) => (
+                    <option key={c}>{c}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {(
+                  [
+                    ["todos", "Todos"],
+                    ["disponiveis", "Disponíveis"],
+                    ["pausados", "Pausados hoje"],
+                    ["estoque", "Estoque baixo"],
+                    ["rascunhos", "Rascunhos"],
+                  ] as [FiltroSituacao, string][]
+                )
+                  // "Estoque baixo" e "Rascunhos" só aparecem quando existe algo assim
+                  .filter(([id]) => id === "todos" || id === "disponiveis" || id === "pausados" || contagemSituacao[id] > 0 || situacao === id)
+                  .map(([id, rotulo]) => (
+                    <Button key={id} size="sm" variant={situacao === id ? "default" : "outline"} aria-pressed={situacao === id} onClick={() => setSituacao(id)}>
+                      {rotulo} ({contagemSituacao[id]})
+                    </Button>
+                  ))}
+              </div>
             </div>
           )}
           {produtos.length === 0 ? (
-            <EmptyState title="Nenhum produto cadastrado" description="Use o formulário acima pra adicionar o primeiro." />
+            <EmptyState title="Nenhum produto cadastrado" description='Toque em "Cadastrar produto" pra adicionar o primeiro.' />
           ) : visiveis.length === 0 ? (
-            <EmptyState title="Nada encontrado" description="Ajuste a busca ou a categoria." />
+            <EmptyState title="Nada encontrado" description="Ajuste a busca, a categoria ou a situação." />
           ) : (
-            <div className="divide-y divide-admin-border">
-              {visiveis.map((p) => (
-                <div key={p.id} className="flex items-center gap-3 px-5 py-3.5">
+            <div>
+              {porCategoria.map(([nomeCategoria, lista]) => (
+                <section key={nomeCategoria} aria-label={nomeCategoria}>
+                  <h3 className="flex items-center justify-between border-b border-admin-border bg-admin-muted px-5 py-2 text-xs font-extrabold uppercase tracking-wide text-admin-muted-foreground">
+                    {nomeCategoria}
+                    <span className="font-bold normal-case tracking-normal">
+                      {lista.length} produto{lista.length === 1 ? "" : "s"}
+                    </span>
+                  </h3>
+                  <div className="divide-y divide-admin-border border-b border-admin-border last:border-b-0">
+              {lista.map((p) => (
+                <div key={p.id} className={cn("flex items-center gap-3 px-5 py-3.5", !p.disponivel_hoje && !p.rascunho && "bg-admin-muted/30")}>
                   <div className={cn("size-11 flex-none overflow-hidden rounded-md bg-admin-muted", !p.imagem_url && "bg-gradient-to-br from-admin-primary/40 to-admin-primary")}>
                     {p.imagem_url && (
                       // eslint-disable-next-line @next/next/no-img-element -- lista admin, sem necessidade dos recursos do next/image
@@ -283,9 +366,15 @@ export function AdminCardapioView({
                           Rascunho do iFood
                         </span>
                       )}
+                      {!p.disponivel_hoje && !p.rascunho && (
+                        <span className="ml-2 rounded-full bg-admin-muted px-2 py-0.5 text-[11px] font-bold text-admin-muted-foreground">Pausado hoje</span>
+                      )}
+                      {emPromocao(p) && (
+                        <span className="ml-2 rounded-full bg-admin-success-soft px-2 py-0.5 text-[11px] font-bold text-admin-success">Em promoção</span>
+                      )}
                     </p>
                     <p className="mt-0.5 truncate text-xs text-admin-muted-foreground">
-                      {p.categoria} · {p.tamanhos.length > 0 ? p.tamanhos.map((t) => `${t.nome} ${formatMoney(t.preco)}`).join(" · ") : formatMoney(p.preco)}
+                      {p.tamanhos.length > 0 ? p.tamanhos.map((t) => `${t.nome} ${formatMoney(precoBase(t))}`).join(" · ") : formatMoney(precoBase(p))}
                       {(p.grupos?.length ?? 0) > 0 && ` · ${p.grupos!.length} grupo${p.grupos!.length === 1 ? "" : "s"} de complementos`}
                     </p>
                   </div>
@@ -315,10 +404,13 @@ export function AdminCardapioView({
                     </Button>
                   )}
                   <Switch aria-label="Disponível hoje" checked={p.disponivel_hoje} onCheckedChange={() => onToggleDisponivel(p.id)} />
-                  <Button variant="ghost" size="icon" aria-label="Remover" className="text-admin-destructive" onClick={() => onRemover(p.id)}>
+                  <Button variant="ghost" size="icon" aria-label="Remover" className="text-admin-destructive" onClick={() => setRemovendo(p)}>
                     <Trash2 className="size-4" />
                   </Button>
                 </div>
+              ))}
+                  </div>
+                </section>
               ))}
             </div>
           )}
@@ -495,7 +587,7 @@ export function AdminCardapioView({
             <DialogHeader className="text-left">
               <DialogTitle>Editar produto</DialogTitle>
               <DialogDescription>
-                {editando.tamanhos.length > 0 ? "O preço de cada tamanho não é alterado por aqui." : "Altere os dados e salve."}
+                {emPromocao(editando) ? "Este produto está em promoção: aqui você altera o preço normal, e o desconto continua sendo aplicado." : "Altere os dados e salve."}
               </DialogDescription>
             </DialogHeader>
             <div className="grid gap-4">
@@ -534,6 +626,45 @@ export function AdminCardapioView({
                   </div>
                 )}
               </div>
+              {editando.tamanhos.length > 0 && (
+                <div className="space-y-2">
+                  <span className="block text-xs font-bold text-admin-muted-foreground">Tamanhos e preços</span>
+                  {editTamanhos.map((t, i) => (
+                    <div key={t.id ?? `novo-${i}`} className="flex items-center gap-2">
+                      <Input
+                        aria-label="Nome do tamanho"
+                        value={t.nome}
+                        onChange={(e) => setEditTamanhos((a) => a.map((x, j) => (j === i ? { ...x, nome: e.target.value } : x)))}
+                        placeholder="Nome (P, M, G...)"
+                        className="w-28"
+                      />
+                      <Input
+                        aria-label="Preço do tamanho"
+                        type="number"
+                        step="0.01"
+                        value={t.preco}
+                        onChange={(e) => setEditTamanhos((a) => a.map((x, j) => (j === i ? { ...x, preco: e.target.value } : x)))}
+                        placeholder="Preço (R$)"
+                        className="flex-1"
+                      />
+                      {/* tamanho já salvo não se apaga (pedidos antigos dependem dele); só o que acabou de ser adicionado */}
+                      {!t.id && (
+                        <Button type="button" variant="outline" size="icon" aria-label="Remover tamanho" className="text-admin-destructive" onClick={() => setEditTamanhos((a) => a.filter((_, j) => j !== i))}>
+                          <Trash2 className="size-4" />
+                        </Button>
+                      )}
+                    </div>
+                  ))}
+                  <button type="button" onClick={() => setEditTamanhos((a) => [...a, { nome: "", preco: "" }])} className="text-xs font-bold text-admin-primary underline">
+                    + Adicionar tamanho
+                  </button>
+                  {erroTamanhos && (
+                    <p role="alert" className="text-sm font-medium text-admin-destructive">
+                      {erroTamanhos}
+                    </p>
+                  )}
+                </div>
+              )}
               <div>
                 <label htmlFor="edit-descricao" className="mb-1.5 block text-xs font-bold text-admin-muted-foreground">
                   Descrição
@@ -593,6 +724,16 @@ export function AdminCardapioView({
           </DialogContent>
         )}
       </Dialog>
+      <ConfirmarExclusao
+        aberto={!!removendo}
+        titulo={`Remover "${removendo?.nome ?? ""}"?`}
+        descricao="O produto some do cardápio dos clientes. Os pedidos antigos continuam no histórico."
+        onCancelar={() => setRemovendo(null)}
+        onConfirmar={() => {
+          if (removendo) onRemover(removendo.id);
+          setRemovendo(null);
+        }}
+      />
     </AppShell>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import type { Produto, ProdutoGrupo } from "@/lib/types";
+import type { Produto, ProdutoGrupo, ProdutoTamanho } from "@/lib/types";
 import { limparRascunho, type GrupoRascunho } from "@/lib/complementos";
 
 const BUCKET_IMAGENS = "produtos-imagens";
@@ -163,6 +163,34 @@ export async function salvarComplementosSupabase(produtoId: string, rascunho: Gr
     ...g,
     opcoes: [...((produto_opcoes ?? []) as ProdutoGrupo["opcoes"])].sort((a, b) => a.ordem - b.ordem),
   })) as ProdutoGrupo[];
+}
+
+// Salva nome/preço dos tamanhos de um produto: atualiza os que têm id, cria os novos.
+// Nunca apaga tamanho (pedidos antigos apontam pra ele). O `preco` do produto vira o
+// do menor tamanho (fallback de exibição, igual ao cadastro). Devolve a lista salva.
+export async function atualizarTamanhosSupabase(
+  produtoId: string,
+  tamanhos: { id?: string; nome: string; preco: number }[],
+): Promise<ProdutoTamanho[]> {
+  const { createClient } = await import("@/lib/supabase/client");
+  const supabase = createClient();
+
+  for (const [ordem, t] of tamanhos.entries()) {
+    const { error } = t.id
+      ? await supabase.from("produto_tamanhos").update({ nome: t.nome, preco: t.preco, ordem }).eq("id", t.id)
+      : await supabase.from("produto_tamanhos").insert({ produto_id: produtoId, nome: t.nome, preco: t.preco, ordem });
+    if (error) throw error;
+  }
+
+  const { error: erroPreco } = await supabase
+    .from("produtos")
+    .update({ preco: Math.min(...tamanhos.map((t) => t.preco)) })
+    .eq("id", produtoId);
+  if (erroPreco) throw erroPreco;
+
+  const { data, error } = await supabase.from("produto_tamanhos").select("*").eq("produto_id", produtoId).order("ordem");
+  if (error) throw error;
+  return (data ?? []) as ProdutoTamanho[];
 }
 
 // Edição do produto (nome, categoria, descrição, foto e, sem tamanhos, preço).
