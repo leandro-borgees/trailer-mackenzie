@@ -2,16 +2,16 @@
 
 import { useMemo, useState } from "react";
 import { useParams } from "next/navigation";
-import { Banknote, Download, Receipt, ShoppingBag, UtensilsCrossed } from "lucide-react";
+import { Banknote, Download, Lightbulb, Receipt, ShoppingBag, UtensilsCrossed } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { EmptyState, KpiCard, PageHeader, Panel, PanelHeader, Segmented } from "@/components/admin/mesaviva/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { baixarCSV } from "@/lib/csv";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/shadcn/table";
 import { addDias, dataSP, inicioDoDiaSPemUTC } from "@/lib/fuso";
 import { formatMoney } from "@/lib/format";
-import { montarRelatorio, type PedidoRelatorio } from "@/lib/relatorios";
+import { cn } from "@/lib/cn";
+import { mapaDeCalor, montarRelatorio, NOMES_DIAS, type PedidoRelatorio } from "@/lib/relatorios";
 
 type Periodo = "Hoje" | "7 dias" | "30 dias" | "90 dias";
 const periodos: Periodo[] = ["Hoje", "7 dias", "30 dias", "90 dias"];
@@ -37,7 +37,7 @@ export function RelatoriosView({ nomeLoja, pedidos }: { nomeLoja: string; pedido
   const [periodo, setPeriodo] = useState<Periodo>("30 dias");
   const [agora] = useState(() => new Date());
 
-  const { atual, anterior } = useMemo(() => {
+  const { lista, atual, anterior } = useMemo(() => {
     const dias = DIAS_DO_PERIODO[periodo];
     const fim = addDias(inicioDoDiaSPemUTC(dataSP(agora)), 1);
     const inicio = addDias(fim, -dias);
@@ -47,23 +47,41 @@ export function RelatoriosView({ nomeLoja, pedidos }: { nomeLoja: string; pedido
         const d = new Date(p.criado_em);
         return d >= a && d < b;
       });
+    const doPeriodo = entre(inicio, fim);
     return {
-      atual: montarRelatorio(entre(inicio, fim)),
+      lista: doPeriodo,
+      atual: montarRelatorio(doPeriodo),
       // 90 dias não tem período anterior carregado (só guardamos 90 dias)
       anterior: periodo === "90 dias" ? null : montarRelatorio(entre(inicioAnterior, inicio)),
     };
   }, [pedidos, periodo, agora]);
 
-  const horas = useMemo(() => {
-    if (atual.porHora.length === 0) return [];
-    const mapa = new Map(atual.porHora.map((h) => [h.hora, h.pedidos]));
-    const primeira = atual.porHora[0].hora;
-    const ultima = atual.porHora[atual.porHora.length - 1].hora;
-    return Array.from({ length: ultima - primeira + 1 }, (_, i) => ({ label: `${primeira + i}h`, pedidos: mapa.get(primeira + i) ?? 0 }));
-  }, [atual]);
-
   const melhorDia = atual.porDiaSemana.reduce((m, d) => (d.pedidos > m.pedidos ? d : m), atual.porDiaSemana[0]);
-  const melhorHora = atual.porHora.reduce<{ hora: number; pedidos: number } | null>((m, h) => (!m || h.pedidos > m.pedidos ? h : m), null);
+  const calor = useMemo(() => mapaDeCalor(lista), [lista]);
+  const pico = useMemo(() => {
+    let melhor: { dia: number; hora: number; n: number } | null = null;
+    calor.matriz.forEach((linha, dia) => linha.forEach((n, hora) => (n > (melhor?.n ?? 0) ? (melhor = { dia, hora, n }) : null)));
+    return melhor as { dia: number; hora: number; n: number } | null;
+  }, [calor]);
+  const horasVisiveis = useMemo(() => {
+    const comPedido = calor.matriz.flatMap((linha) => linha.map((n, h) => (n > 0 ? h : -1))).filter((h) => h >= 0);
+    if (!comPedido.length) return [] as number[];
+    const a = Math.min(...comPedido);
+    const b = Math.max(...comPedido);
+    return Array.from({ length: b - a + 1 }, (_, i) => a + i);
+  }, [calor]);
+  const destaques = useMemo(() => {
+    const frases: string[] = [];
+    if (anterior && anterior.ticketMedio > 0 && atual.ticketMedio > 0) {
+      const pct = Math.round(((atual.ticketMedio - anterior.ticketMedio) / anterior.ticketMedio) * 100);
+      if (Math.abs(pct) >= 3) frases.push(`Seu ticket médio ${pct > 0 ? "subiu" : "caiu"} ${Math.abs(pct)}% em relação ao período anterior.`);
+    }
+    if (pico && pico.n > 1) frases.push(`${NOMES_DIAS[pico.dia]} às ${pico.hora}h é o seu horário de pico (${pico.n} pedidos).`);
+    if (atual.maisVendidos[0]) frases.push(`${atual.maisVendidos[0].nome} é o campeão do período, com ${atual.maisVendidos[0].quantidade} un.`);
+    const ifood = atual.porOrigem.find((o) => o.origem === "iFood");
+    if (ifood && atual.pedidos > 0) frases.push(`${Math.round((ifood.pedidos / atual.pedidos) * 100)}% dos pedidos vieram do iFood.`);
+    return frases.slice(0, 4);
+  }, [atual, anterior, pico]);
   const [ordem, setOrdem] = useState<"Quantidade" | "Receita">("Quantidade");
   const topProdutos = useMemo(
     () => (ordem === "Quantidade" ? atual.maisVendidos : [...atual.produtos].sort((a, b) => b.receita - a.receita).slice(0, 10)),
@@ -143,6 +161,22 @@ export function RelatoriosView({ nomeLoja, pedidos }: { nomeLoja: string; pedido
           />
         </div>
 
+        {destaques.length > 0 && (
+          <section className="rounded-2xl border border-admin-primary/20 bg-admin-primary-soft/60 p-5">
+            <p className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.08em] text-admin-primary">
+              <Lightbulb className="size-4" /> O que os números dizem
+            </p>
+            <ul className="mt-3 grid gap-x-8 gap-y-2 text-sm font-semibold sm:grid-cols-2">
+              {destaques.map((f) => (
+                <li key={f} className="flex gap-2">
+                  <span className="mt-2 size-1.5 shrink-0 rounded-full bg-admin-primary" aria-hidden />
+                  {f}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
         {atual.pedidos === 0 ? (
           <Panel>
             <EmptyState title="Sem vendas no período" description="Escolha um período maior ou aguarde os primeiros pedidos pagos." />
@@ -188,7 +222,7 @@ export function RelatoriosView({ nomeLoja, pedidos }: { nomeLoja: string; pedido
                       <XAxis dataKey="dia" tickLine={false} axisLine={false} fontSize={11} />
                       <YAxis tickLine={false} axisLine={false} fontSize={11} allowDecimals={false} />
                       <Tooltip {...tooltipProps} formatter={(v) => [plural(Number(v), "pedido", "pedidos"), ""]} />
-                      <Bar dataKey="pedidos" fill="var(--admin-primary)" radius={[4, 4, 0, 0]} />
+                      <Bar dataKey="pedidos" fill="var(--admin-primary)" radius={[6, 6, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
@@ -197,19 +231,39 @@ export function RelatoriosView({ nomeLoja, pedidos }: { nomeLoja: string; pedido
 
             <Panel>
               <PanelHeader
+                eyebrow="Mapa de calor"
                 title="Horários de pico"
-                description={melhorHora ? `Hora mais movimentada: ${melhorHora.hora}h (${plural(melhorHora.pedidos, "pedido", "pedidos")}). Horário de Brasília.` : undefined}
+                description={pico ? `Mais movimentado: ${NOMES_DIAS[pico.dia]} às ${pico.hora}h (${plural(pico.n, "pedido", "pedidos")}). Horário de Brasília.` : undefined}
               />
-              <div className="h-64 p-5">
-                <ResponsiveContainer>
-                  <BarChart data={horas} margin={{ left: -20, right: 5 }}>
-                    <CartesianGrid vertical={false} stroke="var(--admin-border)" />
-                    <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={11} interval="preserveStartEnd" />
-                    <YAxis tickLine={false} axisLine={false} fontSize={11} allowDecimals={false} />
-                    <Tooltip {...tooltipProps} formatter={(v) => [`${v} pedidos`, ""]} />
-                    <Bar dataKey="pedidos" fill="var(--admin-primary)" radius={[4, 4, 0, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
+              <div className="overflow-x-auto p-5">
+                <div className="min-w-[34rem]">
+                  <div className="grid gap-1" style={{ gridTemplateColumns: `2.5rem repeat(${horasVisiveis.length}, minmax(0, 1fr))` }}>
+                    <span />
+                    {horasVisiveis.map((h) => (
+                      <span key={h} className="text-center text-[10px] font-bold text-admin-muted-foreground">
+                        {h}h
+                      </span>
+                    ))}
+                    {NOMES_DIAS.map((nome, dia) => (
+                      <div key={nome} className="contents">
+                        <span className="self-center text-xs font-bold text-admin-muted-foreground">{nome}</span>
+                        {horasVisiveis.map((h) => {
+                          const n = calor.matriz[dia][h];
+                          return (
+                            <div
+                              key={h}
+                              title={`${nome} ${h}h: ${plural(n, "pedido", "pedidos")}`}
+                              className={cn("grid h-8 place-items-center rounded-md text-[10px] font-extrabold", n === 0 ? "bg-admin-muted" : n / calor.max > 0.55 ? "text-admin-primary-foreground" : "text-admin-primary")}
+                              style={n === 0 ? undefined : { backgroundColor: `color-mix(in oklch, var(--admin-primary) ${Math.round(12 + (n / calor.max) * 88)}%, transparent)` }}
+                            >
+                              {n > 0 ? n : ""}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ))}
+                  </div>
+                </div>
               </div>
             </Panel>
 
@@ -227,43 +281,39 @@ export function RelatoriosView({ nomeLoja, pedidos }: { nomeLoja: string; pedido
 function TabelaPartes({
   titulo,
   descricao,
-  coluna,
   linhas,
   total,
 }: {
   titulo: string;
   descricao: string;
-  coluna: string;
+  coluna?: string;
   linhas: { nome: string; pedidos: number; receita: number }[];
   total: number;
 }) {
   return (
     <Panel>
       <PanelHeader title={titulo} description={descricao} />
-      <div className="overflow-x-auto">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="pl-5">{coluna}</TableHead>
-              <TableHead>Pedidos</TableHead>
-              <TableHead>Valor</TableHead>
-              <TableHead>%</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {linhas.map((l) => (
-              <TableRow key={l.nome}>
-                <TableCell className="pl-5 font-semibold">{l.nome}</TableCell>
-                <TableCell>{l.pedidos}</TableCell>
-                <TableCell>{formatMoney(l.receita)}</TableCell>
-                <TableCell className="text-admin-muted-foreground">
-                  {total > 0 ? `${((l.receita / total) * 100).toFixed(0)}%` : "—"}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
+      <ul className="space-y-4 p-5">
+        {linhas.map((l) => {
+          const pct = total > 0 ? Math.round((l.receita / total) * 100) : 0;
+          return (
+            <li key={l.nome}>
+              <div className="flex items-baseline justify-between gap-3 text-sm">
+                <span className="min-w-0 truncate font-bold">{l.nome}</span>
+                <span className="shrink-0 text-admin-muted-foreground">
+                  {plural(l.pedidos, "pedido", "pedidos")} · <b className="text-admin-foreground">{formatMoney(l.receita)}</b>
+                </span>
+              </div>
+              <div className="mt-1.5 flex items-center gap-3">
+                <div className="h-2 flex-1 overflow-hidden rounded-full bg-admin-muted">
+                  <div className="h-full rounded-full bg-admin-primary" style={{ width: `${pct}%` }} />
+                </div>
+                <span className="w-10 text-right text-xs font-bold tabular-nums text-admin-muted-foreground">{total > 0 ? `${pct}%` : "—"}</span>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
     </Panel>
   );
 }

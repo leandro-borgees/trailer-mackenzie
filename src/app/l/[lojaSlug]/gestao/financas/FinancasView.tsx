@@ -178,6 +178,7 @@ export function FinancasView({ nomeLoja, transacoes, temIfood = false }: { nomeL
 
         <Panel>
           <PanelHeader
+            eyebrow="Ritmo"
             title="Evolução das vendas"
             description={visao === "Por dia" ? `Vendas aprovadas por dia (${periodo.toLowerCase()})` : "Vendas aprovadas por mês"}
             action={<Segmented items={["Por dia", "Por mês"]} value={visao} onChange={(v) => setVisao(v as "Por dia" | "Por mês")} />}
@@ -209,7 +210,7 @@ export function FinancasView({ nomeLoja, transacoes, temIfood = false }: { nomeL
 
         {porMetodo.length > 0 && (
           <Panel>
-            <PanelHeader title="Formas de pagamento" description="Vendas aprovadas no período" />
+            <PanelHeader eyebrow="Como pagam" title="Formas de pagamento" description="Vendas aprovadas no período" />
             <div className="divide-y divide-admin-border">
               {porMetodo.map((m) => (
                 <div key={m.nome} className="flex items-center gap-4 px-5 py-3 text-sm">
@@ -228,6 +229,7 @@ export function FinancasView({ nomeLoja, transacoes, temIfood = false }: { nomeL
 
         <Panel>
           <PanelHeader
+            eyebrow="Extrato"
             title="Transações"
             description={`${noPeriodo.length} no período`}
             action={
@@ -239,10 +241,24 @@ export function FinancasView({ nomeLoja, transacoes, temIfood = false }: { nomeL
             }
           />
           {noPeriodo.length === 0 ? (
-            <EmptyState title="Nenhuma transação no período" description="Assim que um pedido for pago, ele aparece aqui." />
+            <EmptyState illustration="receipt" title="Nenhuma transação no período" description="Assim que um pedido for pago, ele aparece aqui." />
           ) : (
             <>
-              <div className="overflow-x-auto">
+              <ul className="divide-y divide-admin-border md:hidden">
+                {noPeriodo.slice(0, visiveis).map((t) => (
+                  <li key={t.id} className="flex items-center justify-between gap-3 px-4 py-3">
+                    <div className="min-w-0">
+                      <p className="font-extrabold tabular-nums">{formatMoney(t.valor)}</p>
+                      <p className="truncate text-xs text-admin-muted-foreground">
+                        {formatDataHora(t.criado_em)} · {t.metodo ? (metodoLabel[t.metodo] ?? t.metodo) : t.gateway}
+                      </p>
+                      {t.taxa_gateway > 0 && <p className="text-xs text-admin-muted-foreground">líquido {formatMoney(t.valor_liquido)}</p>}
+                    </div>
+                    <StatusBadge status={statusLabel[t.status] ?? t.status} />
+                  </li>
+                ))}
+              </ul>
+              <div className="hidden overflow-x-auto md:block">
                 <Table>
                   <TableHeader>
                     <TableRow>

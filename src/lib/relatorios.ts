@@ -102,3 +102,17 @@ export function montarRelatorio(pedidos: PedidoRelatorio[]): Relatorio {
     porMetodo: ordenar(metodos).map(({ nome, ...r }) => ({ metodo: nome, ...r })),
   };
 }
+
+/** Pedidos por dia da semana (0 = domingo) e hora cheia, fuso de São Paulo. */
+export function mapaDeCalor(pedidos: Pick<PedidoRelatorio, "criado_em">[]): { matriz: number[][]; max: number } {
+  const matriz = Array.from({ length: 7 }, () => Array.from({ length: 24 }, () => 0));
+  let max = 0;
+  for (const p of pedidos) {
+    const { dia, hora } = diaEHoraSP(p.criado_em);
+    matriz[dia][hora] += 1;
+    if (matriz[dia][hora] > max) max = matriz[dia][hora];
+  }
+  return { matriz, max };
+}
+
+export const NOMES_DIAS = DIAS;

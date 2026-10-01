@@ -231,7 +231,7 @@ export function ClientesView({
         </div>
 
         <Panel>
-          <PanelHeader title="Crescimento da base" description="Total de clientes acumulado nos últimos 6 meses" />
+          <PanelHeader eyebrow="Base de clientes" title="Crescimento da base" description="Total de clientes acumulado nos últimos 6 meses" />
           <div className="h-64 p-5">
             <ResponsiveContainer>
               <AreaChart data={evolucao} margin={{ left: -20, right: 5 }}>
@@ -252,7 +252,11 @@ export function ClientesView({
         </Panel>
 
         <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-          <Segmented items={["Todos", "Ativo", "Novo", "Inativo", "Cadastrado"]} value={filter} onChange={setFilter} />
+          <Segmented
+            items={["Todos", "Ativo", "Novo", "Inativo", "Cadastrado"].map((s) => `${s} (${s === "Todos" ? linhas.length : conta(s as Status)})`)}
+            value={`${filter} (${filter === "Todos" ? linhas.length : conta(filter as Status)})`}
+            onChange={(v) => setFilter(v.replace(/ \(\d+\)$/, ""))}
+          />
           <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center">
             {origens.length > 0 && (
               <select aria-label="Filtrar por origem" className={cn(fieldClass, "sm:w-44")} value={origemFiltro} onChange={(e) => setOrigemFiltro(e.target.value)}>
@@ -281,11 +285,23 @@ export function ClientesView({
         <Panel>
           {visiveis.length === 0 ? (
             <EmptyState
+              illustration="clipboard"
               title="Nenhum cliente encontrado"
               description={linhas.length === 0 ? "Cadastre um cliente ou espere o primeiro pedido pago." : "Ajuste a busca ou o filtro."}
             />
           ) : (
-            <div className="overflow-x-auto">
+            <>
+            <ul className="divide-y divide-admin-border md:hidden">
+              {visiveis.map((l) => (
+                <li key={l.chave}>
+                  <button type="button" onClick={() => setSelecionado(l)} aria-label={`Ver perfil de ${l.nome}`} className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left">
+                    <AvatarName initials={iniciaisDe(l.nome)} name={l.nome} detail={l.tipo === "externo" ? `via ${nomeOrigem(l.externo.origem)}` : `${formatMoney(totalGastoDe(l))} gastos`} />
+                    <StatusBadge status={l.status} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <div className="hidden overflow-x-auto md:block">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -327,6 +343,7 @@ export function ClientesView({
                 </TableBody>
               </Table>
             </div>
+            </>
           )}
         </Panel>
       </div>
