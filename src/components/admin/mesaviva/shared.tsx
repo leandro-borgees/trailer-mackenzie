@@ -50,10 +50,21 @@ export function Panel({ children, className }: { children: ReactNode; className?
   return <section className={cn("rounded-xl border border-admin-border bg-admin-card shadow-[0_1px_2px_oklch(0.22_0.018_25/6%)]", className)}>{children}</section>;
 }
 
-export function PanelHeader({ title, description, action }: { title: string; description?: ReactNode; action?: ReactNode }) {
+export function PanelHeader({
+  title,
+  description,
+  action,
+  eyebrow,
+}: {
+  title: string;
+  description?: ReactNode;
+  action?: ReactNode;
+  eyebrow?: string;
+}) {
   return (
     <div className="flex items-start justify-between gap-3 border-b border-admin-border px-5 py-4">
       <div className="min-w-0 flex-1">
+        {eyebrow && <p className="mb-1 text-[11px] font-extrabold uppercase tracking-[0.08em] text-admin-primary">{eyebrow}</p>}
         <h2 className="text-base font-extrabold text-admin-foreground">{title}</h2>
         {description && <p className="mt-0.5 text-xs text-admin-muted-foreground">{description}</p>}
       </div>
