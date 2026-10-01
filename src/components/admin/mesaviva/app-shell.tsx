@@ -378,6 +378,8 @@ export function AppShell({
   // preferência do menu recolhido, por aparelho
   useEffect(() => {
     try {
+      // lê a preferência só depois de montar (no servidor não há localStorage)
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       if (localStorage.getItem("gestao-menu-recolhido") === "1") setRecolhido(true);
     } catch {}
   }, []);
