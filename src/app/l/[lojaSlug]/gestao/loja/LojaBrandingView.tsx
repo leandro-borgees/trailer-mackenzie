@@ -37,6 +37,17 @@ import { NOMES_DIAS, validarHorario, type DiaHorario } from "@/lib/loja/horario"
 import { Switch } from "@/components/ui/shadcn/switch";
 import { cn } from "@/lib/cn";
 
+/** Contraste do texto branco sobre a cor (WCAG): abaixo de 3 o texto some. */
+function contrasteComBranco(hex: string): number {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex);
+  if (!m) return 21;
+  const [r, g, b] = [0, 2, 4].map((i) => {
+    const c = parseInt(m[1].slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05);
+}
+
 export function LojaBrandingView({
   lojaId,
   nomeLoja,
@@ -113,6 +124,12 @@ export function LojaBrandingView({
   const [msgHor, setMsgHor] = useState<{ tipo: "sucesso" | "erro"; texto: string } | null>(null);
   const setDia = (dia: number, parcial: Partial<DiaHorario>) =>
     setHorario((h) => h.map((d) => (d.dia === dia ? { ...d, ...parcial } : d)));
+  // copia o horário de um dia (o primeiro aberto) pros demais dias abertos
+  const primeiroAberto = horario.find((d) => d.ativo);
+  const copiarParaTodos = () => {
+    if (!primeiroAberto) return;
+    setHorario((h) => h.map((d) => (d.ativo ? { ...d, abre: primeiroAberto.abre, fecha: primeiroAberto.fecha } : d)));
+  };
 
   async function salvarHorario() {
     const erro = auto ? validarHorario(horario) : null;
@@ -149,8 +166,8 @@ export function LojaBrandingView({
 
   async function salvarTempoPreparo() {
     const minutos = Number(tempoPreparo);
-    if (!minutos || minutos <= 0) {
-      setMensagemTempo({ tipo: "erro", texto: "Digite um número de minutos válido." });
+    if (!Number.isInteger(minutos) || minutos <= 0 || minutos > 240) {
+      setMensagemTempo({ tipo: "erro", texto: "Digite os minutos em número inteiro, de 1 a 240." });
       return;
     }
     setSalvandoTempo(true);
@@ -218,6 +235,12 @@ export function LojaBrandingView({
                 <p className="text-xs text-admin-muted-foreground">Prefira cores escuras o bastante para o texto branco ficar legível.</p>
               </div>
             </div>
+
+            {contrasteComBranco(cor) < 3 && (
+              <p className="text-sm font-bold text-admin-warning-foreground">
+                Essa cor é muito clara: o texto branco dos botões fica difícil de ler. Escolha um tom mais escuro.
+              </p>
+            )}
 
             <div className="rounded-lg border border-admin-border bg-admin-muted/50 p-4">
               <p className="mb-3 text-xs font-bold uppercase text-admin-muted-foreground">Prévia no cardápio</p>
@@ -289,6 +312,11 @@ export function LojaBrandingView({
               </span>
               <Switch aria-label="Abertura automática" checked={auto} onCheckedChange={setAuto} />
             </label>
+            {primeiroAberto && horario.filter((d) => d.ativo).length > 1 && (
+              <Button type="button" variant="outline" size="sm" onClick={copiarParaTodos}>
+                Repetir o horário de {NOMES_DIAS[primeiroAberto.dia]} nos outros dias abertos
+              </Button>
+            )}
             <div className={cn("space-y-2", !auto && "opacity-60")}>
               {horario.map((d) => (
                 <div key={d.dia} className="flex flex-wrap items-center gap-3 rounded-lg border border-admin-border p-3">
