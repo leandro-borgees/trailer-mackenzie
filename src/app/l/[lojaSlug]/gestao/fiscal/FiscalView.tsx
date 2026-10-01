@@ -115,7 +115,35 @@ export function FiscalView({
   const empresaCompleta = !!(
     cnpjValido(cnpjDigitado) && fiscal.razao_social && fiscal.inscricao_estadual && fiscal.regime_tributario && fiscal.cep && fiscal.logradouro && fiscal.numero && fiscal.bairro && fiscal.municipio && fiscal.uf
   );
-  const cadastroIniciado = !!fiscal.razao_social;
+  const faltando = [
+    !fiscal.razao_social && "razão social",
+    !cnpjValido(cnpjDigitado) && "CNPJ",
+    !fiscal.inscricao_estadual && "inscrição estadual",
+    !fiscal.regime_tributario && "regime tributário",
+    !(fiscal.cep && fiscal.logradouro && fiscal.numero && fiscal.bairro && fiscal.municipio && fiscal.uf) && "endereço",
+  ].filter(Boolean) as string[];
+  // libera regime/tipos de nota só depois de salvar o cadastro de verdade
+  const [cadastroSalvo, setCadastroSalvo] = useState(!!fiscalInicial?.razao_social);
+  const cadastroIniciado = cadastroSalvo;
+
+  // Preenche rua/bairro/cidade pelo CEP (ViaCEP, só o CEP é enviado).
+  async function buscarCep() {
+    const cep = soDigitos(texto("cep"));
+    if (cep.length !== 8) return;
+    try {
+      const j = await (await fetch(`https://viacep.com.br/ws/${cep}/json/`)).json();
+      if (j.erro) return;
+      setFiscal((f) => ({
+        ...f,
+        logradouro: f.logradouro || j.logradouro || null,
+        bairro: f.bairro || j.bairro || null,
+        municipio: j.localidade || f.municipio,
+        uf: j.uf || f.uf,
+      }));
+    } catch {
+      // sem internet/serviço fora: preenche na mão
+    }
+  }
 
   async function salvarEmpresa() {
     if (cnpjErro) {
@@ -125,6 +153,7 @@ export function FiscalView({
     setSalvandoEmpresa(true);
     try {
       await salvarLojaFiscalSupabase(lojaId, fiscal);
+      setCadastroSalvo(!!fiscal.razao_social);
       mostrarToast("Dados salvos");
     } catch (e) {
       console.error(e);
@@ -179,7 +208,7 @@ export function FiscalView({
         />
 
         <div className="grid gap-4 sm:grid-cols-3">
-          <KpiCard label="Situação" value={situacao} caption={empresaCompleta ? "pronto pra conectar o emissor" : "complete o cadastro em Conta"} icon={<Building2 />} />
+          <KpiCard label="Situação" value={situacao} caption={empresaCompleta ? "pronto pra conectar o emissor" : `falta: ${faltando.join(", ")}`} icon={<Building2 />} />
           <KpiCard label="Ambiente" value={fiscal.ambiente === "producao" ? "Produção" : "Homologação"} caption={fiscal.ambiente === "producao" ? "valor fiscal real" : "testes, sem valor fiscal"} icon={<Landmark />} />
           <KpiCard label="Certificado válido até" value="Não enviado" caption="emissor fiscal ainda não conectado" icon={<ShieldCheck />} />
         </div>
@@ -254,7 +283,7 @@ export function FiscalView({
                   {cnpjErro && <p className="mt-1.5 text-xs font-semibold text-admin-destructive">CNPJ inválido.</p>}
                 </div>
                 {rot("ie", "Inscrição estadual", { value: texto("inscricao_estadual"), onChange: (e) => set("inscricao_estadual", e.target.value) })}
-                {rot("cep", "CEP", { inputMode: "numeric", value: texto("cep"), onChange: (e) => set("cep", e.target.value) })}
+                {rot("cep", "CEP", { inputMode: "numeric", value: texto("cep"), onChange: (e) => set("cep", e.target.value), onBlur: buscarCep })}
                 {rot("logradouro", "Logradouro", { value: texto("logradouro"), onChange: (e) => set("logradouro", e.target.value) })}
                 {rot("numero", "Número", { value: texto("numero"), onChange: (e) => set("numero", e.target.value) })}
                 {rot("complemento", "Complemento", { value: texto("complemento"), onChange: (e) => set("complemento", e.target.value) })}
