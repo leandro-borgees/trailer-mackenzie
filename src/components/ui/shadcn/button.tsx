@@ -8,7 +8,7 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-admin-primary text-admin-primary-foreground shadow-sm hover:opacity-90",
+        default: "bg-admin-primary text-admin-primary-foreground shadow-sm hover:bg-admin-primary-hover",
         outline: "border border-admin-border bg-admin-card text-admin-foreground hover:bg-admin-muted",
         ghost: "text-admin-foreground hover:bg-admin-muted",
         destructive: "bg-admin-destructive text-admin-destructive-foreground hover:opacity-90",

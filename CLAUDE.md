@@ -121,7 +121,7 @@ mas hoje não existe em `perfis` nem em nenhum formulário.
   pagamento, perfil, meus pedidos): todas seguem a paleta certo, sem bug de
   layout. O `PhoneShell` (cartão de celular, `src/components/ui/PhoneShell.tsx`)
   aqui é proposital — é a experiência mobile-first de quem pede pelo celular.
-- Admin (`/l/[slug]/gestao/*`): visual "MesaViva" (do Lovable), escopado em
+- Admin (`/l/[slug]/gestao/*`): REDESIGN "Balcão Vivo" em andamento (2026-10-01; plano em `.lovable/plan.md` do projeto Lovable "Restaurant Hub"). Etapa 1 feita: tokens bordô (saiu do laranja), shell com menu agrupado (`mesaviva/nav.ts`), busca Ctrl+K, barra inferior + "Mais", `PageHeader` com eyebrow, estados vazio/erro. Faltam, na ordem: Pedidos (central de comando/SLA/Modo Balcão), Início, Cardápio+Promoções, Relatórios+Receita+Clientes, Configurações, telas enxutas. Visual "MesaViva" (do Lovable), escopado em
   `.admin-theme` no `globals.css`, componentes em `src/components/admin/mesaviva`
   e `src/components/ui/shadcn`. 14 telas, todas com dado real. Fonte própria
   (Manrope, `--font-manrope`) separada do Nunito lúdico do site do cliente —
