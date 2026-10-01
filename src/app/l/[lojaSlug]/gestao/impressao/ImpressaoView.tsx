@@ -44,10 +44,32 @@ const pedidoExemplo: PedidoAdmin = {
   ],
 };
 
+type TipoExemplo = "Retirada" | "Entrega" | "iFood";
+const tiposExemplo: TipoExemplo[] = ["Retirada", "Entrega", "iFood"];
+
+function exemploDoTipo(tipo: TipoExemplo): PedidoAdmin {
+  if (tipo === "Entrega") {
+    return {
+      ...pedidoExemplo,
+      tipo_entrega: "entrega",
+      distancia_km: 2.4,
+      taxa_entrega: 6,
+      valor_total: 43.9,
+      endereco_entrega: { cep: "74230030", logradouro: "Avenida T 4", numero: "100", complemento: "Apto 1", bairro: "Setor Bueno", cidade: "Goiânia", uf: "GO", referencia: "Portão azul" },
+    };
+  }
+  if (tipo === "iFood") {
+    return { ...pedidoExemplo, origem: "ifood", origem_codigo: "1234", cliente_nome: "Cliente iFood (exemplo)", origem_dados: { tipo: "retirada", pagamento: "Pago no iFood" } as PedidoAdmin["origem_dados"] };
+  }
+  return pedidoExemplo;
+}
+
 export function ImpressaoView({ nomeLoja }: { nomeLoja: string }) {
   const { lojaSlug } = useParams<{ lojaSlug: string }>();
   const [config, setConfig] = useState<ConfigImpressao>(CONFIG_PADRAO);
   const [auto, setAuto] = useState(false);
+  const [tipoExemplo, setTipoExemplo] = useState<TipoExemplo>("Retirada");
+  const exemplo = exemploDoTipo(tipoExemplo);
   const [carregado, setCarregado] = useState(false);
   const [impressoras, setImpressoras] = useState<string[]>([]);
   const [impressora, setImpressora] = useState("");
@@ -109,7 +131,7 @@ export function ImpressaoView({ nomeLoja }: { nomeLoja: string }) {
     setAvisoQz(null);
     setTestandoQz(true);
     try {
-      await imprimirQz(impressora, montarComandaEscPos(pedidoExemplo, nomeLoja, config));
+      await imprimirQz(impressora, montarComandaEscPos(exemplo, nomeLoja, config));
       setAvisoQz({ tipo: "ok", texto: "Teste enviado. Confira se o papel saiu certo (acentos e corte)." });
     } catch (e) {
       setAvisoQz({ tipo: "erro", texto: e instanceof Error ? e.message : MSG_QZ_OFF });
@@ -131,7 +153,7 @@ export function ImpressaoView({ nomeLoja }: { nomeLoja: string }) {
           title="Impressão"
           description="Configure a comanda dos pedidos. Vale só para este aparelho (a impressora é a do balcão)."
           action={
-            <Button className="h-11" onClick={() => imprimirComanda(pedidoExemplo, nomeLoja, config)}>
+            <Button className="h-11" onClick={() => imprimirComanda(exemplo, nomeLoja, config)}>
               <Printer /> Imprimir teste
             </Button>
           }
@@ -225,12 +247,27 @@ export function ImpressaoView({ nomeLoja }: { nomeLoja: string }) {
           </div>
 
           <Panel className="self-start">
-            <PanelHeader title="Pré-visualização" description="Pedido de exemplo" />
+            <PanelHeader
+              title="Pré-visualização"
+              description="Pedido de exemplo (vale também pro teste)"
+              action={
+                <select
+                  value={tipoExemplo}
+                  onChange={(e) => setTipoExemplo(e.target.value as TipoExemplo)}
+                  aria-label="Tipo de pedido de exemplo"
+                  className="h-8 rounded-md border border-admin-input bg-admin-card px-2 text-xs font-semibold text-admin-foreground outline-none focus-visible:ring-2 focus-visible:ring-admin-ring"
+                >
+                  {tiposExemplo.map((t) => (
+                    <option key={t}>{t}</option>
+                  ))}
+                </select>
+              }
+            />
             <div className="p-4">
               {carregado && (
                 <iframe
                   title="Pré-visualização da comanda"
-                  srcDoc={montarComandaHtml(pedidoExemplo, nomeLoja, { ...config, copias: 1 })}
+                  srcDoc={montarComandaHtml(exemplo, nomeLoja, { ...config, copias: 1 })}
                   className="h-[520px] w-full rounded-md border border-admin-border bg-white"
                 />
               )}
