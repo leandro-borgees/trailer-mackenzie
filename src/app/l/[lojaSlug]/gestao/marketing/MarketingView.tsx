@@ -257,7 +257,7 @@ export function MarketingView({
             </div>
             <Panel>
               <PanelHeader
-                title="Campanhas"
+                eyebrow="Disparos" title="Campanhas"
                 description="Clique numa campanha para enviar, ver a mensagem e mudar o status"
                 action={
                   <Button variant="outline" size="sm" onClick={exportarCSV} disabled={visiveis.length === 0}>
@@ -277,9 +277,9 @@ export function MarketingView({
                 </select>
               </div>
               {campanhas.length === 0 ? (
-                <EmptyState title="Nenhuma campanha ainda" description='Clique em "Nova campanha" ou use um modelo na aba Mensagens.' />
+                <EmptyState illustration="chat" title="Nenhuma campanha ainda" description='Clique em "Nova campanha" ou use um modelo na aba Mensagens.' />
               ) : visiveis.length === 0 ? (
-                <EmptyState title="Nada encontrado" description="Nenhuma campanha bate com a busca ou o filtro." />
+                <EmptyState illustration="chat" title="Nada encontrado" description="Nenhuma campanha bate com a busca ou o filtro." />
               ) : (
                 <div className="overflow-x-auto">
                   <Table>
@@ -316,7 +316,7 @@ export function MarketingView({
 
         {tab === "Mensagens" && (
           <Panel>
-            <PanelHeader title="Modelos de mensagem" description="Escolha um modelo para começar uma campanha já com o texto pronto" />
+            <PanelHeader eyebrow="Atalhos" title="Modelos de mensagem" description="Escolha um modelo para começar uma campanha já com o texto pronto" />
             <div className="grid gap-4 p-5 sm:grid-cols-2">
               {modelos.map((m) => (
                 <div key={m.titulo} className="flex flex-col justify-between gap-4 rounded-lg border border-admin-border p-4">
@@ -338,7 +338,7 @@ export function MarketingView({
 
         {tab === "Segmentos" && (
           <Panel>
-            <PanelHeader title="Públicos" description="Quantos clientes cada público alcança hoje" />
+            <PanelHeader eyebrow="Quem alcançar" title="Públicos" description="Quantos clientes cada público alcança hoje" />
             <div className="grid gap-4 p-5 sm:grid-cols-2">
               {(Object.keys(publicoLabel) as PublicoCampanha[]).map((p) => (
                 <div key={p} className="rounded-lg border border-admin-border p-4">

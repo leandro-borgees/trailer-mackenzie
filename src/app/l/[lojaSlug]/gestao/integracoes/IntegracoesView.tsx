@@ -132,7 +132,7 @@ export function IntegracoesView({
 
         <Panel>
           <PanelHeader
-            title="iFood"
+            eyebrow="Delivery" title="iFood"
             description="Traga sua loja do iFood para o painel."
             action={
               status === "conectada" ? (
@@ -321,7 +321,7 @@ export function IntegracoesView({
         </Panel>
 
         <Panel>
-          <PanelHeader title="Outros apps de delivery" description="Solicite uma integração clicando no ícone do app" />
+          <PanelHeader eyebrow="Em breve" title="Outros apps de delivery" description="Solicite uma integração clicando no ícone do app" />
           <div className="grid grid-cols-2 gap-4 p-5 sm:grid-cols-3">
             {outrosApps.map(({ nome, Icone }) => (
               <button

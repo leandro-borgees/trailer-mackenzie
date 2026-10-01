@@ -169,7 +169,7 @@ export function ImpressaoView({ nomeLoja }: { nomeLoja: string }) {
             </Panel>
 
             <Panel>
-              <PanelHeader title="Comanda" description="O que sai no papel" />
+              <PanelHeader eyebrow="Papel" title="Comanda" description="O que sai no papel" />
               <div className="space-y-4 p-4">
                 <div className="grid grid-cols-2 gap-3">
                   <div>
@@ -206,7 +206,7 @@ export function ImpressaoView({ nomeLoja }: { nomeLoja: string }) {
 
             <Panel>
               <PanelHeader
-                title="Impressora (QZ Tray)"
+                eyebrow="Aparelho" title="Impressora (QZ Tray)"
                 description={
                   <>
                     Pra imprimir direto na térmica, sem janela.{" "}
@@ -248,7 +248,7 @@ export function ImpressaoView({ nomeLoja }: { nomeLoja: string }) {
 
           <Panel className="self-start">
             <PanelHeader
-              title="Pré-visualização"
+              eyebrow="Prévia" title="Pré-visualização"
               description="Pedido de exemplo (vale também pro teste)"
               action={
                 <select

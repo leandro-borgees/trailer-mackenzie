@@ -31,6 +31,17 @@ const padrao: LojaWhatsapp = {
 // o banco devolve "HH:MM:SS"; o <input type="time"> quer "HH:MM"
 const hhmm = (v: string | null) => (v ? v.slice(0, 5) : "");
 
+function Bolha({ texto, vazio }: { texto: string; vazio: string }) {
+  return (
+    <div className="rounded-xl bg-admin-muted/60 p-4">
+      <p className="mb-2 text-xs font-bold uppercase text-admin-muted-foreground">Como o cliente recebe</p>
+      <div className="max-w-xs rounded-2xl rounded-tl-sm bg-admin-card px-4 py-2.5 text-sm shadow-sm">
+        {texto.trim() ? <p className="whitespace-pre-wrap">{texto}</p> : <p className="text-admin-muted-foreground">{vazio}</p>}
+      </div>
+    </div>
+  );
+}
+
 export function WhatsappView({ lojaId, nomeLoja, configInicial }: { lojaId: string; nomeLoja: string; configInicial: LojaWhatsapp | null }) {
   const { lojaSlug } = useParams<{ lojaSlug: string }>();
   const { mostrarToast } = useToast();
@@ -73,7 +84,7 @@ export function WhatsappView({ lojaId, nomeLoja, configInicial }: { lojaId: stri
         </Panel>
 
         <Panel>
-          <PanelHeader title="Conexão" description="Número que vai atender os clientes" />
+          <PanelHeader eyebrow="Número" title="Conexão" description="Número que vai atender os clientes" />
           <div className="space-y-4 p-5">
             <div className="flex items-center gap-2">
               <StatusBadge status="Pendente" />
@@ -88,7 +99,7 @@ export function WhatsappView({ lojaId, nomeLoja, configInicial }: { lojaId: stri
         </Panel>
 
         <Panel>
-          <PanelHeader title="Chatbot de atendimento" description="Responde o cliente automaticamente" />
+          <PanelHeader eyebrow="Atendimento" title="Chatbot de atendimento" description="Responde o cliente automaticamente" />
           <div className="space-y-5 p-5">
             <label className="flex cursor-pointer items-center gap-3">
               <span className="flex-1 text-sm font-bold">Chatbot ligado</span>
@@ -98,6 +109,7 @@ export function WhatsappView({ lojaId, nomeLoja, configInicial }: { lojaId: stri
               <Label htmlFor="wa-boasvindas">Mensagem de boas-vindas</Label>
               <Textarea id="wa-boasvindas" className="mt-2 min-h-24" placeholder="Olá! Bem-vindo ao nosso food truck. Veja o cardápio e faça seu pedido pelo link..." value={texto("mensagem_boas_vindas")} onChange={(e) => set("mensagem_boas_vindas", e.target.value)} />
             </div>
+            <Bolha texto={texto("mensagem_boas_vindas")} vazio="Escreva a mensagem de boas-vindas para ver a prévia." />
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <Label htmlFor="wa-inicio">Atende a partir de</Label>
@@ -116,7 +128,7 @@ export function WhatsappView({ lojaId, nomeLoja, configInicial }: { lojaId: stri
         </Panel>
 
         <Panel>
-          <PanelHeader title="Aviso de pedido pronto" description="Manda uma mensagem quando o pedido é marcado como pronto" />
+          <PanelHeader eyebrow="Pós-pedido" title="Aviso de pedido pronto" description="Manda uma mensagem quando o pedido é marcado como pronto" />
           <div className="space-y-5 p-5">
             <label className="flex cursor-pointer items-center gap-3">
               <span className="flex-1 text-sm font-bold">Avisar o cliente quando o pedido ficar pronto</span>
@@ -126,6 +138,7 @@ export function WhatsappView({ lojaId, nomeLoja, configInicial }: { lojaId: stri
               <Label htmlFor="wa-pronto">Mensagem</Label>
               <Textarea id="wa-pronto" className="mt-2 min-h-20" placeholder="Seu pedido está pronto! Pode retirar no balcão." value={texto("mensagem_pedido_pronto")} onChange={(e) => set("mensagem_pedido_pronto", e.target.value)} />
             </div>
+            <Bolha texto={texto("mensagem_pedido_pronto")} vazio="Escreva a mensagem de pedido pronto para ver a prévia." />
           </div>
         </Panel>
 

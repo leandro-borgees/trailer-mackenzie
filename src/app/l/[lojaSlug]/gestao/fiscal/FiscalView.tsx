@@ -224,9 +224,9 @@ export function FiscalView({
         )}
 
         <Panel>
-          <PanelHeader title="Pedidos" description="Pedidos pagos que poderão receber nota fiscal" />
+          <PanelHeader eyebrow="Notas" title="Pedidos" description="Pedidos pagos que poderão receber nota fiscal" />
           {pedidos.length === 0 ? (
-            <EmptyState title="Nenhum pedido pago" description="Os pedidos aprovados aparecem aqui." />
+            <EmptyState illustration="receipt" title="Nenhum pedido pago" description="Os pedidos aprovados aparecem aqui." />
           ) : (
             <div className="overflow-x-auto">
               <Table>

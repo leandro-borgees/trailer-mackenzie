@@ -135,7 +135,7 @@ export function PagamentosView({
         <PageHeader title="Pagamentos" description="Configure o gateway de pagamento do seu food truck." />
 
         <Panel>
-          <PanelHeader title="Gateway ativo" description="É esse gateway que processa os pedidos dos clientes agora." />
+          <PanelHeader eyebrow="Cobrança" title="Gateway ativo" description="É esse gateway que processa os pedidos dos clientes agora." />
           <div className="grid gap-3 p-5 sm:grid-cols-2">
             {(Object.keys(gatewayLabel) as GatewayPagamento[]).map((g) => {
               const configurado = g === "pagbank" ? !!pagbankTokenMascarado : !!mercadoPagoAccessTokenMascarado;
@@ -168,7 +168,7 @@ export function PagamentosView({
 
         {gatewayAtivo === "pagbank" ? (
           <Panel>
-            <PanelHeader title="Configuração do PagBank" />
+            <PanelHeader eyebrow="Credenciais" title="Configuração do PagBank" />
             <div className="space-y-4 p-5">
               <div>
                 <label htmlFor="pagbankToken" className="mb-1.5 block text-xs font-bold text-admin-muted-foreground">
@@ -200,7 +200,7 @@ export function PagamentosView({
           </Panel>
         ) : (
           <Panel>
-            <PanelHeader title="Configuração do Mercado Pago" />
+            <PanelHeader eyebrow="Credenciais" title="Configuração do Mercado Pago" />
             <div className="space-y-4 p-5">
               <div>
                 <label htmlFor="mpToken" className="mb-1.5 block text-xs font-bold text-admin-muted-foreground">

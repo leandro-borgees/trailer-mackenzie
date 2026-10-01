@@ -253,7 +253,7 @@ export function HistoricoView({ nomeLoja, pedidos }: { nomeLoja: string; pedidos
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
           <Panel>
             <PanelHeader
-              title="Pedidos"
+              eyebrow="Histórico" title="Pedidos"
               description={`${filtrados.length} no filtro`}
               action={
                 <Button variant="outline" size="sm" disabled={filtrados.length === 0} onClick={() => baixarCsv(filtrados)}>
@@ -262,7 +262,7 @@ export function HistoricoView({ nomeLoja, pedidos }: { nomeLoja: string; pedidos
               }
             />
             {filtrados.length === 0 ? (
-              <EmptyState title="Nenhum pedido" description="Ajuste os filtros para ver outros pedidos." />
+              <EmptyState illustration="clipboard" title="Nenhum pedido" description="Ajuste os filtros para ver outros pedidos." />
             ) : (
               <div className="overflow-x-auto">
                 <Table>
@@ -326,9 +326,9 @@ export function HistoricoView({ nomeLoja, pedidos }: { nomeLoja: string; pedidos
           </Panel>
 
           <Panel>
-            <PanelHeader title="Mais vendidos" description="No filtro atual" />
+            <PanelHeader eyebrow="Ranking" title="Mais vendidos" description="No filtro atual" />
             {resumo.topProdutos.length === 0 ? (
-              <EmptyState title="Sem vendas" description="Nenhum item vendido no filtro." />
+              <EmptyState illustration="chart" title="Sem vendas" description="Nenhum item vendido no filtro." />
             ) : (
               <ol className="divide-y divide-admin-border">
                 {resumo.topProdutos.map(([nome, v], idx) => (
