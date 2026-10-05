@@ -333,7 +333,9 @@ PC e fala comigo pelo celular (Remote Control): respostas CURTAS, português sim
 - [x] 6. **Alertas de falha** (feito 2026-10-04, local, sem push): falhas de cobrança (`pagamento/criar`), de confirmar pedido nos webhooks MP/PagBank e do polling do iFood vão pra tabela `eventos_saude` via `registrarFalha` (`src/lib/saude/registrar.ts`, nunca lança); tela `/super-admin/saude` mostra últimas 50 falhas e o último polling por loja (PARADO se >3 min). Aviso ativo é opcional: env `ALERTA_WEBHOOK_URL` (POST texto, ex. ntfy.sh/Slack; mesmo tipo+loja só avisa 1x/15 min). SEM a env nada é enviado. Não há alerta se o próprio cron parar (só aparece PARADO na tela). Não exercitado com falha real.
 
 ### Fase 2 — iFood em produção (homologação só de Orders + Events, decidido em 04/10)
-- [ ] 7. **Preparar a homologação** (PRECISA DO DONO só pra mandar a lista de critérios de Orders+Events do Portal do
+- [ ] 7. **Preparar a homologação** (2026-10-04: fallback do `merchantId` à mão FEITO — se `GET /merchant/v1.0/merchants` der 401/403/404 na
+  conexão, `autorizar` devolve `informarMerchant` e a tela pede o ID (UUID); `vincular` com `manual:true` aceita só com o token já
+  trocado. Typecheck ok, não exercitado contra o iFood real. Falta: critérios do portal, roteiro e prints.) (PRECISA DO DONO só pra mandar a lista de critérios de Orders+Events do Portal do
   Desenvolvedor > Homologação, e clicar no simulador): comparar critério a critério com o código, corrigir lacunas, implementar o
   fallback de informar o `merchantId` à mão (risco: `listarMerchants` usa a API Merchant), rodar `docs/roteiro-pedido-teste-ifood.md`
   e reunir as evidências (`docs/evidencias-homologacao-ifood.md`).

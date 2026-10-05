@@ -16,11 +16,14 @@ export function iniciarConexaoIfood(lojaId: string) {
 }
 
 export function autorizarConexaoIfood(lojaId: string, authorizationCode: string) {
-  return chamar<{ conectada?: boolean; escolher?: { id: string; nome: string }[] }>("autorizar", { lojaId, authorizationCode });
+  return chamar<{ conectada?: boolean; escolher?: { id: string; nome: string }[]; informarMerchant?: boolean }>("autorizar", {
+    lojaId,
+    authorizationCode,
+  });
 }
 
-export function vincularLojaIfood(lojaId: string, merchantId: string) {
-  return chamar<{ conectada: boolean }>("vincular", { lojaId, merchantId });
+export function vincularLojaIfood(lojaId: string, merchantId: string, manual = false) {
+  return chamar<{ conectada: boolean }>("vincular", { lojaId, merchantId, manual });
 }
 
 export function desconectarIfood(lojaId: string) {

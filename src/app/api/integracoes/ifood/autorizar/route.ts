@@ -48,7 +48,17 @@ export async function POST(request: Request) {
       .eq("provedor", "ifood");
     if (erroToken) throw erroToken;
 
-    const merchants = await listarMerchants(lojaId);
+    let merchants;
+    try {
+      merchants = await listarMerchants(lojaId);
+    } catch (e) {
+      // App sem o módulo Merchant (homologação só de Orders + Events): o iFood nega a listagem.
+      // O token já está salvo; o lojista informa o ID da loja à mão (rota `vincular`, modo manual).
+      if (e instanceof ErroIfood && (e.statusOrigem === 401 || e.statusOrigem === 403 || e.statusOrigem === 404)) {
+        return NextResponse.json({ informarMerchant: true });
+      }
+      throw e;
+    }
     if (merchants.length === 0) {
       return NextResponse.json({ error: "Nenhuma loja do iFood foi liberada para este app." }, { status: 422 });
     }

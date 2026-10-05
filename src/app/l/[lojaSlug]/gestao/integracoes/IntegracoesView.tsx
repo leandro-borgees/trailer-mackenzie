@@ -60,6 +60,8 @@ export function IntegracoesView({
   const [codigo, setCodigo] = useState<CodigoVinculo | null>(null);
   const [autorizacao, setAutorizacao] = useState("");
   const [escolher, setEscolher] = useState<{ id: string; nome: string }[] | null>(null);
+  const [pedirMerchant, setPedirMerchant] = useState(false);
+  const [merchantManual, setMerchantManual] = useState("");
   const [previa, setPrevia] = useState<PreviaCardapio | null>(null);
   const [sincAberto, setSincAberto] = useState(ifood?.sincronizar_aberto ?? false);
 
@@ -90,6 +92,19 @@ export function IntegracoesView({
         setEscolher(r.escolher);
         return;
       }
+      if (r.informarMerchant) {
+        setPedirMerchant(true);
+        return;
+      }
+      mostrarToast("iFood conectado!");
+      router.refresh();
+    });
+
+  const enviarMerchantManual = () =>
+    executar(async () => {
+      await vincularLojaIfood(lojaId, merchantManual, true);
+      setPedirMerchant(false);
+      setMerchantManual("");
       mostrarToast("iFood conectado!");
       router.refresh();
     });
@@ -276,7 +291,27 @@ export function IntegracoesView({
               </>
             )}
 
-            {status === "aguardando_autorizacao" && !escolher && (
+            {status === "aguardando_autorizacao" && pedirMerchant && (
+              <div className="space-y-2">
+                <p className="text-sm text-admin-foreground">
+                  O iFood autorizou, mas não deixou listar suas lojas. Informe o ID da loja (Portal do Parceiro, formato 8-4-4-4-12):
+                </p>
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <Input
+                    aria-label="ID da loja no iFood"
+                    value={merchantManual}
+                    onChange={(e) => setMerchantManual(e.target.value)}
+                    placeholder="00000000-0000-0000-0000-000000000000"
+                    className="sm:max-w-sm"
+                  />
+                  <Button onClick={enviarMerchantManual} disabled={ocupado || !merchantManual.trim()}>
+                    {ocupado ? "Conectando..." : "Vincular loja"}
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            {status === "aguardando_autorizacao" && !escolher && !pedirMerchant && (
               <>
                 {codigo ? (
                   <ol className="list-decimal space-y-3 pl-5 text-sm text-admin-foreground">
