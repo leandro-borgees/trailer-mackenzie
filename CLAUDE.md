@@ -228,7 +228,9 @@ App **distribuído** do Portal do Desenvolvedor (credenciais `IFOOD_CLIENT_ID`/
   `https://trailer-mackenzie.vercel.app/api/integracoes/ifood/poll` via `pg_net`; o segredo
   fica no Vault (`cron_secret_ifood`) e tem que ser igual ao `CRON_SECRET` da Vercel (trocar:
   ver `supabase/migrations-aplicadas/2026-09-30_ifood_polling_cron.sql`, que também diz como
-  pausar e como ver as execuções). Variáveis na Vercel: `IFOOD_CLIENT_ID`, `IFOOD_CLIENT_SECRET`,
+  pausar e como ver as execuções). **Já parou uma vez por 401 (01–05/10: `CRON_SECRET` sumiu da Vercel); diagnóstico em 10 s:
+`select status_code, count(*) from net._http_response group by 1` e `loja_integracoes.ultimo_polling_em` (horário em UTC: converter pra
+Brasília). Se o cron parar, a tela `/super-admin/saude` mostra PARADO, mas ninguém é avisado.** Variáveis na Vercel: `IFOOD_CLIENT_ID`, `IFOOD_CLIENT_SECRET`,
   `CRON_SECRET`. Validado: 2 ciclos seguidos, 30 s de intervalo, HTTP 200.
 - **Fase 4 (plano em `docs/plano-fase4-ifood.md`):**
   - *4A feita:* Dashboard mostra o recorte "via iFood" (pedidos e receita) dentro dos totais;
@@ -333,27 +335,42 @@ PC e fala comigo pelo celular (Remote Control): respostas CURTAS, português sim
 - [x] 6. **Alertas de falha** (feito 2026-10-04, local, sem push): falhas de cobrança (`pagamento/criar`), de confirmar pedido nos webhooks MP/PagBank e do polling do iFood vão pra tabela `eventos_saude` via `registrarFalha` (`src/lib/saude/registrar.ts`, nunca lança); tela `/super-admin/saude` mostra últimas 50 falhas e o último polling por loja (PARADO se >3 min). Aviso ativo é opcional: env `ALERTA_WEBHOOK_URL` (POST texto, ex. ntfy.sh/Slack; mesmo tipo+loja só avisa 1x/15 min). SEM a env nada é enviado. Não há alerta se o próprio cron parar (só aparece PARADO na tela). Não exercitado com falha real.
 
 ### Fase 2 — iFood em produção (homologação só de Orders + Events, decidido em 04/10)
-- [ ] 7. **Preparar a homologação** (2026-10-05: critérios de Polling lidos em developer.ifood.com.br/pt-BR/docs/food/guides/modules/events/homologation
-  (abrir pelo navegador embutido; WebFetch toma 403). ACK agora é de TODOS os eventos, logo após gravá-los em `ifood_eventos`; falha de
-  processamento é reprocessada nos ciclos seguintes (até 8 h, 20 por ciclo). A homologação roda com o app de TESTE e a loja de teste; o app
-  "App" só ganha credenciais depois de aprovado. NÃO trocar credenciais na Vercel antes disso. O login do código é de app DISTRIBUÍDO.
-  Critérios oficiais do Order (2026-10-05): "Pronto" = `readyToPickup`; entrega própria (DELIVERY + deliveredBy MERCHANT) também `dispatch`
-  DEPOIS, ao concluir (`despacharSeEntregaPropria`). Cancelar pedido iFood agora mostra os motivos de `cancellationReasons`
-  (`/api/integracoes/ifood/cancelamento-motivos`; o código escolhido é revalidado no servidor). Pedido iFood novo passa a guardar cupom + quem
-  paga (`origem_dados.cupom`), código de coleta (`delivery.pickupCode`) e CPF/CNPJ (`customer.documentNumber`), mostrados no detalhe e na
-  comanda; nomes de campo conforme a doc, NÃO conferidos com pedido real (pedidos antigos não têm). A página do portal escreve PUT em
-  readyToPickup/dispatch e usamos POST (acreditamos ser erro da página). Catalog (2ª rodada) exige editor que ESCREVE no iFood: ver decisão pendente.
-  Em 2026-10-05 o cron `ifood-poll` dava 401 por falta de `CRON_SECRET` na Vercel (polling parado desde 01/10); corrigido.
-  Erro do wizard "Origem do heartbeat vazia ou inválida. Esperado: POLLING. Recebido: POLLING" ainda sem causa.) (2026-10-04: fallback do `merchantId` à mão FEITO — se `GET /merchant/v1.0/merchants` der 401/403/404 na
-  conexão, `autorizar` devolve `informarMerchant` e a tela pede o ID (UUID); `vincular` com `manual:true` aceita só com o token já
-  trocado. Typecheck ok, não exercitado contra o iFood real. Falta: critérios do portal, roteiro e prints.) (PRECISA DO DONO só pra mandar a lista de critérios de Orders+Events do Portal do
-  Desenvolvedor > Homologação, e clicar no simulador): comparar critério a critério com o código, corrigir lacunas, implementar o
-  fallback de informar o `merchantId` à mão (risco: `listarMerchants` usa a API Merchant), rodar `docs/roteiro-pedido-teste-ifood.md`
-  e reunir as evidências (`docs/evidencias-homologacao-ifood.md`).
-- [ ] 8. **Virar a chave pra produção** (PRECISA DO DONO: credenciais novas; nunca no chat): colocar `IFOOD_CLIENT_ID/SECRET`
+- [ ] 7. **Preparar a homologação** (EM ANDAMENTO; estado em 2026-10-05, tudo no `master` e em produção, deploy conferido).
+  **Como a homologação funciona** (conferido na doc, `developer.ifood.com.br/pt-BR/docs/food/guides/modules/{events,order}/homologation`;
+  abrir pelo navegador embutido, `WebFetch` toma 403 e o Cloudflare às vezes barra: nunca contornar): assistente automático em Portal do
+  Desenvolvedor > Homologação > Nova homologação, só o DONO do app, 1 tentativa por app a cada 4 h. Só lista o app "App" (PDV, distribuído,
+  "Em desenvolvimento"). Passos: app, loja de testes, tipo de evento (escolher **POLLING**; o padrão vem em WEBHOOK), testar conectividade,
+  confirmar, cancelar, despachar, concluir. Rodamos com o app de TESTE **Teste (D)** (distribuído, `IFOOD_CLIENT_ID` começa `7ca206…`; o código
+  usa o fluxo de código de vínculo, por isso não serve o Teste (C), centralizado). O app "App" só ganha credenciais DEPOIS de homologado:
+  NÃO trocar credenciais na Vercel antes disso.
+  **Tentativa 1 (04/10, cancelada em 05/10):** o "Testar conexão" falhou com "Origem do heartbeat vazia ou inválida. Esperado: POLLING.
+  Recebido: POLLING." A causa provável é nossa: o cron `ifood-poll` estava dando **401** desde 01/10 (19h27 Brasília) porque o `CRON_SECRET`
+  não existia na Vercel (presença por polling = polling a cada 30 s ativo; sem ele o iFood não vê a loja). Corrigido em 05/10 às 05h33
+  (Brasília): Vault `cron_secret_ifood` regenerado pelo dono + `CRON_SECRET` criado na Vercel; polling voltou (200 seguidos). Ainda NÃO
+  re-testado no assistente: precisa esperar a janela de 4 h e criar nova homologação (me avisar antes, conferir polling e deploy).
+  **Critérios do Order/Events x código:** polling 30 s, `x-polling-merchants`, ACK de TODOS os eventos logo após gravá-los em
+  `ifood_eventos` (reprocessa os que falharam, até 8 h, 20 por ciclo, em `eventos.ts`), confirmação em até 8 min (auto-confirmar), dedup,
+  sincronização de status, handshake, bandeira/troco/observações: ok. Novos em 05/10: "Pronto" = `readyToPickup`; entrega própria
+  (DELIVERY + `deliveredBy: MERCHANT`) também `dispatch` DEPOIS, ao concluir (`despacharSeEntregaPropria` em `acoes.ts`); cancelar pedido
+  iFood mostra os motivos de `cancellationReasons` (`/api/integracoes/ifood/cancelamento-motivos`, código revalidado no servidor); pedido
+  iFood novo guarda cupom + quem paga (`origem_dados.cupom`), código de coleta (`delivery.pickupCode`), CPF/CNPJ (`customer.documentNumber`),
+  mostrados no detalhe e na comanda (campos conforme a doc, NÃO conferidos com pedido real; pedidos antigos não têm). Fallback do
+  `merchantId` à mão feito (`autorizar` devolve `informarMerchant` se a API Merchant der 401/403/404). `startPreparation` existe e não é
+  chamado (não sabemos se o assistente exige). A página do portal escreve PUT em readyToPickup/dispatch e usamos POST (acreditamos ser erro
+  da página). NADA disso foi exercitado contra o iFood real: o assistente é o primeiro teste. Reprovou? Ver relatório, corrigir, esperar 4 h.
+  Roteiro de ensaio manual (desatualizado em parte): `docs/roteiro-pedido-teste-ifood.md`; evidências: `docs/evidencias-homologacao-ifood.md`.
+  **Regras práticas:** o Claude Code NÃO consegue escrever no Vault (classificador bloqueia; o dono roda o SQL no painel). Mostrar horários
+  sempre em Brasília (UTC−3). Se o dono mandar texto colado de "critérios", conferir se é do portal mesmo (um veio de IA e misturava o módulo
+  Shipping/Logística; o do Catalog e o do Order eram genuínos).
+- [ ] 8. **Virar a chave pra produção** (só DEPOIS da aprovação: o app "App" não tem credenciais até lá; PRECISA DO DONO: credenciais novas; nunca no chat): colocar `IFOOD_CLIENT_ID/SECRET`
   novos e `IFOOD_MODULOS_ATIVOS=orders,events,widget` na Vercel e no `.env.local`, reconectar as lojas, acompanhar o 1º pedido real.
 - [ ] 9. **2ª rodada: Catálogo e Merchant** (depois da aprovação): cumprir os critérios de cada módulo, homologar, acrescentar
   `catalog`/`merchant` em `IFOOD_MODULOS_ATIVOS` e religar importação de cardápio e aberto/fechado.
+  **DECISÃO PENDENTE DO DONO (Catalog):** a homologação do Catalog é por TICKET + vídeos de cada cenário (resposta em até 5 dias úteis) e
+  testa a aplicação completa; exige criar categoria/item (`POST /categories`, `PUT /items`), preço e status em lote, `contextModifiers`,
+  agendamento de disponibilidade, retry com backoff e sincronia em até 2 s, ou seja, um editor que ESCREVE no iFood (hoje só lemos o cardápio
+  e pausamos item). Sugestão do Claude: NÃO usar o Catalog em produção por ora (cardápio cadastrado no Trailler; importação só na
+  `loja-teste`), voltando ao tema só se um lojista pedir. Custo: perde a importação automática e o pausar item pelo painel.
 
 ### Fase 3 — Entrega parceira com rastreio (pesquisa e ranking na seção "Entrega")
 - [ ] 10. **Escolher o provedor e abrir a conta** (PRECISA DO DONO): sugestão Uber Direct (cartão por corrida, sem saldo, link de
