@@ -54,8 +54,9 @@ pagar taxa menor. Por isso:
   Precisão ~rua; o número raramente existe no OSM. Pra volume alto ou precisão de porta, trocar por Google
   Geocoding reimplementando só `geocodificarEndereco`.
 - **Distância:** linha reta (Haversine) entre loja e cliente; faixas com folga (ver painel).
-- **Entrega parceira: Loggi** (escolhida). Precisa de conta empresarial/contrato e credenciais; hoje aparece
-  "em breve" e a API recusa modo != própria. Fase 4.
+- **Entrega parceira: provedor AINDA NÃO ESCOLHIDO** (a Loggi foi um clique acidental do dono). Hoje o painel mostra um
+  rótulo "em breve" e a API recusa modo != própria. Pesquisa de 2026-10-04 e ranking (Uber Direct > iFood Entrega Fácil >
+  Lalamove/Box, que são pré-pagos > Loggi; Borzo saiu do Brasil) estão no CLAUDE.md, seção "Entrega". Fase 4.
 
 ## Andamento
 

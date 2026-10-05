@@ -2,7 +2,8 @@
 
 Plataforma de pedidos multi-tenant (SaaS). Cada loja é um tenant isolado por
 `loja_id`, acessível em `/l/[lojaSlug]/*`. Primeira loja: food truck do
-Vila Mackenzie (`trailer-do-erivan`), retirada presencial, sem entrega.
+Vila Mackenzie (`trailer-do-erivan`), hoje SÓ retirada presencial (a entrega própria já existe no sistema, mas está desligada
+no Erivan; ver "Entrega").
 O dono do food truck é outra pessoa (não o dono do projeto).
 
 ## Stack
@@ -35,11 +36,15 @@ configuracoes_pagamento_secretas, perfis, perfis_mercadopago_clientes, produtos,
 produto_tamanhos, pedidos (inclui `pronto_estimado_em`), pedido_itens,
 push_subscriptions, clientes_loja, transacoes, campanhas, produto_grupos + produto_opcoes
 (complementos do cardápio), loja_integracoes + loja_integracoes_secretas + ifood_eventos
-(integração iFood). RLS em todas.
+(integração iFood), + clientes_manuais, promocoes, loja_fiscal, whatsapp_config, ifood_disputas, campanha_envios, enderecos_cliente
+(endereços salvos do cliente, preenchidos ao pagar uma entrega). RLS em todas.
 `clientes_loja` e `transacoes` são mantidas por trigger em `pedidos` (app só lê).
 RPCs: criar_pedido, atualizar_status_pedido (finalizar/cancelar), confirmar_pagamento_pedido
 (só webhook; entra em preparo com a previsão), buscar_email_login,
-criar_loja, atualizar_branding_loja, ifood_registrar_pedido / ifood_atualizar_status (só service_role).
+criar_loja, atualizar_branding_loja, ifood_registrar_pedido / ifood_atualizar_status (só service_role),
+loja_aberta_agora (regra de aberto + horário), clientes_emails / clientes_externos (Clientes), atualizar_entrega_pedido (admin:
+a_caminho/entregue), criar_pedido_entrega (SÓ service_role) e `_criar_pedido_core` (lógica única do pedido; `criar_pedido` é só um
+invólucro de retirada). Backups: `_backup_criar_pedido_antes_*.sql` em `migrations-aplicadas/`.
 `criar_pedido` aceita `opcoes: [{opcao_id, quantidade}]` por item e valida/precifica tudo no
 servidor (ver "Complementos"); backup da versão anterior em
 `supabase/migrations-aplicadas/_backup_criar_pedido_antes_3B.sql`.
@@ -52,7 +57,9 @@ nunca criar pedido/cobrança de teste sem autorização explícita.**
 ## Fluxo do pedido
 
 Status: `aguardando_pagamento` → `em_preparo` → `finalizado`
-("Pronto para retirada" pro cliente) ou `cancelado`. O pedido pago JÁ ENTRA em
+("Pronto para retirada" pro cliente) → `retirado` (fim; na entrega própria também fecha como `retirado`, com
+`entrega_status = entregue`) ou `cancelado`. Entrega: o andamento fica em `pedidos.entrega_status`
+(aguardando_despacho → a_caminho → entregue), o status do pedido não muda de conjunto. O pedido pago JÁ ENTRA em
 `em_preparo` (`confirmar_pagamento_pedido` também grava `pronto_estimado_em`);
 não há etapa de aceite. `recebido` só existe em pedidos antigos (a UI trata como
 em preparo). Pedido só aparece pro admin depois de pago. Navegar/montar carrinho
@@ -108,9 +115,9 @@ Nome, sobrenome, e-mail, celular, senha — SEM CPF (decisão explícita, não
 reverter sem confirmar). Login: e-mail OU celular + senha (Supabase Auth).
 Ideia futura (ainda não implementada): antes do pagamento, oferecer opção
 "continuar sem cadastro" (guest) além do login atual; CPF só seria pedido se
-o cliente optar por cadastro. Endereço do cliente também está planejado (o
-dono vai adicionar modelo de entrega em breve, além da retirada presencial),
-mas hoje não existe em `perfis` nem em nenhum formulário.
+o cliente optar por cadastro. Endereço do cliente: não existe em `perfis`; o endereço de entrega é digitado no resumo do
+pedido e guardado em `pedidos.endereco_entrega`, e salvo em `enderecos_cliente` depois que o pagamento dá certo (ainda não
+preenche o formulário nas próximas compras).
 
 ## Front
 
@@ -290,7 +297,7 @@ App **distribuído** do Portal do Desenvolvedor (credenciais `IFOOD_CLIENT_ID`/
 - Vitest não roda nesta máquina (Windows Application Control bloqueia o binário nativo do
   rollup) — validar lógica pura com `node --experimental-strip-types`.
 
-## Pendências (atualizado em 2026-09-30)
+## Pendências (atualizado em 2026-10-04)
 
 Redesign Lovable (projeto "Restaurant Hub", id `53cc8ce0-dd49-4420-9e26-6ef29d36fded`;
 preview exige login do dono; `send_message` deve dizer "não mostre plano, implemente
@@ -355,6 +362,10 @@ cliente, landing/login/planos em `/mesaviva`, admin: Pedidos. Portado na branch
     nos cards do admin; tempo de espera do pedido preso formatado em dias
     (ver item 11 acima). Nada mais foi encontrado de errado nas outras telas
     revisadas — não precisam de retrabalho por enquanto.
+13. (2026-10-04) Homologação do iFood só de Orders + Events: ver "Resposta do iFood" em "Integração iFood". Falta o dono mandar a
+    lista de critérios do portal; depois comparar com o código, rodar o roteiro de pedido de teste e reunir prints. Antes de usar as
+    credenciais de produção: `IFOOD_MODULOS_ATIVOS=orders,events,widget` na Vercel.
+14. (2026-10-04) Escolher o provedor da entrega parceira (ver "Entrega") e testar a entrega com pagamento real quando um lojista a ligar.
 
 - Revisão logada (2026-09-30) de Configurações, Relatórios, Clientes, Marketing, Promoções e cadastro de
   produto no Trailer do Erivan: sem erro de console. Ajustes: confirmação antes de excluir promoção/campanha/
@@ -371,9 +382,9 @@ cliente, landing/login/planos em `/mesaviva`, admin: Pedidos. Portado na branch
   acrescentar o valor no check `pedidos_origem_check` e o nome em `src/lib/integracoes/origens.ts`; a tela e a
   RPC não mudam. Fora do escopo ainda: Dashboard/Marketing/Relatórios contam só cliente do site (`clientes_loja`).
 
-## Entrega (em construção, 2026-09-30) — plano e achados em `docs/plano-entrega.md`
+## Entrega (própria pronta; parceira em decisão; atualizado 2026-10-04) — plano e achados em `docs/plano-entrega.md`
 
-Taxa por distância (km, linha reta) entre o endereço da loja e o do cliente; entrega própria agora, Loggi depois;
+Taxa por distância (km, linha reta) entre o endereço da loja e o do cliente; entrega própria pronta, parceira ainda sem provedor;
 pagamento só online. Cada loja liga a sua (`loja_config.entrega_ativa`, padrão false; Erivan segue só retirada).
 Feito: migration base (`loja_config` com faixas/raio/mínimo/coords, `pedidos.tipo_entrega`/`endereco_entrega`/
 `taxa_entrega`/`entrega_status`, `enderecos_cliente`), geocodificação por RUA via OpenStreetMap (o CEP da BrasilAPI
@@ -382,9 +393,26 @@ Configurações. Princípio: taxa SEMPRE calculada no servidor; pedido de entreg
 (`criar_pedido_entrega`), `criar_pedido` segue só retirada. A `loja-teste` está com entrega ligada (Goiânia, dado de teste).
 Fase 2 feita (cliente escolhe Retirar/Entrega no resumo, taxa pelo servidor, `criar_pedido_entrega` só service_role,
 `_criar_pedido_core` compartilhado). Fase 3 feita (painel, comanda e acompanhamento do cliente com endereço/taxa e "Saiu para entrega"/"Entregue").
-**Falta:** Loggi (entrega parceira) e separar a taxa de entrega nos Relatórios/Finanças. `vw_pedidos_admin` lista colunas à mão:
-coluna nova em `pedidos` precisa ser acrescentada na view. RPC só-service_role: revogar de `anon` E `authenticated` (o `revoke from public`
-não basta no Supabase).
+Publicado em produção (2026-09-30). **Nenhuma loja real tem entrega ligada; a entrega NÃO foi testada com pagamento real**
+(a `loja-teste` não tem gateway). `vw_pedidos_admin` lista colunas à mão: coluna nova em `pedidos` precisa ser acrescentada na view.
+RPC só-service_role: revogar de `anon` E `authenticated` (o `revoke from public` não basta no Supabase).
+
+**Entrega parceira — pesquisa de 2026-10-04 (NADA integrado; o `Loggi` do painel é só um rótulo "em breve", o dono clicou sem querer):**
+o dono NÃO gosta de carteira pré-paga (Lalamove e Box Delivery são pré-pagos) e quer poder RASTREAR as entregas. Ranking atual:
+1) **Uber Direct** — autocadastro em direct.uber.com, cartão de crédito por corrida (sem saldo), API REST (OAuth, sandbox) com
+cotação (vale 15 min) → criar entrega → `tracking_url` + webhooks; preço no Brasil não é público (só cotando com conta; dado de 2023,
+confirmar); cada lojista com a própria conta. 2) **iFood Entrega Fácil** — só pra loja com iFood conectado (API é sempre em nome do
+merchantId); exige incluir o módulo Shipping na homologação; frete cobrado do lojista; páginas técnicas do iFood bloqueiam leitor
+automático (Cloudflare), rastreio por API a confirmar. 3) Lalamove (API v3 com sandbox, localização do motorista, mas carteira
+pré-paga) e Box Delivery (API pública, token por loja emitido pela Box, pré-pago por Pix + mensalidade; Rappi comprou em 2023).
+4) Loggi — API documentada é de encomendas (peso/dimensões, prazo em dias); Loggi Expresso (motoboy local) é pelo app e não há API
+pública conhecida pra ele: só vale se as vendas deles confirmarem. **Borzo (ex-Click Entregas) saiu do Brasil em set/2025** (site
+global só lista Índia e Indonésia; encerramento não confirmado na fonte original). Foody Delivery e Machine são SOFTWARE de gestão
+de frota (não fornecem motoboy): Foody serve pra rastrear motoboy PRÓPRIO (a partir de R$ 129,46/mês). Plano: camada de "provedor de
+entrega" (`src/lib/entrega/parceiros/`: cotar, chamar, cancelar, status) e cada lojista com credenciais próprias. **Decisão pendente do
+dono:** provedor (sugestão: Uber Direct; dono cadastra e cota 2-3 rotas do Vila Mackenzie). Rastreio hoje = só o andamento
+(pronto/saiu/entregue); mapa ao vivo ainda não existe.
+Ainda falta: endereços salvos preencherem o formulário, separar a taxa de entrega nos Relatórios/Receita, aviso ao cliente.
 
 ## Projeto irmão (não confundir)
 
