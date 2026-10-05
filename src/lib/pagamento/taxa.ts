@@ -1,28 +1,38 @@
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 
-/** Soma os `fee_details[].amount` que o Mercado Pago devolve por pagamento (formato da API de Payments;
- * a de Orders pode repetir o mesmo bloco). Procura em qualquer nível, sem depender de caminho fixo.
- * Retorna null se não achar nenhum — nunca chuta um valor. */
+/** Taxa do Mercado Pago a partir de uma resposta de pagamento, procurando em qualquer nível:
+ * 1) soma de `fee_details[].amount`; 2) senão, `transaction_amount - transaction_details.net_received_amount`
+ * (o líquido que a API de Payments devolve). Retorna null se não achar — nunca chuta um valor. */
 export function somarTaxasMercadoPago(resposta: unknown): number | null {
-  let total = 0;
-  let achou = false;
+  let porFee = 0;
+  let achouFee = false;
+  let porLiquido = 0;
+  let achouLiquido = false;
   const visitar = (no: unknown) => {
     if (Array.isArray(no)) return no.forEach(visitar);
     if (!no || typeof no !== "object") return;
-    for (const [chave, valor] of Object.entries(no)) {
+    const obj = no as Record<string, unknown>;
+    const liquido = Number((obj.transaction_details as { net_received_amount?: unknown } | undefined)?.net_received_amount);
+    const bruto = Number(obj.transaction_amount);
+    if (Number.isFinite(liquido) && Number.isFinite(bruto) && obj.transaction_details) {
+      porLiquido += bruto - liquido;
+      achouLiquido = true;
+    }
+    for (const [chave, valor] of Object.entries(obj)) {
       if (chave === "fee_details" && Array.isArray(valor)) {
         for (const f of valor) {
           const n = Number((f as { amount?: unknown })?.amount);
           if (Number.isFinite(n)) {
-            total += n;
-            achou = true;
+            porFee += n;
+            achouFee = true;
           }
         }
       } else visitar(valor);
     }
   };
   visitar(resposta);
-  return achou ? Math.round(total * 100) / 100 : null;
+  const total = achouFee ? porFee : achouLiquido ? porLiquido : null;
+  return total === null ? null : Math.max(0, Math.round(total * 100) / 100);
 }
 
 async function consultar(accessToken: string, caminho: string): Promise<unknown | null> {
