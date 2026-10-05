@@ -267,6 +267,18 @@ App **distribuído** do Portal do Desenvolvedor (credenciais `IFOOD_CLIENT_ID`/
   `docs/roteiro-pedido-teste-ifood.md`, ainda NÃO executado; um pedido de teste gerado depois
   não apareceu no banco (não investigado). Quando o iFood aprovar: `client id/secret` novos só
   na Vercel e `.env.local` (nunca no chat) e reconectar as lojas.
+- **Resposta do iFood (2026-10-04):** nenhum módulo é obrigatório; dá pra homologar só **Orders + Events** direto no Portal do
+  Desenvolvedor > Homologação (o widget não precisa de homologação); qualquer outro módulo (Catálogo etc.) exige cumprir TODOS os critérios
+  dele. **Decisão do dono: opção 1 — homologar só Orders + Events primeiro**; Catálogo e Merchant numa 2ª rodada. Pra isso existe
+  `src/lib/ifood/modulos.ts`: env `IFOOD_MODULOS_ATIVOS` (padrão = tudo ligado, como no app de teste). Com as credenciais de PRODUÇÃO,
+  definir na Vercel `IFOOD_MODULOS_ATIVOS=orders,events,widget`: some o botão de importar cardápio e o interruptor de aberto/fechado em
+  Integrações, as rotas `cardapio/previa|importar` e `config` (ligar sync) respondem 403, `cardapio/status` devolve `sincronizado:false`
+  (pausar produto segue só local, nunca trava) e o polling não chama `reconciliarAberto`. Acrescentar `catalog`/`merchant` conforme
+  cada módulo for homologado. **RISCO A CONFERIR no teste de homologação:** a conexão da loja (`autorizar`) usa
+  `GET /merchant/v1.0/merchants` (`listarMerchants` em `client.ts`) pra descobrir o merchantId; se o app só com Orders+Events levar 403
+  nisso, precisa de fallback (lojista informar o merchantId à mão). **Próximo passo:** o dono manda a lista de critérios de Orders+Events
+  do portal; comparar com o código, rodar `docs/roteiro-pedido-teste-ifood.md`, reunir prints (`docs/evidencias-homologacao-ifood.md`).
+  Módulo de entrega (Shipping, p/ iFood Entrega Fácil): mesma regra, 3ª rodada.
 - **Pendente:** ver Fase 4 acima;
   homologação exige conta CNPJ com CNAE de tecnologia (app de produção separado do de teste;
   hoje as credenciais são do app de TESTE); decidir se o faturamento do iFood aparece separado

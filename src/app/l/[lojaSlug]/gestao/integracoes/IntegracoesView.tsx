@@ -40,10 +40,15 @@ export function IntegracoesView({
   nomeLoja,
   lojaId,
   ifood,
+  comCatalogo = true,
+  comMerchant = true,
 }: {
   nomeLoja: string;
   lojaId: string;
   ifood: IntegracaoLoja | null;
+  // módulos do iFood liberados no app em uso (ver src/lib/ifood/modulos.ts); sem eles a função some da tela
+  comCatalogo?: boolean;
+  comMerchant?: boolean;
 }) {
   const { lojaSlug } = useParams<{ lojaSlug: string }>();
   const router = useRouter();
@@ -157,6 +162,7 @@ export function IntegracoesView({
                 <p className="text-xs text-admin-muted-foreground">
                   Os pedidos do iFood aparecem em Pedidos, com alerta sonoro e impressão de comanda, e são confirmados automaticamente.
                 </p>
+                {comMerchant ? (
                 <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-admin-border p-3">
                   <Switch
                     checked={sincAberto}
@@ -173,13 +179,26 @@ export function IntegracoesView({
                     </span>
                   </span>
                 </label>
-                <p className="text-xs text-admin-muted-foreground">
-                  Pausar um produto como indisponível em Cardápio também o pausa no iFood (produtos importados de lá).
-                </p>
+                ) : (
+                  <p className="text-xs text-admin-muted-foreground">
+                    Fechar o iFood junto com a loja ainda não está liberado. Se precisar pausar o iFood, feche pelo Portal do Parceiro.
+                  </p>
+                )}
+                {comCatalogo ? (
+                  <p className="text-xs text-admin-muted-foreground">
+                    Pausar um produto como indisponível em Cardápio também o pausa no iFood (produtos importados de lá).
+                  </p>
+                ) : (
+                  <p className="text-xs text-admin-muted-foreground">
+                    Importar o cardápio do iFood e pausar itens por aqui ainda não está liberado. Pedidos do iFood funcionam normalmente.
+                  </p>
+                )}
                 <div className="flex flex-wrap gap-2">
-                  <Button onClick={verPrevia} disabled={ocupado}>
-                    {ocupado && !previa ? "Lendo cardápio..." : "Importar cardápio do iFood"}
-                  </Button>
+                  {comCatalogo && (
+                    <Button onClick={verPrevia} disabled={ocupado}>
+                      {ocupado && !previa ? "Lendo cardápio..." : "Importar cardápio do iFood"}
+                    </Button>
+                  )}
                   <Button variant="outline" onClick={desconectar} disabled={ocupado}>
                     Desconectar
                   </Button>

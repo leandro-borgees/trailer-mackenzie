@@ -5,6 +5,7 @@ import { mapearPedidoIfood } from "./pedido-mapper";
 import { acaoDoEvento } from "./status-map";
 import { mapearDisputa, mapearFechamento } from "./disputa-mapper";
 import { reconciliarAberto } from "./loja-aberta";
+import { moduloIfoodAtivo } from "./modulos";
 
 interface EventoIfood {
   id: string;
@@ -71,7 +72,8 @@ export async function pollLoja(integracao: IntegracaoParaPolling): Promise<{ rec
   // loja aberta/fechada: falha aqui não atrapalha os pedidos, só aparece na tela.
   let erroAberto: string | null = null;
   try {
-    await reconciliarAberto(integracao);
+    // precisa do módulo Merchant liberado; sem ele o polling de pedidos segue normal
+    if (moduloIfoodAtivo("merchant")) await reconciliarAberto(integracao);
   } catch (e) {
     console.error("[ifood] não sincronizou aberto/fechado", lojaId, e);
     erroAberto = "Não foi possível sincronizar aberto/fechado com o iFood.";
