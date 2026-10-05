@@ -25,24 +25,46 @@ export function somarTaxasMercadoPago(resposta: unknown): number | null {
   return achou ? Math.round(total * 100) / 100 : null;
 }
 
+async function consultar(accessToken: string, caminho: string): Promise<unknown | null> {
+  const r = await fetch(`https://api.mercadopago.com${caminho}`, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+    signal: AbortSignal.timeout(5000),
+  });
+  if (!r.ok) return null;
+  return r.json().catch(() => null);
+}
+
 /** Melhor esforço, NUNCA lança nem atrasa a confirmação do pedido: busca a order no Mercado Pago
- * e grava a taxa em `transacoes.taxa_gateway`. Se a resposta não trouxer a taxa, deixa em 0 e registra no log. */
-export async function gravarTaxaMercadoPago(accessToken: string | null, orderId: string, pedidoId: string): Promise<void> {
+ * (e, se ela não trouxer a taxa, o pagamento na API de Payments) e grava em `transacoes.taxa_gateway`.
+ * Se não achar, deixa em 0 e guarda a resposta crua em `eventos_saude` pra descobrir o campo certo. */
+export async function gravarTaxaMercadoPago(accessToken: string | null, orderId: string, pedidoId: string, lojaId?: string): Promise<void> {
   try {
     if (!accessToken || !orderId) return;
-    const resposta = await fetch(`https://api.mercadopago.com/v1/orders/${encodeURIComponent(orderId)}`, {
-      headers: { Authorization: `Bearer ${accessToken}` },
-      signal: AbortSignal.timeout(5000),
-    });
-    const dados = await resposta.json().catch(() => null);
-    if (!resposta.ok) {
-      console.error("taxa mercadopago: consulta falhou", resposta.status);
-      return;
-    }
-    const taxa = somarTaxasMercadoPago(dados);
+    const order = await consultar(accessToken, `/v1/orders/${encodeURIComponent(orderId)}`);
+    let taxa = somarTaxasMercadoPago(order);
+    const tentativas: Record<string, unknown> = { order };
+
     if (taxa === null) {
-      // ajuda a descobrir o campo certo no 1º pedido real
-      console.warn("taxa mercadopago: order sem fee_details", JSON.stringify(dados).slice(0, 1500));
+      // a Orders API pode não trazer a taxa; o pagamento por trás dela (API de Payments) traz
+      const pagamentos = (order as { transactions?: { payments?: Array<{ id?: string; reference_id?: string }> } } | null)?.transactions?.payments ?? [];
+      for (const pg of pagamentos) {
+        for (const id of [pg.reference_id, pg.id]) {
+          if (!id || taxa !== null) continue;
+          const dados = await consultar(accessToken, `/v1/payments/${encodeURIComponent(id)}`);
+          tentativas[`payments/${id}`] = dados;
+          taxa = somarTaxasMercadoPago(dados);
+        }
+      }
+    }
+
+    if (taxa === null) {
+      console.warn("taxa mercadopago: sem fee_details", JSON.stringify(tentativas).slice(0, 1500));
+      await createServiceRoleClient().from("eventos_saude").insert({
+        loja_id: lojaId ?? null,
+        tipo: "webhook_pagamento",
+        mensagem: "Taxa do Mercado Pago não encontrada na resposta (diagnóstico).",
+        detalhe: { pedidoId, tentativas },
+      });
       return;
     }
     const { error } = await createServiceRoleClient().from("transacoes").update({ taxa_gateway: taxa }).eq("pedido_id", pedidoId);

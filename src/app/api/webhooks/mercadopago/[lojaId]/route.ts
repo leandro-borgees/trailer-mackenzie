@@ -71,7 +71,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ loj
     }
 
     // melhor esforço: lê a taxa do MP e grava em transacoes (a RPC acima já criou a linha)
-    await gravarTaxaMercadoPago(secreta.mercadoPagoAccessToken, payload.data?.id ?? "", pedidoId);
+    await gravarTaxaMercadoPago(secreta.mercadoPagoAccessToken, payload.data?.id ?? "", pedidoId, lojaId);
   }
 
   return NextResponse.json({ ok: true });
