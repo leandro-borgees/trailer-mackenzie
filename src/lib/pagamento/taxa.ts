@@ -58,6 +58,13 @@ export async function gravarTaxaMercadoPago(accessToken: string | null, orderId:
     }
 
     if (taxa === null) {
+      // a order de Pix não expõe id numérico de pagamento: procura o pagamento pela referência do pedido
+      const busca = await consultar(accessToken, `/v1/payments/search?external_reference=${encodeURIComponent(pedidoId)}`);
+      tentativas.busca_external_reference = busca;
+      taxa = somarTaxasMercadoPago(busca);
+    }
+
+    if (taxa === null) {
       console.warn("taxa mercadopago: sem fee_details", JSON.stringify(tentativas).slice(0, 1500));
       await createServiceRoleClient().from("eventos_saude").insert({
         loja_id: lojaId ?? null,
