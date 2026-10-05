@@ -8,6 +8,7 @@ import { CONFIG_PADRAO, type ConfigImpressao } from "@/lib/impressao/config";
 import { codigoPedido } from "@/lib/pedidos/codigo";
 import type { PedidoAdmin } from "@/lib/types";
 import { ehEntregaPropria, formatarEndereco } from "@/lib/entrega/pedido";
+import { textoCupom } from "@/lib/integracoes/cupom";
 
 const metodoLabel: Record<string, string> = { pix: "Pix", debito: "Débito", credito: "Crédito" };
 
@@ -88,6 +89,9 @@ function montarUmaVia(pedido: PedidoAdmin, nomeLoja: string, config: ConfigImpre
   }
   if (propria && (pedido.taxa_entrega ?? 0) > 0) e.line(doisLados("Taxa de entrega", formatMoney(pedido.taxa_entrega ?? 0), colunas));
   if (externo && dados?.observacoes) for (const l of quebrar(`OBS: ${dados.observacoes}`, colunas)) e.line(l);
+  if (externo && dados?.codigo_coleta) e.bold(true).line(`Cod. coleta: ${limpo(dados.codigo_coleta)}`).bold(false);
+  if (externo && dados?.documento) e.line(`CPF/CNPJ: ${limpo(dados.documento)}`);
+  if (externo && dados?.cupom) for (const l of quebrar(textoCupom(dados.cupom), colunas)) e.line(l);
   e.line(traco);
   e.bold(true).line(doisLados("TOTAL", formatMoney(pedido.valor_total), colunas)).bold(false);
   e.line(externo ? pagamento : `Pago via ${pagamento}`);

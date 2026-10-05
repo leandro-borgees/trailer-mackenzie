@@ -37,15 +37,32 @@ interface MotivoCancelamento {
   description?: string;
 }
 
-/** Pede o cancelamento usando o primeiro motivo que o iFood aceita pra esse pedido. */
-export async function cancelarPedido(lojaId: string, orderId: string) {
+export interface MotivoCancelamentoPedido {
+  codigo: string;
+  descricao: string;
+}
+
+/** Motivos de cancelamento que o iFood aceita pra ESTE pedido (o lojista escolhe um na tela). */
+export async function motivosDeCancelamento(lojaId: string, orderId: string): Promise<MotivoCancelamentoPedido[]> {
   const motivos = await ifoodFetch<MotivoCancelamento[]>(lojaId, `/order/v1.0/orders/${orderId}/cancellationReasons`);
-  const motivo = motivos?.[0];
-  const codigo = motivo?.cancelCodeId ?? motivo?.cancellationCode;
-  if (!codigo) throw new Error("O iFood não liberou nenhum motivo de cancelamento para este pedido.");
+  return (motivos ?? [])
+    .map((m) => ({ codigo: String(m.cancelCodeId ?? m.cancellationCode ?? ""), descricao: m.description ?? "" }))
+    .filter((m) => m.codigo);
+}
+
+/** Pede o cancelamento com o motivo escolhido pelo lojista. O código é conferido de novo contra a
+ * lista do iFood (nunca confia no que veio do navegador); sem escolha, usa o primeiro motivo. */
+export async function cancelarPedido(lojaId: string, orderId: string, codigoEscolhido?: string) {
+  const motivos = await motivosDeCancelamento(lojaId, orderId);
+  const motivo = codigoEscolhido ? motivos.find((m) => m.codigo === codigoEscolhido) : motivos[0];
+  if (!motivo) {
+    throw new Error(
+      codigoEscolhido ? "Motivo de cancelamento inválido para este pedido." : "O iFood não liberou nenhum motivo de cancelamento para este pedido.",
+    );
+  }
   return ifoodPost(lojaId, `/order/v1.0/orders/${orderId}/requestCancellation`, {
-    reason: motivo?.description ?? "Cancelado pela loja",
-    cancellationCode: codigo,
+    reason: motivo.descricao || "Cancelado pela loja",
+    cancellationCode: motivo.codigo,
   });
 }
 

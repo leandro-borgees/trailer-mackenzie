@@ -71,13 +71,13 @@ export function AdminPedidosSupabase({
     };
   }, [lojaId]);
 
-  async function onAvancar(pedidoId: string, novoStatus: StatusPedido) {
+  async function onAvancar(pedidoId: string, novoStatus: StatusPedido, motivoCancelamento?: string) {
     const anterior = pedidos;
     setPedidos((atual) =>
       atual.map((p) => (p.id === pedidoId ? { ...p, status: novoStatus } : p)),
     );
     try {
-      await avancarStatusSupabase(pedidoId, novoStatus, anterior.find((p) => p.id === pedidoId)?.origem);
+      await avancarStatusSupabase(pedidoId, novoStatus, anterior.find((p) => p.id === pedidoId)?.origem, motivoCancelamento);
       mostrarToast(mensagensStatus[novoStatus] ?? "Pedido atualizado");
     } catch (e) {
       setPedidos(anterior);

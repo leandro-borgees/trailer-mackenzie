@@ -337,6 +337,13 @@ PC e fala comigo pelo celular (Remote Control): respostas CURTAS, português sim
   (abrir pelo navegador embutido; WebFetch toma 403). ACK agora é de TODOS os eventos, logo após gravá-los em `ifood_eventos`; falha de
   processamento é reprocessada nos ciclos seguintes (até 8 h, 20 por ciclo). A homologação roda com o app de TESTE e a loja de teste; o app
   "App" só ganha credenciais depois de aprovado. NÃO trocar credenciais na Vercel antes disso. O login do código é de app DISTRIBUÍDO.
+  Critérios oficiais do Order (2026-10-05): "Pronto" = `readyToPickup`; entrega própria (DELIVERY + deliveredBy MERCHANT) também `dispatch`
+  DEPOIS, ao concluir (`despacharSeEntregaPropria`). Cancelar pedido iFood agora mostra os motivos de `cancellationReasons`
+  (`/api/integracoes/ifood/cancelamento-motivos`; o código escolhido é revalidado no servidor). Pedido iFood novo passa a guardar cupom + quem
+  paga (`origem_dados.cupom`), código de coleta (`delivery.pickupCode`) e CPF/CNPJ (`customer.documentNumber`), mostrados no detalhe e na
+  comanda; nomes de campo conforme a doc, NÃO conferidos com pedido real (pedidos antigos não têm). A página do portal escreve PUT em
+  readyToPickup/dispatch e usamos POST (acreditamos ser erro da página). Catalog (2ª rodada) exige editor que ESCREVE no iFood: ver decisão pendente.
+  Em 2026-10-05 o cron `ifood-poll` dava 401 por falta de `CRON_SECRET` na Vercel (polling parado desde 01/10); corrigido.
   Erro do wizard "Origem do heartbeat vazia ou inválida. Esperado: POLLING. Recebido: POLLING" ainda sem causa.) (2026-10-04: fallback do `merchantId` à mão FEITO — se `GET /merchant/v1.0/merchants` der 401/403/404 na
   conexão, `autorizar` devolve `informarMerchant` e a tela pede o ID (UUID); `vincular` com `manual:true` aceita só com o token já
   trocado. Typecheck ok, não exercitado contra o iFood real. Falta: critérios do portal, roteiro e prints.) (PRECISA DO DONO só pra mandar a lista de critérios de Orders+Events do Portal do

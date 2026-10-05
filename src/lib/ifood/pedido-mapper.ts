@@ -84,6 +84,36 @@ function telefoneDoCliente(phone: Json): string | null {
   return localizador ? `${numero} (ID ${localizador})` : numero;
 }
 
+/** Cupons/benefícios do pedido (`benefits`): valor total e quanto cada parte paga
+ * (`sponsorshipValues`: IFOOD, MERCHANT ou outro patrocinador). */
+function descreverCupom(pedido: Json): OrigemDados["cupom"] {
+  const beneficios = arr(pedido.benefits);
+  let valor = 0;
+  let ifood = 0;
+  let loja = 0;
+  let outros = 0;
+  for (const b of beneficios) {
+    const v = num(b.value);
+    valor += v;
+    let rateado = 0;
+    for (const s of arr(b.sponsorshipValues)) {
+      const sv = num(s.value);
+      rateado += sv;
+      const quem = (txt(s.name) ?? "").toUpperCase();
+      if (quem === "IFOOD") ifood += sv;
+      else if (quem === "MERCHANT") loja += sv;
+      else outros += sv;
+    }
+    if (rateado < v) outros += v - rateado;
+  }
+  if (valor <= 0) valor = num(obj(pedido.total).benefits);
+  if (valor <= 0) return null;
+  // sem rateio informado: não dá pra dizer quem paga, fica em "outros".
+  if (ifood + loja + outros <= 0) outros = valor;
+  const arredonda = (n: number) => Math.round(n * 100) / 100;
+  return { valor: arredonda(valor), ifood: arredonda(ifood), loja: arredonda(loja), outros: arredonda(outros) };
+}
+
 export function mapearPedidoIfood(pedido: unknown): PedidoRegistro | null {
   const p = obj(pedido);
   const id = txt(p.id);
@@ -143,6 +173,9 @@ export function mapearPedidoIfood(pedido: unknown): PedidoRegistro | null {
       cliente_externo_id: txt(cliente.id),
       taxa_entrega: num(total.deliveryFee) || null,
       taxa_servico: num(total.additionalFees) || null,
+      cupom: descreverCupom(p),
+      codigo_coleta: txt(delivery.pickupCode) ?? txt(p.pickupCode),
+      documento: txt(cliente.documentNumber) ?? txt(cliente.taxPayerIdentificationNumber),
     },
   };
 }

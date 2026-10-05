@@ -5,6 +5,7 @@ import { imprimirQz } from "@/lib/impressao/qz";
 import { codigoPedido } from "@/lib/pedidos/codigo";
 import type { PedidoAdmin } from "@/lib/types";
 import { ehEntregaPropria, formatarEndereco } from "@/lib/entrega/pedido";
+import { textoCupom } from "@/lib/integracoes/cupom";
 
 const metodoLabel: Record<string, string> = { pix: "Pix", debito: "Débito", credito: "Crédito" };
 
@@ -49,7 +50,12 @@ export function montarComandaHtml(pedido: PedidoAdmin, nomeLoja: string, config:
       (pedido.endereco_entrega!.referencia ? `<div>Ref: ${escaparHtml(pedido.endereco_entrega!.referencia)}</div>` : "")
     : "";
   const linhaTaxa = propria && (pedido.taxa_entrega ?? 0) > 0 ? `<div class="item"><span>Taxa de entrega</span><span>${formatMoney(pedido.taxa_entrega ?? 0)}</span></div>` : "";
-  const obsPedido = externo && dados?.observacoes ? `<div>OBS: ${escaparHtml(dados.observacoes)}</div>` : "";
+  const obsPedido = [
+    externo && dados?.observacoes ? `<div>OBS: ${escaparHtml(dados.observacoes)}</div>` : "",
+    externo && dados?.codigo_coleta ? `<div><b>Cód. coleta: ${escaparHtml(dados.codigo_coleta)}</b></div>` : "",
+    externo && dados?.documento ? `<div>CPF/CNPJ: ${escaparHtml(dados.documento)}</div>` : "",
+    externo && dados?.cupom ? `<div>${escaparHtml(textoCupom(dados.cupom))}</div>` : "",
+  ].join("");
 
   const corpo = `  <div class="centro loja">${escaparHtml(nomeLoja)}</div>
   <div class="centro codigo">${codigo}</div>

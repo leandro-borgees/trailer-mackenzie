@@ -21,13 +21,31 @@ export async function criarPedidoSupabase(lojaId: string, itens: ItemCarrinho[])
   return data as string;
 }
 
-export async function avancarStatusSupabase(pedidoId: string, novoStatus: StatusPedido, origem?: OrigemPedido): Promise<void> {
+export interface MotivoCancelamentoIfood {
+  codigo: string;
+  descricao: string;
+}
+
+/** Motivos de cancelamento que o iFood aceita pro pedido (o lojista escolhe um antes de cancelar). */
+export async function buscarMotivosCancelamentoIfood(pedidoId: string): Promise<MotivoCancelamentoIfood[]> {
+  const resposta = await fetch(`/api/integracoes/ifood/cancelamento-motivos?pedidoId=${encodeURIComponent(pedidoId)}`);
+  const dados = await resposta.json().catch(() => ({}));
+  if (!resposta.ok) throw new Error(dados.error ?? "Não foi possível buscar os motivos no iFood.");
+  return dados.motivos as MotivoCancelamentoIfood[];
+}
+
+export async function avancarStatusSupabase(
+  pedidoId: string,
+  novoStatus: StatusPedido,
+  origem?: OrigemPedido,
+  motivoCancelamento?: string,
+): Promise<void> {
   // pedido do iFood: o servidor avisa o iFood primeiro e só então grava aqui.
   if (origem === "ifood") {
     const resposta = await fetch("/api/integracoes/ifood/pedido-status", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ pedidoId, novoStatus }),
+      body: JSON.stringify({ pedidoId, novoStatus, motivoCancelamento }),
     });
     if (!resposta.ok) {
       const dados = await resposta.json().catch(() => ({}));

@@ -7,8 +7,12 @@ const STATUS_VALIDOS = ["em_preparo", "finalizado", "retirado", "cancelado"];
 /** Muda o status de um pedido do iFood pelo painel: avisa o iFood PRIMEIRO e,
  * só se der certo, grava aqui (a própria RPC do admin confere a permissão). */
 export async function POST(request: Request) {
-  const { pedidoId, novoStatus } = await request.json().catch(() => ({}));
-  if (typeof pedidoId !== "string" || !STATUS_VALIDOS.includes(novoStatus)) {
+  const { pedidoId, novoStatus, motivoCancelamento } = await request.json().catch(() => ({}));
+  if (
+    typeof pedidoId !== "string" ||
+    !STATUS_VALIDOS.includes(novoStatus) ||
+    (motivoCancelamento !== undefined && typeof motivoCancelamento !== "string")
+  ) {
     return NextResponse.json({ error: "Requisição inválida." }, { status: 400 });
   }
 
@@ -35,7 +39,7 @@ export async function POST(request: Request) {
     // conclui sozinho. "em_preparo" já foi confirmado na chegada.
     if (novoStatus === "finalizado") await pedidoPronto(pedido.loja_id, pedido.origem_pedido_id);
     if (novoStatus === "retirado") await despacharSeEntregaPropria(pedido.loja_id, pedido.origem_pedido_id);
-    if (novoStatus === "cancelado") await cancelarPedido(pedido.loja_id, pedido.origem_pedido_id);
+    if (novoStatus === "cancelado") await cancelarPedido(pedido.loja_id, pedido.origem_pedido_id, motivoCancelamento);
   } catch (e) {
     console.error("[ifood] ação no pedido falhou", e);
     return NextResponse.json({ error: "O iFood não aceitou a mudança. O pedido continua como estava." }, { status: 502 });

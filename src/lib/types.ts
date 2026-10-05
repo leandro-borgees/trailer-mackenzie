@@ -121,6 +121,12 @@ export interface OrigemDados {
   cliente_externo_id?: string | null;
   taxa_entrega?: number | null;
   taxa_servico?: number | null;
+  // cupom/desconto do pedido e quem paga (iFood, loja ou outros); o iFood exige mostrar os dois
+  cupom?: { valor: number; ifood: number; loja: number; outros: number } | null;
+  // código que o entregador/cliente informa na coleta (iFood: delivery.pickupCode)
+  codigo_coleta?: string | null;
+  // CPF/CNPJ na nota fiscal, quando o cliente informa
+  documento?: string | null;
   // quando o pedido foi cancelado: quem cancelou e o motivo (evento CAN do iFood)
   cancelamento?: { origem?: string | null; motivo?: string | null } | null;
 }

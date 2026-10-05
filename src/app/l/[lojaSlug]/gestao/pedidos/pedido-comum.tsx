@@ -6,6 +6,7 @@ import { formatDataHora, formatHora, formatMoney, formatNomeItemPedido } from "@
 import { cn } from "@/lib/cn";
 import type { PedidoAdmin, StatusPedido } from "@/lib/types";
 import { ehEntregaPropria, formatarEndereco, linkMapa, rotuloStatusPedido } from "@/lib/entrega/pedido";
+import { textoCupom } from "@/lib/integracoes/cupom";
 
 export const statusLabel: Record<StatusPedido, string> = {
   aguardando_pagamento: "Aguardando pagamento",
@@ -141,6 +142,12 @@ export function DetalhePedidoCorpo({
           {dados.observacoes}
         </p>
       )}
+      {externo && (dados?.codigo_coleta || dados?.documento) && (
+        <div className="flex flex-wrap gap-2 text-sm">
+          {dados.codigo_coleta && <span className={chip}>Código de coleta: {dados.codigo_coleta}</span>}
+          {dados.documento && <span className={chip}>CPF/CNPJ na nota: {dados.documento}</span>}
+        </div>
+      )}
 
       <div className="overflow-hidden rounded-lg border border-admin-border">
         <div
@@ -194,6 +201,7 @@ export function DetalhePedidoCorpo({
               <span>{formatMoney(taxaServico)}</span>
             </div>
           )}
+          {externo && dados?.cupom && <p className="text-sm font-semibold text-admin-foreground">{textoCupom(dados.cupom)}</p>}
           {Math.abs(ajuste) >= 0.01 && (
             <div className="flex justify-between text-sm text-admin-muted-foreground">
               <span>Descontos / ajustes</span>

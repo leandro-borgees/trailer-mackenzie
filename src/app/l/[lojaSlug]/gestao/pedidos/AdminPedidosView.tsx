@@ -24,6 +24,7 @@ import { nomeOrigem } from "@/lib/integracoes/origens";
 import type { Disputa, PedidoAdmin, StatusPedido } from "@/lib/types";
 import { DetalhePedidoCorpo, formatarDecorrido, resumoItens } from "./pedido-comum";
 import { ehEntregaPropria, rotuloStatusPedido } from "@/lib/entrega/pedido";
+import { buscarMotivosCancelamentoIfood, type MotivoCancelamentoIfood } from "@/lib/data/pedidos-actions";
 
 type Coluna = "preparo" | "pronto" | "entrega" | "finalizado";
 
@@ -209,7 +210,7 @@ export function AdminPedidosView({
 }: {
   nomeLoja: string;
   pedidos: PedidoAdmin[];
-  onAvancar: (pedidoId: string, novoStatus: StatusPedido) => void;
+  onAvancar: (pedidoId: string, novoStatus: StatusPedido, motivoCancelamento?: string) => void;
   // andamento da entrega própria: saiu pra entrega / entregue (sem ele os botões de entrega não aparecem)
   onEntrega?: (pedidoId: string, novo: "a_caminho" | "entregue") => void;
   // pedidos de cancelamento do cliente (iFood) esperando resposta da loja
@@ -221,6 +222,9 @@ export function AdminPedidosView({
   const [origemFiltro, setOrigemFiltro] = useState<string>("todas");
   const [abertoId, setAbertoId] = useState<string | null>(null);
   const [cancelando, setCancelando] = useState<PedidoAdmin | null>(null);
+  const [motivosIfood, setMotivosIfood] = useState<MotivoCancelamentoIfood[] | null>(null);
+  const [motivoEscolhido, setMotivoEscolhido] = useState("");
+  const [erroMotivos, setErroMotivos] = useState<string | null>(null);
   const [recusando, setRecusando] = useState<Disputa | null>(null);
   const [motivoRecusa, setMotivoRecusa] = useState("");
   const [respondendo, setRespondendo] = useState(false);
@@ -284,9 +288,24 @@ export function AdminPedidosView({
     return m;
   }, [pedidos]);
 
+  // Pedido do iFood: o iFood diz quais motivos aceita pra cada pedido e o lojista escolhe um.
+  const cancelandoIfood = cancelando?.origem === "ifood";
+  const pedidoDosMotivos = useRef<string | null>(null);
+  function abrirCancelamento(p: PedidoAdmin) {
+    setCancelando(p);
+    setMotivosIfood(null);
+    setMotivoEscolhido("");
+    setErroMotivos(null);
+    pedidoDosMotivos.current = p.id;
+    if (p.origem !== "ifood") return;
+    buscarMotivosCancelamentoIfood(p.id)
+      .then((m) => pedidoDosMotivos.current === p.id && setMotivosIfood(m))
+      .catch((e) => pedidoDosMotivos.current === p.id && setErroMotivos(e instanceof Error ? e.message : "Não foi possível buscar os motivos no iFood."));
+  }
+
   function confirmarCancelamento() {
     if (!cancelando) return;
-    onAvancar(cancelando.id, "cancelado");
+    onAvancar(cancelando.id, "cancelado", cancelandoIfood ? motivoEscolhido : undefined);
     setCancelando(null);
     setAbertoId(null);
   }
@@ -630,7 +649,7 @@ export function AdminPedidosView({
 
             <div className="flex flex-wrap gap-2">
               {podeCancelar(aberto.status) && (
-                <Button className="h-11 bg-admin-destructive text-white hover:bg-admin-destructive/90" onClick={() => setCancelando(aberto)}>
+                <Button className="h-11 bg-admin-destructive text-white hover:bg-admin-destructive/90" onClick={() => abrirCancelamento(aberto)}>
                   <X /> Cancelar pedido
                 </Button>
               )}
@@ -690,11 +709,42 @@ export function AdminPedidosView({
             <DialogTitle>Cancelar pedido {cancelando ? codigoPedido(cancelando) : ""}?</DialogTitle>
             <DialogDescription>{cancelando?.origem === "ifood" ? "O iFood será avisado do cancelamento. Esta ação não pode ser desfeita." : "O cliente verá o pedido como cancelado. Esta ação não pode ser desfeita."}</DialogDescription>
           </DialogHeader>
+          {cancelandoIfood && (
+            <fieldset className="space-y-2">
+              <legend className="mb-1 text-sm font-semibold text-admin-foreground">Motivo do cancelamento</legend>
+              {!motivosIfood && !erroMotivos && <p className="text-sm text-admin-muted-foreground">Buscando os motivos no iFood...</p>}
+              {erroMotivos && (
+                <p role="alert" className="text-sm font-medium text-admin-destructive">
+                  {erroMotivos}
+                </p>
+              )}
+              {motivosIfood?.length === 0 && (
+                <p className="text-sm text-admin-muted-foreground">O iFood não liberou nenhum motivo para este pedido.</p>
+              )}
+              {motivosIfood?.map((m) => (
+                <label key={m.codigo} className="flex cursor-pointer items-start gap-2 rounded-md border border-admin-input px-3 py-2 text-sm has-[:checked]:border-admin-primary">
+                  <input
+                    type="radio"
+                    name="motivo-cancelamento"
+                    value={m.codigo}
+                    checked={motivoEscolhido === m.codigo}
+                    onChange={() => setMotivoEscolhido(m.codigo)}
+                    className="mt-0.5"
+                  />
+                  <span>{m.descricao || m.codigo}</span>
+                </label>
+              ))}
+            </fieldset>
+          )}
           <DialogFooter className="gap-2">
             <Button variant="outline" className="h-11" onClick={() => setCancelando(null)}>
               Manter pedido
             </Button>
-            <Button className="h-11 bg-admin-destructive text-white hover:bg-admin-destructive/90" onClick={confirmarCancelamento}>
+            <Button
+              className="h-11 bg-admin-destructive text-white hover:bg-admin-destructive/90"
+              disabled={cancelandoIfood && !motivoEscolhido}
+              onClick={confirmarCancelamento}
+            >
               Cancelar pedido
             </Button>
           </DialogFooter>
