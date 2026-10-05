@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { cancelarPedido, pedidoProntoOuDespachado } from "@/lib/ifood/acoes";
+import { cancelarPedido, despacharSeEntregaPropria, pedidoPronto } from "@/lib/ifood/acoes";
 
 const STATUS_VALIDOS = ["em_preparo", "finalizado", "retirado", "cancelado"];
 
@@ -31,9 +31,10 @@ export async function POST(request: Request) {
   if (!ehAdmin) return NextResponse.json({ error: "Sem permissão." }, { status: 403 });
 
   try {
-    // "retirado" não tem chamada no iFood (ele conclui sozinho); "em_preparo"
-    // já foi confirmado na chegada.
-    if (novoStatus === "finalizado") await pedidoProntoOuDespachado(pedido.loja_id, pedido.origem_pedido_id);
+    // "retirado" só chama o iFood na entrega própria (dispatch, depois do "Pronto"); o resto ele
+    // conclui sozinho. "em_preparo" já foi confirmado na chegada.
+    if (novoStatus === "finalizado") await pedidoPronto(pedido.loja_id, pedido.origem_pedido_id);
+    if (novoStatus === "retirado") await despacharSeEntregaPropria(pedido.loja_id, pedido.origem_pedido_id);
     if (novoStatus === "cancelado") await cancelarPedido(pedido.loja_id, pedido.origem_pedido_id);
   } catch (e) {
     console.error("[ifood] ação no pedido falhou", e);

@@ -11,9 +11,9 @@ Confira o slug na URL: `/l/loja-teste/gestao`.
 cria os pedidos de teste sozinho, em 5 etapas: conectividade, receber/confirmar, cancelar,
 despachar, concluir. Este roteiro serve de ensaio manual. Antes de começar: conferir que o
 polling roda (`ultimo_polling_em` em `loja_integracoes` recente; o job `ifood-poll` dava 401 por
-falta do `CRON_SECRET` na Vercel, corrigido hoje). O botão "Pronto" agora faz `dispatch` quando o
-pedido é entrega da própria loja (`deliveredBy: MERCHANT`) e `readyToPickup` nos demais; nenhum
-dos dois foi validado contra o iFood ainda.
+falta do `CRON_SECRET` na Vercel, corrigido hoje). O botão "Pronto" faz sempre `readyToPickup`; o `dispatch` sai ao concluir quando o
+pedido é entrega da própria loja (`deliveredBy: MERCHANT`), nessa ordem (critério oficial); nenhum
+dos dois foi validado contra o iFood ainda. Critérios oficiais do Order lidos em 2026-10-05.
 
 Os nomes exatos dos menus do Portal do Desenvolvedor abaixo são do plano do projeto e
 não foram conferidos; ajuste se estiverem diferentes.
