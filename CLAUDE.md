@@ -86,7 +86,7 @@ removido a pedido do usuário.
 - QR vem em `transactions.payments[0].payment_method.qr_code(_base64)`; erros
   vêm em `errors[]`. O e-mail com o código Pix é enviado pelo próprio MP.
 - Falha de cobrança: ver log da Vercel (`falha ao criar cobrança`).
-- Testado em produção: só Pix (MP). Cartão (MP) e PagBank ainda não.
+- Testado em produção: Pix e cartão de crédito (MP), 2026-10-05, R$ 1,00 (cartão gravou taxa 0,03). A Orders API EXIGE `payment_method.id` (bandeira) no cartão: vem do Brick (`formData.payment_method_id`) via `cartao.bandeira`. PagBank ainda não testado.
 
 ## Relatórios (menu "Relatórios", `/gestao/relatorios`, 2026-09-30)
 
@@ -332,7 +332,7 @@ PC e fala comigo pelo celular (Remote Control): respostas CURTAS, português sim
   telefone e horário em Configurações; fazer 1 pedido real com Pix de valor baixo (com autorização), conferir alerta sonoro,
   previsão, impressão Epson 80 mm; testar PagBank e cartão (MP) com valor baixo; trocar os QR codes físicos para
   `/l/trailer-do-erivan`. Eu monto o passo a passo curtinho e confiro no banco/logs depois de cada teste.
-- [x] 5. **Taxa real do gateway** (feito e VALIDADO em produção 2026-10-05, só Mercado Pago/Pix): a API de Orders NÃO traz taxa nem `fee_details`; o que funcionou foi `GET /v1/payments/search?external_reference=<pedidoId>` e taxa = `transaction_amount − transaction_details.net_received_amount` (`src/lib/pagamento/taxa.ts`, melhor esforço, roda no webhook depois de confirmar). Pix de R$ 1,00 gravou taxa 0,01 / líquido 0,99. Se não achar, guarda a resposta crua em `eventos_saude` (diagnóstico). Cartão (MP) e PagBank: NÃO validados (PagBank nem tem leitura de taxa ainda).
+- [x] 5. **Taxa real do gateway** (feito e VALIDADO em produção 2026-10-05, só Mercado Pago/Pix): a API de Orders NÃO traz taxa nem `fee_details`; o que funcionou foi `GET /v1/payments/search?external_reference=<pedidoId>` e taxa = `transaction_amount − transaction_details.net_received_amount` (`src/lib/pagamento/taxa.ts`, melhor esforço, roda no webhook depois de confirmar). Pix de R$ 1,00 gravou taxa 0,01 / líquido 0,99. Se não achar, guarda a resposta crua em `eventos_saude` (diagnóstico). Cartão MP também gravou taxa (0,03 em R$ 1,00). PagBank: NÃO validado (nem tem leitura de taxa ainda).
 - [x] 6. **Alertas de falha** (feito 2026-10-04, local, sem push): falhas de cobrança (`pagamento/criar`), de confirmar pedido nos webhooks MP/PagBank e do polling do iFood vão pra tabela `eventos_saude` via `registrarFalha` (`src/lib/saude/registrar.ts`, nunca lança); tela `/super-admin/saude` mostra últimas 50 falhas e o último polling por loja (PARADO se >3 min). Aviso ativo é opcional: env `ALERTA_WEBHOOK_URL` (POST texto, ex. ntfy.sh/Slack; mesmo tipo+loja só avisa 1x/15 min). SEM a env nada é enviado. Não há alerta se o próprio cron parar (só aparece PARADO na tela). Não exercitado com falha real.
 
 ### Fase 2 — iFood em produção (homologação só de Orders + Events, decidido em 04/10)
