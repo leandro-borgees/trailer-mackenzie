@@ -332,8 +332,7 @@ PC e fala comigo pelo celular (Remote Control): respostas CURTAS, português sim
   telefone e horário em Configurações; fazer 1 pedido real com Pix de valor baixo (com autorização), conferir alerta sonoro,
   previsão, impressão Epson 80 mm; testar PagBank e cartão (MP) com valor baixo; trocar os QR codes físicos para
   `/l/trailer-do-erivan`. Eu monto o passo a passo curtinho e confiro no banco/logs depois de cada teste.
-- [ ] 5. **Taxa real do gateway** (AUTÔNOMO; validar com o pedido do item 4): ler a taxa no webhook do Mercado Pago/PagBank e
-  gravar em `transacoes.taxa_gateway`, para o "valor líquido" da Receita deixar de ser igual ao bruto.
+- [x] 5. **Taxa real do gateway** (feito 2026-10-04 SÓ pro Mercado Pago, local, NÃO validado): após confirmar o pedido, o webhook MP consulta `GET /v1/orders/{id}` e grava a soma de `fee_details[].amount` em `transacoes.taxa_gateway` (`src/lib/pagamento/taxa.ts`, melhor esforço, nunca atrapalha a confirmação). Não sei se a Orders API devolve `fee_details`: se não vier, a taxa fica 0 e o log da Vercel mostra `taxa mercadopago: order sem fee_details` com a resposta, pra achar o campo certo no 1º pedido real (item 4). PagBank: NÃO feito (campo de taxa desconhecido).
 - [x] 6. **Alertas de falha** (feito 2026-10-04, local, sem push): falhas de cobrança (`pagamento/criar`), de confirmar pedido nos webhooks MP/PagBank e do polling do iFood vão pra tabela `eventos_saude` via `registrarFalha` (`src/lib/saude/registrar.ts`, nunca lança); tela `/super-admin/saude` mostra últimas 50 falhas e o último polling por loja (PARADO se >3 min). Aviso ativo é opcional: env `ALERTA_WEBHOOK_URL` (POST texto, ex. ntfy.sh/Slack; mesmo tipo+loja só avisa 1x/15 min). SEM a env nada é enviado. Não há alerta se o próprio cron parar (só aparece PARADO na tela). Não exercitado com falha real.
 
 ### Fase 2 — iFood em produção (homologação só de Orders + Events, decidido em 04/10)

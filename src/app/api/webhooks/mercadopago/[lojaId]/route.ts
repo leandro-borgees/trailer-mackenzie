@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { validarAutenticidadeWebhookMercadoPago } from "@/lib/pagamento/mercadopago";
 import { getConfiguracaoPagamentoSecreta } from "@/lib/pagamento/configuracao";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
+import { gravarTaxaMercadoPago } from "@/lib/pagamento/taxa";
 import { registrarFalha } from "@/lib/saude/registrar";
 
 interface PayloadWebhookMercadoPago {
@@ -68,6 +69,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ loj
       await registrarFalha({ tipo: "webhook_pagamento", lojaId, mensagem: `Mercado Pago aprovou o pagamento, mas não confirmei o pedido: ${error.message}`, detalhe: { pedidoId, gateway: "mercado_pago" } });
       return NextResponse.json({ error: "Falha ao confirmar pedido." }, { status: 500 });
     }
+
+    // melhor esforço: lê a taxa do MP e grava em transacoes (a RPC acima já criou a linha)
+    await gravarTaxaMercadoPago(secreta.mercadoPagoAccessToken, payload.data?.id ?? "", pedidoId);
   }
 
   return NextResponse.json({ ok: true });
