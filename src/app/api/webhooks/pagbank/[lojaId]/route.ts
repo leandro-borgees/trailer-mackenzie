@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { validarAutenticidadeWebhookPagBank } from "@/lib/pagamento/pagbank";
 import { getConfiguracaoPagamentoSecreta } from "@/lib/pagamento/configuracao";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
+import { registrarFalha } from "@/lib/saude/registrar";
 
 interface ChargeWebhook {
   id?: string;
@@ -65,6 +66,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ loj
     });
     if (error) {
       console.error("webhook pagbank: falha ao confirmar pedido", error);
+      await registrarFalha({ tipo: "webhook_pagamento", lojaId, mensagem: `PagBank aprovou o pagamento, mas não confirmei o pedido: ${error.message}`, detalhe: { pedidoId, gateway: "pagbank" } });
       return NextResponse.json({ error: "Falha ao confirmar pedido." }, { status: 500 });
     }
   }

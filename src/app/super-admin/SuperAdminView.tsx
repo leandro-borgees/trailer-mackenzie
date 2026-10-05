@@ -43,6 +43,10 @@ export function SuperAdminView({ lojasIniciais }: { lojasIniciais: Loja[] }) {
           + Nova loja
         </Link>
 
+        <Link href="/super-admin/saude" className="mt-3 block text-center text-sm font-extrabold text-ink-soft underline sm:text-left">
+          Saúde do sistema (falhas e polling)
+        </Link>
+
         <div className="mt-6 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
           {lojas.length === 0 && (
             <p className="col-span-full py-10 text-center text-sm text-ink-soft">Nenhuma loja cadastrada ainda.</p>

@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
+import { registrarFalha } from "@/lib/saude/registrar";
 import { pollLoja, type IntegracaoParaPolling } from "@/lib/ifood/eventos";
 
 function segredoConfere(recebido: string | null): boolean {
@@ -31,12 +32,21 @@ async function executar(request: Request) {
   const lojas = (data ?? []) as IntegracaoParaPolling[];
   const resultados = await Promise.allSettled(lojas.map((l) => pollLoja(l)));
 
-  resultados.forEach((r, i) => {
-    if (r.status === "rejected") {
-      const mensagem = r.reason instanceof Error ? r.reason.message : String(r.reason);
-      console.error("[ifood] polling falhou para a loja", lojas[i].loja_id, mensagem);
-    }
-  });
+  await Promise.all(
+    resultados.map(async (r, i) => {
+      if (r.status === "rejected") {
+        const mensagem = r.reason instanceof Error ? r.reason.message : String(r.reason);
+        console.error("[ifood] polling falhou para a loja", lojas[i].loja_id, mensagem);
+        await registrarFalha({ tipo: "ifood_polling", lojaId: lojas[i].loja_id, mensagem });
+      } else if (r.value.erros > 0) {
+        await registrarFalha({
+          tipo: "ifood_polling",
+          lojaId: lojas[i].loja_id,
+          mensagem: `${r.value.erros} de ${r.value.recebidos} evento(s) do iFood falharam ao processar.`,
+        });
+      }
+    }),
+  );
 
   return NextResponse.json({
     lojas: lojas.length,

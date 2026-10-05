@@ -7,6 +7,7 @@ import { ErroPagamento } from "@/lib/pagamento/tipos";
 import { celularValido } from "@/lib/validacao";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { cotarEntrega, lerConfigEntrega } from "@/lib/entrega/cotar";
+import { registrarFalha } from "@/lib/saude/registrar";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { MetodoPagamento } from "@/lib/pagamento/tipos";
 
@@ -282,6 +283,12 @@ export async function POST(request: Request) {
   } catch (e) {
     console.error("pagamento/criar: falha ao criar cobrança", { pedidoId, gateway, metodo: corpo.metodo }, e);
     const mensagem = e instanceof ErroPagamento ? e.message : "Não foi possível processar o pagamento.";
+    await registrarFalha({
+      tipo: "cobranca",
+      lojaId: loja.id,
+      mensagem: e instanceof Error ? e.message : String(e),
+      detalhe: { pedidoId, gateway, metodo: corpo.metodo },
+    });
     // pedido fica "aguardando_pagamento" — o cliente pode tentar de novo pelo /pedido/[id].
     return NextResponse.json({ pedidoId, error: mensagem }, { status: 502 });
   }

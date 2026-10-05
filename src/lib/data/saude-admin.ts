@@ -1,0 +1,46 @@
+import { createClient } from "@/lib/supabase/server";
+
+export interface EventoSaude {
+  id: string;
+  loja_id: string | null;
+  tipo: "cobranca" | "webhook_pagamento" | "ifood_polling";
+  mensagem: string;
+  criado_em: string;
+  loja_nome: string | null;
+}
+
+export interface PollingLoja {
+  loja_id: string;
+  loja_nome: string;
+  status: string;
+  ultimo_polling_em: string | null;
+  ultimo_erro: string | null;
+  parado: boolean;
+}
+
+/** Visão de saúde do sistema (só leitura, RLS: super-admin). */
+export async function getSaude(): Promise<{ eventos: EventoSaude[]; polling: PollingLoja[] }> {
+  const supabase = await createClient();
+  const [{ data: eventos, error: e1 }, { data: integ, error: e2 }, { data: lojas, error: e3 }] = await Promise.all([
+    supabase.from("eventos_saude").select("id, loja_id, tipo, mensagem, criado_em").order("criado_em", { ascending: false }).limit(50),
+    supabase.from("loja_integracoes").select("loja_id, status, ultimo_polling_em, ultimo_erro").eq("provedor", "ifood").eq("status", "conectada"),
+    supabase.from("lojas").select("id, nome"),
+  ]);
+  if (e1) throw e1;
+  if (e2) throw e2;
+  if (e3) throw e3;
+
+  const nomes = new Map((lojas ?? []).map((l) => [l.id as string, l.nome as string]));
+  return {
+    eventos: (eventos ?? []).map((e) => ({ ...(e as Omit<EventoSaude, "loja_nome">), loja_nome: e.loja_id ? (nomes.get(e.loja_id) ?? null) : null })),
+    polling: (integ ?? []).map((i) => ({
+      loja_id: i.loja_id,
+      loja_nome: nomes.get(i.loja_id) ?? i.loja_id,
+      status: i.status,
+      ultimo_polling_em: i.ultimo_polling_em,
+      ultimo_erro: i.ultimo_erro,
+      // o cron roda a cada 30 s: sem sinal há mais de 3 min = parado
+      parado: !i.ultimo_polling_em || Date.now() - new Date(i.ultimo_polling_em).getTime() > 3 * 60 * 1000,
+    })),
+  };
+}
