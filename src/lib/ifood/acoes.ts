@@ -15,6 +15,22 @@ export function pedidoPronto(lojaId: string, orderId: string) {
   return ifoodPost(lojaId, `/order/v1.0/orders/${orderId}/readyToPickup`);
 }
 
+export function despacharPedido(lojaId: string, orderId: string) {
+  return ifoodPost(lojaId, `/order/v1.0/orders/${orderId}/dispatch`);
+}
+
+/** "Pronto" do painel. Entrega feita pela própria loja (DELIVERY + deliveredBy MERCHANT) é
+ * despachada (`dispatch`, evento DSP); retirada e entrega do iFood avisam que está pronto
+ * (`readyToPickup`, evento RTP). ⚠️ Regra conforme a documentação do módulo Order, ainda não
+ * validada contra o iFood: se não der pra ler o pedido, cai no `readyToPickup` de sempre. */
+export async function pedidoProntoOuDespachado(lojaId: string, orderId: string) {
+  const pedido = await ifoodFetch<{ orderType?: string; delivery?: { deliveredBy?: string } }>(lojaId, `/order/v1.0/orders/${orderId}`).catch(
+    () => null,
+  );
+  if (pedido?.orderType === "DELIVERY" && pedido.delivery?.deliveredBy === "MERCHANT") return despacharPedido(lojaId, orderId);
+  return pedidoPronto(lojaId, orderId);
+}
+
 interface MotivoCancelamento {
   cancelCodeId?: string;
   cancellationCode?: string;

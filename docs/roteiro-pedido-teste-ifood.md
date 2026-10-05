@@ -6,6 +6,15 @@ Objetivo: gerar evidência do ciclo inteiro (PLC → CFM → RTP → DSP/CON) e 
 **Onde:** só na `loja-teste` (conta de teste do iFood). NUNCA conectar essa conta à loja real.
 Confira o slug na URL: `/l/loja-teste/gestao`.
 
+**Atualização (2026-10-05):** a homologação de Orders + Events agora é um assistente no portal
+(Homologação > Nova homologação, só o dono do app, 1 tentativa a cada 4 h, escolher POLLING). Ele
+cria os pedidos de teste sozinho, em 5 etapas: conectividade, receber/confirmar, cancelar,
+despachar, concluir. Este roteiro serve de ensaio manual. Antes de começar: conferir que o
+polling roda (`ultimo_polling_em` em `loja_integracoes` recente; o job `ifood-poll` dava 401 por
+falta do `CRON_SECRET` na Vercel, corrigido hoje). O botão "Pronto" agora faz `dispatch` quando o
+pedido é entrega da própria loja (`deliveredBy: MERCHANT`) e `readyToPickup` nos demais; nenhum
+dos dois foi validado contra o iFood ainda.
+
 Os nomes exatos dos menus do Portal do Desenvolvedor abaixo são do plano do projeto e
 não foram conferidos; ajuste se estiverem diferentes.
 
