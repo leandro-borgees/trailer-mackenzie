@@ -25,9 +25,9 @@ export interface IntegracaoParaPolling {
   interrupcao_ate: string | null;
 }
 
-/** Consulta os eventos novos de UMA loja, aplica no banco e confirma (ack) só
- * o que foi processado. Evento não confirmado volta no próximo polling, então
- * tudo aqui é idempotente (PK em ifood_eventos, índice único em pedidos e
+/** Consulta os eventos novos de UMA loja, grava todos, confirma (ack) logo em
+ * seguida e só então aplica no banco (com nova tentativa dos que falharam antes).
+ * Tudo aqui é idempotente (PK em ifood_eventos, índice único em pedidos e
  * "do nothing" na RPC). */
 export async function pollLoja(integracao: IntegracaoParaPolling): Promise<{ recebidos: number; erros: number }> {
   const { loja_id: lojaId, merchant_id: merchantId } = integracao;
@@ -38,27 +38,62 @@ export async function pollLoja(integracao: IntegracaoParaPolling): Promise<{ rec
       headers: { "x-polling-merchants": merchantId },
     })) ?? [];
 
-  const confirmar: { id: string }[] = [];
   let erros = 0;
 
+  // 1) Guarda TODOS os eventos recebidos (JSON cru) e confirma (ACK) já em seguida: a homologação do
+  //    iFood exige ACK de tudo que veio no polling, logo após a requisição. Só deixa de confirmar o
+  //    evento que não conseguimos gravar (ele volta no próximo polling).
+  const confirmar: { id: string }[] = [];
+  const pendentes: EventoIfood[] = [];
   for (const evento of eventos) {
     try {
-      const { data: registro } = await supabase.from("ifood_eventos").select("processado_em").eq("id", evento.id).maybeSingle();
+      const { data: registro, error: erroLeitura } = await supabase
+        .from("ifood_eventos")
+        .select("processado_em")
+        .eq("id", evento.id)
+        .maybeSingle();
+      if (erroLeitura) throw erroLeitura;
 
       if (!registro) {
-        await supabase.from("ifood_eventos").insert({
+        const { error: erroGravacao } = await supabase.from("ifood_eventos").insert({
           id: evento.id,
           loja_id: lojaId,
           pedido_origem_id: evento.orderId ?? null,
           codigo: evento.code,
           evento_json: evento,
         });
+        if (erroGravacao) throw erroGravacao;
       }
-
-      if (!registro?.processado_em) await processarEvento(lojaId, integracao.auto_confirmar, evento);
-
-      await supabase.from("ifood_eventos").update({ processado_em: new Date().toISOString(), erro: null }).eq("id", evento.id);
       confirmar.push({ id: evento.id });
+      if (!registro?.processado_em) pendentes.push(evento);
+    } catch (e) {
+      erros++;
+      console.error("[ifood] não gravou o evento (sem ACK)", evento.id, evento.code, e instanceof Error ? e.message : e);
+    }
+  }
+  if (confirmar.length > 0) await ifoodPost(lojaId, "/events/v1.0/events/acknowledgment", confirmar);
+
+  // 2) Eventos que falharam em ciclos anteriores (já confirmados, então o iFood não reenvia): tenta de
+  //    novo, os mais antigos primeiro. O iFood guarda os eventos por 8 h, janela usada também aqui.
+  const idsDoCiclo = new Set(eventos.map((e) => e.id));
+  const { data: atrasados } = await supabase
+    .from("ifood_eventos")
+    .select("evento_json")
+    .eq("loja_id", lojaId)
+    .is("processado_em", null)
+    .gte("recebido_em", new Date(Date.now() - 8 * 3600_000).toISOString())
+    .order("recebido_em", { ascending: true })
+    .limit(20);
+  const fila = [
+    ...((atrasados ?? []).map((r) => r.evento_json as EventoIfood | null).filter((e): e is EventoIfood => !!e && !idsDoCiclo.has(e.id))),
+    ...pendentes,
+  ];
+
+  // 3) Processa.
+  for (const evento of fila) {
+    try {
+      await processarEvento(lojaId, integracao.auto_confirmar, evento);
+      await supabase.from("ifood_eventos").update({ processado_em: new Date().toISOString(), erro: null }).eq("id", evento.id);
     } catch (e) {
       erros++;
       const mensagem = e instanceof Error ? e.message : String(e);
@@ -66,8 +101,6 @@ export async function pollLoja(integracao: IntegracaoParaPolling): Promise<{ rec
       await supabase.from("ifood_eventos").update({ erro: mensagem.slice(0, 500) }).eq("id", evento.id);
     }
   }
-
-  if (confirmar.length > 0) await ifoodPost(lojaId, "/events/v1.0/events/acknowledgment", confirmar);
 
   // loja aberta/fechada: falha aqui não atrapalha os pedidos, só aparece na tela.
   let erroAberto: string | null = null;
