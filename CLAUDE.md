@@ -6,6 +6,8 @@ Vila Mackenzie (`trailer-do-erivan`), hoje SÓ retirada presencial (a entrega pr
 no Erivan; ver "Entrega").
 O dono do food truck é outra pessoa (não o dono do projeto).
 
+> **Próximos passos: ver "PLANO DE DESENVOLVIMENTO" (fila ativa por prioridade, mais abaixo). Comece por lá.**
+
 ## Stack
 
 Next.js 16 (App Router) + TypeScript + Tailwind v4 · Supabase (Postgres + Auth)
@@ -296,6 +298,85 @@ App **distribuído** do Portal do Desenvolvedor (credenciais `IFOOD_CLIENT_ID`/
   na fila de produção).
 - Vitest não roda nesta máquina (Windows Application Control bloqueia o binário nativo do
   rollup) — validar lógica pura com `node --experimental-strip-types`.
+
+## PLANO DE DESENVOLVIMENTO (fila ativa, definida em 2026-10-04)
+
+Esta é a fila de trabalho: seguir na ordem, marcando `[x]` ao concluir e registrando o resultado numa linha. A seção
+"Pendências" mais abaixo é o histórico; quando um item daqui afetar uma pendência, atualize as duas. O dono trabalha fora do
+PC e fala comigo pelo celular (Remote Control): respostas CURTAS, português simples, um passo por vez.
+
+**Como trabalhar pelo celular**
+- "faz o 3" = executar o item 3 do plano. "próximo" = o primeiro item aberto cuja marca seja AUTÔNOMO.
+- Marcas: **AUTÔNOMO** = eu faço sozinho (código, testes, commit local, pesquisa). **PRECISA DO DONO** = depende de conta, CNPJ,
+  decisão, dinheiro ou clique no portal de terceiros: eu preparo tudo e peço UMA coisa objetiva.
+- Regras fixas: nunca dar push/publicar sem o dono mandar ("publica"); nunca criar pedido/cobrança de teste no Erivan sem
+  autorização explícita (testar na `loja-teste`); nunca pedir senha/token/chave no chat (vão só na Vercel/`.env.local`); depois de
+  cada tarefa, 3 a 5 linhas: o que mudou, como conferi, o que falta. Se o dono sumir, seguir sozinho só nos itens AUTÔNOMO e
+  deixar commits locais.
+- Esperas externas com prazo (começar cedo): resposta/critérios de homologação do iFood (item 7), cadastro no provedor de entrega
+  (item 10), definição de preços (item 15).
+
+### Fase 0 — Proteger o que já existe (rápido, AUTÔNOMO)
+- [ ] 1. **Auditoria de permissões do banco.** Descobrimos que função nova no Supabase nasce com `execute` para `anon` e
+  `authenticated`. Listar TODAS as funções de `public` com `has_function_privilege`, revogar o que não deve ser chamável pelo
+  cliente, revisar RLS de cada tabela (principalmente `pedidos`, `enderecos_cliente`, `campanha_envios`) e rodar o
+  `get_advisors` de segurança. Registrar o resultado em `docs/auditoria-seguranca.md`.
+- [ ] 2. **CI no GitHub** (workflow que roda `tsc`, `eslint` e Vitest a cada push): o Vitest não roda nesta máquina (bloqueio do
+  Windows), então hoje os testes `*.test.ts` nunca rodam de verdade. Deixar o resultado visível no commit/deploy.
+- [ ] 3. **QA das ações que gravam no painel** (redesign de 01/10 só foi conferido em leitura): na `loja-teste`, exercitar
+  pausar produto, salvar/publicar, promoções, campanhas, clientes, Configurações (horário/endereço/entrega), Kanban de pedidos
+  (avançar, cancelar, entrega) e impressão (comanda de exemplo). Corrigir o que quebrar.
+
+### Fase 1 — Erivan vendendo de verdade
+- [ ] 4. **Checklist de lançamento do Erivan** (PRECISA DO DONO: dono do food truck + dono do projeto): cadastrar endereço,
+  telefone e horário em Configurações; fazer 1 pedido real com Pix de valor baixo (com autorização), conferir alerta sonoro,
+  previsão, impressão Epson 80 mm; testar PagBank e cartão (MP) com valor baixo; trocar os QR codes físicos para
+  `/l/trailer-do-erivan`. Eu monto o passo a passo curtinho e confiro no banco/logs depois de cada teste.
+- [ ] 5. **Taxa real do gateway** (AUTÔNOMO; validar com o pedido do item 4): ler a taxa no webhook do Mercado Pago/PagBank e
+  gravar em `transacoes.taxa_gateway`, para o "valor líquido" da Receita deixar de ser igual ao bruto.
+- [ ] 6. **Alertas de falha** (AUTÔNOMO): avisar o dono (push/e-mail) quando falhar cobrança, webhook de pagamento ou o polling do
+  iFood, e uma tela/rota simples de "saúde" (último polling, últimos erros). Hoje só se descobre olhando o log da Vercel.
+
+### Fase 2 — iFood em produção (homologação só de Orders + Events, decidido em 04/10)
+- [ ] 7. **Preparar a homologação** (PRECISA DO DONO só pra mandar a lista de critérios de Orders+Events do Portal do
+  Desenvolvedor > Homologação, e clicar no simulador): comparar critério a critério com o código, corrigir lacunas, implementar o
+  fallback de informar o `merchantId` à mão (risco: `listarMerchants` usa a API Merchant), rodar `docs/roteiro-pedido-teste-ifood.md`
+  e reunir as evidências (`docs/evidencias-homologacao-ifood.md`).
+- [ ] 8. **Virar a chave pra produção** (PRECISA DO DONO: credenciais novas; nunca no chat): colocar `IFOOD_CLIENT_ID/SECRET`
+  novos e `IFOOD_MODULOS_ATIVOS=orders,events,widget` na Vercel e no `.env.local`, reconectar as lojas, acompanhar o 1º pedido real.
+- [ ] 9. **2ª rodada: Catálogo e Merchant** (depois da aprovação): cumprir os critérios de cada módulo, homologar, acrescentar
+  `catalog`/`merchant` em `IFOOD_MODULOS_ATIVOS` e religar importação de cardápio e aberto/fechado.
+
+### Fase 3 — Entrega parceira com rastreio (pesquisa e ranking na seção "Entrega")
+- [ ] 10. **Escolher o provedor e abrir a conta** (PRECISA DO DONO): sugestão Uber Direct (cartão por corrida, sem saldo, link de
+  rastreio). O dono cadastra em direct.uber.com e cota 2-3 rotas do Vila Mackenzie; me passa só os preços (chaves NUNCA no chat).
+- [ ] 11. **Camada de provedor de entrega + integração no sandbox** (AUTÔNOMO assim que houver credenciais de teste na Vercel): cotar,
+  chamar, cancelar e receber status por webhook, com credenciais por loja, seguindo o padrão do iFood/gateway.
+- [ ] 12. **Rastreio** (AUTÔNOMO): mostrar o `tracking_url` e os status do provedor no painel e na tela do cliente.
+- [ ] 13. **Acabamento da entrega** (AUTÔNOMO, pode ir antes do 10): endereços salvos preenchendo o formulário, taxa de entrega
+  separada em Relatórios/Receita, aviso ao cliente quando "saiu para entrega".
+- [ ] 14. **Teste real da entrega** (PRECISA DO DONO: um lojista que ligue a entrega e um pedido de verdade): é o único jeito de
+  validar entrega + pagamento juntos (a `loja-teste` não tem gateway).
+
+### Fase 4 — Monetização do MesaViva
+- [ ] 15. **Definir planos, preços e a promessa "sem percentual sobre pedidos"** (PRECISA DO DONO): os preços de `planos.ts` são
+  ilustrativos. Só divulgar depois disto.
+- [ ] 16. **Cobrança recorrente + criar conta e loja automaticamente** (AUTÔNOMO depois do 15; gateway de assinatura a definir):
+  checkout → webhook → `criar_loja` + conta do lojista + e-mail de boas-vindas, e onboarding guiado (endereço, horário, cardápio,
+  gateway).
+- [ ] 17. **Divulgação**: landing em `/` (só depois dos QR codes do Erivan trocados), revisão de textos e termos de uso.
+
+### Fase 5 — Crescimento (ordem sugerida, rever a cada fase)
+- [ ] 18. **WhatsApp automático** ("pedido pronto" e Marketing real): provedor ainda não escolhido (PRECISA DO DONO); NÃO supor.
+- [ ] 19. **Pedido sem cadastro** (guest) e **cupom de fidelidade** (regra já anotada em memória: 5 pedidos/30 dias = R$ 25).
+- [ ] 20. **Outras integrações**: 99Food (exige NDA, CNPJ e qualificação; ver `docs/plano-integracao-99food.md`) e Keeta, só depois
+  do iFood estar estável em produção.
+- [ ] 21. **Fiscal (NFC-e)** com emissor (Focus NFe), seguindo o padrão do DepoX; hoje a tela é só visual.
+- [ ] 22. **Itens menores**: `preco_original` em `pedido_itens` (relatório de desconto), Dashboard/Receita separando faturamento do
+  iFood (decisão do dono), pizza do iFood (só com um lojista de pizzaria), mapa ao vivo do entregador próprio (ex.: Foody).
+
+**Ao concluir um item:** marcar `[x]`, anotar data e resultado em uma linha, atualizar a seção correspondente deste arquivo e o
+snapshot `schema-ifood-condominio.sql` se houve migration. Reavaliar a ordem se algo mudar (ex.: iFood aprovar antes do esperado).
 
 ## Pendências (atualizado em 2026-10-04)
 
