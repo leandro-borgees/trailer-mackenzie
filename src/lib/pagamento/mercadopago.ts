@@ -125,6 +125,8 @@ export async function criarCobrancaCartaoMercadoPago(
         {
           amount: (input.valorCentavos / 100).toFixed(2),
           payment_method: {
+            // a Orders API exige a bandeira; sem ela devolve "missing properties: id"
+            ...(input.cartao.bandeira && { id: input.cartao.bandeira }),
             type: input.metodo === "debito" ? "debit_card" : "credit_card",
             token: input.cartao.criptografado,
             installments: input.cartao.parcelas,

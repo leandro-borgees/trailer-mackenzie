@@ -20,6 +20,8 @@ export interface ItemCobranca {
 export interface DadosCartao {
   criptografado: string;
   parcelas: number;
+  /** Bandeira (ex.: "visa", "master"), que o Brick do Mercado Pago informa; o Orders API exige. */
+  bandeira?: string;
 }
 
 export interface CriarCobrancaInput {

@@ -230,7 +230,7 @@ export function PagamentoClient({ lojaId, lojaSlug, gatewayAtivo, mercadoPagoPub
   async function enviarPedido(payload: {
     metodo: MetodoPagamento;
     cpf: string;
-    cartao?: { criptografado: string; parcelas: number };
+    cartao?: { criptografado: string; parcelas: number; bandeira?: string };
   }) {
     if (!isSupabaseConfigured) {
       const pedido = criarPedido(itens);
@@ -343,7 +343,11 @@ export function PagamentoClient({ lojaId, lojaSlug, gatewayAtivo, mercadoPagoPub
     const cpfBrick = formData.payer?.identification?.number ?? "";
     const cartaoBrick =
       metodoEscolhido !== "pix" && "token" in formData
-        ? { criptografado: formData.token, parcelas: formData.installments ?? 1 }
+        ? {
+            criptografado: formData.token,
+            parcelas: formData.installments ?? 1,
+            bandeira: "payment_method_id" in formData ? String(formData.payment_method_id) : undefined,
+          }
         : undefined;
 
     setErro(null);

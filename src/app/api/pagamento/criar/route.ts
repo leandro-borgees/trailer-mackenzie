@@ -73,7 +73,7 @@ interface CorpoRequisicao {
   entrega?: EntregaInput | null;
   metodo: MetodoPagamento;
   cpf: string;
-  cartao?: { criptografado: string; parcelas: number };
+  cartao?: { criptografado: string; parcelas: number; bandeira?: string };
 }
 
 const limpar = (s: string | undefined, max: number) => (s ?? "").replace(/\s+/g, " ").trim().slice(0, max);
@@ -121,6 +121,9 @@ export async function POST(request: Request) {
   }
   if (!["pix", "debito", "credito"].includes(corpo.metodo)) {
     return NextResponse.json({ error: "Método de pagamento inválido." }, { status: 400 });
+  }
+  if (corpo.cartao?.bandeira !== undefined && !/^[a-z0-9_]{2,30}$/.test(corpo.cartao.bandeira)) {
+    return NextResponse.json({ error: "Bandeira do cartão inválida." }, { status: 400 });
   }
   if (corpo.metodo !== "pix" && !corpo.cartao?.criptografado) {
     return NextResponse.json({ error: "Dados do cartão ausentes." }, { status: 400 });
