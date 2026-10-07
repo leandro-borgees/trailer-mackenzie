@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Fora do código do app (build local da Vercel e scripts soltos de cadastro de fotos).
+    ".vercel/**",
+    "fotos_produtos/**",
   ]),
 ]);
 

@@ -319,11 +319,11 @@ PC e fala comigo pelo celular (Remote Control): respostas CURTAS, português sim
   (item 10), definição de preços (item 15).
 
 ### Fase 0 — Proteger o que já existe (rápido, AUTÔNOMO)
-- [ ] 1. **Auditoria de permissões do banco.** Descobrimos que função nova no Supabase nasce com `execute` para `anon` e
+- [x] 1. **Auditoria de permissões do banco** (feita 2026-10-06, migration aplicada em produção; relatório em `docs/auditoria-seguranca.md`: achado CRÍTICO corrigido, qualquer cliente logado podia virar super admin via PATCH em `perfis`; `anon` sem escrita nas tabelas e sem as RPCs de admin; função nova nasce sem permissão. Sobrou só o toggle "leaked password" do painel, que é do dono, e a enumeração de e-mail em `buscar_email_login`, documentada). Descobrimos que função nova no Supabase nasce com `execute` para `anon` e
   `authenticated`. Listar TODAS as funções de `public` com `has_function_privilege`, revogar o que não deve ser chamável pelo
   cliente, revisar RLS de cada tabela (principalmente `pedidos`, `enderecos_cliente`, `campanha_envios`) e rodar o
   `get_advisors` de segurança. Registrar o resultado em `docs/auditoria-seguranca.md`.
-- [ ] 2. **CI no GitHub** (workflow que roda `tsc`, `eslint` e Vitest a cada push): o Vitest não roda nesta máquina (bloqueio do
+- [x] 2. **CI no GitHub** (feito 2026-10-06: `.github/workflows/ci.yml` roda `tsc`, `eslint` e `vitest run` em push no master e PR; resultado do 1º run registrado abaixo quando conferido) (workflow que roda `tsc`, `eslint` e Vitest a cada push): o Vitest não roda nesta máquina (bloqueio do
   Windows), então hoje os testes `*.test.ts` nunca rodam de verdade. Deixar o resultado visível no commit/deploy.
 - [ ] 3. **QA das ações que gravam no painel** (redesign de 01/10 só foi conferido em leitura): na `loja-teste`, exercitar
   pausar produto, salvar/publicar, promoções, campanhas, clientes, Configurações (horário/endereço/entrega), Kanban de pedidos
@@ -343,6 +343,17 @@ PC e fala comigo pelo celular (Remote Control): respostas CURTAS, português sim
   confirmar, cancelar, despachar, concluir. Rodamos com o app de TESTE **Teste (D)** (distribuído, `IFOOD_CLIENT_ID` começa `7ca206…`; o código
   usa o fluxo de código de vínculo, por isso não serve o Teste (C), centralizado). O app "App" só ganha credenciais DEPOIS de homologado:
   NÃO trocar credenciais na Vercel antes disso.
+  **Tentativa 2 (05/10, ~09h25–09h35 Brasília): 49/60 (81%), reprovada SÓ no cenário "Pedido Cancelado" (0/10)**; heartbeat 10/10,
+  confirmado 10/10, despacho imediato e agendado 10/10, eventos 9/10 (parcial, aprovado). Causa (CONFIRMADA pelo dono): o cancelamento do
+  pedido 1445 foi feito pelo Portal do Parceiro, não pelo nosso app (o CAR veio com `CLIENT_ID ifood:partner_app_integration` e motivo
+  "teste"); a auditoria não viu nenhum `requestCancellation` do nosso app. **Na próxima tentativa, cancelar o pedido PELO NOSSO PAINEL**
+  (Gestão > Pedidos da `loja-teste` > Cancelar, escolhendo o motivo da lista), nunca pelo portal. `requestCancellation` ainda nunca foi
+  exercitado contra o iFood real. Pedido iFood concluído ficou com `entrega_status` nulo (cosmético). Próxima tentativa: após 4 h do envio.
+  **Tentativa 3 (06/10, EM ANDAMENTO, parada na etapa 3 Cancelar):** pedidos 3843, 9518, 4412, 5853 na `loja-teste` (confirmados pelo app, em
+  preparo); o assistente indicou o 6497 na etapa 3 da rodada anterior de 06/10 (outra sessão). Pendente: cancelar o pedido indicado PELO PAINEL
+  da `loja-teste` (`/l/loja-teste/gestao/pedidos`; o dono tentou no Erivan, que está desconectado de propósito, e a trava do merchant
+  recusou). Se o login do dono não for admin da `loja-teste`, conferir `loja_admins`. NUNCA gravar cancelamento direto no banco (não chega
+  ao iFood e seria prova falsa).
   **Tentativa 1 (04/10, cancelada em 05/10):** o "Testar conexão" falhou com "Origem do heartbeat vazia ou inválida. Esperado: POLLING.
   Recebido: POLLING." A causa provável é nossa: o cron `ifood-poll` estava dando **401** desde 01/10 (19h27 Brasília) porque o `CRON_SECRET`
   não existia na Vercel (presença por polling = polling a cada 30 s ativo; sem ele o iFood não vê a loja). Corrigido em 05/10 às 05h33
