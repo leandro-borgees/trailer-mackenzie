@@ -318,6 +318,10 @@ PC e fala comigo pelo celular (Remote Control): respostas CURTAS, português sim
 - Esperas externas com prazo (começar cedo): resposta/critérios de homologação do iFood (item 7), cadastro no provedor de entrega
   (item 10), definição de preços (item 15).
 
+**Pendências que dependem do dono (10/10):** (1) tentativa 5 da homologação iFood ~16h (ver item 7); (2) `gh auth refresh -h github.com -s workflow` e depois
+`git merge ci-workflow` + push para ligar o CI (item 2); (3) ligar "leaked password protection" no painel do Supabase Auth (item 1); (4) QA pelas telas do
+painel com o Chrome conectado (item 3).
+
 ### Fase 0 — Proteger o que já existe (rápido, AUTÔNOMO)
 - [x] 1. **Auditoria de permissões do banco** (feita 2026-10-06, migration aplicada em produção; relatório em `docs/auditoria-seguranca.md`: achado CRÍTICO corrigido, qualquer cliente logado podia virar super admin via PATCH em `perfis`; `anon` sem escrita nas tabelas e sem as RPCs de admin; função nova nasce sem permissão. Sobrou só o toggle "leaked password" do painel, que é do dono, e a enumeração de e-mail em `buscar_email_login`, documentada). Descobrimos que função nova no Supabase nasce com `execute` para `anon` e
   `authenticated`. Listar TODAS as funções de `public` com `has_function_privilege`, revogar o que não deve ser chamável pelo
@@ -335,7 +339,7 @@ PC e fala comigo pelo celular (Remote Control): respostas CURTAS, português sim
 - [x] 6. **Alertas de falha** (feito 2026-10-04, local, sem push): falhas de cobrança (`pagamento/criar`), de confirmar pedido nos webhooks MP/PagBank e do polling do iFood vão pra tabela `eventos_saude` via `registrarFalha` (`src/lib/saude/registrar.ts`, nunca lança); tela `/super-admin/saude` mostra últimas 50 falhas e o último polling por loja (PARADO se >3 min). Aviso ativo é opcional: env `ALERTA_WEBHOOK_URL` (POST texto, ex. ntfy.sh/Slack; mesmo tipo+loja só avisa 1x/15 min). SEM a env nada é enviado. Não há alerta se o próprio cron parar (só aparece PARADO na tela). Não exercitado com falha real.
 
 ### Fase 2 — iFood em produção (homologação só de Orders + Events, decidido em 04/10)
-- [ ] 7. **Preparar a homologação** (EM ANDAMENTO; estado em 2026-10-05, tudo no `master` e em produção, deploy conferido).
+- [ ] 7. **Preparar a homologação** (EM ANDAMENTO; estado em 2026-10-10: tentativa 4 reprovou só em "Despachado Agendado", correção e etapa "Saiu para entrega" já no `master`; falta a tentativa 5).
   **Como a homologação funciona** (conferido na doc, `developer.ifood.com.br/pt-BR/docs/food/guides/modules/{events,order}/homologation`;
   abrir pelo navegador embutido, `WebFetch` toma 403 e o Cloudflare às vezes barra: nunca contornar): assistente automático em Portal do
   Desenvolvedor > Homologação > Nova homologação, só o DONO do app, 1 tentativa por app a cada 4 h. Só lista o app "App" (PDV, distribuído,
@@ -356,7 +360,8 @@ PC e fala comigo pelo celular (Remote Control): respostas CURTAS, português sim
   em `despacharSeEntregaPropria` (`acoes.ts`): pedido SCHEDULED só despacha a partir de `deliveryDateTimeStart`; antes disso o painel mostra
   "Pedido agendado: só pode sair a partir de HH:mm" (HTTP 409, nada muda). NÃO validado contra o iFood: no teste a janela fica horas à frente;
   se o assistente exigir despachar DENTRO da janela, será preciso esperar até o início dela (conferir `schedule` do PLC em `ifood_eventos`).
-  Próxima tentativa: após 4 h (>= 14h). Relatório guardado só no PDF do dono (`Downloads/report.pdf`).
+  Próxima tentativa (5): marcada pelo dono para ~16h de 10/10. Relatório guardado só no PDF do dono (`Downloads/report.pdf`).
+  Antes de começar: conferir polling (`net._http_response`), deploy do `master` e que a `loja-teste` está `conectada`.
   **Etapa "Saiu para entrega" para pedido iFood com entrega da loja (feita 10/10, no `master`):** Pronto (`readyToPickup`) → "Saiu para entrega"
   (`a_caminho`: dispatch no iFood, respeita a janela de agendado; rota `pedido-status` com `novoStatus: a_caminho|entregue`) → "Entregue".
   Aparece só se `origem_dados.entregue_por = MERCHANT` (campo novo, só em pedidos novos; vem de `delivery.deliveredBy`). Migration
