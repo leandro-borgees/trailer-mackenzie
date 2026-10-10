@@ -425,6 +425,14 @@ painel com o Chrome conectado (item 3).
 - [ ] 19. **Pedido sem cadastro** (guest) e **cupom de fidelidade** (regra já anotada em memória: 5 pedidos/30 dias = R$ 25).
 - [ ] 20. **Outras integrações**: 99Food (exige NDA, CNPJ e qualificação; ver `docs/plano-integracao-99food.md`) e Keeta, só depois
   do iFood estar estável em produção.
+  **Estado em 2026-10-10:** *99Food:* qualificação ENVIADA pelo dono no portal (empresa Depox, CNPJ 69.285.669/0001-73), "Em análise"
+  (até 3 dias úteis, ~15/10); depois: criar app `BR_T_Trailler` + loja de teste e o dono me manda o YAML (nunca segredo no chat).
+  *Keeta:* docs oficiais em `api-docs.mykeeta.com` (cadastro de desenvolvedor, resposta em até 5 dias úteis → NDA → conta + loja de
+  teste → escopos Basic/Order/Product/Store → SIT → registro da marca → UAT). OAuth 2.0 e pedidos por WEBHOOK (sem polling).
+  99Food e Keeta concluíram em 03/11/2025 a integração ao padrão **Open Delivery** (Abrasel): conferir no YAML se o formato é o
+  mesmo e, se for, fazer UM conector para as duas. Keeta ainda só em Santos/São Vicente (SP). **Dono: pedir o cadastro de
+  desenvolvedor da Keeta** (ainda não feito). Tela Integrações já tem os cartões "99Food" e "Keeta" como "Em preparação"; migration
+  `2026-10-10_pedidos_origem_99food.sql` escrita e NÃO aplicada (aceita `99food`/`keeta` em `pedidos.origem`).
 - [ ] 21. **Fiscal (NFC-e)** com emissor (Focus NFe), seguindo o padrão do DepoX; hoje a tela é só visual.
 - [ ] 22. **Itens menores**: `preco_original` em `pedido_itens` (relatório de desconto), Dashboard/Receita separando faturamento do
   iFood (decisão do dono), pizza do iFood (só com um lojista de pizzaria), mapa ao vivo do entregador próprio (ex.: Foody).
