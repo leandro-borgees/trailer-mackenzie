@@ -349,6 +349,14 @@ PC e fala comigo pelo celular (Remote Control): respostas CURTAS, português sim
   "teste"); a auditoria não viu nenhum `requestCancellation` do nosso app. **Na próxima tentativa, cancelar o pedido PELO NOSSO PAINEL**
   (Gestão > Pedidos da `loja-teste` > Cancelar, escolhendo o motivo da lista), nunca pelo portal. `requestCancellation` ainda nunca foi
   exercitado contra o iFood real. Pedido iFood concluído ficou com `entrega_status` nulo (cosmético). Próxima tentativa: após 4 h do envio.
+  **Tentativa 4 (10/10 ~09h50–10h, Brasília): REJECTED, 59/60 menos 1 cenário.** Cancelamento agora PASSOU 10/10 (cancelado pelo painel: CAR com o
+  `CLIENT_ID` do nosso app, motivo da lista; botão Cancelar validado contra o iFood real). Heartbeat 10/10, eventos 9/10 (parcial, aprovado),
+  confirmado 10/10, despachado imediato 10/10. **Falhou só "Pedido Despachado Agendado" (0/10): "despachado antes da janela de entrega".**
+  O pedido agendado (`orderTiming: SCHEDULED`, `schedule.deliveryDateTimeStart` ~5 h depois da criação) recebeu RTP+DSP na hora. Correção feita
+  em `despacharSeEntregaPropria` (`acoes.ts`): pedido SCHEDULED só despacha a partir de `deliveryDateTimeStart`; antes disso o painel mostra
+  "Pedido agendado: só pode sair a partir de HH:mm" (HTTP 409, nada muda). NÃO validado contra o iFood: no teste a janela fica horas à frente;
+  se o assistente exigir despachar DENTRO da janela, será preciso esperar até o início dela (conferir `schedule` do PLC em `ifood_eventos`).
+  Próxima tentativa: após 4 h (>= 14h). Relatório guardado só no PDF do dono (`Downloads/report.pdf`).
   **Tentativa 3 (06/10, EM ANDAMENTO, parada na etapa 3 Cancelar):** pedidos 3843, 9518, 4412, 5853 na `loja-teste` (confirmados pelo app, em
   preparo); o assistente indicou o 6497 na etapa 3 da rodada anterior de 06/10 (outra sessão). Pendente: cancelar o pedido indicado PELO PAINEL
   da `loja-teste` (`/l/loja-teste/gestao/pedidos`; o dono tentou no Erivan, que está desconectado de propósito, e a trava do merchant

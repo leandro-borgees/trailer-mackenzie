@@ -25,10 +25,39 @@ export function despacharPedido(lojaId: string, orderId: string) {
  * têm essa chamada. ⚠️ Regra conforme a documentação, ainda não validada contra o iFood;
  * se não der pra ler o pedido, não despacha. */
 export async function despacharSeEntregaPropria(lojaId: string, orderId: string) {
-  const pedido = await ifoodFetch<{ orderType?: string; delivery?: { deliveredBy?: string } }>(lojaId, `/order/v1.0/orders/${orderId}`).catch(
-    () => null,
-  );
-  if (pedido?.orderType === "DELIVERY" && pedido.delivery?.deliveredBy === "MERCHANT") await despacharPedido(lojaId, orderId);
+  const pedido = await ifoodFetch<{
+    orderType?: string;
+    orderTiming?: string;
+    schedule?: { deliveryDateTimeStart?: string };
+    delivery?: { deliveredBy?: string; deliveryDateTime?: string };
+  }>(lojaId, `/order/v1.0/orders/${orderId}`).catch(() => null);
+  if (pedido?.orderType === "DELIVERY" && pedido.delivery?.deliveredBy === "MERCHANT") {
+    // Pedido AGENDADO: o dispatch só vale a partir do início da janela de entrega (o assistente de homologação
+    // reprovou o cenário "Despachado Agendado" porque despachamos antes dela).
+    if (pedido.orderTiming === "SCHEDULED") {
+      const inicio = pedido.schedule?.deliveryDateTimeStart ?? pedido.delivery?.deliveryDateTime;
+      const quando = inicio ? new Date(inicio) : null;
+      if (quando && !Number.isNaN(quando.getTime()) && quando.getTime() > Date.now()) {
+        throw new PedidoAgendadoAindaNaoLiberado(quando);
+      }
+    }
+    await despacharPedido(lojaId, orderId);
+  }
+}
+
+/** Pedido agendado cuja janela de entrega ainda não começou. A mensagem é mostrada ao lojista. */
+export class PedidoAgendadoAindaNaoLiberado extends Error {
+  constructor(public readonly inicio: Date) {
+    super(
+      `Pedido agendado: só pode sair para entrega a partir de ${inicio.toLocaleString("pt-BR", {
+        timeZone: "America/Sao_Paulo",
+        day: "2-digit",
+        month: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+      })} (horário de Brasília).`,
+    );
+  }
 }
 
 interface MotivoCancelamento {

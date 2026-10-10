@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { cancelarPedido, despacharSeEntregaPropria, pedidoPronto } from "@/lib/ifood/acoes";
+import { cancelarPedido, despacharSeEntregaPropria, pedidoPronto, PedidoAgendadoAindaNaoLiberado } from "@/lib/ifood/acoes";
 
 const STATUS_VALIDOS = ["em_preparo", "finalizado", "retirado", "cancelado"];
 
@@ -41,6 +41,9 @@ export async function POST(request: Request) {
     if (novoStatus === "retirado") await despacharSeEntregaPropria(pedido.loja_id, pedido.origem_pedido_id);
     if (novoStatus === "cancelado") await cancelarPedido(pedido.loja_id, pedido.origem_pedido_id, motivoCancelamento);
   } catch (e) {
+    if (e instanceof PedidoAgendadoAindaNaoLiberado) {
+      return NextResponse.json({ error: e.message }, { status: 409 });
+    }
     console.error("[ifood] ação no pedido falhou", e);
     return NextResponse.json({ error: "O iFood não aceitou a mudança. O pedido continua como estava." }, { status: 502 });
   }
