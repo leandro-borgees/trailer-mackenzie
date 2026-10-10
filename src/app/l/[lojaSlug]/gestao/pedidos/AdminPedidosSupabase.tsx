@@ -94,12 +94,12 @@ export function AdminPedidosSupabase({
       ),
     );
     try {
-      await avancarEntregaSupabase(pedidoId, novo);
+      await avancarEntregaSupabase(pedidoId, novo, anterior.find((p) => p.id === pedidoId)?.origem);
       mostrarToast(novo === "a_caminho" ? "Pedido saiu para entrega" : "Pedido entregue");
     } catch (e) {
       setPedidos(anterior);
       console.error(e);
-      mostrarToast("Não deu pra atualizar a entrega desse pedido. Tente de novo.", "erro");
+      mostrarToast(e instanceof Error && e.message ? e.message : "Não deu pra atualizar a entrega desse pedido. Tente de novo.", "erro");
     }
   }
 

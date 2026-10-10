@@ -166,6 +166,8 @@ export function mapearPedidoIfood(pedido: unknown): PedidoRegistro | null {
     itens,
     dados: {
       tipo,
+      // quem entrega (MERCHANT = a própria loja: o painel tem a etapa "Saiu para entrega" com dispatch)
+      entregue_por: tipo === "entrega" ? txt(delivery.deliveredBy) : null,
       endereco: tipo === "entrega" ? formatarEndereco(delivery) : null,
       pagamento: descreverPagamentos(p),
       observacoes: observacoes.length ? observacoes.join(" | ") : null,

@@ -357,6 +357,11 @@ PC e fala comigo pelo celular (Remote Control): respostas CURTAS, português sim
   "Pedido agendado: só pode sair a partir de HH:mm" (HTTP 409, nada muda). NÃO validado contra o iFood: no teste a janela fica horas à frente;
   se o assistente exigir despachar DENTRO da janela, será preciso esperar até o início dela (conferir `schedule` do PLC em `ifood_eventos`).
   Próxima tentativa: após 4 h (>= 14h). Relatório guardado só no PDF do dono (`Downloads/report.pdf`).
+  **Etapa "Saiu para entrega" para pedido iFood com entrega da loja (feita 10/10, no `master`):** Pronto (`readyToPickup`) → "Saiu para entrega"
+  (`a_caminho`: dispatch no iFood, respeita a janela de agendado; rota `pedido-status` com `novoStatus: a_caminho|entregue`) → "Entregue".
+  Aparece só se `origem_dados.entregue_por = MERCHANT` (campo novo, só em pedidos novos; vem de `delivery.deliveredBy`). Migration
+  `2026-10-10_entrega_ifood_propria.sql` (RPC `atualizar_entrega_pedido` aceita iFood; constraint `pedidos_entrega_conforme` aceita
+  `entrega_status` em origem iFood). Testado no banco em transação revertida; NÃO exercitado contra o iFood real (1ª vez será na homologação).
   **Tentativa 3 (06/10, EM ANDAMENTO, parada na etapa 3 Cancelar):** pedidos 3843, 9518, 4412, 5853 na `loja-teste` (confirmados pelo app, em
   preparo); o assistente indicou o 6497 na etapa 3 da rodada anterior de 06/10 (outra sessão). Pendente: cancelar o pedido indicado PELO PAINEL
   da `loja-teste` (`/l/loja-teste/gestao/pedidos`; o dono tentou no Erivan, que está desconectado de propósito, e a trava do merchant

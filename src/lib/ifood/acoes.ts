@@ -24,7 +24,7 @@ export function despacharPedido(lojaId: string, orderId: string) {
  * ("Pronto") vem ANTES; depois o `dispatch` (evento DSP). Retirada e entrega do iFood não
  * têm essa chamada. ⚠️ Regra conforme a documentação, ainda não validada contra o iFood;
  * se não der pra ler o pedido, não despacha. */
-export async function despacharSeEntregaPropria(lojaId: string, orderId: string) {
+export async function despacharSeEntregaPropria(lojaId: string, orderId: string): Promise<boolean> {
   const pedido = await ifoodFetch<{
     orderType?: string;
     orderTiming?: string;
@@ -42,7 +42,9 @@ export async function despacharSeEntregaPropria(lojaId: string, orderId: string)
       }
     }
     await despacharPedido(lojaId, orderId);
+    return true;
   }
+  return false;
 }
 
 /** Pedido agendado cuja janela de entrega ainda não começou. A mensagem é mostrada ao lojista. */

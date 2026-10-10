@@ -22,6 +22,14 @@ type PedidoEntrega = Pick<Pedido, "status" | "tipo_entrega" | "entrega_status">;
 /** Pedido de entrega da própria loja (o do iFood tem `origem_dados.tipo`, à parte). */
 export const ehEntregaPropria = (p: Pick<Pedido, "tipo_entrega">): boolean => p.tipo_entrega === "entrega";
 
+/** Pedido do iFood entregue pela própria loja: no painel passa por "Saiu para entrega" (dispatch) e "Entregue". */
+export const ehEntregaIfoodPropria = (p: Pick<Pedido, "origem" | "origem_dados">): boolean =>
+  p.origem === "ifood" && p.origem_dados?.tipo === "entrega" && p.origem_dados?.entregue_por === "MERCHANT";
+
+/** Entrega com etapa de saída no painel (própria do sistema ou do iFood com entrega da loja). */
+export const temEtapaDeEntrega = (p: Pick<Pedido, "tipo_entrega" | "origem" | "origem_dados">): boolean =>
+  ehEntregaPropria(p) || ehEntregaIfoodPropria(p);
+
 const cepComHifen = (cep: string) => (/^\d{8}$/.test(cep) ? `${cep.slice(0, 5)}-${cep.slice(5)}` : cep);
 
 /** "Avenida T 4, 100 - Apto 1 - Setor Bueno, Goiânia/GO - CEP 74230-030" */

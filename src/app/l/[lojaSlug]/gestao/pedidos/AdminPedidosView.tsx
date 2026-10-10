@@ -23,7 +23,7 @@ import { cn } from "@/lib/cn";
 import { nomeOrigem } from "@/lib/integracoes/origens";
 import type { Disputa, PedidoAdmin, StatusPedido } from "@/lib/types";
 import { DetalhePedidoCorpo, formatarDecorrido, resumoItens } from "./pedido-comum";
-import { ehEntregaPropria, rotuloStatusPedido } from "@/lib/entrega/pedido";
+import { ehEntregaPropria, rotuloStatusPedido, temEtapaDeEntrega } from "@/lib/entrega/pedido";
 import { buscarMotivosCancelamentoIfood, type MotivoCancelamentoIfood } from "@/lib/data/pedidos-actions";
 
 type Coluna = "preparo" | "pronto" | "entrega" | "finalizado";
@@ -40,7 +40,7 @@ const MAX_FINALIZADOS = 30;
 /** Em qual coluna o pedido está (null = fora do quadro: cancelado ou ainda sem pagar). */
 function colunaDoPedido(p: PedidoAdmin): Coluna | null {
   if (emPreparoStatus.includes(p.status)) return "preparo";
-  if (p.status === "finalizado") return ehEntregaPropria(p) && p.entrega_status === "a_caminho" ? "entrega" : "pronto";
+  if (p.status === "finalizado") return temEtapaDeEntrega(p) && p.entrega_status === "a_caminho" ? "entrega" : "pronto";
   if (p.status === "retirado") return "finalizado";
   return null;
 }
@@ -316,7 +316,7 @@ export function AdminPedidosView({
       case "preparo":
         return { rotulo: "Marcar como pronto", executar: () => onAvancar(p.id, "finalizado") };
       case "pronto":
-        if (ehEntregaPropria(p)) {
+        if (temEtapaDeEntrega(p)) {
           return onEntrega ? { rotulo: "Saiu para entrega", executar: () => onEntrega(p.id, "a_caminho") } : null;
         }
         return {

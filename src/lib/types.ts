@@ -113,6 +113,8 @@ export type OrigemPedido = "proprio" | "ifood" | "99food" | "keeta";
 /** Dados extras de pedido vindo de fora, já formatados pra tela/comanda. */
 export interface OrigemDados {
   tipo?: "entrega" | "retirada" | "local";
+  // iFood: delivery.deliveredBy (MERCHANT = entrega da própria loja)
+  entregue_por?: string | null;
   endereco?: string | null;
   pagamento?: string | null;
   observacoes?: string | null;

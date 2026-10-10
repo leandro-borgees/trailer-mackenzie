@@ -65,7 +65,25 @@ export async function avancarStatusSupabase(
 }
 
 /** Entrega própria: marca "saiu para entrega" / "entregue" (a função do banco confere a ordem e que quem chama é admin da loja). */
-export async function avancarEntregaSupabase(pedidoId: string, novo: "a_caminho" | "entregue"): Promise<void> {
+export async function avancarEntregaSupabase(
+  pedidoId: string,
+  novo: "a_caminho" | "entregue",
+  origem?: OrigemPedido,
+): Promise<void> {
+  // pedido do iFood com entrega da loja: o servidor manda o dispatch ao iFood antes de gravar aqui.
+  if (origem === "ifood") {
+    const resposta = await fetch("/api/integracoes/ifood/pedido-status", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ pedidoId, novoStatus: novo }),
+    });
+    if (!resposta.ok) {
+      const dados = await resposta.json().catch(() => ({}));
+      throw new Error(dados.error ?? "Falha ao atualizar a entrega no iFood.");
+    }
+    return;
+  }
+
   const { createClient } = await import("@/lib/supabase/client");
   const supabase = createClient();
   const { error } = await supabase.rpc("atualizar_entrega_pedido", { p_id: pedidoId, p_entrega_status: novo });
