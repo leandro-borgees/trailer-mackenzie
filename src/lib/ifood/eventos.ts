@@ -43,35 +43,51 @@ export async function pollLoja(integracao: IntegracaoParaPolling): Promise<{ rec
   // 1) Guarda TODOS os eventos recebidos (JSON cru) e confirma (ACK) já em seguida: a homologação do
   //    iFood exige ACK de tudo que veio no polling, logo após a requisição. Só deixa de confirmar o
   //    evento que não conseguimos gravar (ele volta no próximo polling).
-  const confirmar: { id: string }[] = [];
+  //    Duas idas ao banco no total (não duas por evento) pra o ACK sair o mais rápido possível, e cada
+  //    id é confirmado uma única vez (a doc pede "ACK apenas uma vez por evento").
+  const unicos = new Map<string, EventoIfood>();
+  for (const evento of eventos) if (!unicos.has(evento.id)) unicos.set(evento.id, evento);
   const pendentes: EventoIfood[] = [];
-  for (const evento of eventos) {
+  if (unicos.size > 0) {
     try {
-      const { data: registro, error: erroLeitura } = await supabase
+      const ids = [...unicos.keys()];
+      const { data: existentes, error: erroLeitura } = await supabase
         .from("ifood_eventos")
-        .select("processado_em")
-        .eq("id", evento.id)
-        .maybeSingle();
+        .select("id, processado_em")
+        .in("id", ids);
       if (erroLeitura) throw erroLeitura;
 
-      if (!registro) {
-        const { error: erroGravacao } = await supabase.from("ifood_eventos").insert({
-          id: evento.id,
-          loja_id: lojaId,
-          pedido_origem_id: evento.orderId ?? null,
-          codigo: evento.code,
-          evento_json: evento,
-        });
+      const jaGravados = new Map((existentes ?? []).map((r) => [r.id as string, r.processado_em as string | null]));
+      const novos = [...unicos.values()].filter((e) => !jaGravados.has(e.id));
+      if (novos.length > 0) {
+        const { error: erroGravacao } = await supabase.from("ifood_eventos").insert(
+          novos.map((e) => ({
+            id: e.id,
+            loja_id: lojaId,
+            pedido_origem_id: e.orderId ?? null,
+            codigo: e.code,
+            evento_json: e,
+          })),
+        );
         if (erroGravacao) throw erroGravacao;
       }
-      confirmar.push({ id: evento.id });
-      if (!registro?.processado_em) pendentes.push(evento);
+      for (const evento of unicos.values()) {
+        if (!jaGravados.get(evento.id)) pendentes.push(evento);
+      }
+      // ACK em lotes de até 2000 ids (limite da doc).
+      for (let i = 0; i < ids.length; i += 2000) {
+        await ifoodPost(
+          lojaId,
+          "/events/v1.0/events/acknowledgment",
+          ids.slice(i, i + 2000).map((id) => ({ id })),
+        );
+      }
     } catch (e) {
+      // nada foi confirmado: os eventos voltam no próximo polling
       erros++;
-      console.error("[ifood] não gravou o evento (sem ACK)", evento.id, evento.code, e instanceof Error ? e.message : e);
+      console.error("[ifood] não gravou os eventos (sem ACK)", e instanceof Error ? e.message : e);
     }
   }
-  if (confirmar.length > 0) await ifoodPost(lojaId, "/events/v1.0/events/acknowledgment", confirmar);
 
   // 2) Eventos que falharam em ciclos anteriores (já confirmados, então o iFood não reenvia): tenta de
   //    novo, os mais antigos primeiro. O iFood guarda os eventos por 8 h, janela usada também aqui.
