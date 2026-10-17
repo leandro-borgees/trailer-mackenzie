@@ -435,7 +435,7 @@ painel com o Chrome conectado (item 3).
   desenvolvedor da Keeta** (ainda não feito). Tela Integrações já tem os cartões "99Food" e "Keeta" como "Em preparação"; migration
   `2026-10-10_pedidos_origem_99food.sql` escrita e NÃO aplicada (aceita `99food`/`keeta` em `pedidos.origem`).
 - [ ] 21. **Fiscal (NFC-e)** com emissor (Focus NFe), seguindo o padrão do DepoX; hoje a tela é só visual.
-- [ ] 22. **Itens menores**: `preco_original` em `pedido_itens` (relatório de desconto), Dashboard/Receita separando faturamento do
+- [ ] 22. **Itens menores**: `preco_original` em `pedido_itens` (coluna já gravada desde 17/10; falta o relatório de desconto), Dashboard/Receita separando faturamento do
   iFood (decisão do dono), pizza do iFood (só com um lojista de pizzaria), mapa ao vivo do entregador próprio (ex.: Foody).
 
 **Ao concluir um item:** marcar `[x]`, anotar data e resultado em uma linha, atualizar a seção correspondente deste arquivo e o
@@ -473,7 +473,7 @@ cliente, landing/login/planos em `/mesaviva`, admin: Pedidos. Portado na branch
 6. Testar em produção: PagBank e cartão (MP). Impedir e-mail do MP c/ código Pix.
 7. Toggle "leaked password protection" do Supabase Auth (painel; baixa prioridade).
 8. WhatsApp "pedido pronto": stand-by (provedor não escolhido; NÃO supor).
-9. `pedido_itens` não guarda o preço original quando há promoção (só o preço
+9. (Banco FEITO em 2026-10-17: `pedido_itens.preco_original` = preço unitário sem promoção, gravado por `_criar_pedido_core`; testado em transação revertida na `loja-teste` (6,00/6,00 sem promoção, 3,00/6,00 com 50%); pedidos antigos e do iFood ficam nulos; backup em `migrations-aplicadas/_backup__criar_pedido_core_antes_preco_original.sql`. Falta só mostrar "desconto dado" em Receita/Relatórios.) Antes: `pedido_itens` não guardava o preço original quando há promoção (só o preço
    já com desconto em `preco_no_momento`) — não dá pra calcular "desconto
    total dado" com precisão para pedidos passados. Se quiser esse indicador
    na tela de Receita, precisa de migration pra também gravar `preco_original`

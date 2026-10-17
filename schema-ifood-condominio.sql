@@ -173,6 +173,7 @@ create table pedido_itens (
   tamanho_nome text,
   quantidade int not null check (quantidade > 0),
   preco_no_momento numeric(10,2) not null,
+  preco_original numeric(10,2), -- preço unitário sem promoção (2026-10-17); nulo em pedidos antigos e do iFood
   observacoes text
 );
 
@@ -1840,6 +1841,7 @@ declare
   v_produto produtos%rowtype;
   v_tamanho produto_tamanhos%rowtype;
   v_preco numeric(10,2);
+  v_preco_base numeric(10,2);
   v_tamanho_nome text;
   v_uuid_regex text := '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$';
   v_msg_item text := 'Um item do carrinho não existe mais. Remova-o e tente novamente.';
@@ -1921,6 +1923,7 @@ begin
       v_preco := v_produto.preco;
     end if;
 
+    v_preco_base := v_preco;
     v_preco := round(
       v_preco * (1 - percentual_promocao(p_loja_id, v_produto.id, v_produto.categoria) / 100),
       2
@@ -1963,11 +1966,12 @@ begin
     end loop;
 
     v_preco := v_preco + v_extra;
+    v_preco_base := v_preco_base + v_extra; -- preço sem promoção (promoção só vale no preço base)
 
-    insert into pedido_itens (pedido_id, produto_id, nome_produto_no_momento, tamanho_nome, quantidade, preco_no_momento, observacoes, opcoes)
+    insert into pedido_itens (pedido_id, produto_id, nome_produto_no_momento, tamanho_nome, quantidade, preco_no_momento, preco_original, observacoes, opcoes)
     values (
       v_pedido_id, v_produto.id, v_produto.nome, v_tamanho_nome,
-      (v_item->>'quantidade')::int, v_preco, v_item->>'observacoes',
+      (v_item->>'quantidade')::int, v_preco, v_preco_base, v_item->>'observacoes',
       case when jsonb_array_length(v_snapshot) > 0 then v_snapshot end
     );
 
