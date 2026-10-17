@@ -31,6 +31,16 @@ type Cotacao =
   | { estado: "ok"; taxa: number; km: number; aproximado: boolean; logradouro: string; bairro: string; cidade: string; uf: string }
   | { estado: "erro"; mensagem: string };
 
+interface EnderecoSalvo {
+  id: string;
+  cep: string;
+  logradouro: string;
+  numero: string;
+  complemento: string | null;
+  bairro: string;
+  referencia: string | null;
+}
+
 const campo =
   "w-full rounded-xl border border-line/70 bg-bg px-3.5 py-3 font-body text-[0.95rem] text-dark placeholder:text-ink-soft focus:border-orange focus:bg-white focus:outline-none";
 
@@ -60,6 +70,7 @@ export function EntregaSelecao({
   const [complemento, setComplemento] = useState("");
   const [referencia, setReferencia] = useState("");
   // resposta do servidor + a consulta a que ela se refere (resposta de consulta antiga nunca vale pra tela nova)
+  const [salvos, setSalvos] = useState<EnderecoSalvo[] | null>(null);
   const [resposta, setResposta] = useState<{ chave: string; cot: Cotacao } | null>(null);
 
   const cepLimpo = cep.replace(/\D/g, "");
@@ -67,6 +78,38 @@ export function EntregaSelecao({
   const chave = `${cepLimpo}|${numero.trim()}|${logradouro.trim()}|${bairro.trim()}`;
   const cotacao: Cotacao =
     modo !== "entrega" || incompleto ? { estado: "vazio" } : resposta?.chave === chave ? resposta.cot : { estado: "carregando" };
+
+  // endereços usados em compras anteriores (RLS: só os do próprio cliente); melhor esforço
+  useEffect(() => {
+    if (modo !== "entrega" || salvos !== null) return;
+    let cancelado = false;
+    import("@/lib/supabase/client")
+      .then(({ createClient }) =>
+        createClient()
+          .from("enderecos_cliente")
+          .select("id, cep, logradouro, numero, complemento, bairro, referencia")
+          .order("criado_em", { ascending: false })
+          .limit(5),
+      )
+      .then(({ data }) => {
+        if (!cancelado) setSalvos((data as EnderecoSalvo[] | null) ?? []);
+      })
+      .catch(() => {
+        if (!cancelado) setSalvos([]);
+      });
+    return () => {
+      cancelado = true;
+    };
+  }, [modo, salvos]);
+
+  function usarSalvo(e: EnderecoSalvo) {
+    setCep(formatarCep(e.cep));
+    setNumero(e.numero);
+    setLogradouro(e.logradouro);
+    setBairro(e.bairro);
+    setComplemento(e.complemento ?? "");
+    setReferencia(e.referencia ?? "");
+  }
 
   // CEP completo: preenche rua e bairro (ViaCEP; só o CEP sai do aparelho). O cliente pode corrigir.
   useEffect(() => {
@@ -176,6 +219,24 @@ export function EntregaSelecao({
 
       {modo === "entrega" && (
         <div className="mt-4 flex flex-col gap-3">
+          {salvos && salvos.length > 0 && (
+            <div>
+              <p className="mb-1.5 text-[0.82rem] font-bold text-dark">Seus endereços</p>
+              <div className="flex flex-col gap-2">
+                {salvos.map((e) => (
+                  <button
+                    key={e.id}
+                    type="button"
+                    onClick={() => usarSalvo(e)}
+                    className="rounded-xl border border-line/70 bg-bg px-3.5 py-2.5 text-left text-[0.85rem] text-dark hover:border-orange"
+                  >
+                    {e.logradouro}, {e.numero}
+                    {e.complemento ? ` · ${e.complemento}` : ""} · {e.bairro}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           <div className="flex gap-3">
             <div className="flex-[1.4]">
               <label htmlFor="ent-cep" className="mb-1.5 block text-[0.82rem] font-bold text-dark">
