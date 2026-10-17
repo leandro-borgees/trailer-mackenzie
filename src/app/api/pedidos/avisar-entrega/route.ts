@@ -1,0 +1,77 @@
+import { NextResponse } from "next/server";
+import webpush, { WebPushError } from "web-push";
+import { createClient } from "@/lib/supabase/server";
+
+/** Avisa por push o cliente do site que o pedido saiu para entrega. Melhor esforço: o painel
+ * chama DEPOIS de gravar `a_caminho`; o estado do pedido é conferido aqui (nada vem do client). */
+export async function POST(request: Request) {
+  if (!process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY) {
+    return NextResponse.json({ enviadas: 0, motivo: "push_nao_configurado" });
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
+
+  const { pedidoId } = (await request.json().catch(() => ({}))) as { pedidoId?: string };
+  if (!pedidoId) return NextResponse.json({ error: "Pedido não informado." }, { status: 400 });
+
+  // RLS: só enxerga o pedido quem é admin da loja dele
+  const { data: pedido } = await supabase
+    .from("pedidos")
+    .select("id, loja_id, cliente_id, entrega_status")
+    .eq("id", pedidoId)
+    .maybeSingle();
+  if (!pedido) return NextResponse.json({ error: "Pedido não encontrado." }, { status: 404 });
+
+  const { data: souAdmin } = await supabase.rpc("is_admin_da_loja", { p_loja_id: pedido.loja_id });
+  if (!souAdmin) return NextResponse.json({ error: "Acesso negado." }, { status: 403 });
+
+  if (pedido.entrega_status !== "a_caminho") return NextResponse.json({ enviadas: 0, motivo: "nao_saiu" });
+  if (!pedido.cliente_id) return NextResponse.json({ enviadas: 0, motivo: "sem_cliente" });
+
+  const { data: consentiu } = await supabase
+    .from("perfis")
+    .select("id")
+    .eq("id", pedido.cliente_id)
+    .eq("notificacoes_cardapio", true)
+    .maybeSingle();
+  if (!consentiu) return NextResponse.json({ enviadas: 0, motivo: "sem_consentimento" });
+
+  const [{ data: loja }, { data: inscricoes }] = await Promise.all([
+    supabase.from("lojas").select("slug, nome").eq("id", pedido.loja_id).maybeSingle(),
+    supabase
+      .from("push_subscriptions")
+      .select("id, endpoint, p256dh, auth")
+      .eq("loja_id", pedido.loja_id)
+      .eq("cliente_id", pedido.cliente_id),
+  ]);
+  if (!loja || !inscricoes || inscricoes.length === 0) return NextResponse.json({ enviadas: 0, motivo: "sem_inscritos" });
+
+  webpush.setVapidDetails("mailto:contato@trailerdoerivan.com.br", process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY);
+
+  const resultados = await Promise.allSettled(
+    inscricoes.map((s) =>
+      webpush.sendNotification(
+        { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
+        JSON.stringify({
+          titulo: loja.nome,
+          corpo: "Seu pedido saiu para entrega!",
+          url: `/l/${loja.slug}/pedido/${pedido.id}`,
+        }),
+      ),
+    ),
+  );
+
+  const expiradas = inscricoes
+    .filter((_, i) => {
+      const r = resultados[i];
+      return r.status === "rejected" && r.reason instanceof WebPushError && [404, 410].includes(r.reason.statusCode);
+    })
+    .map((s) => s.id);
+  if (expiradas.length > 0) await supabase.from("push_subscriptions").delete().in("id", expiradas);
+
+  return NextResponse.json({ enviadas: resultados.filter((r) => r.status === "fulfilled").length });
+}

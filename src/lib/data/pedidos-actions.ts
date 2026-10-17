@@ -88,6 +88,15 @@ export async function avancarEntregaSupabase(
   const supabase = createClient();
   const { error } = await supabase.rpc("atualizar_entrega_pedido", { p_id: pedidoId, p_entrega_status: novo });
   if (error) throw error;
+
+  // melhor esforço: se o aviso falhar, a entrega já está gravada
+  if (novo === "a_caminho") {
+    fetch("/api/pedidos/avisar-entrega", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ pedidoId }),
+    }).catch(() => {});
+  }
 }
 
 /** Mesma consulta de src/lib/data/pedidos.ts (getPedidosAdmin), só que via
