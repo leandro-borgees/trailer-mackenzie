@@ -39,7 +39,9 @@ produto_tamanhos, pedidos (inclui `pronto_estimado_em`), pedido_itens,
 push_subscriptions, clientes_loja, transacoes, campanhas, produto_grupos + produto_opcoes
 (complementos do cardápio), loja_integracoes + loja_integracoes_secretas + ifood_eventos
 (integração iFood), + clientes_manuais, promocoes, loja_fiscal, whatsapp_config, ifood_disputas, campanha_envios, enderecos_cliente
-(endereços salvos do cliente, preenchidos ao pagar uma entrega). RLS em todas.
+(endereços salvos do cliente, gravados ao pagar uma entrega e oferecidos no formulário de entrega seguinte). RLS em todas.
+`pedido_itens.preco_original` (2026-10-17): preço unitário SEM promoção (já com complementos), gravado por `_criar_pedido_core`; nulo em pedidos
+antigos e do iFood. Backup da função anterior: `migrations-aplicadas/_backup__criar_pedido_core_antes_preco_original.sql`.
 `clientes_loja` e `transacoes` são mantidas por trigger em `pedidos` (app só lê).
 RPCs: criar_pedido, atualizar_status_pedido (finalizar/cancelar), confirmar_pagamento_pedido
 (só webhook; entra em preparo com a previsão), buscar_email_login,
@@ -65,7 +67,7 @@ Status: `aguardando_pagamento` → `em_preparo` → `finalizado`
 `em_preparo` (`confirmar_pagamento_pedido` também grava `pronto_estimado_em`);
 não há etapa de aceite. `recebido` só existe em pedidos antigos (a UI trata como
 em preparo). Pedido só aparece pro admin depois de pago. Navegar/montar carrinho
-é livre; login só antes do pagamento. Admin: fila só com Em preparo/Prontos,
+é livre; login só antes do pagamento. Cliente do site recebe push quando a entrega própria sai (ver "Entrega"). Admin: fila só com Em preparo/Prontos,
 alerta sonoro no pedido novo e impressão de comanda 80 mm (`src/lib/impressao`),
 manual ou automática por aparelho. Impressão: se o aparelho tiver o QZ Tray
 instalado e uma impressora escolhida em Gestão > Impressão, imprime direto nela
@@ -93,7 +95,10 @@ removido a pedido do usuário.
 Desempenho de vendas dos últimos 90 dias (pedidos pagos, site + iFood): pedidos, faturamento,
 ticket médio, itens, mais vendidos (top 10), dia da semana, horários de pico (fuso de Brasília),
 origem e forma de pagamento; comparação com o período anterior (exceto 90 dias). Agregação pura em
-`src/lib/relatorios.ts`, busca paginada em `src/lib/data/relatorios-admin.ts`. Só leitura, sem migration.
+`src/lib/relatorios.ts`, busca paginada em `src/lib/data/relatorios-admin.ts`. Só leitura, sem migration própria.
+Desde 2026-10-17: o cartão Faturamento mostra quanto é taxa de entrega (`taxasEntrega`, `pedidosEntrega`; `valor_total` já inclui a taxa) e o
+cartão Ticket médio mostra o desconto dado em promoções (`descontoDado` = soma de (`preco_original` − `preco_no_momento`) × quantidade;
+só pedidos novos, antigos e do iFood não têm `preco_original`); os dois também vão no CSV. Receita NÃO mudou. Não conferido logado.
 NÃO verificado logado no navegador (precisa de login de lojista). `taxa_gateway` de `transacoes`
 segue em 0 (nenhum webhook grava a taxa), então "valor líquido" da Receita = bruto.
 
@@ -118,8 +123,8 @@ reverter sem confirmar). Login: e-mail OU celular + senha (Supabase Auth).
 Ideia futura (ainda não implementada): antes do pagamento, oferecer opção
 "continuar sem cadastro" (guest) além do login atual; CPF só seria pedido se
 o cliente optar por cadastro. Endereço do cliente: não existe em `perfis`; o endereço de entrega é digitado no resumo do
-pedido e guardado em `pedidos.endereco_entrega`, e salvo em `enderecos_cliente` depois que o pagamento dá certo (ainda não
-preenche o formulário nas próximas compras).
+pedido e guardado em `pedidos.endereco_entrega`, e salvo em `enderecos_cliente` depois que o pagamento dá certo; nas próximas compras o formulário de entrega
+(`EntregaSelecao.tsx`) lista até 5 endereços salvos e um toque preenche tudo (2026-10-17, não testado com dado real).
 
 ## Front
 
@@ -299,7 +304,11 @@ Brasília). Se o cron parar, a tela `/super-admin/saude` mostra PARADO, mas ning
 - Cuidado ao testar: nunca conectar a loja de teste do iFood à loja real (pedido de teste cai
   na fila de produção).
 - Vitest não roda nesta máquina (Windows Application Control bloqueia o binário nativo do
-  rollup) — validar lógica pura com `node --experimental-strip-types`.
+  rollup) — validar lógica pura com `node --experimental-strip-types`. O CI do GitHub (`.github/workflows/ci.yml`, desde 2026-10-17)
+  roda `next typegen` + `tsc` + `eslint` + `vitest` a cada push/PR; o `typegen` é obrigatório porque `LayoutProps` é tipo gerado
+  pelo Next (sem ele o `tsc` falha num checkout limpo). Olhe o resultado com `gh run list --limit 3`.
+- Git/GitHub: o `gh` tem 2 contas logadas (`leandro-borgees`, a do repositório e do push, com escopo `workflow`; e `leandroppas`).
+  Se um push for recusado, confira a conta ativa com `gh auth status`.
 
 ## PLANO DE DESENVOLVIMENTO (fila ativa, definida em 2026-10-04)
 
@@ -434,7 +443,7 @@ painel com o Chrome conectado (item 3).
   desenvolvedor da Keeta** (ainda não feito). Tela Integrações já tem os cartões "99Food" e "Keeta" como "Em preparação"; migration
   `2026-10-10_pedidos_origem_99food.sql` escrita e NÃO aplicada (aceita `99food`/`keeta` em `pedidos.origem`).
 - [ ] 21. **Fiscal (NFC-e)** com emissor (Focus NFe), seguindo o padrão do DepoX; hoje a tela é só visual.
-- [ ] 22. **Itens menores**: `preco_original` em `pedido_itens` (coluna já gravada desde 17/10; falta o relatório de desconto), Dashboard/Receita separando faturamento do
+- [ ] 22. **Itens menores**: `preco_original` em `pedido_itens` (coluna gravada e "desconto dado" em Relatórios desde 17/10; falta só na Receita), Dashboard/Receita separando faturamento do
   iFood (decisão do dono), pizza do iFood (só com um lojista de pizzaria), mapa ao vivo do entregador próprio (ex.: Foody).
 
 **Ao concluir um item:** marcar `[x]`, anotar data e resultado em uma linha, atualizar a seção correspondente deste arquivo e o
@@ -472,7 +481,7 @@ cliente, landing/login/planos em `/mesaviva`, admin: Pedidos. Portado na branch
 6. Testar em produção: PagBank e cartão (MP). Impedir e-mail do MP c/ código Pix.
 7. Toggle "leaked password protection" do Supabase Auth (painel; baixa prioridade).
 8. WhatsApp "pedido pronto": stand-by (provedor não escolhido; NÃO supor).
-9. (Banco FEITO em 2026-10-17: `pedido_itens.preco_original` = preço unitário sem promoção, gravado por `_criar_pedido_core`; testado em transação revertida na `loja-teste` (6,00/6,00 sem promoção, 3,00/6,00 com 50%); pedidos antigos e do iFood ficam nulos; backup em `migrations-aplicadas/_backup__criar_pedido_core_antes_preco_original.sql`. Falta só mostrar "desconto dado" em Receita/Relatórios.) Antes: `pedido_itens` não guardava o preço original quando há promoção (só o preço
+9. (Banco FEITO em 2026-10-17: `pedido_itens.preco_original` = preço unitário sem promoção, gravado por `_criar_pedido_core`; testado em transação revertida na `loja-teste` (6,00/6,00 sem promoção, 3,00/6,00 com 50%); pedidos antigos e do iFood ficam nulos; backup em `migrations-aplicadas/_backup__criar_pedido_core_antes_preco_original.sql`. O "desconto dado" já aparece em Relatórios desde 17/10; Receita não mostra.) Antes: `pedido_itens` não guardava o preço original quando há promoção (só o preço
    já com desconto em `preco_no_momento`) — não dá pra calcular "desconto
    total dado" com precisão para pedidos passados. Se quiser esse indicador
    na tela de Receita, precisa de migration pra também gravar `preco_original`
@@ -555,7 +564,10 @@ de frota (não fornecem motoboy): Foody serve pra rastrear motoboy PRÓPRIO (a p
 entrega" (`src/lib/entrega/parceiros/`: cotar, chamar, cancelar, status) e cada lojista com credenciais próprias. **Decisão pendente do
 dono:** provedor (sugestão: Uber Direct; dono cadastra e cota 2-3 rotas do Vila Mackenzie). Rastreio hoje = só o andamento
 (pronto/saiu/entregue); mapa ao vivo ainda não existe.
-Ainda falta: endereços salvos preencherem o formulário, separar a taxa de entrega nos Relatórios/Receita, aviso ao cliente.
+Acabamento feito em 2026-10-17 (publicado, nada testado com pedido real): endereços salvos no formulário; taxa de entrega visível em
+Relatórios (Receita não); aviso por push "Seu pedido saiu para entrega!" (`/api/pedidos/avisar-entrega`, chamado por
+`avancarEntregaSupabase` DEPOIS de gravar `a_caminho`; só vai pra cliente do site que ativou as notificações do cardápio
+(`perfis.notificacoes_cardapio` + `push_subscriptions`); pedido do iFood não avisa). Sobra: provedor de entregador parceiro (item 10).
 
 ## Projeto irmão (não confundir)
 
