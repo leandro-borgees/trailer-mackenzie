@@ -360,7 +360,8 @@ painel com o Chrome conectado (item 3).
   em `despacharSeEntregaPropria` (`acoes.ts`): pedido SCHEDULED só despacha a partir de `deliveryDateTimeStart`; antes disso o painel mostra
   "Pedido agendado: só pode sair a partir de HH:mm" (HTTP 409, nada muda). NÃO validado contra o iFood: no teste a janela fica horas à frente;
   se o assistente exigir despachar DENTRO da janela, será preciso esperar até o início dela (conferir `schedule` do PLC em `ifood_eventos`).
-  Próxima tentativa (5): marcada pelo dono para ~16h de 10/10. Relatório guardado só no PDF do dono (`Downloads/report.pdf`).
+  **Tentativa 5 (10/10 ~16h): REJECTED, 59/60.** Todos os cenários de pedido 10/10 (cancelado, despacho imediato e AGENDADO passaram); só "Eventos no Firefly Audit" 9/10 (parcial), e o iFood parece exigir nota cheia. O relatório não diz qual evento perdeu o ponto (`Downloads/report (1).pdf`). Hipótese: ACK lento; o commit `af472f7` (ACK único em lote) só foi publicado em 17/10.
+  **Tentativa 6 (17/10 ~15h, ENVIADA, aguardando resultado):** deploy com `af472f7`; cancelou o 4679 pelo painel (CAR com origem RESTAURANT), despachou o 4964 pelo painel (RTP/DSP/CON, tudo processado em <1 s), etapa 5 validada com captura do Modo Balcão. Se vier Events 9/10 de novo, cruzar `recebido_em`/`processado_em` de `ifood_eventos` por pedido. Agendado `9726b03a` (janela 20h05 Brasília) ficou sem mexer.
   Antes de começar: conferir polling (`net._http_response`), deploy do `master` e que a `loja-teste` está `conectada`.
   **Etapa "Saiu para entrega" para pedido iFood com entrega da loja (feita 10/10, no `master`):** Pronto (`readyToPickup`) → "Saiu para entrega"
   (`a_caminho`: dispatch no iFood, respeita a janela de agendado; rota `pedido-status` com `novoStatus: a_caminho|entregue`) → "Entregue".
