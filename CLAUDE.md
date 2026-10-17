@@ -318,8 +318,7 @@ PC e fala comigo pelo celular (Remote Control): respostas CURTAS, português sim
 - Esperas externas com prazo (começar cedo): resposta/critérios de homologação do iFood (item 7), cadastro no provedor de entrega
   (item 10), definição de preços (item 15).
 
-**Pendências que dependem do dono (10/10):** (1) tentativa 5 da homologação iFood ~16h (ver item 7); (2) `gh auth refresh -h github.com -s workflow` e depois
-`git merge ci-workflow` + push para ligar o CI (item 2); (3) ligar "leaked password protection" no painel do Supabase Auth (item 1); (4) QA pelas telas do
+**Pendências que dependem do dono (10/10):** (1) tentativa 5 da homologação iFood ~16h (ver item 7); (2) ~~CI (item 2)~~ feito em 17/10; (3) ligar "leaked password protection" no painel do Supabase Auth (item 1); (4) QA pelas telas do
 painel com o Chrome conectado (item 3).
 
 ### Fase 0 — Proteger o que já existe (rápido, AUTÔNOMO)
@@ -327,7 +326,7 @@ painel com o Chrome conectado (item 3).
   `authenticated`. Listar TODAS as funções de `public` com `has_function_privilege`, revogar o que não deve ser chamável pelo
   cliente, revisar RLS de cada tabela (principalmente `pedidos`, `enderecos_cliente`, `campanha_envios`) e rodar o
   `get_advisors` de segurança. Registrar o resultado em `docs/auditoria-seguranca.md`.
-- [ ] 2. **CI no GitHub** (PRONTO, FALTA SÓ O PUSH: o arquivo `.github/workflows/ci.yml` (`tsc`, `eslint`, `vitest run` em push no master e PR) está no commit `2cd9aea`, na branch LOCAL `ci-workflow`. O push foi RECUSADO pelo GitHub: o token usado pelo git não tem o escopo `workflow`. O dono precisa rodar `gh auth refresh -h github.com -s workflow` (ou subir o arquivo pelo site do GitHub); depois `git merge ci-workflow` no master e push. `tsc` e `eslint` já passam local (eslint agora ignora `.vercel/` e `fotos_produtos/`); Vitest só vai rodar de verdade no CI) (workflow que roda `tsc`, `eslint` e Vitest a cada push): o Vitest não roda nesta máquina (bloqueio do
+- [x] 2. **CI no GitHub** (FEITO 2026-10-17: no `master`, roda `next typegen` + `tsc` + `eslint` + `vitest` a cada push/PR; 1ª execução verde, e o Vitest rodou de verdade no GitHub. Histórico: PRONTO, FALTA SÓ O PUSH: o arquivo `.github/workflows/ci.yml` (`tsc`, `eslint`, `vitest run` em push no master e PR) está no commit `2cd9aea`, na branch LOCAL `ci-workflow`. O push foi RECUSADO pelo GitHub: o token usado pelo git não tem o escopo `workflow`. O dono precisa rodar `gh auth refresh -h github.com -s workflow` (ou subir o arquivo pelo site do GitHub); depois `git merge ci-workflow` no master e push. `tsc` e `eslint` já passam local (eslint agora ignora `.vercel/` e `fotos_produtos/`); Vitest só vai rodar de verdade no CI) (workflow que roda `tsc`, `eslint` e Vitest a cada push): o Vitest não roda nesta máquina (bloqueio do
   Windows), então hoje os testes `*.test.ts` nunca rodam de verdade. Deixar o resultado visível no commit/deploy.
 - [ ] 3. **QA das ações que gravam no painel** (PARCIAL em 2026-10-06: feito o QA no nível do banco, em transação revertida, com `loja-teste`: admin muda status/marca/entrega e recebe erro certo em dado inválido; cliente comum NÃO muda status, marca, nem cria loja, nem vira admin, só edita o próprio nome, não vê pedido alheio nem segredos; anon não cria pedido nem escreve. Tudo ok, nada ficou gravado. NÃO feito: QA pela tela (clicar em pausar produto, salvar, promoções, campanhas, Configurações, impressão), porque o Chrome do dono não estava conectado e o navegador embutido não tem login de lojista.) (redesign de 01/10 só foi conferido em leitura): na `loja-teste`, exercitar
   pausar produto, salvar/publicar, promoções, campanhas, clientes, Configurações (horário/endereço/entrega), Kanban de pedidos
