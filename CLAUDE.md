@@ -408,7 +408,7 @@ painel com o Chrome conectado (item 3).
 - [ ] 11. **Camada de provedor de entrega + integração no sandbox** (AUTÔNOMO assim que houver credenciais de teste na Vercel): cotar,
   chamar, cancelar e receber status por webhook, com credenciais por loja, seguindo o padrão do iFood/gateway.
 - [ ] 12. **Rastreio** (AUTÔNOMO): mostrar o `tracking_url` e os status do provedor no painel e na tela do cliente.
-- [ ] 13. **Acabamento da entrega** (AUTÔNOMO, pode ir antes do 10): endereços salvos preenchendo o formulário, taxa de entrega
+- [x] 13. **Acabamento da entrega** (FEITO e publicado 2026-10-17, NÃO testado com dado real: formulário de entrega oferece até 5 endereços salvos; Relatórios mostra a taxa de entrega dentro do faturamento e no CSV (Receita não mudou); push "saiu para entrega" via `/api/pedidos/avisar-entrega`, só pra quem ativou notificações, iFood não avisa). Original: (AUTÔNOMO, pode ir antes do 10): endereços salvos preenchendo o formulário, taxa de entrega
   separada em Relatórios/Receita, aviso ao cliente quando "saiu para entrega".
 - [ ] 14. **Teste real da entrega** (PRECISA DO DONO: um lojista que ligue a entrega e um pedido de verdade): é o único jeito de
   validar entrega + pagamento juntos (a `loja-teste` não tem gateway).
