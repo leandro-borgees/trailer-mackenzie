@@ -1,8 +1,8 @@
 import { timingSafeEqual } from "node:crypto";
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { registrarFalha } from "@/lib/saude/registrar";
-import { pollLoja, type IntegracaoParaPolling } from "@/lib/ifood/eventos";
+import { pollExtraDepoisDeAcao, pollLoja, type IntegracaoParaPolling } from "@/lib/ifood/eventos";
 
 function segredoConfere(recebido: string | null): boolean {
   const esperado = process.env.CRON_SECRET;
@@ -31,6 +31,15 @@ async function executar(request: Request) {
 
   const lojas = (data ?? []) as IntegracaoParaPolling[];
   const resultados = await Promise.allSettled(lojas.map((l) => pollLoja(l)));
+
+  // confirmou pedido sozinho neste ciclo: confirma (ACK) o CFM/DDCR logo, sem segurar a resposta do cron.
+  const comEventosNovos = lojas.filter((_, i) => {
+    const r = resultados[i];
+    return r.status === "fulfilled" && r.value.geraEventos;
+  });
+  if (comEventosNovos.length > 0) {
+    after(() => Promise.allSettled(comEventosNovos.map((l) => pollExtraDepoisDeAcao(l.loja_id))));
+  }
 
   await Promise.all(
     resultados.map(async (r, i) => {

@@ -29,7 +29,9 @@ export interface IntegracaoParaPolling {
  * seguida e só então aplica no banco (com nova tentativa dos que falharam antes).
  * Tudo aqui é idempotente (PK em ifood_eventos, índice único em pedidos e
  * "do nothing" na RPC). */
-export async function pollLoja(integracao: IntegracaoParaPolling): Promise<{ recebidos: number; erros: number }> {
+export async function pollLoja(
+  integracao: IntegracaoParaPolling,
+): Promise<{ recebidos: number; erros: number; geraEventos: boolean }> {
   const { loja_id: lojaId, merchant_id: merchantId } = integracao;
   const supabase = createServiceRoleClient();
 
@@ -106,9 +108,12 @@ export async function pollLoja(integracao: IntegracaoParaPolling): Promise<{ rec
   ];
 
   // 3) Processa.
+  let geraEventos = false;
   for (const evento of fila) {
     try {
       await processarEvento(lojaId, integracao.auto_confirmar, evento);
+      // a confirmação automática do PLC gera CFM (e o iFood gera DDCR): quem chamou pode pedir um polling extra.
+      if (evento.code === "PLC" && integracao.auto_confirmar) geraEventos = true;
       await supabase.from("ifood_eventos").update({ processado_em: new Date().toISOString(), erro: null }).eq("id", evento.id);
     } catch (e) {
       erros++;
@@ -137,7 +142,32 @@ export async function pollLoja(integracao: IntegracaoParaPolling): Promise<{ rec
     .eq("loja_id", lojaId)
     .eq("provedor", "ifood");
 
-  return { recebidos: eventos.length, erros };
+  return { recebidos: eventos.length, erros, geraEventos };
+}
+
+/** Os eventos gerados por uma ação NOSSA (confirmar, pronto, despachar, cancelar) só seriam lidos no
+ * ciclo seguinte, até ~30 s depois, e a homologação mede o tempo até o ACK. Este polling extra, poucos
+ * segundos depois da ação, confirma esses eventos logo. É só um polling a mais: o de 30 s não muda. */
+export const ATRASO_POLLING_EXTRA_MS = 3000;
+
+export async function pollExtraDepoisDeAcao(lojaId: string): Promise<void> {
+  await new Promise((r) => setTimeout(r, ATRASO_POLLING_EXTRA_MS));
+  const supabase = createServiceRoleClient();
+  const { data } = await supabase
+    .from("loja_integracoes")
+    .select("loja_id, merchant_id, auto_confirmar, sincronizar_aberto, interrupcao_id, interrupcao_ate")
+    .eq("loja_id", lojaId)
+    .eq("provedor", "ifood")
+    .eq("status", "conectada")
+    .not("merchant_id", "is", null)
+    .maybeSingle();
+  if (!data) return;
+  try {
+    await pollLoja(data as IntegracaoParaPolling);
+  } catch (e) {
+    // melhor esforço: o polling normal pega os eventos no próximo ciclo
+    console.error("[ifood] polling extra falhou", lojaId, e instanceof Error ? e.message : e);
+  }
 }
 
 async function processarEvento(lojaId: string, autoConfirmar: boolean, evento: EventoIfood) {

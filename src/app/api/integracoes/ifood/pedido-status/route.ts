@@ -1,5 +1,6 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { pollExtraDepoisDeAcao } from "@/lib/ifood/eventos";
 import { cancelarPedido, despacharSeEntregaPropria, pedidoPronto, PedidoAgendadoAindaNaoLiberado } from "@/lib/ifood/acoes";
 
 // "a_caminho" e "entregue" = etapas da ENTREGA da própria loja (dispatch no iFood); não são status do pedido.
@@ -55,6 +56,7 @@ export async function POST(request: Request) {
     }
     const { error } = await supabase.rpc("atualizar_entrega_pedido", { p_id: pedidoId, p_entrega_status: novoStatus });
     if (error) return NextResponse.json({ error: error.message ?? "Não foi possível atualizar a entrega." }, { status: 409 });
+    if (novoStatus === "a_caminho") after(() => pollExtraDepoisDeAcao(pedido.loja_id));
     return NextResponse.json({ ok: true });
   }
 
@@ -77,5 +79,9 @@ export async function POST(request: Request) {
   const { error } = await supabase.rpc("atualizar_status_pedido", { p_id: pedidoId, p_novo_status: novoStatus });
   if (error) return NextResponse.json({ error: "Não foi possível atualizar o pedido." }, { status: 500 });
 
+  // pronto / despacho / cancelamento geram eventos no iFood: confirma (ACK) em poucos segundos.
+  if (novoStatus === "finalizado" || novoStatus === "cancelado" || novoStatus === "retirado") {
+    after(() => pollExtraDepoisDeAcao(pedido.loja_id));
+  }
   return NextResponse.json({ ok: true });
 }
