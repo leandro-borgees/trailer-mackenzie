@@ -20,6 +20,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Gerar tipos do Next (LayoutProps etc.)
+        run: npx next typegen
       - name: Tipos (tsc)
         run: npx tsc --noEmit
       - name: Lint (eslint)
