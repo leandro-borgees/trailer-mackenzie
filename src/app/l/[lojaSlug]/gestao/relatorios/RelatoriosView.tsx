@@ -98,6 +98,7 @@ export function RelatoriosView({ nomeLoja, pedidos }: { nomeLoja: string; pedido
       ["Ticket médio", dec(atual.ticketMedio)],
       ["Taxas de entrega (já no faturamento)", dec(atual.taxasEntrega)],
       ["Pedidos com entrega", String(atual.pedidosEntrega)],
+      ["Desconto dado em promoções", dec(atual.descontoDado)],
       ["Itens vendidos", String(atual.itensVendidos)],
       [],
       ["Produto", "Unidades", "Receita"],
@@ -154,7 +155,7 @@ export function RelatoriosView({ nomeLoja, pedidos }: { nomeLoja: string; pedido
             label="Ticket médio"
             value={formatMoney(atual.ticketMedio)}
             change={anterior ? variacao(atual.ticketMedio, anterior.ticketMedio) : undefined}
-            caption="por pedido"
+            caption={atual.descontoDado > 0 ? `${formatMoney(atual.descontoDado)} dados em promoções` : "por pedido"}
             icon={<Receipt />}
           />
           <KpiCard

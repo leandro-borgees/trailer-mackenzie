@@ -10,7 +10,7 @@ export interface PedidoRelatorio {
   cliente_id: string | null;
   /** taxa de entrega já somada em valor_total (0 em retirada e iFood) */
   taxa_entrega?: number;
-  itens: { nome: string; quantidade: number; preco: number }[];
+  itens: { nome: string; quantidade: number; preco: number; preco_original?: number }[];
 }
 
 export interface Relatorio {
@@ -21,6 +21,8 @@ export interface Relatorio {
   /** parte do faturamento que é taxa de entrega, e quantos pedidos foram entrega */
   taxasEntrega: number;
   pedidosEntrega: number;
+  /** desconto de promoções (preço original - cobrado), só de itens que gravaram o preço original */
+  descontoDado: number;
   clientesDistintos: number;
   clientesRecorrentes: number; // pediu mais de uma vez no período
   maisVendidos: { nome: string; quantidade: number; receita: number }[];
@@ -55,6 +57,7 @@ export function montarRelatorio(pedidos: PedidoRelatorio[]): Relatorio {
   let itensVendidos = 0;
   let taxasEntrega = 0;
   let pedidosEntrega = 0;
+  let descontoDado = 0;
 
   const produtos = new Map<string, { quantidade: number; receita: number }>();
   const dias = DIAS.map((dia) => ({ dia, pedidos: 0, receita: 0 }));
@@ -86,6 +89,7 @@ export function montarRelatorio(pedidos: PedidoRelatorio[]): Relatorio {
 
     for (const i of p.itens) {
       itensVendidos += i.quantidade;
+      if (i.preco_original !== undefined && i.preco_original > i.preco) descontoDado += (i.preco_original - i.preco) * i.quantidade;
       const x = produtos.get(i.nome) ?? { quantidade: 0, receita: 0 };
       produtos.set(i.nome, { quantidade: x.quantidade + i.quantidade, receita: x.receita + i.quantidade * i.preco });
     }
@@ -105,6 +109,7 @@ export function montarRelatorio(pedidos: PedidoRelatorio[]): Relatorio {
     itensVendidos,
     taxasEntrega: arred(taxasEntrega),
     pedidosEntrega,
+    descontoDado: arred(descontoDado),
     clientesDistintos: porCliente.size,
     clientesRecorrentes: [...porCliente.values()].filter((n) => n >= 2).length,
     maisVendidos: todosProdutos.slice(0, 10),

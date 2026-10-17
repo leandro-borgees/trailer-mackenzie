@@ -13,7 +13,7 @@ interface LinhaPedido {
   pagamento_metodo: "pix" | "debito" | "credito" | null;
   cliente_id: string | null;
   taxa_entrega: number | string | null;
-  pedido_itens: { nome_produto_no_momento: string; quantidade: number; preco_no_momento: number | string }[] | null;
+  pedido_itens: { nome_produto_no_momento: string; quantidade: number; preco_no_momento: number | string; preco_original: number | string | null }[] | null;
 }
 
 /** Pedidos pagos dos últimos 90 dias (com itens), pro filtro de período ser feito na tela. */
@@ -27,7 +27,7 @@ export async function getPedidosParaRelatorio(lojaId: string): Promise<PedidoRel
     const { data, error } = await supabase
       .from("pedidos")
       .select(
-        "id, valor_total, criado_em, origem, pagamento_metodo, cliente_id, taxa_entrega, pedido_itens(nome_produto_no_momento, quantidade, preco_no_momento)",
+        "id, valor_total, criado_em, origem, pagamento_metodo, cliente_id, taxa_entrega, pedido_itens(nome_produto_no_momento, quantidade, preco_no_momento, preco_original)",
       )
       .eq("loja_id", lojaId)
       .in("status", STATUS_PAGOS)
@@ -52,6 +52,7 @@ export async function getPedidosParaRelatorio(lojaId: string): Promise<PedidoRel
       nome: i.nome_produto_no_momento,
       quantidade: i.quantidade,
       preco: Number(i.preco_no_momento),
+      preco_original: i.preco_original === null ? undefined : Number(i.preco_original),
     })),
   }));
 }
