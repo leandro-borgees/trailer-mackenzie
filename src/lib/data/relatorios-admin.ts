@@ -12,6 +12,7 @@ interface LinhaPedido {
   origem: "proprio" | "ifood";
   pagamento_metodo: "pix" | "debito" | "credito" | null;
   cliente_id: string | null;
+  taxa_entrega: number | string | null;
   pedido_itens: { nome_produto_no_momento: string; quantidade: number; preco_no_momento: number | string }[] | null;
 }
 
@@ -26,7 +27,7 @@ export async function getPedidosParaRelatorio(lojaId: string): Promise<PedidoRel
     const { data, error } = await supabase
       .from("pedidos")
       .select(
-        "id, valor_total, criado_em, origem, pagamento_metodo, cliente_id, pedido_itens(nome_produto_no_momento, quantidade, preco_no_momento)",
+        "id, valor_total, criado_em, origem, pagamento_metodo, cliente_id, taxa_entrega, pedido_itens(nome_produto_no_momento, quantidade, preco_no_momento)",
       )
       .eq("loja_id", lojaId)
       .in("status", STATUS_PAGOS)
@@ -46,6 +47,7 @@ export async function getPedidosParaRelatorio(lojaId: string): Promise<PedidoRel
     origem: p.origem,
     pagamento_metodo: p.pagamento_metodo,
     cliente_id: p.cliente_id,
+    taxa_entrega: Number(p.taxa_entrega ?? 0),
     itens: (p.pedido_itens ?? []).map((i) => ({
       nome: i.nome_produto_no_momento,
       quantidade: i.quantidade,

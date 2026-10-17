@@ -8,6 +8,8 @@ export interface PedidoRelatorio {
   origem: "proprio" | "ifood";
   pagamento_metodo: "pix" | "debito" | "credito" | null;
   cliente_id: string | null;
+  /** taxa de entrega já somada em valor_total (0 em retirada e iFood) */
+  taxa_entrega?: number;
   itens: { nome: string; quantidade: number; preco: number }[];
 }
 
@@ -16,6 +18,9 @@ export interface Relatorio {
   faturamento: number;
   ticketMedio: number;
   itensVendidos: number;
+  /** parte do faturamento que é taxa de entrega, e quantos pedidos foram entrega */
+  taxasEntrega: number;
+  pedidosEntrega: number;
   clientesDistintos: number;
   clientesRecorrentes: number; // pediu mais de uma vez no período
   maisVendidos: { nome: string; quantidade: number; receita: number }[];
@@ -48,6 +53,8 @@ const arred = (n: number) => Math.round(n * 100) / 100;
 export function montarRelatorio(pedidos: PedidoRelatorio[]): Relatorio {
   const faturamento = pedidos.reduce((s, p) => s + p.valor_total, 0);
   let itensVendidos = 0;
+  let taxasEntrega = 0;
+  let pedidosEntrega = 0;
 
   const produtos = new Map<string, { quantidade: number; receita: number }>();
   const dias = DIAS.map((dia) => ({ dia, pedidos: 0, receita: 0 }));
@@ -60,6 +67,10 @@ export function montarRelatorio(pedidos: PedidoRelatorio[]): Relatorio {
     const { dia, hora } = diaEHoraSP(p.criado_em);
     dias[dia].pedidos += 1;
     dias[dia].receita += p.valor_total;
+    if ((p.taxa_entrega ?? 0) > 0) {
+      taxasEntrega += p.taxa_entrega!;
+      pedidosEntrega += 1;
+    }
     horas.set(hora, (horas.get(hora) ?? 0) + 1);
 
     const origem = p.origem === "ifood" ? "iFood" : "Site";
@@ -92,6 +103,8 @@ export function montarRelatorio(pedidos: PedidoRelatorio[]): Relatorio {
     faturamento: arred(faturamento),
     ticketMedio: pedidos.length ? arred(faturamento / pedidos.length) : 0,
     itensVendidos,
+    taxasEntrega: arred(taxasEntrega),
+    pedidosEntrega,
     clientesDistintos: porCliente.size,
     clientesRecorrentes: [...porCliente.values()].filter((n) => n >= 2).length,
     maisVendidos: todosProdutos.slice(0, 10),

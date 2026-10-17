@@ -96,6 +96,8 @@ export function RelatoriosView({ nomeLoja, pedidos }: { nomeLoja: string; pedido
       ["Pedidos", String(atual.pedidos)],
       ["Faturamento", dec(atual.faturamento)],
       ["Ticket médio", dec(atual.ticketMedio)],
+      ["Taxas de entrega (já no faturamento)", dec(atual.taxasEntrega)],
+      ["Pedidos com entrega", String(atual.pedidosEntrega)],
       ["Itens vendidos", String(atual.itensVendidos)],
       [],
       ["Produto", "Unidades", "Receita"],
@@ -139,7 +141,13 @@ export function RelatoriosView({ nomeLoja, pedidos }: { nomeLoja: string; pedido
             label="Faturamento"
             value={formatMoney(atual.faturamento)}
             change={anterior ? variacao(atual.faturamento, anterior.faturamento) : undefined}
-            caption={anterior ? "vs. período anterior" : "inclui pedidos do iFood"}
+            caption={
+              atual.taxasEntrega > 0
+                ? `inclui ${formatMoney(atual.taxasEntrega)} de taxa de entrega (${atual.pedidosEntrega} ${atual.pedidosEntrega === 1 ? "pedido" : "pedidos"})`
+                : anterior
+                  ? "vs. período anterior"
+                  : "inclui pedidos do iFood"
+            }
             icon={<Banknote />}
           />
           <KpiCard
