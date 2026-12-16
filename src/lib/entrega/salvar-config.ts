@@ -1,0 +1,87 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { geocodificarEndereco } from "@/lib/entrega/geocodificar";
+import { normalizarFaixas, validarFaixas } from "@/lib/entrega/faixas";
+
+export interface EntradaConfigEntrega {
+  ativa?: boolean;
+  modo?: string;
+  raioMaxKm?: number | null;
+  faixas?: unknown;
+  pedidoMinimo?: number;
+  acrescimoMin?: number;
+}
+
+export type ResultadoConfigEntrega =
+  | { ok: true; aviso: string | null }
+  | { ok: false; status: number; error: string };
+
+/** Valida e grava as regras de entrega da loja (usado pela tela de Configurações e pelo Assistente).
+ * Roda no servidor porque a localização da loja sai do CEP cadastrado. Quem chama já conferiu
+ * que o usuário administra `lojaId`; `supabase` é o client da sessão (o update passa pela RLS). */
+export async function salvarConfigEntrega(
+  supabase: SupabaseClient,
+  lojaId: string,
+  c: EntradaConfigEntrega,
+): Promise<ResultadoConfigEntrega> {
+  const erro = (status: number, error: string) => ({ ok: false as const, status, error });
+
+  if (c.modo && c.modo !== "propria") {
+    return erro(400, "Entrega parceira ainda não está disponível. Use a entrega própria.");
+  }
+
+  const faixas = normalizarFaixas(c.faixas);
+  const raio = c.raioMaxKm == null || c.raioMaxKm === 0 ? null : Number(c.raioMaxKm);
+  const pedidoMinimo = Number(c.pedidoMinimo ?? 0);
+  const acrescimo = Math.round(Number(c.acrescimoMin ?? 20));
+  if (raio != null && !(raio > 0 && raio <= 200)) return erro(400, "Raio máximo inválido.");
+  if (!(pedidoMinimo >= 0 && pedidoMinimo <= 10000)) return erro(400, "Pedido mínimo inválido.");
+  if (!(acrescimo >= 0 && acrescimo <= 240)) return erro(400, "Acréscimo de tempo inválido.");
+
+  let aviso: string | null = null;
+  const campos: Record<string, unknown> = {
+    entrega_ativa: !!c.ativa,
+    entrega_modo: "propria",
+    entrega_parceira: null,
+    raio_max_km: raio,
+    faixas_entrega: faixas,
+    pedido_minimo_entrega: pedidoMinimo,
+    entrega_acrescimo_min: acrescimo,
+  };
+
+  if (c.ativa) {
+    const erroFaixas = validarFaixas(faixas);
+    if (erroFaixas) return erro(400, erroFaixas);
+
+    // a localização da loja vem do CEP do endereço cadastrado em Configurações
+    const { data: cfg, error: erroCfg } = await supabase
+      .from("loja_config")
+      .select("endereco_cep, endereco_logradouro, endereco_numero, endereco_bairro, endereco_cidade, endereco_uf")
+      .eq("loja_id", lojaId)
+      .maybeSingle();
+    if (erroCfg) return erro(500, erroCfg.message);
+    if (!cfg?.endereco_cep) {
+      return erro(400, "Cadastre o CEP do endereço da loja (painel acima) antes de ligar a entrega.");
+    }
+    const local = await geocodificarEndereco({
+      cep: cfg.endereco_cep,
+      logradouro: cfg.endereco_logradouro ?? undefined,
+      numero: cfg.endereco_numero ?? undefined,
+      bairro: cfg.endereco_bairro ?? undefined,
+      cidade: cfg.endereco_cidade ?? undefined,
+      uf: cfg.endereco_uf ?? undefined,
+    });
+    if (!local) {
+      return erro(422, "Não conseguimos localizar o endereço da loja. Confira o CEP, a rua e a cidade e tente de novo.");
+    }
+    campos.loja_lat = local.lat;
+    campos.loja_lng = local.lng;
+    aviso =
+      local.precisao === "cep"
+        ? "Atenção: não achamos a rua no mapa; usamos a coordenada do CEP, que pode ser o centro da cidade e deixar as taxas imprecisas."
+        : null;
+  }
+
+  const { error } = await supabase.from("loja_config").update(campos).eq("loja_id", lojaId);
+  if (error) return erro(500, error.message);
+  return { ok: true, aviso };
+}

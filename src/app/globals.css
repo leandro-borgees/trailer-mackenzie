@@ -289,3 +289,8 @@ html, body {
   .site-flow, .site-arrive, .site-pulse, .site-ring { animation: none; }
   .site-flow { stroke-dasharray: none; }
 }
+
+/* Assistente de IA aberto: esconde o botão flutuante do iFood, que cobre o "enviar". */
+body[data-assistente="aberto"] .embeddables-focus-wrapper {
+  display: none !important;
+}

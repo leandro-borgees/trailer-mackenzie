@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { createServiceRoleClient } from "@/lib/supabase/service-role";
-import { ifoodPatch } from "@/lib/ifood/client";
+import { sincronizarDisponibilidadeIfood } from "@/lib/ifood/pausar-item";
 import { moduloIfoodAtivo } from "@/lib/ifood/modulos";
 
 /** "Disponível hoje" de um produto importado do iFood: pausa/reativa o item no
@@ -27,24 +26,11 @@ export async function POST(request: Request) {
   if (!produto) return NextResponse.json({ error: "Produto não encontrado." }, { status: 404 });
   const { data: ehAdmin } = await supabase.rpc("is_admin_da_loja", { p_loja_id: produto.loja_id });
   if (!ehAdmin) return NextResponse.json({ error: "Sem permissão." }, { status: 403 });
-  if (!produto.ifood_item_id) return NextResponse.json({ sincronizado: false });
-
-  const { data: integracao } = await createServiceRoleClient()
-    .from("loja_integracoes")
-    .select("merchant_id, status")
-    .eq("loja_id", produto.loja_id)
-    .eq("provedor", "ifood")
-    .maybeSingle();
-  if (integracao?.status !== "conectada" || !integracao.merchant_id) return NextResponse.json({ sincronizado: false });
-
   try {
-    await ifoodPatch(produto.loja_id, `/catalog/v2.0/merchants/${integracao.merchant_id}/items/status`, {
-      itemId: produto.ifood_item_id,
-      status: disponivel ? "AVAILABLE" : "UNAVAILABLE",
-    });
+    const sincronizado = await sincronizarDisponibilidadeIfood(produto.loja_id, produto.ifood_item_id, disponivel);
+    return NextResponse.json({ sincronizado });
   } catch (e) {
     console.error("[ifood] não pausou/reativou o item", e);
     return NextResponse.json({ error: "O iFood não aceitou a mudança. O item continua como estava." }, { status: 502 });
   }
-  return NextResponse.json({ sincronizado: true });
 }

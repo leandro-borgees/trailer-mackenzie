@@ -8,6 +8,8 @@ import { getIntegracoesDaLoja } from "@/lib/data/integracoes";
 import { AvisoPagamento } from "@/components/admin/AvisoPagamento";
 import { lojaRecebePagamento } from "@/lib/pagamento/configuracao";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
+import { Assistente } from "@/components/admin/assistente/Assistente";
+import { assistenteLigado } from "@/lib/assistente/acesso";
 
 export default async function GestaoLayout({
   children,
@@ -33,6 +35,7 @@ export default async function GestaoLayout({
       {ifood?.merchant_id && <IfoodWidget merchantId={ifood.merchant_id} />}
       {children}
       {!recebePagamento && <AvisoPagamento lojaSlug={loja.slug} />}
+      {assistenteLigado(loja.slug) && <Assistente lojaSlug={loja.slug} comAudio={Boolean(process.env.OPENAI_API_KEY)} acimaDoAviso={!recebePagamento} />}
     </>
   );
 }

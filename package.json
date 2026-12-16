@@ -10,6 +10,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.21.0",
     "@mercadopago/sdk-react": "^1.0.7",
     "@point-of-sale/receipt-printer-encoder": "^4.0.1",
     "@radix-ui/react-dialog": "^1.1.6",
