@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { criarCobranca, gatewayAtivo } from "@/lib/pagamento/gateway";
-import { getConfiguracaoPagamentoSecreta } from "@/lib/pagamento/configuracao";
+import { getConfiguracaoPagamentoSecreta, lojaRecebePagamento } from "@/lib/pagamento/configuracao";
 import { obterOuCriarClienteMercadoPago, salvarCartaoMercadoPago } from "@/lib/pagamento/mercadopago-clientes";
 import { ErroPagamento } from "@/lib/pagamento/tipos";
 import { celularValido } from "@/lib/validacao";
@@ -136,6 +136,11 @@ export async function POST(request: Request) {
     .eq("ativa", true)
     .maybeSingle();
   if (erroLoja || !loja) return NextResponse.json({ error: "Loja inválida ou inativa." }, { status: 400 });
+
+  // antes de criar o pedido: sem pagamento configurado ele ficaria preso em "aguardando_pagamento"
+  if (!(await lojaRecebePagamento(loja.id))) {
+    return NextResponse.json({ error: "Esta loja ainda não está recebendo pagamentos pelo site." }, { status: 409 });
+  }
 
   const gateway = await gatewayAtivo(loja.id);
 

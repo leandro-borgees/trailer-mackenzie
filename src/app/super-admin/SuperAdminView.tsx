@@ -7,6 +7,7 @@ import { Toggle } from "@/components/ui/Toggle";
 import { useToast } from "@/components/ui/toast/toast-context";
 import { atualizarStatusLojaSupabase } from "@/lib/data/lojas-admin";
 import type { Loja } from "@/lib/types";
+import { ConvidarLojista } from "./ConvidarLojista";
 
 export function SuperAdminView({ lojasIniciais }: { lojasIniciais: Loja[] }) {
   const [lojas, setLojas] = useState(lojasIniciais);
@@ -52,12 +53,15 @@ export function SuperAdminView({ lojasIniciais }: { lojasIniciais: Loja[] }) {
             <p className="col-span-full py-10 text-center text-sm text-ink-soft">Nenhuma loja cadastrada ainda.</p>
           )}
           {lojas.map((loja) => (
-            <div key={loja.id} className="cartao-suave flex items-center gap-3 rounded-2xl px-4 py-3.5">
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-[0.95rem] font-extrabold">{loja.nome}</div>
-                <div className="mt-0.5 truncate text-[0.78rem] text-ink-soft">/l/{loja.slug}</div>
+            <div key={loja.id} className="cartao-suave rounded-2xl px-4 py-3.5">
+              <div className="flex items-center gap-3">
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-[0.95rem] font-extrabold">{loja.nome}</div>
+                  <div className="mt-0.5 truncate text-[0.78rem] text-ink-soft">/l/{loja.slug}</div>
+                </div>
+                <Toggle size="sm" on={loja.ativa} onToggle={() => onToggleAtiva(loja)} label={`Ativar/desativar ${loja.nome}`} />
               </div>
-              <Toggle size="sm" on={loja.ativa} onToggle={() => onToggleAtiva(loja)} label={`Ativar/desativar ${loja.nome}`} />
+              <ConvidarLojista lojaId={loja.id} lojaNome={loja.nome} />
             </div>
           ))}
         </div>

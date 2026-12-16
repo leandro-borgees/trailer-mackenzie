@@ -6,6 +6,7 @@ import { resumoHorario } from "@/lib/loja/horario";
 import { lerConfigEntrega } from "@/lib/entrega/cotar";
 import { getLojaPorSlug } from "@/lib/data/lojas";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
+import { lojaRecebePagamento } from "@/lib/pagamento/configuracao";
 import { LojaFechadaAviso } from "@/components/ui/LojaFechadaAviso";
 import { PhoneShell } from "@/components/ui/PhoneShell";
 import { CardapioClient } from "./CardapioClient";
@@ -17,7 +18,7 @@ export default async function Cardapio({ params }: { params: Promise<{ lojaSlug:
   const loja = await getLojaPorSlug(lojaSlug);
   if (!loja) notFound();
 
-  const [produtos, perfil, lojaAberta, admin, tempoPreparo, dados, cfgEntrega] = await Promise.all([
+  const [produtos, perfil, lojaAberta, admin, tempoPreparo, dados, cfgEntrega, recebePagamento] = await Promise.all([
     getProdutos(loja.id),
     getPerfilAtual(),
     isSupabaseConfigured ? getLojaAberta(loja.id) : Promise.resolve(true),
@@ -25,6 +26,7 @@ export default async function Cardapio({ params }: { params: Promise<{ lojaSlug:
     isSupabaseConfigured ? getTempoPreparoMinutos(loja.id) : Promise.resolve(20),
     isSupabaseConfigured ? getLojaDados(loja.id) : Promise.resolve(null),
     isSupabaseConfigured ? lerConfigEntrega(loja.id) : Promise.resolve(null),
+    isSupabaseConfigured ? lojaRecebePagamento(loja.id) : Promise.resolve(true),
   ]);
 
   // mesma regra da tela de pagamento: entrega só aparece se a loja ligou, é própria e tem localização
@@ -47,5 +49,5 @@ export default async function Cardapio({ params }: { params: Promise<{ lojaSlug:
     );
   }
 
-  return <CardapioClient produtos={produtos} nome={perfil?.nome ?? null} aberta={lojaAberta} tempoPreparo={tempoPreparo} enderecoResumo={enderecoResumo} comEntrega={comEntrega} />;
+  return <CardapioClient recebePagamento={recebePagamento} produtos={produtos} nome={perfil?.nome ?? null} aberta={lojaAberta} tempoPreparo={tempoPreparo} enderecoResumo={enderecoResumo} comEntrega={comEntrega} />;
 }

@@ -31,6 +31,26 @@ export async function getConfiguracaoPagamentoPublica(lojaId: string): Promise<C
   };
 }
 
+/** A loja tem o mínimo pra cobrar E confirmar um pedido? Só servidor; devolve
+ * apenas sim/não. No Mercado Pago o segredo do webhook entra na conta: sem ele
+ * o cliente pagaria e o pedido nunca seria confirmado. Se a leitura falhar,
+ * não bloqueia a loja (a cobrança em si continua validando). */
+export async function lojaRecebePagamento(lojaId: string): Promise<boolean> {
+  try {
+    const [publica, secreta] = await Promise.all([
+      getConfiguracaoPagamentoPublica(lojaId),
+      getConfiguracaoPagamentoSecreta(lojaId),
+    ]);
+    if (publica.gatewayAtivo === "mercado_pago") {
+      return Boolean(publica.mercadoPagoPublicKey && secreta.mercadoPagoAccessToken && secreta.mercadoPagoWebhookSecret);
+    }
+    return Boolean(secreta.pagbankToken);
+  } catch (e) {
+    console.error("lojaRecebePagamento: não consegui ler a configuração", e);
+    return true;
+  }
+}
+
 /** Tokens/segredos de verdade — só acessível via service_role (usado em
  * rotas de servidor que precisam chamar o gateway, sem sessão de admin). */
 export async function getConfiguracaoPagamentoSecreta(lojaId: string): Promise<ConfiguracaoPagamentoSecreta> {

@@ -5,6 +5,9 @@ import { requireAdminDaLoja } from "@/lib/data/perfil";
 import { AdminRealtimeAlerta } from "@/components/admin/AdminRealtimeAlerta";
 import { IfoodWidget } from "@/components/admin/IfoodWidget";
 import { getIntegracoesDaLoja } from "@/lib/data/integracoes";
+import { AvisoPagamento } from "@/components/admin/AvisoPagamento";
+import { lojaRecebePagamento } from "@/lib/pagamento/configuracao";
+import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 
 export default async function GestaoLayout({
   children,
@@ -18,6 +21,8 @@ export default async function GestaoLayout({
   if (!loja) notFound();
   await requireAdminDaLoja(loja.slug, loja.id);
 
+  const recebePagamento = !isSupabaseConfigured || (await lojaRecebePagamento(loja.id));
+
   const ifood = (await getIntegracoesDaLoja(loja.id)).find(
     (i) => i.provedor === "ifood" && i.status === "conectada",
   );
@@ -27,6 +32,7 @@ export default async function GestaoLayout({
       <AdminRealtimeAlerta lojaId={loja.id} />
       {ifood?.merchant_id && <IfoodWidget merchantId={ifood.merchant_id} />}
       {children}
+      {!recebePagamento && <AvisoPagamento lojaSlug={loja.slug} />}
     </>
   );
 }

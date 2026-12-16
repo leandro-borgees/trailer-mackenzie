@@ -22,9 +22,10 @@ interface CardapioClientProps {
   tempoPreparo: number;
   enderecoResumo?: string | null;
   comEntrega?: boolean;
+  recebePagamento?: boolean;
 }
 
-export function CardapioClient({ produtos, nome, aberta, tempoPreparo, enderecoResumo, comEntrega }: CardapioClientProps) {
+export function CardapioClient({ produtos, nome, aberta, tempoPreparo, enderecoResumo, comEntrega, recebePagamento = true }: CardapioClientProps) {
   const [categoria, setCategoria] = useState("Todos");
   const [busca, setBusca] = useState("");
   const { href, loja } = useLoja();
@@ -91,6 +92,12 @@ export function CardapioClient({ produtos, nome, aberta, tempoPreparo, enderecoR
           </div>
           {enderecoResumo && <p className="mt-2 text-[0.8rem] text-white/70">{enderecoResumo}</p>}
         </header>
+
+        {!recebePagamento && (
+          <p role="status" className="border-b border-line bg-card px-5 py-3 text-[0.82rem] font-bold text-dark">
+            Esta loja ainda não está recebendo pedidos pelo site. Você pode ver o cardápio à vontade.
+          </p>
+        )}
 
         <div className="sticky top-0 z-20 border-b border-line bg-bg/95 pt-3 pb-3 backdrop-blur-md">
           <div className="relative mx-4 mb-3">

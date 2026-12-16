@@ -25,6 +25,10 @@ código em `src/lib/pagamento`) · produção: Vercel, `https://trailer-mackenzi
 - NUNCA proteger dado só com `auth.role() = 'authenticated'` — sempre
   `is_admin_da_loja(loja_id)` ou `is_super_admin()`.
 - RPCs revalidam `loja_id` no servidor; não confiar em `loja_id` vindo do client.
+- Convite de lojista (2026-12-15): botão "Convidar lojista" no `/super-admin` gera link assinado (HMAC, 7 dias, preso ao e-mail, sem tabela;
+  `src/lib/loja/convite.ts`); o lojista cria a conta (ou entra na que já tem) em `/mesaviva/convite` e vira `loja_admins`. Nunca exercitado até o fim.
+- Loja sem pagamento configurado (`lojaRecebePagamento` em `src/lib/pagamento/configuracao.ts`; MP exige token + public key + webhook secret,
+  PagBank exige token) não cria pedido: `/api/pagamento/criar` devolve 409; cardápio, tela de pagamento e painel avisam.
 - Branding por loja: `lojas.cor_primaria` (`src/lib/loja/cores.ts`). Padrão das lojas
   novas: bordô `#7c1c1c`; o lojista escolhe em Gestão > Configurações (cores prontas
   ou livre). O Trailer do Erivan segue laranja `#ff7a00`.
