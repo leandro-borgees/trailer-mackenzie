@@ -48,7 +48,7 @@ export function RastreioBotoes({ pedido, grande }: { pedido: PedidoAdmin; grande
   }, [pedido.id, codigo, celular, lojaSlug]);
 
   if (!links) return null;
-  const classe = grande ? "h-12 w-full text-sm font-bold" : "h-10 w-full text-xs font-bold";
+  const classe = grande ? "h-auto min-h-12 w-full whitespace-normal py-2 text-sm font-bold" : "h-auto min-h-10 w-full whitespace-normal px-2 py-2 text-xs font-bold";
   return (
     <div className="space-y-2 px-4 pb-2">
       {links.entregador ? (
