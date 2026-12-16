@@ -32,6 +32,7 @@ export async function POST(request: Request) {
 
     const digitos = celular.replace(/\D/g, "");
     const { data: repetido } = await admin.from("perfis").select("id").in("celular", [celular, digitos]).limit(1);
+    if (repetido?.length) return erro("Esse celular já está em outra conta. Se for sua, use “Já tenho conta”.", 409);
     const { data, error } = await admin.auth.admin.createUser({
       email: convite.email,
       password: senha,
@@ -40,7 +41,6 @@ export async function POST(request: Request) {
     });
     if (error || !data.user) {
       if (error?.code === "email_exists") return erro("Esse e-mail já tem conta.", 409, { jaTemConta: true });
-      if (repetido?.length) return erro("Esse celular já está em outra conta. Se for sua, use “Já tenho conta”.", 409);
       console.error("convite: falha ao criar usuário", error);
       return erro("Não deu pra criar a conta. Tente de novo.", 500);
     }
