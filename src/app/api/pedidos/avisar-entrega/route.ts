@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import webpush, { WebPushError } from "web-push";
 import { createClient } from "@/lib/supabase/server";
+import { createServiceRoleClient } from "@/lib/supabase/service-role";
 
 /** Avisa por push o cliente do site que o pedido saiu para entrega. Melhor esforço: o painel
  * chama DEPOIS de gravar `a_caminho`; o estado do pedido é conferido aqui (nada vem do client). */
@@ -32,23 +33,20 @@ export async function POST(request: Request) {
   if (pedido.entrega_status !== "a_caminho") return NextResponse.json({ enviadas: 0, motivo: "nao_saiu" });
   if (!pedido.cliente_id) return NextResponse.json({ enviadas: 0, motivo: "sem_cliente" });
 
-  const { data: consentiu } = await supabase
-    .from("perfis")
-    .select("id")
-    .eq("id", pedido.cliente_id)
-    .eq("notificacoes_cardapio", true)
-    .maybeSingle();
-  if (!consentiu) return NextResponse.json({ enviadas: 0, motivo: "sem_consentimento" });
-
-  const [{ data: loja }, { data: inscricoes }] = await Promise.all([
-    supabase.from("lojas").select("slug, nome").eq("id", pedido.loja_id).maybeSingle(),
-    supabase
+  // Daqui pra baixo com service role: o admin da loja não lê (RLS) o perfil nem as inscrições do
+  // cliente. A permissão de quem chama já foi conferida acima, e tudo é filtrado pelo pedido.
+  const servico = createServiceRoleClient();
+  const [{ data: loja }, { data: perfil }, { data: todas }] = await Promise.all([
+    servico.from("lojas").select("slug, nome").eq("id", pedido.loja_id).maybeSingle(),
+    servico.from("perfis").select("notificacoes_cardapio").eq("id", pedido.cliente_id).maybeSingle(),
+    servico
       .from("push_subscriptions")
-      .select("id, endpoint, p256dh, auth")
+      .select("id, endpoint, p256dh, auth, avisos_pedido")
       .eq("loja_id", pedido.loja_id)
       .eq("cliente_id", pedido.cliente_id),
   ]);
-  if (!loja || !inscricoes || inscricoes.length === 0) return NextResponse.json({ enviadas: 0, motivo: "sem_inscritos" });
+  const inscricoes = (todas ?? []).filter((s) => s.avisos_pedido || perfil?.notificacoes_cardapio);
+  if (!loja || inscricoes.length === 0) return NextResponse.json({ enviadas: 0, motivo: "sem_inscritos" });
 
   webpush.setVapidDetails("mailto:contato@trailerdoerivan.com.br", process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY);
 
@@ -58,7 +56,7 @@ export async function POST(request: Request) {
         { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
         JSON.stringify({
           titulo: loja.nome,
-          corpo: "Seu pedido saiu para entrega!",
+          corpo: "Seu pedido saiu para entrega! Toque para acompanhar.",
           url: `/l/${loja.slug}/pedido/${pedido.id}`,
         }),
       ),
@@ -71,7 +69,7 @@ export async function POST(request: Request) {
       return r.status === "rejected" && r.reason instanceof WebPushError && [404, 410].includes(r.reason.statusCode);
     })
     .map((s) => s.id);
-  if (expiradas.length > 0) await supabase.from("push_subscriptions").delete().in("id", expiradas);
+  if (expiradas.length > 0) await servico.from("push_subscriptions").delete().in("id", expiradas);
 
   return NextResponse.json({ enviadas: resultados.filter((r) => r.status === "fulfilled").length });
 }
