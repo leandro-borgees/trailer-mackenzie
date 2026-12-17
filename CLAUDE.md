@@ -389,6 +389,9 @@ painel com o Chrome conectado (item 3).
   15h27 de 17/10, DEPOIS da tentativa 6: **nunca foi exercitado** (nenhum evento desde então). Próximo: dono gera 1 pedido de teste no portal (o
   navegador embutido cai na verificação anti-robô; pedido inserido no banco não serve), medir `recebido_em` − `evento_json->>'createdAt'`; se
   CFM/DDCR vierem em poucos segundos, fazer a tentativa 7; se não, corrigir antes.
+  **Tentativa 7 (17/12 ~16h10): 6 sucessos, 0 falhas, 100% no assistente.** Antes de abrir, um pedido de teste confirmou o polling extra (CFM/DDCR
+  recebidos em 3–6 s, antes 27–29 s). Cancelado 6766 e despachado 5696 pelo painel. Para a etapa 5, o detalhe de pedido de integração finalizado passou a
+  dizer "Concluído" (`cb9a02b`). Falta a análise final dos especialistas do iFood e a liberação das credenciais de produção (item 8).
   Antes de começar: conferir polling (`net._http_response`), deploy do `master` e que a `loja-teste` está `conectada`.
   **Etapa "Saiu para entrega" para pedido iFood com entrega da loja (feita 10/10, no `master`):** Pronto (`readyToPickup`) → "Saiu para entrega"
   (`a_caminho`: dispatch no iFood, respeita a janela de agendado; rota `pedido-status` com `novoStatus: a_caminho|entregue`) → "Entregue".
