@@ -59,6 +59,8 @@ export async function POST(request: Request) {
     conexao = data;
   }
   if (!lojaId || !conexao) {
+    // guarda mesmo assim: se o vínculo foi feito com o id errado, o pedido não se perde.
+    await supabase.from("food99_eventos").upsert({ hash: createHash("sha256").update(cru).digest("hex"), tipo, corpo: cru }, { onConflict: "hash", ignoreDuplicates: true });
     after(() => registrarFalha({ tipo: "99food_webhook", mensagem: `Webhook "${tipo}" de loja não conectada`, detalhe: { app_shop_id: String(evento.app_shop_id ?? "") } }));
     return ok();
   }

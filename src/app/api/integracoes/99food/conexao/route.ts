@@ -20,8 +20,11 @@ export async function POST(request: Request) {
   if (acao === "conectar") {
     try {
       await tokenDaLoja(lojaId, true);
-      // confirmação de pedido pode vir do app do lojista ou daqui.
-      await postComToken(lojaId, "/v1/shop/shop/setconfirmmethod", { order_confirm_method: 1 });
+      // loja de teste aceita só pela API (no modo misto o app do lojista precisa estar online).
+      // Melhor esforço: dá pra trocar no portal da 99Food.
+      if (loja.slug === "loja-teste") {
+        await postComToken(lojaId, "/v1/shop/shop/setconfirmmethod", { order_confirm_method: 2 }).catch(() => null);
+      }
     } catch (e) {
       return NextResponse.json({ error: e instanceof Erro99 ? e.message : "Não foi possível falar com a 99Food." }, { status: 502 });
     }

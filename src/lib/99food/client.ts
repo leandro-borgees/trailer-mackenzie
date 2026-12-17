@@ -43,11 +43,11 @@ function urlToken(acao: "get" | "refresh", appShopId: string) {
 }
 
 async function buscarToken(lojaId: string): Promise<string> {
-  let r = await chamar(urlToken("get", lojaId), { method: "GET" }, "token");
-  if (r.errno === 10102) {
-    await chamar(urlToken("refresh", lojaId), { method: "GET" }, "renovar token");
-    r = await chamar(urlToken("get", lojaId), { method: "GET" }, "token");
-  }
+  // renova antes de ler: loja recém-vinculada ainda não tem token, e `get` e `refresh`
+  // aceitam só 1 chamada a cada 30 s cada um. Se o token atual ainda vale, o refresh falha e tudo bem.
+  await chamar(urlToken("refresh", lojaId), { method: "GET" }, "renovar token").catch(() => null);
+  const r = await chamar(urlToken("get", lojaId), { method: "GET" }, "token");
+  if (r.errno === 10005) throw new Erro99("A 99Food pediu para esperar. Tente de novo em 30 segundos.", r.errno);
   const dados = (r.data ?? {}) as { auth_token?: string; token_expiration_time?: number };
   if (r.errno !== 0 || !dados.auth_token) {
     throw new Erro99(`99Food não liberou o acesso a esta loja (código ${r.errno ?? "?"}). Confira se a loja está vinculada ao app.`, r.errno);

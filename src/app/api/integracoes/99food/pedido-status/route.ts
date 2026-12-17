@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { cancelarPedido99, confirmarPedido99, pedidoEntregue99, pedidoPronto99, pedidoRetirado99 } from "@/lib/99food/acoes";
 import { Erro99 } from "@/lib/99food/client";
 import { motivosPara } from "@/lib/99food/motivos";
@@ -33,6 +34,7 @@ export async function POST(request: Request) {
 
   // A 99Food não aceita pular etapa: confirmar > pronto > entregue/retirado. Cancelar só depois de confirmar.
   let chamada: () => Promise<unknown>;
+  let motivoEnviado: string | null = null;
   if (novoStatus === "em_preparo") {
     if (atual !== "recebido") return erro("Este pedido já foi aceito.", 409);
     chamada = () => confirmarPedido99(lojaId, orderId);
@@ -49,6 +51,7 @@ export async function POST(request: Request) {
     if (atual !== "em_preparo" && atual !== "finalizado") return erro("Este pedido já foi encerrado.", 409);
     const motivo = motivosPara(entregaDaLoja).find((m) => m.codigo === motivoCancelamento);
     if (!motivo) return erro("Escolha o motivo do cancelamento.", 400);
+    motivoEnviado = motivo.descricao;
     chamada = () => cancelarPedido99(lojaId, orderId, motivo.codigo, motivo.descricao);
   }
 
@@ -57,6 +60,17 @@ export async function POST(request: Request) {
   } catch (e) {
     console.error("[99food] ação no pedido falhou", e instanceof Erro99 ? e.message : e);
     return erro("A 99Food não aceitou a mudança. O pedido continua como estava.", 502);
+  }
+
+  if (motivoEnviado) {
+    // grava quem cancelou e por quê, pra aparecer no detalhe do pedido.
+    const { error: erroMotivo } = await createServiceRoleClient().rpc("food99_atualizar_status", {
+      p_loja_id: lojaId,
+      p_origem_pedido_id: orderId,
+      p_status: "cancelado",
+      p_cancelamento: { origem: "RESTAURANT", motivo: motivoEnviado },
+    });
+    if (!erroMotivo) return NextResponse.json({ ok: true });
   }
 
   const { error } = await supabase.rpc("atualizar_status_pedido", { p_id: pedidoId, p_novo_status: novoStatus });

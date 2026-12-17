@@ -112,7 +112,7 @@ begin
   end if;
 
   if p_cancelamento is not null and p_status = 'cancelado' then
-    update pedidos set origem_dados = coalesce(origem_dados, '{}'::jsonb) || jsonb_build_object('cancelamento', p_cancelamento) where id = v_id;
+    update pedidos set origem_dados = coalesce(origem_dados, '{}'::jsonb) || jsonb_build_object('cancelamento', coalesce(origem_dados->'cancelamento', '{}'::jsonb) || p_cancelamento) where id = v_id;
   end if;
 
   if v_atual in ('retirado', 'cancelado') or v_atual = p_status then
