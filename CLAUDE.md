@@ -453,6 +453,10 @@ painel com o Chrome conectado (item 3).
 - [ ] 19. **Pedido sem cadastro** (guest) e **cupom de fidelidade** (regra já anotada em memória: 5 pedidos/30 dias = R$ 25).
 - [ ] 20. **Outras integrações**: 99Food (exige NDA, CNPJ e qualificação; ver `docs/plano-integracao-99food.md`) e Keeta, só depois
   do iFood estar estável em produção.
+  **Estado em 17/12/2026 (99Food):** qualificação aprovada; integração publicada, ainda NÃO exercitada contra a API real nem homologada. Webhook assinado
+  `/api/webhooks/99food`, código em `src/lib/99food`, ações em `/api/integracoes/99food/*`, migration `2026-12-17_99food.sql` (tabela `food99_eventos` + RPCs só
+  service_role). Envs `FOOD99_APP_ID`/`FOOD99_APP_SECRET`; conexão visível só nas lojas de `FOOD99_LOJAS` (padrão `loja-teste`). Pedido da 99 não dá baixa de estoque.
+  A documentação deles é confidencial e este repositório é público: não commitar texto, amostras ou critérios de lá. O parágrafo de 10/10 abaixo é histórico.
   **Estado em 2026-10-10:** *99Food:* qualificação ENVIADA pelo dono no portal (empresa Depox, CNPJ 69.285.669/0001-73), "Em análise"
   (até 3 dias úteis, ~15/10); depois: criar app `BR_T_Trailler` + loja de teste e o dono me manda o YAML (nunca segredo no chat).
   *Keeta:* docs oficiais em `api-docs.mykeeta.com` (cadastro de desenvolvedor, resposta em até 5 dias úteis → NDA → conta + loja de
