@@ -5,6 +5,8 @@
 export interface FaixaEntrega {
   ate_km: number;
   taxa: number;
+  /** pedido mínimo (itens, sem a taxa) só desta faixa; ausente = vale o mínimo geral da loja */
+  pedido_minimo?: number;
 }
 
 const arred2 = (n: number) => Math.round(n * 100) / 100;
@@ -13,9 +15,13 @@ const arred2 = (n: number) => Math.round(n * 100) / 100;
 export function normalizarFaixas(bruto: unknown): FaixaEntrega[] {
   if (!Array.isArray(bruto)) return [];
   return bruto
-    .map((f) => ({ ate_km: Number((f as FaixaEntrega)?.ate_km), taxa: Number((f as FaixaEntrega)?.taxa) }))
+    .map((f) => ({ ate_km: Number((f as FaixaEntrega)?.ate_km), taxa: Number((f as FaixaEntrega)?.taxa), min: (f as FaixaEntrega)?.pedido_minimo }))
     .filter((f) => Number.isFinite(f.ate_km) && f.ate_km > 0 && Number.isFinite(f.taxa) && f.taxa >= 0)
-    .map((f) => ({ ate_km: arred2(f.ate_km), taxa: arred2(f.taxa) }))
+    .map((f) => ({
+      ate_km: arred2(f.ate_km),
+      taxa: arred2(f.taxa),
+      ...(typeof f.min === "number" && f.min >= 0 && f.min <= 10000 ? { pedido_minimo: arred2(f.min) } : {}),
+    }))
     .sort((a, b) => a.ate_km - b.ate_km);
 }
 
@@ -31,6 +37,16 @@ export function validarFaixas(faixas: FaixaEntrega[]): string | null {
   }
   return null;
 }
+
+/** A faixa que cobre a distância, com o limite de baixo, ou null. Mesma regra de `_entrega_faixa` no banco. */
+export function faixaPorDistancia(faixas: FaixaEntrega[], km: number): (FaixaEntrega & { de_km: number }) | null {
+  if (!(km >= 0)) return null;
+  const lista = normalizarFaixas(faixas);
+  const i = lista.findIndex((x) => x.ate_km >= km);
+  return i < 0 ? null : { ...lista[i], de_km: i > 0 ? lista[i - 1].ate_km : 0 };
+}
+
+export const minimoDaFaixa = (faixa: FaixaEntrega | null, minimoGlobal: number): number => faixa?.pedido_minimo ?? minimoGlobal;
 
 /** Taxa da entrega, ou null se a distância passa da última faixa / do raio máximo. */
 export function taxaPorDistancia(faixas: FaixaEntrega[], km: number, raioMaxKm?: number | null): number | null {

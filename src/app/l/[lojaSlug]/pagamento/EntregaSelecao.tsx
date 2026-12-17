@@ -28,7 +28,7 @@ export const SELECAO_RETIRADA: SelecaoEntrega = { modo: "retirada", taxa: 0, dis
 type Cotacao =
   | { estado: "vazio" }
   | { estado: "carregando" }
-  | { estado: "ok"; taxa: number; km: number; aproximado: boolean; logradouro: string; bairro: string; cidade: string; uf: string }
+  | { estado: "ok"; taxa: number; minimo: number; km: number; aproximado: boolean; logradouro: string; bairro: string; cidade: string; uf: string }
   | { estado: "erro"; mensagem: string };
 
 interface EnderecoSalvo {
@@ -55,12 +55,15 @@ export function EntregaSelecao({
   pedidoMinimo,
   acrescimoMin,
   onChange,
+  versao = 0,
 }: {
   lojaSlug: string;
   subtotal: number;
   pedidoMinimo: number;
   acrescimoMin: number;
   onChange: (s: SelecaoEntrega) => void;
+  /** muda quando a loja publicou outra regra com o checkout aberto: força cotar de novo */
+  versao?: number;
 }) {
   const [modo, setModo] = useState<"retirada" | "entrega">("retirada");
   const [cep, setCep] = useState("");
@@ -75,7 +78,7 @@ export function EntregaSelecao({
 
   const cepLimpo = cep.replace(/\D/g, "");
   const incompleto = cepLimpo.length !== 8 || !numero.trim();
-  const chave = `${cepLimpo}|${numero.trim()}|${logradouro.trim()}|${bairro.trim()}`;
+  const chave = `${versao}|${cepLimpo}|${numero.trim()}|${logradouro.trim()}|${bairro.trim()}`;
   const cotacao: Cotacao =
     modo !== "entrega" || incompleto ? { estado: "vazio" } : resposta?.chave === chave ? resposta.cot : { estado: "carregando" };
 
@@ -148,6 +151,7 @@ export function EntregaSelecao({
             ? {
                 estado: "ok",
                 taxa: j.taxa,
+                minimo: Number(j.pedido_minimo ?? 0),
                 km: j.distancia_km,
                 aproximado: !!j.aproximado,
                 logradouro: j.endereco.logradouro,
@@ -167,7 +171,9 @@ export function EntregaSelecao({
     };
   }, [modo, incompleto, chave, cepLimpo, numero, logradouro, bairro, lojaSlug]);
 
-  const abaixoDoMinimo = modo === "entrega" && subtotal < pedidoMinimo;
+  // com o endereço cotado vale o mínimo da faixa dele; antes disso, o geral da loja
+  const minimo = cotacao.estado === "ok" ? cotacao.minimo : pedidoMinimo;
+  const abaixoDoMinimo = modo === "entrega" && cotacao.estado === "ok" && subtotal < minimo;
 
   // valores simples (não o objeto `cotacao`, que é recriado a cada render): senão o efeito roda em laço
   const cotacaoOk = cotacao.estado === "ok";
@@ -298,7 +304,7 @@ export function EntregaSelecao({
               </div>
             )}
             {abaixoDoMinimo && (
-              <p className="mt-2 font-bold text-red">O pedido mínimo para entrega é {formatMoney(pedidoMinimo)} (sem a taxa). Adicione mais itens.</p>
+              <p className="mt-2 font-bold text-red">O pedido mínimo para entrega é {formatMoney(minimo)} (sem a taxa). Adicione mais itens.</p>
             )}
           </div>
         </div>

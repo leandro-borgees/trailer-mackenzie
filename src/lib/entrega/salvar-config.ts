@@ -9,6 +9,8 @@ export interface EntradaConfigEntrega {
   faixas?: unknown;
   pedidoMinimo?: number;
   acrescimoMin?: number;
+  /** o que estava na tela ao abrir: se a regra mudou no banco desde então, o save é recusado */
+  visto?: { faixas: unknown; pedidoMinimo: number };
 }
 
 export type ResultadoConfigEntrega =
@@ -36,6 +38,15 @@ export async function salvarConfigEntrega(
   if (raio != null && !(raio > 0 && raio <= 200)) return erro(400, "Raio máximo inválido.");
   if (!(pedidoMinimo >= 0 && pedidoMinimo <= 10000)) return erro(400, "Pedido mínimo inválido.");
   if (!(acrescimo >= 0 && acrescimo <= 240)) return erro(400, "Acréscimo de tempo inválido.");
+
+  if (c.visto) {
+    const { data: atual, error: erroAtual } = await supabase.from("loja_config").select("faixas_entrega, pedido_minimo_entrega").eq("loja_id", lojaId).maybeSingle();
+    if (erroAtual) return erro(500, erroAtual.message);
+    const agora = JSON.stringify([normalizarFaixas(atual?.faixas_entrega), Number(atual?.pedido_minimo_entrega ?? 0)]);
+    if (agora !== JSON.stringify([normalizarFaixas(c.visto.faixas), Number(c.visto.pedidoMinimo)])) {
+      return erro(409, "As regras de entrega foram alteradas em outra tela. Recarregue a página antes de salvar.");
+    }
+  }
 
   let aviso: string | null = null;
   const campos: Record<string, unknown> = {

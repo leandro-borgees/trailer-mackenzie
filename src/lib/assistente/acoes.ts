@@ -414,7 +414,11 @@ async function prepararEntrega(ctx: Ctx, p: Dados): Promise<Preparada> {
   if (p.ativa != null) novo.ativa = booleano(p.ativa, "ativa");
   if (p.faixas != null) {
     if (!Array.isArray(p.faixas)) throw new ErroAcao("faixas inválido.");
-    novo.faixas = normalizarFaixas(p.faixas);
+    // o assistente fala só de km e taxa: o pedido mínimo próprio de cada faixa continua
+    novo.faixas = normalizarFaixas(p.faixas).map((f) => {
+      const min = atual.faixas.find((a) => a.ate_km === f.ate_km)?.pedido_minimo;
+      return f.pedido_minimo === undefined && min !== undefined ? { ...f, pedido_minimo: min } : f;
+    });
     if (novo.faixas.length !== p.faixas.length) throw new ErroAcao("Cada faixa precisa de ate_km maior que zero e taxa de 0 pra cima.");
     const erro = validarFaixas(novo.faixas);
     if (erro) throw new ErroAcao(erro);

@@ -8,6 +8,7 @@ import { celularValido } from "@/lib/validacao";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { cotarEntrega, lerConfigEntrega } from "@/lib/entrega/cotar";
 import { registrarFalha } from "@/lib/saude/registrar";
+import { taxaMudou } from "@/lib/entrega/margem";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { MetodoPagamento } from "@/lib/pagamento/tipos";
 
@@ -65,7 +66,12 @@ interface EntregaInput {
   bairro?: string;
   complemento?: string;
   referencia?: string;
+  // taxa que o cliente viu na tela: só serve pra comparar e pedir confirmação se a regra mudou
+  taxaVista?: number;
 }
+
+const respostaRegraMudou = (taxa: number) =>
+  NextResponse.json({ codigo: "entrega_regra_mudou", taxa, error: "O valor da entrega mudou. Confira o novo total antes de pagar." }, { status: 409 });
 
 interface CorpoRequisicao {
   lojaId: string;
@@ -205,6 +211,8 @@ export async function POST(request: Request) {
     // a taxa e a distância nascem AQUI, do endereço e da configuração da loja — nunca do client
     const cotacao = await cotarEntrega(cfg, entrada);
     if (!cotacao.ok) return NextResponse.json({ error: cotacao.mensagem }, { status: 422 });
+    // antes de criar o pedido: nada é cobrado por um total que o cliente não viu
+    if (taxaMudou(corpo.entrega.taxaVista, cotacao.taxa)) return respostaRegraMudou(cotacao.taxa);
 
     const e = cotacao.endereco;
     enderecoEntrega = {
@@ -232,6 +240,15 @@ export async function POST(request: Request) {
       p_taxa: cotacao.taxa,
       p_distancia: cotacao.distancia_km,
     });
+    if (r.error?.message === "entrega_regra_mudou") {
+      // a loja publicou outra regra entre a cotação acima e a criação do pedido
+      const cfgNova = await lerConfigEntrega(loja.id);
+      const nova = cfgNova && (await cotarEntrega(cfgNova, entrada));
+      // só pede confirmação se a taxa é mesmo outra; igual à que o cliente viu seria um laço
+      if (nova && nova.ok && taxaMudou(corpo.entrega.taxaVista, nova.taxa)) return respostaRegraMudou(nova.taxa);
+      if (nova && nova.ok) return NextResponse.json({ error: "Não foi possível fechar a entrega agora. Tente de novo." }, { status: 422 });
+      return NextResponse.json({ error: nova ? nova.mensagem : "A entrega desta loja mudou. Refaça o pedido." }, { status: 422 });
+    }
     pedidoId = r.data;
     erroPedido = r.error;
   } else {

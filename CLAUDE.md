@@ -652,6 +652,14 @@ Gestão > Promoções ganhou as abas "Simular oferta" e "Resultados" (`?aba=`). 
   (promoção + custo na hora da venda, por gatilho em `pedido_itens`; o checkout não muda) e RPCs `promocao_resultados` / `promocao_comparativo`.
 - Teste: `supabase/tests/promocoes/rodar.mjs` (Postgres 17 descartável, 37 casos, rodar com `node --experimental-strip-types`).
 
+## Frete e margem por região (Fase 7, 2026-12-17) — publicado em 17/12 (migration aplicada no mesmo dia)
+
+Configurações > Entrega > "Frete e margem por região" (`/gestao/loja/frete`): resultado por faixa, simulador de frete/mínimo e publicação com revisão.
+Cálculo puro em `src/lib/entrega/margem.ts`. Custo real da entrega é digitado no detalhe do pedido; custo de referência por faixa conta como estimado.
+- Pedido mínimo por faixa = `pedido_minimo` dentro do item de `loja_config.faixas_entrega` (ausente = mínimo geral). Quem regrava faixas tem que preservá-lo.
+- `migrations-aplicadas/2026-12-21_frete_margem.sql` (rollback ao lado): `criar_pedido_entrega` recusa taxa diferente da regra vigente (`entrega_regra_mudou`; a rota
+  devolve 409 e o checkout pede confirmação do novo total); faixa e custo dos itens são gravados na venda; `entrega_publicar_faixa` recusa edição simultânea.
+
 ## Projeto irmão (não confundir)
 
 "Spa O Ametista Beauty" (site + agendamento) — outro projeto, identidade diferente.

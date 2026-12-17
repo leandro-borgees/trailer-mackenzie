@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { BarChart3, Plus, Trash2 } from "lucide-react";
 import { Panel, PanelHeader } from "@/components/admin/mesaviva/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { Input } from "@/components/ui/shadcn/input";
@@ -13,17 +15,21 @@ import { validarFaixas } from "@/lib/entrega/faixas";
 interface FaixaEdicao {
   ate: string;
   taxa: string;
+  /** pedido mínimo próprio da faixa (publicado em Frete e margem); só é carregado e devolvido */
+  minimo?: number;
 }
 
 const paraTexto = (n: number) => String(n).replace(".", ",");
 const paraNumero = (s: string) => Number(s.replace(",", "."));
 
 export function EntregaPanel({ lojaId, inicial }: { lojaId: string; inicial: ConfigEntregaAdmin }) {
+  const { lojaSlug } = useParams<{ lojaSlug: string }>();
+  const [visto, setVisto] = useState({ faixas: inicial.faixas, pedidoMinimo: inicial.pedidoMinimo });
   const [ativa, setAtiva] = useState(inicial.ativa);
   const [raio, setRaio] = useState(inicial.raioMaxKm != null ? paraTexto(inicial.raioMaxKm) : "");
   const [faixas, setFaixas] = useState<FaixaEdicao[]>(
     inicial.faixas.length > 0
-      ? inicial.faixas.map((f) => ({ ate: paraTexto(f.ate_km), taxa: paraTexto(f.taxa) }))
+      ? inicial.faixas.map((f) => ({ ate: paraTexto(f.ate_km), taxa: paraTexto(f.taxa), minimo: f.pedido_minimo }))
       : [
           { ate: "2", taxa: "5" },
           { ate: "5", taxa: "9" },
@@ -37,7 +43,8 @@ export function EntregaPanel({ lojaId, inicial }: { lojaId: string; inicial: Con
   const setFaixa = (i: number, parcial: Partial<FaixaEdicao>) => setFaixas((f) => f.map((x, j) => (j === i ? { ...x, ...parcial } : x)));
 
   async function salvar() {
-    const lista = faixas.map((f) => ({ ate_km: paraNumero(f.ate), taxa: paraNumero(f.taxa) }));
+    const lista = faixas.map((f) => ({ ate_km: paraNumero(f.ate), taxa: paraNumero(f.taxa), ...(f.minimo !== undefined && { pedido_minimo: f.minimo }) }));
+    const geral = minimo.trim() ? paraNumero(minimo) : 0;
     if (ativa) {
       const erro = validarFaixas(lista);
       if (erro) {
@@ -57,12 +64,14 @@ export function EntregaPanel({ lojaId, inicial }: { lojaId: string; inicial: Con
           modo: "propria",
           raioMaxKm: raio.trim() ? paraNumero(raio) : null,
           faixas: lista,
-          pedidoMinimo: minimo.trim() ? paraNumero(minimo) : 0,
+          pedidoMinimo: geral,
+          visto,
           acrescimoMin: acrescimo.trim() ? Number(acrescimo) : 20,
         }),
       });
       const j = (await r.json().catch(() => ({}))) as { error?: string; aviso?: string | null };
       if (!r.ok) throw new Error(j.error ?? "Não deu pra salvar agora. Tente de novo.");
+      setVisto({ faixas: lista, pedidoMinimo: geral });
       setMsg({
         tipo: j.aviso ? "erro" : "sucesso",
         texto: j.aviso
@@ -85,6 +94,11 @@ export function EntregaPanel({ lojaId, inicial }: { lojaId: string; inicial: Con
         description="Ofereça entrega além da retirada. A taxa é calculada pela distância entre o CEP da loja e o CEP do cliente, e o cliente paga online junto com o pedido."
       />
       <div className="space-y-5 p-5">
+        <Button asChild variant="outline" className="h-11 w-full sm:w-auto">
+          <Link href={`/l/${lojaSlug}/gestao/loja/frete`}>
+            <BarChart3 /> Frete e margem por região
+          </Link>
+        </Button>
         <label className="flex items-center justify-between gap-4 rounded-lg border border-admin-border bg-admin-muted/50 p-4">
           <span>
             <span className="block text-sm font-bold text-admin-foreground">Fazer entrega</span>
@@ -123,6 +137,7 @@ export function EntregaPanel({ lojaId, inicial }: { lojaId: string; inicial: Con
                   <Input inputMode="decimal" value={f.ate} onChange={(e) => setFaixa(i, { ate: e.target.value })} className="w-24" aria-label={`Faixa ${i + 1}: distância em km`} />
                   <span className="text-sm text-admin-muted-foreground">km: R$</span>
                   <Input inputMode="decimal" value={f.taxa} onChange={(e) => setFaixa(i, { taxa: e.target.value })} className="w-24" aria-label={`Faixa ${i + 1}: taxa em reais`} />
+                  {f.minimo !== undefined && <span className="text-xs text-admin-muted-foreground">mínimo R$ {paraTexto(f.minimo)}</span>}
                   <Button
                     type="button"
                     variant="ghost"

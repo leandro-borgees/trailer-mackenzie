@@ -7,6 +7,7 @@ import { cn } from "@/lib/cn";
 import type { PedidoAdmin, StatusPedido } from "@/lib/types";
 import { ehEntregaPropria, formatarEndereco, linkMapa, rotuloStatusPedido } from "@/lib/entrega/pedido";
 import { textoCupom } from "@/lib/integracoes/cupom";
+import { CustoEntregaCampo } from "./CustoEntregaCampo";
 import { nomeOrigem } from "@/lib/integracoes/origens";
 
 export const statusLabel: Record<StatusPedido, string> = {
@@ -114,6 +115,7 @@ export function DetalhePedidoCorpo({
         )}
       </div>
 
+      {entregaPropria && pedido.loja_id && pedido.status !== "aguardando_pagamento" && <CustoEntregaCampo lojaId={pedido.loja_id} pedidoId={pedido.id} />}
       {enderecoPropria && (
         <div className="space-y-2 rounded-lg border border-admin-border px-4 py-3 text-sm">
           <p className="flex items-start gap-2 font-semibold">

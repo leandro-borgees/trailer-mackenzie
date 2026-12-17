@@ -1,6 +1,6 @@
 // Servidor: cota a entrega de uma loja para um CEP. A taxa SEMPRE nasce aqui (nunca vem do client).
 import { geocodificarEndereco, type EnderecoEntrada, type EnderecoGeocodificado } from "./geocodificar";
-import { distanciaKm, normalizarFaixas, taxaPorDistancia, type FaixaEntrega } from "./faixas";
+import { distanciaKm, faixaPorDistancia, minimoDaFaixa, normalizarFaixas, taxaPorDistancia, type FaixaEntrega } from "./faixas";
 
 export interface ConfigEntrega {
   entrega_ativa: boolean;
@@ -56,5 +56,5 @@ export async function cotarEntrega(cfg: ConfigEntrega, entrada: EnderecoEntrada)
   if (taxa == null) {
     return { ok: false, motivo: "fora_da_area", mensagem: `Esse endereço fica a ${km.toFixed(1).replace(".", ",")} km e está fora da área de entrega.` };
   }
-  return { ok: true, distancia_km: km, taxa, endereco, aproximado: endereco.precisao === "cep", acrescimo_min: cfg.entrega_acrescimo_min, pedido_minimo: cfg.pedido_minimo_entrega };
+  return { ok: true, distancia_km: km, taxa, endereco, aproximado: endereco.precisao === "cep", acrescimo_min: cfg.entrega_acrescimo_min, pedido_minimo: minimoDaFaixa(faixaPorDistancia(faixas, km), cfg.pedido_minimo_entrega) };
 }

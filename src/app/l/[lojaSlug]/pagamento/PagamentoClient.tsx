@@ -88,6 +88,9 @@ export function PagamentoClient({ lojaId, lojaSlug, gatewayAtivo, mercadoPagoPub
   // retirada ou entrega (com a taxa já calculada pelo servidor); a cobrança usa totalFinal
   const [selecao, setSelecao] = useState<SelecaoEntrega>(SELECAO_RETIRADA);
   const totalFinal = total + selecao.taxa;
+  // a loja mudou o frete com o checkout aberto: o cliente confirma o novo total antes de qualquer cobrança
+  const [taxaNova, setTaxaNova] = useState<number | null>(null);
+  const [versaoCotacao, setVersaoCotacao] = useState(0);
   const [verificandoLogin, setVerificandoLogin] = useState(false);
   const [avisoLoginVisivel, setAvisoLoginVisivel] = useState(false);
   const [metodo, setMetodo] = useState<MetodoPagamento | null>(null);
@@ -253,7 +256,7 @@ export function PagamentoClient({ lojaId, lojaSlug, gatewayAtivo, mercadoPagoPub
           observacoes: i.observacoes,
           opcoes: (i.opcoes ?? []).map((o) => ({ opcao_id: o.id, quantidade: o.quantidade })),
         })),
-        entrega: selecao.modo === "entrega" ? selecao.payload : undefined,
+        entrega: selecao.modo === "entrega" && selecao.payload ? { ...selecao.payload, taxaVista: selecao.taxa } : undefined,
         metodo: payload.metodo,
         cpf: payload.cpf,
         cartao: payload.cartao,
@@ -261,6 +264,9 @@ export function PagamentoClient({ lojaId, lojaSlug, gatewayAtivo, mercadoPagoPub
     });
     const dados = await resposta.json();
 
+    if (resposta.status === 409 && dados.codigo === "entrega_regra_mudou") {
+      setTaxaNova(Number(dados.taxa));
+    }
     if (!resposta.ok) {
       throw new Error(dados.error ?? "Não deu pra confirmar o pagamento agora. Tente de novo.");
     }
@@ -524,6 +530,7 @@ export function PagamentoClient({ lojaId, lojaSlug, gatewayAtivo, mercadoPagoPub
             pedidoMinimo={entrega.pedidoMinimo}
             acrescimoMin={entrega.acrescimoMin}
             onChange={setSelecao}
+            versao={versaoCotacao}
           />
         )}
 
@@ -751,6 +758,34 @@ export function PagamentoClient({ lojaId, lojaSlug, gatewayAtivo, mercadoPagoPub
             </button>
           )}
         </BottomActionBar>
+      )}
+
+      {taxaNova !== null && (
+        <div className="fixed inset-0 z-50 mx-auto flex max-w-[430px] items-end bg-dark/50 sm:absolute">
+          <div role="alertdialog" aria-labelledby="frete-mudou" className="w-full rounded-t-[28px] bg-white px-6.5 pt-7 pb-[calc(28px+env(safe-area-inset-bottom))] text-center">
+            <h2 id="frete-mudou" className="font-display text-xl font-bold">O valor da entrega mudou</h2>
+            <p className="mt-2 text-[0.9rem] text-ink-soft">
+              A loja atualizou o frete: de {formatMoney(selecao.taxa)} para {formatMoney(taxaNova)}. Nada foi cobrado.
+            </p>
+            <p className="mt-3 text-[1.05rem] font-extrabold text-dark">Novo total: {formatMoney(total + taxaNova)}</p>
+            <div className="mt-6 flex flex-col gap-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setVersaoCotacao((v) => v + 1);
+                  setTaxaNova(null);
+                  setErro(null);
+                }}
+                className="h-14 w-full rounded-xl bg-orange text-[1rem] font-extrabold text-white"
+              >
+                Aceitar o novo total
+              </button>
+              <Link href={href("/cardapio")} className="border border-line bg-card flex h-14 w-full items-center justify-center rounded-xl text-[0.95rem] font-extrabold text-dark no-underline">
+                Voltar ao cardápio
+              </Link>
+            </div>
+          </div>
+        </div>
       )}
 
       {avisoLoginVisivel && (
