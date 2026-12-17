@@ -3,15 +3,15 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 
-export function assistenteLigado(slug: string): boolean {
-  if (!process.env.OPENAI_API_KEY) return false;
-  return (process.env.ASSISTENTE_LOJAS ?? "").split(",").some((s) => s.trim() !== "" && s.trim() === slug);
+/** Ligado pra todas as lojas; sem a chave da OpenAI não aparece. */
+export function assistenteLigado(): boolean {
+  return Boolean(process.env.OPENAI_API_KEY);
 }
 
 /** Resolve a loja pelo slug e confere sessão + admin. Devolve a resposta de erro pronta se não puder. */
 export async function acessoAssistente(slug: unknown) {
   const nao = (status: number, error: string) => ({ erro: NextResponse.json({ error }, { status }) });
-  if (typeof slug !== "string" || !assistenteLigado(slug)) return nao(404, "Assistente não disponível nesta loja.");
+  if (typeof slug !== "string" || !assistenteLigado()) return nao(404, "Assistente não disponível nesta loja.");
 
   const supabase = await createClient();
   const {

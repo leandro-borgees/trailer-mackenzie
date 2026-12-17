@@ -35,7 +35,7 @@ export default async function GestaoLayout({
       {ifood?.merchant_id && <IfoodWidget merchantId={ifood.merchant_id} />}
       {children}
       {!recebePagamento && <AvisoPagamento lojaSlug={loja.slug} />}
-      {assistenteLigado(loja.slug) && <Assistente lojaSlug={loja.slug} comAudio={Boolean(process.env.OPENAI_API_KEY)} acimaDoAviso={!recebePagamento} />}
+      {assistenteLigado() && <Assistente lojaSlug={loja.slug} comAudio={Boolean(process.env.OPENAI_API_KEY)} acimaDoAviso={!recebePagamento} />}
     </>
   );
 }

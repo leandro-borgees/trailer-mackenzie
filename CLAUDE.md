@@ -579,14 +579,14 @@ estimados (linha reta, `src/lib/entrega/rastreio.ts`) na tela do pedido. `entreg
 `registrar_posicao_entrega`, e o trigger `pedidos_apagar_rastreio` apaga ao sair de `a_caminho`. Push só do pedido: `push_subscriptions.avisos_pedido`.
 Testado na `loja-teste` com GPS simulado; NÃO testado com celular real na rua nem push num aparelho real. Desenho em `docs/superpowers/specs/2026-12-15-rastreio-entrega-design.md`.
 
-## Assistente de IA do lojista (2026-12-15, publicado em 16/12 só pra `loja-teste`)
+## Assistente de IA do lojista (2026-12-15, publicado em 16/12)
 
 Chat (texto + áudio) na Gestão que executa ações na loja da tela. Desenho em `docs/superpowers/specs/2026-12-15-assistente-lojista-design.md`.
 Código: `src/lib/assistente/*`, `/api/assistente` (+ `/confirmar`, `/transcrever`), `src/components/admin/assistente/Assistente.tsx`.
 - Na hora: pausar/reativar produto, abrir/fechar loja, tempo de preparo, campanha em rascunho. Com cartão "Confirmar" (token HMAC, 10 min, uso único): produto
   novo/editar/preço, promoção, horário, entrega. Fora: pagamentos, pedidos, fiscal, apagar, enviar campanha.
 - A loja vem do servidor (slug + `is_admin_da_loja`) e todo id do modelo é conferido contra ela: a RLS não basta (super admin, admin de 2 lojas). Manter isso em ferramenta nova.
-- Só OpenAI (decisão do dono em 16/12): Responses API + transcrição. Desligado por padrão: só aparece com `OPENAI_API_KEY` e o slug em `ASSISTENTE_LOJAS`. Opcionais:
+- Só OpenAI (decisão do dono em 16/12): Responses API + transcrição. Ligado pra TODAS as lojas (decisão do dono em 16/12); só some sem `OPENAI_API_KEY`. Opcionais:
   `ASSISTENTE_MODELO` (padrão `gpt-6.2-sol`), `ASSISTENTE_MODELO_AUDIO` (padrão `gpt-transcribe`), `ASSISTENTE_LIMITE_DIA` (150 por loja/24 h). Uso em `agente_uso`.
 - Verificado na `loja-teste` (rotas, banco e tela no celular) com modelo e transcrição SIMULADOS. Falta rodar com as chaves reais.
 
