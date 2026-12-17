@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { Ban, Banknote, Download, Receipt, Wallet } from "lucide-react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -45,7 +45,7 @@ const variacao = (atual: number, anterior: number) => {
   return `${pct >= 0 ? "+" : ""}${pct.toFixed(1).replace(".", ",")}%`;
 };
 
-export function FinancasView({ nomeLoja, transacoes, temIfood = false }: { nomeLoja: string; transacoes: Transacao[]; temIfood?: boolean }) {
+export function FinancasView({ nomeLoja, transacoes, temIfood = false, topo }: { nomeLoja: string; transacoes: Transacao[]; temIfood?: boolean; topo?: ReactNode }) {
   const router = useRouter();
   const { lojaSlug } = useParams<{ lojaSlug: string }>();
   const [periodo, setPeriodo] = useState<Periodo>("30 dias");
@@ -171,6 +171,8 @@ export function FinancasView({ nomeLoja, transacoes, temIfood = false }: { nomeL
           }
           action={<Segmented items={periodos} value={periodo} onChange={(v) => { setPeriodo(v as Periodo); setVisiveis(POR_PAGINA); }} />}
         />
+
+        {topo}
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <KpiCard

@@ -2,15 +2,67 @@ import { notFound } from "next/navigation";
 import { getLojaPorSlug } from "@/lib/data/lojas";
 import { getTransacoesAdmin } from "@/lib/data/financas-admin";
 import { getIntegracoesDaLoja } from "@/lib/data/integracoes";
+import { getDadosConciliacao, getResumoCanais } from "@/lib/data/conciliacao";
+import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
+import { createClient } from "@/lib/supabase/server";
+import { AppShell } from "@/components/admin/mesaviva/app-shell";
+import { PageHeader } from "@/components/admin/mesaviva/shared";
+import { addDias, dataSP } from "@/lib/fuso";
+import { mockConciliacao, mockResumo } from "@/lib/mock/financas";
+import { AbasFinancas } from "./AbasFinancas";
+import { ConciliacaoView } from "./ConciliacaoView";
 import { FinancasView } from "./FinancasView";
+import { ResumoCanal } from "./ResumoCanal";
 
-export default async function GestaoFinancas({ params }: { params: Promise<{ lojaSlug: string }> }) {
+export default async function GestaoFinancas({ params, searchParams }: { params: Promise<{ lojaSlug: string }>; searchParams: Promise<{ aba?: string; de?: string; ate?: string }> }) {
   const { lojaSlug } = await params;
+  const { aba, de, ate } = await searchParams;
   const loja = await getLojaPorSlug(lojaSlug);
   if (!loja) notFound();
+  const conciliacao = aba === "conciliacao";
 
-  const [transacoes, integracoes] = await Promise.all([getTransacoesAdmin(loja.id), getIntegracoesDaLoja(loja.id)]);
+  if (!isSupabaseConfigured) {
+    return conciliacao ? (
+      <AppShell lojaSlug={lojaSlug} nomeLoja={loja.nome}>
+        <div className="space-y-6">
+          <PageHeader title="Finanças" description="Resumo por canal e conciliação de repasses." />
+          <AbasFinancas lojaSlug={lojaSlug} ativa="conciliacao" />
+          <ConciliacaoView lojaSlug={lojaSlug} dados={mockConciliacao()} demonstracao />
+        </div>
+      </AppShell>
+    ) : (
+      <FinancasView nomeLoja={loja.nome} transacoes={[]} topo={<><AbasFinancas lojaSlug={lojaSlug} ativa="resumo" /><ResumoCanal resumo={mockResumo()} demonstracao /></>} />
+    );
+  }
+
+  const supabase = await createClient();
+  const { data: cfg } = await supabase.from("loja_config").select("endereco_uf").eq("loja_id", loja.id).maybeSingle();
+  const uf = (cfg?.endereco_uf as string | null) ?? null;
+
+  if (conciliacao) {
+    const dados = await getDadosConciliacao(loja.id, uf);
+    if (!dados) notFound();
+    return (
+      <AppShell lojaSlug={lojaSlug} nomeLoja={loja.nome}>
+        <div className="space-y-6">
+          <PageHeader title="Finanças" description="Repasses esperados e confirmados por canal, conferidos com os extratos importados." />
+          <AbasFinancas lojaSlug={lojaSlug} ativa="conciliacao" />
+          <ConciliacaoView lojaSlug={lojaSlug} dados={dados} />
+        </div>
+      </AppShell>
+    );
+  }
+
+  const fim = ate && /^\d{4}-\d{2}-\d{2}$/.test(ate) ? ate : dataSP(new Date());
+  const ini = de && /^\d{4}-\d{2}-\d{2}$/.test(de) ? de : dataSP(addDias(new Date(), -30));
+  const [transacoes, integracoes, resumo] = await Promise.all([getTransacoesAdmin(loja.id), getIntegracoesDaLoja(loja.id), getResumoCanais(loja.id, uf, ini, fim)]);
   const temIfood = integracoes.some((i) => i.provedor === "ifood" && i.status === "conectada");
-
-  return <FinancasView nomeLoja={loja.nome} transacoes={transacoes} temIfood={temIfood} />;
+  return (
+    <FinancasView
+      nomeLoja={loja.nome}
+      transacoes={transacoes}
+      temIfood={temIfood}
+      topo={<><AbasFinancas lojaSlug={lojaSlug} ativa="resumo" />{resumo && <ResumoCanal resumo={resumo} />}</>}
+    />
+  );
 }
