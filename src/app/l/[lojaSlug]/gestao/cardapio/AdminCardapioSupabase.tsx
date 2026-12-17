@@ -16,6 +16,7 @@ import { sincronizarDisponibilidadeIfood } from "@/lib/data/integracoes-actions"
 import { AdminCardapioView, type EdicaoProdutoInput, type NovoProdutoInput } from "./AdminCardapioView";
 import type { Produto } from "@/lib/types";
 import type { DadosEstoque } from "@/lib/estoque/tipos";
+import type { DadosInsumos } from "@/lib/insumos/tipos";
 
 export function AdminCardapioSupabase({
   lojaId,
@@ -23,8 +24,10 @@ export function AdminCardapioSupabase({
   produtosIniciais,
   vendasPorProduto,
   estoque,
+  insumos,
 }: {
   estoque: DadosEstoque;
+  insumos: DadosInsumos;
   lojaId: string;
   nomeLoja: string;
   produtosIniciais: Produto[];
@@ -168,6 +171,7 @@ export function AdminCardapioSupabase({
       onPublicar={onPublicar}
       comComplementos
       estoque={estoque}
+      insumos={insumos}
       enviando={enviando}
     />
   );

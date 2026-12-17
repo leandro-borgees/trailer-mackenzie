@@ -19,7 +19,7 @@ export default async function Cardapio({ params }: { params: Promise<{ lojaSlug:
   if (!loja) notFound();
 
   const [produtos, perfil, lojaAberta, admin, tempoPreparo, dados, cfgEntrega, recebePagamento] = await Promise.all([
-    getProdutos(loja.id),
+    getProdutos(loja.id, { paraCliente: true }),
     getPerfilAtual(),
     isSupabaseConfigured ? getLojaAberta(loja.id) : Promise.resolve(true),
     souAdminDaLoja(loja.id),

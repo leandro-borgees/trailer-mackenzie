@@ -2,6 +2,7 @@ import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 import { produtosMock } from "@/lib/mock/produtos";
 import { aplicarPromocoes } from "@/lib/promocoes/aplicar";
 import { getPromocoesVigentes } from "@/lib/data/promocoes";
+import { aplicarIndisponiveis, type Indisponiveis } from "@/lib/insumos/disponibilidade";
 import type { Produto, ProdutoGrupo, ProdutoOpcao, ProdutoTamanho } from "@/lib/types";
 
 interface GrupoRow extends Omit<ProdutoGrupo, "opcoes"> {
@@ -29,7 +30,19 @@ function comTamanhosOrdenados(row: ProdutoRow): Produto {
   };
 }
 
-export async function getProdutos(lojaId: string, opcoes: { incluirRascunhos?: boolean } = {}): Promise<Produto[]> {
+// O que falta de ingrediente agora. Falha aqui não derruba o cardápio: o checkout confere de novo no banco.
+async function semIngrediente(lojaId: string, produtos: Produto[]): Promise<Produto[]> {
+  const { createClient } = await import("@/lib/supabase/server");
+  const { data, error } = await (await createClient()).rpc("insumos_indisponiveis", { p_loja_id: lojaId });
+  if (error) {
+    console.error("insumos_indisponiveis:", error.message);
+    return produtos;
+  }
+  return aplicarIndisponiveis(produtos, data as Indisponiveis);
+}
+
+/** `paraCliente` marca como indisponível o que não tem ingrediente; o painel vê só a pausa do lojista. */
+export async function getProdutos(lojaId: string, opcoes: { incluirRascunhos?: boolean; paraCliente?: boolean } = {}): Promise<Produto[]> {
   if (!isSupabaseConfigured) return produtosMock;
 
   const { createClient } = await import("@/lib/supabase/server");
@@ -44,7 +57,8 @@ export async function getProdutos(lojaId: string, opcoes: { incluirRascunhos?: b
 
   if (error) throw error;
   const promocoes = await getPromocoesVigentes(lojaId);
-  return aplicarPromocoes((data as ProdutoRow[]).map(comTamanhosOrdenados), promocoes);
+  const produtos = aplicarPromocoes((data as ProdutoRow[]).map(comTamanhosOrdenados), promocoes);
+  return opcoes.paraCliente ? semIngrediente(lojaId, produtos) : produtos;
 }
 
 // Soma quantidade vendida por produto (pedidos pagos, exclui aguardando
@@ -70,7 +84,7 @@ export async function getVendasPorProduto(lojaId: string): Promise<Record<string
   return contagem;
 }
 
-export async function getProduto(id: string, lojaId: string): Promise<Produto | undefined> {
+export async function getProduto(id: string, lojaId: string, opcoes: { paraCliente?: boolean } = {}): Promise<Produto | undefined> {
   if (!isSupabaseConfigured) return produtosMock.find((p) => p.id === id);
 
   const { createClient } = await import("@/lib/supabase/server");
@@ -86,5 +100,6 @@ export async function getProduto(id: string, lojaId: string): Promise<Produto | 
   if (error) throw error;
   if (!data) return undefined;
   const promocoes = await getPromocoesVigentes(lojaId);
-  return aplicarPromocoes([comTamanhosOrdenados(data as ProdutoRow)], promocoes)[0];
+  const produtos = aplicarPromocoes([comTamanhosOrdenados(data as ProdutoRow)], promocoes);
+  return (opcoes.paraCliente ? await semIngrediente(lojaId, produtos) : produtos)[0];
 }

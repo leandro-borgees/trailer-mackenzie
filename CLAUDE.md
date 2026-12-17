@@ -673,3 +673,16 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## Ingredientes e ficha técnica (Fase 8, 2026-12-22) — NO BANCO DE PRODUÇÃO, código NÃO publicado
+
+Gestão > Estoque > aba "Ingredientes" (lista, detalhe com Dados / Movimentações / Produtos afetados) e Cardápio > Editar > aba "Ficha técnica" (linhas por produto, tamanho ou adicional; custo; modo de controle).
+Cálculo puro em `src/lib/insumos/calculo.ts` (testado); `disponibilidade.ts` (cardápio do cliente, custo na simulação de Promoções).
+- Modo por produto: sem controle / saldo de produto pronto (Fase 2) / consumo pela ficha. Excludentes (gatilho em `estoque_produtos`); troca recusada com checkout aberto. Produto pronto NUNCA baixa ingrediente.
+- Tamanho com linhas próprias SUBSTITUI a ficha base; adicional SOMA. Combo = produto comum com ficha própria (não há entidade combo).
+- Checkout: `_criar_pedido_core` trava os ingredientes em ordem de id; gatilho copia a composição em `pedido_item_insumos` (reserva 20 min). `_estoque_falta`/`_estoque_ao_mudar_status` conferem e baixam por essa cópia: editar a ficha depois não muda o histórico. Cancelamento pago: `insumos_resolver_cancelamento` (retorno ou perda).
+- Cardápio do cliente: RPC `insumos_indisponiveis` (anon) só marca falta de ingrediente, nunca grava `disponivel_hoje`; a pausa manual continua separada.
+- iFood: só ficha base por `ifood_item_id`; tamanho/adicional com ficha vira pendência (`estoque_sem_vinculo`); saldo pode ficar negativo. 99Food com ficha vira pendência. Nada é pausado nos marketplaces.
+- Migrations `migrations-aplicadas/2026-12-22_ingredientes.sql` e `_ingredientes_checkout.sql` (rollback `_rollback_2026-12-22_ingredientes.sql`).
+- Suíte versionada: `supabase/tests/insumos/rodar.mjs` (Postgres 17 descartável, 99 casos: compatibilidade do checkout sem ficha, concorrência com conexões independentes, pagamento tardio, iFood, permissões, rollback; confere o md5 de `_criar_pedido_core` contra a produção via `DEFINICAO_PRODUCAO_MD5`).
+- Testado contra o Supabase real em lojas `zz-` descartáveis (79 cenários: conversão, 240 g → 8/4, concorrência x5, reenvio, histórico, iFood). NÃO testado: pagamento real, iFood/99Food reais, celular físico.

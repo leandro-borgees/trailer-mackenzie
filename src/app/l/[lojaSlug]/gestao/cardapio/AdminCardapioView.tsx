@@ -9,6 +9,9 @@ import { useParams } from "next/navigation";
 import { Boxes, Pencil, Plus, Trash2, UploadCloud } from "lucide-react";
 import { EstoqueProduto } from "@/components/admin/estoque/EstoqueProduto";
 import { SeloSituacao } from "@/components/admin/estoque/SeloSituacao";
+import { FichaTecnica } from "@/components/admin/insumos/FichaTecnica";
+import type { DadosInsumos } from "@/lib/insumos/tipos";
+import { semIngredienteParaVender } from "@/lib/insumos/disponibilidade";
 import type { DadosEstoque, ProdutoEstoque } from "@/lib/estoque/tipos";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { ConfirmarExclusao } from "@/components/admin/mesaviva/confirmar-exclusao";
@@ -80,8 +83,10 @@ export function AdminCardapioView({
   comComplementos = false,
   enviando = false,
   estoque,
+  insumos,
 }: {
   estoque?: DadosEstoque;
+  insumos?: DadosInsumos;
   nomeLoja: string;
   produtos: Produto[];
   // total vendido por produto (id -> quantidade), usado só pra ordenar a lista
@@ -117,7 +122,8 @@ export function AdminCardapioView({
   const [editCategoria, setEditCategoria] = useState("");
   const [editDescricao, setEditDescricao] = useState("");
   const [editImagem, setEditImagem] = useState<File | null>(null);
-  const [aba, setAba] = useState<"dados" | "estoque">("dados");
+  const [aba, setAba] = useState<"dados" | "estoque" | "ficha">("dados");
+  const faltaIngrediente = useMemo(() => (insumos ? semIngredienteParaVender(insumos) : new Set<string>()), [insumos]);
   const estoquePorId = useMemo(() => new Map((estoque?.produtos ?? []).map((e) => [e.produtoId, e])), [estoque]);
   const [editGrupos, setEditGrupos] = useState<GrupoRascunho[]>([]);
   const [editTamanhos, setEditTamanhos] = useState<TamanhoEdicao[]>([]);
@@ -378,6 +384,9 @@ export function AdminCardapioView({
                           Rascunho do iFood
                         </span>
                       )}
+                      {faltaIngrediente.has(p.id) && !p.rascunho && (
+                        <span className="rounded-full bg-admin-destructive-soft px-2 py-0.5 text-[11px] font-bold text-admin-destructive">Sem ingrediente</span>
+                      )}
                       {!p.disponivel_hoje && !p.rascunho && (
                         <span className="ml-2 rounded-full bg-admin-muted px-2 py-0.5 text-[11px] font-bold text-admin-muted-foreground">Pausado hoje</span>
                       )}
@@ -582,7 +591,7 @@ export function AdminCardapioView({
 
       <Dialog open={!!editando} onOpenChange={(v) => !v && setEditando(null)}>
         {editando && (
-          <DialogContent className="max-h-[92vh] max-w-xl overflow-y-auto">
+          <DialogContent className="max-h-[92vh] max-w-xl grid-cols-[minmax(0,1fr)] overflow-y-auto">
             <DialogHeader className="text-left">
               <DialogTitle>Editar produto</DialogTitle>
               <DialogDescription>
@@ -590,23 +599,27 @@ export function AdminCardapioView({
               </DialogDescription>
             </DialogHeader>
             {estoque && (
-              <div role="tablist" className="flex gap-1 border-b border-admin-border">
-                {([["dados", "Dados do produto"], ["estoque", "Estoque"]] as const).map(([k, rotulo]) => (
+              <div role="tablist" className="flex border-b border-admin-border sm:gap-1">
+                {([["dados", "Dados do produto"], ["estoque", "Estoque"], ["ficha", "Ficha técnica"]] as const).filter(([k]) => k !== "ficha" || insumos).map(([k, rotulo]) => (
                   <button
                     key={k}
                     type="button"
                     role="tab"
                     aria-selected={aba === k}
                     onClick={() => setAba(k)}
-                    className={cn("-mb-px min-h-11 border-b-2 px-3 text-sm font-bold", aba === k ? "border-admin-primary text-admin-primary" : "border-transparent text-admin-muted-foreground")}
+                    className={cn("-mb-px min-h-11 border-b-2 px-2 text-[13px] font-bold leading-tight sm:px-3 sm:text-sm", aba === k ? "border-admin-primary text-admin-primary" : "border-transparent text-admin-muted-foreground")}
                   >
                     {rotulo}
                   </button>
                 ))}
               </div>
             )}
-            {aba === "estoque" && estoque ? (
-              estoquePorId.has(editando.id) ? (
+            {aba === "ficha" && insumos ? (
+              <FichaTecnica key={editando.id} produtoId={editando.id} dados={insumos} />
+            ) : aba === "estoque" && estoque ? (
+              insumos?.produtos.some((p) => p.id === editando.id && p.modo === "ficha") ? (
+                <p className="text-sm text-admin-muted-foreground">Este produto consome os ingredientes pela ficha técnica. Para voltar a contar unidades, troque o controle na aba Ficha técnica.</p>
+              ) : estoquePorId.has(editando.id) ? (
                 <EstoqueProduto produto={estoquePorId.get(editando.id)!} />
               ) : (
                 <p className="text-sm text-admin-muted-foreground">

@@ -22,6 +22,8 @@ export interface ProdutoSimulavel {
   /** preço normal, sem promoção */
   preco: number;
   tamanhos: { nome: string; preco: number }[];
+  /** custo dos ingredientes pela ficha técnica, por nome de tamanho ("" = sem tamanhos) */
+  custosFicha?: Record<string, { centavos: number; semCusto: string[] }>;
   /** saldo menos reservas, só pra produto com estoque gerenciado */
   disponivel: number | null;
 }
@@ -355,6 +357,17 @@ export function SimularOferta({
                   <input className={campo} inputMode="decimal" placeholder={dica} value={d[k]} onChange={(e) => muda({ [k]: e.target.value })} />
                 </label>
               ))}
+              {produto.custosFicha?.[chaveTamanho] && (
+                <div className="rounded-lg bg-admin-muted p-3 text-xs">
+                  <p>
+                    Origem: <b>ficha técnica</b> do produto. Ingredientes por unidade: <b>{brl(produto.custosFicha[chaveTamanho].centavos)}</b>
+                    {produto.custosFicha[chaveTamanho].semCusto.length > 0 && ` (parcial: sem custo de ${produto.custosFicha[chaveTamanho].semCusto.join(", ")})`}. Não inclui embalagem, taxas nem adicionais.
+                  </p>
+                  <Button type="button" variant="outline" className="mt-2 h-11 w-full" onClick={() => muda({ insumos: escrever(produto.custosFicha![chaveTamanho].centavos / 100) })}>
+                    Usar em Insumos
+                  </Button>
+                </div>
+              )}
               <div>
                 <label className="mb-1 block text-sm font-semibold" htmlFor="sim-taxa">Taxa de pagamento</label>
                 <div className="flex gap-2">

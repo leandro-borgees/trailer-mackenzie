@@ -8,7 +8,7 @@ export default async function ProdutoPage({ params }: { params: Promise<{ lojaSl
   const loja = await getLojaPorSlug(lojaSlug);
   if (!loja) notFound();
 
-  const produto = await getProduto(id, loja.id);
+  const produto = await getProduto(id, loja.id, { paraCliente: true });
   if (!produto) notFound();
 
   return <ProdutoClient produto={produto} />;

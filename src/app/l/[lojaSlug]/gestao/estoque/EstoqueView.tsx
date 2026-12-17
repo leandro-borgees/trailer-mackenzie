@@ -2,7 +2,7 @@
 
 import { useEffect, Fragment, useMemo, useState } from "react";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { ChevronDown } from "lucide-react";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { EmptyState, PageHeader, Panel, SearchBox, Segmented } from "@/components/admin/mesaviva/shared";
@@ -17,12 +17,15 @@ import { EVENTO_PENDENCIA_ESTOQUE } from "@/lib/estoque/eventos";
 import { compararPorAcao, type Situacao } from "@/lib/estoque/previsao";
 import { ROTULO_MOVIMENTO, type DadosEstoque, type ProdutoEstoque } from "@/lib/estoque/tipos";
 import { cn } from "@/lib/cn";
+import { CancelamentosIngredientes, Ingredientes } from "@/components/admin/insumos/Ingredientes";
+import type { DadosInsumos } from "@/lib/insumos/tipos";
 
-const ABAS = ["Reposição", "Saldo", "Movimentações"];
+const ABAS = ["Reposição", "Saldo", "Movimentações", "Ingredientes"];
 const titulos: Record<string, { titulo: string; descricao: string }> = {
   Reposição: { titulo: "O que precisa repor", descricao: "Pelo ritmo de venda dos últimos 15 dias e o prazo do seu fornecedor." },
   Saldo: { titulo: "Saldo", descricao: "Unidades por produto. Ligue o controle só no que você quer contar." },
   Movimentações: { titulo: "Movimentações", descricao: "Entradas, vendas, perdas e contagens, da mais recente pra mais antiga." },
+  Ingredientes: { titulo: "Ingredientes", descricao: "O que vai nos seus produtos. O mesmo saldo serve a todos os pratos que usam o ingrediente." },
 };
 
 const fmtData = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });
@@ -68,11 +71,12 @@ function Detalhes({ p, onAbrir }: { p: ProdutoEstoque; onAbrir: (a: Aberto) => v
   );
 }
 
-export function EstoqueView({ nomeLoja, dados }: { nomeLoja: string; dados: DadosEstoque }) {
+export function EstoqueView({ nomeLoja, dados, insumos }: { nomeLoja: string; dados: DadosEstoque; insumos: DadosInsumos }) {
   const { lojaSlug } = useParams<{ lojaSlug: string }>();
   const router = useRouter();
   const { mostrarToast } = useToast();
-  const [aba, setAba] = useState(ABAS[0]);
+  const abaUrl = useSearchParams().get("aba");
+  const [aba, setAba] = useState(abaUrl === "ingredientes" ? "Ingredientes" : ABAS[0]);
   const [busca, setBusca] = useState("");
   const [situacao, setSituacao] = useState<Situacao | "todas">("todas");
   const [expandido, setExpandido] = useState<string | null>(null);
@@ -143,7 +147,7 @@ export function EstoqueView({ nomeLoja, dados }: { nomeLoja: string; dados: Dado
               <div className="rounded-xl border border-admin-destructive/30 bg-admin-destructive-soft p-4">
                 <p className="text-sm font-extrabold text-admin-destructive">Pagos, mas sem estoque: você decide</p>
                 <p className="mt-1 text-xs text-admin-foreground">
-                  O pagamento foi aprovado quando as unidades já tinham saído. Estes pedidos não foram pro preparo. Reponha o produto e libere, ou cancele e faça o estorno no painel do seu meio de pagamento.
+                  O pagamento foi aprovado quando as unidades ou os ingredientes já tinham saído. Estes pedidos não foram pro preparo. Reponha o produto e libere, ou cancele e faça o estorno no painel do seu meio de pagamento.
                 </p>
                 <ul className="mt-2 divide-y divide-admin-destructive/20">
                   {dados.pagamentosSemEstoque.map((p) => (
@@ -238,13 +242,15 @@ export function EstoqueView({ nomeLoja, dados }: { nomeLoja: string; dados: Dado
               </div>
             )}
 
+            <CancelamentosIngredientes dados={insumos} />
+
             {dados.semVinculo.length > 0 && (
               <details className="rounded-xl border border-admin-border bg-admin-card p-4 text-sm">
                 <summary className="cursor-pointer font-bold text-admin-foreground">
                   Saldo e previsão parciais: {dados.semVinculo.length === 1 ? "1 item de marketplace" : `${dados.semVinculo.length} itens de marketplace`} sem vínculo com o cardápio
                 </summary>
                 <p className="mt-2 text-admin-muted-foreground">
-                  Estas vendas não baixaram o estoque, porque o item não tem o identificador de um produto seu. Confira o saldo por contagem e marque como conferido.
+                  Estas vendas não baixaram o estoque (ou baixaram só em parte): o item não tem vínculo com um produto seu, ou tem tamanho ou adicional que o marketplace não informa. Confira o saldo por contagem e marque como conferido.
                 </p>
                 <ul className="mt-2 space-y-1 text-admin-foreground">
                   {dados.semVinculo.map((s) => (
@@ -263,7 +269,7 @@ export function EstoqueView({ nomeLoja, dados }: { nomeLoja: string; dados: Dado
 
             <div className="space-y-3">
               <Segmented items={ABAS} value={aba} onChange={setAba} />
-              <div className="flex flex-col gap-3 sm:flex-row">
+              <div className={cn("flex flex-col gap-3 sm:flex-row", aba === "Ingredientes" && "hidden")}>
                 <SearchBox placeholder="Buscar produto" value={busca} onChange={setBusca} />
                 {aba !== "Movimentações" && (
                   <select aria-label="Filtrar por situação" value={situacao} onChange={(e) => setSituacao(e.target.value as Situacao | "todas")} className={campoSelect}>
@@ -278,6 +284,9 @@ export function EstoqueView({ nomeLoja, dados }: { nomeLoja: string; dados: Dado
               </div>
             </div>
 
+            {aba === "Ingredientes" ? (
+              <Ingredientes dados={insumos} />
+            ) : (
             <Panel className="overflow-hidden">
               {aba === "Reposição" &&
                 (totalControlados === 0 ? (
@@ -408,6 +417,7 @@ export function EstoqueView({ nomeLoja, dados }: { nomeLoja: string; dados: Dado
                   </ul>
                 ))}
             </Panel>
+            )}
           </>
         )}
       </div>
