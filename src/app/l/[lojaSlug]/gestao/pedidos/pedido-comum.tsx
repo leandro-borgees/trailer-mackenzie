@@ -173,7 +173,7 @@ export function DetalhePedidoCorpo({
             pedido.status === "aguardando_pagamento" && "bg-admin-muted-foreground",
           )}
         >
-          {rotuloStatusPedido(pedido)}
+          {externo && pedido.status === "retirado" ? "Concluído" : rotuloStatusPedido(pedido)}
         </div>
         <div className="divide-y divide-admin-border">
           {pedido.itens.map((i) => (
