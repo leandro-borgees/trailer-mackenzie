@@ -114,10 +114,16 @@ export function mapearPedido99(data: unknown): Pedido99 | null {
   const indice = txt(info.order_index);
   const criado = num(info.create_time);
 
+  // na entrega da 99 não vem o total pago: soma itens, entrega e taxas.
+  const subtotal = num(preco.order_price) || totalItens;
+  const calculado =
+    subtotal - num(preco.items_discount) + num(preco.delivery_price) - num(preco.delivery_discount) +
+    num(taxas.service_price) + num(taxas.small_order_price) + num(taxas.total_tip_money) - num(taxas.coupon_discount);
+
   return {
     origem_pedido_id: id,
     codigo: indice,
-    valor_total: aCobrar || pago || reais(num(preco.order_price) || totalItens),
+    valor_total: aCobrar || pago || reais(Math.max(0, calculado)),
     nome,
     celular: entregaTipo === 1 ? null : visivel(a.virtual_phone_number),
     criado_em: criado > 0 ? new Date(criado * 1000).toISOString() : null,
