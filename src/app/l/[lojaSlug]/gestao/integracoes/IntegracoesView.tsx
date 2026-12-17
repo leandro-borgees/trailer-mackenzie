@@ -2,6 +2,7 @@
 
 // Integrações com apps de delivery. O iFood é real (conexão por código de
 // vínculo, ver src/lib/ifood); os demais apps ainda só registram interesse.
+import { Painel99Food } from "./Painel99Food";
 import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { Bike, ExternalLink, ShoppingBag, Users, type LucideIcon } from "lucide-react";
@@ -42,7 +43,9 @@ export function IntegracoesView({
   ifood,
   comCatalogo = true,
   comMerchant = true,
+  food99 = null,
 }: {
+  food99?: { conexao: IntegracaoLoja | null; lojaDeTeste: boolean } | null;
   nomeLoja: string;
   lojaId: string;
   ifood: IntegracaoLoja | null;
@@ -374,6 +377,7 @@ export function IntegracoesView({
           </div>
         </Panel>
 
+        {food99 ? <Painel99Food lojaId={lojaId} lojaDeTeste={food99.lojaDeTeste} conexao={food99.conexao} /> : (
         <Panel>
           <PanelHeader
             eyebrow="Delivery" title="99Food"
@@ -390,6 +394,7 @@ export function IntegracoesView({
             </p>
           </div>
         </Panel>
+        )}
 
         <Panel>
           <PanelHeader

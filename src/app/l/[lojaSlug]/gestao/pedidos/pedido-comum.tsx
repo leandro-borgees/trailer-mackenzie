@@ -7,6 +7,7 @@ import { cn } from "@/lib/cn";
 import type { PedidoAdmin, StatusPedido } from "@/lib/types";
 import { ehEntregaPropria, formatarEndereco, linkMapa, rotuloStatusPedido } from "@/lib/entrega/pedido";
 import { textoCupom } from "@/lib/integracoes/cupom";
+import { nomeOrigem } from "@/lib/integracoes/origens";
 
 export const statusLabel: Record<StatusPedido, string> = {
   aguardando_pagamento: "Aguardando pagamento",
@@ -27,7 +28,7 @@ export const metodoLabel: Record<string, string> = {
   credito: "Crédito",
 };
 
-const origemCancelamento: Record<string, string> = { CONSUMER: "o cliente", RESTAURANT: "a loja", IFOOD: "o iFood", AUTO: "o sistema" };
+const origemCancelamento: Record<string, string> = { CONSUMER: "o cliente", RESTAURANT: "a loja", IFOOD: "o iFood", "99FOOD": "a 99Food", COURIER: "o entregador", AUTO: "o sistema" };
 function rotuloOrigemCancelamento(origem: string): string {
   return origemCancelamento[origem.toUpperCase()] ?? origem.toLowerCase();
 }
@@ -61,7 +62,7 @@ export function DetalhePedidoCorpo({
   totalPedidosDoCliente?: number;
 }) {
   const subtotal = pedido.itens.reduce((s, i) => s + i.preco_no_momento * i.quantidade, 0);
-  const externo = pedido.origem === "ifood";
+  const externo = pedido.origem === "ifood" || pedido.origem === "99food";
   const dados = pedido.origem_dados;
   const entregaPropria = ehEntregaPropria(pedido);
   const enderecoPropria = entregaPropria ? pedido.endereco_entrega : null;
@@ -102,7 +103,7 @@ export function DetalhePedidoCorpo({
             : entregaPropria
               ? `Entrega${pedido.distancia_km != null ? ` · ${Number(pedido.distancia_km).toFixed(1).replace(".", ",")} km` : ""}`
               : externo && dados?.tipo === "entrega"
-                ? "Entrega (iFood)"
+                ? `Entrega (${dados.entregue_por === "MERCHANT" && pedido.origem === "99food" ? "da loja, 99Food" : nomeOrigem(pedido.origem!)})`
                 : "Retirada no balcão"}
         </span>
         {externo && dados?.agendado_para && (
@@ -145,6 +146,15 @@ export function DetalhePedidoCorpo({
           <AlertTriangle className="mt-0.5 size-4 shrink-0" />
           {dados.observacoes}
         </p>
+      )}
+      {externo && pedido.origem === "99food" && dados && (
+        <div className="flex flex-wrap gap-2 text-sm">
+          {pedido.origem_codigo && <span className={chip}>Pedido nº {pedido.origem_codigo}</span>}
+          {dados.pedido_externo && <span className={chip}>ID 99Food: {dados.pedido_externo}</span>}
+          {dados.localizador && <span className={chip}>Localizador: {dados.localizador}</span>}
+          {dados.codigo_retirada && <span className={chip}>Código de retirada: {dados.codigo_retirada}</span>}
+          {dados.talheres != null && <span className={chip}>{dados.talheres ? "Enviar talheres" : "Sem talheres"}</span>}
+        </div>
       )}
       {externo && (dados?.codigo_coleta || dados?.documento) && (
         <div className="flex flex-wrap gap-2 text-sm">
@@ -215,7 +225,7 @@ export function DetalhePedidoCorpo({
           <div className="flex items-center gap-2 text-sm text-admin-muted-foreground">
             <Wallet className="size-4" />
             {externo
-              ? (dados?.pagamento ?? "Pagamento pelo iFood")
+              ? (dados?.pagamento ?? `Pagamento pelo ${nomeOrigem(pedido.origem!)}`)
               : pedido.pagamento_metodo
                 ? metodoLabel[pedido.pagamento_metodo]
                 : pedido.pagamento_gateway}

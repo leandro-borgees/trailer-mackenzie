@@ -25,6 +25,7 @@ import { RastreioBotoes } from "./RastreioBotoes";
 import { DetalhePedidoCorpo, formatarDecorrido, painelLateral } from "./pedido-comum";
 import { ehEntregaPropria, rotuloStatusPedido, temEtapaDeEntrega } from "@/lib/entrega/pedido";
 import { combinaBusca, etapaDoPedido, itensDeAtencao, lembreteEmbalagem, ordenarEtapa, type Etapa } from "@/lib/pedidos/quadro";
+import { motivosPara } from "@/lib/99food/motivos";
 import { buscarMotivosCancelamentoIfood, type MotivoCancelamentoIfood } from "@/lib/data/pedidos-actions";
 
 type Coluna = Etapa;
@@ -298,7 +299,7 @@ export function AdminPedidosView({
   }, [pedidos]);
 
   // Pedido do iFood: o iFood diz quais motivos aceita pra cada pedido e o lojista escolhe um.
-  const cancelandoIfood = cancelando?.origem === "ifood";
+  const cancelandoIfood = cancelando?.origem === "ifood" || cancelando?.origem === "99food";
   const pedidoDosMotivos = useRef<string | null>(null);
   function abrirCancelamento(p: PedidoAdmin) {
     setCancelando(p);
@@ -306,6 +307,10 @@ export function AdminPedidosView({
     setMotivoEscolhido("");
     setErroMotivos(null);
     pedidoDosMotivos.current = p.id;
+    if (p.origem === "99food") {
+      setMotivosIfood(motivosPara(p.origem_dados?.tipo === "entrega" && p.origem_dados?.entregue_por === "MERCHANT"));
+      return;
+    }
     if (p.origem !== "ifood") return;
     buscarMotivosCancelamentoIfood(p.id)
       .then((m) => pedidoDosMotivos.current === p.id && setMotivosIfood(m))
@@ -321,9 +326,16 @@ export function AdminPedidosView({
   /** Próximo passo do pedido, conforme a etapa e o canal (null = nada a fazer aqui). */
   function proximoPasso(p: PedidoAdmin): { rotulo: string; executar: () => void } | null {
     switch (etapaDoPedido(p)) {
+      case "novos":
+        return { rotulo: "Aceitar pedido", executar: () => onAvancar(p.id, "em_preparo") };
       case "preparo":
         return { rotulo: "Marcar como pronto", executar: () => onAvancar(p.id, "finalizado") };
       case "pronto":
+        if (p.origem === "99food" && p.origem_dados?.tipo === "entrega") {
+          // entrega da 99: conclui sozinho quando ela avisar; não há o que tocar aqui.
+          if (p.origem_dados.entregue_por !== "MERCHANT") return null;
+          return { rotulo: "Marcar como entregue", executar: () => onAvancar(p.id, "retirado") };
+        }
         if (temEtapaDeEntrega(p)) {
           return onEntrega ? { rotulo: "Saiu para entrega", executar: () => onEntrega(p.id, "a_caminho") } : null;
         }
@@ -362,7 +374,7 @@ export function AdminPedidosView({
       <Button className={cn(botaoAcao, "font-extrabold", className)} disabled={enviando(p)} onClick={passo.executar}>
         {enviando(p) ? (
           <>
-            <Loader2 className="animate-spin" /> {p.origem === "ifood" ? "Enviando ao iFood…" : "Enviando…"}
+            <Loader2 className="animate-spin" /> Enviando…
           </>
         ) : (
           passo.rotulo
@@ -805,19 +817,19 @@ export function AdminPedidosView({
         <DialogContent className="max-w-md">
           <DialogHeader className="text-left">
             <DialogTitle>Cancelar pedido {cancelando ? codigoPedido(cancelando) : ""}?</DialogTitle>
-            <DialogDescription>{cancelando?.origem === "ifood" ? "O iFood será avisado do cancelamento. Esta ação não pode ser desfeita." : "O cliente verá o pedido como cancelado. Esta ação não pode ser desfeita."}</DialogDescription>
+            <DialogDescription>{cancelando && cancelandoIfood ? `O cancelamento será enviado para ${nomeOrigem(cancelando.origem!)}. Esta ação não pode ser desfeita.` : "O cliente verá o pedido como cancelado. Esta ação não pode ser desfeita."}</DialogDescription>
           </DialogHeader>
           {cancelandoIfood && (
             <fieldset className="space-y-2">
               <legend className="mb-1 text-sm font-semibold text-admin-foreground">Motivo do cancelamento</legend>
-              {!motivosIfood && !erroMotivos && <p className="text-sm text-admin-muted-foreground">Buscando os motivos no iFood...</p>}
+              {!motivosIfood && !erroMotivos && <p className="text-sm text-admin-muted-foreground">Buscando os motivos...</p>}
               {erroMotivos && (
                 <p role="alert" className="text-sm font-medium text-admin-destructive">
                   {erroMotivos}
                 </p>
               )}
               {motivosIfood?.length === 0 && (
-                <p className="text-sm text-admin-muted-foreground">O iFood não liberou nenhum motivo para este pedido.</p>
+                <p className="text-sm text-admin-muted-foreground">Nenhum motivo foi liberado para este pedido.</p>
               )}
               {motivosIfood?.map((m) => (
                 <label key={m.codigo} className="flex cursor-pointer items-start gap-2 rounded-md border border-admin-input px-3 py-2 text-sm has-[:checked]:border-admin-primary">
