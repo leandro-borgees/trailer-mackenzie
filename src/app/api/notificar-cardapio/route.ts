@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import webpush, { WebPushError } from "web-push";
 import { createClient } from "@/lib/supabase/server";
+import { inscricoesDePromocao, removerInscricoesExpiradas } from "@/lib/push/inscricoes-loja";
 
 function vapidConfigurado(): boolean {
   return Boolean(process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY);
@@ -8,7 +9,7 @@ function vapidConfigurado(): boolean {
 
 /** Dispara a notificação "novidade no cardápio" pra quem ativou o aviso —
  * chamada pelo admin logo depois de cadastrar um produto novo. Só o próprio
- * admin logado pode chamar (checado via RLS/sessão, nada de chave de serviço). */
+ * admin logado pode chamar; as inscrições dos clientes são lidas com service role depois dessa checagem. */
 export async function POST(request: Request) {
   if (!vapidConfigurado()) {
     return NextResponse.json({ error: "Notificações push não configuradas." }, { status: 501 });
@@ -27,23 +28,7 @@ export async function POST(request: Request) {
   if (erroAdmin) return NextResponse.json({ error: erroAdmin.message }, { status: 500 });
   if (!souAdmin) return NextResponse.json({ error: "Acesso negado." }, { status: 403 });
 
-  const { data: inscricoesDaLoja, error: erroInscricoes } = await supabase
-    .from("push_subscriptions")
-    .select("id, cliente_id, endpoint, p256dh, auth")
-    .eq("loja_id", lojaId);
-  if (erroInscricoes) return NextResponse.json({ error: erroInscricoes.message }, { status: 500 });
-  if (!inscricoesDaLoja || inscricoesDaLoja.length === 0) return NextResponse.json({ enviadas: 0 });
-
-  const clienteIds = [...new Set(inscricoesDaLoja.map((i) => i.cliente_id))];
-  const { data: perfisComNotificacao, error: erroPerfis } = await supabase
-    .from("perfis")
-    .select("id")
-    .eq("notificacoes_cardapio", true)
-    .in("id", clienteIds);
-  if (erroPerfis) return NextResponse.json({ error: erroPerfis.message }, { status: 500 });
-
-  const habilitados = new Set((perfisComNotificacao ?? []).map((p) => p.id));
-  const inscricoes = inscricoesDaLoja.filter((i) => habilitados.has(i.cliente_id));
+  const inscricoes = await inscricoesDePromocao(lojaId);
   if (inscricoes.length === 0) return NextResponse.json({ enviadas: 0 });
 
   webpush.setVapidDetails(
@@ -71,9 +56,7 @@ export async function POST(request: Request) {
       return r.status === "rejected" && r.reason instanceof WebPushError && [404, 410].includes(r.reason.statusCode);
     })
     .map((s) => s.id);
-  if (expiradasIds.length > 0) {
-    await supabase.from("push_subscriptions").delete().in("id", expiradasIds);
-  }
+  await removerInscricoesExpiradas(lojaId, expiradasIds);
 
   const enviadas = resultados.filter((r) => r.status === "fulfilled").length;
   return NextResponse.json({ enviadas, total: inscricoes.length });
