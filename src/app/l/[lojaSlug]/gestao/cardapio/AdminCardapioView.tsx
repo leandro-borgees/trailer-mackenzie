@@ -6,7 +6,10 @@
 // AdminCardapioMock, sem precisar mexer nesses dois wrappers.
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useParams } from "next/navigation";
-import { AlertTriangle, Pencil, Plus, Trash2, UploadCloud } from "lucide-react";
+import { Boxes, Pencil, Plus, Trash2, UploadCloud } from "lucide-react";
+import { EstoqueProduto } from "@/components/admin/estoque/EstoqueProduto";
+import { SeloSituacao } from "@/components/admin/estoque/SeloSituacao";
+import type { DadosEstoque, ProdutoEstoque } from "@/lib/estoque/tipos";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { ConfirmarExclusao } from "@/components/admin/mesaviva/confirmar-exclusao";
 import { EmptyState, PageHeader, Panel, PanelHeader, SearchBox } from "@/components/admin/mesaviva/shared";
@@ -22,9 +25,6 @@ import { ComplementosEditor } from "./ComplementosEditor";
 
 const categorias = ["Lanches", "Pratos", "Espetinhos", "Porções", "Bebidas", "Sobremesas", "Promoções"];
 
-// abaixo disso (e > 0) o produto aparece com aviso de estoque baixo
-const ESTOQUE_BAIXO_LIMIAR = 5;
-
 export interface NovoProdutoInput {
   nome: string;
   categoria: string;
@@ -32,8 +32,6 @@ export interface NovoProdutoInput {
   descricao: string;
   imagemArquivo: File | null;
   tamanhos: { nome: string; preco: number }[];
-  gerenciarEstoque: boolean;
-  estoqueQuantidade: number | null;
   // presente só quando o editor de complementos está disponível
   grupos?: GrupoRascunho[];
 }
@@ -47,8 +45,6 @@ export interface EdicaoProdutoInput {
   // só produtos com tamanhos: nome/preço de cada um (sem `id` = tamanho novo)
   tamanhos?: { id?: string; nome: string; preco: number }[];
   imagemArquivo: File | null;
-  gerenciarEstoque: boolean;
-  estoqueQuantidade: number | null;
   // presente só quando o editor de complementos está disponível
   grupos?: GrupoRascunho[];
 }
@@ -65,7 +61,7 @@ interface TamanhoEdicao extends TamanhoRascunho {
 // Em promoção o admin recebe `preco` já com desconto; o que o lojista edita e vê aqui é o preço BASE.
 const precoBase = (x: { preco: number; preco_original?: number }) => x.preco_original ?? x.preco;
 const emPromocao = (p: Produto) => p.preco_original != null || p.tamanhos.some((t) => t.preco_original != null);
-const estoqueBaixo = (p: Produto) => p.gerenciar_estoque && (p.estoque_quantidade ?? 0) <= ESTOQUE_BAIXO_LIMIAR;
+const precisaRepor = (e: ProdutoEstoque | undefined) => !!e?.ativo && !["ok", "insuficiente"].includes(e.previsao.situacao);
 
 type FiltroSituacao = "todos" | "disponiveis" | "pausados" | "estoque" | "rascunhos";
 
@@ -83,7 +79,9 @@ export function AdminCardapioView({
   onPublicar,
   comComplementos = false,
   enviando = false,
+  estoque,
 }: {
+  estoque?: DadosEstoque;
   nomeLoja: string;
   produtos: Produto[];
   // total vendido por produto (id -> quantidade), usado só pra ordenar a lista
@@ -91,7 +89,7 @@ export function AdminCardapioView({
   onAdicionar: (input: NovoProdutoInput) => void;
   onToggleDisponivel: (id: string) => void;
   onRemover: (id: string) => void;
-  // opcional: sem ele (modo mock) a edição não aparece
+  // opcional: sem ele (modo mock) o lápis de edição não aparece
   onEditar?: (id: string, input: EdicaoProdutoInput) => void;
   // publica um rascunho importado do iFood (sem ele o botão não aparece)
   onPublicar?: (id: string) => void;
@@ -111,8 +109,6 @@ export function AdminCardapioView({
     { nome: "P", preco: "" },
     { nome: "G", preco: "" },
   ]);
-  const [gerenciarEstoque, setGerenciarEstoque] = useState(false);
-  const [estoqueQuantidade, setEstoqueQuantidade] = useState("");
   const [novosGrupos, setNovosGrupos] = useState<GrupoRascunho[]>([]);
   const [erroNovosComplementos, setErroNovosComplementos] = useState<string | null>(null);
   const [editando, setEditando] = useState<Produto | null>(null);
@@ -121,8 +117,8 @@ export function AdminCardapioView({
   const [editCategoria, setEditCategoria] = useState("");
   const [editDescricao, setEditDescricao] = useState("");
   const [editImagem, setEditImagem] = useState<File | null>(null);
-  const [editGerenciarEstoque, setEditGerenciarEstoque] = useState(false);
-  const [editEstoqueQuantidade, setEditEstoqueQuantidade] = useState("");
+  const [aba, setAba] = useState<"dados" | "estoque">("dados");
+  const estoquePorId = useMemo(() => new Map((estoque?.produtos ?? []).map((e) => [e.produtoId, e])), [estoque]);
   const [editGrupos, setEditGrupos] = useState<GrupoRascunho[]>([]);
   const [editTamanhos, setEditTamanhos] = useState<TamanhoEdicao[]>([]);
   const [erroComplementos, setErroComplementos] = useState<string | null>(null);
@@ -158,7 +154,8 @@ export function AdminCardapioView({
     setTamanhos((atual) => atual.filter((_, i) => i !== indice));
   }
 
-  function iniciarEdicao(p: Produto) {
+  function iniciarEdicao(p: Produto, abaInicial: "dados" | "estoque" = "dados") {
+    setAba(abaInicial);
     setEditando(p);
     setEditNome(p.nome);
     setEditPreco(String(precoBase(p)));
@@ -166,8 +163,6 @@ export function AdminCardapioView({
     setEditCategoria(p.categoria ?? categorias[0]);
     setEditDescricao(p.descricao ?? "");
     setEditImagem(null);
-    setEditGerenciarEstoque(p.gerenciar_estoque);
-    setEditEstoqueQuantidade(p.estoque_quantidade != null ? String(p.estoque_quantidade) : "");
     setEditGrupos(paraRascunho(p.grupos ?? []));
     setErroComplementos(null);
     setErroTamanhos(null);
@@ -199,8 +194,6 @@ export function AdminCardapioView({
       descricao: editDescricao,
       ...(semTamanhos ? { preco: precoNum } : { tamanhos: tamanhosEditados }),
       imagemArquivo: editImagem,
-      gerenciarEstoque: editGerenciarEstoque,
-      estoqueQuantidade: editGerenciarEstoque ? Number(editEstoqueQuantidade) || 0 : null,
       ...(comComplementos ? { grupos: editGrupos } : {}),
     });
     setEditando(null);
@@ -216,10 +209,10 @@ export function AdminCardapioView({
       todos: produtos.length,
       disponiveis: produtos.filter((p) => p.disponivel_hoje && !p.rascunho).length,
       pausados: produtos.filter((p) => !p.disponivel_hoje && !p.rascunho).length,
-      estoque: produtos.filter(estoqueBaixo).length,
+      estoque: produtos.filter((p) => precisaRepor(estoquePorId.get(p.id))).length,
       rascunhos: produtos.filter((p) => p.rascunho).length,
     }),
-    [produtos],
+    [produtos, estoquePorId],
   );
   const visiveis = useMemo(() => {
     const q = busca.trim().toLowerCase();
@@ -229,12 +222,12 @@ export function AdminCardapioView({
         if (q && !p.nome.toLowerCase().includes(q)) return false;
         if (situacao === "disponiveis") return p.disponivel_hoje && !p.rascunho;
         if (situacao === "pausados") return !p.disponivel_hoje && !p.rascunho;
-        if (situacao === "estoque") return estoqueBaixo(p);
+        if (situacao === "estoque") return precisaRepor(estoquePorId.get(p.id));
         if (situacao === "rascunhos") return !!p.rascunho;
         return true;
       })
       .sort((a, b) => (vendasPorProduto[b.id] ?? 0) - (vendasPorProduto[a.id] ?? 0));
-  }, [produtos, busca, filtroCategoria, situacao, vendasPorProduto]);
+  }, [produtos, busca, filtroCategoria, situacao, vendasPorProduto, estoquePorId]);
 
   // agrupa por categoria (ordem: as padrão, depois as que o lojista criou); dentro de cada uma, mais vendidos primeiro
   const porCategoria = useMemo(() => {
@@ -271,8 +264,6 @@ export function AdminCardapioView({
       descricao,
       imagemArquivo,
       tamanhos: temTamanhos ? tamanhosValidos : [],
-      gerenciarEstoque,
-      estoqueQuantidade: gerenciarEstoque ? Number(estoqueQuantidade) || 0 : null,
       ...(comComplementos ? { grupos: novosGrupos } : {}),
     });
     setNovosGrupos([]);
@@ -283,8 +274,6 @@ export function AdminCardapioView({
     setImagemArquivo(null);
     setTemTamanhos(false);
     setTamanhos([{ nome: "P", preco: "" }, { nome: "G", preco: "" }]);
-    setGerenciarEstoque(false);
-    setEstoqueQuantidade("");
     if (inputArquivoRef.current) inputArquivoRef.current.value = "";
     setModalAberto(false);
   }
@@ -322,7 +311,7 @@ export function AdminCardapioView({
               [
                 ["Disponíveis hoje", contagemSituacao.disponiveis, "", "disponiveis"],
                 ["Pausados hoje", contagemSituacao.pausados, "", "pausados"],
-                ["Estoque baixo", contagemSituacao.estoque, contagemSituacao.estoque > 0 ? "text-admin-warning-foreground" : "", "estoque"],
+                ["Precisam repor", contagemSituacao.estoque, contagemSituacao.estoque > 0 ? "text-admin-warning-foreground" : "", "estoque"],
                 ["Rascunhos", contagemSituacao.rascunhos, "", "rascunhos"],
               ] as [string, number, string, FiltroSituacao][]
             ).map(([rotulo, valor, tom, filtro]) => (
@@ -374,14 +363,14 @@ export function AdminCardapioView({
                   </h3>
                   <div className="divide-y divide-admin-border border-b border-admin-border last:border-b-0">
               {lista.map((p) => (
-                <div key={p.id} className={cn("flex items-center gap-3 px-4 py-3 sm:px-5 sm:py-4", !p.disponivel_hoje && !p.rascunho && "bg-admin-muted/40")}>
+                <div key={p.id} className={cn("flex flex-wrap items-center gap-3 px-4 py-3 sm:px-5 sm:py-4", !p.disponivel_hoje && !p.rascunho && "bg-admin-muted/40")}>
                   <div className={cn("size-14 flex-none overflow-hidden rounded-lg bg-admin-muted", !p.imagem_url && "bg-gradient-to-br from-admin-primary/40 to-admin-primary", !p.disponivel_hoje && !p.rascunho && "grayscale")}>
                     {p.imagem_url && (
                       // eslint-disable-next-line @next/next/no-img-element -- lista admin, sem necessidade dos recursos do next/image
                       <img src={p.imagem_url} alt={p.nome} className="h-full w-full object-cover" />
                     )}
                   </div>
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-[8rem] flex-1">
                     <p className="truncate font-extrabold text-admin-foreground">
                       {p.nome}
                       {p.rascunho && (
@@ -403,21 +392,24 @@ export function AdminCardapioView({
                       {(p.grupos?.length ?? 0) > 0 && ` · ${p.grupos!.length} grupo${p.grupos!.length === 1 ? "" : "s"} de complementos`}
                     </p>
                   </div>
-                  {p.gerenciar_estoque && (
-                    <span
-                      className={cn(
-                        "hidden flex-none items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap sm:inline-flex",
-                        p.estoque_quantidade === 0
-                          ? "bg-admin-destructive-soft text-admin-destructive"
-                          : (p.estoque_quantidade ?? 0) <= ESTOQUE_BAIXO_LIMIAR
-                            ? "bg-admin-warning-soft text-admin-warning-foreground"
-                            : "bg-admin-muted text-admin-muted-foreground",
-                      )}
-                    >
-                      {(p.estoque_quantidade ?? 0) <= ESTOQUE_BAIXO_LIMIAR && <AlertTriangle className="size-3.5" />}
-                      {p.estoque_quantidade === 0 ? "Sem estoque" : `Estoque: ${p.estoque_quantidade}`}
-                    </span>
+                  {estoque?.disponivel && (
+                    estoquePorId.get(p.id)?.ativo ? (
+                      <button
+                        type="button"
+                        onClick={() => iniciarEdicao(p, "estoque")}
+                        aria-label={`Abrir estoque de ${p.nome}`}
+                        className="flex min-h-11 flex-none items-center gap-2 rounded-lg px-2 text-left hover:bg-admin-muted"
+                      >
+                        <span className="text-sm font-extrabold tabular-nums text-admin-foreground">{estoquePorId.get(p.id)!.previsao.disponivel} un.</span>
+                        <SeloSituacao situacao={estoquePorId.get(p.id)!.previsao.situacao} />
+                      </button>
+                    ) : (
+                      <Button variant="ghost" size="icon" aria-label={`Controlar estoque de ${p.nome}`} title="Controlar estoque" onClick={() => iniciarEdicao(p, "estoque")}>
+                        <Boxes className="size-4" />
+                      </Button>
+                    )
                   )}
+                  <div className="ml-auto flex flex-none items-center gap-1 sm:gap-2">
                   {p.rascunho && onPublicar && (
                     <Button size="sm" className="flex-none" onClick={() => onPublicar(p.id)}>
                       Publicar
@@ -435,6 +427,7 @@ export function AdminCardapioView({
                   <Button variant="ghost" size="icon" aria-label="Remover" className="text-admin-destructive" onClick={() => setRemovendo(p)}>
                     <Trash2 className="size-4" />
                   </Button>
+                  </div>
                 </div>
               ))}
                   </div>
@@ -571,31 +564,9 @@ export function AdminCardapioView({
               </div>
             )}
 
-            <div className="rounded-md bg-admin-muted px-3 py-2.5 sm:col-span-2">
-              <div className="flex items-center justify-between">
-                <div>
-                  <span className="block text-sm font-semibold text-admin-foreground">Gerenciar estoque</span>
-                  <span className="block text-xs text-admin-muted-foreground">Acompanhe a quantidade disponível deste produto</span>
-                </div>
-                <Switch aria-label="Gerenciar estoque" checked={gerenciarEstoque} onCheckedChange={() => setGerenciarEstoque((v) => !v)} />
-              </div>
-              {gerenciarEstoque && (
-                <div className="mt-3">
-                  <label htmlFor="estoque" className="mb-1.5 block text-xs font-bold text-admin-muted-foreground">
-                    Quantidade em estoque
-                  </label>
-                  <Input
-                    id="estoque"
-                    type="number"
-                    min={0}
-                    step="1"
-                    value={estoqueQuantidade}
-                    onChange={(e) => setEstoqueQuantidade(e.target.value)}
-                    placeholder="Ex: 20"
-                  />
-                </div>
-              )}
-            </div>
+            <p className="text-xs text-admin-muted-foreground sm:col-span-2">
+              Quer controlar as unidades? Depois de cadastrar, abra o produto na aba Estoque.
+            </p>
 
             <DialogFooter className="gap-2 sm:col-span-2">
               <Button type="button" variant="outline" className="h-11" onClick={() => setModalAberto(false)}>
@@ -618,6 +589,32 @@ export function AdminCardapioView({
                 {emPromocao(editando) ? "Este produto está em promoção: aqui você altera o preço normal, e o desconto continua sendo aplicado." : "Altere os dados e salve."}
               </DialogDescription>
             </DialogHeader>
+            {estoque && (
+              <div role="tablist" className="flex gap-1 border-b border-admin-border">
+                {([["dados", "Dados do produto"], ["estoque", "Estoque"]] as const).map(([k, rotulo]) => (
+                  <button
+                    key={k}
+                    type="button"
+                    role="tab"
+                    aria-selected={aba === k}
+                    onClick={() => setAba(k)}
+                    className={cn("-mb-px min-h-11 border-b-2 px-3 text-sm font-bold", aba === k ? "border-admin-primary text-admin-primary" : "border-transparent text-admin-muted-foreground")}
+                  >
+                    {rotulo}
+                  </button>
+                ))}
+              </div>
+            )}
+            {aba === "estoque" && estoque ? (
+              estoquePorId.has(editando.id) ? (
+                <EstoqueProduto produto={estoquePorId.get(editando.id)!} />
+              ) : (
+                <p className="text-sm text-admin-muted-foreground">
+                  {estoque.disponivel ? "Recarregue a página para controlar o estoque deste produto." : "O controle de estoque não está disponível no momento."}
+                </p>
+              )
+            ) : (
+            <>
             <div className="grid gap-4">
               <div>
                 <span className="mb-1.5 block text-xs font-bold text-admin-muted-foreground">Foto</span>
@@ -715,33 +712,8 @@ export function AdminCardapioView({
                   )}
                 </>
               )}
-              <div className="rounded-md bg-admin-muted px-3 py-2.5">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <span className="block text-sm font-semibold text-admin-foreground">Gerenciar estoque</span>
-                    <span className="block text-xs text-admin-muted-foreground">Acompanhe a quantidade disponível deste produto</span>
-                  </div>
-                  <Switch aria-label="Gerenciar estoque" checked={editGerenciarEstoque} onCheckedChange={() => setEditGerenciarEstoque((v) => !v)} />
-                </div>
-                {editGerenciarEstoque && (
-                  <div className="mt-3">
-                    <label htmlFor="edit-estoque" className="mb-1.5 block text-xs font-bold text-admin-muted-foreground">
-                      Quantidade em estoque
-                    </label>
-                    <Input
-                      id="edit-estoque"
-                      type="number"
-                      min={0}
-                      step="1"
-                      value={editEstoqueQuantidade}
-                      onChange={(e) => setEditEstoqueQuantidade(e.target.value)}
-                      placeholder="Ex: 20"
-                    />
-                  </div>
-                )}
-              </div>
             </div>
-            <DialogFooter className="gap-2">
+            <DialogFooter className="sticky -bottom-6 -mx-6 -mb-6 gap-2 border-t border-admin-border bg-admin-card px-6 py-3">
               <Button variant="outline" className="h-11" onClick={() => setEditando(null)}>
                 Cancelar
               </Button>
@@ -749,6 +721,8 @@ export function AdminCardapioView({
                 Salvar
               </Button>
             </DialogFooter>
+            </>
+            )}
           </DialogContent>
         )}
       </Dialog>

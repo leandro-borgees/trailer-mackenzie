@@ -14,6 +14,7 @@ import { Switch } from "@/components/ui/shadcn/switch";
 import { imprimirComanda } from "@/lib/impressao/comanda";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
+import { AvisoEstoquePedidos } from "@/components/admin/estoque/AvisoEstoquePedidos";
 import { OrigemBadge } from "@/components/admin/mesaviva/origem-badge";
 import { PageHeader, SearchBox } from "@/components/admin/mesaviva/shared";
 import { formatHora, formatNomeItemPedido } from "@/lib/format";
@@ -610,6 +611,8 @@ export function AdminPedidosView({
             <WifiOff className="size-4 shrink-0" /> Sem conexão com a fila. Pedidos novos podem não aparecer; atualizamos assim que ela voltar.
           </p>
         )}
+
+        <AvisoEstoquePedidos lojaSlug={lojaSlug} atualizarQuando={pedidos.length} />
 
         {atencao.length > 0 && (
           <section aria-label="Precisa de atenção" className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-[#f5a623]/60 bg-admin-warning-soft px-4 py-2.5">

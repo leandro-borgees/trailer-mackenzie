@@ -32,6 +32,15 @@ export function PedidoTrackingView({ pedido: pedidoInicial, nomeLoja }: { pedido
   const [pedido, setPedido] = useState(pedidoInicial);
   const [confirmacaoVisivel, setConfirmacaoVisivel] = useState(searchParams.get("novo") === "1");
   const cancelado = pedido.status === "cancelado";
+  // pagamento aprovado quando o produto já tinha esgotado: a loja decide se atende ou estorna
+  const semEstoque = pedido.status === "aguardando_pagamento" && !!(pedido as { estoque_pendente_em?: string | null }).estoque_pendente_em;
+
+  const estorno = pedido as { estorno_pendente_em?: string | null; estorno_feito_em?: string | null };
+  const textoEstorno = !cancelado || !estorno.estorno_pendente_em
+    ? null
+    : estorno.estorno_feito_em
+      ? "A loja informou que já devolveu o valor pago. O prazo para aparecer depende do seu banco ou cartão."
+      : "Seu pagamento foi recebido e a loja ainda precisa devolver o valor. Você não precisa pagar de novo.";
 
   function fecharConfirmacao() {
     setConfirmacaoVisivel(false);
@@ -59,7 +68,9 @@ export function PedidoTrackingView({ pedido: pedidoInicial, nomeLoja }: { pedido
             const novoStatus = payload.new.status as StatusPedido;
             const prontoEstimadoEm = payload.new.pronto_estimado_em as string | null;
             const novaEntrega = (payload.new.entrega_status ?? null) as EntregaStatus | null;
-            setPedido((atual) => ({ ...atual, status: novoStatus, pronto_estimado_em: prontoEstimadoEm, entrega_status: novaEntrega }));
+            const pendente = (payload.new.estoque_pendente_em ?? null) as string | null;
+            const estornoNovo = { estorno_pendente_em: (payload.new.estorno_pendente_em ?? null) as string | null, estorno_feito_em: (payload.new.estorno_feito_em ?? null) as string | null };
+            setPedido((atual) => ({ ...atual, ...estornoNovo, status: novoStatus, pronto_estimado_em: prontoEstimadoEm, entrega_status: novaEntrega, estoque_pendente_em: pendente }));
           },
         )
         .subscribe((status, err) => {
@@ -73,7 +84,7 @@ export function PedidoTrackingView({ pedido: pedidoInicial, nomeLoja }: { pedido
     };
   }, [pedidoInicial.id]);
 
-  if (confirmacaoVisivel && !cancelado) {
+  if (confirmacaoVisivel && !cancelado && !semEstoque) {
     return (
       <PhoneShell>
         <div className="flex min-h-dvh flex-col items-center justify-center px-6 text-center">
@@ -139,7 +150,7 @@ export function PedidoTrackingView({ pedido: pedidoInicial, nomeLoja }: { pedido
               cancelado ? "bg-red-tint text-red" : "bg-green-tint text-green",
             )}
           >
-            {rotuloStatus[pedido.status]}
+            {semEstoque ? "Pagamento recebido" : rotuloStatus[pedido.status]}
           </div>
           {previsao && (
             <p className="mt-4 text-[0.95rem] font-extrabold">
@@ -156,8 +167,14 @@ export function PedidoTrackingView({ pedido: pedidoInicial, nomeLoja }: { pedido
             )}
           >
             <p className={cn("text-[0.95rem] font-extrabold", cancelado ? "text-red" : "text-green")}>
-              {pronto ? (entrega ? (aCaminho ? "Seu pedido saiu para entrega!" : "Seu pedido está pronto e já vai sair.") : "Pode vir buscar!") : entrega && pedido.status === "retirado" ? "Pedido entregue. Bom apetite!" : mensagens[pedido.status]}
+              {pronto ? (entrega ? (aCaminho ? "Seu pedido saiu para entrega!" : "Seu pedido está pronto e já vai sair.") : "Pode vir buscar!") : entrega && pedido.status === "retirado" ? "Pedido entregue. Bom apetite!" : semEstoque ? "Recebemos seu pagamento, mas um item acabou de esgotar." : mensagens[pedido.status]}
             </p>
+            {semEstoque && (
+              <p className="mt-1 text-[0.85rem] leading-relaxed text-ink-soft">
+                A loja vai confirmar se consegue atender o seu pedido ou devolver o valor. Você não precisa pagar de novo.
+              </p>
+            )}
+            {textoEstorno && <p className="mt-1 text-[0.85rem] leading-relaxed text-ink-soft">{textoEstorno}</p>}
             {pronto && !entrega && (
               <p className="mt-1 text-[0.85rem] leading-relaxed text-ink-soft">
                 Mostre o pedido #{pedido.id.slice(0, 8)} no balcão. Ele está reservado pra você.
@@ -177,7 +194,7 @@ export function PedidoTrackingView({ pedido: pedidoInicial, nomeLoja }: { pedido
           </div>
         )}
 
-        {!cancelado && <Timeline status={pedido.status} prontoEstimadoEm={pedido.pronto_estimado_em} entrega={entrega} entregaStatus={pedido.entrega_status} />}
+        {!cancelado && !semEstoque && <Timeline status={pedido.status} prontoEstimadoEm={pedido.pronto_estimado_em} entrega={entrega} entregaStatus={pedido.entrega_status} />}
 
         <div className="mx-5 rounded-xl border border-line bg-card px-4 py-4">
           <div className="mb-2 font-display text-[1.25rem] font-bold">Itens do pedido</div>

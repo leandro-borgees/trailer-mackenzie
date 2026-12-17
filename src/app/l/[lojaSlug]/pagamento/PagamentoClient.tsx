@@ -165,7 +165,9 @@ export function PagamentoClient({ lojaId, lojaSlug, gatewayAtivo, mercadoPagoPub
           (payload) => {
             // o pedido pago entra direto em "em_preparo" (antes entrava como
             // "recebido"); aceita os dois pra não travar durante a transição.
-            if (payload.new.status === "recebido" || payload.new.status === "em_preparo") {
+            // pago mas sem estoque: fica "aguardando_pagamento" com estoque_pendente_em. Também sai do QR code,
+            // senão o cliente fica diante de uma cobrança que já pagou.
+            if (payload.new.status === "recebido" || payload.new.status === "em_preparo" || payload.new.estoque_pendente_em) {
               limpar();
               router.push(href(`/pedido/${pix.pedidoId}?novo=1`));
             }

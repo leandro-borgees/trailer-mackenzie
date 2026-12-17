@@ -1,5 +1,8 @@
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 
+// pagamento nesses estados vem com líquido 0: contar geraria uma "taxa" igual ao valor da venda
+const NAO_APROVADOS = new Set(["pending", "in_process", "in_mediation", "rejected", "cancelled", "canceled", "authorized", "action_required", "created", "processing", "failed", "refunded", "charged_back"]);
+
 /** Taxa do Mercado Pago a partir de uma resposta de pagamento, procurando em qualquer nível:
  * 1) soma de `fee_details[].amount`; 2) senão, `transaction_amount - transaction_details.net_received_amount`
  * (o líquido que a API de Payments devolve). Retorna null se não achar — nunca chuta um valor. */
@@ -12,9 +15,10 @@ export function somarTaxasMercadoPago(resposta: unknown): number | null {
     if (Array.isArray(no)) return no.forEach(visitar);
     if (!no || typeof no !== "object") return;
     const obj = no as Record<string, unknown>;
+    if (typeof obj.status === "string" && NAO_APROVADOS.has(obj.status)) return;
     const liquido = Number((obj.transaction_details as { net_received_amount?: unknown } | undefined)?.net_received_amount);
     const bruto = Number(obj.transaction_amount);
-    if (Number.isFinite(liquido) && Number.isFinite(bruto) && obj.transaction_details) {
+    if (Number.isFinite(liquido) && liquido > 0 && Number.isFinite(bruto) && obj.transaction_details) {
       porLiquido += bruto - liquido;
       achouLiquido = true;
     }
@@ -44,12 +48,14 @@ async function consultar(accessToken: string, caminho: string): Promise<unknown 
   return r.json().catch(() => null);
 }
 
-/** Melhor esforço, NUNCA lança nem atrasa a confirmação do pedido: busca a order no Mercado Pago
- * (e, se ela não trouxer a taxa, o pagamento na API de Payments) e grava em `transacoes.taxa_gateway`.
- * Se não achar, deixa em 0 e guarda a resposta crua em `eventos_saude` pra descobrir o campo certo. */
-export async function gravarTaxaMercadoPago(accessToken: string | null, orderId: string, pedidoId: string, lojaId?: string): Promise<void> {
+export type ResultadoTaxa = "gravada" | "indisponivel";
+
+/** Melhor esforço, NUNCA lança: busca a order no Mercado Pago (e, se ela não trouxer a taxa, o pagamento na API
+ * de Payments) e registra por `registrar_taxa_gateway`, que vale uma vez por pedido e funciona mesmo antes de a
+ * transação existir. Se não achar, o líquido fica "pendente de conciliação" e dá pra chamar de novo depois. */
+export async function gravarTaxaMercadoPago(accessToken: string | null, orderId: string, pedidoId: string, lojaId?: string): Promise<ResultadoTaxa> {
   try {
-    if (!accessToken || !orderId) return;
+    if (!accessToken || !orderId) return "indisponivel";
     const order = await consultar(accessToken, `/v1/orders/${encodeURIComponent(orderId)}`);
     let taxa = somarTaxasMercadoPago(order);
     const tentativas: Record<string, unknown> = { order };
@@ -82,11 +88,16 @@ export async function gravarTaxaMercadoPago(accessToken: string | null, orderId:
         mensagem: "Taxa do Mercado Pago não encontrada na resposta (diagnóstico).",
         detalhe: { pedidoId, tentativas },
       });
-      return;
+      return "indisponivel";
     }
-    const { error } = await createServiceRoleClient().from("transacoes").update({ taxa_gateway: taxa }).eq("pedido_id", pedidoId);
-    if (error) console.error("taxa mercadopago: não gravou", error.message);
+    const { error } = await createServiceRoleClient().rpc("registrar_taxa_gateway", { p_pedido_id: pedidoId, p_taxa: taxa });
+    if (error) {
+      console.error("taxa mercadopago: não gravou", error.message);
+      return "indisponivel";
+    }
+    return "gravada";
   } catch (e) {
     console.error("taxa mercadopago: falha", e);
+    return "indisponivel";
   }
 }

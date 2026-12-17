@@ -4,6 +4,7 @@
 import {
   BarChart3,
   BookOpen,
+  Boxes,
   CircleDollarSign,
   CreditCard,
   FileText,
@@ -47,6 +48,7 @@ export function gruposNav(lojaSlug: string): AdminNavGroup[] {
         { href: `${base}/pedidos`, label: "Pedidos", icon: PackageOpen, exact: true, atalho: "p" },
         { href: `${base}/pedidos/historico`, label: "Histórico de pedidos", icon: History },
         { href: `${base}/cardapio`, label: "Cardápio", icon: BookOpen, atalho: "c" },
+        { href: `${base}/estoque`, label: "Estoque", icon: Boxes },
       ],
     },
     {

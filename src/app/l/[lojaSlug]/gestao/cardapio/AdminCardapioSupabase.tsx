@@ -15,13 +15,16 @@ import { useToast } from "@/components/ui/toast/toast-context";
 import { sincronizarDisponibilidadeIfood } from "@/lib/data/integracoes-actions";
 import { AdminCardapioView, type EdicaoProdutoInput, type NovoProdutoInput } from "./AdminCardapioView";
 import type { Produto } from "@/lib/types";
+import type { DadosEstoque } from "@/lib/estoque/tipos";
 
 export function AdminCardapioSupabase({
   lojaId,
   nomeLoja,
   produtosIniciais,
   vendasPorProduto,
+  estoque,
 }: {
+  estoque: DadosEstoque;
   lojaId: string;
   nomeLoja: string;
   produtosIniciais: Produto[];
@@ -44,8 +47,6 @@ export function AdminCardapioSupabase({
         descricao: input.descricao,
         imagem_url,
         tamanhos: input.tamanhos,
-        gerenciar_estoque: input.gerenciarEstoque,
-        estoque_quantidade: input.estoqueQuantidade,
       });
       let produtoFinal = novo;
       let complementosOk = true;
@@ -102,8 +103,6 @@ export function AdminCardapioSupabase({
         descricao: input.descricao.trim() || null,
         ...(input.preco !== undefined ? { preco: input.preco } : {}),
         ...(imagem_url ? { imagem_url } : {}),
-        gerenciar_estoque: input.gerenciarEstoque,
-        estoque_quantidade: input.gerenciarEstoque ? input.estoqueQuantidade ?? 0 : null,
       };
       await atualizarProdutoSupabase(id, campos);
       const tamanhos = input.tamanhos ? await atualizarTamanhosSupabase(id, input.tamanhos) : undefined;
@@ -168,6 +167,7 @@ export function AdminCardapioSupabase({
       onEditar={onEditar}
       onPublicar={onPublicar}
       comComplementos
+      estoque={estoque}
       enviando={enviando}
     />
   );

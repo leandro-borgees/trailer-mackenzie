@@ -54,7 +54,11 @@ export function MeusPedidosView({ pedidos, nomeLoja }: { pedidos: PedidoComItens
                     {formatDataHora(p.criado_em)}
                   </div>
                 </div>
-                <StatusBadge status={p.status} />
+                {p.status === "aguardando_pagamento" && (p as { estoque_pendente_em?: string | null }).estoque_pendente_em ? (
+                  <span className="rounded-full bg-amber-tint px-2.5 py-1 text-[0.72rem] font-extrabold text-amber">Pagamento recebido</span>
+                ) : (
+                  <StatusBadge status={p.status} />
+                )}
               </div>
               <div className="mt-2.5 text-[0.86rem] text-ink-soft">
                 {p.itens

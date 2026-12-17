@@ -78,6 +78,15 @@ interface CorpoRequisicao {
 
 const limpar = (s: string | undefined, max: number) => (s ?? "").replace(/\s+/g, " ").trim().slice(0, max);
 
+/** Melhor esforço: cobrança que não vai acontecer solta a reserva de estoque sem esperar os 20 min. */
+async function liberarReservaEstoque(pedidoId: string) {
+  try {
+    await createServiceRoleClient().rpc("estoque_liberar_reserva", { p_pedido_id: pedidoId });
+  } catch (e) {
+    console.error("liberar reserva de estoque:", e);
+  }
+}
+
 function cpfValido(cpf: string): boolean {
   return cpf.replace(/\D/g, "").length === 11;
 }
@@ -287,9 +296,13 @@ export async function POST(request: Request) {
     // guarda o endereço nos "endereços salvos" do cliente (melhor esforço, nunca atrasa a resposta)
     if (enderecoEntrega) salvarEndereco(supabase, user.id, enderecoEntrega).catch((e) => console.error("salvar endereço:", e));
 
+    if (resultado.tipo === "cartao" && resultado.status === "recusado") await liberarReservaEstoque(pedidoId);
+
     return NextResponse.json({ pedidoId, resultado });
   } catch (e) {
     console.error("pagamento/criar: falha ao criar cobrança", { pedidoId, gateway, metodo: corpo.metodo }, e);
+    // só com recusa explícita do gateway: num timeout a cobrança pode existir, e a reserva vence sozinha
+    if (e instanceof ErroPagamento) await liberarReservaEstoque(pedidoId);
     const mensagem = e instanceof ErroPagamento ? e.message : "Não foi possível processar o pagamento.";
     await registrarFalha({
       tipo: "cobranca",

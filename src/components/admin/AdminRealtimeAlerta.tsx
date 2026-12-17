@@ -7,6 +7,7 @@ import { tocarAlertaPedido } from "@/lib/som-alerta";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 import { createClient } from "@/lib/supabase/client";
 import { useLoja } from "@/lib/loja/loja-context";
+import { EVENTO_PENDENCIA_ESTOQUE } from "@/lib/estoque/eventos";
 
 /** true só na primeira vez que este aparelho vê o pedido: evento repetido, atualização de
  * um pedido já avisado ou recarga da tela não tocam o alerta de novo. */
@@ -34,6 +35,7 @@ function primeiroAviso(lojaId: string, id: string, memoria: Set<string>): boolea
 export function AdminRealtimeAlerta({ lojaId }: { lojaId: string }) {
   const [visivel, setVisivel] = useState(false);
   const [mensagem, setMensagem] = useState("🔔 Novo pedido chegou!");
+  const [destino, setDestino] = useState("/gestao/pedidos");
   const pathname = usePathname();
   const { href } = useLoja();
 
@@ -64,8 +66,18 @@ export function AdminRealtimeAlerta({ lojaId }: { lojaId: string }) {
             // outras mudanças de status (pronto/cancelado) não disparam o alerta.
             const status = payload.new && "status" in payload.new ? payload.new.status : null;
             const id = payload.new && "id" in payload.new ? String(payload.new.id) : null;
+            const linha = (payload.new ?? {}) as { estoque_pendente_em?: string | null; estorno_pendente_em?: string | null };
+            // as faixas de estoque se atualizam por este evento (o canal é um só pra Gestão inteira)
+            if (linha.estoque_pendente_em || linha.estorno_pendente_em) window.dispatchEvent(new Event(EVENTO_PENDENCIA_ESTOQUE));
+            if (status === "aguardando_pagamento" && linha.estoque_pendente_em && id && primeiroAviso(lojaId, `estoque:${id}`, avisados)) {
+              setMensagem("⚠️ Pedido pago sem estoque: você precisa decidir");
+              setDestino("/gestao/estoque");
+              setVisivel(true);
+              tocarAlertaPedido();
+            }
             if ((status === "recebido" || status === "em_preparo") && id && primeiroAviso(lojaId, id, avisados)) {
               setMensagem("🔔 Novo pedido chegou!");
+              setDestino("/gestao/pedidos");
               setVisivel(true);
               tocarAlertaPedido();
             }
@@ -77,6 +89,7 @@ export function AdminRealtimeAlerta({ lojaId }: { lojaId: string }) {
           { event: "INSERT", schema: "public", table: "ifood_disputas", filter: `loja_id=eq.${lojaId}` },
           () => {
             setMensagem("⚠️ Cliente do iFood pediu pra cancelar um pedido");
+            setDestino("/gestao/pedidos");
             setVisivel(true);
             tocarAlertaPedido();
           },
@@ -91,7 +104,7 @@ export function AdminRealtimeAlerta({ lojaId }: { lojaId: string }) {
   }, [lojaId]);
 
   // ao navegar pra dentro de pedidos, o aviso já cumpriu o papel de chamar atenção.
-  const mostrar = visivel && pathname !== href("/gestao/pedidos");
+  const mostrar = visivel && pathname !== href(destino);
 
   if (!mostrar) return null;
 
@@ -101,7 +114,7 @@ export function AdminRealtimeAlerta({ lojaId }: { lojaId: string }) {
         <span className="text-[0.86rem] font-bold">{mensagem}</span>
         <div className="flex items-center gap-3">
           <Link
-            href={href("/gestao/pedidos")}
+            href={href(destino)}
             onClick={() => setVisivel(false)}
             className="rounded-full bg-white px-3 py-1.5 text-[0.78rem] font-extrabold text-[#7c1c1c]"
           >

@@ -607,6 +607,19 @@ Código: `src/lib/assistente/*`, `/api/assistente` (+ `/confirmar`, `/transcreve
 - Verificado na `loja-teste` (rotas, banco e tela no celular) com modelo e transcrição SIMULADOS. Publicado em 16/12 (`a7875ae`);
   falta confirmar a 1ª mensagem real (texto e áudio) com a OpenAI. Atenção: no Erivan ele muda o cardápio de verdade; testar na `loja-teste`.
 
+## Estoque por produto (Fase 2, 2026-12-17) — migration APLICADA em produção em 17/12, código NÃO publicado
+
+Telas: Cardápio > Editar > aba Estoque e Gestão > Estoque (Reposição, Saldo, Movimentações). `migrations-aplicadas/2026-12-17_estoque.sql` (+ `_rollback_…`).
+- Checkout: `_criar_pedido_core` trava os saldos do carrinho em ordem de `produto_id`; trigger em `pedido_itens` reserva por 20 min.
+- `confirmar_pagamento_pedido` confere o saldo. Sem unidade: o pedido FICA em `aguardando_pagamento` com `pedidos.estoque_pendente_em`
+  (fora da fila e de `transacoes`) até o lojista liberar ou cancelar. Venda do site não deixa saldo negativo; iFood pode.
+- Cancelar um pendente marca `pedidos.estorno_pendente_em`; o estorno é manual e só vira "feito" quando o lojista confirma (`estoque_confirmar_estorno`).
+- Taxa do MP: `registrar_taxa_gateway` (service_role) guarda em `gateway_taxas`, uma vez por pedido, antes ou depois de existir a transação.
+  Sem taxa, `transacoes.taxa_pendente = true`; Receita > "Buscar taxas" (`/api/pagamento/conciliar-taxa`) completa depois.
+- iFood baixa só se `items[].id` = `produtos.ifood_item_id` (NÃO confirmado com pedido real); sem vínculo vira linha em `estoque_sem_vinculo`.
+- Regressão: `supabase/tests/estoque/` (Postgres 17 descartável, 131 casos, ver README) e `src/lib/pagamento/taxa.test.ts`.
+- Nunca testado com pagamento de verdade (MP/PagBank); os webhooks foram testados com assinatura simulada.
+
 ## Projeto irmão (não confundir)
 
 "Spa O Ametista Beauty" (site + agendamento) — outro projeto, identidade diferente.

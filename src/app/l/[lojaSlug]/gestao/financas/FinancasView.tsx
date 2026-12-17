@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { Ban, Banknote, Download, Receipt, Wallet } from "lucide-react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
@@ -46,6 +46,7 @@ const variacao = (atual: number, anterior: number) => {
 };
 
 export function FinancasView({ nomeLoja, transacoes, temIfood = false }: { nomeLoja: string; transacoes: Transacao[]; temIfood?: boolean }) {
+  const router = useRouter();
   const { lojaSlug } = useParams<{ lojaSlug: string }>();
   const [periodo, setPeriodo] = useState<Periodo>("30 dias");
   const [visiveis, setVisiveis] = useState(POR_PAGINA);
@@ -70,7 +71,27 @@ export function FinancasView({ nomeLoja, transacoes, temIfood = false }: { nomeL
   const faturamento = somar(aprovadas, "valor");
   const receitaLiquida = somar(aprovadas, "valor_liquido");
   const taxas = somar(aprovadas, "taxa_gateway");
-  const valorReembolsado = somar(canceladas, "valor");
+  // cancelado com estorno pendente ainda não voltou pro cliente: não conta como reembolsado
+  const valorReembolsado = somar(canceladas.filter((t) => t.estorno_status !== "pendente"), "valor");
+  const valorAEstornar = somar(canceladas.filter((t) => t.estorno_status === "pendente"), "valor");
+  const semTaxa = aprovadas.filter((t) => t.taxa_pendente).length;
+  const [conciliando, setConciliando] = useState(false);
+  const [avisoConciliacao, setAvisoConciliacao] = useState<string | null>(null);
+  async function conciliar() {
+    setConciliando(true);
+    setAvisoConciliacao(null);
+    try {
+      const r = await fetch("/api/pagamento/conciliar-taxa", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lojaSlug }) });
+      const dados = await r.json();
+      if (!r.ok) throw new Error(dados.error);
+      setAvisoConciliacao(dados.gravadas > 0 ? `${dados.gravadas} ${dados.gravadas === 1 ? "taxa registrada" : "taxas registradas"}.` : "O Mercado Pago ainda não informou a taxa. Tente mais tarde.");
+      if (dados.gravadas > 0) router.refresh();
+    } catch {
+      setAvisoConciliacao("Não deu pra buscar as taxas agora. Tente de novo.");
+    } finally {
+      setConciliando(false);
+    }
+  }
   const anteriorAprovadas = doAnterior?.filter((t) => t.status !== "cancelado") ?? null;
   const faturamentoAnterior = anteriorAprovadas ? somar(anteriorAprovadas, "valor") : null;
 
@@ -130,8 +151,8 @@ export function FinancasView({ nomeLoja, transacoes, temIfood = false }: { nomeL
       ...noPeriodo.map((t) => [
         formatDataHora(t.criado_em),
         dec(t.valor),
-        dec(t.taxa_gateway),
-        dec(t.valor_liquido),
+        t.taxa_pendente ? "a conciliar" : dec(t.taxa_gateway),
+        t.taxa_pendente ? "pendente" : dec(t.valor_liquido),
         t.metodo ? (metodoLabel[t.metodo] ?? t.metodo) : t.gateway,
         statusLabel[t.status] ?? t.status,
       ]),
@@ -175,6 +196,27 @@ export function FinancasView({ nomeLoja, transacoes, temIfood = false }: { nomeL
           <KpiCard label="Ticket médio" value={formatMoney(ticketMedio)} caption={`${aprovadas.length} ${aprovadas.length === 1 ? "pedido aprovado" : "pedidos aprovados"}`} icon={<Receipt />} />
           <KpiCard label="Valor líquido a receber" value={formatMoney(receitaLiquida)} caption="vendas − taxas − reembolsos" icon={<Wallet />} tone="primary" />
         </div>
+
+        {(semTaxa > 0 || valorAEstornar > 0) && (
+          <div role="status" className="space-y-2 rounded-xl border border-admin-border bg-admin-card px-4 py-3 text-sm">
+            {semTaxa > 0 && (
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span>
+                  <b>Líquido pendente de conciliação:</b> {semTaxa === 1 ? "1 venda ainda não tem" : `${semTaxa} vendas ainda não têm`} a taxa informada pelo Mercado Pago.
+                </span>
+                <Button variant="outline" size="sm" disabled={conciliando} onClick={conciliar}>
+                  {conciliando ? "Buscando..." : "Buscar taxas"}
+                </Button>
+              </div>
+            )}
+            {valorAEstornar > 0 && (
+              <p className="text-admin-destructive">
+                <b>Estorno pendente: {formatMoney(valorAEstornar)}.</b> São pedidos pagos e cancelados por falta de estoque. O valor só conta como reembolsado depois que você confirmar a devolução em Estoque.
+              </p>
+            )}
+            {avisoConciliacao && <p className="text-admin-muted-foreground">{avisoConciliacao}</p>}
+          </div>
+        )}
 
         <Panel>
           <PanelHeader
@@ -252,6 +294,7 @@ export function FinancasView({ nomeLoja, transacoes, temIfood = false }: { nomeL
                       <p className="truncate text-xs text-admin-muted-foreground">
                         {formatDataHora(t.criado_em)} · {t.metodo ? (metodoLabel[t.metodo] ?? t.metodo) : t.gateway}
                       </p>
+                      {t.taxa_pendente && <p className="text-xs text-admin-muted-foreground">líquido pendente</p>}
                       {t.taxa_gateway > 0 && <p className="text-xs text-admin-muted-foreground">líquido {formatMoney(t.valor_liquido)}</p>}
                     </div>
                     <StatusBadge status={statusLabel[t.status] ?? t.status} />
@@ -275,8 +318,8 @@ export function FinancasView({ nomeLoja, transacoes, temIfood = false }: { nomeL
                       <TableRow key={t.id}>
                         <TableCell className="pl-5 text-admin-muted-foreground">{formatDataHora(t.criado_em)}</TableCell>
                         <TableCell className="font-semibold">{formatMoney(t.valor)}</TableCell>
-                        <TableCell>{t.taxa_gateway > 0 ? formatMoney(t.taxa_gateway) : "—"}</TableCell>
-                        <TableCell className="font-semibold">{formatMoney(t.valor_liquido)}</TableCell>
+                        <TableCell>{t.taxa_pendente ? <span className="text-xs text-admin-muted-foreground">a conciliar</span> : t.taxa_gateway > 0 ? formatMoney(t.taxa_gateway) : "—"}</TableCell>
+                        <TableCell className="font-semibold">{t.taxa_pendente ? <span className="text-xs font-normal text-admin-muted-foreground">pendente</span> : formatMoney(t.valor_liquido)}</TableCell>
                         <TableCell>{t.metodo ? (metodoLabel[t.metodo] ?? t.metodo) : t.gateway}</TableCell>
                         <TableCell>
                           <StatusBadge status={statusLabel[t.status] ?? t.status} />

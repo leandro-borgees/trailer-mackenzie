@@ -18,6 +18,8 @@ export interface ItemRegistro {
   preco_unitario: number;
   observacoes: string | null;
   opcoes: OpcaoItem[];
+  /** id do item no iFood: só serve pra baixa de estoque quando bate com produtos.ifood_item_id */
+  item_id: string | null;
 }
 
 export interface PedidoRegistro {
@@ -134,6 +136,7 @@ export function mapearPedidoIfood(pedido: unknown): PedidoRegistro | null {
       quantidade,
       preco_unitario: Math.round(unitario * 100) / 100,
       observacoes: txt(item.observations),
+      item_id: txt(item.id),
       // complemento (2º nível) e, logo abaixo dele, as customizações (3º nível).
       opcoes: arr(item.options).flatMap((o) => [
         {
