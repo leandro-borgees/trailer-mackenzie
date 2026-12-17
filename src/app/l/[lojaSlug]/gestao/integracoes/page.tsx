@@ -3,6 +3,7 @@ import { getLojaPorSlug } from "@/lib/data/lojas";
 import { getIntegracoesDaLoja } from "@/lib/data/integracoes";
 import { IntegracoesView } from "./IntegracoesView";
 import { moduloIfoodAtivo } from "@/lib/ifood/modulos";
+import { loja99Liberada } from "@/lib/99food/config";
 
 export default async function GestaoIntegracoes({ params }: { params: Promise<{ lojaSlug: string }> }) {
   const { lojaSlug } = await params;
@@ -19,6 +20,7 @@ export default async function GestaoIntegracoes({ params }: { params: Promise<{ 
       ifood={ifood}
       comCatalogo={moduloIfoodAtivo("catalog")}
       comMerchant={moduloIfoodAtivo("merchant")}
+      food99={loja99Liberada(lojaSlug) ? { conexao: integracoes.find((i) => i.provedor === "99food") ?? null, lojaDeTeste: lojaSlug === "loja-teste" } : null}
     />
   );
 }

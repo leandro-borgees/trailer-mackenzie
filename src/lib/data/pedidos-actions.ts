@@ -40,6 +40,20 @@ export async function avancarStatusSupabase(
   origem?: OrigemPedido,
   motivoCancelamento?: string,
 ): Promise<void> {
+  // pedido da 99Food: o servidor avisa a 99Food primeiro e só então grava aqui.
+  if (origem === "99food") {
+    const resposta = await fetch("/api/integracoes/99food/pedido-status", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ pedidoId, novoStatus, motivoCancelamento }),
+    });
+    if (!resposta.ok) {
+      const dados = await resposta.json().catch(() => ({}));
+      throw new Error(dados.error ?? "Falha ao atualizar o pedido na 99Food.");
+    }
+    return;
+  }
+
   // pedido do iFood: o servidor avisa o iFood primeiro e só então grava aqui.
   if (origem === "ifood") {
     const resposta = await fetch("/api/integracoes/ifood/pedido-status", {

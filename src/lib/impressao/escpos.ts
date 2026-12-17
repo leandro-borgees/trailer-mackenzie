@@ -50,10 +50,11 @@ function montarUmaVia(pedido: PedidoAdmin, nomeLoja: string, config: ConfigImpre
   const colunas = colunasPorLargura(config.largura);
   const traco = "-".repeat(colunas);
   const codigo = codigoPedido(pedido);
-  const externo = pedido.origem === "ifood";
+  const externo = pedido.origem === "ifood" || pedido.origem === "99food";
+  const canal = pedido.origem === "99food" ? "99Food" : "iFood";
   const dados = pedido.origem_dados;
   const pagamento = externo
-    ? (dados?.pagamento ?? "iFood")
+    ? (dados?.pagamento ?? canal)
     : pedido.pagamento_metodo
       ? (metodoLabel[pedido.pagamento_metodo] ?? pedido.pagamento_metodo)
       : pedido.pagamento_gateway;
@@ -65,7 +66,7 @@ function montarUmaVia(pedido: PedidoAdmin, nomeLoja: string, config: ConfigImpre
   for (const l of quebrar(`Cliente: ${pedido.cliente_nome}`, colunas)) e.line(l);
   if (config.mostrarTelefone && pedido.cliente_celular) e.line(`Tel: ${pedido.cliente_celular}`);
   if (externo) {
-    e.bold(true).line(dados?.tipo === "entrega" ? "ENTREGA (iFood)" : "RETIRADA (iFood)").bold(false);
+    e.bold(true).line(dados?.tipo === "entrega" ? `ENTREGA (${canal})` : `RETIRADA (${canal})`).bold(false);
     if (dados?.tipo === "entrega" && dados.endereco) for (const l of quebrar(`End: ${dados.endereco}`, colunas)) e.line(l);
   }
   const propria = ehEntregaPropria(pedido) ? pedido.endereco_entrega : null;
@@ -90,6 +91,14 @@ function montarUmaVia(pedido: PedidoAdmin, nomeLoja: string, config: ConfigImpre
   if (propria && (pedido.taxa_entrega ?? 0) > 0) e.line(doisLados("Taxa de entrega", formatMoney(pedido.taxa_entrega ?? 0), colunas));
   if (externo && dados?.observacoes) for (const l of quebrar(`OBS: ${dados.observacoes}`, colunas)) e.line(l);
   if (externo && dados?.codigo_coleta) e.bold(true).line(`Cod. coleta: ${limpo(dados.codigo_coleta)}`).bold(false);
+  if (externo && pedido.origem === "99food" && dados) {
+    if (dados.pedido_externo) e.line(`ID 99Food: ${limpo(dados.pedido_externo)}`);
+    if (dados.localizador) e.bold(true).line(`Localizador: ${limpo(dados.localizador)}`).bold(false);
+    if (dados.codigo_retirada) e.bold(true).line(`Cod. de retirada: ${limpo(dados.codigo_retirada)}`).bold(false);
+    if (dados.talheres != null) e.line(dados.talheres ? "Enviar talheres" : "Sem talheres");
+    if ((dados.taxa_entrega ?? 0) > 0) e.line(doisLados("Taxa de entrega", formatMoney(dados.taxa_entrega ?? 0), colunas));
+    if ((dados.taxa_servico ?? 0) > 0) e.line(doisLados("Taxa de servico", formatMoney(dados.taxa_servico ?? 0), colunas));
+  }
   if (externo && dados?.documento) e.line(`CPF/CNPJ: ${limpo(dados.documento)}`);
   if (externo && dados?.cupom) for (const l of quebrar(textoCupom(dados.cupom), colunas)) e.line(l);
   e.line(traco);

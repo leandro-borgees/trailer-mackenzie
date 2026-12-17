@@ -34,14 +34,15 @@ export function montarComandaHtml(pedido: PedidoAdmin, nomeLoja: string, config:
     })
     .join("");
   const previsao = config.mostrarPrevisao && pedido.pronto_estimado_em ? `<div>Pronto às ${formatHora(pedido.pronto_estimado_em)}</div>` : "";
-  const externo = pedido.origem === "ifood";
+  const externo = pedido.origem === "ifood" || pedido.origem === "99food";
+  const canal = pedido.origem === "99food" ? "99Food" : "iFood";
   const dados = pedido.origem_dados;
   const pagamento = externo
-    ? (dados?.pagamento ?? "iFood")
+    ? (dados?.pagamento ?? canal)
     : pedido.pagamento_metodo
       ? (metodoLabel[pedido.pagamento_metodo] ?? pedido.pagamento_metodo)
       : pedido.pagamento_gateway;
-  const tipoEntrega = externo && dados?.tipo === "entrega" ? "<div><b>ENTREGA (iFood)</b></div>" : externo ? "<div><b>RETIRADA (iFood)</b></div>" : "";
+  const tipoEntrega = externo && dados?.tipo === "entrega" ? `<div><b>ENTREGA (${canal})</b></div>` : externo ? `<div><b>RETIRADA (${canal})</b></div>` : "";
   const endereco = externo && dados?.tipo === "entrega" && dados.endereco ? `<div>End: ${escaparHtml(dados.endereco)}</div>` : "";
   const propria = ehEntregaPropria(pedido) && pedido.endereco_entrega;
   const blocoEntrega = propria
@@ -53,6 +54,12 @@ export function montarComandaHtml(pedido: PedidoAdmin, nomeLoja: string, config:
   const obsPedido = [
     externo && dados?.observacoes ? `<div>OBS: ${escaparHtml(dados.observacoes)}</div>` : "",
     externo && dados?.codigo_coleta ? `<div><b>Cód. coleta: ${escaparHtml(dados.codigo_coleta)}</b></div>` : "",
+    externo && pedido.origem === "99food" && dados?.pedido_externo ? `<div>ID 99Food: ${escaparHtml(dados.pedido_externo)}</div>` : "",
+    externo && dados?.localizador ? `<div><b>Localizador: ${escaparHtml(dados.localizador)}</b></div>` : "",
+    externo && dados?.codigo_retirada ? `<div><b>Código de retirada: ${escaparHtml(dados.codigo_retirada)}</b></div>` : "",
+    externo && dados?.talheres != null ? `<div>${dados.talheres ? "Enviar talheres" : "Sem talheres"}</div>` : "",
+    externo && pedido.origem === "99food" && (dados?.taxa_entrega ?? 0) > 0 ? `<div class="item"><span>Taxa de entrega</span><span>${formatMoney(dados?.taxa_entrega ?? 0)}</span></div>` : "",
+    externo && pedido.origem === "99food" && (dados?.taxa_servico ?? 0) > 0 ? `<div class="item"><span>Taxa de serviço</span><span>${formatMoney(dados?.taxa_servico ?? 0)}</span></div>` : "",
     externo && dados?.documento ? `<div>CPF/CNPJ: ${escaparHtml(dados.documento)}</div>` : "",
     externo && dados?.cupom ? `<div>${escaparHtml(textoCupom(dados.cupom))}</div>` : "",
   ].join("");

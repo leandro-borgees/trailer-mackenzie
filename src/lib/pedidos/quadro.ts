@@ -17,6 +17,8 @@ function temSaida(p: Etapavel): boolean {
  * Hoje nenhum canal ligado exige aceite (pago já entra em preparo), então nada cai em "novos";
  * "recebido" é status antigo e conta como em preparo. */
 export function etapaDoPedido(p: Etapavel): Etapa | null {
+  // 99Food com aceite manual: fica em "novos" até alguém aceitar.
+  if (p.status === "recebido" && p.origem === "99food") return "novos";
   if (p.status === "em_preparo" || p.status === "recebido") return "preparo";
   if (p.status === "finalizado") return temSaida(p) && p.entrega_status === "a_caminho" ? "entrega" : "pronto";
   return null;

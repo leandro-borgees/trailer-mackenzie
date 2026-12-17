@@ -7,6 +7,7 @@ const ROTULOS = {
   cobranca: "Cobrança",
   webhook_pagamento: "Webhook de pagamento",
   ifood_polling: "Polling do iFood",
+  "99food_webhook": "Webhook da 99Food",
 } as const;
 
 const fmt = (iso: string) =>
