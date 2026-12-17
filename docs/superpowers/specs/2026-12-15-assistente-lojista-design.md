@@ -1,3 +1,5 @@
+> 16/12: trocado pra só OpenAI (gpt-6.2-sol + gpt-transcribe), decisão do dono. Onde o texto abaixo fala em Sonnet/Anthropic, vale isto.
+
 # Assistente de IA do lojista — desenho (v1)
 
 Data: 2026-12-15. Status: aguardando aprovação do dono.

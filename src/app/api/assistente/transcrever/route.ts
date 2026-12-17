@@ -27,6 +27,8 @@ export async function POST(request: Request) {
   envio.append("file", audio, `audio.${extensao}`);
   envio.append("model", process.env.ASSISTENTE_MODELO_AUDIO || "gpt-transcribe");
 
+  envio.append("languages[]", "pt");
+
   try {
     const r = await fetch(`${process.env.OPENAI_BASE_URL || "https://api.openai.com/v1"}/audio/transcriptions`, {
       method: "POST",
