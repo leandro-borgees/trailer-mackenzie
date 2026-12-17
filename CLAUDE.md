@@ -331,7 +331,12 @@ PC e fala comigo pelo celular (Remote Control): respostas CURTAS, português sim
 - Esperas externas com prazo (começar cedo): resposta/critérios de homologação do iFood (item 7), cadastro no provedor de entrega
   (item 10), definição de preços (item 15).
 
-**Pendências que dependem do dono (10/10):** (1) tentativa 5 da homologação iFood ~16h (ver item 7); (2) ~~CI (item 2)~~ feito em 17/10; (3) ligar "leaked password protection" no painel do Supabase Auth (item 1); (4) QA pelas telas do
+**Onde paramos (16/12/2026):** publicados convite de lojista, rastreio ao vivo da entrega própria e assistente de IA (todas as lojas).
+Esperando o dono: (a) gerar um pedido de teste no portal do iFood pra medir o polling extra (item 7); (b) mandar a 1ª mensagem real pro
+Assistente na `loja-teste` (prova a chave da OpenAI); (c) testar o rastreio com um celular na rua; (d) clicar em "Convidar lojista" no
+`/super-admin`. Integrações além do iFood seguem pausadas.
+
+**Pendências que dependem do dono (10/10, histórico):** (1) tentativa 5 da homologação iFood ~16h (ver item 7); (2) ~~CI (item 2)~~ feito em 17/10; (3) ligar "leaked password protection" no painel do Supabase Auth (item 1); (4) QA pelas telas do
 painel com o Chrome conectado (item 3).
 
 ### Fase 0 — Proteger o que já existe (rápido, AUTÔNOMO)
@@ -374,6 +379,12 @@ painel com o Chrome conectado (item 3).
   se o assistente exigir despachar DENTRO da janela, será preciso esperar até o início dela (conferir `schedule` do PLC em `ifood_eventos`).
   **Tentativa 5 (10/10 ~16h): REJECTED, 59/60.** Todos os cenários de pedido 10/10 (cancelado, despacho imediato e AGENDADO passaram); só "Eventos no Firefly Audit" 9/10 (parcial), e o iFood parece exigir nota cheia. O relatório não diz qual evento perdeu o ponto (`Downloads/report (1).pdf`). Hipótese: ACK lento; o commit `af472f7` (ACK único em lote) só foi publicado em 17/10.
   **Tentativa 6 (17/10 ~15h): REJECTED, 59/60 de novo, de novo SÓ Eventos 9/10 (`Downloads/report (2).pdf`)** mesmo com o ACK em lote: a hipótese de ACK lento NÃO se confirmou. Conferido no banco: polling a cada 30,0 s (52 ciclos, 100% HTTP 200, máx 30,3 s), todos os eventos do pedido processados em <2,1 s, nenhum sem processar, nenhum com erro, sem id duplicado. O relatório não diz qual evento perdeu o ponto; a doc do portal (Cloudflare) não abre no navegador embutido. Próximo: pedir ao dono o texto dos critérios de Events na página de homologação ou abrir ticket no iFood perguntando qual evento. Detalhes da tentativa: deploy com `af472f7`; cancelou o 4679 pelo painel (CAR com origem RESTAURANT), despachou o 4964 pelo painel (RTP/DSP/CON, tudo processado em <1 s), etapa 5 validada com captura do Modo Balcão. Se vier Events 9/10 de novo, cruzar `recebido_em`/`processado_em` de `ifood_eventos` por pedido. Agendado `9726b03a` (janela 20h05 Brasília) ficou sem mexer.
+  **Retomada em 15/12 (diagnóstico, sem chamado no iFood por decisão do dono):** polling saudável e `loja-teste` conectada. Nas tentativas 5 e 6 os
+  eventos CFM e DDCR (criados logo após o auto-confirmar) só foram recebidos 27–29 s depois de criados (ciclo de 30 s), perto dos 30 s somando o ACK:
+  **hipótese** pro ponto perdido em Events, não confirmada. O polling extra ~3 s após ação nossa (`fececed`) está publicado, mas foi commitado às
+  15h27 de 17/10, DEPOIS da tentativa 6: **nunca foi exercitado** (nenhum evento desde então). Próximo: dono gera 1 pedido de teste no portal (o
+  navegador embutido cai na verificação anti-robô; pedido inserido no banco não serve), medir `recebido_em` − `evento_json->>'createdAt'`; se
+  CFM/DDCR vierem em poucos segundos, fazer a tentativa 7; se não, corrigir antes.
   Antes de começar: conferir polling (`net._http_response`), deploy do `master` e que a `loja-teste` está `conectada`.
   **Etapa "Saiu para entrega" para pedido iFood com entrega da loja (feita 10/10, no `master`):** Pronto (`readyToPickup`) → "Saiu para entrega"
   (`a_caminho`: dispatch no iFood, respeita a janela de agendado; rota `pedido-status` com `novoStatus: a_caminho|entregue`) → "Entregue".
@@ -577,6 +588,7 @@ Relatórios (Receita não); aviso por push "Seu pedido saiu para entrega!" (`/ap
 GPS do navegador; só funciona com a página aberta e a tela ligada) e "Avisar cliente" (WhatsApp). O cliente vê mapa (Leaflet + tiles do OSM) e minutos
 estimados (linha reta, `src/lib/entrega/rastreio.ts`) na tela do pedido. `entrega_rastreio` guarda só a última posição, escrita pela RPC só-service_role
 `registrar_posicao_entrega`, e o trigger `pedidos_apagar_rastreio` apaga ao sair de `a_caminho`. Push só do pedido: `push_subscriptions.avisos_pedido`.
+Publicado em 15/12 (`43bee5e`, junto com a correção do push de promoções, que passou a ler as inscrições dos clientes no servidor).
 Testado na `loja-teste` com GPS simulado; NÃO testado com celular real na rua nem push num aparelho real. Desenho em `docs/superpowers/specs/2026-12-15-rastreio-entrega-design.md`.
 
 ## Assistente de IA do lojista (2026-12-15, publicado em 16/12)
@@ -588,7 +600,8 @@ Código: `src/lib/assistente/*`, `/api/assistente` (+ `/confirmar`, `/transcreve
 - A loja vem do servidor (slug + `is_admin_da_loja`) e todo id do modelo é conferido contra ela: a RLS não basta (super admin, admin de 2 lojas). Manter isso em ferramenta nova.
 - Só OpenAI (decisão do dono em 16/12): Responses API + transcrição. Ligado pra TODAS as lojas (decisão do dono em 16/12); só some sem `OPENAI_API_KEY`. Opcionais:
   `ASSISTENTE_MODELO` (padrão `gpt-6.2-sol`), `ASSISTENTE_MODELO_AUDIO` (padrão `gpt-transcribe`), `ASSISTENTE_LIMITE_DIA` (150 por loja/24 h). Uso em `agente_uso`.
-- Verificado na `loja-teste` (rotas, banco e tela no celular) com modelo e transcrição SIMULADOS. Falta rodar com as chaves reais.
+- Verificado na `loja-teste` (rotas, banco e tela no celular) com modelo e transcrição SIMULADOS. Publicado em 16/12 (`a7875ae`);
+  falta confirmar a 1ª mensagem real (texto e áudio) com a OpenAI. Atenção: no Erivan ele muda o cardápio de verdade; testar na `loja-teste`.
 
 ## Projeto irmão (não confundir)
 
