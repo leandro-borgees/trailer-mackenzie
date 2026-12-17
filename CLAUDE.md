@@ -643,6 +643,15 @@ Filtro "Expedição" em Gestão > Pedidos (`?filtro=expedicao`; busca, canal e p
   (nome em `pedidos.entrega_dados`, que o cliente lê: nunca guardar telefone ali), `ifood_registrar_saida` (service_role) e trava de linha nas RPCs de status/entrega (pedido encerrado não muda mais).
 - Teste: `supabase/tests/expedicao/rodar.mjs` (Postgres 17 descartável, 39 casos).
 
+## Promoções com margem (Fase 6, 2026-12-17) — publicado em 17/12 (migration aplicada no mesmo dia)
+
+Gestão > Promoções ganhou as abas "Simular oferta" e "Resultados" (`?aba=`). Cálculo em centavos em `src/lib/promocoes/contribuicao.ts`.
+- Preço com desconto SEMPRE por `precoComDesconto` (`src/lib/promocoes/preco.ts`): igual ao `round()` do checkout; a conta em float divergia 1 centavo.
+- O sistema só tem desconto percentual (2 casas): preço-alvo e desconto em R$ viram percentual. Custo ausente nunca vira zero.
+- `migrations-aplicadas/2026-12-20_promocoes_margem.sql` (aplicada; rollback ao lado): `produto_custos`, `promocao_rascunhos`, `pedido_item_promocoes`
+  (promoção + custo na hora da venda, por gatilho em `pedido_itens`; o checkout não muda) e RPCs `promocao_resultados` / `promocao_comparativo`.
+- Teste: `supabase/tests/promocoes/rodar.mjs` (Postgres 17 descartável, 37 casos, rodar com `node --experimental-strip-types`).
+
 ## Projeto irmão (não confundir)
 
 "Spa O Ametista Beauty" (site + agendamento) — outro projeto, identidade diferente.

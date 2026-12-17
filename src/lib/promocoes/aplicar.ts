@@ -1,4 +1,5 @@
 import type { Produto } from "@/lib/types";
+import { precoComDesconto } from "./preco";
 
 export interface PromocaoVigente {
   percentual: number;
@@ -19,8 +20,6 @@ function percentualDe(p: Produto, promocoes: PromocaoVigente[]): number {
   }, 0);
 }
 
-const comDesconto = (preco: number, percentual: number) => Math.round(preco * (1 - percentual / 100) * 100) / 100;
-
 export function aplicarPromocoes(produtos: Produto[], promocoes: PromocaoVigente[]): Produto[] {
   if (promocoes.length === 0) return produtos;
   return produtos.map((p) => {
@@ -29,9 +28,9 @@ export function aplicarPromocoes(produtos: Produto[], promocoes: PromocaoVigente
     return {
       ...p,
       preco_original: p.preco,
-      preco: comDesconto(p.preco, percentual),
+      preco: precoComDesconto(p.preco, percentual),
       desconto_percentual: percentual,
-      tamanhos: p.tamanhos.map((t) => ({ ...t, preco_original: t.preco, preco: comDesconto(t.preco, percentual) })),
+      tamanhos: p.tamanhos.map((t) => ({ ...t, preco_original: t.preco, preco: precoComDesconto(t.preco, percentual) })),
     };
   });
 }

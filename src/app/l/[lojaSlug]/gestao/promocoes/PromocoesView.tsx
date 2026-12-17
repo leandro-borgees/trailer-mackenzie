@@ -1,7 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { useParams } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
+import { useParams, useSearchParams } from "next/navigation";
+import { Resultados } from "./Resultados";
+import { SimularOferta, type ProdutoSimulavel } from "./SimularOferta";
+import { carregarMargem, type CustoCadastrado, type Rascunho } from "@/lib/data/promocoes-margem-client";
 import { Copy, Pencil, Percent, Plus, Trash2 } from "lucide-react";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { ConfirmarExclusao } from "@/components/admin/mesaviva/confirmar-exclusao";
@@ -13,6 +16,7 @@ import { Label } from "@/components/ui/shadcn/label";
 import { Switch } from "@/components/ui/shadcn/switch";
 import { useToast } from "@/components/ui/toast/toast-context";
 import { cn } from "@/lib/cn";
+import { precoComDesconto } from "@/lib/promocoes/preco";
 import {
   alternarPromocaoSupabase,
   atualizarPromocaoSupabase,
@@ -23,6 +27,12 @@ import type { EscopoPromocao, PromocaoAdmin } from "@/lib/data/promocoes-admin";
 
 const fieldClass =
   "w-full rounded-md border border-admin-input bg-admin-card px-3 py-2 text-sm text-admin-foreground placeholder:text-admin-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-admin-ring";
+
+const ABAS = [
+  { id: "lista", rotulo: "Promoções" },
+  { id: "simular", rotulo: "Simular oferta" },
+  { id: "resultados", rotulo: "Resultados" },
+] as const;
 
 type Situacao = "Ativa" | "Agendada" | "Encerrada" | "Pausada";
 
@@ -48,11 +58,13 @@ export function PromocoesView({
   promocoesIniciais,
   produtos,
   categorias,
+  demonstracao,
 }: {
+  demonstracao: boolean;
   lojaId: string;
   nomeLoja: string;
   promocoesIniciais: PromocaoAdmin[];
-  produtos: { id: string; nome: string; categoria: string | null; preco: number }[];
+  produtos: ProdutoSimulavel[];
   categorias: string[];
 }) {
   const { lojaSlug } = useParams<{ lojaSlug: string }>();
@@ -63,6 +75,17 @@ export function PromocoesView({
   const [removendo, setRemovendo] = useState<PromocaoAdmin | null>(null);
   const [editandoId, setEditandoId] = useState<string | null>(null);
   const [agora] = useState(() => Date.now());
+  const abaUrl = useSearchParams().get("aba");
+  const aba = abaUrl === "simular" || abaUrl === "resultados" ? abaUrl : "lista";
+  const [margem, setMargem] = useState<{ disponivel: boolean; custos: CustoCadastrado[]; rascunhos: Rascunho[] }>({ disponivel: false, custos: [], rascunhos: [] });
+  const [margemCarregada, setMargemCarregada] = useState(demonstracao);
+  useEffect(() => {
+    if (demonstracao) return;
+    carregarMargem(lojaId).then((m) => {
+      setMargem(m);
+      setMargemCarregada(true);
+    });
+  }, [lojaId, demonstracao]);
 
   const [nome, setNome] = useState("");
   const [percentual, setPercentual] = useState("");
@@ -182,11 +205,52 @@ export function PromocoesView({
           title="Promoções"
           description="Descontos em produtos ou categorias, aplicados automaticamente no cardápio e no pedido."
           action={
-            <Button className="h-11" onClick={abrirNova}>
-              <Plus /> Nova promoção
-            </Button>
+            aba === "lista" && (
+              <Button className="h-11" onClick={abrirNova}>
+                <Plus /> Nova promoção
+              </Button>
+            )
           }
         />
+
+        {demonstracao && <p className="w-fit rounded-md bg-admin-muted px-3 py-1 text-xs font-semibold">Demonstração</p>}
+
+        <div role="tablist" className="flex gap-1 overflow-x-auto border-b border-admin-border">
+          {ABAS.map((a) => (
+            <button
+              key={a.id}
+              role="tab"
+              aria-selected={aba === a.id}
+              className={cn("h-11 shrink-0 border-b-2 px-3 text-sm font-bold sm:px-4", aba === a.id ? "border-admin-primary text-admin-primary" : "border-transparent text-admin-muted-foreground hover:text-admin-foreground")}
+              onClick={() => window.history.replaceState(null, "", a.id === "lista" ? window.location.pathname : `?aba=${a.id}`)}
+            >
+              {a.rotulo}
+            </button>
+          ))}
+        </div>
+
+        {aba === "simular" &&
+          (margemCarregada ? (
+            <SimularOferta
+              lojaId={lojaId}
+              produtos={produtos}
+              promocoes={promocoes}
+              agora={agora}
+              demonstracao={demonstracao}
+              salvamentoDisponivel={margem.disponivel}
+              custos={margem.custos}
+              onCustos={(custos) => setMargem((m) => ({ ...m, custos }))}
+              rascunhos={margem.rascunhos}
+              onRascunhos={(rascunhos) => setMargem((m) => ({ ...m, rascunhos }))}
+              onPromocao={(p) => setPromocoes((atual) => (atual.some((x) => x.id === p.id) ? atual.map((x) => (x.id === p.id ? p : x)) : [p, ...atual]))}
+            />
+          ) : (
+            <Panel className="p-8 text-center text-sm text-admin-muted-foreground">Carregando…</Panel>
+          ))}
+
+        {aba === "resultados" && <Resultados lojaId={lojaId} demonstracao={demonstracao} />}
+
+        {aba === "lista" && (<>
 
         <div className="grid gap-4 sm:grid-cols-3">
           <KpiCard label="Ativas agora" value={String(qtd("Ativa"))} caption="com desconto valendo" icon={<Percent />} />
@@ -253,6 +317,7 @@ export function PromocoesView({
             </div>
           )}
         </Panel>
+        </>)}
       </div>
 
       <Dialog open={modal} onOpenChange={setModal}>
@@ -312,7 +377,7 @@ export function PromocoesView({
                 ? "Nenhum produto cadastrado neste alvo: a promoção não terá efeito."
                 : `Vale para ${afetados.length} ${afetados.length === 1 ? "produto" : "produtos"}.${
                     exemplo && pct > 0 && pct <= 90
-                      ? ` Ex.: ${exemplo.nome} de ${brl(exemplo.preco)} por ${brl(Math.round(exemplo.preco * (1 - pct / 100) * 100) / 100)}.`
+                      ? ` Ex.: ${exemplo.nome} de ${brl(exemplo.preco)} por ${brl(precoComDesconto(exemplo.preco, pct))}.`
                       : ""
                   }`}
             </p>

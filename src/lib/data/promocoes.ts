@@ -6,11 +6,16 @@ import type { PromocaoVigente } from "@/lib/promocoes/aplicar";
 export async function getPromocoesVigentes(lojaId: string): Promise<PromocaoVigente[]> {
   const { createClient } = await import("@/lib/supabase/server");
   const supabase = await createClient();
+  const agora = new Date().toISOString();
 
   const { data, error } = await supabase
     .from("promocoes")
     .select("percentual, escopo, produto_id, categoria")
-    .eq("loja_id", lojaId);
+    .eq("loja_id", lojaId)
+    // o admin da loja enxerga todas pela RLS: sem estes filtros ele veria promoção pausada ou encerrada no preço
+    .eq("ativa", true)
+    .or(`inicio.is.null,inicio.lte.${agora}`)
+    .or(`fim.is.null,fim.gt.${agora}`);
   if (error) {
     console.error("promocoes:", error.message);
     return [];
