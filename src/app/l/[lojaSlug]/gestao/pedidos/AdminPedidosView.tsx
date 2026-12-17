@@ -6,7 +6,7 @@
 // aparecem na busca e em "Histórico de pedidos". O detalhe abre em painel lateral.
 import { codigoPedido } from "@/lib/pedidos/codigo";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import { AlertTriangle, Bike, Clock, History, Loader2, Maximize2, Minimize2, Printer, RotateCw, ShoppingBag, WifiOff, X } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/shadcn/button";
@@ -21,7 +21,9 @@ import { formatHora, formatNomeItemPedido } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import { nomeOrigem } from "@/lib/integracoes/origens";
 import type { Disputa, PedidoAdmin, StatusPedido } from "@/lib/types";
-import { RastreioBotoes } from "./RastreioBotoes";
+import { EstadoRastreioLinha, RastreioBotoes, usePosicoes } from "./RastreioBotoes";
+import { DetalheExpedicao, type DefinirResponsavel } from "./Expedicao";
+import { modalidade, responsavelDoPedido, rotuloModalidade, situacaoPronto } from "@/lib/pedidos/expedicao";
 import { DetalhePedidoCorpo, formatarDecorrido, painelLateral } from "./pedido-comum";
 import { ehEntregaPropria, rotuloStatusPedido, temEtapaDeEntrega } from "@/lib/entrega/pedido";
 import { combinaBusca, etapaDoPedido, aguardandoColeta, itensDeAtencao, lembreteEmbalagem, ordenarEtapa, type Etapa } from "@/lib/pedidos/quadro";
@@ -202,6 +204,7 @@ export function AdminPedidosView({
   pedidos,
   onAvancar,
   onEntrega,
+  onDefinirResponsavel,
   operacoes = {},
   desconectado = false,
   atalho = null,
@@ -213,19 +216,43 @@ export function AdminPedidosView({
   onAvancar: (pedidoId: string, novoStatus: StatusPedido, motivoCancelamento?: string) => void;
   // andamento da entrega própria: saiu pra entrega / entregue (sem ele os botões de entrega não aparecem)
   onEntrega?: (pedidoId: string, novo: "a_caminho" | "entregue") => void;
+  onDefinirResponsavel?: DefinirResponsavel;
   operacoes?: Record<string, OperacaoPedido>;
   // o tempo real caiu: a fila pode estar desatualizada
   desconectado?: boolean;
   // atalho vindo dos indicadores do Dashboard
-  atalho?: "atencao" | "coleta" | null;
+  atalho?: "atencao" | "coleta" | "expedicao" | null;
   // pedidos de cancelamento do cliente (iFood) esperando resposta da loja
   disputas?: Disputa[];
   onResponderDisputa?: (disputaId: string, acao: "aceitar" | "recusar", motivo?: string) => void | Promise<void>;
 }) {
   const { lojaSlug } = useParams<{ lojaSlug: string }>();
-  const [busca, setBusca] = useState("");
-  const [origemFiltro, setOrigemFiltro] = useState<string>("todas");
-  const [abertoId, setAbertoId] = useState<string | null>(null);
+  // Busca, filtros e pedido aberto ficam na URL (history nativo, sem ir ao servidor): voltar do
+  // WhatsApp ou usar o "voltar" do celular não perde o que estava na tela.
+  const params = useSearchParams();
+  const busca = params.get("q") ?? "";
+  const origemFiltro = params.get("canal") ?? "todas";
+  const filtro = params.get("filtro");
+  const abertoId = params.get("pedido");
+  function naUrl(mudancas: Record<string, string | null>, novaEntrada = false) {
+    const p = new URLSearchParams(window.location.search);
+    for (const [k, v] of Object.entries(mudancas)) {
+      if (v) p.set(k, v);
+      else p.delete(k);
+    }
+    const url = p.size ? `?${p}` : window.location.pathname;
+    if (novaEntrada) window.history.pushState(null, "", url);
+    else window.history.replaceState(null, "", url);
+  }
+  const setBusca = (v: string) => naUrl({ q: v });
+  const setOrigemFiltro = (v: string) => naUrl({ canal: v === "todas" ? null : v });
+  const detalheEmpilhado = useRef(false);
+  function fecharDetalhe() {
+    if (detalheEmpilhado.current) {
+      detalheEmpilhado.current = false;
+      window.history.back();
+    } else naUrl({ pedido: null });
+  }
   const [cancelando, setCancelando] = useState<PedidoAdmin | null>(null);
   const [motivosIfood, setMotivosIfood] = useState<MotivoCancelamentoIfood[] | null>(null);
   const [motivoEscolhido, setMotivoEscolhido] = useState("");
@@ -235,8 +262,11 @@ export function AdminPedidosView({
   const [respondendo, setRespondendo] = useState(false);
   const [agora, setAgora] = useState(() => Date.now());
   const [balcao, setBalcao] = useState(false);
-  const [abaMobile, setAbaMobile] = useState<Coluna>(atalho === "coleta" ? "pronto" : "preparo");
-  const [soColeta, setSoColeta] = useState(atalho === "coleta");
+  const soColeta = filtro === "coleta";
+  const expedicao = filtro === "expedicao" || soColeta;
+  const [abaEscolhida, setAbaMobile] = useState<Coluna>(atalho === "coleta" || atalho === "expedicao" ? "pronto" : "preparo");
+  const colunasVisiveis = expedicao ? COLUNAS.filter((c) => c.id === "pronto" || c.id === "entrega") : COLUNAS;
+  const abaMobile = colunasVisiveis.some((c) => c.id === abaEscolhida) ? abaEscolhida : "pronto";
   const secaoAtencao = useRef<HTMLElement>(null);
   useEffect(() => {
     if (atalho === "atencao") secaoAtencao.current?.scrollIntoView({ block: "center" });
@@ -266,9 +296,11 @@ export function AdminPedidosView({
 
   const { naoVisto, marcar } = useNaoVistos(lojaSlug, pedidos);
   function abrir(id: string) {
-    setAbertoId(id);
+    detalheEmpilhado.current = !abertoId;
+    naUrl({ pedido: id }, !abertoId);
     marcar(id);
   }
+  const posicoes = usePosicoes(pedidos.filter((p) => etapaDoPedido(p) === "entrega" && ehEntregaPropria(p)).map((p) => p.id));
 
   const origensPresentes = useMemo(() => [...new Set(pedidos.map((p) => p.origem ?? "proprio"))].sort(), [pedidos]);
 
@@ -280,7 +312,7 @@ export function AdminPedidosView({
     const grupos: Record<Coluna, PedidoAdmin[]> = { novos: [], preparo: [], pronto: [], entrega: [] };
     for (const p of doCanal) {
       const col = etapaDoPedido(p);
-      if (col && combinaBusca(p, busca) && (!soColeta || aguardandoColeta(p))) grupos[col].push(p);
+      if (col && combinaBusca(p, busca) && (!soColeta || (aguardandoColeta(p)))) grupos[col].push(p);
     }
     for (const c of Object.keys(grupos) as Coluna[]) grupos[c] = ordenarEtapa(grupos[c], disputas);
     return grupos;
@@ -344,14 +376,18 @@ export function AdminPedidosView({
           if (p.origem_dados.entregue_por !== "MERCHANT") return null;
           return { rotulo: "Marcar como entregue", executar: () => onAvancar(p.id, "retirado") };
         }
+        // entregador do iFood: quem registra a saída e conclui é o iFood; concluir aqui fecharia o pedido só do nosso lado.
+        if (p.origem === "ifood" && modalidade(p) === "marketplace") return null;
         if (temEtapaDeEntrega(p)) {
-          return onEntrega ? { rotulo: "Saiu para entrega", executar: () => onEntrega(p.id, "a_caminho") } : null;
+          return onEntrega ? { rotulo: "Registrar saída", executar: () => onEntrega(p.id, "a_caminho") } : null;
         }
         return {
           rotulo: ehEntrega(p) ? "Confirmar coleta" : "Confirmar retirada",
           executar: () => onAvancar(p.id, "retirado"),
         };
       case "entrega":
+        // na rua com o entregador do canal: quem conclui é o canal
+        if (modalidade(p) === "marketplace") return null;
         return onEntrega ? { rotulo: "Marcar como entregue", executar: () => onEntrega(p.id, "entregue") } : null;
       default:
         return null;
@@ -405,7 +441,7 @@ export function AdminPedidosView({
         const passo = proximoPasso(aberto);
         if (passo) {
           passo.executar();
-          setAbertoId(null);
+          fecharDetalhe();
         }
       } else if (tecla === "f" && !algumDialogo) {
         setBalcao((v) => !v);
@@ -447,7 +483,7 @@ export function AdminPedidosView({
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-xs font-bold text-admin-muted-foreground">
             <span className="inline-flex items-center gap-1">
               {ehEntrega(p) ? <Bike className="size-4" /> : <ShoppingBag className="size-4" />}
-              {ehEntrega(p) ? "Entrega" : "Retirada"}
+              {col === "pronto" || col === "entrega" ? rotuloModalidade(p) : ehEntrega(p) ? "Entrega" : "Retirada"}
             </span>
             {sla ? (
               <span
@@ -460,10 +496,12 @@ export function AdminPedidosView({
                 {!atrasado && p.origem_dados?.agendado_para ? `Agendado ${formatHora(p.origem_dados.agendado_para)}` : sla.texto}
               </span>
             ) : col === "pronto" ? (
-              <span className="inline-flex items-center gap-1">
-                <Clock className="size-3.5" /> Pronto {formatarDecorrido(p.atualizado_em, agora)}
-              </span>
-            ) : (
+              p.pronto_em && (
+                <span className="inline-flex items-center gap-1">
+                  <Clock className="size-3.5" /> Pronto {formatarDecorrido(p.pronto_em, agora)}
+                </span>
+              )
+            ) : col === "entrega" ? null : (
               <span className="inline-flex items-center gap-1">
                 <Clock className="size-3.5" /> Chegou {formatarDecorrido(p.criado_em, agora)}
               </span>
@@ -476,8 +514,22 @@ export function AdminPedidosView({
             </p>
           )}
 
+          {col === "pronto" && (
+            <p className="mb-2 w-fit rounded-md bg-admin-muted px-2 py-1 text-xs font-extrabold">
+              {situacaoPronto(p)}
+              {modalidade(p) === "propria" && responsavelDoPedido(p) ? ` · ${responsavelDoPedido(p)}` : ""}
+            </p>
+          )}
           {col === "entrega" && (
-            <p className="mb-2 text-sm font-extrabold">Saiu para entrega {formatarDecorrido(p.atualizado_em, agora)}</p>
+            <div className="mb-2 space-y-1">
+              <p className="text-sm font-extrabold">
+                Saiu para entrega{p.saiu_em ? ` ${formatarDecorrido(p.saiu_em, agora)}` : ""}
+              </p>
+              <p className="text-xs font-bold text-admin-muted-foreground">
+                {modalidade(p) === "marketplace" ? "Com o entregador do canal, que conclui o pedido" : responsavelDoPedido(p) ? `Com ${responsavelDoPedido(p)}` : "Entregador não identificado"}
+              </p>
+              {ehEntregaPropria(p) && posicoes && <EstadoRastreioLinha atualizadoEm={posicoes[p.id] ?? null} agora={agora} />}
+            </div>
           )}
 
           {col === "preparo" || col === "novos" ? (
@@ -535,7 +587,7 @@ export function AdminPedidosView({
     return (
       <div>
         <div className="flex gap-2 overflow-x-auto pb-1 lg:hidden" role="tablist" aria-label="Etapas do pedido">
-          {COLUNAS.map((col) => (
+          {colunasVisiveis.map((col) => (
             <Button
               key={col.id}
               role="tab"
@@ -550,8 +602,8 @@ export function AdminPedidosView({
             </Button>
           ))}
         </div>
-        <div className="mt-3 grid grid-cols-1 gap-3 pb-24 lg:mt-0 lg:grid-cols-4 lg:pb-0">
-          {COLUNAS.map((col) => {
+        <div className={cn("mt-3 grid grid-cols-1 gap-3 pb-24 lg:mt-0 lg:pb-0", expedicao ? "lg:grid-cols-2" : "lg:grid-cols-4")}>
+          {colunasVisiveis.map((col) => {
             const lista = colunas[col.id];
             return (
               <section
@@ -618,6 +670,17 @@ export function AdminPedidosView({
               </option>
             ))}
           </select>
+          <Button
+            variant="outline"
+            aria-pressed={expedicao}
+            className={cn("h-10 text-admin-foreground", expedicao && "border-[#c2410c] bg-[#fff1e8] text-[#9a3412]")}
+            onClick={() => {
+              naUrl({ filtro: expedicao ? null : "expedicao" });
+              if (!expedicao) setAbaMobile("pronto");
+            }}
+          >
+            <Bike /> Expedição
+          </Button>
           <Link
             href={`/l/${lojaSlug}/gestao/pedidos/historico`}
             className="inline-flex h-10 items-center gap-2 rounded-md px-3 text-sm font-bold text-admin-muted-foreground hover:bg-admin-muted hover:text-admin-foreground sm:ml-auto"
@@ -637,7 +700,7 @@ export function AdminPedidosView({
         {soColeta && (
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-admin-border bg-admin-card px-4 py-2 text-sm font-bold">
             Mostrando só entregas prontas aguardando coleta.
-            <button type="button" className="min-h-9 text-admin-primary underline" onClick={() => setSoColeta(false)}>
+            <button type="button" className="min-h-9 text-admin-primary underline" onClick={() => naUrl({ filtro: null })}>
               Ver todos os pedidos
             </button>
           </p>
@@ -742,7 +805,7 @@ export function AdminPedidosView({
         </div>
       )}
 
-      <Dialog open={!!aberto} onOpenChange={(v) => !v && setAbertoId(null)}>
+      <Dialog open={!!aberto} onOpenChange={(v) => !v && fecharDetalhe()}>
         {aberto && (
           <DialogContent className={painelLateral}>
             <DialogHeader className="text-left">
@@ -799,6 +862,16 @@ export function AdminPedidosView({
               <div className="-mx-4">
                 <RastreioBotoes pedido={aberto} />
               </div>
+            )}
+
+            <DetalheExpedicao key={aberto.id} pedido={aberto} onDefinir={"pronto_em" in aberto ? onDefinirResponsavel : undefined} />
+            {etapaDoPedido(aberto) === "pronto" && lembreteEmbalagem(aberto) && (
+              <p className="flex items-center gap-2 rounded-lg bg-admin-warning-soft px-3 py-2 text-sm font-extrabold text-admin-warning-foreground">
+                <ShoppingBag className="size-4 shrink-0" /> {lembreteEmbalagem(aberto)}
+              </p>
+            )}
+            {ehEntregaPropria(aberto) && etapaDoPedido(aberto) === "entrega" && posicoes && (
+              <EstadoRastreioLinha atualizadoEm={posicoes[aberto.id] ?? null} agora={agora} />
             )}
 
             <DetalhePedidoCorpo pedido={aberto} totalPedidosDoCliente={aberto.cliente_id ? pedidosPorCliente.get(aberto.cliente_id) : undefined} />

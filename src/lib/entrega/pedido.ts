@@ -17,7 +17,8 @@ export interface EnderecoEntrega {
 
 export type EntregaStatus = "aguardando_despacho" | "a_caminho" | "entregue";
 
-type PedidoEntrega = Pick<Pedido, "status" | "tipo_entrega" | "entrega_status">;
+type PedidoEntrega = Pick<Pedido, "status" | "tipo_entrega" | "entrega_status"> &
+  Partial<Pick<Pedido, "origem_dados">> & { saiu_em?: string | null };
 
 /** Pedido de entrega da própria loja (o do iFood tem `origem_dados.tipo`, à parte). */
 export const ehEntregaPropria = (p: Pick<Pedido, "tipo_entrega">): boolean => p.tipo_entrega === "entrega";
@@ -56,8 +57,8 @@ const STATUS_BASE: Record<StatusPedido, string> = {
 
 /** Rótulo do status pro lojista: na entrega "pronto" e "retirado" viram "Pronto para entrega"/"Saiu"/"Entregue". */
 export function rotuloStatusPedido(p: PedidoEntrega): string {
-  if (p.tipo_entrega === "entrega") {
-    if (p.status === "finalizado") return p.entrega_status === "a_caminho" ? "Saiu para entrega" : "Pronto para entrega";
+  if (p.tipo_entrega === "entrega" || p.origem_dados?.tipo === "entrega") {
+    if (p.status === "finalizado") return p.entrega_status === "a_caminho" || p.saiu_em ? "Saiu para entrega" : "Pronto para entrega";
     if (p.status === "retirado") return "Entregue";
   }
   return STATUS_BASE[p.status];

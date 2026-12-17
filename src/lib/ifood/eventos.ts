@@ -215,6 +215,15 @@ async function processarEvento(lojaId: string, autoConfirmar: boolean, evento: E
     });
     if (error) throw error;
     if (acao.status === "cancelado") await guardarMotivoCancelamento(lojaId, evento);
+    if (evento.code === "DSP") {
+      // o iFood confirmou a saída: o pedido passa de Prontos pra Em entrega. Melhor esforço, nunca trava o evento.
+      const { error: erroSaida } = await supabase.rpc("ifood_registrar_saida", {
+        p_loja_id: lojaId,
+        p_origem_pedido_id: evento.orderId,
+        p_quando: evento.createdAt ?? null,
+      });
+      if (erroSaida) console.error("[ifood] não registrou a saída", evento.orderId, erroSaida.message);
+    }
     return;
   }
 

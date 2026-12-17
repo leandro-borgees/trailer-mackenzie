@@ -635,6 +635,14 @@ Itens em risco. Estimativa pura e documentada em `src/lib/estoque/pico.ts` (mesm
   ou a última movimentação mudou. Não trocar por `estoque_movimentar('ajuste')`, que apagaria uma venda feita durante a contagem.
 - Sem a migration o painel abre e mostra "contagem indisponível".
 
+## Expedição, retirada e rastreio (Fase 5, 2026-12-17) — migration aplicada em produção em 17/12; código no workspace, NÃO publicado
+
+Filtro "Expedição" em Gestão > Pedidos (`?filtro=expedicao`; busca, canal e pedido aberto ficam na URL). Regras puras em `src/lib/pedidos/expedicao.ts`.
+- Pedido pronto só vai pra Em entrega com a saída registrada pela loja (`entrega_status = a_caminho`) ou confirmada pelo canal (`pedidos.saiu_em`, evento DSP do iFood). Ter entregador definido não move.
+- `migrations-aplicadas/2026-12-19_expedicao.sql` (aplicada; rollback ao lado): `pronto_em`/`saiu_em`/`concluido_em` por trigger, `pedido_definir_responsavel`
+  (nome em `pedidos.entrega_dados`, que o cliente lê: nunca guardar telefone ali), `ifood_registrar_saida` (service_role) e trava de linha nas RPCs de status/entrega (pedido encerrado não muda mais).
+- Teste: `supabase/tests/expedicao/rodar.mjs` (Postgres 17 descartável, 39 casos).
+
 ## Projeto irmão (não confundir)
 
 "Spa O Ametista Beauty" (site + agendamento) — outro projeto, identidade diferente.

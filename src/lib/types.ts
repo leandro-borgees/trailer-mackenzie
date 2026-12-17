@@ -185,6 +185,11 @@ export interface PedidoComItens extends Pedido {
 }
 
 export interface PedidoAdmin extends PedidoComItens {
+  /** Horários gravados por trigger (migration 2026-12-19). Ausentes em pedido antigo. */
+  pronto_em?: string | null;
+  saiu_em?: string | null;
+  concluido_em?: string | null;
+  entrega_dados?: { responsavel?: string | null } | null;
   cliente_nome: string;
   cliente_celular?: string | null;
 }

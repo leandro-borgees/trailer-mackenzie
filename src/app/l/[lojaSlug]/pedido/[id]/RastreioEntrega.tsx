@@ -21,7 +21,7 @@ function texto(c: Chegada): string {
     case "sem_estimativa":
       return "O entregador está a caminho";
     case "desatualizada":
-      return `Última localização há ${c.haMin} min`;
+      return "";
   }
 }
 
@@ -59,15 +59,23 @@ export function RastreioEntrega({ pedidoId, endereco }: { pedidoId: string; ende
   const lng = endereco?.precisao === "cep" ? undefined : endereco?.lng;
   const destino = typeof lat === "number" && typeof lng === "number" ? { lat, lng } : null;
 
-  if (!pos) return null;
+  if (!pos)
+    return (
+      <p className="cartao-suave mx-5 mb-5 rounded-xl px-4 py-3 text-center text-[0.88rem] font-bold text-dark">
+        Seu pedido saiu para entrega. A localização aparece aqui quando o entregador ligar o rastreio.
+      </p>
+    );
 
+  const chegada = estimarChegada(pos, destino, agora);
   return (
     <section aria-label="Acompanhe o entregador" className="mx-5 mb-5 overflow-hidden rounded-xl border border-line bg-card">
       <div className="isolate h-56 w-full">
         <MapaRastreio entregador={{ lat: pos.lat, lng: pos.lng }} destino={destino} />
       </div>
       <p aria-live="polite" className="px-4 py-3 text-center text-[1rem] font-extrabold text-dark">
-        {texto(estimarChegada(pos, destino, agora))}
+        {chegada.tipo === "desatualizada"
+          ? `Última posição às ${new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" }).format(new Date(pos.atualizado_em))}. O mapa pode não mostrar onde o entregador está agora.`
+          : texto(chegada)}
       </p>
     </section>
   );

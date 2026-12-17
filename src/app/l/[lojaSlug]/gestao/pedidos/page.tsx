@@ -16,7 +16,7 @@ export default async function AdminPedidos({
   const { lojaSlug } = await params;
   // atalhos vindos dos indicadores do Dashboard
   const { foco, filtro } = await searchParams;
-  const atalho = foco === "atencao" ? ("atencao" as const) : filtro === "coleta" ? ("coleta" as const) : null;
+  const atalho = foco === "atencao" ? ("atencao" as const) : filtro === "coleta" ? ("coleta" as const) : filtro === "expedicao" ? ("expedicao" as const) : null;
   const loja = await getLojaPorSlug(lojaSlug);
   if (!loja) notFound();
 

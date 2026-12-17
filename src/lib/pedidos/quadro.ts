@@ -4,13 +4,14 @@ import type { Disputa, PedidoAdmin } from "@/lib/types";
 
 export type Etapa = "novos" | "preparo" | "pronto" | "entrega";
 
-type Etapavel = Pick<PedidoAdmin, "status" | "tipo_entrega" | "origem" | "origem_dados" | "entrega_status">;
+type Etapavel = Pick<PedidoAdmin, "status" | "tipo_entrega" | "origem" | "origem_dados" | "entrega_status"> &
+  Partial<Pick<PedidoAdmin, "saiu_em" | "entrega_dados">>;
 
-function temSaida(p: Etapavel): boolean {
-  return (
-    p.tipo_entrega === "entrega" ||
-    (p.origem === "ifood" && p.origem_dados?.tipo === "entrega" && p.origem_dados?.entregue_por === "MERCHANT")
-  );
+/** Saída registrada pela loja ou confirmada pelo canal (`saiu_em`). Entregador definido não conta. */
+function saiu(p: Etapavel): boolean {
+  const daLoja = p.tipo_entrega === "entrega" || (p.origem_dados?.tipo === "entrega" && p.origem_dados?.entregue_por === "MERCHANT");
+  if (daLoja && p.entrega_status === "a_caminho") return true;
+  return !!p.saiu_em && (p.tipo_entrega === "entrega" || p.origem_dados?.tipo === "entrega");
 }
 
 /** Coluna do quadro. null = fora da fila (concluído, cancelado ou sem pagamento).
@@ -20,7 +21,7 @@ export function etapaDoPedido(p: Etapavel): Etapa | null {
   // 99Food com aceite manual: fica em "novos" até alguém aceitar.
   if (p.status === "recebido" && p.origem === "99food") return "novos";
   if (p.status === "em_preparo" || p.status === "recebido") return "preparo";
-  if (p.status === "finalizado") return temSaida(p) && p.entrega_status === "a_caminho" ? "entrega" : "pronto";
+  if (p.status === "finalizado") return saiu(p) ? "entrega" : "pronto";
   return null;
 }
 

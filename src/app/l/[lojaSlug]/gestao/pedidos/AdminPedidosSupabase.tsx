@@ -17,10 +17,10 @@ const mensagensStatus: Partial<Record<StatusPedido, string>> = {
 
 /** O estado persistido do pedido mudou desde que este operador viu o card? */
 async function mudouNoBanco(p: PedidoAdmin): Promise<boolean> {
-  const { data, error } = await createClient().from("pedidos").select("status, entrega_status").eq("id", p.id).maybeSingle();
+  const { data, error } = await createClient().from("pedidos").select("*").eq("id", p.id).maybeSingle();
   if (error) throw new Error("Sem conexão pra conferir o pedido. Tente de novo.");
   if (!data) return true;
-  return data.status !== p.status || (data.entrega_status === "a_caminho") !== (p.entrega_status === "a_caminho");
+  return data.status !== p.status || (data.entrega_status === "a_caminho") !== (p.entrega_status === "a_caminho") || !!data.saiu_em !== !!p.saiu_em;
 }
 
 export function AdminPedidosSupabase({
@@ -30,7 +30,7 @@ export function AdminPedidosSupabase({
   disputasIniciais = [],
   atalho = null,
 }: {
-  atalho?: "atencao" | "coleta" | null;
+  atalho?: "atencao" | "coleta" | "expedicao" | null;
   lojaId: string;
   nomeLoja: string;
   pedidosIniciais: PedidoAdmin[];
@@ -203,6 +203,24 @@ export function AdminPedidosSupabase({
     );
   }
 
+  async function onDefinirResponsavel(pedidoId: string, nome: string, visto: string | null): Promise<boolean> {
+    const { data, error } = await createClient().rpc("pedido_definir_responsavel", { p_id: pedidoId, p_nome: nome, p_visto: visto });
+    recarregarPedidos();
+    if (error) {
+      console.error(error);
+      mostrarToast(error.message || "Não deu pra salvar o entregador. Tente de novo.", "erro");
+      return false;
+    }
+    const r = data as { status: "ok" | "mudou"; responsavel: string | null };
+    if (r.status === "mudou") {
+      mostrarToast(r.responsavel ? `Outra pessoa já definiu o entregador: ${r.responsavel}. Confira antes de trocar.` : "Outra pessoa removeu o entregador. Confira antes de salvar.", "erro");
+      return false;
+    }
+    setPedidos((atual) => atual.map((p) => (p.id === pedidoId ? { ...p, entrega_dados: { ...p.entrega_dados, responsavel: r.responsavel } } : p)));
+    mostrarToast(r.responsavel ? "Entregador definido" : "Entregador removido");
+    return true;
+  }
+
   async function onResponderDisputa(disputaId: string, acao: "aceitar" | "recusar", motivo?: string) {
     try {
       await responderDisputaIfood(disputaId, acao, motivo);
@@ -222,6 +240,7 @@ export function AdminPedidosSupabase({
       pedidos={pedidos}
       onAvancar={onAvancar}
       onEntrega={onEntrega}
+      onDefinirResponsavel={onDefinirResponsavel}
       operacoes={operacoesValidas}
       desconectado={desconectado}
       disputas={disputas}
