@@ -38,6 +38,11 @@ export interface Pedido99 {
 }
 
 function endereco(a: Json): string | null {
+  // às vezes os campos estruturados vêm vazios e a rua só existe no endereço por extenso.
+  const porExtenso = visivel(a.street_name) ? null : visivel(a.poi_address);
+  if (porExtenso) {
+    return [porExtenso, visivel(a.house_number), visivel(a.complement), visivel(a.reference) ? `Ref.: ${visivel(a.reference)}` : null].filter(Boolean).join(" · ");
+  }
   const rua = [visivel(a.street_name), visivel(a.street_number) ?? visivel(a.house_number)].filter(Boolean).join(", ");
   const partes = [
     rua || null,

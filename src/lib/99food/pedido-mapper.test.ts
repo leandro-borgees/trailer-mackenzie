@@ -74,6 +74,11 @@ describe("mapearPedido99", () => {
     expect(p.valor_total).toBe(30);
   });
 
+  it("usa o endereço por extenso quando a rua não vem separada", () => {
+    const p = mapearPedido99(base({ delivery_type: 2, receive_address: { street_name: "", poi_address: "Rua B, 20 - Centro", house_number: " 12", city: "Cidade" } }))!;
+    expect(p.dados.endereco).toBe("Rua B, 20 - Centro · 12");
+  });
+
   it("sem id não vira pedido", () => {
     expect(mapearPedido99({ order_info: {} })).toBeNull();
   });
