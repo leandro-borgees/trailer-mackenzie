@@ -28,7 +28,9 @@ export function AdminPedidosSupabase({
   nomeLoja,
   pedidosIniciais,
   disputasIniciais = [],
+  atalho = null,
 }: {
+  atalho?: "atencao" | "coleta" | null;
   lojaId: string;
   nomeLoja: string;
   pedidosIniciais: PedidoAdmin[];
@@ -216,6 +218,7 @@ export function AdminPedidosSupabase({
   return (
     <AdminPedidosView
       nomeLoja={nomeLoja}
+      atalho={atalho}
       pedidos={pedidos}
       onAvancar={onAvancar}
       onEntrega={onEntrega}

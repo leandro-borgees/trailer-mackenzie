@@ -2,7 +2,10 @@
 
 import { useState, useEffect, useMemo } from "react";
 import { usePedidos } from "@/lib/pedidos/pedidos-store";
+import { useParams } from "next/navigation";
 import { AdminDashboardView } from "./AdminDashboardView";
+import { VisaoDoTurno } from "@/components/admin/dashboard/VisaoDoTurno";
+import { demonstracaoDoTurno } from "@/lib/mock/pico";
 import type { DashboardStats, PeriodoStats, VendaDoDia } from "@/lib/data/dashboard";
 import type { PedidoAdmin } from "@/lib/types";
 
@@ -39,7 +42,9 @@ function statsParaFaixa(pedidos: PedidoAdmin[], inicio: Date, fim: Date): Period
 }
 
 export function AdminDashboardMock({ nomeLoja }: { nomeLoja: string }) {
-  const { pedidos } = usePedidos();
+  const { pedidos, pedidosAdmin } = usePedidos();
+  const { lojaSlug } = useParams<{ lojaSlug: string }>();
+  const [demo] = useState(() => demonstracaoDoTurno(Date.now()));
   const [aberto, setAberto] = useState(true);
   // capturado uma vez (não Date.now() direto no cálculo memoizado, que o
   // lint de pureza do React rejeita dentro de useMemo).
@@ -124,5 +129,11 @@ export function AdminDashboardMock({ nomeLoja }: { nomeLoja: string }) {
     };
   }, [pedidos, agora]);
 
-  return <AdminDashboardView nomeLoja={nomeLoja} aberto={aberto} onToggleAberto={onToggleAberto} stats={stats} />;
+  return (
+    <AdminDashboardView nomeLoja={nomeLoja} aberto={aberto} onToggleAberto={onToggleAberto} stats={stats}
+      topo={
+        <VisaoDoTurno demonstracao lojaSlug={lojaSlug} pedidosIniciais={pedidosAdmin()} disputasIniciais={[]} dados={demo.dados} agoraInicial={demo.agora} contagem={demo.contagem} />
+      }
+    />
+  );
 }

@@ -311,7 +311,7 @@ Brasília). Se o cron parar, a tela `/super-admin/saude` mostra PARADO, mas ning
   resumo do carrinho).
 - Cuidado ao testar: nunca conectar a loja de teste do iFood à loja real (pedido de teste cai
   na fila de produção).
-- Vitest não roda nesta máquina (Windows Application Control bloqueia o binário nativo do
+- Vitest voltou a rodar nesta máquina (conferido em 17/12; antes o Windows Application Control bloqueava o binário nativo do
   rollup) — validar lógica pura com `node --experimental-strip-types`. O CI do GitHub (`.github/workflows/ci.yml`, desde 2026-10-17)
   roda `next typegen` + `tsc` + `eslint` + `vitest` a cada push/PR; o `typegen` é obrigatório porque `LayoutProps` é tipo gerado
   pelo Next (sem ele o `tsc` falha num checkout limpo). Olhe o resultado com `gh run list --limit 3`.
@@ -623,6 +623,14 @@ Telas: Cardápio > Editar > aba Estoque e Gestão > Estoque (Reposição, Saldo,
 - iFood baixa só se `items[].id` = `produtos.ifood_item_id` (NÃO confirmado com pedido real); sem vínculo vira linha em `estoque_sem_vinculo`.
 - Regressão: `supabase/tests/estoque/` (Postgres 17 descartável, 131 casos, ver README) e `src/lib/pagamento/taxa.test.ts`.
 - Nunca testado com pagamento de verdade (MP/PagBank); os webhooks foram testados com assinatura simulada.
+
+## Visão do turno e "Antes do pico" (Fase 3, 2026-12-17) — publicada em 17/12 (migration aplicada no mesmo dia)
+
+Topo do Início: Pedidos em atenção (`?foco=atencao`), Prontos sem coleta (`?filtro=coleta`, só entregas; `aguardandoColeta` em `quadro.ts`) e
+Itens em risco. Estimativa pura e documentada em `src/lib/estoque/pico.ts` (mesma faixa e dia da semana, 8 semanas, quartis, mínimo de 4 turnos).
+- Contagem rápida usa a RPC `estoque_contar` (`migrations-aplicadas/2026-12-18_estoque_contagem.sql`, aplicada em 17/12): recusa gravar se o saldo
+  ou a última movimentação mudou. Não trocar por `estoque_movimentar('ajuste')`, que apagaria uma venda feita durante a contagem.
+- Sem a migration o painel abre e mostra "contagem indisponível".
 
 ## Projeto irmão (não confundir)
 

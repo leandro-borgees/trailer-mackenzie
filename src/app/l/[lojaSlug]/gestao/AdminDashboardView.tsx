@@ -161,7 +161,10 @@ export function AdminDashboardView({
   foraDoHorario,
   onToggleAberto,
   stats,
+  topo,
 }: {
+  /** visão do turno: indicadores e "Antes do pico", acima do resto */
+  topo?: ReactNode;
   nomeLoja: string;
   aberto: boolean;
   foraDoHorario?: boolean;
@@ -278,6 +281,8 @@ export function AdminDashboardView({
           </div>
           <LinkDoCardapio lojaSlug={lojaSlug} />
         </header>
+
+        {topo}
 
         {semVendas ? (
           <Panel className="p-6 sm:p-8">

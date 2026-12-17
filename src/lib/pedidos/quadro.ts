@@ -24,6 +24,12 @@ export function etapaDoPedido(p: Etapavel): Etapa | null {
   return null;
 }
 
+/** Entrega pronta esperando alguém levar: motoboy da loja ou entregador do marketplace.
+ * Retirada pelo cliente no balcão não conta. */
+export function aguardandoColeta(p: Etapavel): boolean {
+  return etapaDoPedido(p) === "pronto" && (p.tipo_entrega === "entrega" || p.origem_dados?.tipo === "entrega");
+}
+
 /** Prazo real da etapa (ms). Só o preparo tem prazo confiável no banco. */
 export function prazoDoPedido(p: PedidoAdmin): number | null {
   if (etapaDoPedido(p) !== "preparo") return null;

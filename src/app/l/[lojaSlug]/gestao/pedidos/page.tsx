@@ -6,15 +6,24 @@ import { getDisputasPendentes } from "@/lib/data/disputas";
 import { AdminPedidosSupabase } from "./AdminPedidosSupabase";
 import { AdminPedidosMock } from "./AdminPedidosMock";
 
-export default async function AdminPedidos({ params }: { params: Promise<{ lojaSlug: string }> }) {
+export default async function AdminPedidos({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ lojaSlug: string }>;
+  searchParams: Promise<{ [chave: string]: string | string[] | undefined }>;
+}) {
   const { lojaSlug } = await params;
+  // atalhos vindos dos indicadores do Dashboard
+  const { foco, filtro } = await searchParams;
+  const atalho = foco === "atencao" ? ("atencao" as const) : filtro === "coleta" ? ("coleta" as const) : null;
   const loja = await getLojaPorSlug(lojaSlug);
   if (!loja) notFound();
 
   if (isSupabaseConfigured) {
     const [pedidos, disputas] = await Promise.all([getPedidosAdmin(loja.id), getDisputasPendentes(loja.id)]);
-    return <AdminPedidosSupabase lojaId={loja.id} nomeLoja={loja.nome} pedidosIniciais={pedidos} disputasIniciais={disputas} />;
+    return <AdminPedidosSupabase lojaId={loja.id} nomeLoja={loja.nome} pedidosIniciais={pedidos} disputasIniciais={disputas} atalho={atalho} />;
   }
 
-  return <AdminPedidosMock nomeLoja={loja.nome} />;
+  return <AdminPedidosMock nomeLoja={loja.nome} atalho={atalho} />;
 }

@@ -24,7 +24,7 @@ import type { Disputa, PedidoAdmin, StatusPedido } from "@/lib/types";
 import { RastreioBotoes } from "./RastreioBotoes";
 import { DetalhePedidoCorpo, formatarDecorrido, painelLateral } from "./pedido-comum";
 import { ehEntregaPropria, rotuloStatusPedido, temEtapaDeEntrega } from "@/lib/entrega/pedido";
-import { combinaBusca, etapaDoPedido, itensDeAtencao, lembreteEmbalagem, ordenarEtapa, type Etapa } from "@/lib/pedidos/quadro";
+import { combinaBusca, etapaDoPedido, aguardandoColeta, itensDeAtencao, lembreteEmbalagem, ordenarEtapa, type Etapa } from "@/lib/pedidos/quadro";
 import { motivosPara } from "@/lib/99food/motivos";
 import { buscarMotivosCancelamentoIfood, type MotivoCancelamentoIfood } from "@/lib/data/pedidos-actions";
 
@@ -204,6 +204,7 @@ export function AdminPedidosView({
   onEntrega,
   operacoes = {},
   desconectado = false,
+  atalho = null,
   disputas = [],
   onResponderDisputa,
 }: {
@@ -215,6 +216,8 @@ export function AdminPedidosView({
   operacoes?: Record<string, OperacaoPedido>;
   // o tempo real caiu: a fila pode estar desatualizada
   desconectado?: boolean;
+  // atalho vindo dos indicadores do Dashboard
+  atalho?: "atencao" | "coleta" | null;
   // pedidos de cancelamento do cliente (iFood) esperando resposta da loja
   disputas?: Disputa[];
   onResponderDisputa?: (disputaId: string, acao: "aceitar" | "recusar", motivo?: string) => void | Promise<void>;
@@ -232,7 +235,12 @@ export function AdminPedidosView({
   const [respondendo, setRespondendo] = useState(false);
   const [agora, setAgora] = useState(() => Date.now());
   const [balcao, setBalcao] = useState(false);
-  const [abaMobile, setAbaMobile] = useState<Coluna>("preparo");
+  const [abaMobile, setAbaMobile] = useState<Coluna>(atalho === "coleta" ? "pronto" : "preparo");
+  const [soColeta, setSoColeta] = useState(atalho === "coleta");
+  const secaoAtencao = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (atalho === "atencao") secaoAtencao.current?.scrollIntoView({ block: "center" });
+  }, [atalho]);
   const autoImpressao = useAutoImpressao(lojaSlug, nomeLoja, pedidos);
 
   // "há X min" atualiza sozinho sem precisar recarregar a tela; com pedido de
@@ -272,11 +280,11 @@ export function AdminPedidosView({
     const grupos: Record<Coluna, PedidoAdmin[]> = { novos: [], preparo: [], pronto: [], entrega: [] };
     for (const p of doCanal) {
       const col = etapaDoPedido(p);
-      if (col && combinaBusca(p, busca)) grupos[col].push(p);
+      if (col && combinaBusca(p, busca) && (!soColeta || aguardandoColeta(p))) grupos[col].push(p);
     }
     for (const c of Object.keys(grupos) as Coluna[]) grupos[c] = ordenarEtapa(grupos[c], disputas);
     return grupos;
-  }, [doCanal, busca, disputas]);
+  }, [doCanal, busca, disputas, soColeta]);
 
   // Resultado da busca junta fila e histórico: o mesmo código pode existir em dois canais.
   const resultados = useMemo(
@@ -626,8 +634,23 @@ export function AdminPedidosView({
 
         <AvisoEstoquePedidos lojaSlug={lojaSlug} atualizarQuando={pedidos.length} />
 
+        {soColeta && (
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-admin-border bg-admin-card px-4 py-2 text-sm font-bold">
+            Mostrando só entregas prontas aguardando coleta.
+            <button type="button" className="min-h-9 text-admin-primary underline" onClick={() => setSoColeta(false)}>
+              Ver todos os pedidos
+            </button>
+          </p>
+        )}
+
+        {atalho === "atencao" && atencao.length === 0 && (
+          <p role="status" className="rounded-xl border border-admin-border bg-admin-card px-4 py-2.5 text-sm font-bold">
+            Nenhum pedido precisa de atenção agora.
+          </p>
+        )}
+
         {atencao.length > 0 && (
-          <section aria-label="Precisa de atenção" className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-[#f5a623]/60 bg-admin-warning-soft px-4 py-2.5">
+          <section ref={secaoAtencao} aria-label="Precisa de atenção" className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-[#f5a623]/60 bg-admin-warning-soft px-4 py-2.5">
             <h2 className="flex items-center gap-2 text-sm font-extrabold text-admin-foreground">
               <AlertTriangle className="size-5 text-[#c2410c]" /> Precisa de atenção
             </h2>

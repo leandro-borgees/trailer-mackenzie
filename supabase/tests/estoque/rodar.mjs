@@ -441,6 +441,60 @@ await db.exec(semBloqueio);
 m = await martelar(150);
 ok(`controle: sem o bloqueio ordenado, o mesmo teste dá deadlock (obtido ${m.deadlocks})`, m.deadlocks > 0, m);
 await db.exec(coreDepois);
+
+grupo("16b. contagem rápida (migration 2026-12-18)");
+const eCont = await erro(() => db.exec(ler(repo + "/supabase/migrations-aplicadas/2026-12-18_estoque_contagem.sql")));
+ok("a migration da contagem roda por cima da do estoque", eCont === null, eCont);
+const movDe = () => um(`select coalesce(max(id), 0)::text from estoque_movimentos where produto_id = $1`, [A]);
+const ajustes = () => um(`select count(*)::int from estoque_movimentos where produto_id = $1 and motivo = 'Contagem rápida'`, [A]);
+const contar = async (n, visto, mov, chave, uid = ADM1, role = "authenticated") =>
+  como(uid, () => um(`select estoque_contar($1, $2, $3, $4, $5)`, [A, n, visto, mov, chave]), role);
+await zerar(12);
+let mv = await movDe();
+let rc = await contar(12, 12, mv, id(9301));
+ok("contagem igual ao saldo: responde ok", rc.status === "ok" && rc.saldo === 12, rc);
+ok("contagem igual: nenhuma movimentação", (await ajustes()) === 0);
+ok("contagem igual: data e autor da contagem gravados", (await um(`select contado_em is not null and contado_por = $2 from estoque_produtos where produto_id = $1`, [A, ADM1])));
+rc = await contar(20, 12, mv, id(9302));
+ok("contagem diferente: saldo vira o contado", rc.status === "ok" && (await saldo(A)) === 20, rc);
+ok("contagem diferente: um ajuste de +8 com autor", (await um(`select count(*)::int from estoque_movimentos where chave = $1 and tipo = 'ajuste' and delta = 8 and saldo_depois = 20 and usuario_id = $2`, [id(9302), ADM1])) === 1);
+rc = await contar(20, 12, mv, id(9302));
+ok("mesma chave de novo: não duplica", rc.status === "ok" && (await ajustes()) === 1 && (await saldo(A)) === 20, rc);
+rc = await contar(15, 12, mv, id(9303));
+ok("saldo visto velho: responde mudou e não grava", rc.status === "mudou" && rc.saldo === 20 && (await saldo(A)) === 20, rc);
+mv = await movDe();
+rc = await contar(15, 20, "0", id(9304));
+ok("mesmo saldo mas movimentação nova (saiu e voltou): responde mudou", rc.status === "mudou" && (await saldo(A)) === 20, rc);
+p1 = await comprar(C1, [[A, 3]]);
+ok("existe uma reserva de checkout", (await reservas()) === 1);
+mv = await movDe();
+rc = await contar(18, 20, mv, id(9305));
+ok("contagem com checkout aberto: grava e a reserva fica intacta", rc.status === "ok" && (await um(`select quantidade from estoque_reservas where pedido_id = $1`, [p1])) === 3, rc);
+mv = await movDe();
+await confirmar(p1, "venda-no-meio");
+rc = await contar(30, 18, mv, id(9306));
+ok("venda confirmada com o formulário aberto: responde mudou, a baixa sobrevive", rc.status === "mudou" && rc.saldo === 15 && (await saldo(A)) === 15, rc);
+ok("contagem negativa é recusada", !!(await erro(() => contar(-1, 15, "0", id(9307)))));
+ok("admin de outra loja é recusado", !!(await erro(() => contar(5, 15, "0", id(9308), ADM2))));
+ok("cliente comum é recusado", !!(await erro(() => contar(5, 15, "0", id(9309), C1))));
+ok("anon é recusado", /permission denied/.test((await erro(() => contar(5, 15, "0", id(9310), null, "anon"))) ?? ""));
+
+// duas conexões: a venda segura a linha, a contagem espera e depois vê que mudou
+await zerar(10);
+mv = await movDe();
+await c1.query("begin");
+await c1.query(`select 1 from estoque_produtos where produto_id = $1 for update`, [A]);
+await c1.query(`update estoque_produtos set saldo = saldo - 2 where produto_id = $1`, [A]);
+await c2.query(`set test.uid = '${ADM1}'; set role authenticated;`);
+const contagemParalela = c2.query(`select estoque_contar($1, 10, 10, $2, $3) as r`, [A, mv, id(9311)]);
+ok("duas conexões: a contagem espera a venda terminar", await esperandoTrava());
+await c1.query("commit");
+const rp = (await contagemParalela).rows[0].r;
+ok("duas conexões: ao destravar, responde mudou e não apaga a baixa", rp.status === "mudou" && rp.saldo === 8 && (await saldo(A)) === 8, rp);
+await c2.query(`reset role; set test.uid = '';`);
+const eRbC = await erro(() => db.exec(ler(repo + "/supabase/migrations-aplicadas/_rollback_2026-12-18_estoque_contagem.sql")));
+ok("o rollback da contagem roda", eRbC === null, eRbC);
+
 await c1.end(); await c2.end();
 
 grupo("17. rollback");
