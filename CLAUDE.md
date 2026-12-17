@@ -580,8 +580,8 @@ Código: `src/lib/assistente/*`, `/api/assistente` (+ `/confirmar`, `/transcreve
 - Na hora: pausar/reativar produto, abrir/fechar loja, tempo de preparo, campanha em rascunho. Com cartão "Confirmar" (token HMAC, 10 min, uso único): produto
   novo/editar/preço, promoção, horário, entrega. Fora: pagamentos, pedidos, fiscal, apagar, enviar campanha.
 - A loja vem do servidor (slug + `is_admin_da_loja`) e todo id do modelo é conferido contra ela: a RLS não basta (super admin, admin de 2 lojas). Manter isso em ferramenta nova.
-- Desligado por padrão: só aparece com `ANTHROPIC_API_KEY` e o slug em `ASSISTENTE_LOJAS`; microfone só com `OPENAI_API_KEY` (transcrição). Opcionais:
-  `ASSISTENTE_MODELO` (padrão `claude-sonnet-5-5`), `ASSISTENTE_MODELO_AUDIO`, `ASSISTENTE_LIMITE_DIA` (150 por loja/24 h). Uso em `agente_uso`.
+- Só OpenAI (decisão do dono em 16/12): Responses API + transcrição. Desligado por padrão: só aparece com `OPENAI_API_KEY` e o slug em `ASSISTENTE_LOJAS`. Opcionais:
+  `ASSISTENTE_MODELO` (padrão `gpt-6.2-sol`), `ASSISTENTE_MODELO_AUDIO` (padrão `gpt-transcribe`), `ASSISTENTE_LIMITE_DIA` (150 por loja/24 h). Uso em `agente_uso`.
 - Verificado na `loja-teste` (rotas, banco e tela no celular) com modelo e transcrição SIMULADOS. Falta rodar com as chaves reais.
 
 ## Projeto irmão (não confundir)

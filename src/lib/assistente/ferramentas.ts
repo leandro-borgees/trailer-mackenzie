@@ -1,10 +1,9 @@
 // Ferramentas que o modelo enxerga. Nenhuma recebe loja_id: a loja vem do servidor, no `ctx`.
-import type Anthropic from "@anthropic-ai/sdk";
 import { ErroAcao, consultarLoja, executarDireta, preparar, type Ctx } from "./acoes";
 import { assinarAcao } from "./token";
 
-type Schema = Anthropic.Beta.BetaTool.InputSchema["properties"];
-const obj = (properties: Schema, required: string[] = []): Anthropic.Beta.BetaTool.InputSchema => ({
+type Schema = Record<string, unknown>;
+const obj = (properties: Schema, required: string[] = []) => ({
   type: "object",
   properties,
   required,
@@ -16,31 +15,31 @@ const bool = { type: "boolean" };
 
 const DIRETAS = new Set(["definir_disponibilidade", "definir_loja_aberta", "definir_tempo_preparo", "criar_rascunho_campanha"]);
 
-export const ferramentas: Anthropic.Beta.BetaTool[] = [
+export const ferramentas: { name: string; description: string; parameters: object }[] = [
   {
     name: "consultar_loja",
     description: "Lê o estado atual da loja: produtos (com id, preço, tamanhos, situação), promoções, horário, se está aberta, tempo de preparo e entrega. Use antes de qualquer mudança, pra pegar os ids e os valores de agora.",
-    input_schema: obj({}),
+    parameters: obj({}),
   },
   {
     name: "definir_disponibilidade",
     description: "Pausa (disponivel=false) ou volta a vender (disponivel=true) um produto. Executa na hora.",
-    input_schema: obj({ produto_id: str(), disponivel: bool }, ["produto_id", "disponivel"]),
+    parameters: obj({ produto_id: str(), disponivel: bool }, ["produto_id", "disponivel"]),
   },
   {
     name: "definir_loja_aberta",
     description: "Abre ou fecha a loja pra pedidos (a chave manual). Executa na hora.",
-    input_schema: obj({ aberto: bool }, ["aberto"]),
+    parameters: obj({ aberto: bool }, ["aberto"]),
   },
   {
     name: "definir_tempo_preparo",
     description: "Muda o tempo médio de preparo, em minutos. Executa na hora.",
-    input_schema: obj({ minutos: num() }, ["minutos"]),
+    parameters: obj({ minutos: num() }, ["minutos"]),
   },
   {
     name: "criar_rascunho_campanha",
     description: "Cria uma campanha de marketing em rascunho. Nada é enviado aos clientes; o lojista revisa e envia pela tela Marketing.",
-    input_schema: obj(
+    parameters: obj(
       {
         nome: str(),
         tipo: { type: "string", enum: ["promocao", "recuperacao", "novidade", "relacionamento"] },
@@ -53,12 +52,12 @@ export const ferramentas: Anthropic.Beta.BetaTool[] = [
   {
     name: "criar_produto",
     description: "Propõe um produto novo de preço único. NÃO grava: mostra um cartão pro lojista tocar em Confirmar.",
-    input_schema: obj({ nome: str(), categoria: str(), preco: num("Em reais, ex.: 28.5"), descricao: str() }, ["nome", "categoria", "preco"]),
+    parameters: obj({ nome: str(), categoria: str(), preco: num("Em reais, ex.: 28.5"), descricao: str() }, ["nome", "categoria", "preco"]),
   },
   {
     name: "editar_produto",
     description: "Propõe mudar nome, categoria, descrição ou preço de um produto. Mande só o que muda. Produto com tamanhos: o preço vai em `tamanhos`, um item por tamanho alterado. NÃO grava: mostra um cartão pro lojista tocar em Confirmar.",
-    input_schema: obj(
+    parameters: obj(
       {
         produto_id: str(),
         nome: str(),
@@ -73,7 +72,7 @@ export const ferramentas: Anthropic.Beta.BetaTool[] = [
   {
     name: "salvar_promocao",
     description: "Propõe criar uma promoção (sem promocao_id) ou alterar, ligar ou desligar uma existente (com promocao_id, mandando só o que muda). NÃO grava: mostra um cartão pro lojista tocar em Confirmar.",
-    input_schema: obj({
+    parameters: obj({
       promocao_id: str(),
       nome: str(),
       percentual: num("Desconto em %, de 1 a 90."),
@@ -88,7 +87,7 @@ export const ferramentas: Anthropic.Beta.BetaTool[] = [
   {
     name: "alterar_horario",
     description: "Propõe mudar o horário de funcionamento. Mande só os dias que mudam (dia: 0 = domingo … 6 = sábado; horas em HH:MM). NÃO grava: mostra um cartão pro lojista tocar em Confirmar.",
-    input_schema: obj({
+    parameters: obj({
       dias: { type: "array", items: obj({ dia: num(), ativo: bool, abre: str(), fecha: str() }, ["dia"]) },
       abertura_automatica: { type: "boolean", description: "Se a loja abre e fecha sozinha pelo horário." },
     }),
@@ -96,7 +95,7 @@ export const ferramentas: Anthropic.Beta.BetaTool[] = [
   {
     name: "alterar_entrega",
     description: "Propõe mudar a entrega: ligar/desligar, taxas por distância, raio, pedido mínimo, minutos a mais no prazo. `faixas`, quando enviado, é a tabela COMPLETA (substitui a atual). NÃO grava: mostra um cartão pro lojista tocar em Confirmar.",
-    input_schema: obj({
+    parameters: obj({
       ativa: bool,
       faixas: { type: "array", items: obj({ ate_km: num(), taxa: num() }, ["ate_km", "taxa"]) },
       raio_max_km: num("0 = sem limite."),

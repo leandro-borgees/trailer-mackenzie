@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 
 export function assistenteLigado(slug: string): boolean {
-  if (!process.env.ANTHROPIC_API_KEY) return false;
+  if (!process.env.OPENAI_API_KEY) return false;
   return (process.env.ASSISTENTE_LOJAS ?? "").split(",").some((s) => s.trim() !== "" && s.trim() === slug);
 }
 

@@ -3,7 +3,7 @@ import { acessoAssistente, reservarUso } from "@/lib/assistente/acesso";
 
 export const maxDuration = 60;
 
-// O Claude não recebe áudio: o áudio vira texto aqui e o texto segue pro Assistente. Nada é guardado.
+// O áudio vira texto aqui e o texto segue pro Assistente. Nada é guardado.
 export async function POST(request: Request) {
   const nao = (status: number, error: string) => NextResponse.json({ error }, { status });
   const form = await request.formData().catch(() => null);
@@ -25,8 +25,7 @@ export async function POST(request: Request) {
   const extensao = ({ "audio/webm": "webm", "audio/mp4": "m4a", "audio/ogg": "ogg", "audio/mpeg": "mp3", "audio/wav": "wav" } as Record<string, string>)[tipo] ?? "webm";
   const envio = new FormData();
   envio.append("file", audio, `audio.${extensao}`);
-  envio.append("model", process.env.ASSISTENTE_MODELO_AUDIO || "gpt-4o-mini-transcribe");
-  envio.append("language", "pt");
+  envio.append("model", process.env.ASSISTENTE_MODELO_AUDIO || "gpt-transcribe");
 
   try {
     const r = await fetch(`${process.env.OPENAI_BASE_URL || "https://api.openai.com/v1"}/audio/transcriptions`, {
