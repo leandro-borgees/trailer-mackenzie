@@ -139,6 +139,10 @@ pedido e guardado em `pedidos.endereco_entrega`, e salvo em `enderecos_cliente` 
   pagamento, perfil, meus pedidos): todas seguem a paleta certo, sem bug de
   layout. O `PhoneShell` (cartão de celular, `src/components/ui/PhoneShell.tsx`)
   aqui é proposital — é a experiência mobile-first de quem pede pelo celular.
+- Gestão > Pedidos (Fase 1, 2026-12-17): quadro único Novos / Em preparo / Prontos / Em entrega (sem coluna "Concluídos hoje": concluídos e
+  cancelados ficam na busca e no Histórico), faixa "Precisa de atenção", detalhe em painel lateral, Modo Balcão claro, laranja `#c2410c` só nas
+  ações de Pedidos (exceção pedida pelo dono ao "bordô FIXO"). "Novos" fica vazia hoje (pedido pago já entra em preparo); o selo "Novo" = não aberto
+  neste aparelho (localStorage). Regras puras em `src/lib/pedidos/quadro.ts`. Conferido só em modo mock; realtime, 2 operadores e iFood não exercitados.
 - Admin (`/l/[slug]/gestao/*`): REDESIGN "Balcão Vivo" CONCLUÍDO e no `master` (2026-10-01; desenho do Lovable, projeto
   "Restaurant Hub", plano em `.lovable/plan.md` de lá). Bordô `#7c1c1c` (saiu do laranja), menu agrupado em 4 grupos
   (`mesaviva/nav.ts`), busca Ctrl+K, atalhos G+tecla, barra inferior + "Mais" no celular, `PageHeader` com sobretítulo,

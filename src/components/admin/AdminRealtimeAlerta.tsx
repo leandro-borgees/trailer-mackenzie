@@ -8,6 +8,26 @@ import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 import { createClient } from "@/lib/supabase/client";
 import { useLoja } from "@/lib/loja/loja-context";
 
+/** true só na primeira vez que este aparelho vê o pedido: evento repetido, atualização de
+ * um pedido já avisado ou recarga da tela não tocam o alerta de novo. */
+function primeiroAviso(lojaId: string, id: string, memoria: Set<string>): boolean {
+  const chave = `trailler:alertados:${lojaId}`;
+  let lista: string[] = [];
+  try {
+    lista = JSON.parse(localStorage.getItem(chave) ?? "[]") as string[];
+  } catch {
+    // sem localStorage: fica só a memória desta aba.
+  }
+  if (memoria.has(id) || lista.includes(id)) return false;
+  memoria.add(id);
+  try {
+    localStorage.setItem(chave, JSON.stringify([...lista, id].slice(-300)));
+  } catch {
+    // idem
+  }
+  return true;
+}
+
 /** Fica escutando pedido novo em qualquer tela do painel de gestão — toca um
  * som e mostra um aviso com link direto pros pedidos, mesmo se o admin
  * estiver no dashboard ou no cardápio quando o pedido chegar. */
@@ -21,6 +41,7 @@ export function AdminRealtimeAlerta({ lojaId }: { lojaId: string }) {
     if (!isSupabaseConfigured) return;
 
     let desmontado = false;
+    const avisados = new Set<string>();
     const supabase = createClient();
     let canal: ReturnType<typeof supabase.channel> | undefined;
 
@@ -42,7 +63,8 @@ export function AdminRealtimeAlerta({ lojaId }: { lojaId: string }) {
             // pedido pago entra direto em "em_preparo" (antes: "recebido"). As
             // outras mudanças de status (pronto/cancelado) não disparam o alerta.
             const status = payload.new && "status" in payload.new ? payload.new.status : null;
-            if (status === "recebido" || status === "em_preparo") {
+            const id = payload.new && "id" in payload.new ? String(payload.new.id) : null;
+            if ((status === "recebido" || status === "em_preparo") && id && primeiroAviso(lojaId, id, avisados)) {
               setMensagem("🔔 Novo pedido chegou!");
               setVisivel(true);
               tocarAlertaPedido();

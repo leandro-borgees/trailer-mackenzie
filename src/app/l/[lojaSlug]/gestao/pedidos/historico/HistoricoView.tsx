@@ -15,7 +15,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { imprimirComanda } from "@/lib/impressao/comanda";
 import { formatDataHora, formatHora, formatMoney, formatNomeItemPedido } from "@/lib/format";
 import type { PedidoAdmin, StatusPedido } from "@/lib/types";
-import { DetalhePedidoCorpo, metodoLabel } from "../pedido-comum";
+import { DetalhePedidoCorpo, metodoLabel, painelLateral } from "../pedido-comum";
+import { combinaBusca } from "@/lib/pedidos/quadro";
 import { rotuloStatusPedido } from "@/lib/entrega/pedido";
 import { nomeOrigem } from "@/lib/integracoes/origens";
 
@@ -96,7 +97,6 @@ export function HistoricoView({ nomeLoja, pedidos }: { nomeLoja: string; pedidos
   const [aberto, setAberto] = useState<PedidoAdmin | null>(null);
 
   const filtrados = useMemo(() => {
-    const q = busca.trim().toLowerCase();
     return pedidos.filter((p) => {
       const dia = diaSP(p.criado_em);
       if (de && dia < de) return false;
@@ -104,7 +104,7 @@ export function HistoricoView({ nomeLoja, pedidos }: { nomeLoja: string; pedidos
       if (status !== "todos" && p.status !== status) return false;
       if (metodo !== "todos" && p.pagamento_metodo !== metodo) return false;
       if (origem !== "todas" && (p.origem ?? "proprio") !== origem) return false;
-      return !q || p.cliente_nome.toLowerCase().includes(q) || p.id.toLowerCase().includes(q) || (p.origem_codigo ?? "").toLowerCase().includes(q);
+      return combinaBusca(p, busca);
     });
   }, [pedidos, de, ate, status, metodo, origem, busca]);
 
@@ -349,8 +349,9 @@ export function HistoricoView({ nomeLoja, pedidos }: { nomeLoja: string; pedidos
 
       <Dialog open={!!aberto} onOpenChange={(v) => !v && setAberto(null)}>
         {aberto && (
-          <DialogContent className="max-h-[92vh] max-w-2xl overflow-y-auto">
+          <DialogContent className={painelLateral}>
             <DialogHeader className="text-left">
+              <OrigemBadge origem={aberto.origem} altura={22} className="self-start" />
               <DialogTitle className="text-2xl font-extrabold">Pedido {codigoPedido(aberto)}</DialogTitle>
               <DialogDescription>Recebido em {formatDataHora(aberto.criado_em)}</DialogDescription>
             </DialogHeader>
