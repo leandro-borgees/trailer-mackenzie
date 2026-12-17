@@ -611,7 +611,7 @@ Código: `src/lib/assistente/*`, `/api/assistente` (+ `/confirmar`, `/transcreve
 - Verificado na `loja-teste` (rotas, banco e tela no celular) com modelo e transcrição SIMULADOS. Publicado em 16/12 (`a7875ae`);
   falta confirmar a 1ª mensagem real (texto e áudio) com a OpenAI. Atenção: no Erivan ele muda o cardápio de verdade; testar na `loja-teste`.
 
-## Estoque por produto (Fase 2, 2026-12-17) — migration APLICADA em produção em 17/12, código NÃO publicado
+## Estoque por produto (Fase 2, 2026-12-17) — publicado em 17/12 (migration aplicada no mesmo dia)
 
 Telas: Cardápio > Editar > aba Estoque e Gestão > Estoque (Reposição, Saldo, Movimentações). `migrations-aplicadas/2026-12-17_estoque.sql` (+ `_rollback_…`).
 - Checkout: `_criar_pedido_core` trava os saldos do carrinho em ordem de `produto_id`; trigger em `pedido_itens` reserva por 20 min.
