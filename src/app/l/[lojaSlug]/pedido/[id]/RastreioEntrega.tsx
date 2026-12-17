@@ -1,0 +1,124 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
+import { createClient } from "@/lib/supabase/client";
+import { ativarAvisosDoPedido, pushSuportado } from "@/lib/push/push-client";
+import { estimarChegada, type Chegada, type PosicaoEntregador } from "@/lib/entrega/rastreio";
+import type { EnderecoEntrega } from "@/lib/entrega/pedido";
+
+// Leaflet mexe em `window` ao ser importado: só no navegador.
+const MapaRastreio = dynamic(() => import("./MapaRastreio"), { ssr: false });
+
+const CONSULTA_MS = 8_000;
+
+function texto(c: Chegada): string {
+  switch (c.tipo) {
+    case "minutos":
+      return `Chega em aprox. ${c.min} min`;
+    case "chegando":
+      return "O entregador está chegando!";
+    case "sem_estimativa":
+      return "O entregador está a caminho";
+    case "desatualizada":
+      return `Última localização há ${c.haMin} min`;
+  }
+}
+
+/** Mapa com o entregador e a previsão. Só é montado enquanto o pedido está a caminho. */
+export function RastreioEntrega({ pedidoId, endereco }: { pedidoId: string; endereco: EnderecoEntrega | null }) {
+  const [pos, setPos] = useState<PosicaoEntregador | null>(null);
+  const [agora, setAgora] = useState(() => Date.now());
+
+  useEffect(() => {
+    let desmontado = false;
+    const supabase = createClient();
+    async function consultar() {
+      if (document.visibilityState !== "visible") return;
+      const { data, error } = await supabase
+        .from("entrega_rastreio")
+        .select("lat, lng, atualizado_em")
+        .eq("pedido_id", pedidoId)
+        .maybeSingle();
+      if (desmontado || error) return;
+      setAgora(Date.now());
+      if (data) setPos(data);
+    }
+    consultar();
+    const t = setInterval(consultar, CONSULTA_MS);
+    document.addEventListener("visibilitychange", consultar);
+    return () => {
+      desmontado = true;
+      clearInterval(t);
+      document.removeEventListener("visibilitychange", consultar);
+    };
+  }, [pedidoId]);
+
+  // endereço achado só pelo CEP pode cair no centro da cidade: nem pino nem minutos
+  const lat = endereco?.precisao === "cep" ? undefined : endereco?.lat;
+  const lng = endereco?.precisao === "cep" ? undefined : endereco?.lng;
+  const destino = typeof lat === "number" && typeof lng === "number" ? { lat, lng } : null;
+
+  if (!pos) return null;
+
+  return (
+    <section aria-label="Acompanhe o entregador" className="mx-5 mb-5 overflow-hidden rounded-xl border border-line bg-card">
+      <div className="isolate h-56 w-full">
+        <MapaRastreio entregador={{ lat: pos.lat, lng: pos.lng }} destino={destino} />
+      </div>
+      <p aria-live="polite" className="px-4 py-3 text-center text-[1rem] font-extrabold text-dark">
+        {texto(estimarChegada(pos, destino, agora))}
+      </p>
+    </section>
+  );
+}
+
+/** Convite pra receber o push de "saiu para entrega", sem aceitar as promoções da loja. */
+export function AvisoDoPedido({ lojaId }: { lojaId: string }) {
+  const [estado, setEstado] = useState<"oculto" | "oferecer" | "ativando" | "ativo">("oculto");
+  const [erro, setErro] = useState<string | null>(null);
+
+  useEffect(() => {
+    // depende do navegador: decidir só depois de montar evita erro de hidratação
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (pushSuportado() && process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY) setEstado("oferecer");
+  }, []);
+
+  if (estado === "oculto") return null;
+
+  async function ativar() {
+    setErro(null);
+    setEstado("ativando");
+    try {
+      await ativarAvisosDoPedido(lojaId);
+      setEstado("ativo");
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Não foi possível ativar o aviso.");
+      setEstado("oferecer");
+    }
+  }
+
+  return (
+    <div className="mx-5 mb-5">
+      {estado === "ativo" ? (
+        <p className="rounded-xl bg-green-tint px-4 py-3 text-center text-[0.88rem] font-bold text-green">
+          Pronto! Avisamos você quando o pedido sair para entrega.
+        </p>
+      ) : (
+        <button
+          type="button"
+          onClick={ativar}
+          disabled={estado === "ativando"}
+          className="cartao-suave w-full rounded-full py-3 text-[0.9rem] font-extrabold text-dark disabled:opacity-60"
+        >
+          Me avise quando sair para entrega
+        </button>
+      )}
+      {erro && (
+        <p role="alert" className="mt-2 text-center text-[0.8rem] text-red">
+          {erro}
+        </p>
+      )}
+    </div>
+  );
+}

@@ -22,6 +22,7 @@ import { formatHora, formatMoney } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import { nomeOrigem } from "@/lib/integracoes/origens";
 import type { Disputa, PedidoAdmin, StatusPedido } from "@/lib/types";
+import { RastreioBotoes } from "./RastreioBotoes";
 import { DetalhePedidoCorpo, formatarDecorrido, resumoItens } from "./pedido-comum";
 import { ehEntregaPropria, rotuloStatusPedido, temEtapaDeEntrega } from "@/lib/entrega/pedido";
 import { buscarMotivosCancelamentoIfood, type MotivoCancelamentoIfood } from "@/lib/data/pedidos-actions";
@@ -413,6 +414,7 @@ export function AdminPedidosView({
             </div>
           )}
         </button>
+        {col === "entrega" && onEntrega && ehEntregaPropria(p) && <RastreioBotoes pedido={p} grande={grande} />}
         {passo && (
           <div className="px-4 pb-4">
             <Button className={cn("w-full font-extrabold", grande ? "h-14 text-base" : "h-11")} onClick={passo.executar}>

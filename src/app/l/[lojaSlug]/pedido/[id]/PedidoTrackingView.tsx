@@ -14,6 +14,7 @@ import { useLoja } from "@/lib/loja/loja-context";
 import { cn } from "@/lib/cn";
 import type { PedidoComItens, StatusPedido } from "@/lib/types";
 import { ehEntregaPropria, formatarEndereco, type EntregaStatus } from "@/lib/entrega/pedido";
+import { AvisoDoPedido, RastreioEntrega } from "./RastreioEntrega";
 
 const mensagens: Record<string, string> = {
   aguardando_pagamento: "Confirmando seu pagamento...",
@@ -164,6 +165,9 @@ export function PedidoTrackingView({ pedido: pedidoInicial, nomeLoja }: { pedido
             )}
           </div>
         </div>
+
+        {aCaminho && pedido.status === "finalizado" && <RastreioEntrega pedidoId={pedido.id} endereco={pedido.endereco_entrega ?? null} />}
+        {entrega && !aCaminho && ["recebido", "em_preparo", "finalizado"].includes(pedido.status) && <AvisoDoPedido lojaId={pedido.loja_id!} />}
 
         {entrega && pedido.endereco_entrega && (
           <div className="mx-5 mb-5 rounded-xl border border-line bg-card px-4 py-3.5 text-[0.88rem]">

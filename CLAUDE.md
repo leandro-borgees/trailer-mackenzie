@@ -573,7 +573,13 @@ Relatórios (Receita não); aviso por push "Seu pedido saiu para entrega!" (`/ap
 `avancarEntregaSupabase` DEPOIS de gravar `a_caminho`; só vai pra cliente do site que ativou as notificações do cardápio
 (`perfis.notificacoes_cardapio` + `push_subscriptions`); pedido do iFood não avisa). Sobra: provedor de entregador parceiro (item 10).
 
-## Assistente de IA do lojista (2026-12-15, commit local, NÃO publicado)
+**Rastreio ao vivo da entrega própria (2026-12-15):** em "Em entrega" o painel tem "Mandar pro entregador" (link assinado `/entregar/<token>`, sem login,
+GPS do navegador; só funciona com a página aberta e a tela ligada) e "Avisar cliente" (WhatsApp). O cliente vê mapa (Leaflet + tiles do OSM) e minutos
+estimados (linha reta, `src/lib/entrega/rastreio.ts`) na tela do pedido. `entrega_rastreio` guarda só a última posição, escrita pela RPC só-service_role
+`registrar_posicao_entrega`, e o trigger `pedidos_apagar_rastreio` apaga ao sair de `a_caminho`. Push só do pedido: `push_subscriptions.avisos_pedido`.
+Testado na `loja-teste` com GPS simulado; NÃO testado com celular real na rua nem push num aparelho real. Desenho em `docs/superpowers/specs/2026-12-15-rastreio-entrega-design.md`.
+
+## Assistente de IA do lojista (2026-12-15, publicado em 16/12 só pra `loja-teste`)
 
 Chat (texto + áudio) na Gestão que executa ações na loja da tela. Desenho em `docs/superpowers/specs/2026-12-15-assistente-lojista-design.md`.
 Código: `src/lib/assistente/*`, `/api/assistente` (+ `/confirmar`, `/transcrever`), `src/components/admin/assistente/Assistente.tsx`.

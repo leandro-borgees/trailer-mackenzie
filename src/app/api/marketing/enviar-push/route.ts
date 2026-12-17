@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import webpush, { WebPushError } from "web-push";
 import { createClient } from "@/lib/supabase/server";
+import { inscricoesDePromocao, removerInscricoesExpiradas } from "@/lib/push/inscricoes-loja";
 import { getClientesAdmin } from "@/lib/data/clientes-admin";
 import { aplicarVariaveis, pertenceAoPublico } from "@/lib/marketing/campanha";
 import type { PublicoCampanha } from "@/lib/data/campanhas-admin";
@@ -51,18 +52,7 @@ export async function POST(request: Request) {
   const alvo = new Map(publico.filter((p) => !pulados.has(p.id)).map((p) => [p.id, p.nome]));
   if (alvo.size === 0) return NextResponse.json({ enviadas: 0, motivo: "todos_ja_receberam" });
 
-  const { data: inscricoes } = await supabase
-    .from("push_subscriptions")
-    .select("id, cliente_id, endpoint, p256dh, auth")
-    .eq("loja_id", lojaId)
-    .in("cliente_id", [...alvo.keys()]);
-  const { data: consentidos } = await supabase
-    .from("perfis")
-    .select("id")
-    .eq("notificacoes_cardapio", true)
-    .in("id", [...new Set((inscricoes ?? []).map((i) => i.cliente_id))]);
-  const habilitados = new Set((consentidos ?? []).map((p) => p.id));
-  const envios = (inscricoes ?? []).filter((i) => habilitados.has(i.cliente_id));
+  const envios = (await inscricoesDePromocao(lojaId)).filter((i) => alvo.has(i.cliente_id));
   if (envios.length === 0) return NextResponse.json({ enviadas: 0, motivo: "sem_inscritos" });
 
   webpush.setVapidDetails("mailto:contato@trailerdoerivan.com.br", process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY);
@@ -86,7 +76,7 @@ export async function POST(request: Request) {
       return r.status === "rejected" && r.reason instanceof WebPushError && [404, 410].includes(r.reason.statusCode);
     })
     .map((s) => s.id);
-  if (expiradas.length > 0) await supabase.from("push_subscriptions").delete().in("id", expiradas);
+  await removerInscricoesExpiradas(lojaId, expiradas);
 
   // um cliente com 2 aparelhos conta uma vez
   const recebeu = [...new Set(envios.filter((_, i) => resultados[i].status === "fulfilled").map((s) => s.cliente_id))];

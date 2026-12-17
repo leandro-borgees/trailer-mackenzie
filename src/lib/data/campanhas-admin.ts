@@ -49,12 +49,10 @@ export async function getClientesComPush(lojaId: string): Promise<string[]> {
   const { createClient } = await import("@/lib/supabase/server");
   const supabase = await createClient();
 
-  const { data: inscricoes, error } = await supabase.from("push_subscriptions").select("cliente_id").eq("loja_id", lojaId);
+  const { data: souAdmin, error } = await supabase.rpc("is_admin_da_loja", { p_loja_id: lojaId });
   if (error) throw error;
-  const ids = [...new Set((inscricoes ?? []).map((i) => i.cliente_id))];
-  if (ids.length === 0) return [];
+  if (!souAdmin) return [];
 
-  const { data: perfis, error: erroPerfis } = await supabase.from("perfis").select("id").eq("notificacoes_cardapio", true).in("id", ids);
-  if (erroPerfis) throw erroPerfis;
-  return (perfis ?? []).map((p) => p.id);
+  const { inscricoesDePromocao } = await import("@/lib/push/inscricoes-loja");
+  return [...new Set((await inscricoesDePromocao(lojaId)).map((i) => i.cliente_id))];
 }
