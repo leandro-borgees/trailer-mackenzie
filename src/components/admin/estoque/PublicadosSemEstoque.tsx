@@ -46,7 +46,7 @@ export function PublicadosSemEstoque({ lojaId }: { lojaId: string }) {
             <p className="font-semibold">{i.nome} <span className="font-normal text-admin-muted-foreground">· {i.semEstoque ? "sem estoque" : "estoque reposto"}</span></p>
             <p className="text-xs text-admin-muted-foreground">{i.contas.map((c) => `${c.nome}${c.pausa ? ` (pausado: ${c.pausa === "manual" ? "manual" : "falta de estoque"})` : ""}`).join(" · ")}</p>
             <div className="flex flex-wrap gap-2">
-              {i.semEstoque && i.contas.some((c) => !c.pausa) && <Button size="sm" disabled={ocupado} onClick={() => void agir(i.produtoId, "pausar")}>Pausar nas contas</Button>}
+              {i.semEstoque && i.contas.some((c) => !c.pausa && !c.manual) && <Button size="sm" disabled={ocupado} onClick={() => void agir(i.produtoId, "pausar")}>Pausar nas contas</Button>}
               {!i.semEstoque && i.contas.some((c) => c.pausa === "estoque") && <Button size="sm" variant="outline" disabled={ocupado || i.pausadoNoCardapio} onClick={() => void agir(i.produtoId, "reativar")}>Reativar</Button>}
             </div>
             {aviso[i.produtoId] && <p className="text-xs">{aviso[i.produtoId]}</p>}

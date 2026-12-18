@@ -1,5 +1,6 @@
 // Leitura do estoque pro painel (só servidor). A RLS deixa ler só o admin da loja; toda consulta
 // ainda filtra por loja_id, porque super admin e admin de duas lojas enxergam mais de uma.
+import { resolvedorItemExterno } from "@/lib/estoque/item-externo";
 import { createClient } from "@/lib/supabase/server";
 import { fusoDaLoja, normalizarHorario } from "@/lib/loja/horario";
 import { prever, somarDias, JANELA_DIAS } from "@/lib/estoque/previsao";
@@ -55,7 +56,7 @@ export async function getDadosEstoque(lojaId: string): Promise<DadosEstoque> {
       todas((a, b) =>
         supabase
           .from("pedido_itens")
-          .select("id, produto_id, origem_item_id, nome_produto_no_momento, quantidade, pedidos!inner(loja_id, status, criado_em)")
+          .select("id, produto_id, origem_item_id, nome_produto_no_momento, quantidade, pedidos!inner(loja_id, status, criado_em, integracao_id)")
           .eq("pedidos.loja_id", lojaId)
           .in("pedidos.status", STATUS_VENDA)
           .gte("pedidos.criado_em", desde)
@@ -108,13 +109,13 @@ export async function getDadosEstoque(lojaId: string): Promise<DadosEstoque> {
     const diasAbertos = Array.isArray(horario) && horario.length > 0 ? normalizarHorario(horario).map((d) => d.ativo) : null;
 
     const nomePorId = new Map(produtos.map((p) => [p.id, p.nome as string]));
-    const idPorItemIfood = new Map(produtos.filter((p) => p.ifood_item_id).map((p) => [p.ifood_item_id as string, p.id as string]));
+    const produtoDoItem = await resolvedorItemExterno(supabase, lojaId, produtos);
 
     const vendas = new Map<string, Record<string, number>>();
     let canalSemVinculo = false;
     for (const i of itens) {
-      const pedido = i.pedidos as unknown as { criado_em: string };
-      const produtoId = (i.produto_id as string | null) ?? (i.origem_item_id ? idPorItemIfood.get(i.origem_item_id) : undefined);
+      const pedido = i.pedidos as unknown as { criado_em: string; integracao_id: string | null };
+      const produtoId = (i.produto_id as string | null) ?? produtoDoItem(i.origem_item_id as string | null, pedido.integracao_id);
       if (!produtoId) {
         // item de pedido de fora sem produto correspondente (os do site sempre têm produto_id)
         canalSemVinculo = true;

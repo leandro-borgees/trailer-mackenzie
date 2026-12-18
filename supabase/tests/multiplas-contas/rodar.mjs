@@ -13,7 +13,7 @@ if (!PG_BIN || !PG_DEPS) { console.error("Defina PG_BIN e PG_DEPS."); process.ex
 const pg = createRequire(join(PG_DEPS, "package.json"))("pg");
 const migs = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "migrations-aplicadas");
 const ler = (n) => readFileSync(join(migs, n), "utf8");
-const porta = 54997;
+const porta = 54994;
 const dados = mkdtempSync(join(tmpdir(), "contas-pg-"));
 execFileSync(join(PG_BIN, "initdb"), ["-D", dados, "-U", "postgres", "-A", "trust", "-E", "UTF8", "--locale=C"], { stdio: "ignore" });
 execFileSync(join(PG_BIN, "pg_ctl"), ["-D", dados, "-w", "-l", join(dados, "log.txt"), "-o", `-p ${porta} -c fsync=off`, "start"], { stdio: "ignore" });

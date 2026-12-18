@@ -1,5 +1,6 @@
 // Histórico pro "Antes do pico" do Dashboard (só servidor). Toda consulta filtra por loja_id:
 // super admin e admin de duas lojas enxergam mais de uma pela RLS.
+import { resolvedorItemExterno } from "@/lib/estoque/item-externo";
 import { createClient } from "@/lib/supabase/server";
 import { fusoDaLoja, normalizarHorario, type DiaHorario } from "@/lib/loja/horario";
 import { minutoLocal, SEMANAS, type ProdutoPico } from "@/lib/estoque/pico";
@@ -60,7 +61,7 @@ export async function getDadosPico(lojaId: string): Promise<DadosPico> {
       todas((a, b) =>
         supabase
           .from("pedido_itens")
-          .select("id, produto_id, origem_item_id, quantidade, pedidos!inner(loja_id, status, criado_em)")
+          .select("id, produto_id, origem_item_id, quantidade, pedidos!inner(loja_id, status, criado_em, integracao_id)")
           .eq("pedidos.loja_id", lojaId)
           .in("pedidos.status", STATUS_VENDA)
           .gte("pedidos.criado_em", desde)
@@ -74,11 +75,11 @@ export async function getDadosPico(lojaId: string): Promise<DadosPico> {
     const bruto = config.data?.horario_funcionamento;
     const horario = Array.isArray(bruto) && bruto.length > 0 ? normalizarHorario(bruto) : null;
 
-    const idPorItemExterno = new Map(produtos.filter((p) => p.ifood_item_id).map((p) => [p.ifood_item_id as string, p.id as string]));
+    const produtoDoItem = await resolvedorItemExterno(supabase, lojaId, produtos);
     const vendas = new Map<string, [number, number][]>();
     let semVinculo = false;
     for (const i of itens) {
-      const id = (i.produto_id as string | null) ?? (i.origem_item_id ? idPorItemExterno.get(i.origem_item_id) : undefined);
+      const id = (i.produto_id as string | null) ?? produtoDoItem(i.origem_item_id as string | null, (i.pedidos as unknown as { integracao_id: string | null }).integracao_id);
       if (!id) {
         semVinculo = true;
         continue;
