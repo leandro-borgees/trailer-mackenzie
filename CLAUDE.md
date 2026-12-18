@@ -697,3 +697,7 @@ Cálculo puro em `src/lib/insumos/calculo.ts` (testado); `disponibilidade.ts` (c
 - Migration `supabase/migrations-aplicadas/2026-12-23_extratos_conciliacao.sql` (+ `_rollback_`): `extrato_lotes`, `extrato_lancamentos`, `extrato_vinculos`, `extrato_revisoes`, RPCs `extrato_importar|desfazer|vincular|desvincular|revisar`. Sem a migration a aba mostra "Conciliação indisponível" e o Resumo funciona.
 - Teste: `supabase/tests/extratos/rodar.mjs` (Postgres 17 descartável, 37 casos, inclui duas importações simultâneas) + vitest `src/lib/financas/*.test.ts`. Telas conferidas só em modo demonstração (sem login), desktop e celular.
 - Correções de 17/12 (auditoria): seletor de período no Resumo; coluna/linha "Ajustes (extrato)" (só tipo `ajuste`, uma vez por lançamento, pela data do lançamento, fora do bruto/taxas/cancelados: `src/lib/financas/resumo.ts`); período no fuso da LOJA (`periodo.ts`); vínculo manual acha pedido por faixa de uuid ou referência exata, no banco, sem varrer lista. Migration `2026-12-17_estoque_99food.sql` recuperada do histórico do Supabase (estava aplicada em produção sem arquivo no repositório).
+
+## Várias contas de iFood/99Food por loja (2026-12-17) — código local, NADA aplicado nem publicado
+Plano, ordem de publicação e o que foi/não foi validado: `docs/plano-multiplas-contas.md`. Migrations `2026-12-24_multiplas_contas_a.sql` (aditiva) e `_b.sql` (só depois do código no ar).
+Teste: `supabase/tests/multiplas-contas/rodar.mjs` (44 casos). Aguardando autorização do dono para aplicar/publicar.
