@@ -17,7 +17,7 @@ import { cn } from "@/lib/cn";
 const campoSelect = "h-11 w-full rounded-md border border-admin-input bg-admin-card px-3 text-sm text-admin-foreground outline-none focus-visible:ring-2 focus-visible:ring-admin-ring";
 const rotuloCampo = "mb-1.5 block text-xs font-bold text-admin-muted-foreground";
 const fmtData = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });
-const ROTULO_MOV: Record<string, string> = { inicial: "Contagem inicial", entrada: "Entrada", perda: "Perda", ajuste: "Conferência", venda: "Venda", retorno: "Retorno", perda_cancelamento: "Perda por cancelamento" };
+const ROTULO_MOV: Record<string, string> = { inicial: "Contagem inicial", entrada: "Entrada", perda: "Perda", ajuste: "Conferência", venda: "Venda", retorno: "Retorno", perda_cancelamento: "Perda por cancelamento", regularizacao: "Regularização" };
 const TODAS: Unidade[] = ["kg", "g", "L", "ml", "un"];
 
 function Selo({ i }: { i: Ingrediente }) {

@@ -48,7 +48,11 @@ export interface GrupoResumo {
   linhas: LinhaPedidoResumo[];
 }
 
+export interface Conta { id: string; nome: string }
+
 export interface ResumoCanais {
+  contas?: Conta[];
+  conta?: string | null;
   fuso: string;
   de: string;
   ate: string;
@@ -65,6 +69,7 @@ export interface LancamentoView extends Lancamento {
 }
 
 export interface DadosConciliacao {
+  contas?: Conta[];
   disponivel: boolean;
   fuso: string;
   repasses: Repasse[];
@@ -80,13 +85,18 @@ async function autorizar(lojaId: string) {
   return data === true;
 }
 
+async function contasIfood(lojaId: string): Promise<Conta[]> {
+  const { data } = await createServiceRoleClient().from("loja_integracoes").select("id, nome_curto, merchant_nome").eq("loja_id", lojaId).eq("provedor", "ifood");
+  return (data ?? []).map((i) => ({ id: i.id as string, nome: (i.nome_curto as string | null)?.trim() || (i.merchant_nome as string | null)?.trim() || "Conta do iFood" }));
+}
+
 async function pedidosDaLoja(lojaId: string, desdeUTC: string, ateUTC?: string) {
   const servico = createServiceRoleClient();
   const todas: Record<string, unknown>[] = [];
   for (let i = 0; i < 10; i++) {
     let consulta = servico
       .from("pedidos")
-      .select("id, status, valor_total, taxa_entrega, pagamento_gateway, pagamento_referencia, origem, origem_pedido_id, origem_codigo, origem_dados, criado_em, estoque_pendente_em, pedido_itens(quantidade, preco_no_momento, preco_original)")
+      .select("id, status, valor_total, taxa_entrega, pagamento_gateway, pagamento_referencia, origem, origem_pedido_id, origem_codigo, origem_dados, criado_em, estoque_pendente_em, integracao_id, pedido_itens(quantidade, preco_no_momento, preco_original)")
       .eq("loja_id", lojaId)
       .gte("criado_em", desdeUTC);
     if (ateUTC) consulta = consulta.lt("criado_em", ateUTC);
@@ -106,7 +116,7 @@ async function pedidosDaLoja(lojaId: string, desdeUTC: string, ateUTC?: string) 
 
 type PedidoBruto = Record<string, unknown> & { pedido_itens?: { quantidade: number; preco_no_momento: number; preco_original: number | null }[] };
 
-export async function getResumoCanais(lojaId: string, uf: string | null, de: string, ate: string): Promise<ResumoCanais | null> {
+export async function getResumoCanais(lojaId: string, uf: string | null, de: string, ate: string, conta: string | null = null): Promise<ResumoCanais | null> {
   if (!(await autorizar(lojaId))) return null;
   const fuso = fusoDaLoja(uf);
   // período no fuso da LOJA: o dia começa e termina à meia-noite de lá
@@ -115,6 +125,7 @@ export async function getResumoCanais(lojaId: string, uf: string | null, de: str
   const dia = (iso: string) => diaNoFuso(iso, fuso);
   const grupos = new Map<string, GrupoResumo>();
   for (const p of pedidos as PedidoBruto[]) {
+    if (conta && p.integracao_id !== conta) continue;
     const criado = p.criado_em as string;
     const status = p.status as string;
     const cancelado = status === "cancelado";
@@ -149,7 +160,7 @@ export async function getResumoCanais(lojaId: string, uf: string | null, de: str
     grupos.set(chave, g);
   }
   // ajustes de extrato: uma vez por lançamento, só tipo "ajuste" (ver src/lib/financas/resumo.ts)
-  const lq = await (await createClient())
+  let ajustesQ = (await createClient())
     .from("extrato_lancamentos")
     .select("id, origem, tipo, valor_centavos, data")
     .eq("loja_id", lojaId)
@@ -158,6 +169,8 @@ export async function getResumoCanais(lojaId: string, uf: string | null, de: str
     .gte("data", de)
     .lte("data", ate)
     .limit(5000);
+  if (conta) ajustesQ = ajustesQ.eq("integracao_id", conta);
+  const lq = await ajustesQ;
   if (!lq.error) {
     const ajustes = somarAjustes((lq.data ?? []).map((l) => ({ id: l.id as string, origem: l.origem as OrigemExtrato, tipo: l.tipo as TipoLancamento, valorCentavos: Number(l.valor_centavos), data: l.data as string })), de, ate);
     for (const [chave, a] of ajustes) {
@@ -175,7 +188,7 @@ export async function getResumoCanais(lojaId: string, uf: string | null, de: str
     else g.liquidoEsperadoCentavos = g.brutoCentavos - g.taxasCentavos;
     if (g.liquidoEsperadoCentavos !== null) g.liquidoComAjustesCentavos = g.liquidoEsperadoCentavos + g.ajustesCentavos;
   }
-  return { fuso, de, ate, grupos: [...grupos.values()].sort((a, b) => b.brutoCentavos - a.brutoCentavos) };
+  return { contas: await contasIfood(lojaId), conta, fuso, de, ate, grupos: [...grupos.values()].sort((a, b) => b.brutoCentavos - a.brutoCentavos) };
 }
 
 export async function getDadosConciliacao(lojaId: string, uf: string | null): Promise<DadosConciliacao | null> {
@@ -183,12 +196,12 @@ export async function getDadosConciliacao(lojaId: string, uf: string | null): Pr
   const fuso = fusoDaLoja(uf);
   const vazio: DadosConciliacao = { disponivel: false, fuso, repasses: [], lancamentos: [], lotes: [], pedidos: [], revisoes: [] };
   const supabase = await createClient();
-  const lotesQ = await supabase.from("extrato_lotes").select("id, origem, arquivo_nome, periodo_ini, periodo_fim, linhas_novas, linhas_duplicadas, criado_em, desfeito_em").eq("loja_id", lojaId).order("criado_em", { ascending: false }).limit(100);
+  const lotesQ = await supabase.from("extrato_lotes").select("id, origem, arquivo_nome, periodo_ini, periodo_fim, linhas_novas, linhas_duplicadas, criado_em, desfeito_em, integracao_id").eq("loja_id", lojaId).order("criado_em", { ascending: false }).limit(100);
   if (lotesQ.error) return vazio; // migração ainda não aplicada
   const lotes = lotesQ.data ?? [];
   const nomeLote = new Map(lotes.map((l) => [l.id as string, l.arquivo_nome as string]));
   const [lancQ, vincQ, revQ] = await Promise.all([
-    supabase.from("extrato_lancamentos").select("id, lote_id, origem, linha, data, tipo, valor_centavos, descricao, repasse, pedido_ref, previsto_para, possivel_duplicidade, bruto").eq("loja_id", lojaId).is("desfeito_em", null).order("data", { ascending: false }).limit(5000),
+    supabase.from("extrato_lancamentos").select("id, lote_id, origem, linha, data, tipo, valor_centavos, descricao, repasse, pedido_ref, previsto_para, possivel_duplicidade, bruto, integracao_id").eq("loja_id", lojaId).is("desfeito_em", null).order("data", { ascending: false }).limit(5000),
     supabase.from("extrato_vinculos").select("id, lancamento_id, pedido_id, repasse_chave, motivo").eq("loja_id", lojaId).is("desfeito_em", null),
     supabase.from("extrato_revisoes").select("repasse_id, nota, criado_em").eq("loja_id", lojaId).order("criado_em", { ascending: false }).limit(300),
   ]);
@@ -206,6 +219,7 @@ export async function getDadosConciliacao(lojaId: string, uf: string | null): Pr
       pedido: l.pedido_ref as string | null,
       previstoPara: l.previsto_para as string | null,
       pedidoVinculadoId: (v?.pedido_id as string | null) ?? null,
+      integracaoId: (l.integracao_id as string | null) ?? null,
       linha: l.linha as number,
       descricao: l.descricao as string | null,
       loteNome: nomeLote.get(l.lote_id as string) ?? "",
@@ -227,15 +241,17 @@ export async function getDadosConciliacao(lojaId: string, uf: string | null): Pr
     const id = p.id as string;
     const taxa = canal === "proprio" && taxas.has(id) ? taxas.get(id)! : null;
     const refs = [id, id.slice(0, 8), p.pagamento_referencia, p.origem_pedido_id, p.origem_codigo].filter((x): x is string => typeof x === "string" && x.length > 0);
-    concs.push({ id, canal, gateway, valorCentavos: c(p.valor_total as number), taxaCentavos: taxa, refs });
+    concs.push({ id, canal, gateway, valorCentavos: c(p.valor_total as number), taxaCentavos: taxa, refs, integracaoId: (p.integracao_id as string | null) ?? null, refsCurtos: typeof p.origem_codigo === "string" ? [p.origem_codigo] : [] });
     lista.push({ id, codigo: ((p.origem_codigo as string) ?? id.slice(0, 8)).toString(), canal, gateway, valorCentavos: c(p.valor_total as number), taxaCentavos: taxa, data: new Intl.DateTimeFormat("en-CA", { timeZone: fuso }).format(new Date(p.criado_em as string)) });
   }
   const coberturas: Cobertura[] = lotes.filter((l) => !l.desfeito_em).map((l) => ({ origem: l.origem as OrigemExtrato, ini: l.periodo_ini as string, fim: l.periodo_fim as string }));
   const hoje = new Intl.DateTimeFormat("en-CA", { timeZone: fuso }).format(new Date());
+  const contas = await contasIfood(lojaId);
   return {
+    contas,
     disponivel: true,
     fuso,
-    repasses: conciliar(lancamentos, concs, coberturas, hoje),
+    repasses: conciliar(lancamentos, concs, coberturas, hoje, contas.length > 1),
     lancamentos,
     lotes: lotes.map((l) => ({ id: l.id as string, origem: l.origem as string, nome: l.arquivo_nome as string, ini: l.periodo_ini as string, fim: l.periodo_fim as string, novas: l.linhas_novas as number, duplicadas: l.linhas_duplicadas as number, criadoEm: l.criado_em as string, desfeito: !!l.desfeito_em })),
     pedidos: lista,

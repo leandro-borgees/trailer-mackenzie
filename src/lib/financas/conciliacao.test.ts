@@ -67,3 +67,16 @@ describe("repasses", () => {
     expect(acharPedido("123", "mercado_pago", peds)).toBeNull();
   });
 });
+
+describe("duas contas do iFood", () => {
+  const pedido = (id: string, conta: string): PedidoConc => ({ id, canal: "ifood", gateway: null, valorCentavos: 1000, taxaCentavos: null, refs: [id, "1842"], refsCurtos: ["1842"], integracaoId: conta });
+  const pedidos = [pedido("aaa", "c1"), pedido("bbb", "c2")];
+  it("o extrato de uma conta só casa com o pedido dela", () => {
+    expect(acharPedido("1842", "ifood", pedidos, "c2", true)?.id).toBe("bbb");
+    expect(acharPedido("aaa", "ifood", pedidos, "c2", true)).toBeNull();
+  });
+  it("sem conta, código curto nunca basta; a referência completa sim", () => {
+    expect(acharPedido("1842", "ifood", [pedidos[0]], null, true)).toBeNull();
+    expect(acharPedido("aaa", "ifood", pedidos, null, true)?.id).toBe("aaa");
+  });
+});

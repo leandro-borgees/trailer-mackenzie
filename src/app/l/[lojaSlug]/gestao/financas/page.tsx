@@ -14,9 +14,9 @@ import { ConciliacaoView } from "./ConciliacaoView";
 import { FinancasView } from "./FinancasView";
 import { ResumoCanal } from "./ResumoCanal";
 
-export default async function GestaoFinancas({ params, searchParams }: { params: Promise<{ lojaSlug: string }>; searchParams: Promise<{ aba?: string; de?: string; ate?: string }> }) {
+export default async function GestaoFinancas({ params, searchParams }: { params: Promise<{ lojaSlug: string }>; searchParams: Promise<{ aba?: string; de?: string; ate?: string; conta?: string }> }) {
   const { lojaSlug } = await params;
-  const { aba, de, ate } = await searchParams;
+  const { aba, de, ate, conta } = await searchParams;
   const loja = await getLojaPorSlug(lojaSlug);
   if (!loja) notFound();
   const conciliacao = aba === "conciliacao";
@@ -55,7 +55,7 @@ export default async function GestaoFinancas({ params, searchParams }: { params:
 
   const fim = ate && /^\d{4}-\d{2}-\d{2}$/.test(ate) ? ate : dataSP(new Date());
   const ini = de && /^\d{4}-\d{2}-\d{2}$/.test(de) ? de : dataSP(addDias(new Date(), -30));
-  const [transacoes, integracoes, resumo] = await Promise.all([getTransacoesAdmin(loja.id), getIntegracoesDaLoja(loja.id), getResumoCanais(loja.id, uf, ini, fim)]);
+  const [transacoes, integracoes, resumo] = await Promise.all([getTransacoesAdmin(loja.id), getIntegracoesDaLoja(loja.id), getResumoCanais(loja.id, uf, ini, fim, conta && /^[0-9a-f-]{36}$/.test(conta) ? conta : null)]);
   const temIfood = integracoes.some((i) => i.provedor === "ifood" && i.status === "conectada");
   return (
     <FinancasView

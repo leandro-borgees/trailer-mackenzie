@@ -17,7 +17,7 @@ async function post<T>(url: string, corpo: Record<string, unknown>): Promise<T> 
   return d as T;
 }
 
-interface Impacto { produto: string; quantidade: number; controla_estoque: boolean; saldo_antes: number | null; saldo_depois: number | null }
+interface Impacto { produto: string; quantidade: number; controla_estoque: boolean; saldo_antes: number | null; saldo_depois: number | null; ingredientes?: { ingrediente: string; quantidade: number; saldo_antes: number; saldo_depois: number }[] }
 
 export function VinculosView({
   nomeLoja,
@@ -108,6 +108,9 @@ export function VinculosView({
                   </div>
                   {impacto?.chave === k && (
                     <div className="space-y-2 rounded-md bg-admin-muted p-3 text-xs text-admin-foreground">
+                      {impacto.dados.ingredientes?.map((g) => (
+                        <p key={g.ingrediente}>{g.ingrediente}: {g.saldo_antes} → {g.saldo_depois}</p>
+                      ))}
                       {impacto.dados.controla_estoque ? (
                         <p>{impacto.dados.produto}: saldo {impacto.dados.saldo_antes} → {impacto.dados.saldo_depois} (baixa de {impacto.dados.quantidade}).</p>
                       ) : (

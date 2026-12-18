@@ -68,7 +68,7 @@ export async function getDadosEstoque(lojaId: string): Promise<DadosEstoque> {
           .from("estoque_movimentos")
           .select("id, produto_id, delta, pedido_id, criado_em, pedidos!inner(status)")
           .eq("loja_id", lojaId)
-          .eq("tipo", "venda")
+          .in("tipo", ["venda", "regularizacao"])
           .eq("pedidos.status", "cancelado")
           .order("id")
           .range(a, b),
@@ -184,7 +184,12 @@ export async function getDadosEstoque(lojaId: string): Promise<DadosEstoque> {
           .map((i) => `${i.quantidade}× ${i.nome_produto_no_momento}`)
           .join(", "),
       })),
-      cancelamentos: cancelados
+      // venda e regularização do mesmo produto no mesmo pedido viram uma linha só
+      cancelamentos: [...cancelados.reduce((m, c) => {
+        const k = `${c.pedido_id}|${c.produto_id}`;
+        m.set(k, { ...c, delta: c.delta + (m.get(k)?.delta ?? 0) });
+        return m;
+      }, new Map<string, (typeof cancelados)[number]>()).values()]
         .filter((c) => !resolvidos.has(`${c.pedido_id}|${c.produto_id}`))
         .map((c) => ({
           pedidoId: c.pedido_id as string,

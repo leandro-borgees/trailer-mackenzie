@@ -1,5 +1,6 @@
 "use client";
 
+import { lerSemCobertura } from "@/lib/pedidos/sem-cobertura";
 import type { ItemCarrinho } from "@/lib/cart/cart-context";
 import type { OrigemPedido, PedidoAdmin, StatusPedido } from "@/lib/types";
 import { idsDeClientes, montarPedidosAdmin } from "@/lib/pedidos/montar-admin";
@@ -132,16 +133,17 @@ export async function buscarPedidosAdminSupabase(lojaId: string): Promise<Pedido
   const ids = pedidos.map((p) => p.id);
   const clienteIds = idsDeClientes(pedidos);
 
-  const [{ data: itens, error: erroItens }, { data: perfis, error: erroPerfis }, { data: pendencias }] = await Promise.all([
+  const [{ data: itens, error: erroItens }, { data: perfis, error: erroPerfis }, { data: pendencias }, semCobertura] = await Promise.all([
     supabase.from("pedido_itens").select("*").in("pedido_id", ids),
     clienteIds.length
       ? supabase.from("perfis").select("id, nome, sobrenome, celular").in("id", clienteIds)
       : Promise.resolve({ data: [], error: null }),
     // pendência de estoque é informação extra: se a leitura falhar, a fila segue sem ela
     supabase.from("estoque_sem_vinculo").select("pedido_id, nome").in("pedido_id", ids).is("resolvido_em", null),
+    lerSemCobertura(supabase, ids),
   ]);
   if (erroItens) throw erroItens;
   if (erroPerfis) throw erroPerfis;
 
-  return montarPedidosAdmin(pedidos, itens ?? [], perfis ?? [], (pendencias ?? []) as { pedido_id: string; nome: string }[]);
+  return montarPedidosAdmin(pedidos, itens ?? [], perfis ?? [], (pendencias ?? []) as { pedido_id: string; nome: string }[], semCobertura);
 }

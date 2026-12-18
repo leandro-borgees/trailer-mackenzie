@@ -9,6 +9,7 @@ const ERROS: Record<string, [string, number]> = {
   pedido_nao_regularizavel: ["Pedido cancelado ou ainda sem pagamento não pode ser regularizado.", 409],
   produto_de_outra_loja: ["Produto não encontrado nesta loja.", 404],
   ficha_nao_suportada: ["Este produto consome pela ficha técnica; a regularização desse caso ainda não está disponível.", 409],
+  ficha_com_variacao: ["Este produto tem ingredientes por tamanho ou adicional; ajuste o estoque dos ingredientes à mão.", 409],
   sem_pendencia: ["Este item não tem pendência de estoque.", 409],
 };
 

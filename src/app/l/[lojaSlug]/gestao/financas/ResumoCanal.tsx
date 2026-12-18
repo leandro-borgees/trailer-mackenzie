@@ -56,6 +56,19 @@ export function ResumoCanal({ resumo, demonstracao }: { resumo: ResumoCanais; de
           <label className="grid gap-0.5 text-xs">De<input type="date" className="rounded-md border border-admin-border bg-admin-card px-2 py-1 text-sm" value={resumo.de} max={resumo.ate} onChange={(e) => e.target.value && periodo(e.target.value, resumo.ate)} /></label>
           <label className="grid gap-0.5 text-xs">Até<input type="date" className="rounded-md border border-admin-border bg-admin-card px-2 py-1 text-sm" value={resumo.ate} min={resumo.de} onChange={(e) => e.target.value && periodo(resumo.de, e.target.value)} /></label>
         </div>
+        {(resumo.contas?.length ?? 0) > 1 && (
+          <label className="flex items-center gap-2 text-sm">
+            Conta do iFood
+            <select className="rounded-md border border-admin-border bg-admin-card px-2 py-1" value={resumo.conta ?? ""} onChange={(e) => {
+              const p = new URLSearchParams(sp.toString());
+              if (e.target.value) p.set("conta", e.target.value); else p.delete("conta");
+              router.replace(`${pathname}?${p.toString()}`, { scroll: false });
+            }}>
+              <option value="">Todas (todos os canais)</option>
+              {resumo.contas!.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
+            </select>
+          </label>
+        )}
         {demonstracao && <p className="w-fit rounded-md bg-admin-muted px-3 py-1 text-xs font-semibold">Demonstração</p>}
         {gateways.length > 0 && (
           <label className="flex items-center gap-2 text-sm">

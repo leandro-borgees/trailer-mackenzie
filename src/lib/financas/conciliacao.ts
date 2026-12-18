@@ -18,6 +18,8 @@ export interface Lancamento {
   previstoPara: string | null;
   /** vínculo manual feito pelo lojista (pedido já resolvido) */
   pedidoVinculadoId?: string | null;
+  /** conta (conexão) do lote, quando informada */
+  integracaoId?: string | null;
 }
 
 export interface PedidoConc {
@@ -30,6 +32,9 @@ export interface PedidoConc {
   taxaCentavos: number | null;
   /** textos que um extrato pode usar para citar o pedido */
   refs: string[];
+  integracaoId?: string | null;
+  /** quais dos refs são código curto (repete entre contas) */
+  refsCurtos?: string[];
 }
 
 export interface Cobertura {
@@ -49,6 +54,7 @@ export const ROTULO_STATUS: Record<StatusRepasse, string> = {
 };
 
 export interface Repasse {
+  integracaoId?: string | null;
   /** chave estável pra URL: "<origem>|<repasse>" ou "sv|<lancamento>" */
   id: string;
   origem: OrigemExtrato;
@@ -75,7 +81,7 @@ export interface Repasse {
 const soma = (xs: number[]) => xs.reduce((s, x) => s + x, 0);
 
 /** Pedidos que o texto cita, no contexto da origem. Ambíguo (2 pedidos) = nenhum: nunca escolhe um. */
-export function acharPedido(ref: string, origem: OrigemExtrato, pedidos: PedidoConc[]): PedidoConc | null {
+export function acharPedido(ref: string, origem: OrigemExtrato, pedidos: PedidoConc[], conta: string | null = null, variasContas = false): PedidoConc | null {
   const r = ref.trim().toLowerCase();
   if (!r) return null;
   const doCanal = pedidos.filter((p) => {
@@ -83,7 +89,10 @@ export function acharPedido(ref: string, origem: OrigemExtrato, pedidos: PedidoC
     if (origem === "mercado_pago" || origem === "pagbank") return p.canal === "proprio" && p.gateway === origem;
     return true;
   });
-  const achados = doCanal.filter((p) => p.refs.some((x) => x.toLowerCase() === r));
+  // extrato de uma conta só casa com pedido dela; sem a conta, numa loja com 2+ contas, código curto não basta
+  const daConta = conta ? doCanal.filter((p) => p.integracaoId === conta) : doCanal;
+  const semCurto = origem === "ifood" && !conta && variasContas;
+  const achados = daConta.filter((p) => p.refs.some((x) => x.toLowerCase() === r && !(semCurto && p.refsCurtos?.some((y) => y.toLowerCase() === r))));
   return achados.length === 1 ? achados[0] : null;
 }
 
@@ -91,13 +100,13 @@ function coberto(origem: OrigemExtrato, data: string, coberturas: Cobertura[]) {
   return coberturas.some((c) => c.origem === origem && c.ini <= data && c.fim >= data);
 }
 
-export function conciliar(lancamentos: Lancamento[], pedidos: PedidoConc[], coberturas: Cobertura[], hoje: string): Repasse[] {
+export function conciliar(lancamentos: Lancamento[], pedidos: PedidoConc[], coberturas: Cobertura[], hoje: string, variasContas = false): Repasse[] {
   const porId = new Map(pedidos.map((p) => [p.id, p]));
   const grupos = new Map<string, Lancamento[]>();
   const soltos: Lancamento[] = [];
   for (const l of lancamentos) {
     if (l.repasse) {
-      const k = `${l.origem}|${l.repasse}`;
+      const k = l.integracaoId ? `${l.origem}:${l.integracaoId}|${l.repasse}` : `${l.origem}|${l.repasse}`;
       grupos.set(k, [...(grupos.get(k) ?? []), l]);
     } else soltos.push(l);
   }
@@ -109,7 +118,7 @@ export function conciliar(lancamentos: Lancamento[], pedidos: PedidoConc[], cobe
     const pedidosDoGrupo = new Map<string, PedidoConc>();
     const naoAchados: string[] = [];
     for (const l of ls) {
-      const p = l.pedidoVinculadoId ? porId.get(l.pedidoVinculadoId) : l.pedido ? acharPedido(l.pedido, origem, pedidos) : null;
+      const p = l.pedidoVinculadoId ? porId.get(l.pedidoVinculadoId) : l.pedido ? acharPedido(l.pedido, origem, pedidos, l.integracaoId ?? null, variasContas) : null;
       if (p) pedidosDoGrupo.set(p.id, p);
       else if (l.pedido) naoAchados.push(l.pedido);
     }
@@ -161,6 +170,7 @@ export function conciliar(lancamentos: Lancamento[], pedidos: PedidoConc[], cobe
 
     saida.push({
       id,
+      integracaoId: ls[0].integracaoId ?? null,
       origem,
       chave,
       status,
@@ -181,9 +191,10 @@ export function conciliar(lancamentos: Lancamento[], pedidos: PedidoConc[], cobe
   // dinheiro que chegou sem repasse: só vira vínculo se citar um pedido que existe (um por linha)
   for (const l of soltos) {
     if (l.tipo === "previsto") continue;
-    const p = l.pedidoVinculadoId ? porId.get(l.pedidoVinculadoId) : l.pedido ? acharPedido(l.pedido, l.origem, pedidos) : null;
+    const p = l.pedidoVinculadoId ? porId.get(l.pedidoVinculadoId) : l.pedido ? acharPedido(l.pedido, l.origem, pedidos, l.integracaoId ?? null, variasContas) : null;
     saida.push({
       id: `sv|${l.id}`,
+      integracaoId: l.integracaoId ?? null,
       origem: l.origem,
       chave: null,
       status: p ? "dados_insuficientes" : "sem_vinculo",

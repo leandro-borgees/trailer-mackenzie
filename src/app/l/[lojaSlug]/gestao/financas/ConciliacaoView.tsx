@@ -39,6 +39,8 @@ export function ConciliacaoView({ lojaSlug, dados, demonstracao }: { lojaSlug: s
   const hoje = dataSP(new Date());
   const origemF = sp.get("origem") ?? "todas";
   const statusF = sp.get("status") ?? "todos";
+  const contaF = sp.get("conta") ?? "todas";
+  const nomeConta = (id?: string | null) => ((dados.contas?.length ?? 0) > 1 ? dados.contas!.find((c) => c.id === id)?.nome : undefined);
   const base = sp.get("base") === "repasse" ? "repasse" : "previsto";
   const de = sp.get("de") ?? dataSP(addDias(new Date(), -30));
   const ate = sp.get("ate") ?? hoje;
@@ -57,10 +59,11 @@ export function ConciliacaoView({ lojaSlug, dados, demonstracao }: { lojaSlug: s
       dados.repasses.filter((r) => {
         if (origemF !== "todas" && r.origem !== origemF) return false;
         if (statusF !== "todos" && r.status !== statusF) return false;
+        if (contaF !== "todas" && r.integracaoId !== contaF) return false;
         const d = base === "repasse" ? r.dataRepasse : (r.previstoPara ?? r.dataRepasse);
         return !!d && d >= de && d <= ate;
       }),
-    [dados.repasses, origemF, statusF, base, de, ate],
+    [dados.repasses, origemF, statusF, contaF, base, de, ate],
   );
   const ind = indicadores(filtrados);
   const porOrigem = ORIGENS.map((o) => ({ o, rs: filtrados.filter((r) => r.origem === o) })).filter((x) => x.rs.length > 0);
@@ -87,6 +90,14 @@ export function ConciliacaoView({ lojaSlug, dados, demonstracao }: { lojaSlug: s
             {ORIGENS.map((o) => <option key={o} value={o}>{ROTULO_ORIGEM[o]}</option>)}
           </select>
         </label>
+        {(dados.contas?.length ?? 0) > 1 && (
+          <label className="grid gap-1">Conta do iFood
+            <select className="rounded-md border border-admin-border bg-admin-card px-2 py-1.5" value={contaF} onChange={(e) => mudar("conta", e.target.value === "todas" ? null : e.target.value)}>
+              <option value="todas">Todas</option>
+              {dados.contas!.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
+            </select>
+          </label>
+        )}
         <label className="grid gap-1">Status
           <select className="rounded-md border border-admin-border bg-admin-card px-2 py-1.5" value={statusF} onChange={(e) => mudar("status", e.target.value === "todos" ? null : e.target.value)}>
             <option value="todos">Todos</option>
@@ -149,7 +160,7 @@ export function ConciliacaoView({ lojaSlug, dados, demonstracao }: { lojaSlug: s
           {pendentes.slice(0, 100).map((r) => (
             <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm">
               <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2"><b>{ROTULO_ORIGEM[r.origem]}</b><span>· {r.chave ? `Repasse ${r.chave}` : "Lançamento solto"}</span><Selo s={r.status} /></div>
+                <div className="flex flex-wrap items-center gap-2"><b>{ROTULO_ORIGEM[r.origem]}</b>{nomeConta(r.integracaoId) && <span>· {nomeConta(r.integracaoId)}</span>}<span>· {r.chave ? `Repasse ${r.chave}` : "Lançamento solto"}</span><Selo s={r.status} /></div>
                 <p className="text-xs text-admin-muted-foreground">
                   Esperado {r.esperadoCentavos === null ? "—" : brl(r.esperadoCentavos)} · recebido {r.confirmadoCentavos === null ? "—" : brl(r.confirmadoCentavos)}
                   {r.diferencaCentavos ? ` · ${sinal(r.diferencaCentavos)} a conferir` : ""}
@@ -170,7 +181,7 @@ export function ConciliacaoView({ lojaSlug, dados, demonstracao }: { lojaSlug: s
       </Panel>
 
       <DetalheRepasse lojaSlug={lojaSlug} repasse={aberto} dados={dados} fechar={() => mudar("repasse", null)} />
-      <ImportarExtrato lojaSlug={lojaSlug} aberto={importar} fechar={() => setImportar(false)} />
+      <ImportarExtrato contas={dados.contas ?? []} lojaSlug={lojaSlug} aberto={importar} fechar={() => setImportar(false)} />
     </div>
   );
 }
@@ -271,18 +282,22 @@ function DetalheRepasse({ lojaSlug, repasse, dados, fechar }: { lojaSlug: string
 
 interface Previa { periodo_ini: string | null; periodo_fim: string | null; validas: number; novas: number; duplicadas: number; possiveis_duplicidades: number; arquivo_ja_importado: boolean; confirmado: boolean; erros: { linha: number; motivo: string }[] }
 
-function ImportarExtrato({ lojaSlug, aberto, fechar }: { lojaSlug: string; aberto: boolean; fechar: () => void }) {
+function ImportarExtrato({ lojaSlug, contas, aberto, fechar }: { lojaSlug: string; contas: { id: string; nome: string }[]; aberto: boolean; fechar: () => void }) {
   const router = useRouter();
   const [origem, setOrigem] = useState<OrigemExtrato | "">("");
   const [arquivo, setArquivo] = useState<File | null>(null);
+  const [conta, setConta] = useState("");
+  const pedeConta = origem === "ifood" && contas.length > 1;
   const [previa, setPrevia] = useState<Previa | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const enviar = async (confirmar: boolean) => {
     if (!origem || !arquivo) return setErro("Escolha a origem e o arquivo.");
+    if (pedeConta && !conta) return setErro("Escolha de qual conta do iFood é este extrato.");
     setOcupado(true); setErro(null);
     const f = new FormData();
     f.set("lojaSlug", lojaSlug); f.set("origem", origem); f.set("arquivo", arquivo); f.set("confirmar", confirmar ? "1" : "0");
+    if (pedeConta) f.set("conta", conta);
     try {
       const r = await fetch("/api/financas/extrato", { method: "POST", body: f });
       const j = (await r.json().catch(() => ({}))) as Previa & { error?: string };
@@ -307,6 +322,14 @@ function ImportarExtrato({ lojaSlug, aberto, fechar }: { lojaSlug: string; abert
                 {ORIGENS.map((o) => <option key={o} value={o}>{ROTULO_ORIGEM[o]}</option>)}
               </select>
             </label>
+            {pedeConta && (
+              <label className="grid gap-1">Conta do iFood
+                <select className="rounded-md border border-admin-border bg-admin-card px-2 py-1.5" value={conta} onChange={(e) => { setConta(e.target.value); setPrevia(null); }}>
+                  <option value="">Escolha…</option>
+                  {contas.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
+                </select>
+              </label>
+            )}
             <label className="grid gap-1">2. Arquivo CSV
               <input type="file" accept=".csv,text/csv" onChange={(e) => { setArquivo(e.target.files?.[0] ?? null); setPrevia(null); }} />
             </label>

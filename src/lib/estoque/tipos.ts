@@ -14,7 +14,7 @@ export interface ProdutoEstoque {
   previsao: Previsao;
 }
 
-export type TipoMovimento = "inicial" | "entrada" | "perda" | "ajuste" | "venda" | "retorno" | "perda_cancelamento";
+export type TipoMovimento = "inicial" | "entrada" | "perda" | "ajuste" | "venda" | "retorno" | "perda_cancelamento" | "regularizacao";
 
 export interface MovimentoEstoque {
   id: number;
@@ -67,4 +67,5 @@ export const ROTULO_MOVIMENTO: Record<TipoMovimento, string> = {
   venda: "Venda",
   retorno: "Retorno ao estoque",
   perda_cancelamento: "Perda por cancelamento",
+  regularizacao: "Regularização",
 };

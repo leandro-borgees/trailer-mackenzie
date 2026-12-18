@@ -500,6 +500,9 @@ export function AdminPedidosView({
               {novo && (
                 <span className="rounded-full bg-[#c2410c] px-2 py-0.5 text-[10px] font-extrabold uppercase text-white">Novo</span>
               )}
+              {p.sem_cobertura && (
+                <span title={`Saldo negativo: ${p.sem_cobertura.join(", ")}`} className="rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-extrabold uppercase text-red-900">Sem cobertura</span>
+              )}
               {p.estoque_pendente && (
                 <span title={`Itens sem vínculo de estoque: ${p.estoque_pendente.join(", ")}`} className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold uppercase text-amber-900">Estoque pendente</span>
               )}
@@ -922,6 +925,9 @@ export function AdminPedidosView({
               <EstadoRastreioLinha atualizadoEm={posicoes[aberto.id] ?? null} agora={agora} />
             )}
 
+            {aberto.sem_cobertura && (
+              <p className="rounded-md bg-red-50 p-3 text-sm font-semibold text-red-900">Sem cobertura: este pedido deixou saldo negativo em {aberto.sem_cobertura.join(", ")}. Confira se dá pra produzir e ajuste o estoque.</p>
+            )}
             {aberto.estoque_pendente && (
               <p role="note" className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900">
                 Estoque pendente: estes itens não têm vínculo e não baixaram estoque: {aberto.estoque_pendente.join(", ")}. Vincule em Integrações &gt; Vincular produtos e regularize este pedido.

@@ -24,6 +24,16 @@ export async function POST(request: Request) {
   const { data: admin } = await supabase.rpc("is_admin_da_loja", { p_loja_id: loja.id });
   if (admin !== true) return NextResponse.json({ error: "Sem permissão." }, { status: 403 });
 
+  let conta: string | null = null;
+  if (origem === "ifood") {
+    const pedida = String(form.get("conta") ?? "");
+    const { data: contas } = await supabase.from("loja_integracoes").select("id").eq("loja_id", loja.id).eq("provedor", "ifood");
+    if ((contas ?? []).length > 1) {
+      if (!contas!.some((c) => c.id === pedida)) return NextResponse.json({ error: "Escolha de qual conta do iFood é este extrato." }, { status: 400 });
+      conta = pedida;
+    }
+  }
+
   const bytes = Buffer.from(await arquivo.arrayBuffer());
   const texto = bytes.toString("utf8");
   const lido = lerCsvExtrato(texto);
@@ -37,6 +47,7 @@ export async function POST(request: Request) {
     p_hash: createHash("sha256").update(bytes).digest("hex"),
     p_linhas: lido.linhas.map((l) => ({ linha: l.linha, data: l.data, tipo: l.tipo, valor_centavos: l.valorCentavos, descricao: l.descricao, id_externo: l.idExterno, repasse: l.repasse, pedido: l.pedido, previsto_para: l.previstoPara, bruto: l.bruto })),
     p_confirmar: confirmar,
+    ...(conta ? { p_integracao_id: conta } : {}),
   });
   if (error) {
     const naoExiste = /extrato_importar|schema cache|does not exist/i.test(error.message);

@@ -52,7 +52,7 @@ export async function getDadosInsumos(lojaId: string): Promise<DadosInsumos> {
           .from("ingrediente_movimentos")
           .select("id, pedido_id, ingrediente_id, tipo, pedidos!inner(status, criado_em, pedido_itens(nome_produto_no_momento, quantidade))")
           .eq("loja_id", lojaId)
-          .in("tipo", ["venda", "retorno", "perda_cancelamento"])
+          .in("tipo", ["venda", "regularizacao", "retorno", "perda_cancelamento"])
           .eq("pedidos.status", "cancelado")
           .order("id")
           .range(a, b),
@@ -65,10 +65,10 @@ export async function getDadosInsumos(lojaId: string): Promise<DadosInsumos> {
     const ativos = new Set(modos.map((m) => m.produto_id as string));
     const unidades = new Map(prontos.map((p) => [p.produto_id as string, p.saldo as number]));
 
-    const resolvidos = new Set(movs.filter((m) => m.tipo !== "venda").map((m) => `${m.pedido_id}|${m.ingrediente_id}`));
+    const resolvidos = new Set(movs.filter((m) => m.tipo !== "venda" && m.tipo !== "regularizacao").map((m) => `${m.pedido_id}|${m.ingrediente_id}`));
     const cancelamentos = new Map<string, DadosInsumos["cancelamentos"][number]>();
     for (const m of movs) {
-      if (m.tipo !== "venda" || resolvidos.has(`${m.pedido_id}|${m.ingrediente_id}`)) continue;
+      if ((m.tipo !== "venda" && m.tipo !== "regularizacao") || resolvidos.has(`${m.pedido_id}|${m.ingrediente_id}`)) continue;
       const p = m.pedidos as unknown as { criado_em: string; pedido_itens: { nome_produto_no_momento: string; quantidade: number }[] };
       cancelamentos.set(m.pedido_id as string, {
         pedidoId: m.pedido_id as string,
