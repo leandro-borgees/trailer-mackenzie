@@ -4728,3 +4728,11 @@ grant execute on function extrato_revisar(uuid, text, text) to authenticated, se
 
 -- APLICADA em 2026-12-18: migrations-aplicadas/2026-12-27_tamanhos_adicionais_99food.sql
 --   funções _composicao_ficha, _escolhas_item_externo; estoque_regularizar_item com p_tamanho_id/p_opcoes; origem 99food no extrato.
+
+-- ===== 2026-12-28_view_pedidos_admin_invoker (aplicada em 18/12/2026). Ao recriar a view, repetir "with (security_invoker = true)". =====
+-- Correção de segurança: a migration 2026-12-24_multiplas_contas_a recriou vw_pedidos_admin
+-- sem "security_invoker", e a view passou a ignorar a RLS de pedidos.
+alter view public.vw_pedidos_admin set (security_invoker = true);
+revoke insert, update, delete, truncate, references, trigger on public.vw_pedidos_admin from public, anon, authenticated;
+revoke select on public.vw_pedidos_admin from public, anon;
+grant select on public.vw_pedidos_admin to authenticated;
