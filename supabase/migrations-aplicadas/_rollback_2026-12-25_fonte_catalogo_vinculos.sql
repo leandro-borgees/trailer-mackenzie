@@ -18,7 +18,6 @@ drop index public.uq_vinculo_externo;
 delete from public.produto_vinculos_externos where origem = 'sugerido';
 alter table public.produto_vinculos_externos
   drop constraint vinculo_tipo_alvo, drop column tipo, drop column tamanho_id, drop column opcao_id, drop column origem, drop column confirmado_por, drop column confirmado_em;
-alter table public.produto_vinculos_externos add constraint produto_vinculos_externos_integracao_id_item_externo_id_key unique (integracao_id, item_externo_id);
 -- _item_externo_produto: recriar a versão de 2026-12-24_multiplas_contas_a.sql.
 drop function public.integracao_definir_fonte_catalogo(uuid, uuid, uuid, uuid);
 drop table public.fonte_catalogo_historico;

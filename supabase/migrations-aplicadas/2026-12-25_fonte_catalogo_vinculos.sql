@@ -1,5 +1,5 @@
--- FONTE ÚNICA DE CATÁLOGO, VÍNCULOS POR TIPO E REGULARIZAÇÃO DE ITEM SEM VÍNCULO. NÃO APLICADA.
--- Depende de 2026-12-24_multiplas_contas_a/b (já em produção). Aditiva: o código publicado hoje não lê nada disto.
+-- FONTE ÚNICA DE CATÁLOGO, VÍNCULOS POR TIPO E REGULARIZAÇÃO DE ITEM SEM VÍNCULO. APLICADA em 2026-12-18.
+-- Depende de 2026-12-24_multiplas_contas_a/b (já em produção). Compatível com o código publicado antes dela.
 -- Ordem: aplicar esta migration -> publicar o código que a usa. Rollback: _rollback_2026-12-25_fonte_catalogo_vinculos.sql
 -- (o rollback recusa se já houver regularização gravada, pra não perder auditoria).
 set local lock_timeout = '3s';
@@ -75,7 +75,8 @@ alter table public.produto_vinculos_externos
     (tipo = 'item' and tamanho_id is null and opcao_id is null)
     or (tipo = 'tamanho' and tamanho_id is not null and opcao_id is null)
     or (tipo = 'opcao' and opcao_id is not null and tamanho_id is null));
-alter table public.produto_vinculos_externos drop constraint produto_vinculos_externos_integracao_id_item_externo_id_key;
+-- A restrição antiga (integracao_id, item_externo_id) FICA por enquanto: o importador já publicado faz upsert por ela.
+-- Removê-la numa migration posterior, depois de publicar o código novo (só é preciso quando houver vínculo de variação).
 create unique index uq_vinculo_externo on public.produto_vinculos_externos (integracao_id, tipo, item_externo_id);
 
 -- Só vínculo de item e não "sugerido" resolve produto na baixa (nome igual não garante equivalência).

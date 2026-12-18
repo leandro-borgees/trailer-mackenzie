@@ -25,3 +25,5 @@ Rollbacks: `_rollback_2026-12-24_multiplas_contas_{a,b}.sql` (o da B recusa se j
 - Vitest (234), eslint, tsc e `next build` verdes. Regras de nome/filtro em `src/lib/integracoes/nomes.test.ts`.
 ## NÃO validado
 - Nenhuma conta real extra de iFood/99Food; nenhum sandbox. Rotas e telas novas só por tipos/build, sem clique logado. 403 do iFood com merchant não autorizado: formato desconhecido (qualquer 403 cai no polling por conta). 99Food: caminhos só com fixtures. Dois operadores simultâneos: só no banco (travas), não na tela.
+
+Migration C (fonte_catalogo_vinculos) APLICADA em 2026-12-18; restrição antiga de produto_vinculos_externos mantida. Ordem: publicar o código, depois supabase/migrations-pendentes/fonte_catalogo_d_remover_restricao_antiga.sql.

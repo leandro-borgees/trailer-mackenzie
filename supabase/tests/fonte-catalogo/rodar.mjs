@@ -108,6 +108,7 @@ grupo("A. três origens, um saldo local");
 await exec(`insert into estoque_produtos (produto_id, loja_id, saldo, ativo) values ('${P_X}','${L}',10,true)`).catch(async () => { await exec(`insert into estoque_produtos (produto_id, loja_id, saldo) values ('${P_X}','${L}',10)`); });
 await exec(`insert into produto_vinculos_externos (loja_id, integracao_id, item_externo_id, produto_id, origem) values
   ('${L}','${IFC}','bacon-combos','${P_X}','confirmado') on conflict do nothing`);
+ok("upsert do importador JÁ PUBLICADO (integracao_id, item_externo_id) continua funcionando", (await erro(() => exec(`insert into produto_vinculos_externos (loja_id, integracao_id, item_externo_id, produto_id) values ('${L}','${IFB}','bacon-burgers','${P_X}') on conflict (integracao_id, item_externo_id) do update set produto_id = excluded.produto_id`))) === null);
 ok("vínculo legado da A (Burgers) foi preservado", (await um(`select count(*)::int from produto_vinculos_externos where integracao_id='${IFB}' and item_externo_id='bacon-burgers' and tipo='item' and origem='importado'`)) === 1);
 const reg = (conta, ord, cod, itens) => rpc("ifood_registrar_pedido", [L, ord, cod, 30, "C", null, "{}", JSON.stringify(itens), new Date().toISOString(), "em_preparo", conta]);
 const item = (nome, qtd, item_id) => ({ nome, quantidade: qtd, preco_unitario: 30, item_id });
