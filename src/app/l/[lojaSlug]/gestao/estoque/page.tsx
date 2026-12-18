@@ -13,5 +13,5 @@ export default async function EstoquePage({ params }: { params: Promise<{ lojaSl
   if (!loja) notFound();
 
   const [dados, insumos] = isSupabaseConfigured ? await Promise.all([getDadosEstoque(loja.id), getDadosInsumos(loja.id)]) : [estoqueMock(), insumosMock];
-  return <EstoqueView nomeLoja={loja.nome} dados={dados} insumos={insumos} />;
+  return <EstoqueView lojaId={isSupabaseConfigured ? loja.id : null} nomeLoja={loja.nome} dados={dados} insumos={insumos} />;
 }

@@ -253,6 +253,11 @@ export function PainelIfood({
               </label>
             )}
 
+            {c.status === "conectada" && (
+              <p className="text-xs text-admin-muted-foreground">
+                Recebe pedidos · {comCatalogo ? "pausa item pelo painel" : "pausa de item: só direto no iFood"} · {c.fonte_catalogo || (comCatalogo && conectadas.length === 1) ? "fornece o cardápio" : "não fornece o cardápio"}
+              </p>
+            )}
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" onClick={() => conectar(c.id)} disabled={ocupado || emFluxo}>
                 Reautorizar

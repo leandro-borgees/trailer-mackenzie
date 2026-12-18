@@ -15,7 +15,7 @@ export interface ResultadoConta {
 /** Pausa/reativa o produto em CADA conta do iFood onde ele está vinculado e devolve o resultado POR CONTA: uma conta que
  * falha não desfaz nem bloqueia as outras. "manual" = a conta está vinculada mas não dá pra agir por aqui (desconectada
  * ou módulo Catálogo não liberado): o lojista precisa fazer lá. A mudança local nunca depende deste resultado. */
-export async function sincronizarDisponibilidadePorConta(lojaId: string, produtoId: string, disponivel: boolean): Promise<ResultadoConta[]> {
+export async function sincronizarDisponibilidadePorConta(lojaId: string, produtoId: string, disponivel: boolean, somente?: string[]): Promise<ResultadoConta[]> {
   const supabase = createServiceRoleClient();
   const { data: vinculos } = await supabase.from("produto_vinculos_externos").select("integracao_id, item_externo_id").eq("loja_id", lojaId).eq("produto_id", produtoId).eq("tipo", "item");
   const { data: contas } = await supabase.from("loja_integracoes").select("id, merchant_id, status, nome_curto, merchant_nome").eq("loja_id", lojaId).eq("provedor", "ifood");
@@ -31,6 +31,7 @@ export async function sincronizarDisponibilidadePorConta(lojaId: string, produto
     if (p?.ifood_item_id) itens.set(contas![0].id as string, p.ifood_item_id as string);
   }
   for (const [conexaoId, itemId] of itens) {
+    if (somente && !somente.includes(conexaoId)) continue;
     const c = porId.get(conexaoId);
     if (!c) continue;
     const base = { conexaoId, conta: nome(c) };

@@ -155,6 +155,36 @@ await reg(IFC, "d2", "3002", [item("X-Bacon Combo", 1, "bacon-combos")]);
 ok("os dois pedidos externos já confirmados são preservados", (await um(`select count(*)::int from pedidos where origem_pedido_id in ('d1','d2')`)) === 2);
 ok("saldo fica negativo (divergência visível ao operador), sem travar o pedido", Number(await um(`select saldo from estoque_produtos where produto_id='${P_X}'`)) === -1);
 
+grupo("E. migrations pendentes A e C: ficha, estorno de regularizado, motivo da pausa");
+const P = (n) => readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "..", "migrations-pendentes", n), "utf8");
+{ const e = await erro(() => exec(P("2026-12-26_a_regularizacao_completa.sql"))); ok("migration A pendente aplica", e === null, e); }
+{ const e = await erro(() => exec(P("2026-12-26_c_pausas_marketplace.sql"))); ok("migration C pendente aplica", e === null, e); }
+{
+  const ING = id(700);
+  await exec(`insert into ingredientes (id, loja_id, nome, base, saldo) values ('${ING}','${L}','Carne','g',1000)`);
+  await exec(`insert into ficha_linhas (produto_id, loja_id, ingrediente_id, quantidade) values ('${P_FICHA}','${L}','${ING}',240)`);
+  await reg(IFC, "e1", "4001", [item("Com ficha", 2, "ficha-combos-2")]);
+  const ped = await um(`select id from pedidos where origem_pedido_id='e1'`);
+  const it = await um(`select id from pedido_itens where pedido_id='${ped}'`);
+  const saldo = async () => Number(await um(`select saldo from ingredientes where id='${ING}'`));
+  const pv = (await rpc("estoque_regularizar_item", [L, it, P_FICHA, ADM1, false])).data;
+  ok("ficha: prévia mostra o ingrediente e não grava", pv?.ingredientes?.[0]?.saldo_depois === 520 && (await saldo()) === 1000, pv);
+  await rpc("estoque_regularizar_item", [L, it, P_FICHA, ADM1, true]);
+  await rpc("estoque_regularizar_item", [L, it, P_FICHA, ADM1, true]);
+  ok("ficha: baixa 480 g uma vez só", (await saldo()) === 520, await saldo());
+  await exec(`update pedidos set status='cancelado' where id='${ped}'`);
+  await exec(`set test.uid = '${ADM1}'`);
+  const r1 = await rpc("insumos_resolver_cancelamento", [ped, "retorno"]);
+  await rpc("insumos_resolver_cancelamento", [ped, "retorno"]);
+  ok("ficha: cancelar o regularizado devolve uma vez", !r1.error && (await saldo()) === 1000, [r1, await saldo()]);
+  const pedG = await um(`select pedido_id from pedido_itens where id='${batataG}'`);
+  const antes = Number(await um(`select saldo from estoque_produtos where produto_id='${P_Y}'`));
+  await exec(`update pedidos set status='cancelado' where id='${pedG}'`);
+  const r2 = await rpc("estoque_resolver_cancelamento", [pedG, P_Y, "retorno"]);
+  ok("produto pronto: devolve a soma dos dois itens regularizados (3)", !r2.error && Number(await um(`select saldo from estoque_produtos where produto_id='${P_Y}'`)) === antes + 3, [r2, antes]);
+  await exec(`set test.uid = ''`);
+}
+
 grupo("rollback da C");
 { const e = await erro(() => exec(M("_rollback_2026-12-25_fonte_catalogo_vinculos.sql"))); ok("rollback recusa quando há regularização gravada", e !== null && e.includes("regulariza"), e); }
 

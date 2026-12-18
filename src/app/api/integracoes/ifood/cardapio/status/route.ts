@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { sincronizarDisponibilidadePorConta } from "@/lib/ifood/pausar-item";
+import { registrarPausaManual } from "@/lib/integracoes/pausas";
 import { moduloIfoodAtivo } from "@/lib/ifood/modulos";
 
 /** "Disponível hoje" de um produto vinculado ao iFood: pausa/reativa o item em cada conta vinculada e devolve o
@@ -28,6 +29,7 @@ export async function POST(request: Request) {
   try {
     // resultado por conta; a mudança local segue sempre (uma conta com falha não desfaz nem bloqueia as outras)
     const contas = await sincronizarDisponibilidadePorConta(produto.loja_id, produto.id, disponivel);
+    await registrarPausaManual(produto.loja_id, produto.id, disponivel, contas, user.id);
     return NextResponse.json({ sincronizado: contas.some((c) => c.estado === "confirmado"), contas });
   } catch (e) {
     console.error("[ifood] não pausou/reativou o item", e);

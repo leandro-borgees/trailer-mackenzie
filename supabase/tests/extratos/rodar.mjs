@@ -247,6 +247,22 @@ grupo("13. rollback");
 const rbk = await erro(() => db.exec(M("_rollback_2026-12-23_extratos_conciliacao.sql")));
 ok("rollback roda e remove as tabelas", rbk === null && (await um(`select to_regclass('extrato_lotes')::text`)) === null, rbk);
 
+grupo("14. duas contas do iFood (migration pendente B)");
+await db.exec(M("2026-12-23_extratos_conciliacao.sql"));
+await db.exec(`create table if not exists loja_integracoes (id uuid primary key, loja_id uuid not null, provedor text not null)`);
+const [K1, K2] = [id(901), id(902)];
+await db.exec(`insert into loja_integracoes (id, loja_id, provedor) values ('${K1}','${L1}','ifood'), ('${K2}','${L1}','ifood')`);
+const eB = await erro(() => db.exec(ler(repo + "/supabase/migrations-pendentes/2026-12-26_b_extratos_por_conta.sql")));
+ok("migration B aplica sobre a função viva", eB === null, eB);
+const naConta = (conta, linhas, h) => como(ADM1, () => um(`select extrato_importar($1,'ifood','c.csv',$2,$3::jsonb,true,$4)`, [L1, h ?? hash(JSON.stringify(linhas)), JSON.stringify(linhas), conta]));
+const iguais = [linha({ repasse: "R9", id_externo: "X1" }), linha({ linha: 2, repasse: "R9", valor_centavos: 100 })];
+const x1 = await naConta(K1, iguais);
+const x2 = await naConta(K2, iguais);
+ok("linhas idênticas de duas contas entram nas duas (não viram duplicada)", x1.novas === 2 && x2.novas === 2, [x1, x2]);
+ok("reenviar na mesma conta não duplica", (await naConta(K1, iguais)).arquivo_ja_importado === true);
+ok("conta de outra loja é recusada", (await erro(() => naConta(id(999), iguais))) !== null);
+ok("chamada antiga (sem conta) continua funcionando", (await importar(ADM1, L1, [linha({ repasse: "SEM", valor_centavos: 777 })])).novas === 1);
+
 console.log(`\n${passou} passaram, ${falhas.length} falharam`);
 if (falhas.length) console.log(falhas.join("\n"));
 await principal.end();

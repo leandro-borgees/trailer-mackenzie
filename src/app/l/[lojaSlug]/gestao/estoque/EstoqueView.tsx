@@ -1,5 +1,6 @@
 "use client";
 
+import { PublicadosSemEstoque } from "@/components/admin/estoque/PublicadosSemEstoque";
 import { useEffect, Fragment, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
@@ -71,7 +72,7 @@ function Detalhes({ p, onAbrir }: { p: ProdutoEstoque; onAbrir: (a: Aberto) => v
   );
 }
 
-export function EstoqueView({ nomeLoja, dados, insumos }: { nomeLoja: string; dados: DadosEstoque; insumos: DadosInsumos }) {
+export function EstoqueView({ lojaId, nomeLoja, dados, insumos }: { lojaId: string | null; nomeLoja: string; dados: DadosEstoque; insumos: DadosInsumos }) {
   const { lojaSlug } = useParams<{ lojaSlug: string }>();
   const router = useRouter();
   const { mostrarToast } = useToast();
@@ -127,6 +128,8 @@ export function EstoqueView({ nomeLoja, dados, insumos }: { nomeLoja: string; da
     <AppShell lojaSlug={lojaSlug} nomeLoja={nomeLoja}>
       <div className="space-y-6 pb-20 lg:pb-0">
         <PageHeader title={titulo} description={descricao} />
+
+        {lojaId && <PublicadosSemEstoque lojaId={lojaId} />}
 
         {!dados.disponivel ? (
           <Panel>
