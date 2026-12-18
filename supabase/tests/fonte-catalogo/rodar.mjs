@@ -185,6 +185,44 @@ const P = (n) => readFileSync(join(dirname(fileURLToPath(import.meta.url)), ".."
   await exec(`set test.uid = ''`);
 }
 
+grupo("F. tamanhos e adicionais de fora (migration 2026-12-27)");
+{ const e = await erro(() => exec(P("../migrations-pendentes/2026-12-27_tamanhos_adicionais_99food.sql").replace(/(alter table public\.extrato|do \$p\$\s*declare\s*v_def text := pg_get_functiondef\('public\.extrato)[\s\S]*$/, ""))); ok("parte de estoque da migration aplica sobre as funções vivas", e === null, e); }
+{
+  const [PV, T1, T2, GR, OP, CARNE, QUEIJO] = [800, 801, 802, 803, 804, 805, 806].map(id);
+  await exec(`insert into produtos (id, loja_id, nome, preco) values ('${PV}','${L}','Variado',20);
+    insert into produto_tamanhos (id, produto_id, nome, preco) values ('${T1}','${PV}','P',20), ('${T2}','${PV}','G',30);
+    insert into produto_grupos (id, produto_id, nome) values ('${GR}','${PV}','Extras');
+    insert into produto_opcoes (id, grupo_id, nome, preco) values ('${OP}','${GR}','Queijo',3);
+    insert into ingredientes (id, loja_id, nome, base, saldo) values ('${CARNE}','${L}','Carne V','g',10000), ('${QUEIJO}','${L}','Queijo V','g',10000);
+    insert into produto_ficha (produto_id, loja_id, ativa) values ('${PV}','${L}',true);
+    insert into ficha_linhas (produto_id, loja_id, ingrediente_id, quantidade) values ('${PV}','${L}','${CARNE}',100);
+    insert into ficha_linhas (produto_id, loja_id, ingrediente_id, quantidade, tamanho_id) values ('${PV}','${L}','${CARNE}',200,'${T2}');
+    insert into ficha_linhas (produto_id, loja_id, ingrediente_id, quantidade, opcao_id) values ('${PV}','${L}','${QUEIJO}',30,'${OP}'), ('${PV}','${L}','${CARNE}',5,'${OP}');
+    insert into produto_vinculos_externos (loja_id, integracao_id, item_externo_id, produto_id, origem) values ('${L}','${IFC}','var','${PV}','confirmado');
+    insert into produto_vinculos_externos (loja_id, integracao_id, tipo, item_externo_id, produto_id, tamanho_id, origem) values ('${L}','${IFC}','tamanho','var>ext-g','${PV}','${T2}','confirmado');
+    insert into produto_vinculos_externos (loja_id, integracao_id, tipo, item_externo_id, produto_id, opcao_id, origem) values ('${L}','${IFC}','opcao','var>ext-q','${PV}','${OP}','confirmado');`);
+  const s = async (i) => Number(await um(`select saldo from ingredientes where id='${i}'`));
+  const com = (ops) => ({ ...item("Variado", 2, "var"), opcoes: ops.map((o) => ({ id_externo: o, nome: o, quantidade: 1, preco: 0 })) });
+  await reg(IFC, "v1", "5001", [com(["ext-g", "ext-q"])]);
+  ok("tamanho G substitui a base e o adicional soma no mesmo ingrediente: carne 410, queijo 60", (await s(CARNE)) === 9590 && (await s(QUEIJO)) === 9940, [await s(CARNE), await s(QUEIJO)]);
+  await reg(IFC, "v1", "5001", [com(["ext-g", "ext-q"])]);
+  ok("reenvio não baixa de novo", (await s(CARNE)) === 9590);
+  await reg(IFC, "v2", "5002", [com(["ext-g", "ext-desconhecido"])]);
+  const it = await um(`select i.id from pedido_itens i join pedidos p on p.id=i.pedido_id where p.origem_pedido_id='v2'`);
+  ok("adicional desconhecido: baixa o tamanho e deixa pendência", (await s(CARNE)) === 9190 && (await um(`select count(*)::int from estoque_sem_vinculo where pedido_item_id='${it}' and resolvido_em is null`)) === 1, await s(CARNE));
+  ok("sem escolher os adicionais não regulariza", (await rpc("estoque_regularizar_item", [L, it, PV, ADM1, true])).error?.includes("escolha_adicionais"));
+  const reg2 = await rpc("estoque_regularizar_item", [L, it, PV, ADM1, true, null, JSON.stringify([{ opcao_id: OP, quantidade: 1 }])]);
+  ok("regularizar baixa só a diferença (adicional): carne 10, queijo 60", !reg2.error && (await s(CARNE)) === 9180 && (await s(QUEIJO)) === 9880, [reg2, await s(CARNE), await s(QUEIJO)]);
+  await reg(IFC, "v3", "5003", [com([])]);
+  const it3 = await um(`select i.id from pedido_itens i join pedidos p on p.id=i.pedido_id where p.origem_pedido_id='v3'`);
+  ok("sem tamanho identificado: não baixa nada e pede o tamanho", (await s(CARNE)) === 9180 && (await rpc("estoque_regularizar_item", [L, it3, PV, ADM1, true])).error?.includes("escolha_tamanho"));
+  const reg3 = await rpc("estoque_regularizar_item", [L, it3, PV, ADM1, true, T1, "[]"]);
+  ok("regularizar escolhendo o tamanho P: 200 g", !reg3.error && (await s(CARNE)) === 8980, [reg3, await s(CARNE)]);
+}
+
+{ const rb = P("../migrations-pendentes/_rollback_2026-12-27_tamanhos_adicionais_99food.sql").split("alter table public.extrato_lotes")[0].replace(/do \$g\$ begin[\s\S]*?end \$g\$;/, "");
+  const e = await erro(() => exec(rb)); ok("rollback da 2026-12-27 (estoque) restaura as funções", e === null && (await um(`select count(*)::int from pg_proc where proname='_composicao_ficha'`)) === 0, e); }
+
 grupo("rollback da C");
 { const e = await erro(() => exec(M("_rollback_2026-12-25_fonte_catalogo_vinculos.sql"))); ok("rollback recusa quando há regularização gravada", e !== null && e.includes("regulariza"), e); }
 

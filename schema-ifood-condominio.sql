@@ -4725,3 +4725,6 @@ grant execute on function extrato_revisar(uuid, text, text) to authenticated, se
 -- Migration C (fonte_catalogo_vinculos) APLICADA em 2026-12-18; restrição antiga de produto_vinculos_externos mantida. Ordem: publicar o código, depois supabase/migrations-pendentes/fonte_catalogo_d_remover_restricao_antiga.sql.
 
 -- 2026-12-18: aplicadas em produção 2026-12-26_a (regularização/estorno), _b (extrato por conta) e _c (marketplace_pausas); ver migrations-aplicadas.
+
+-- PENDENTE (não aplicada): migrations-pendentes/2026-12-27_tamanhos_adicionais_99food.sql
+--   funções _composicao_ficha, _escolhas_item_externo; estoque_regularizar_item com p_tamanho_id/p_opcoes; origem 99food no extrato.

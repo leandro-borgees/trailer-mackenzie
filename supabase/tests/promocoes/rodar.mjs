@@ -17,7 +17,7 @@ const dir = join(aqui, "..", "estoque", "fixture");
 const repo = join(aqui, "..", "..", "..");
 const ler = (p) => readFileSync(p, "utf8");
 
-const porta = 54995;
+const porta = 54992;
 const dados = mkdtempSync(join(tmpdir(), "promocoes-pg-"));
 execFileSync(join(PG_BIN, "initdb"), ["-D", dados, "-U", "postgres", "-A", "trust", "-E", "UTF8", "--locale=C"], { stdio: "ignore" });
 execFileSync(join(PG_BIN, "pg_ctl"), ["-D", dados, "-w", "-l", join(dados, "log.txt"), "-o", `-p ${porta} -c max_connections=60 -c deadlock_timeout=50ms -c fsync=off`, "start"], { stdio: "ignore" });

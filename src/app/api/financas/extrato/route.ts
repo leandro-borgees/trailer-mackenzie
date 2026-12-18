@@ -25,11 +25,11 @@ export async function POST(request: Request) {
   if (admin !== true) return NextResponse.json({ error: "Sem permissão." }, { status: 403 });
 
   let conta: string | null = null;
-  if (origem === "ifood") {
+  if (origem === "ifood" || origem === "99food") {
     const pedida = String(form.get("conta") ?? "");
-    const { data: contas } = await supabase.from("loja_integracoes").select("id").eq("loja_id", loja.id).eq("provedor", "ifood");
+    const { data: contas } = await supabase.from("loja_integracoes").select("id").eq("loja_id", loja.id).eq("provedor", origem);
     if ((contas ?? []).length > 1) {
-      if (!contas!.some((c) => c.id === pedida)) return NextResponse.json({ error: "Escolha de qual conta do iFood é este extrato." }, { status: 400 });
+      if (!contas!.some((c) => c.id === pedida)) return NextResponse.json({ error: "Escolha de qual conta é este extrato." }, { status: 400 });
       conta = pedida;
     }
   }

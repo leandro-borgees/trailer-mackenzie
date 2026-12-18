@@ -48,7 +48,7 @@ export interface GrupoResumo {
   linhas: LinhaPedidoResumo[];
 }
 
-export interface Conta { id: string; nome: string }
+export interface Conta { id: string; nome: string; provedor: string }
 
 export interface ResumoCanais {
   contas?: Conta[];
@@ -85,9 +85,9 @@ async function autorizar(lojaId: string) {
   return data === true;
 }
 
-async function contasIfood(lojaId: string): Promise<Conta[]> {
-  const { data } = await createServiceRoleClient().from("loja_integracoes").select("id, nome_curto, merchant_nome").eq("loja_id", lojaId).eq("provedor", "ifood");
-  return (data ?? []).map((i) => ({ id: i.id as string, nome: (i.nome_curto as string | null)?.trim() || (i.merchant_nome as string | null)?.trim() || "Conta do iFood" }));
+async function contasMarketplace(lojaId: string): Promise<Conta[]> {
+  const { data } = await createServiceRoleClient().from("loja_integracoes").select("id, nome_curto, merchant_nome, provedor").eq("loja_id", lojaId).in("provedor", ["ifood", "99food"]);
+  return (data ?? []).map((i) => ({ id: i.id as string, nome: (i.nome_curto as string | null)?.trim() || (i.merchant_nome as string | null)?.trim() || "Conta", provedor: i.provedor as string })).map((x) => ({ ...x, nome: `${x.nome} (${x.provedor === "ifood" ? "iFood" : "99Food"})` }));
 }
 
 async function pedidosDaLoja(lojaId: string, desdeUTC: string, ateUTC?: string) {
@@ -142,9 +142,9 @@ export async function getResumoCanais(lojaId: string, uf: string | null, de: str
       desconto += Math.max(0, c(it.preco_original) - c(it.preco_no_momento)) * it.quantidade;
     }
     const dados = (p.origem_dados ?? {}) as { taxa_entrega?: number };
-    const frete = canal === "ifood" ? c(dados.taxa_entrega) : c(p.taxa_entrega as number);
+    const frete = canal === "ifood" || canal === "99food" ? c(dados.taxa_entrega) : c(p.taxa_entrega as number);
     const taxa = canal === "proprio" && taxas.has(p.id as string) ? taxas.get(p.id as string)! : null;
-    const linha: LinhaPedidoResumo = { id: p.id as string, codigo: ((p.origem_codigo as string) ?? (p.id as string).slice(0, 8)).toString(), data: dia(criado), canal, gateway, brutoCentavos: bruto, descontoCentavos: desconto, freteCentavos: frete, taxaCentavos: taxa, cancelado, origemTaxa: canal === "ifood" ? "iFood (comissão não informada)" : taxa === null ? "pendente no gateway" : "gateway" };
+    const linha: LinhaPedidoResumo = { id: p.id as string, codigo: ((p.origem_codigo as string) ?? (p.id as string).slice(0, 8)).toString(), data: dia(criado), canal, gateway, brutoCentavos: bruto, descontoCentavos: desconto, freteCentavos: frete, taxaCentavos: taxa, cancelado, origemTaxa: canal === "ifood" ? "iFood (comissão não informada)" : canal === "99food" ? "99Food (comissão não informada)" : taxa === null ? "pendente no gateway" : "gateway" };
     if (linha.data < de || linha.data > ate) continue;
     g.linhas.push(linha);
     if (cancelado) g.canceladosCentavos += bruto;
@@ -182,13 +182,14 @@ export async function getResumoCanais(lojaId: string, uf: string | null, de: str
     }
   }
   for (const g of grupos.values()) {
-    if (g.canal === "ifood") g.motivoSemLiquido = "Comissão e repasse do iFood só aparecem depois de importar o extrato.";
+    if (g.canal === "99food") g.motivoSemLiquido = "Comissão e repasse da 99Food só aparecem depois de importar o extrato.";
+    else if (g.canal === "ifood") g.motivoSemLiquido = "Comissão e repasse do iFood só aparecem depois de importar o extrato.";
     else if (g.taxasPendentes > 0) g.motivoSemLiquido = `${g.taxasPendentes} ${g.taxasPendentes === 1 ? "venda" : "vendas"} com taxa ainda não informada pelo gateway.`;
     else if (g.canal === "banco") g.motivoSemLiquido = "Lançamentos de banco não pertencem a um canal de venda.";
     else g.liquidoEsperadoCentavos = g.brutoCentavos - g.taxasCentavos;
     if (g.liquidoEsperadoCentavos !== null) g.liquidoComAjustesCentavos = g.liquidoEsperadoCentavos + g.ajustesCentavos;
   }
-  return { contas: await contasIfood(lojaId), conta, fuso, de, ate, grupos: [...grupos.values()].sort((a, b) => b.brutoCentavos - a.brutoCentavos) };
+  return { contas: await contasMarketplace(lojaId), conta, fuso, de, ate, grupos: [...grupos.values()].sort((a, b) => b.brutoCentavos - a.brutoCentavos) };
 }
 
 export async function getDadosConciliacao(lojaId: string, uf: string | null): Promise<DadosConciliacao | null> {
@@ -246,12 +247,12 @@ export async function getDadosConciliacao(lojaId: string, uf: string | null): Pr
   }
   const coberturas: Cobertura[] = lotes.filter((l) => !l.desfeito_em).map((l) => ({ origem: l.origem as OrigemExtrato, ini: l.periodo_ini as string, fim: l.periodo_fim as string }));
   const hoje = new Intl.DateTimeFormat("en-CA", { timeZone: fuso }).format(new Date());
-  const contas = await contasIfood(lojaId);
+  const contas = await contasMarketplace(lojaId);
   return {
     contas,
     disponivel: true,
     fuso,
-    repasses: conciliar(lancamentos, concs, coberturas, hoje, contas.length > 1),
+    repasses: conciliar(lancamentos, concs, coberturas, hoje, ["ifood", "99food"].some((v) => contas.filter((x) => x.provedor === v).length > 1)),
     lancamentos,
     lotes: lotes.map((l) => ({ id: l.id as string, origem: l.origem as string, nome: l.arquivo_nome as string, ini: l.periodo_ini as string, fim: l.periodo_fim as string, novas: l.linhas_novas as number, duplicadas: l.linhas_duplicadas as number, criadoEm: l.criado_em as string, desfeito: !!l.desfeito_em })),
     pedidos: lista,

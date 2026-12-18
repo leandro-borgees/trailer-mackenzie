@@ -85,13 +85,13 @@ export function acharPedido(ref: string, origem: OrigemExtrato, pedidos: PedidoC
   const r = ref.trim().toLowerCase();
   if (!r) return null;
   const doCanal = pedidos.filter((p) => {
-    if (origem === "ifood") return p.canal === "ifood";
+    if (origem === "ifood" || origem === "99food") return p.canal === origem;
     if (origem === "mercado_pago" || origem === "pagbank") return p.canal === "proprio" && p.gateway === origem;
     return true;
   });
   // extrato de uma conta só casa com pedido dela; sem a conta, numa loja com 2+ contas, código curto não basta
   const daConta = conta ? doCanal.filter((p) => p.integracaoId === conta) : doCanal;
-  const semCurto = origem === "ifood" && !conta && variasContas;
+  const semCurto = (origem === "ifood" || origem === "99food") && !conta && variasContas;
   const achados = daConta.filter((p) => p.refs.some((x) => x.toLowerCase() === r && !(semCurto && p.refsCurtos?.some((y) => y.toLowerCase() === r))));
   return achados.length === 1 ? achados[0] : null;
 }

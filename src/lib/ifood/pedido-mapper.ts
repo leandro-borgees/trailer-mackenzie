@@ -140,11 +140,13 @@ export function mapearPedidoIfood(pedido: unknown): PedidoRegistro | null {
       // complemento (2º nível) e, logo abaixo dele, as customizações (3º nível).
       opcoes: arr(item.options).flatMap((o) => [
         {
+          ...(txt(o.id) ? { id_externo: txt(o.id)! } : {}),
           nome: txt(o.name) ?? "Opção",
           quantidade: Math.max(1, Math.round(num(o.quantity)) || 1),
           preco: num(o.price) || num(o.unitPrice),
         },
         ...arr(o.customizations).map((c) => ({
+          ...(txt(c.id) ? { id_externo: txt(c.id)! } : {}),
           nome: `- ${txt(c.name) ?? "Customização"}`,
           quantidade: Math.max(1, Math.round(num(c.quantity)) || 1),
           preco: num(c.price) || num(c.unitPrice),

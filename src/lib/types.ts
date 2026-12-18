@@ -101,6 +101,8 @@ export interface PedidoItem {
 }
 
 export interface OpcaoItem {
+  /** id da opção no canal de fora (usado nos vínculos de tamanho/adicional) */
+  id_externo?: string;
   nome: string;
   quantidade: number;
   preco: number;

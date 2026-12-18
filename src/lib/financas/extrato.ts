@@ -18,12 +18,12 @@
 
 export const MAX_BYTES = 2 * 1024 * 1024;
 export const MAX_LINHAS = 5000;
-export const ORIGENS = ["ifood", "mercado_pago", "pagbank", "banco"] as const;
+export const ORIGENS = ["ifood", "99food", "mercado_pago", "pagbank", "banco"] as const;
 export type OrigemExtrato = (typeof ORIGENS)[number];
 export const TIPOS = ["previsto", "repasse", "taxa", "estorno", "ajuste"] as const;
 export type TipoLancamento = (typeof TIPOS)[number];
 
-export const ROTULO_ORIGEM: Record<OrigemExtrato, string> = { ifood: "iFood", mercado_pago: "Mercado Pago", pagbank: "PagBank", banco: "Banco (crédito na conta)" };
+export const ROTULO_ORIGEM: Record<OrigemExtrato, string> = { ifood: "iFood", "99food": "99Food", mercado_pago: "Mercado Pago", pagbank: "PagBank", banco: "Banco (crédito na conta)" };
 
 export interface LinhaExtrato {
   linha: number;

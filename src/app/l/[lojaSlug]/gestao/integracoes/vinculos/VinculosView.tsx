@@ -38,6 +38,12 @@ export function VinculosView({
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [escolha, setEscolha] = useState<Record<string, string>>({});
+  const [tamanho, setTamanho] = useState("");
+  const [adicionais, setAdicionais] = useState<Record<string, number> | null>(null);
+  const escolhas = () => ({
+    ...(tamanho ? { tamanhoId: tamanho } : {}),
+    ...(adicionais ? { opcoes: Object.entries(adicionais).filter(([, q]) => q > 0).map(([opcao_id, quantidade]) => ({ opcao_id, quantidade })) } : {}),
+  });
   const [impacto, setImpacto] = useState<{ chave: string; pedidoItemId: string; produtoId: string; dados: Impacto } | null>(null);
 
   async function executar(f: () => Promise<void>) {
@@ -55,13 +61,13 @@ export function VinculosView({
   const verImpacto = (p: PendenciaItem, produtoId: string) =>
     executar(async () => {
       const pedidoItemId = p.pedidoItemIds[0];
-      const d = await post<Impacto>("/api/estoque/regularizar", { lojaId, pedidoItemId, produtoId, confirmar: false });
+      const d = await post<Impacto>("/api/estoque/regularizar", { lojaId, pedidoItemId, produtoId, confirmar: false, ...escolhas() });
       setImpacto({ chave: chave(p), pedidoItemId, produtoId, dados: d });
     });
   const confirmar = () =>
     executar(async () => {
       if (!impacto) return;
-      await post("/api/estoque/regularizar", { lojaId, pedidoItemId: impacto.pedidoItemId, produtoId: impacto.produtoId, confirmar: true });
+      await post("/api/estoque/regularizar", { lojaId, pedidoItemId: impacto.pedidoItemId, produtoId: impacto.produtoId, confirmar: true, ...escolhas() });
       setImpacto(null);
       mostrarToast("Baixa registrada para este item do pedido.");
       router.refresh();
@@ -98,7 +104,7 @@ export function VinculosView({
                   {p.itemExternoId ? <p className="break-all text-xs text-admin-muted-foreground">Código no marketplace: {p.itemExternoId}</p> : <p className="text-xs text-admin-warning-foreground">Sem código do marketplace: só dá para regularizar o pedido item a item.</p>}
                   {p.sugestoes.length > 0 && <p className="text-xs text-admin-muted-foreground">Sugestão por nome (confirme, nome igual não garante que é o mesmo produto): {p.sugestoes.map((s) => s.nome).join(", ")}</p>}
                   <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                    <select aria-label={`Produto local para ${p.nome}`} value={produtoId} onChange={(e) => { setEscolha((x) => ({ ...x, [k]: e.target.value })); setImpacto(null); }} className={selectCls}>
+                    <select aria-label={`Produto local para ${p.nome}`} value={produtoId} onChange={(e) => { setEscolha((x) => ({ ...x, [k]: e.target.value })); setImpacto(null); setTamanho(""); setAdicionais(null); }} className={selectCls}>
                       <option value="">Escolher produto...</option>
                       {p.sugestoes.map((s) => <option key={`s-${s.produtoId}`} value={s.produtoId}>★ {s.nome}</option>)}
                       {dados.produtos.filter((x) => !p.sugestoes.some((s) => s.produtoId === x.id)).map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}
@@ -106,6 +112,32 @@ export function VinculosView({
                     {p.itemExternoId && <Button variant="outline" disabled={ocupado || !produtoId} onClick={() => salvar(p, produtoId)}>Vincular (pedidos novos)</Button>}
                     <Button variant="outline" disabled={ocupado || !produtoId} onClick={() => verImpacto(p, produtoId)}>Regularizar 1º pedido...</Button>
                   </div>
+                  {(() => {
+                    const prod = dados.produtos.find((x) => x.id === produtoId);
+                    if (!prod || prod.tamanhos.length + prod.opcoes.length === 0) return null;
+                    return (
+                      <div className="space-y-2 text-xs text-admin-foreground">
+                        {prod.tamanhos.length > 0 && (
+                          <select aria-label="Tamanho deste pedido" value={tamanho} onChange={(e) => { setTamanho(e.target.value); setImpacto(null); }} className={selectCls}>
+                            <option value="">Tamanho: pelo vínculo</option>
+                            {prod.tamanhos.map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}
+                          </select>
+                        )}
+                        {prod.opcoes.length > 0 && (
+                          <label className="flex items-center gap-2">
+                            <input type="checkbox" checked={adicionais !== null} onChange={(e) => { setAdicionais(e.target.checked ? {} : null); setImpacto(null); }} />
+                            Escolher adicionais à mão (nenhum marcado = veio sem adicional)
+                          </label>
+                        )}
+                        {adicionais && prod.opcoes.map((o) => (
+                          <label key={o.id} className="flex items-center gap-2">
+                            <input type="number" min={0} max={20} value={adicionais[o.id] ?? 0} onChange={(e) => { setAdicionais({ ...adicionais, [o.id]: Math.max(0, Number(e.target.value) || 0) }); setImpacto(null); }} className="h-9 w-16 rounded-md border border-admin-input bg-admin-card px-2" />
+                            {o.nome}
+                          </label>
+                        ))}
+                      </div>
+                    );
+                  })()}
                   {impacto?.chave === k && (
                     <div className="space-y-2 rounded-md bg-admin-muted p-3 text-xs text-admin-foreground">
                       {impacto.dados.ingredientes?.map((g) => (
@@ -124,6 +156,30 @@ export function VinculosView({
             })}
           </div>
         </Panel>
+
+        {dados.variacoes.length > 0 && (
+          <Panel>
+            <PanelHeader eyebrow="Ficha técnica" title="Tamanhos e adicionais" description="Diga a que tamanho ou adicional daqui corresponde cada opção que chegou nos pedidos. Vale para os pedidos novos." />
+            <div className="divide-y divide-admin-border">
+              {dados.variacoes.map((v) => {
+                const prod = dados.produtos.find((x) => x.id === v.produtoId)!;
+                return (
+                  <div key={v.chave} className="flex flex-wrap items-center justify-between gap-2 p-4 text-sm">
+                    <span className="min-w-0">
+                      <span className="block font-medium text-admin-foreground">{v.opcao ?? "O próprio item"}</span>
+                      <span className="block text-xs text-admin-muted-foreground">{v.item} · {prod.nome}</span>
+                    </span>
+                    <select aria-label={`Equivalente a ${v.opcao ?? v.item}`} value={v.alvo ?? ""} disabled={ocupado} className={selectCls} onChange={(e) => executar(async () => { await post("/api/integracoes/vinculos", { lojaId, conexaoId: conta.id, acao: "variacao", itemExternoId: v.chave, produtoId: v.produtoId, alvo: e.target.value || null }); mostrarToast("Salvo. Vale para os próximos pedidos."); router.refresh(); })}>
+                      <option value="">Sem vínculo</option>
+                      {prod.tamanhos.map((t) => <option key={t.id} value={`tamanho:${t.id}`}>Tamanho: {t.nome}</option>)}
+                      {v.opcao && prod.opcoes.map((o) => <option key={o.id} value={`opcao:${o.id}`}>Adicional: {o.nome}</option>)}
+                    </select>
+                  </div>
+                );
+              })}
+            </div>
+          </Panel>
+        )}
 
         <Panel>
           <PanelHeader eyebrow="Ligados" title="Itens vinculados" description="Vários itens (de contas diferentes) podem apontar para o mesmo produto e dividir o mesmo saldo." />

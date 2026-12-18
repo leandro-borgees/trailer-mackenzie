@@ -11,7 +11,7 @@ import { somarDias } from "@/lib/financas/periodo";
 
 const brl = (c: number) => formatMoney(c / 100);
 const NOME_GATEWAY: Record<string, string> = { mercado_pago: "Mercado Pago", pagbank: "PagBank" };
-const nomeCanal = (c: string) => (c === "ifood" ? "iFood" : c === "banco" ? "Banco" : "Site próprio");
+const nomeCanal = (c: string) => (c === "ifood" ? "iFood" : c === "99food" ? "99Food" : c === "banco" ? "Banco" : "Site próprio");
 const dataBR = (d: string) => d.split("-").reverse().join("/");
 
 function Nome({ g }: { g: GrupoResumo }) {
@@ -58,7 +58,7 @@ export function ResumoCanal({ resumo, demonstracao }: { resumo: ResumoCanais; de
         </div>
         {(resumo.contas?.length ?? 0) > 1 && (
           <label className="flex items-center gap-2 text-sm">
-            Conta do iFood
+            Conta
             <select className="rounded-md border border-admin-border bg-admin-card px-2 py-1" value={resumo.conta ?? ""} onChange={(e) => {
               const p = new URLSearchParams(sp.toString());
               if (e.target.value) p.set("conta", e.target.value); else p.delete("conta");
@@ -76,6 +76,7 @@ export function ResumoCanal({ resumo, demonstracao }: { resumo: ResumoCanais; de
             <select className="rounded-md border border-admin-border bg-admin-card px-2 py-1" value={filtro} onChange={(e) => setFiltro(e.target.value)}>
               <option value="todos">Todos</option>
               <option value="ifood">iFood</option>
+              <option value="99food">99Food</option>
               {gateways.map((g) => <option key={g} value={g}>{NOME_GATEWAY[g] ?? g}</option>)}
             </select>
           </label>

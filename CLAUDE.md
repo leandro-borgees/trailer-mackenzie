@@ -707,3 +707,9 @@ Plano, ordem e o que foi/não foi validado: `docs/plano-multiplas-contas.md`. Te
 - Ordem: aplicar `_a`, `_b`, `_c` -> publicar (o financeiro exige `_b` antes) -> depois `fonte_catalogo_d`.
 - Falta: vínculo de tamanhos/adicionais (nada os consome ainda), 99Food por conta no financeiro (não há extrato 99Food), telas não abertas logado.
 
+### Tamanhos/adicionais, regularização com escolha e extrato 99Food (18/12): commit local; NADA aplicado nem publicado
+- Migration `migrations-pendentes/2026-12-27_tamanhos_adicionais_99food.sql` (+ rollback). Vínculo de tamanho/adicional usa a chave `<item externo>><opção externa>` (tamanho do item: `<item>>`); não precisa da migration `fonte_catalogo_d`.
+- Ordem: aplicar a 2026-12-27 e DEPOIS publicar (extrato 99food e regularização com escolha dependem dela).
+- O pedido do iFood passa a guardar `id_externo` de cada opção. Na conta fonte, adicional importado casa sozinho por `ifood_opcao_id`.
+- 99Food: o pedido não traz id das opções, então adicional da 99 não se vincula; vira pendência e se regulariza escolhendo à mão.
+- Extrato 99Food usa o CSV padrão MesaViva (não há leitor do formato próprio da 99). Nada testado com pedido ou extrato real; telas não abertas logado.

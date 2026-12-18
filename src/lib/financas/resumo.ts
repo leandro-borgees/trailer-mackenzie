@@ -16,6 +16,7 @@ export interface AjusteExtrato {
 
 export function chaveDaOrigem(origem: OrigemExtrato): string {
   if (origem === "ifood") return "ifood|";
+  if (origem === "99food") return "99food|";
   if (origem === "banco") return "banco|";
   return `proprio|${origem}`;
 }

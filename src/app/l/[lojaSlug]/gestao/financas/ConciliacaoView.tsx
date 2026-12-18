@@ -26,7 +26,7 @@ const COR: Record<StatusRepasse, string> = {
   sem_vinculo: "bg-slate-200 text-slate-800",
   dados_insuficientes: "bg-slate-100 text-slate-700",
 };
-const brutoOrigem = (o: string) => (o === "ifood" ? "ifood" : "proprio");
+const brutoOrigem = (o: string) => (o === "ifood" || o === "99food" ? o : "proprio");
 
 function Selo({ s }: { s: StatusRepasse }) {
   return <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${COR[s]}`}>{ROTULO_STATUS[s]}</span>;
@@ -91,7 +91,7 @@ export function ConciliacaoView({ lojaSlug, dados, demonstracao }: { lojaSlug: s
           </select>
         </label>
         {(dados.contas?.length ?? 0) > 1 && (
-          <label className="grid gap-1">Conta do iFood
+          <label className="grid gap-1">Conta
             <select className="rounded-md border border-admin-border bg-admin-card px-2 py-1.5" value={contaF} onChange={(e) => mudar("conta", e.target.value === "todas" ? null : e.target.value)}>
               <option value="todas">Todas</option>
               {dados.contas!.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
@@ -282,18 +282,19 @@ function DetalheRepasse({ lojaSlug, repasse, dados, fechar }: { lojaSlug: string
 
 interface Previa { periodo_ini: string | null; periodo_fim: string | null; validas: number; novas: number; duplicadas: number; possiveis_duplicidades: number; arquivo_ja_importado: boolean; confirmado: boolean; erros: { linha: number; motivo: string }[] }
 
-function ImportarExtrato({ lojaSlug, contas, aberto, fechar }: { lojaSlug: string; contas: { id: string; nome: string }[]; aberto: boolean; fechar: () => void }) {
+function ImportarExtrato({ lojaSlug, contas, aberto, fechar }: { lojaSlug: string; contas: { id: string; nome: string; provedor: string }[]; aberto: boolean; fechar: () => void }) {
   const router = useRouter();
   const [origem, setOrigem] = useState<OrigemExtrato | "">("");
   const [arquivo, setArquivo] = useState<File | null>(null);
   const [conta, setConta] = useState("");
-  const pedeConta = origem === "ifood" && contas.length > 1;
+  const contasDaOrigem = contas.filter((c) => c.provedor === origem);
+  const pedeConta = contasDaOrigem.length > 1;
   const [previa, setPrevia] = useState<Previa | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const enviar = async (confirmar: boolean) => {
     if (!origem || !arquivo) return setErro("Escolha a origem e o arquivo.");
-    if (pedeConta && !conta) return setErro("Escolha de qual conta do iFood é este extrato.");
+    if (pedeConta && !conta) return setErro("Escolha de qual conta é este extrato.");
     setOcupado(true); setErro(null);
     const f = new FormData();
     f.set("lojaSlug", lojaSlug); f.set("origem", origem); f.set("arquivo", arquivo); f.set("confirmar", confirmar ? "1" : "0");
@@ -317,16 +318,16 @@ function ImportarExtrato({ lojaSlug, contas, aberto, fechar }: { lojaSlug: strin
         {!previa?.confirmado ? (
           <div className="space-y-3 text-sm">
             <label className="grid gap-1">1. Origem do extrato
-              <select className="rounded-md border border-admin-border bg-admin-card px-2 py-1.5" value={origem} onChange={(e) => { setOrigem(e.target.value as OrigemExtrato); setPrevia(null); }}>
+              <select className="rounded-md border border-admin-border bg-admin-card px-2 py-1.5" value={origem} onChange={(e) => { setOrigem(e.target.value as OrigemExtrato); setConta(""); setPrevia(null); }}>
                 <option value="">Escolha…</option>
                 {ORIGENS.map((o) => <option key={o} value={o}>{ROTULO_ORIGEM[o]}</option>)}
               </select>
             </label>
             {pedeConta && (
-              <label className="grid gap-1">Conta do iFood
+              <label className="grid gap-1">Conta
                 <select className="rounded-md border border-admin-border bg-admin-card px-2 py-1.5" value={conta} onChange={(e) => { setConta(e.target.value); setPrevia(null); }}>
                   <option value="">Escolha…</option>
-                  {contas.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
+                  {contasDaOrigem.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
                 </select>
               </label>
             )}

@@ -262,6 +262,21 @@ ok("linhas idênticas de duas contas entram nas duas (não viram duplicada)", x1
 ok("reenviar na mesma conta não duplica", (await naConta(K1, iguais)).arquivo_ja_importado === true);
 ok("conta de outra loja é recusada", (await erro(() => naConta(id(999), iguais))) !== null);
 ok("chamada antiga (sem conta) continua funcionando", (await importar(ADM1, L1, [linha({ repasse: "SEM", valor_centavos: 777 })])).novas === 1);
+{
+  const tudo = ler(repo + "/supabase/migrations-pendentes/2026-12-27_tamanhos_adicionais_99food.sql");
+  const e27 = await erro(() => db.exec("set local lock_timeout = '5s';\n" + tudo.slice(tudo.indexOf("-- extrato com origem 99food"))));
+  ok("parte de extrato da 2026-12-27 aplica", e27 === null, e27);
+  const K9 = id(903);
+  await db.exec(`insert into loja_integracoes (id, loja_id, provedor) values ('${K9}','${L1}','99food')`);
+  const r99 = await como(ADM1, () => um(`select extrato_importar($1,'99food','n.csv',$2,$3::jsonb,true,$4)`, [L1, hash("n99"), JSON.stringify([linha({ repasse: "N1" })]), K9]));
+  ok("extrato 99food importa na conta dela", r99.novas === 1, r99);
+  const rb = ler(repo + "/supabase/migrations-pendentes/_rollback_2026-12-27_tamanhos_adicionais_99food.sql");
+  const recusa = await erro(() => db.exec(rb.slice(0, rb.indexOf("delete from"))));
+  ok("rollback recusa com extrato 99food importado", recusa !== null && recusa.includes("99food"), recusa);
+  await db.exec("delete from extrato_lancamentos where origem='99food'; delete from extrato_lotes where origem='99food'");
+  const volta = await erro(() => db.exec("set lock_timeout = '5s';\n" + rb.slice(rb.indexOf("alter table public.extrato_lotes"))));
+  ok("rollback da parte de extrato aplica", volta === null, volta);
+}
 
 console.log(`\n${passou} passaram, ${falhas.length} falharam`);
 if (falhas.length) console.log(falhas.join("\n"));
