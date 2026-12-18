@@ -12,14 +12,17 @@ type LinhaPedido = Omit<PedidoAdmin, "itens" | "cliente_nome" | "cliente_celular
 /** Junta pedidos (da view do admin), itens e perfis num PedidoAdmin. Pedido
  * vindo de fora (iFood) não tem perfil: usa nome/celular gravados no próprio
  * pedido. Compartilhado entre a leitura no servidor e a do navegador. */
-export function montarPedidosAdmin(pedidos: LinhaPedido[], itens: PedidoItem[], perfis: PerfilResumo[]): PedidoAdmin[] {
+export function montarPedidosAdmin(pedidos: LinhaPedido[], itens: PedidoItem[], perfis: PerfilResumo[], pendencias: { pedido_id: string; nome: string }[] = []): PedidoAdmin[] {
   const perfilPorId = new Map(perfis.map((p) => [p.id, p]));
+  const pendentePorPedido = new Map<string, string[]>();
+  for (const x of pendencias) pendentePorPedido.set(x.pedido_id, [...(pendentePorPedido.get(x.pedido_id) ?? []), x.nome]);
 
   return pedidos.map((p) => {
     const perfil = p.cliente_id ? perfilPorId.get(p.cliente_id) : undefined;
     return {
       ...p,
       itens: itens.filter((i) => i.pedido_id === p.id),
+      ...(pendentePorPedido.has(p.id) ? { estoque_pendente: pendentePorPedido.get(p.id) } : {}),
       cliente_nome: p.cliente_nome_externo || (perfil ? `${perfil.nome} ${perfil.sobrenome}` : "Cliente"),
       cliente_celular: p.cliente_celular_externo || perfil?.celular || null,
     };

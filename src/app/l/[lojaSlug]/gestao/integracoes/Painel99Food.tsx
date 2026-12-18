@@ -3,7 +3,7 @@
 // Contas da 99Food da loja. Cada loja na 99Food é uma CONTA com o seu identificador de vínculo (`app_shop_id`),
 // que o lojista cadastra no portal da 99Food. A conta antiga usa o id da loja; as novas, o id da própria conta.
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { Panel, PanelHeader } from "@/components/admin/mesaviva/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { Input } from "@/components/ui/shadcn/input";
@@ -24,6 +24,7 @@ export function Painel99Food({
   multiplasContas: boolean;
 }) {
   const router = useRouter();
+  const { lojaSlug } = useParams<{ lojaSlug: string }>();
   const { mostrarToast } = useToast();
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -120,6 +121,9 @@ export function Painel99Food({
                     </span>
                   </label>
                   <div className="flex flex-wrap gap-2">
+                    <Button variant="outline" asChild>
+                      <a href={`/l/${lojaSlug}/gestao/integracoes/vinculos?conta=${c.id}`}>Vincular produtos</a>
+                    </Button>
                     {lojaDeTeste && (
                       <Button
                         variant="outline"

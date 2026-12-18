@@ -3,7 +3,7 @@
 // Contas do iFood da loja. Cada loja do iFood é uma CONTA (conexão) própria: tem nome curto, estado, última
 // consulta e é conectada/desconectada sozinha. Vários logins e várias lojas por login são aceitos.
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { ExternalLink } from "lucide-react";
 import { Panel, PanelHeader, StatusBadge } from "@/components/admin/mesaviva/shared";
 import { Button } from "@/components/ui/shadcn/button";
@@ -18,6 +18,9 @@ import {
   importarCardapioIfood,
   iniciarConexaoIfood,
   previaCardapioIfood,
+  previaTrocaFonte,
+  trocarFonteCatalogo,
+  type PreviaTrocaFonte,
   vincularLojasIfood,
   type LojaIfoodParaEscolher,
   type PreviaCardapio,
@@ -59,6 +62,7 @@ export function PainelIfood({
 }) {
   const router = useRouter();
   const { mostrarToast } = useToast();
+  const { lojaSlug } = useParams<{ lojaSlug: string }>();
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [fluxo, setFluxo] = useState<Fluxo | null>(null);
@@ -68,6 +72,8 @@ export function PainelIfood({
   const [pedirMerchant, setPedirMerchant] = useState(false);
   const [merchantManual, setMerchantManual] = useState("");
   const [previa, setPrevia] = useState<PreviaCardapio | null>(null);
+  const [novaFonte, setNovaFonte] = useState<string>("");
+  const [trocaPrevia, setTrocaPrevia] = useState<PreviaTrocaFonte | null>(null);
   const [nomes, setNomes] = useState<Record<string, string>>({});
 
   const ativas = contas.filter((c) => c.status !== "desconectada");
@@ -159,6 +165,18 @@ export function PainelIfood({
     });
   };
 
+  const fonteAtual = conectadas.find((c) => c.fonte_catalogo) ?? null;
+  const semFonteEscolhida = conectadas.length > 1 && !fonteAtual;
+  const verPreviaTroca = () => executar(async () => setTrocaPrevia(await previaTrocaFonte(lojaId, novaFonte)));
+  const confirmarTroca = () =>
+    executar(async () => {
+      await trocarFonteCatalogo(lojaId, novaFonte, fonteAtual?.id ?? null);
+      setTrocaPrevia(null);
+      setNovaFonte("");
+      setPrevia(null);
+      mostrarToast("Fonte do cardápio alterada. Produtos, estoque e histórico foram mantidos.");
+      router.refresh();
+    });
   const verPrevia = () => executar(async () => setPrevia(await previaCardapioIfood(lojaId)));
   const importar = () =>
     executar(async () => {
@@ -239,6 +257,11 @@ export function PainelIfood({
               <Button variant="outline" onClick={() => conectar(c.id)} disabled={ocupado || emFluxo}>
                 Reautorizar
               </Button>
+              {c.status === "conectada" && (
+                <Button variant="outline" asChild>
+                  <a href={`/l/${lojaSlug}/gestao/integracoes/vinculos?conta=${c.id}`}>Vincular produtos</a>
+                </Button>
+              )}
               <Button variant="outline" onClick={() => desconectar(c)} disabled={ocupado}>
                 Desconectar
               </Button>
@@ -255,17 +278,67 @@ export function PainelIfood({
           </p>
         )}
 
-        {comCatalogo && conectadas.length === 1 && (
-          <Button onClick={verPrevia} disabled={ocupado}>
-            {ocupado && !previa ? "Lendo cardápio..." : "Importar cardápio do iFood"}
-          </Button>
-        )}
-        {comCatalogo && conectadas.length > 1 && (
-          <p className="text-xs text-admin-muted-foreground">Importar cardápio funciona com uma conta do iFood por vez: desconecte as outras para importar.</p>
+        {comCatalogo && conectadas.length >= 1 && (
+          <div className="space-y-3 rounded-lg border border-admin-border p-4">
+            <p className="text-sm font-semibold text-admin-foreground">Fonte do cardápio</p>
+            <p className="text-xs text-admin-muted-foreground">
+              O cardápio é um só, daqui. Só <strong>uma</strong> conta do iFood por vez fornece os produtos na importação; as outras recebem pedidos e ligam seus itens aos
+              produtos daqui em &ldquo;Vincular produtos&rdquo;.
+              {fonteAtual ? ` Fonte atual: ${nomeDaConta(fonteAtual)}.` : conectadas.length === 1 ? ` Fonte: ${nomeDaConta(conectadas[0])}.` : " Nenhuma conta escolhida ainda."}
+            </p>
+            {!semFonteEscolhida && (
+              <Button onClick={verPrevia} disabled={ocupado}>
+                {ocupado && !previa ? "Lendo cardápio..." : `Importar cardápio de ${nomeDaConta(fonteAtual ?? conectadas[0])}`}
+              </Button>
+            )}
+            {conectadas.length > 1 && (
+              <div className="space-y-2">
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                  <select
+                    aria-label="Nova fonte do cardápio"
+                    value={novaFonte}
+                    onChange={(e) => { setNovaFonte(e.target.value); setTrocaPrevia(null); }}
+                    className="h-10 rounded-md border border-admin-input bg-admin-card px-3 text-sm text-admin-foreground"
+                  >
+                    <option value="">{semFonteEscolhida ? "Escolher a conta fonte..." : "Trocar a fonte para..."}</option>
+                    {conectadas.filter((c) => c.id !== fonteAtual?.id).map((c) => (
+                      <option key={c.id} value={c.id}>{nomeDaConta(c)}</option>
+                    ))}
+                  </select>
+                  <Button variant="outline" disabled={ocupado || !novaFonte} onClick={verPreviaTroca}>
+                    Ver o que muda
+                  </Button>
+                </div>
+                {trocaPrevia && (
+                  <div className="space-y-2 rounded-md bg-admin-muted p-3 text-xs text-admin-foreground">
+                    <p>
+                      <strong>{trocaPrevia.atual ? `${trocaPrevia.atual.nome} → ` : "Nova fonte: "}{trocaPrevia.nova.nome}</strong>. Nada é apagado: produtos, estoque, ficha técnica e histórico ficam.
+                    </p>
+                    <p>{trocaPrevia.vinculados.length} item(ns) da nova fonte já ligados a produtos daqui · {trocaPrevia.semVinculo.length} sem vínculo.</p>
+                    {trocaPrevia.semVinculo.filter((i) => i.sugestao).length > 0 && (
+                      <p>
+                        Conflito (mesmo nome, não confirmado): {trocaPrevia.semVinculo.filter((i) => i.sugestao).map((i) => i.item).join(", ")}. Confirme em &ldquo;Vincular produtos&rdquo; antes de importar.
+                      </p>
+                    )}
+                    {trocaPrevia.paraRevisao.length > 0 && <p>Para revisão (não vêm da nova fonte, continuam aqui): {trocaPrevia.paraRevisao.join(", ")}.</p>}
+                    <Button onClick={confirmarTroca} disabled={ocupado}>Confirmar troca de fonte</Button>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
         )}
 
         {previa && (
           <div className="space-y-3 rounded-lg border border-admin-border p-4">
+            <p className="text-xs text-admin-muted-foreground">
+              Fonte: <strong>{previa.fonte.nome}</strong>. Atualiza nos produtos já ligados: {previa.campos.join("; ")}. Estoque, ficha técnica, custos e pausas manuais não são tocados.
+            </p>
+            {previa.conflitos.length > 0 && (
+              <p className="text-xs text-admin-warning-foreground">
+                Mesmo nome de produto daqui sem vínculo (a importação criaria outro produto): {previa.conflitos.join(", ")}. Se for o mesmo, ligue em &ldquo;Vincular produtos&rdquo; antes.
+              </p>
+            )}
             <p className="text-sm font-semibold text-admin-foreground">
               {previa.itens.filter((i) => i.situacao === "novo").length} novo(s) · {previa.itens.filter((i) => i.situacao === "atualizado").length} a atualizar ·{" "}
               {previa.itens.filter((i) => i.situacao === "igual").length} sem mudança
@@ -287,7 +360,7 @@ export function PainelIfood({
                 </li>
               ))}
             </ul>
-            {previa.removidos.length > 0 && <p className="text-xs text-admin-muted-foreground">Não vieram mais do iFood (continuam aqui): {previa.removidos.join(", ")}.</p>}
+            {previa.removidos.length > 0 && <p className="text-xs text-admin-muted-foreground">Não aparecem mais no catálogo desta fonte (ficam para revisão, nada é removido): {previa.removidos.join(", ")}.</p>}
             {previa.avisos.map((a) => (
               <p key={a} className="text-xs text-admin-warning-foreground">{a}</p>
             ))}

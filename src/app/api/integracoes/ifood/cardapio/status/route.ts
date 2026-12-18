@@ -1,11 +1,10 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { sincronizarDisponibilidadeIfood } from "@/lib/ifood/pausar-item";
+import { sincronizarDisponibilidadePorConta } from "@/lib/ifood/pausar-item";
 import { moduloIfoodAtivo } from "@/lib/ifood/modulos";
 
-/** "Disponível hoje" de um produto importado do iFood: pausa/reativa o item no
- * iFood. O painel chama isto ANTES de gravar aqui; se o iFood recusar, nada
- * muda. Produto sem vínculo com o iFood, ou loja sem iFood conectado, não
+/** "Disponível hoje" de um produto vinculado ao iFood: pausa/reativa o item em cada conta vinculada e devolve o
+ * resultado por conta (confirmado, falhou, ação manual). Produto sem vínculo com o iFood, ou loja sem iFood conectado, não
  * precisa de nada (sincronizado: false) e a mudança local segue normal. */
 export async function POST(request: Request) {
   const { produtoId, disponivel } = await request.json().catch(() => ({}));
@@ -27,10 +26,11 @@ export async function POST(request: Request) {
   const { data: ehAdmin } = await supabase.rpc("is_admin_da_loja", { p_loja_id: produto.loja_id });
   if (!ehAdmin) return NextResponse.json({ error: "Sem permissão." }, { status: 403 });
   try {
-    const sincronizado = await sincronizarDisponibilidadeIfood(produto.loja_id, produto.id, disponivel);
-    return NextResponse.json({ sincronizado });
+    // resultado por conta; a mudança local segue sempre (uma conta com falha não desfaz nem bloqueia as outras)
+    const contas = await sincronizarDisponibilidadePorConta(produto.loja_id, produto.id, disponivel);
+    return NextResponse.json({ sincronizado: contas.some((c) => c.estado === "confirmado"), contas });
   } catch (e) {
     console.error("[ifood] não pausou/reativou o item", e);
-    return NextResponse.json({ error: "O iFood não aceitou a mudança. O item continua como estava." }, { status: 502 });
+    return NextResponse.json({ error: "Não foi possível sincronizar com o iFood agora." }, { status: 502 });
   }
 }

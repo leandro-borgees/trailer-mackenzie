@@ -132,14 +132,16 @@ export async function buscarPedidosAdminSupabase(lojaId: string): Promise<Pedido
   const ids = pedidos.map((p) => p.id);
   const clienteIds = idsDeClientes(pedidos);
 
-  const [{ data: itens, error: erroItens }, { data: perfis, error: erroPerfis }] = await Promise.all([
+  const [{ data: itens, error: erroItens }, { data: perfis, error: erroPerfis }, { data: pendencias }] = await Promise.all([
     supabase.from("pedido_itens").select("*").in("pedido_id", ids),
     clienteIds.length
       ? supabase.from("perfis").select("id, nome, sobrenome, celular").in("id", clienteIds)
       : Promise.resolve({ data: [], error: null }),
+    // pendência de estoque é informação extra: se a leitura falhar, a fila segue sem ela
+    supabase.from("estoque_sem_vinculo").select("pedido_id, nome").in("pedido_id", ids).is("resolvido_em", null),
   ]);
   if (erroItens) throw erroItens;
   if (erroPerfis) throw erroPerfis;
 
-  return montarPedidosAdmin(pedidos, itens ?? [], perfis ?? []);
+  return montarPedidosAdmin(pedidos, itens ?? [], perfis ?? [], (pendencias ?? []) as { pedido_id: string; nome: string }[]);
 }

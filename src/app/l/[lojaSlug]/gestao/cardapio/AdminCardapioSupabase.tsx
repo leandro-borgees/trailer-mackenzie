@@ -86,9 +86,11 @@ export function AdminCardapioSupabase({
     const novoValor = !alvo.disponivel_hoje;
     setProdutos((atual) => atual.map((p) => (p.id === id ? { ...p, disponivel_hoje: novoValor } : p)));
     try {
-      // item importado do iFood: pausa/reativa lá PRIMEIRO (se o iFood recusar, nada muda)
-      if (alvo.ifood_item_id) await sincronizarDisponibilidadeIfood(id, novoValor);
+      // marketplaces: resultado POR CONTA (uma falha não bloqueia as outras nem a mudança aqui)
+      const contas = await sincronizarDisponibilidadeIfood(id, novoValor).catch(() => []);
       await atualizarDisponibilidadeSupabase(id, novoValor);
+      const ruins = contas.filter((c) => c.estado !== "confirmado");
+      if (ruins.length > 0) mostrarToast(ruins.map((c) => `${c.conta}: ${c.estado === "manual" ? "ação manual necessária" : "falhou"}`).join(" · "), "erro");
     } catch (e) {
       setProdutos((atual) => atual.map((p) => (p.id === id ? { ...p, disponivel_hoje: !novoValor } : p)));
       console.error(e);

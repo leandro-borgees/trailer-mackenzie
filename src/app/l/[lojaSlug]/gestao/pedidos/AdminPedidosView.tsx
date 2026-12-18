@@ -500,6 +500,9 @@ export function AdminPedidosView({
               {novo && (
                 <span className="rounded-full bg-[#c2410c] px-2 py-0.5 text-[10px] font-extrabold uppercase text-white">Novo</span>
               )}
+              {p.estoque_pendente && (
+                <span title={`Itens sem vínculo de estoque: ${p.estoque_pendente.join(", ")}`} className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold uppercase text-amber-900">Estoque pendente</span>
+              )}
               <span className={cn("truncate font-extrabold tabular-nums", col === "pronto" || grande ? "text-xl" : "text-sm")}>
                 #{p.origem && p.origem !== "proprio" && p.origem_codigo ? p.origem_codigo : p.id.slice(0, 8)}
               </span>
@@ -919,6 +922,11 @@ export function AdminPedidosView({
               <EstadoRastreioLinha atualizadoEm={posicoes[aberto.id] ?? null} agora={agora} />
             )}
 
+            {aberto.estoque_pendente && (
+              <p role="note" className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900">
+                Estoque pendente: estes itens não têm vínculo e não baixaram estoque: {aberto.estoque_pendente.join(", ")}. Vincule em Integrações &gt; Vincular produtos e regularize este pedido.
+              </p>
+            )}
             {nomeDaConta(aberto) === NOME_CONTA_NAO_IDENTIFICADA && (
               <p role="note" className="rounded-lg border border-admin-warning/40 bg-admin-warning-soft px-3 py-2 text-xs font-semibold text-admin-warning-foreground">
                 Pedido antigo sem a conta de origem comprovada. Como a loja tem mais de uma conta deste canal, o painel não envia ações ao marketplace para ele.

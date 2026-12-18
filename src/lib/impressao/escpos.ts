@@ -66,6 +66,7 @@ function montarUmaVia(pedido: PedidoAdmin, nomeLoja: string, config: ConfigImpre
   for (const l of quebrar(`Cliente: ${pedido.cliente_nome}`, colunas)) e.line(l);
   if (config.mostrarTelefone && pedido.cliente_celular) e.line(`Tel: ${pedido.cliente_celular}`);
   if (externo) {
+    if (pedido.estoque_pendente) for (const l of quebrar(`ESTOQUE PENDENTE: ${pedido.estoque_pendente.join(", ")}`, colunas)) e.bold(true).line(l).bold(false);
     if (pedido.origem_nome) for (const l of quebrar(`Conta: ${pedido.origem_nome} (${canal})`, colunas)) e.bold(true).line(l).bold(false);
     e.bold(true).line(dados?.tipo === "entrega" ? `ENTREGA (${canal})` : `RETIRADA (${canal})`).bold(false);
     if (dados?.tipo === "entrega" && dados.endereco) for (const l of quebrar(`End: ${dados.endereco}`, colunas)) e.line(l);

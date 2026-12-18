@@ -45,12 +45,34 @@ export interface ItemPreviaCardapio {
   preco: number;
   grupos: number;
   situacao: "novo" | "atualizado" | "igual";
+  conflito?: boolean;
 }
 
 export interface PreviaCardapio {
+  fonte: { id: string; nome: string };
+  fonteImplicita: boolean;
+  contas: { id: string; nome: string; fonte: boolean }[];
+  campos: string[];
   itens: ItemPreviaCardapio[];
+  conflitos: string[];
   removidos: string[];
   avisos: string[];
+}
+
+export interface PreviaTrocaFonte {
+  atual: { id: string; nome: string } | null;
+  nova: { id: string; nome: string };
+  vinculados: { item: string; produto: string }[];
+  semVinculo: { itemId: string; item: string; sugestao: { id: string; nome: string } | null }[];
+  paraRevisao: string[];
+}
+
+export function previaTrocaFonte(lojaId: string, novaId: string) {
+  return chamar<PreviaTrocaFonte>("cardapio/fonte", { lojaId, acao: "previa", novaId });
+}
+
+export function trocarFonteCatalogo(lojaId: string, novaId: string, esperadaId: string | null) {
+  return chamar<{ alterada: boolean }>("cardapio/fonte", { lojaId, acao: "trocar", novaId, esperadaId });
 }
 
 export interface ResultadoImportacaoCardapio {
@@ -73,7 +95,14 @@ export function configurarIfood(lojaId: string, conexaoId: string, config: { sin
 }
 
 /** Pausa/reativa no iFood o item importado; devolve se houve sincronização. */
-export async function sincronizarDisponibilidadeIfood(produtoId: string, disponivel: boolean): Promise<boolean> {
-  const dados = await chamar<{ sincronizado?: boolean }>("cardapio/status", { produtoId, disponivel });
-  return !!dados.sincronizado;
+export interface ResultadoContaPausa {
+  conexaoId: string;
+  conta: string;
+  estado: "confirmado" | "falhou" | "manual";
+  detalhe?: string;
+}
+
+export async function sincronizarDisponibilidadeIfood(produtoId: string, disponivel: boolean): Promise<ResultadoContaPausa[]> {
+  const dados = await chamar<{ contas?: ResultadoContaPausa[] }>("cardapio/status", { produtoId, disponivel });
+  return dados.contas ?? [];
 }

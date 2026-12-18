@@ -1,0 +1,147 @@
+"use client";
+
+// "Vincular produtos" de UMA conta: liga itens do marketplace a produtos locais SEM importar outro cardápio.
+// Vale para pedidos novos; pedidos já recebidos mantêm a origem e a composição que tinham. Nome igual é só sugestão.
+import { useState } from "react";
+import { useParams, useRouter } from "next/navigation";
+import { AppShell } from "@/components/admin/mesaviva/app-shell";
+import { PageHeader, Panel, PanelHeader } from "@/components/admin/mesaviva/shared";
+import { Button } from "@/components/ui/shadcn/button";
+import { useToast } from "@/components/ui/toast/toast-context";
+import type { VinculosDaConta, PendenciaItem } from "@/lib/integracoes/vinculos";
+
+async function post<T>(url: string, corpo: Record<string, unknown>): Promise<T> {
+  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error ?? "Não foi possível concluir.");
+  return d as T;
+}
+
+interface Impacto { produto: string; quantidade: number; controla_estoque: boolean; saldo_antes: number | null; saldo_depois: number | null }
+
+export function VinculosView({
+  nomeLoja,
+  lojaId,
+  conta,
+  outrasContas,
+  dados,
+}: {
+  nomeLoja: string;
+  lojaId: string;
+  conta: { id: string; nome: string; provedor: string };
+  outrasContas: { id: string; nome: string }[];
+  dados: VinculosDaConta;
+}) {
+  const { lojaSlug } = useParams<{ lojaSlug: string }>();
+  const router = useRouter();
+  const { mostrarToast } = useToast();
+  const [ocupado, setOcupado] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  const [escolha, setEscolha] = useState<Record<string, string>>({});
+  const [impacto, setImpacto] = useState<{ chave: string; pedidoItemId: string; produtoId: string; dados: Impacto } | null>(null);
+
+  async function executar(f: () => Promise<void>) {
+    setOcupado(true);
+    setErro(null);
+    try { await f(); } catch (e) { setErro(e instanceof Error ? e.message : "Não foi possível concluir."); } finally { setOcupado(false); }
+  }
+  const chave = (p: PendenciaItem) => p.itemExternoId ?? `nome:${p.nome}`;
+  const salvar = (p: PendenciaItem, produtoId: string) =>
+    executar(async () => {
+      await post("/api/integracoes/vinculos", { lojaId, conexaoId: conta.id, acao: "salvar", itemExternoId: p.itemExternoId, produtoId });
+      mostrarToast("Vínculo salvo. Vale para os próximos pedidos.");
+      router.refresh();
+    });
+  const verImpacto = (p: PendenciaItem, produtoId: string) =>
+    executar(async () => {
+      const pedidoItemId = p.pedidoItemIds[0];
+      const d = await post<Impacto>("/api/estoque/regularizar", { lojaId, pedidoItemId, produtoId, confirmar: false });
+      setImpacto({ chave: chave(p), pedidoItemId, produtoId, dados: d });
+    });
+  const confirmar = () =>
+    executar(async () => {
+      if (!impacto) return;
+      await post("/api/estoque/regularizar", { lojaId, pedidoItemId: impacto.pedidoItemId, produtoId: impacto.produtoId, confirmar: true });
+      setImpacto(null);
+      mostrarToast("Baixa registrada para este item do pedido.");
+      router.refresh();
+    });
+
+  const selectCls = "h-10 w-full rounded-md border border-admin-input bg-admin-card px-3 text-sm text-admin-foreground sm:w-64";
+  return (
+    <AppShell lojaSlug={lojaSlug} nomeLoja={nomeLoja}>
+      <div className="space-y-6">
+        <PageHeader title="Vincular produtos" description={`Itens de ${conta.nome} ligados aos produtos do cardápio local.`} />
+        {outrasContas.length > 1 && (
+          <div className="flex flex-wrap gap-2">
+            {outrasContas.map((c) => (
+              <Button key={c.id} variant={c.id === conta.id ? "default" : "outline"} asChild>
+                <a href={`/l/${lojaSlug}/gestao/integracoes/vinculos?conta=${c.id}`}>{c.nome}</a>
+              </Button>
+            ))}
+          </div>
+        )}
+        {erro && <p role="alert" className="text-sm text-admin-destructive">{erro}</p>}
+
+        <Panel>
+          <PanelHeader eyebrow="Pendências" title="Sem vínculo" description="Itens recebidos que ainda não baixam estoque. Ligar vale para os pedidos novos; cada pedido antigo é regularizado por você, um a um." />
+          <div className="divide-y divide-admin-border">
+            {dados.pendentes.length === 0 && <p className="p-5 text-sm text-admin-muted-foreground">Nenhum item sem vínculo nesta conta.</p>}
+            {dados.pendentes.map((p) => {
+              const k = chave(p);
+              const produtoId = escolha[k] ?? "";
+              return (
+                <div key={k} className="space-y-2 p-4">
+                  <p className="text-sm font-semibold text-admin-foreground">
+                    {p.nome} <span className="font-normal text-admin-muted-foreground">· {p.pedidos} pedido(s), {p.quantidade} un.</span>
+                  </p>
+                  {p.itemExternoId ? <p className="break-all text-xs text-admin-muted-foreground">Código no marketplace: {p.itemExternoId}</p> : <p className="text-xs text-admin-warning-foreground">Sem código do marketplace: só dá para regularizar o pedido item a item.</p>}
+                  {p.sugestoes.length > 0 && <p className="text-xs text-admin-muted-foreground">Sugestão por nome (confirme, nome igual não garante que é o mesmo produto): {p.sugestoes.map((s) => s.nome).join(", ")}</p>}
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                    <select aria-label={`Produto local para ${p.nome}`} value={produtoId} onChange={(e) => { setEscolha((x) => ({ ...x, [k]: e.target.value })); setImpacto(null); }} className={selectCls}>
+                      <option value="">Escolher produto...</option>
+                      {p.sugestoes.map((s) => <option key={`s-${s.produtoId}`} value={s.produtoId}>★ {s.nome}</option>)}
+                      {dados.produtos.filter((x) => !p.sugestoes.some((s) => s.produtoId === x.id)).map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}
+                    </select>
+                    {p.itemExternoId && <Button variant="outline" disabled={ocupado || !produtoId} onClick={() => salvar(p, produtoId)}>Vincular (pedidos novos)</Button>}
+                    <Button variant="outline" disabled={ocupado || !produtoId} onClick={() => verImpacto(p, produtoId)}>Regularizar 1º pedido...</Button>
+                  </div>
+                  {impacto?.chave === k && (
+                    <div className="space-y-2 rounded-md bg-admin-muted p-3 text-xs text-admin-foreground">
+                      {impacto.dados.controla_estoque ? (
+                        <p>{impacto.dados.produto}: saldo {impacto.dados.saldo_antes} → {impacto.dados.saldo_depois} (baixa de {impacto.dados.quantidade}).</p>
+                      ) : (
+                        <p>{impacto.dados.produto} não controla estoque: o item só sai da lista de pendências.</p>
+                      )}
+                      <Button onClick={confirmar} disabled={ocupado}>Confirmar baixa deste item</Button>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </Panel>
+
+        <Panel>
+          <PanelHeader eyebrow="Ligados" title="Itens vinculados" description="Vários itens (de contas diferentes) podem apontar para o mesmo produto e dividir o mesmo saldo." />
+          <div className="divide-y divide-admin-border">
+            {dados.vinculados.length === 0 && <p className="p-5 text-sm text-admin-muted-foreground">Nenhum vínculo ainda.</p>}
+            {dados.vinculados.map((v) => (
+              <div key={`${v.tipo}-${v.itemExternoId}`} className="flex flex-wrap items-center justify-between gap-2 p-4 text-sm">
+                <span className="min-w-0">
+                  <span className="block truncate font-medium text-admin-foreground">{v.produtoNome}</span>
+                  <span className="block break-all text-xs text-admin-muted-foreground">
+                    {v.itemExternoId} · {v.origem === "importado" ? "da importação" : v.origem === "confirmado" ? "confirmado por você" : "sugerido (não vale para baixa)"}
+                  </span>
+                </span>
+                <Button variant="outline" disabled={ocupado} onClick={() => executar(async () => { await post("/api/integracoes/vinculos", { lojaId, conexaoId: conta.id, acao: "remover", itemExternoId: v.itemExternoId }); router.refresh(); })}>
+                  Desfazer
+                </Button>
+              </div>
+            ))}
+          </div>
+        </Panel>
+      </div>
+    </AppShell>
+  );
+}

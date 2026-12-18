@@ -18,10 +18,19 @@ export interface ItemPrevia {
   preco: number;
   grupos: number;
   situacao: SituacaoItem;
+  /** nome igual ao de um produto local sem vínculo: nome igual NÃO prova que é o mesmo produto */
+  conflito: boolean;
 }
 
 export interface PreviaImportacao {
+  fonte: FonteCatalogo;
+  /** true = nenhuma conta estava marcada como fonte (a única conta conectada vale) */
+  fonteImplicita: boolean;
+  contas: { id: string; nome: string; fonte: boolean }[];
+  campos: string[];
   itens: ItemPrevia[];
+  conflitos: string[];
+  /** itens vinculados à fonte que não aparecem mais no catálogo dela: ficam para revisão, nunca são removidos */
   removidos: string[];
   avisos: string[];
 }
@@ -37,50 +46,88 @@ interface ProdutoExistente {
   produto_grupos: { ifood_grupo_id: string | null; nome: string; minimo: number; maximo: number; produto_opcoes: { ifood_opcao_id: string | null; nome: string; preco: number; disponivel: boolean }[] }[];
 }
 
-/** Cardápio de delivery (contexto DEFAULT) da loja conectada, já mapeado. */
-/** A importação de cardápio ainda atende UMA conta do iFood por loja: `produtos.ifood_item_id` é um só por produto
- * e os grupos/opções são substituídos a cada importação. Com 2+ contas conectadas ela recusa em vez de misturar
- * os cardápios (o vínculo por conta, `produto_vinculos_externos`, já existe pra baixa de estoque). */
-async function buscarCatalogo(lojaId: string) {
-  const supabase = createServiceRoleClient();
-  const { data: contas, error } = await supabase
+export interface FonteCatalogo {
+  id: string;
+  nome: string;
+}
+
+export interface ContaCatalogo {
+  id: string;
+  merchant_id: string;
+  nome: string;
+  fonte: boolean;
+}
+
+const nomeConta = (c: { merchant_nome?: string | null; nome_curto?: string | null }) => c.nome_curto?.trim() || c.merchant_nome?.trim() || "Conta do iFood";
+
+/** Contas do iFood da loja que podem fornecer catálogo (conectadas, com merchant). Só aqui existe módulo Catalog:
+ * a capacidade real depende de `IFOOD_MODULOS_ATIVOS` (checado nas rotas). */
+export async function contasCatalogo(lojaId: string): Promise<ContaCatalogo[]> {
+  const { data, error } = await createServiceRoleClient()
     .from("loja_integracoes")
-    .select("id, merchant_id, status")
+    .select("id, merchant_id, merchant_nome, nome_curto, fonte_catalogo")
     .eq("loja_id", lojaId)
     .eq("provedor", "ifood")
     .eq("status", "conectada")
-    .not("merchant_id", "is", null);
+    .not("merchant_id", "is", null)
+    .order("criado_em");
   if (error) throw error;
-  if ((contas ?? []).length > 1) {
-    throw new ErroIfood("Importar cardápio ainda funciona com uma conta do iFood por loja. Desconecte as outras para importar.", 409);
-  }
-  const integracao = contas?.[0];
-  if (!integracao) throw new ErroIfood("Conecte a loja ao iFood primeiro.", 409);
-  const conexao = comoConexaoId(integracao.id as string);
-
-  const merchantId = integracao.merchant_id as string;
-  const catalogos = await ifoodFetch<CatalogoIfood[]>(conexao, `/catalog/v2.0/merchants/${merchantId}/catalogs`);
-  const catalogo = catalogos?.find((c) => c.context?.includes("DEFAULT")) ?? catalogos?.[0];
-  if (!catalogo) throw new ErroIfood("Nenhum catálogo encontrado no iFood.", 404);
-
-  const categorias = await ifoodFetch<unknown>(
-    conexao,
-    `/catalog/v2.0/merchants/${merchantId}/catalogs/${catalogo.catalogId}/categories?includeItems=true`,
-  );
-  return { ...mapearCatalogoIfood(categorias), conexaoId: integracao.id as string };
+  return (data ?? []).map((c) => ({ id: c.id as string, merchant_id: c.merchant_id as string, nome: nomeConta(c), fonte: !!c.fonte_catalogo }));
 }
 
-async function lerExistentes(lojaId: string): Promise<Map<string, ProdutoExistente>> {
+/** Fonte de importação da loja: a conta marcada; sem marca, a única conta conectada. Com 2+ e nenhuma marcada, o
+ * lojista precisa escolher (nunca adivinhamos). */
+export async function resolverFonte(lojaId: string): Promise<ContaCatalogo & { implicita: boolean }> {
+  const contas = await contasCatalogo(lojaId);
+  const marcada = contas.find((c) => c.fonte);
+  if (marcada) return { ...marcada, implicita: false };
+  if (contas.length === 1) return { ...contas[0], implicita: true };
+  if (contas.length === 0) throw new ErroIfood("Conecte a loja ao iFood primeiro (ou a fonte atual está desconectada).", 409);
+  throw new ErroIfood("Escolha qual conta do iFood é a fonte do cardápio antes de importar.", 409);
+}
+
+export async function lerCatalogoDaConta(conta: ContaCatalogo) {
+  const conexao = comoConexaoId(conta.id);
+  const catalogos = await ifoodFetch<CatalogoIfood[]>(conexao, `/catalog/v2.0/merchants/${conta.merchant_id}/catalogs`);
+  const catalogo = catalogos?.find((c) => c.context?.includes("DEFAULT")) ?? catalogos?.[0];
+  if (!catalogo) throw new ErroIfood("Nenhum catálogo encontrado no iFood.", 404);
+  const categorias = await ifoodFetch<unknown>(
+    conexao,
+    `/catalog/v2.0/merchants/${conta.merchant_id}/catalogs/${catalogo.catalogId}/categories?includeItems=true`,
+  );
+  return { ...mapearCatalogoIfood(categorias), conexaoId: conta.id };
+}
+
+/** Cardápio de delivery (contexto DEFAULT) da FONTE da loja, já mapeado. */
+async function buscarCatalogo(lojaId: string) {
+  const fonte = await resolverFonte(lojaId);
+  return { ...(await lerCatalogoDaConta(fonte)), fonte };
+}
+
+const SELECAO_PRODUTO =
+  "id, ifood_item_id, nome, descricao, categoria, preco, imagem_url, produto_grupos(ifood_grupo_id, nome, minimo, maximo, produto_opcoes(ifood_opcao_id, nome, preco, disponivel))";
+
+/** Produtos locais já ligados à conta (identidade = vínculo da conexão, NUNCA o nome). Produto antigo só com a coluna
+ * `ifood_item_id` conta como dessa conta quando ela é a única do iFood na loja (é o que a importação antiga gravava). */
+async function lerExistentes(lojaId: string, conexaoId: string, unicaConta: boolean): Promise<Map<string, ProdutoExistente>> {
   const supabase = createServiceRoleClient();
-  const { data, error } = await supabase
-    .from("produtos")
-    .select(
-      "id, ifood_item_id, nome, descricao, categoria, preco, imagem_url, produto_grupos(ifood_grupo_id, nome, minimo, maximo, produto_opcoes(ifood_opcao_id, nome, preco, disponivel))",
-    )
+  const { data: vinculos, error } = await supabase
+    .from("produto_vinculos_externos")
+    .select(`item_externo_id, produtos!inner(${SELECAO_PRODUTO})`)
     .eq("loja_id", lojaId)
-    .not("ifood_item_id", "is", null);
+    .eq("integracao_id", conexaoId)
+    .eq("tipo", "item");
   if (error) throw error;
-  return new Map((data as unknown as ProdutoExistente[]).map((p) => [p.ifood_item_id, p]));
+  const mapa = new Map<string, ProdutoExistente>();
+  for (const v of (vinculos ?? []) as unknown as { item_externo_id: string; produtos: ProdutoExistente }[]) {
+    mapa.set(v.item_externo_id, { ...v.produtos, ifood_item_id: v.item_externo_id });
+  }
+  if (unicaConta) {
+    const { data: legado, error: erroLegado } = await supabase.from("produtos").select(SELECAO_PRODUTO).eq("loja_id", lojaId).not("ifood_item_id", "is", null);
+    if (erroLegado) throw erroLegado;
+    for (const p of (legado ?? []) as unknown as ProdutoExistente[]) if (!mapa.has(p.ifood_item_id)) mapa.set(p.ifood_item_id, p);
+  }
+  return mapa;
 }
 
 const assinaturaGrupos = (grupos: { ifood_grupo_id: string | null; nome: string; minimo: number; maximo: number; opcoes: { ifood_opcao_id: string | null; nome: string; preco: number; disponivel: boolean }[] }[]) =>
@@ -104,22 +151,45 @@ function situacao(novo: ProdutoImportado, atual: ProdutoExistente | undefined): 
   return igual ? "igual" : "atualizado";
 }
 
+/** Campos que a importação ATUALIZA nos produtos já vinculados. O resto (estoque, ficha técnica, custos, pausa manual,
+ * disponível hoje, ativo) nunca é tocado. */
+export const CAMPOS_ATUALIZADOS = ["nome", "descrição", "categoria", "preço", "foto (só se o iFood tiver)", "variações e adicionais (grupos e opções são substituídos)"];
+
 /** O que a importação faria, sem gravar nada. */
 export async function previaImportacao(lojaId: string): Promise<PreviaImportacao> {
-  const [catalogo, existentes] = await Promise.all([buscarCatalogo(lojaId), lerExistentes(lojaId)]);
+  const catalogo = await buscarCatalogo(lojaId);
+  const contas = await contasCatalogo(lojaId);
+  const existentes = await lerExistentes(lojaId, catalogo.fonte.id, contas.length === 1);
   const idsNoIfood = new Set(catalogo.produtos.map((p) => p.ifood_item_id));
-
-  return {
-    itens: catalogo.produtos.map((p) => ({
+  const nomesLocais = await nomesDeProdutosLocais(lojaId);
+  const itens = catalogo.produtos.map((p) => {
+    const atual = existentes.get(p.ifood_item_id);
+    return {
       nome: p.nome,
       categoria: p.categoria,
       preco: p.preco,
       grupos: p.grupos.length,
-      situacao: situacao(p, existentes.get(p.ifood_item_id)),
-    })),
+      situacao: situacao(p, atual),
+      // item novo cujo nome já existe como produto local SEM vínculo: a importação criaria outro produto.
+      conflito: !atual && nomesLocais.has(p.nome.trim().toLowerCase()),
+    };
+  });
+  return {
+    fonte: { id: catalogo.fonte.id, nome: catalogo.fonte.nome },
+    fonteImplicita: catalogo.fonte.implicita,
+    contas: contas.map((c) => ({ id: c.id, nome: c.nome, fonte: c.id === catalogo.fonte.id })),
+    campos: CAMPOS_ATUALIZADOS,
+    itens,
+    conflitos: itens.filter((i) => i.conflito).map((i) => i.nome),
     removidos: [...existentes.values()].filter((e) => !idsNoIfood.has(e.ifood_item_id)).map((e) => e.nome),
     avisos: catalogo.avisos,
   };
+}
+
+async function nomesDeProdutosLocais(lojaId: string): Promise<Set<string>> {
+  const { data, error } = await createServiceRoleClient().from("produtos").select("nome").eq("loja_id", lojaId);
+  if (error) throw error;
+  return new Set((data ?? []).map((p) => String(p.nome).trim().toLowerCase()));
 }
 
 export interface ResultadoImportacao {
@@ -133,8 +203,14 @@ export interface ResultadoImportacao {
  * e estoque de produto que já existia; produto novo entra como RASCUNHO (inativo
  * no cardápio, visível no painel: o lojista revisa preços e publica). Grupos/opções do produto são substituídos. */
 export async function importarCardapio(lojaId: string): Promise<ResultadoImportacao> {
-  const [catalogo, existentes] = await Promise.all([buscarCatalogo(lojaId), lerExistentes(lojaId)]);
+  const catalogo = await buscarCatalogo(lojaId);
+  const contas = await contasCatalogo(lojaId);
+  const existentes = await lerExistentes(lojaId, catalogo.fonte.id, contas.length === 1);
   const supabase = createServiceRoleClient();
+  // primeira importação sem fonte marcada: grava qual é a fonte (a troca depois é explícita)
+  if (catalogo.fonte.implicita) {
+    await supabase.rpc("integracao_definir_fonte_catalogo", { p_loja_id: lojaId, p_nova: catalogo.fonte.id, p_esperada: null, p_usuario: null });
+  }
   const resultado: ResultadoImportacao = { criados: 0, atualizados: 0, iguais: 0, erros: [] };
 
   for (const produto of catalogo.produtos) {
@@ -161,18 +237,20 @@ export async function importarCardapio(lojaId: string): Promise<ResultadoImporta
       } else {
         const { data, error } = await supabase
           .from("produtos")
-          .insert({ ...campos, loja_id: lojaId, ifood_item_id: produto.ifood_item_id, ativo: false, rascunho: true, disponivel_hoje: produto.disponivel })
+          .insert({ ...campos, loja_id: lojaId, ifood_item_id: contas.length === 1 ? produto.ifood_item_id : null, ativo: false, rascunho: true, disponivel_hoje: produto.disponivel })
           .select("id")
           .single();
         if (error) throw error;
         produtoId = data.id as string;
       }
-      // vínculo por conta (usado na baixa de estoque do pedido dessa conta). Antes da migration A a tabela não
-      // existe: o erro é ignorado e vale a coluna antiga.
+      // identidade do produto importado = vínculo da conta fonte (o mesmo item reimportado cai no mesmo produto)
       const { error: erroVinculo } = await supabase
         .from("produto_vinculos_externos")
-        .upsert({ loja_id: lojaId, integracao_id: catalogo.conexaoId, item_externo_id: produto.ifood_item_id, produto_id: produtoId }, { onConflict: "integracao_id,item_externo_id" });
-      if (erroVinculo && erroVinculo.code !== "42P01" && erroVinculo.code !== "PGRST205") throw erroVinculo;
+        .upsert(
+          { loja_id: lojaId, integracao_id: catalogo.conexaoId, tipo: "item", item_externo_id: produto.ifood_item_id, produto_id: produtoId, origem: "importado" },
+          { onConflict: "integracao_id,tipo,item_externo_id", ignoreDuplicates: !!atual },
+        );
+      if (erroVinculo) throw erroVinculo;
 
       await substituirGrupos(produtoId, produto.grupos);
       if (atual) resultado.atualizados++;

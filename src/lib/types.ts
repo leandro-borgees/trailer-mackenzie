@@ -194,6 +194,8 @@ export interface PedidoAdmin extends PedidoComItens {
   saiu_em?: string | null;
   concluido_em?: string | null;
   entrega_dados?: { responsavel?: string | null } | null;
+  /** itens de pedido externo sem vínculo de estoque (aguardam ação do operador); ausente = nenhum */
+  estoque_pendente?: string[];
   cliente_nome: string;
   cliente_celular?: string | null;
 }

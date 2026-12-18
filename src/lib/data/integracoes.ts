@@ -3,6 +3,8 @@ import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 export type StatusIntegracao = "desconectada" | "aguardando_autorizacao" | "conectada" | "erro";
 
 export interface IntegracaoLoja {
+  /** fonte de importação do cardápio (no máximo uma por loja; só iFood) */
+  fonte_catalogo?: boolean;
   /** identidade estável da conta (loja_integracoes.id) */
   id: string;
   /** nome curto escolhido pelo lojista (aparece em Pedidos quando o canal tem 2+ contas) */
@@ -28,7 +30,7 @@ export async function getIntegracoesDaLoja(lojaId: string): Promise<IntegracaoLo
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("loja_integracoes")
-    .select("id, nome_curto, app_shop_id, provedor, auto_confirmar, status, merchant_id, merchant_nome, ultimo_polling_em, ultimo_erro, sincronizar_aberto")
+    .select("id, nome_curto, app_shop_id, provedor, auto_confirmar, status, merchant_id, merchant_nome, ultimo_polling_em, ultimo_erro, sincronizar_aberto, fonte_catalogo")
     .eq("loja_id", lojaId)
     .order("criado_em", { ascending: true });
   if (error) throw error;
