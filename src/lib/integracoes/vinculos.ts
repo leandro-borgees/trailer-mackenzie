@@ -16,6 +16,8 @@ export interface PendenciaItem {
   pedidos: number;
   quantidade: number;
   pedidoItemIds: string[];
+  /** adicionais que vieram no 1º pedido pendente (o que será regularizado) */
+  opcoesDoPrimeiro: string[];
   /** produtos locais com o MESMO NOME: só sugestão, o lojista confirma */
   sugestoes: { produtoId: string; nome: string }[];
 }
@@ -49,7 +51,7 @@ export async function listarVinculos(lojaId: string, conexaoId: string): Promise
     sb.from("produto_vinculos_externos").select("item_externo_id, tipo, origem, produto_id, tamanho_id, opcao_id, produtos(nome)").eq("loja_id", lojaId).eq("integracao_id", conexaoId).order("criado_em"),
     sb
       .from("estoque_sem_vinculo")
-      .select("pedido_item_id, nome, quantidade, pedido_itens!inner(origem_item_id, pedidos!inner(integracao_id))")
+      .select("pedido_item_id, nome, quantidade, pedido_itens!inner(origem_item_id, opcoes, pedidos!inner(integracao_id))")
       .eq("loja_id", lojaId)
       .is("resolvido_em", null),
     sb.from("produtos").select("id, nome, produto_tamanhos(id, nome), produto_grupos(produto_opcoes(id, nome))").eq("loja_id", lojaId).eq("ativo", true).order("nome"),
@@ -69,11 +71,11 @@ export async function listarVinculos(lojaId: string, conexaoId: string): Promise
     porNome.set(k, [...(porNome.get(k) ?? []), { produtoId: p.id, nome: p.nome }]);
   }
   const grupos = new Map<string, PendenciaItem>();
-  type Linha = { pedido_item_id: string; nome: string; quantidade: number; pedido_itens: { origem_item_id: string | null; pedidos: { integracao_id: string | null } } };
+  type Linha = { pedido_item_id: string; nome: string; quantidade: number; pedido_itens: { origem_item_id: string | null; opcoes: { nome: string; quantidade: number }[] | null; pedidos: { integracao_id: string | null } } };
   for (const r of (pend ?? []) as unknown as Linha[]) {
     if (r.pedido_itens.pedidos.integracao_id !== conexaoId) continue;
     const chave = r.pedido_itens.origem_item_id ?? `nome:${r.nome}`;
-    const g = grupos.get(chave) ?? { itemExternoId: r.pedido_itens.origem_item_id, nome: r.nome, pedidos: 0, quantidade: 0, pedidoItemIds: [], sugestoes: porNome.get(r.nome.trim().toLowerCase()) ?? [] };
+    const g = grupos.get(chave) ?? { itemExternoId: r.pedido_itens.origem_item_id, nome: r.nome, pedidos: 0, quantidade: 0, pedidoItemIds: [], opcoesDoPrimeiro: (r.pedido_itens.opcoes ?? []).map((o) => `${o.quantidade}x ${o.nome}`), sugestoes: porNome.get(r.nome.trim().toLowerCase()) ?? [] };
     g.pedidos++;
     g.quantidade += r.quantidade;
     g.pedidoItemIds.push(r.pedido_item_id);

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { somarAjustes } from "./resumo";
 import { acharPedido, conciliar, indicadores, type Cobertura, type Lancamento, type PedidoConc } from "./conciliacao";
 
 let n = 0;
@@ -78,5 +79,18 @@ describe("duas contas do iFood", () => {
   it("sem conta, código curto nunca basta; a referência completa sim", () => {
     expect(acharPedido("1842", "ifood", [pedidos[0]], null, true)).toBeNull();
     expect(acharPedido("aaa", "ifood", pedidos, null, true)?.id).toBe("aaa");
+  });
+});
+
+describe("99Food", () => {
+  const p: PedidoConc = { id: "uuid-99", canal: "99food", gateway: null, valorCentavos: 3000, taxaCentavos: null, refs: ["uuid-99", "5764607523034234881", "0007"], refsCurtos: ["0007"], integracaoId: "c99" };
+  it("casa pelo número longo do pedido, só no canal da 99Food", () => {
+    expect(acharPedido("5764607523034234881", "99food", [p])?.id).toBe("uuid-99");
+    expect(acharPedido("5764607523034234881", "99food", [p], null, true)?.id).toBe("uuid-99"); // número longo não é código curto
+    expect(acharPedido("5764607523034234881", "ifood", [p])).toBeNull();
+  });
+  it("ajuste entra na linha da 99Food", () => {
+    const m = somarAjustes([{ id: "a1", origem: "99food", tipo: "ajuste", valorCentavos: -150, data: "2026-12-10" }], "2026-12-01", "2026-12-31");
+    expect(m.get("99food|")).toEqual({ centavos: -150, linhas: 1 });
   });
 });
