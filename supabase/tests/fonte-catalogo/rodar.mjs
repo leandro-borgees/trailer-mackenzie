@@ -186,7 +186,7 @@ const P = (n) => readFileSync(join(dirname(fileURLToPath(import.meta.url)), ".."
 }
 
 grupo("F. tamanhos e adicionais de fora (migration 2026-12-27)");
-{ const e = await erro(() => exec(P("../migrations-pendentes/2026-12-27_tamanhos_adicionais_99food.sql").replace(/(alter table public\.extrato|do \$p\$\s*declare\s*v_def text := pg_get_functiondef\('public\.extrato)[\s\S]*$/, ""))); ok("parte de estoque da migration aplica sobre as funções vivas", e === null, e); }
+{ const e = await erro(() => exec(P("2026-12-27_tamanhos_adicionais_99food.sql").replace(/(alter table public\.extrato|do \$p\$\s*declare\s*v_def text := pg_get_functiondef\('public\.extrato)[\s\S]*$/, ""))); ok("parte de estoque da migration aplica sobre as funções vivas", e === null, e); }
 {
   const [PV, T1, T2, GR, OP, CARNE, QUEIJO] = [800, 801, 802, 803, 804, 805, 806].map(id);
   await exec(`insert into produtos (id, loja_id, nome, preco) values ('${PV}','${L}','Variado',20);
@@ -220,7 +220,7 @@ grupo("F. tamanhos e adicionais de fora (migration 2026-12-27)");
   ok("regularizar escolhendo o tamanho P: 200 g", !reg3.error && (await s(CARNE)) === 8980, [reg3, await s(CARNE)]);
 }
 
-{ const rb = P("../migrations-pendentes/_rollback_2026-12-27_tamanhos_adicionais_99food.sql").split("alter table public.extrato_lotes")[0].replace(/do \$g\$ begin[\s\S]*?end \$g\$;/, "");
+{ const rb = P("_rollback_2026-12-27_tamanhos_adicionais_99food.sql").split("alter table public.extrato_lotes")[0].replace(/do \$g\$ begin[\s\S]*?end \$g\$;/, "");
   const e = await erro(() => exec(rb)); ok("rollback da 2026-12-27 (estoque) restaura as funções", e === null && (await um(`select count(*)::int from pg_proc where proname='_composicao_ficha'`)) === 0, e); }
 
 grupo("rollback da C");

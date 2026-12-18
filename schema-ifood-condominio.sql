@@ -4726,5 +4726,5 @@ grant execute on function extrato_revisar(uuid, text, text) to authenticated, se
 
 -- 2026-12-18: aplicadas em produção 2026-12-26_a (regularização/estorno), _b (extrato por conta) e _c (marketplace_pausas); ver migrations-aplicadas.
 
--- PENDENTE (não aplicada): migrations-pendentes/2026-12-27_tamanhos_adicionais_99food.sql
+-- APLICADA em 2026-12-18: migrations-aplicadas/2026-12-27_tamanhos_adicionais_99food.sql
 --   funções _composicao_ficha, _escolhas_item_externo; estoque_regularizar_item com p_tamanho_id/p_opcoes; origem 99food no extrato.

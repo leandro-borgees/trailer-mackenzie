@@ -1,4 +1,4 @@
--- NÃO APLICADA. 1) tamanhos/adicionais de pedidos de fora baixam a ficha certa; 2) regularização escolhendo tamanho e adicionais;
+-- APLICADA em 2026-12-18. 1) tamanhos/adicionais de pedidos de fora baixam a ficha certa; 2) regularização escolhendo tamanho e adicionais;
 -- 3) extrato com origem 99food. Depende de 2026-12-26 a/b. Rollback: _rollback_2026-12-27_tamanhos_adicionais_99food.sql
 -- Vínculo de tamanho/adicional usa a chave "<item externo>><opção externa>" (tamanho do próprio item: "<item>>"), então não muda índice.
 set local lock_timeout = '5s';
