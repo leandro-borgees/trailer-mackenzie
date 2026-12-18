@@ -27,7 +27,7 @@ export async function POST(request: Request) {
   const { data: ehAdmin } = await supabase.rpc("is_admin_da_loja", { p_loja_id: produto.loja_id });
   if (!ehAdmin) return NextResponse.json({ error: "Sem permissão." }, { status: 403 });
   try {
-    const sincronizado = await sincronizarDisponibilidadeIfood(produto.loja_id, produto.ifood_item_id, disponivel);
+    const sincronizado = await sincronizarDisponibilidadeIfood(produto.loja_id, produto.id, disponivel);
     return NextResponse.json({ sincronizado });
   } catch (e) {
     console.error("[ifood] não pausou/reativou o item", e);

@@ -122,7 +122,7 @@ export async function executarDireta(ctx: Ctx, tipo: string, p: Dados): Promise<
       const produto = await produtoDaLoja(ctx, p.produto_id);
       if (produto.disponivel_hoje === disponivel) return `${produto.nome} já estava ${disponivel ? "à venda" : "pausado"}.`;
       try {
-        await sincronizarDisponibilidadeIfood(ctx.lojaId, produto.ifood_item_id, disponivel);
+        await sincronizarDisponibilidadeIfood(ctx.lojaId, produto.id, disponivel);
       } catch (e) {
         console.error("[assistente] iFood recusou pausa/reativação", e);
         throw new ErroAcao("O iFood não aceitou a mudança. O item continua como estava.");

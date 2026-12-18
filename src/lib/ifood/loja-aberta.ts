@@ -1,10 +1,13 @@
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
+import type { ConexaoId } from "@/lib/integracoes/conexoes";
 import { ifoodFetch, ifoodPost } from "./client";
 import { ErroIfood } from "./config";
 import { fusoDoEstado, horaLocalSemFuso } from "./fuso";
 import { lojaEstaAberta } from "@/lib/loja/horario";
 
 export interface IntegracaoAberto {
+  /** a conta (conexão) a que a pausa pertence */
+  id: ConexaoId;
   loja_id: string;
   merchant_id: string;
   sincronizar_aberto: boolean;
@@ -18,7 +21,7 @@ const DURACAO_PAUSA_MS = 24 * 60 * 60 * 1000;
 // o iFood só aceita pausa que começa no futuro
 const ATRASO_INICIO_MS = 30 * 1000;
 
-/** Mantém o iFood igual ao Trailler: loja fechada aqui (e sincronização ligada)
+/** (por conta) Mantém o iFood igual ao Trailler: loja fechada aqui (e sincronização ligada)
  * => pausa no iFood; loja aberta (ou sincronização desligada) => a pausa que NÓS
  * criamos é removida. Nunca mexe em horário nem em pausa criada pelo lojista lá.
  * Roda a cada ciclo do polling e é idempotente: como o iFood recusa remover uma
@@ -46,12 +49,12 @@ export async function reconciliarAberto(integracao: IntegracaoAberto): Promise<v
 }
 
 async function criarPausa(i: IntegracaoAberto) {
-  const loja = await ifoodFetch<{ address?: { state?: string } }>(i.loja_id, `/merchant/v1.0/merchants/${i.merchant_id}`);
+  const loja = await ifoodFetch<{ address?: { state?: string } }>(i.id, `/merchant/v1.0/merchants/${i.merchant_id}`);
   const fuso = fusoDoEstado(loja?.address?.state);
 
   const inicio = new Date(Date.now() + ATRASO_INICIO_MS);
   const fim = new Date(inicio.getTime() + DURACAO_PAUSA_MS);
-  const criada = await ifoodPost<{ id?: string }>(i.loja_id, `/merchant/v1.0/merchants/${i.merchant_id}/interruptions`, {
+  const criada = await ifoodPost<{ id?: string }>(i.id, `/merchant/v1.0/merchants/${i.merchant_id}/interruptions`, {
     description: "Trailler: loja fechada",
     start: horaLocalSemFuso(inicio, fuso),
     end: horaLocalSemFuso(fim, fuso),
@@ -61,13 +64,12 @@ async function criarPausa(i: IntegracaoAberto) {
   await createServiceRoleClient()
     .from("loja_integracoes")
     .update({ interrupcao_id: criada.id, interrupcao_ate: fim.toISOString() })
-    .eq("loja_id", i.loja_id)
-    .eq("provedor", "ifood");
+    .eq("id", i.id);
 }
 
 async function removerPausa(i: IntegracaoAberto) {
   try {
-    await ifoodFetch(i.loja_id, `/merchant/v1.0/merchants/${i.merchant_id}/interruptions/${i.interrupcao_id}`, { method: "DELETE" });
+    await ifoodFetch(i.id, `/merchant/v1.0/merchants/${i.merchant_id}/interruptions/${i.interrupcao_id}`, { method: "DELETE" });
   } catch (e) {
     // 409 "recém-criada": tenta no próximo ciclo. 404: já não existe (venceu ou o lojista tirou).
     if (e instanceof ErroIfood && e.statusOrigem === 409) return;
@@ -76,6 +78,5 @@ async function removerPausa(i: IntegracaoAberto) {
   await createServiceRoleClient()
     .from("loja_integracoes")
     .update({ interrupcao_id: null, interrupcao_ate: null })
-    .eq("loja_id", i.loja_id)
-    .eq("provedor", "ifood");
+    .eq("id", i.id);
 }

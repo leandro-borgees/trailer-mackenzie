@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
+import { conexaoDoPedido, ErroConexao, exigirConexaoDaLoja } from "@/lib/integracoes/conexoes";
 import { aceitarDisputa, recusarDisputa } from "@/lib/ifood/acoes";
 
 /** A loja responde ao pedido de cancelamento do cliente (handshake do iFood):
@@ -22,16 +23,28 @@ export async function POST(request: Request) {
   if (!user) return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
 
   // lida com a sessão do usuário: a RLS só devolve disputa de loja que ele administra.
-  const { data: disputa } = await supabase.from("ifood_disputas").select("id, loja_id, status").eq("id", disputaId).maybeSingle();
+  const { data: disputa } = await supabase.from("ifood_disputas").select("id, loja_id, status, integracao_id, pedido_id").eq("id", disputaId).maybeSingle();
   if (!disputa) return NextResponse.json({ error: "Disputa não encontrada." }, { status: 404 });
   const { data: ehAdmin } = await supabase.rpc("is_admin_da_loja", { p_loja_id: disputa.loja_id });
   if (!ehAdmin) return NextResponse.json({ error: "Sem permissão." }, { status: 403 });
   if (disputa.status !== "pendente") return NextResponse.json({ error: "Essa negociação já foi encerrada." }, { status: 409 });
 
   try {
-    if (acao === "aceitar") await aceitarDisputa(disputa.loja_id, disputa.id);
-    else await recusarDisputa(disputa.loja_id, disputa.id, motivoLimpo);
+    // a conta que responde é a da disputa (ou, na antiga, a do pedido dela); nunca "a primeira do iFood"
+    let integracaoId: string | null = disputa.integracao_id ?? null;
+    if (!integracaoId && disputa.pedido_id) {
+      const { data: pedido } = await supabase.from("pedidos").select("loja_id, origem, integracao_id").eq("id", disputa.pedido_id).maybeSingle();
+      if (pedido) integracaoId = (await conexaoDoPedido(pedido)).id;
+    }
+    if (!integracaoId) {
+      const unica = await conexaoDoPedido({ loja_id: disputa.loja_id, origem: "ifood", integracao_id: null });
+      integracaoId = unica.id;
+    }
+    const conta = await exigirConexaoDaLoja(integracaoId, disputa.loja_id, "ifood");
+    if (acao === "aceitar") await aceitarDisputa(conta.id, disputa.id);
+    else await recusarDisputa(conta.id, disputa.id, motivoLimpo);
   } catch (e) {
+    if (e instanceof ErroConexao) return NextResponse.json({ error: e.message }, { status: e.status });
     console.error("[ifood] resposta à disputa falhou", e);
     return NextResponse.json({ error: "O iFood não aceitou a resposta. Ela pode ter expirado." }, { status: 502 });
   }

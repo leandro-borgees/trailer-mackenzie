@@ -1,10 +1,11 @@
-import { getAccessToken } from "./auth";
+import type { ConexaoId } from "@/lib/integracoes/conexoes";
+import { createServiceRoleClient } from "@/lib/supabase/service-role";
+import { getAccessToken, getAccessTokenDaAutorizacao } from "./auth";
 import { ErroIfood, IFOOD_BASE_URL } from "./config";
 
-/** Chamada autenticada à API do iFood em nome de uma loja. Só servidor.
+/** Chamada à API do iFood com um token já resolvido. Só servidor.
  * Respostas sem corpo (204, ou 202 das ações) devolvem undefined. */
-export async function ifoodFetch<T = unknown>(lojaId: string, caminho: string, init: RequestInit = {}): Promise<T> {
-  const token = await getAccessToken(lojaId);
+async function chamar<T>(token: string, caminho: string, init: RequestInit): Promise<T> {
   const resposta = await fetch(`${IFOOD_BASE_URL}${caminho}`, {
     ...init,
     headers: { ...init.headers, Authorization: `Bearer ${token}` },
@@ -19,20 +20,32 @@ export async function ifoodFetch<T = unknown>(lojaId: string, caminho: string, i
   return (texto ? JSON.parse(texto) : undefined) as T;
 }
 
-export function ifoodPost<T = unknown>(lojaId: string, caminho: string, corpo?: unknown) {
-  return ifoodFetch<T>(lojaId, caminho, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: corpo === undefined ? undefined : JSON.stringify(corpo),
-  });
+/** Chamada em nome de UMA conta (conexão): o token é o da autorização dela. */
+export async function ifoodFetch<T = unknown>(conexao: ConexaoId, caminho: string, init: RequestInit = {}): Promise<T> {
+  return chamar<T>(await getAccessToken(conexao), caminho, init);
 }
 
-export function ifoodPatch<T = unknown>(lojaId: string, caminho: string, corpo: unknown) {
-  return ifoodFetch<T>(lojaId, caminho, {
-    method: "PATCH",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(corpo),
-  });
+/** Chamada em nome de uma AUTORIZAÇÃO (polling de várias contas de uma vez, listar as lojas do login). */
+export async function ifoodFetchDaAutorizacao<T = unknown>(autorizacaoId: string, caminho: string, init: RequestInit = {}): Promise<T> {
+  return chamar<T>(await getAccessTokenDaAutorizacao(autorizacaoId), caminho, init);
+}
+
+const json = (corpo: unknown, metodo: string): RequestInit => ({
+  method: metodo,
+  headers: { "Content-Type": "application/json" },
+  body: corpo === undefined ? undefined : JSON.stringify(corpo),
+});
+
+export function ifoodPost<T = unknown>(conexao: ConexaoId, caminho: string, corpo?: unknown) {
+  return ifoodFetch<T>(conexao, caminho, json(corpo, "POST"));
+}
+
+export function ifoodPostDaAutorizacao<T = unknown>(autorizacaoId: string, caminho: string, corpo?: unknown) {
+  return ifoodFetchDaAutorizacao<T>(autorizacaoId, caminho, json(corpo, "POST"));
+}
+
+export function ifoodPatch<T = unknown>(conexao: ConexaoId, caminho: string, corpo: unknown) {
+  return ifoodFetch<T>(conexao, caminho, json(corpo, "PATCH"));
 }
 
 export interface MerchantIfood {
@@ -40,6 +53,13 @@ export interface MerchantIfood {
   name: string;
 }
 
-export function listarMerchants(lojaId: string) {
-  return ifoodFetch<MerchantIfood[]>(lojaId, "/merchant/v1.0/merchants");
+/** Lojas que o login (autorização) enxerga no iFood. */
+export function listarMerchants(autorizacaoId: string) {
+  return ifoodFetchDaAutorizacao<MerchantIfood[]>(autorizacaoId, "/merchant/v1.0/merchants");
+}
+
+/** Id da autorização de uma conta (pra quem precisa agrupar por login). */
+export async function autorizacaoDaConexao(conexao: ConexaoId): Promise<string | null> {
+  const { data } = await createServiceRoleClient().from("loja_integracoes").select("autorizacao_id").eq("id", conexao).maybeSingle();
+  return (data?.autorizacao_id as string | null) ?? null;
 }

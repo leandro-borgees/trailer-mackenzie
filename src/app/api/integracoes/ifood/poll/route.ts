@@ -2,7 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { after, NextResponse } from "next/server";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { registrarFalha } from "@/lib/saude/registrar";
-import { pollExtraDepoisDeAcao, pollLoja, type IntegracaoParaPolling } from "@/lib/ifood/eventos";
+import { carregarGruposPolling, pollExtraDepoisDeAcao, pollGrupo } from "@/lib/ifood/eventos";
 
 function segredoConfere(recebido: string | null): boolean {
   const esperado = process.env.CRON_SECRET;
@@ -20,37 +20,39 @@ async function executar(request: Request) {
     return NextResponse.json({ error: "Não autorizado." }, { status: 401 });
   }
 
-  const supabase = createServiceRoleClient();
-  const { data, error } = await supabase
-    .from("loja_integracoes")
-    .select("loja_id, merchant_id, auto_confirmar, sincronizar_aberto, interrupcao_id, interrupcao_ate")
-    .eq("provedor", "ifood")
-    .eq("status", "conectada")
-    .not("merchant_id", "is", null);
-  if (error) return NextResponse.json({ error: "Falha ao listar integrações." }, { status: 500 });
-
-  const lojas = (data ?? []) as IntegracaoParaPolling[];
-  const resultados = await Promise.allSettled(lojas.map((l) => pollLoja(l)));
+  let grupos;
+  try {
+    grupos = await carregarGruposPolling();
+  } catch {
+    return NextResponse.json({ error: "Falha ao listar integrações." }, { status: 500 });
+  }
+  const resultados = await Promise.allSettled(grupos.map((g) => pollGrupo(g)));
 
   // confirmou pedido sozinho neste ciclo: confirma (ACK) o CFM/DDCR logo, sem segurar a resposta do cron.
-  const comEventosNovos = lojas.filter((_, i) => {
+  const comEventosNovos = grupos.filter((_, i) => {
     const r = resultados[i];
     return r.status === "fulfilled" && r.value.geraEventos;
   });
   if (comEventosNovos.length > 0) {
-    after(() => Promise.allSettled(comEventosNovos.map((l) => pollExtraDepoisDeAcao(l.loja_id))));
+    after(() => Promise.allSettled(comEventosNovos.map((g) => pollExtraDepoisDeAcao(g.contas[0].id))));
   }
 
   await Promise.all(
     resultados.map(async (r, i) => {
+      const grupo = grupos[i];
       if (r.status === "rejected") {
         const mensagem = r.reason instanceof Error ? r.reason.message : String(r.reason);
-        console.error("[ifood] polling falhou para a loja", lojas[i].loja_id, mensagem);
-        await registrarFalha({ tipo: "ifood_polling", lojaId: lojas[i].loja_id, mensagem });
+        console.error("[ifood] polling falhou para o login", grupo.autorizacao_id, mensagem);
+        // a falha é do login inteiro: marca cada conta dele e registra uma vez por loja
+        await createServiceRoleClient()
+          .from("loja_integracoes")
+          .update({ ultimo_erro: "Falha ao consultar o iFood. Veja o painel de saúde.", atualizado_em: new Date().toISOString() })
+          .in("id", grupo.contas.map((c) => c.id));
+        await registrarFalha({ tipo: "ifood_polling", lojaId: grupo.loja_id, mensagem });
       } else if (r.value.erros > 0) {
         await registrarFalha({
           tipo: "ifood_polling",
-          lojaId: lojas[i].loja_id,
+          lojaId: grupo.loja_id,
           mensagem: `${r.value.erros} de ${r.value.recebidos} evento(s) do iFood falharam ao processar.`,
         });
       }
@@ -58,7 +60,8 @@ async function executar(request: Request) {
   );
 
   return NextResponse.json({
-    lojas: lojas.length,
+    logins: grupos.length,
+    contas: grupos.reduce((n, g) => n + g.contas.length, 0),
     falhas: resultados.filter((r) => r.status === "rejected").length,
   });
 }

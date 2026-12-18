@@ -1,4 +1,5 @@
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
+import { comoConexaoId } from "@/lib/integracoes/conexoes";
 import { ifoodFetch } from "./client";
 import { ErroIfood } from "./config";
 import { mapearCatalogoIfood, type GrupoImportado, type ProdutoImportado } from "./catalogo-mapper";
@@ -37,27 +38,36 @@ interface ProdutoExistente {
 }
 
 /** Cardápio de delivery (contexto DEFAULT) da loja conectada, já mapeado. */
+/** A importação de cardápio ainda atende UMA conta do iFood por loja: `produtos.ifood_item_id` é um só por produto
+ * e os grupos/opções são substituídos a cada importação. Com 2+ contas conectadas ela recusa em vez de misturar
+ * os cardápios (o vínculo por conta, `produto_vinculos_externos`, já existe pra baixa de estoque). */
 async function buscarCatalogo(lojaId: string) {
   const supabase = createServiceRoleClient();
-  const { data: integracao, error } = await supabase
+  const { data: contas, error } = await supabase
     .from("loja_integracoes")
-    .select("merchant_id, status")
+    .select("id, merchant_id, status")
     .eq("loja_id", lojaId)
     .eq("provedor", "ifood")
-    .maybeSingle();
+    .eq("status", "conectada")
+    .not("merchant_id", "is", null);
   if (error) throw error;
-  if (integracao?.status !== "conectada" || !integracao.merchant_id) throw new ErroIfood("Conecte a loja ao iFood primeiro.", 409);
+  if ((contas ?? []).length > 1) {
+    throw new ErroIfood("Importar cardápio ainda funciona com uma conta do iFood por loja. Desconecte as outras para importar.", 409);
+  }
+  const integracao = contas?.[0];
+  if (!integracao) throw new ErroIfood("Conecte a loja ao iFood primeiro.", 409);
+  const conexao = comoConexaoId(integracao.id as string);
 
   const merchantId = integracao.merchant_id as string;
-  const catalogos = await ifoodFetch<CatalogoIfood[]>(lojaId, `/catalog/v2.0/merchants/${merchantId}/catalogs`);
+  const catalogos = await ifoodFetch<CatalogoIfood[]>(conexao, `/catalog/v2.0/merchants/${merchantId}/catalogs`);
   const catalogo = catalogos?.find((c) => c.context?.includes("DEFAULT")) ?? catalogos?.[0];
   if (!catalogo) throw new ErroIfood("Nenhum catálogo encontrado no iFood.", 404);
 
   const categorias = await ifoodFetch<unknown>(
-    lojaId,
+    conexao,
     `/catalog/v2.0/merchants/${merchantId}/catalogs/${catalogo.catalogId}/categories?includeItems=true`,
   );
-  return mapearCatalogoIfood(categorias);
+  return { ...mapearCatalogoIfood(categorias), conexaoId: integracao.id as string };
 }
 
 async function lerExistentes(lojaId: string): Promise<Map<string, ProdutoExistente>> {
@@ -157,6 +167,12 @@ export async function importarCardapio(lojaId: string): Promise<ResultadoImporta
         if (error) throw error;
         produtoId = data.id as string;
       }
+      // vínculo por conta (usado na baixa de estoque do pedido dessa conta). Antes da migration A a tabela não
+      // existe: o erro é ignorado e vale a coluna antiga.
+      const { error: erroVinculo } = await supabase
+        .from("produto_vinculos_externos")
+        .upsert({ loja_id: lojaId, integracao_id: catalogo.conexaoId, item_externo_id: produto.ifood_item_id, produto_id: produtoId }, { onConflict: "integracao_id,item_externo_id" });
+      if (erroVinculo && erroVinculo.code !== "42P01" && erroVinculo.code !== "PGRST205") throw erroVinculo;
 
       await substituirGrupos(produtoId, produto.grupos);
       if (atual) resultado.atualizados++;
