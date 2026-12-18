@@ -4712,3 +4712,12 @@ grant execute on function extrato_desfazer(uuid, text) to authenticated, service
 grant execute on function extrato_vincular(uuid, uuid, text, text) to authenticated, service_role;
 grant execute on function extrato_desvincular(uuid, text) to authenticated, service_role;
 grant execute on function extrato_revisar(uuid, text, text) to authenticated, service_role;
+
+-- ===== 2026-12-24 múltiplas contas (A e B, aplicadas) e 2026-12-25 fonte de catálogo (C, NÃO aplicada) =====
+-- integracao_autorizacoes(id, loja_id, provedor, access_token, refresh_token, token_expira_em, criado_em, atualizado_em)  -- só service_role
+-- integracao_sessoes(id, loja_id, provedor, criado_por, user_code, authorization_code_verifier, expira_em, conexao_id, autorizacao_id, merchants_pendentes, criado_em)  -- só service_role
+-- loja_integracoes + autorizacao_id, app_shop_id, nome_curto, (C) fonte_catalogo boolean (único por loja); unique(loja_id, provedor) REMOVIDA (B)
+-- pedidos + integracao_id, origem_nome; ifood_eventos/food99_eventos/ifood_disputas + integracao_id; vw_pedidos_admin + integracao_id, origem_nome
+-- produto_vinculos_externos(id, loja_id, integracao_id, item_externo_id, produto_id, criado_em, (C) tipo, tamanho_id, opcao_id, origem, confirmado_por, confirmado_em)
+-- (C) fonte_catalogo_historico, estoque_regularizacoes, estoque_movimentos + pedido_item_id e tipo 'regularizacao'
+-- Funções: integracao_multiplas_contas_ativas(), _item_externo_produto(), RPCs de pedido iFood/99Food com p_integracao_id, (C) integracao_definir_fonte_catalogo, estoque_regularizar_item
