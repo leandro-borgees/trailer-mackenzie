@@ -28,7 +28,7 @@ Rollbacks: `_rollback_2026-12-24_multiplas_contas_{a,b}.sql` (o da B recusa se j
 
 Migration C (fonte_catalogo_vinculos) APLICADA em 2026-12-18; restrição antiga de produto_vinculos_externos mantida. Ordem: publicar o código, depois supabase/migrations-pendentes/fonte_catalogo_d_remover_restricao_antiga.sql.
 
-### Fase seguinte (18/12): em commit local, NÃO publicada; migrations em `supabase/migrations-pendentes/` NÃO aplicadas
+### Fase seguinte (18/12): em commit local, NÃO publicada; migrations `2026-12-26_a|b|c` APLICADAS em 18/12
 - Ficha técnica na regularização (só ficha base) e estorno de pedido regularizado (`2026-12-26_a`). Extrato do iFood por conta, com filtro em Finanças (`_b`). Pausa por falta de estoque em Gestão > Estoque, manual x estoque (`_c`; nada é pausado sozinho). Selo/linha "Sem cobertura" (saldo negativo). Capacidades por conta em Integrações.
 - Ordem: aplicar `_a`, `_b`, `_c` -> publicar (o financeiro exige `_b` antes) -> depois `fonte_catalogo_d`.
 - Falta: vínculo de tamanhos/adicionais (nada os consome ainda), 99Food por conta no financeiro (não há extrato 99Food), telas não abertas logado.

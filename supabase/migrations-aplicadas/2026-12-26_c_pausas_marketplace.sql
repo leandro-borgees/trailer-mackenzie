@@ -1,4 +1,4 @@
--- NÃO APLICADA. Guarda POR QUE um item foi pausado numa conta (manual x falta de estoque), pra reposição só desfazer as de estoque.
+-- APLICADA em 2026-12-18. Guarda POR QUE um item foi pausado numa conta (manual x falta de estoque), pra reposição só desfazer as de estoque.
 -- Rollback: drop table public.marketplace_pausas;
 set local lock_timeout = '5s';
 create table public.marketplace_pausas (

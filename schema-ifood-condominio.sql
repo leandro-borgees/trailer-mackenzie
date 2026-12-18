@@ -4723,3 +4723,5 @@ grant execute on function extrato_revisar(uuid, text, text) to authenticated, se
 -- Funções: integracao_multiplas_contas_ativas(), _item_externo_produto(), RPCs de pedido iFood/99Food com p_integracao_id, (C) integracao_definir_fonte_catalogo, estoque_regularizar_item
 
 -- Migration C (fonte_catalogo_vinculos) APLICADA em 2026-12-18; restrição antiga de produto_vinculos_externos mantida. Ordem: publicar o código, depois supabase/migrations-pendentes/fonte_catalogo_d_remover_restricao_antiga.sql.
+
+-- 2026-12-18: aplicadas em produção 2026-12-26_a (regularização/estorno), _b (extrato por conta) e _c (marketplace_pausas); ver migrations-aplicadas.

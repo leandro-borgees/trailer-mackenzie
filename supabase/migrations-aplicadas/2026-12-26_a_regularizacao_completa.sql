@@ -1,4 +1,4 @@
--- NÃO APLICADA. 1) cancelamento de pedido regularizado devolve o estoque; 2) regularizar produto com ficha técnica (só ficha base).
+-- APLICADA em 2026-12-18. 1) cancelamento de pedido regularizado devolve o estoque; 2) regularizar produto com ficha técnica (só ficha base).
 -- Depende de 2026-12-25 (C). Rollback: _rollback_2026-12-26_a_regularizacao_completa.sql
 set local lock_timeout = '5s';
 

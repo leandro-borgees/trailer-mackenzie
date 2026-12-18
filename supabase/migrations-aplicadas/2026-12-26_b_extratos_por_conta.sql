@@ -1,4 +1,4 @@
--- NÃO APLICADA. Extrato do iFood por conta (conexão). A duplicidade passa a ser por conta.
+-- APLICADA em 2026-12-18. Extrato do iFood por conta (conexão). A duplicidade passa a ser por conta.
 -- Aplicar ANTES de publicar o código. O código publicado segue funcionando (parâmetro novo com padrão).
 set local lock_timeout = '5s';
 

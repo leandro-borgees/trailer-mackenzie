@@ -156,7 +156,7 @@ ok("os dois pedidos externos já confirmados são preservados", (await um(`selec
 ok("saldo fica negativo (divergência visível ao operador), sem travar o pedido", Number(await um(`select saldo from estoque_produtos where produto_id='${P_X}'`)) === -1);
 
 grupo("E. migrations pendentes A e C: ficha, estorno de regularizado, motivo da pausa");
-const P = (n) => readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "..", "migrations-pendentes", n), "utf8");
+const P = (n) => readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "..", "migrations-aplicadas", n), "utf8");
 { const e = await erro(() => exec(P("2026-12-26_a_regularizacao_completa.sql"))); ok("migration A pendente aplica", e === null, e); }
 { const e = await erro(() => exec(P("2026-12-26_c_pausas_marketplace.sql"))); ok("migration C pendente aplica", e === null, e); }
 {
