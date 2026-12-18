@@ -42,7 +42,9 @@ export function montarComandaHtml(pedido: PedidoAdmin, nomeLoja: string, config:
     : pedido.pagamento_metodo
       ? (metodoLabel[pedido.pagamento_metodo] ?? pedido.pagamento_metodo)
       : pedido.pagamento_gateway;
-  const tipoEntrega = externo && dados?.tipo === "entrega" ? `<div><b>ENTREGA (${canal})</b></div>` : externo ? `<div><b>RETIRADA (${canal})</b></div>` : "";
+  // a cozinha pode montar pedidos de várias lojas: a conta de origem vai em destaque
+  const contaOrigem = externo && pedido.origem_nome ? `<div><b>Conta: ${escaparHtml(pedido.origem_nome)} (${canal})</b></div>` : "";
+  const tipoEntrega = contaOrigem + (externo && dados?.tipo === "entrega" ? `<div><b>ENTREGA (${canal})</b></div>` : externo ? `<div><b>RETIRADA (${canal})</b></div>` : "");
   const endereco = externo && dados?.tipo === "entrega" && dados.endereco ? `<div>End: ${escaparHtml(dados.endereco)}</div>` : "";
   const propria = ehEntregaPropria(pedido) && pedido.endereco_entrega;
   const blocoEntrega = propria

@@ -31,7 +31,7 @@ export function contasAtivasPorCanal(contas: ContaParaNome[]): Record<CanalConta
 }
 
 export interface PedidoParaNome {
-  origem: string;
+  origem?: string | null;
   integracao_id?: string | null;
   /** nome da conta gravado na hora do pedido (histórico) */
   origem_nome?: string | null;

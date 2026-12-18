@@ -19,6 +19,7 @@ import { DetalhePedidoCorpo, metodoLabel, painelLateral } from "../pedido-comum"
 import { combinaBusca } from "@/lib/pedidos/quadro";
 import { rotuloStatusPedido } from "@/lib/entrega/pedido";
 import { nomeOrigem } from "@/lib/integracoes/origens";
+import { opcoesFiltroConta, pedidoPassaNoFiltroConta, rotuloDaOrigem, textoDoRotulo, type ContaParaNome } from "@/lib/integracoes/nomes";
 
 const fieldClass =
   "h-10 rounded-md border border-admin-input bg-admin-card px-3 text-sm text-admin-foreground outline-none focus-visible:ring-2 focus-visible:ring-admin-ring";
@@ -39,14 +40,17 @@ function csvCelula(v: string | number): string {
 }
 
 // CSV com ";" e BOM, pra abrir direto no Excel em português.
-function baixarCsv(pedidos: PedidoAdmin[]) {
+function baixarCsv(pedidos: PedidoAdmin[], contas: ContaParaNome[]) {
   const linhas = [["Data", "Hora", "Pedido", "Origem", "Cliente", "Pagamento", "Status", "Total"]];
   for (const p of pedidos) {
     linhas.push([
       diaSP(p.criado_em).split("-").reverse().join("/"),
       formatHora(p.criado_em),
       codigoPedido(p),
-      nomeOrigem(p.origem ?? "proprio"),
+      (() => {
+        const r = rotuloDaOrigem(p, contas);
+        return r ? textoDoRotulo(r) : nomeOrigem(p.origem ?? "proprio");
+      })(),
       p.cliente_nome,
       p.pagamento_metodo ? metodoLabel[p.pagamento_metodo] : "-",
       rotuloStatusPedido(p),
@@ -86,13 +90,15 @@ function agruparPorDia(pedidos: PedidoAdmin[]) {
   return grupos;
 }
 
-export function HistoricoView({ nomeLoja, pedidos }: { nomeLoja: string; pedidos: PedidoAdmin[] }) {
+export function HistoricoView({ nomeLoja, pedidos, contas = [] }: { nomeLoja: string; pedidos: PedidoAdmin[]; contas?: ContaParaNome[] }) {
   const { lojaSlug } = useParams<{ lojaSlug: string }>();
   const [de, setDe] = useState(() => deslocarDias(-29));
   const [ate, setAte] = useState(() => deslocarDias(0));
   const [status, setStatus] = useState<"todos" | StatusPedido>("todos");
   const [metodo, setMetodo] = useState("todos");
   const [origem, setOrigem] = useState("todas");
+  // filtro por CONTA: id da conexão, nunca o texto
+  const [conta, setConta] = useState("");
   const [busca, setBusca] = useState("");
   const [aberto, setAberto] = useState<PedidoAdmin | null>(null);
 
@@ -104,9 +110,19 @@ export function HistoricoView({ nomeLoja, pedidos }: { nomeLoja: string; pedidos
       if (status !== "todos" && p.status !== status) return false;
       if (metodo !== "todos" && p.pagamento_metodo !== metodo) return false;
       if (origem !== "todas" && (p.origem ?? "proprio") !== origem) return false;
-      return combinaBusca(p, busca);
+      if (!pedidoPassaNoFiltroConta(p, conta)) return false;
+      if (combinaBusca(p, busca)) return true;
+      // também acha pelo nome da conta (o selo mostra o nome quando o canal tem 2+ contas)
+      const nome = rotuloDaOrigem(p, contas)?.conta?.toLowerCase();
+      return !!nome && !!busca.trim() && nome.includes(busca.trim().toLowerCase());
     });
-  }, [pedidos, de, ate, status, metodo, origem, busca]);
+  }, [pedidos, de, ate, status, metodo, origem, conta, busca, contas]);
+
+  const opcoesConta = useMemo(
+    () => opcoesFiltroConta(contas, new Set(pedidos.map((p) => p.integracao_id).filter((id): id is string => !!id))),
+    [contas, pedidos],
+  );
+  const contaDe = (p: PedidoAdmin) => rotuloDaOrigem(p, contas)?.conta ?? null;
 
   const origens = useMemo(() => [...new Set(pedidos.map((p) => p.origem ?? "proprio"))], [pedidos]);
 
@@ -205,6 +221,23 @@ export function HistoricoView({ nomeLoja, pedidos }: { nomeLoja: string; pedidos
                 ))}
               </select>
             </label>
+            {opcoesConta.length > 1 && (
+              <label className="grid gap-1 text-xs font-semibold text-admin-muted-foreground">
+                Conta
+                <select value={conta} onChange={(e) => setConta(e.target.value)} className={fieldClass}>
+                  <option value="">Todas as contas</option>
+                  {[...new Set(opcoesConta.filter((o) => o.grupo).map((o) => o.grupo as string))].map((grupo) => (
+                    <optgroup key={grupo} label={grupo}>
+                      {opcoesConta.filter((o) => o.grupo === grupo).map((o) => (
+                        <option key={o.valor} value={o.valor}>
+                          {o.rotulo}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ))}
+                </select>
+              </label>
+            )}
             <div className="grid min-w-0 gap-1 text-xs font-semibold text-admin-muted-foreground">
               Busca
               <SearchBox placeholder="Pedido, código ou cliente" value={busca} onChange={setBusca} className="sm:w-full" />
@@ -256,7 +289,7 @@ export function HistoricoView({ nomeLoja, pedidos }: { nomeLoja: string; pedidos
               eyebrow="Histórico" title="Pedidos"
               description={`${filtrados.length} no filtro`}
               action={
-                <Button variant="outline" size="sm" disabled={filtrados.length === 0} onClick={() => baixarCsv(filtrados)}>
+                <Button variant="outline" size="sm" disabled={filtrados.length === 0} onClick={() => baixarCsv(filtrados, contas)}>
                   <Download className="size-4" /> Exportar CSV
                 </Button>
               }
@@ -294,7 +327,7 @@ export function HistoricoView({ nomeLoja, pedidos }: { nomeLoja: string; pedidos
                               <TableCell>{formatHora(p.criado_em)}</TableCell>
                               <TableCell className="font-bold">{codigoPedido(p)}</TableCell>
                               <TableCell>
-                                <OrigemBadge origem={p.origem} />
+                                <OrigemBadge origem={p.origem} conta={contaDe(p)} />
                               </TableCell>
                               <TableCell>{p.cliente_nome}</TableCell>
                               <TableCell>{p.pagamento_metodo ? metodoLabel[p.pagamento_metodo] : "-"}</TableCell>
@@ -351,7 +384,7 @@ export function HistoricoView({ nomeLoja, pedidos }: { nomeLoja: string; pedidos
         {aberto && (
           <DialogContent className={painelLateral}>
             <DialogHeader className="text-left">
-              <OrigemBadge origem={aberto.origem} altura={22} className="self-start" />
+              <OrigemBadge origem={aberto.origem} conta={contaDe(aberto)} altura={22} className="self-start" />
               <DialogTitle className="text-2xl font-extrabold">Pedido {codigoPedido(aberto)}</DialogTitle>
               <DialogDescription>Recebido em {formatDataHora(aberto.criado_em)}</DialogDescription>
             </DialogHeader>

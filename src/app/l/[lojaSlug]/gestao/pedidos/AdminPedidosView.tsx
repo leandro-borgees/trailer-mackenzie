@@ -20,6 +20,7 @@ import { PageHeader, SearchBox } from "@/components/admin/mesaviva/shared";
 import { formatHora, formatNomeItemPedido } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import { nomeOrigem } from "@/lib/integracoes/origens";
+import { NOME_CONTA_NAO_IDENTIFICADA, opcoesFiltroConta, pedidoPassaNoFiltroConta, rotuloDaOrigem, type ContaParaNome } from "@/lib/integracoes/nomes";
 import type { Disputa, PedidoAdmin, StatusPedido } from "@/lib/types";
 import { EstadoRastreioLinha, RastreioBotoes, usePosicoes } from "./RastreioBotoes";
 import { DetalheExpedicao, type DefinirResponsavel } from "./Expedicao";
@@ -210,6 +211,7 @@ export function AdminPedidosView({
   atalho = null,
   disputas = [],
   onResponderDisputa,
+  contas = [],
 }: {
   nomeLoja: string;
   pedidos: PedidoAdmin[];
@@ -225,6 +227,8 @@ export function AdminPedidosView({
   // pedidos de cancelamento do cliente (iFood) esperando resposta da loja
   disputas?: Disputa[];
   onResponderDisputa?: (disputaId: string, acao: "aceitar" | "recusar", motivo?: string) => void | Promise<void>;
+  // contas (lojas do iFood/99Food) da loja: o nome da conta aparece no selo quando o canal tem 2+ contas ativas
+  contas?: ContaParaNome[];
 }) {
   const { lojaSlug } = useParams<{ lojaSlug: string }>();
   // Busca, filtros e pedido aberto ficam na URL (history nativo, sem ir ao servidor): voltar do
@@ -232,6 +236,8 @@ export function AdminPedidosView({
   const params = useSearchParams();
   const busca = params.get("q") ?? "";
   const origemFiltro = params.get("canal") ?? "todas";
+  // filtro por CONTA: compara o id da conexão, nunca o texto do nome
+  const contaFiltro = params.get("conta") ?? "";
   const filtro = params.get("filtro");
   const abertoId = params.get("pedido");
   function naUrl(mudancas: Record<string, string | null>, novaEntrada = false) {
@@ -246,6 +252,7 @@ export function AdminPedidosView({
   }
   const setBusca = (v: string) => naUrl({ q: v });
   const setOrigemFiltro = (v: string) => naUrl({ canal: v === "todas" ? null : v });
+  const setContaFiltro = (v: string) => naUrl({ conta: v || null });
   const detalheEmpilhado = useRef(false);
   function fecharDetalhe() {
     if (detalheEmpilhado.current) {
@@ -304,24 +311,43 @@ export function AdminPedidosView({
 
   const origensPresentes = useMemo(() => [...new Set(pedidos.map((p) => p.origem ?? "proprio"))].sort(), [pedidos]);
 
+  // o nome da conta é decidido com TODAS as contas da loja, antes de qualquer filtro
+  const nomeDaConta = useMemo(() => (p: PedidoAdmin) => rotuloDaOrigem(p, contas)?.conta ?? null, [contas]);
+  const opcoesConta = useMemo(
+    () => opcoesFiltroConta(contas, new Set(pedidos.map((p) => p.integracao_id).filter((id): id is string => !!id))),
+    [contas, pedidos],
+  );
+
   const doCanal = useMemo(
-    () => (origemFiltro === "todas" ? pedidos : pedidos.filter((p) => (p.origem ?? "proprio") === origemFiltro)),
-    [pedidos, origemFiltro],
+    () =>
+      pedidos.filter(
+        (p) => (origemFiltro === "todas" || (p.origem ?? "proprio") === origemFiltro) && pedidoPassaNoFiltroConta(p, contaFiltro),
+      ),
+    [pedidos, origemFiltro, contaFiltro],
+  );
+  // busca por código OU pelo nome da conta (dois pedidos com o mesmo código em contas diferentes aparecem separados)
+  const combina = useMemo(
+    () => (p: PedidoAdmin, q: string) => {
+      if (combinaBusca(p, q)) return true;
+      const conta = nomeDaConta(p)?.toLowerCase();
+      return !!conta && !!q.trim() && conta.includes(q.trim().toLowerCase());
+    },
+    [nomeDaConta],
   );
   const colunas = useMemo(() => {
     const grupos: Record<Coluna, PedidoAdmin[]> = { novos: [], preparo: [], pronto: [], entrega: [] };
     for (const p of doCanal) {
       const col = etapaDoPedido(p);
-      if (col && combinaBusca(p, busca) && (!soColeta || (aguardandoColeta(p)))) grupos[col].push(p);
+      if (col && combina(p, busca) && (!soColeta || (aguardandoColeta(p)))) grupos[col].push(p);
     }
     for (const c of Object.keys(grupos) as Coluna[]) grupos[c] = ordenarEtapa(grupos[c], disputas);
     return grupos;
-  }, [doCanal, busca, disputas, soColeta]);
+  }, [doCanal, busca, disputas, soColeta, combina]);
 
   // Resultado da busca junta fila e histórico: o mesmo código pode existir em dois canais.
   const resultados = useMemo(
-    () => (busca.trim() ? doCanal.filter((p) => combinaBusca(p, busca)).slice(0, 20) : []),
-    [doCanal, busca],
+    () => (busca.trim() ? doCanal.filter((p) => combina(p, busca)).slice(0, 20) : []),
+    [doCanal, busca, combina],
   );
 
   const falhas = useMemo(() => {
@@ -469,7 +495,7 @@ export function AdminPedidosView({
       >
         <button type="button" onClick={() => abrir(p.id)} className="block w-full p-3 text-left">
           <div className="flex items-center justify-between gap-2 border-b border-admin-border pb-2">
-            <OrigemBadge origem={p.origem} altura={grande ? 28 : 24} />
+            <OrigemBadge origem={p.origem} conta={nomeDaConta(p)} altura={grande ? 28 : 24} />
             <span className="flex min-w-0 items-center gap-2">
               {novo && (
                 <span className="rounded-full bg-[#c2410c] px-2 py-0.5 text-[10px] font-extrabold uppercase text-white">Novo</span>
@@ -626,7 +652,7 @@ export function AdminPedidosView({
                 <div className={cn("min-h-24 flex-1 space-y-2.5", !grande && "lg:max-h-[68vh] lg:overflow-y-auto")}>
                   {lista.length === 0 ? (
                     <p className="rounded-xl border border-dashed border-admin-border bg-admin-card/70 px-3 py-6 text-center text-xs text-admin-muted-foreground">
-                      {busca.trim() || origemFiltro !== "todas" ? "Nenhum pedido com esse filtro." : col.vazio}
+                      {busca.trim() || origemFiltro !== "todas" || contaFiltro ? "Nenhum pedido com esse filtro." : col.vazio}
                     </p>
                   ) : (
                     lista.map((p) => cartao(p, col.id, grande))
@@ -670,6 +696,25 @@ export function AdminPedidosView({
               </option>
             ))}
           </select>
+          {opcoesConta.length > 1 && (
+            <select
+              aria-label="Filtrar por conta"
+              value={contaFiltro}
+              onChange={(e) => setContaFiltro(e.target.value)}
+              className="h-10 rounded-md border border-admin-input bg-admin-card px-3 text-sm font-semibold text-admin-foreground outline-none focus-visible:ring-2 focus-visible:ring-admin-ring"
+            >
+              <option value="">Todas as contas</option>
+              {[...new Set(opcoesConta.filter((o) => o.grupo).map((o) => o.grupo as string))].map((grupo) => (
+                <optgroup key={grupo} label={grupo}>
+                  {opcoesConta.filter((o) => o.grupo === grupo).map((o) => (
+                    <option key={o.valor} value={o.valor}>
+                      {o.rotulo}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+          )}
           <Button
             variant="outline"
             aria-pressed={expedicao}
@@ -754,7 +799,7 @@ export function AdminPedidosView({
                 return (
                   <li key={p.id}>
                     <button type="button" onClick={() => abrir(p.id)} className="flex min-h-11 w-full flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 text-left text-sm hover:bg-admin-muted">
-                      <OrigemBadge origem={p.origem} />
+                      <OrigemBadge origem={p.origem} conta={nomeDaConta(p)} />
                       <b className="tabular-nums">{codigoPedido(p)}</b>
                       <span className="min-w-0 flex-1 truncate">{p.cliente_nome}</span>
                       <span className="text-xs font-bold text-admin-muted-foreground">
@@ -810,7 +855,7 @@ export function AdminPedidosView({
           <DialogContent className={painelLateral}>
             <DialogHeader className="text-left">
               <div className="flex items-center gap-2">
-                <OrigemBadge origem={aberto.origem} altura={22} />
+                <OrigemBadge origem={aberto.origem} conta={nomeDaConta(aberto)} altura={22} />
                 <DialogTitle className="text-2xl font-extrabold">
                   {codigoPedido(aberto)} {aberto.cliente_nome}
                 </DialogTitle>
@@ -874,6 +919,11 @@ export function AdminPedidosView({
               <EstadoRastreioLinha atualizadoEm={posicoes[aberto.id] ?? null} agora={agora} />
             )}
 
+            {nomeDaConta(aberto) === NOME_CONTA_NAO_IDENTIFICADA && (
+              <p role="note" className="rounded-lg border border-admin-warning/40 bg-admin-warning-soft px-3 py-2 text-xs font-semibold text-admin-warning-foreground">
+                Pedido antigo sem a conta de origem comprovada. Como a loja tem mais de uma conta deste canal, o painel não envia ações ao marketplace para ele.
+              </p>
+            )}
             <DetalhePedidoCorpo pedido={aberto} totalPedidosDoCliente={aberto.cliente_id ? pedidosPorCliente.get(aberto.cliente_id) : undefined} />
 
             {proximoPasso(aberto) && operacoes[aberto.id]?.estado !== "falhou" && (

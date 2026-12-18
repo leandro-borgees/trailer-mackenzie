@@ -50,12 +50,31 @@ function LogoMarca({ origem, altura }: { origem: string; altura: number }) {
 }
 
 /** Selo da origem; `altura` em px (padrão 20). Site (próprio) usa o ícone neutro da loja. */
-export function OrigemBadge({ origem, altura = 20, className }: { origem?: string | null; altura?: number; className?: string }) {
+export function OrigemBadge({
+  origem,
+  conta,
+  altura = 20,
+  className,
+}: {
+  origem?: string | null;
+  /** nome da conta, só quando o canal tem 2+ contas (regra em src/lib/integracoes/nomes.ts) */
+  conta?: string | null;
+  altura?: number;
+  className?: string;
+}) {
   const o = origem ?? "proprio";
   if (MARCAS_ORIGEM[o]) {
     return (
-      <span className={cn("inline-flex", className)}>
+      <span className={cn("inline-flex min-w-0 items-center gap-1", className)} title={conta ? `${nomeOrigem(o)} · ${conta}` : undefined}>
         <LogoMarca origem={o} altura={altura} />
+        {conta && (
+          <span
+            className="max-w-[9rem] truncate rounded-md px-1.5 font-bold"
+            style={{ height: altura, lineHeight: `${altura}px`, fontSize: Math.max(10, altura * 0.5), background: MARCAS_ORIGEM[o].fundo + "26", color: "inherit" }}
+          >
+            {conta}
+          </span>
+        )}
       </span>
     );
   }

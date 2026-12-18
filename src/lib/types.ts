@@ -157,6 +157,10 @@ export interface Pedido {
   origem?: OrigemPedido;
   origem_pedido_id?: string | null;
   origem_codigo?: string | null;
+  /** conta (loja do marketplace) de onde o pedido veio: loja_integracoes.id; nulo = origem não comprovada */
+  integracao_id?: string | null;
+  /** nome da conta quando o pedido chegou (histórico) */
+  origem_nome?: string | null;
   cliente_nome_externo?: string | null;
   cliente_celular_externo?: string | null;
   origem_dados?: OrigemDados | null;

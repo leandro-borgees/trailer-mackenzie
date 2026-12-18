@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useToast } from "@/components/ui/toast/toast-context";
 import { AdminPedidosView, type OperacaoPedido } from "./AdminPedidosView";
 import { falhasObsoletas } from "@/lib/pedidos/quadro";
+import type { ContaParaNome } from "@/lib/integracoes/nomes";
 import type { Disputa, PedidoAdmin, StatusPedido } from "@/lib/types";
 
 const mensagensStatus: Partial<Record<StatusPedido, string>> = {
@@ -29,7 +30,9 @@ export function AdminPedidosSupabase({
   pedidosIniciais,
   disputasIniciais = [],
   atalho = null,
+  contas = [],
 }: {
+  contas?: ContaParaNome[];
   atalho?: "atencao" | "coleta" | "expedicao" | null;
   lojaId: string;
   nomeLoja: string;
@@ -235,6 +238,7 @@ export function AdminPedidosSupabase({
 
   return (
     <AdminPedidosView
+      contas={contas}
       nomeLoja={nomeLoja}
       atalho={atalho}
       pedidos={pedidos}
