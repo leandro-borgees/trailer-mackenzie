@@ -2,11 +2,12 @@ import { NextResponse } from "next/server";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { exigirAdminDaLoja } from "@/lib/ifood/permissao";
 import { Erro99, postComToken } from "@/lib/99food/client";
+import { conexoesDaLoja, ErroConexao, exigirConexaoDaLoja } from "@/lib/integracoes/conexoes";
 
 /** Envia o cardápio publicado da loja pra 99Food. SUBSTITUI o cardápio inteiro lá, por isso só
  * funciona na loja de teste (serve pra homologação). O id de cada item é o id do produto aqui. */
 export async function POST(request: Request) {
-  const { lojaId } = await request.json().catch(() => ({}));
+  const { lojaId, conexaoId } = await request.json().catch(() => ({}));
   const negado = await exigirAdminDaLoja(lojaId);
   if (negado) return negado;
 
@@ -31,8 +32,22 @@ export async function POST(request: Request) {
   }
   const cats = [...categorias].map(([nome, ids], i) => ({ app_category_id: `cat-${i + 1}`, category_name: nome, priority: i + 1, app_item_ids: ids }));
 
+  // o cardápio vai pra UMA conta (substitui o cardápio dela): a escolhida, ou a única da loja
+  let conta;
   try {
-    await postComToken(lojaId, "/v3/item/item/upload", {
+    if (conexaoId) conta = await exigirConexaoDaLoja(String(conexaoId), lojaId, "99food");
+    else {
+      const contas = await conexoesDaLoja(lojaId, "99food");
+      if (contas.length !== 1) return NextResponse.json({ error: "Escolha a conta da 99Food." }, { status: 400 });
+      conta = contas[0];
+    }
+  } catch (e) {
+    if (e instanceof ErroConexao) return NextResponse.json({ error: e.message }, { status: e.status });
+    throw e;
+  }
+
+  try {
+    await postComToken(conta.id, "/v3/item/item/upload", {
       menus: [{ app_menu_id: "menu-1", menu_name: "Cardápio", app_category_ids: cats.map((c) => c.app_category_id) }],
       categories: cats,
       items: produtos.map((p) => ({

@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { cancelarPedido99, confirmarPedido99, pedidoEntregue99, pedidoPronto99, pedidoRetirado99 } from "@/lib/99food/acoes";
 import { Erro99 } from "@/lib/99food/client";
+import { conexaoDoPedido, ErroConexao } from "@/lib/integracoes/conexoes";
 import { motivosPara } from "@/lib/99food/motivos";
 
 const STATUS_VALIDOS = ["em_preparo", "finalizado", "retirado", "cancelado"];
@@ -21,14 +22,25 @@ export async function POST(request: Request) {
 
   const { data: pedido } = await supabase
     .from("pedidos")
-    .select("loja_id, origem, origem_pedido_id, status, origem_dados")
+    .select("loja_id, origem, origem_pedido_id, integracao_id, status, origem_dados")
     .eq("id", pedidoId)
     .maybeSingle();
   if (!pedido || pedido.origem !== "99food" || !pedido.origem_pedido_id) return erro("Pedido não encontrado.", 404);
   const { data: ehAdmin } = await supabase.rpc("is_admin_da_loja", { p_loja_id: pedido.loja_id });
   if (!ehAdmin) return erro("Sem permissão.", 403);
 
+  // A conta que recebe a ação é a gravada NO PEDIDO (nunca "a integração da loja").
+  let conta;
+  try {
+    conta = await conexaoDoPedido(pedido);
+  } catch (e) {
+    if (e instanceof ErroConexao) return erro(e.message, e.status);
+    throw e;
+  }
+  if (conta.status !== "conectada") return erro("A conta da 99Food deste pedido está desconectada. Reconecte em Integrações.", 409);
+
   const { loja_id: lojaId, origem_pedido_id: orderId, status: atual } = pedido;
+  const contaId = conta.id;
   const retirada = pedido.origem_dados?.tipo === "retirada";
   const entregaDaLoja = !retirada && pedido.origem_dados?.entregue_por === "MERCHANT";
 
@@ -37,14 +49,14 @@ export async function POST(request: Request) {
   let motivoEnviado: string | null = null;
   if (novoStatus === "em_preparo") {
     if (atual !== "recebido") return erro("Este pedido já foi aceito.", 409);
-    chamada = () => confirmarPedido99(lojaId, orderId);
+    chamada = () => confirmarPedido99(contaId, orderId);
   } else if (novoStatus === "finalizado") {
     if (atual !== "em_preparo") return erro("Aceite o pedido antes de marcar como pronto.", 409);
-    chamada = () => pedidoPronto99(lojaId, orderId);
+    chamada = () => pedidoPronto99(contaId, orderId);
   } else if (novoStatus === "retirado") {
     if (atual !== "finalizado") return erro("Marque o pedido como pronto primeiro.", 409);
-    if (retirada) chamada = () => pedidoRetirado99(lojaId, orderId);
-    else if (entregaDaLoja) chamada = () => pedidoEntregue99(lojaId, orderId);
+    if (retirada) chamada = () => pedidoRetirado99(contaId, orderId);
+    else if (entregaDaLoja) chamada = () => pedidoEntregue99(contaId, orderId);
     else return erro("A entrega deste pedido é da 99Food. Ele conclui sozinho.", 409);
   } else {
     if (atual === "recebido") return erro("Aceite o pedido antes de cancelar.", 409);
@@ -52,7 +64,7 @@ export async function POST(request: Request) {
     const motivo = motivosPara(entregaDaLoja).find((m) => m.codigo === motivoCancelamento);
     if (!motivo) return erro("Escolha o motivo do cancelamento.", 400);
     motivoEnviado = motivo.descricao;
-    chamada = () => cancelarPedido99(lojaId, orderId, motivo.codigo, motivo.descricao);
+    chamada = () => cancelarPedido99(contaId, orderId, motivo.codigo, motivo.descricao);
   }
 
   try {
@@ -69,6 +81,7 @@ export async function POST(request: Request) {
       p_origem_pedido_id: orderId,
       p_status: "cancelado",
       p_cancelamento: { origem: "RESTAURANT", motivo: motivoEnviado },
+      p_integracao_id: contaId,
     });
     if (!erroMotivo) return NextResponse.json({ ok: true });
   }

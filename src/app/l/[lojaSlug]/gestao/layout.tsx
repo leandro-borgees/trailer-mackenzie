@@ -25,14 +25,15 @@ export default async function GestaoLayout({
 
   const recebePagamento = !isSupabaseConfigured || (await lojaRecebePagamento(loja.id));
 
-  const ifood = (await getIntegracoesDaLoja(loja.id)).find(
-    (i) => i.provedor === "ifood" && i.status === "conectada",
-  );
+  // o widget de chat do iFood aceita várias lojas: passa todas as contas conectadas
+  const merchantsIfood = (await getIntegracoesDaLoja(loja.id))
+    .filter((i) => i.provedor === "ifood" && i.status === "conectada" && i.merchant_id)
+    .map((i) => i.merchant_id as string);
 
   return (
     <>
       <AdminRealtimeAlerta lojaId={loja.id} />
-      {ifood?.merchant_id && <IfoodWidget merchantId={ifood.merchant_id} />}
+      <IfoodWidget merchantIds={merchantsIfood} />
       {children}
       {!recebePagamento && <AvisoPagamento lojaSlug={loja.slug} />}
       {assistenteLigado() && <Assistente lojaSlug={loja.slug} comAudio={Boolean(process.env.OPENAI_API_KEY)} acimaDoAviso={!recebePagamento} />}

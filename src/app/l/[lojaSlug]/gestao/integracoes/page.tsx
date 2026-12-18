@@ -3,6 +3,7 @@ import { getLojaPorSlug } from "@/lib/data/lojas";
 import { getIntegracoesDaLoja } from "@/lib/data/integracoes";
 import { IntegracoesView } from "./IntegracoesView";
 import { moduloIfoodAtivo } from "@/lib/ifood/modulos";
+import { multiplasContasLiberadas } from "@/lib/integracoes/liberacao";
 import { loja99Liberada } from "@/lib/99food/config";
 
 export default async function GestaoIntegracoes({ params }: { params: Promise<{ lojaSlug: string }> }) {
@@ -11,16 +12,18 @@ export default async function GestaoIntegracoes({ params }: { params: Promise<{ 
   if (!loja) notFound();
 
   const integracoes = await getIntegracoesDaLoja(loja.id);
-  const ifood = integracoes.find((i) => i.provedor === "ifood") ?? null;
+  const ifood = integracoes.filter((i) => i.provedor === "ifood");
+  const multiplasContas = await multiplasContasLiberadas();
 
   return (
     <IntegracoesView
       nomeLoja={loja.nome}
       lojaId={loja.id}
       ifood={ifood}
+      multiplasContas={multiplasContas}
       comCatalogo={moduloIfoodAtivo("catalog")}
       comMerchant={moduloIfoodAtivo("merchant")}
-      food99={loja99Liberada(lojaSlug) ? { conexao: integracoes.find((i) => i.provedor === "99food") ?? null, lojaDeTeste: lojaSlug === "loja-teste" } : null}
+      food99={loja99Liberada(lojaSlug) ? { contas: integracoes.filter((i) => i.provedor === "99food"), lojaDeTeste: lojaSlug === "loja-teste" } : null}
     />
   );
 }

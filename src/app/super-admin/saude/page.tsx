@@ -39,9 +39,9 @@ export default async function Saude() {
           {polling.map((p) => {
             const parado = p.parado;
             return (
-              <div key={p.loja_id} className="cartao-suave rounded-2xl px-4 py-3.5">
+              <div key={p.conta_id} className="cartao-suave rounded-2xl px-4 py-3.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="truncate text-[0.95rem] font-extrabold">{p.loja_nome}</span>
+                  <span className="truncate text-[0.95rem] font-extrabold">{p.loja_nome}{p.conta_nome ? ` · ${p.conta_nome}` : ""}</span>
                   <span className={`text-xs font-extrabold ${parado ? "text-red-600" : "text-green-700"}`}>{parado ? "PARADO" : "OK"}</span>
                 </div>
                 <p className="mt-0.5 text-[0.78rem] text-ink-soft">Último polling: {haQuanto(p.ultimo_polling_em)}</p>

@@ -10,6 +10,9 @@ export interface EventoSaude {
 }
 
 export interface PollingLoja {
+  /** uma linha por CONTA do iFood (a loja pode ter várias) */
+  conta_id: string;
+  conta_nome: string | null;
   loja_id: string;
   loja_nome: string;
   status: string;
@@ -23,7 +26,7 @@ export async function getSaude(): Promise<{ eventos: EventoSaude[]; polling: Pol
   const supabase = await createClient();
   const [{ data: eventos, error: e1 }, { data: integ, error: e2 }, { data: lojas, error: e3 }] = await Promise.all([
     supabase.from("eventos_saude").select("id, loja_id, tipo, mensagem, criado_em").order("criado_em", { ascending: false }).limit(50),
-    supabase.from("loja_integracoes").select("loja_id, status, ultimo_polling_em, ultimo_erro").eq("provedor", "ifood").eq("status", "conectada"),
+    supabase.from("loja_integracoes").select("id, nome_curto, merchant_nome, loja_id, status, ultimo_polling_em, ultimo_erro").eq("provedor", "ifood").eq("status", "conectada"),
     supabase.from("lojas").select("id, nome"),
   ]);
   if (e1) throw e1;
@@ -34,6 +37,8 @@ export async function getSaude(): Promise<{ eventos: EventoSaude[]; polling: Pol
   return {
     eventos: (eventos ?? []).map((e) => ({ ...(e as Omit<EventoSaude, "loja_nome">), loja_nome: e.loja_id ? (nomes.get(e.loja_id) ?? null) : null })),
     polling: (integ ?? []).map((i) => ({
+      conta_id: i.id as string,
+      conta_nome: ((i.nome_curto as string | null) || (i.merchant_nome as string | null)) ?? null,
       loja_id: i.loja_id,
       loja_nome: nomes.get(i.loja_id) ?? i.loja_id,
       status: i.status,

@@ -11,23 +11,32 @@ async function chamar<T>(caminho: string, corpo: Record<string, unknown>): Promi
   return dados as T;
 }
 
-export function iniciarConexaoIfood(lojaId: string) {
-  return chamar<{ userCode: string; verificationUrl: string; expiraEm: string }>("iniciar", { lojaId });
+export function iniciarConexaoIfood(lojaId: string, conexaoId?: string) {
+  return chamar<{ sessaoId: string; userCode: string; verificationUrl: string; expiraEm: string }>("iniciar", { lojaId, conexaoId });
 }
 
-export function autorizarConexaoIfood(lojaId: string, authorizationCode: string) {
-  return chamar<{ conectada?: boolean; escolher?: { id: string; nome: string }[]; informarMerchant?: boolean }>("autorizar", {
+export interface LojaIfoodParaEscolher {
+  id: string;
+  nome: string;
+  /** já está ligada a uma conta desta loja */
+  jaConectada: boolean;
+  nomeConta: string | null;
+}
+
+export function autorizarConexaoIfood(lojaId: string, sessaoId: string, authorizationCode: string) {
+  return chamar<{ conectada?: boolean; contas?: number; sessaoId?: string; escolher?: LojaIfoodParaEscolher[]; informarMerchant?: boolean }>("autorizar", {
     lojaId,
+    sessaoId,
     authorizationCode,
   });
 }
 
-export function vincularLojaIfood(lojaId: string, merchantId: string, manual = false) {
-  return chamar<{ conectada: boolean }>("vincular", { lojaId, merchantId, manual });
+export function vincularLojasIfood(lojaId: string, sessaoId: string, merchantIds: string[], manual = false) {
+  return chamar<{ conectada: boolean; contas: number; duplicadas: number }>("vincular", { lojaId, sessaoId, merchantIds, manual });
 }
 
-export function desconectarIfood(lojaId: string) {
-  return chamar<{ ok: boolean }>("desconectar", { lojaId });
+export function desconectarIfood(lojaId: string, conexaoId: string) {
+  return chamar<{ ok: boolean }>("desconectar", { lojaId, conexaoId });
 }
 
 export interface ItemPreviaCardapio {
@@ -59,8 +68,8 @@ export function importarCardapioIfood(lojaId: string) {
   return chamar<ResultadoImportacaoCardapio>("cardapio/importar", { lojaId });
 }
 
-export function configurarIfood(lojaId: string, config: { sincronizarAberto: boolean }) {
-  return chamar<{ ok: boolean }>("config", { lojaId, ...config });
+export function configurarIfood(lojaId: string, conexaoId: string, config: { sincronizarAberto?: boolean; nomeCurto?: string }) {
+  return chamar<{ ok: boolean }>("config", { lojaId, conexaoId, ...config });
 }
 
 /** Pausa/reativa no iFood o item importado; devolve se houve sincronização. */
