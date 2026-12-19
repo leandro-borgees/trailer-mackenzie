@@ -9,6 +9,7 @@ import { DIAS_IFOOD, NOME_DIA, validarTurnos, type DiaIfood, type Turno } from "
 import type { DetalhesLoja, Pausa, StatusOperacao } from "@/lib/ifood/merchant";
 
 interface Dados {
+  lojas: { id: string; name: string; corporateName?: string }[];
   detalhes: DetalhesLoja | null;
   status: StatusOperacao[];
   pausas: Pausa[];
@@ -17,6 +18,11 @@ interface Dados {
 
 const ESTADO: Record<string, string> = { OK: "Recebendo pedidos", WARNING: "Online com restrições", CLOSED: "Fechada", ERROR: "Com problema" };
 const quando = (s: string) => (/(Z|[+-]\d\d:\d\d)$/.test(s) ? new Date(s).toLocaleString("pt-BR") : s.replace(/^\d{4}-(\d\d)-(\d\d)T(\d\d:\d\d).*/, "$2/$1 $3"));
+/** A API devolve um objeto ou uma lista de operações; mostra os nomes. */
+function nomesDasOperacoes(o: unknown): string | undefined {
+  const lista = (Array.isArray(o) ? o : o ? [o] : []) as { name?: string }[];
+  return lista.map((x) => x?.name).filter(Boolean).join(", ") || undefined;
+}
 const campo = "h-10 rounded-md border border-admin-input bg-admin-card px-3 text-sm text-admin-foreground";
 
 export function LojaIfood({ lojaId, conexaoId }: { lojaId: string; conexaoId: string }) {
@@ -81,15 +87,43 @@ export function LojaIfood({ lojaId, conexaoId }: { lojaId: string; conexaoId: st
     );
   }
 
-  const endereco = dados.detalhes?.address;
+  const d = dados.detalhes;
+  const e = d?.address;
+  const detalhes: [string, string | undefined][] = [
+    ["ID", d?.id],
+    ["Razão social", d?.corporateName],
+    ["Descrição", d?.description],
+    ["Tipo", d?.type],
+    ["Situação", d?.status],
+    ["Ticket médio", d?.averageTicket != null ? String(d.averageTicket) : undefined],
+    ["Exclusiva", d?.exclusive != null ? (d.exclusive ? "Sim" : "Não") : undefined],
+    ["Criada em", d?.createdAt ? quando(d.createdAt) : undefined],
+    ["Operações", nomesDasOperacoes(d?.operations)],
+    ["Endereço", e ? [e.street, e.number, e.district, e.city, e.state, e.postalCode].filter(Boolean).join(", ") : undefined],
+  ];
   return (
     <div className="space-y-4 rounded-lg border border-admin-border p-3 text-sm text-admin-foreground">
       <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p className="font-semibold">{dados.detalhes?.name ?? "Loja no iFood"}</p>
-          {endereco && <p className="text-xs text-admin-muted-foreground">{[endereco.street, endereco.number, endereco.city, endereco.state].filter(Boolean).join(", ")}</p>}
-        </div>
+        <p className="min-w-0 font-semibold">{d?.name ?? "Loja no iFood"}</p>
         <Button variant="outline" onClick={() => executar(async () => void (await ler()))} disabled={ocupado}>Atualizar</Button>
+      </div>
+
+      <div className="space-y-1">
+        <p className="font-semibold">Lojas vinculadas neste login ({dados.lojas.length})</p>
+        <ul className="text-xs text-admin-muted-foreground">
+          {dados.lojas.map((l) => (
+            <li key={l.id} className="break-all">{l.name}{l.corporateName ? ` · ${l.corporateName}` : ""} · {l.id}</li>
+          ))}
+        </ul>
+      </div>
+
+      <div className="space-y-1">
+        <p className="font-semibold">Detalhes da loja</p>
+        <dl className="text-xs">
+          {detalhes.filter(([, v]) => v).map(([k, v]) => (
+            <div key={k} className="flex gap-2"><dt className="shrink-0 text-admin-muted-foreground">{k}:</dt><dd className="min-w-0 break-words">{v}</dd></div>
+          ))}
+        </dl>
       </div>
 
       <div className="space-y-1">

@@ -1,6 +1,6 @@
 // Módulo Merchant do iFood: detalhes, status, pausas e horários de UMA conta. Só servidor.
 import type { ConexaoId } from "@/lib/integracoes/conexoes";
-import { ifoodFetch, ifoodPost } from "./client";
+import { autorizacaoDaConexao, ifoodFetch, ifoodPost, listarMerchants, type MerchantIfood } from "./client";
 import { ErroIfood } from "./config";
 import { fusoDoEstado, horaLocalSemFuso } from "./fuso";
 import { deIfood, paraIfood, type Turno, type TurnoIfood } from "./horarios";
@@ -42,14 +42,24 @@ export interface Pausa {
   end: string;
 }
 export interface DetalhesLoja {
+  id?: string;
   name?: string;
   corporateName?: string;
-  address?: { street?: string; number?: string; city?: string; state?: string };
+  description?: string;
+  averageTicket?: number;
+  exclusive?: boolean;
+  type?: string;
+  status?: string;
+  createdAt?: string;
+  operations?: unknown;
+  address?: { street?: string; number?: string; district?: string; city?: string; state?: string; postalCode?: string };
 }
 
 export async function lerLoja(conexao: ConexaoId, merchantId: string) {
   const get = <T>(sufixo: string) => comRepeticao(() => ifoodFetch<T>(conexao, `${base(merchantId)}${sufixo}`));
-  const [detalhes, status, pausas, horarios] = await Promise.all([
+  const autorizacao = await autorizacaoDaConexao(conexao);
+  const [lojas, detalhes, status, pausas, horarios] = await Promise.all([
+    autorizacao ? comRepeticao(() => listarMerchants(autorizacao)) : Promise.resolve([] as MerchantIfood[]),
     get<DetalhesLoja>(""),
     get<StatusOperacao[]>("/status"),
     get<Pausa[]>("/interruptions"),
@@ -57,7 +67,7 @@ export async function lerLoja(conexao: ConexaoId, merchantId: string) {
     get<{ shifts?: TurnoIfood[] } | { shifts?: TurnoIfood[] }[]>("/opening-hours"),
   ]);
   const turnos = (Array.isArray(horarios) ? horarios : [horarios]).flatMap((h) => h?.shifts ?? []);
-  return { detalhes, status: status ?? [], pausas: pausas ?? [], turnos: deIfood(turnos) };
+  return { lojas: lojas ?? [], detalhes, status: status ?? [], pausas: pausas ?? [], turnos: deIfood(turnos) };
 }
 
 export async function criarPausaManual(conexao: ConexaoId, merchantId: string, motivo: string, minutos: number) {
