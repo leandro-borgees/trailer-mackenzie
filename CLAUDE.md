@@ -713,3 +713,7 @@ Plano, ordem e o que foi/não foi validado: `docs/plano-multiplas-contas.md`. Te
 - O pedido do iFood passa a guardar `id_externo` de cada opção. Na conta fonte, o código tenta casar o adicional importado por `ifood_opcao_id`: NÃO confirmado (nos pedidos de teste, 0 de 16 opções casaram; são de outra conta que não a do cardápio importado, então não prova nem desmente).
 - 99Food: o pedido não traz id das opções, então adicional da 99 não se vincula; vira pendência e se regulariza escolhendo à mão.
 - Extrato 99Food usa o CSV padrão MesaViva (não há leitor do formato próprio da 99). Nada testado com pedido ou extrato real; telas não abertas logado.
+
+## iFood Merchant (19/12) — em commit local, NÃO publicado, nunca testado contra o iFood
+Integrações > conta iFood > "Loja no iFood: status, pausas e horários" (`LojaIfood.tsx`, rota `/api/integracoes/ifood/loja`, `src/lib/ifood/merchant.ts` + `horarios.ts`). Só aparece com `merchant` em `IFOOD_MODULOS_ATIVOS` (produção hoje não tem). O PUT de horários substitui a semana inteira. Critérios: developer.ifood.com.br/pt-BR/docs/food/guides/modules/merchant/homologacao.
+Pra testar: chaves do app de teste na Vercel + `merchant` nos módulos + reconectar a `loja-teste` pela produção (nunca pelo dev local: o banco é o mesmo e o cron quebraria o token).

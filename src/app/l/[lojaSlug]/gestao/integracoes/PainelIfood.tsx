@@ -26,6 +26,7 @@ import {
   type PreviaCardapio,
 } from "@/lib/data/integracoes-actions";
 import { formatMoney } from "@/lib/format";
+import { LojaIfood } from "./LojaIfood";
 
 interface Fluxo {
   sessaoId: string;
@@ -247,11 +248,13 @@ export function PainelIfood({
                 <span className="text-sm">
                   <span className="block font-semibold text-admin-foreground">Fechar esta conta no iFood quando a loja estiver fechada aqui</span>
                   <span className="block text-xs text-admin-muted-foreground">
-                    Pausamos só esta conta (leva até 30 segundos); ao abrir, voltamos. Não mexemos nos horários do iFood.
+                    Pausamos só esta conta (leva até 30 segundos); ao abrir, voltamos. Este interruptor não mexe nos horários do iFood.
                   </span>
                 </span>
               </label>
             )}
+
+            {c.status === "conectada" && comMerchant && <LojaIfood lojaId={lojaId} conexaoId={c.id} />}
 
             {c.status === "conectada" && (
               <p className="text-xs text-admin-muted-foreground">

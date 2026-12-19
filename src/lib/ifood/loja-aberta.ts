@@ -54,11 +54,18 @@ async function criarPausa(i: IntegracaoAberto) {
 
   const inicio = new Date(Date.now() + ATRASO_INICIO_MS);
   const fim = new Date(inicio.getTime() + DURACAO_PAUSA_MS);
-  const criada = await ifoodPost<{ id?: string }>(i.id, `/merchant/v1.0/merchants/${i.merchant_id}/interruptions`, {
-    description: "Trailler: loja fechada",
-    start: horaLocalSemFuso(inicio, fuso),
-    end: horaLocalSemFuso(fim, fuso),
-  });
+  let criada: { id?: string };
+  try {
+    criada = await ifoodPost<{ id?: string }>(i.id, `/merchant/v1.0/merchants/${i.merchant_id}/interruptions`, {
+      description: "Trailler: loja fechada",
+      start: horaLocalSemFuso(inicio, fuso),
+      end: horaLocalSemFuso(fim, fuso),
+    });
+  } catch (e) {
+    // 409 = já existe uma pausa nesse período (feita à mão): a loja já está fechada lá
+    if (e instanceof ErroIfood && e.statusOrigem === 409) return;
+    throw e;
+  }
   if (!criada?.id) throw new Error("O iFood não devolveu o id da pausa.");
 
   await createServiceRoleClient()

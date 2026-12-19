@@ -3,6 +3,16 @@ import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { getAccessToken, getAccessTokenDaAutorizacao } from "./auth";
 import { ErroIfood, IFOOD_BASE_URL } from "./config";
 
+function detalheDoErro(texto: string, retryAfter: string | null) {
+  let corpo: { code?: unknown; message?: unknown; error?: { code?: unknown; message?: unknown } } = {};
+  try {
+    corpo = JSON.parse(texto);
+  } catch {}
+  const e = corpo?.error ?? corpo;
+  const texto_ = (v: unknown) => (typeof v === "string" ? v : undefined);
+  return { code: texto_(e?.code), message: texto_(e?.message), esperaSegundos: Number(retryAfter) || undefined };
+}
+
 /** Chamada à API do iFood com um token já resolvido. Só servidor.
  * Respostas sem corpo (204, ou 202 das ações) devolvem undefined. */
 async function chamar<T>(token: string, caminho: string, init: RequestInit): Promise<T> {
@@ -15,7 +25,7 @@ async function chamar<T>(token: string, caminho: string, init: RequestInit): Pro
   const texto = await resposta.text();
   if (!resposta.ok) {
     console.error("[ifood] falha em", caminho, resposta.status, texto);
-    throw new ErroIfood(`O iFood respondeu com erro ${resposta.status}.`, 502, resposta.status);
+    throw new ErroIfood(`O iFood respondeu com erro ${resposta.status}.`, 502, resposta.status, detalheDoErro(texto, resposta.headers.get("retry-after")));
   }
   return (texto ? JSON.parse(texto) : undefined) as T;
 }
