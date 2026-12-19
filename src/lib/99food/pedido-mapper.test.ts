@@ -79,9 +79,9 @@ describe("mapearPedido99", () => {
     expect(p.dados.endereco).toBe("Rua B, 20 - Centro · 12");
   });
 
-  it("sem total pago, soma itens, entrega e taxa de serviço", () => {
+  it("sem total pago, soma itens, entrega (já líquida de desconto) e taxa de serviço", () => {
     const p = mapearPedido99(base({ delivery_type: 1, price: { order_price: 3000, delivery_price: 300, delivery_discount: 100, others_fees: { service_price: 150 } } }))!;
-    expect(p.valor_total).toBe(33.5);
+    expect(p.valor_total).toBe(34.5);
   });
 
   it("sem id não vira pedido", () => {

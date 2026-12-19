@@ -117,7 +117,7 @@ export function mapearPedido99(data: unknown): Pedido99 | null {
   // na entrega da 99 não vem o total pago: soma itens, entrega e taxas.
   const subtotal = num(preco.order_price) || totalItens;
   const calculado =
-    subtotal - num(preco.items_discount) + num(preco.delivery_price) - num(preco.delivery_discount) +
+    subtotal - num(preco.items_discount) + num(preco.delivery_price) + // a entrega já vem líquida de desconto
     num(taxas.service_price) + num(taxas.small_order_price) + num(taxas.total_tip_money) - num(taxas.coupon_discount);
 
   return {
