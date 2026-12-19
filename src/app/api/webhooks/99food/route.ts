@@ -62,6 +62,11 @@ export async function POST(request: Request) {
     if (error) return tentarDeNovo();
     conexao = data as ContaWebhook | null;
   }
+  // o aviso de vínculo feito não traz `app_shop_id` e chega antes de a conta estar ligada: não é falha.
+  if (tipo === "shopBindStatus" && (evento.data as { bindStatus?: unknown } | undefined)?.bindStatus === "bind") {
+    await supabase.from("food99_eventos").upsert({ hash: createHash("sha256").update(cru).digest("hex"), tipo, corpo: cru }, { onConflict: "hash", ignoreDuplicates: true });
+    return ok();
+  }
   if (!appShopId || !conexao) {
     // guarda mesmo assim: se o vínculo foi feito com o id errado, o pedido não se perde.
     await supabase.from("food99_eventos").upsert({ hash: createHash("sha256").update(cru).digest("hex"), tipo, corpo: cru }, { onConflict: "hash", ignoreDuplicates: true });
