@@ -64,8 +64,8 @@ export function LojaIfood({ lojaId, conexaoId }: { lojaId: string; conexaoId: st
     executar(async () => {
       await pedir("/api/integracoes/ifood/loja", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lojaId, conexaoId, ...corpo }) });
       mostrarToast(aviso);
-      const d = await ler();
-      if (corpo.acao === "horarios") setTurnos(d.turnos);
+      // o iFood leva alguns segundos pra devolver os horários novos: a tela mantém o que foi enviado até "Atualizar"
+      await ler();
     });
 
   const salvarHorarios = () => {
@@ -105,7 +105,7 @@ export function LojaIfood({ lojaId, conexaoId }: { lojaId: string; conexaoId: st
     <div className="space-y-4 rounded-lg border border-admin-border p-3 text-sm text-admin-foreground">
       <div className="flex items-start justify-between gap-2">
         <p className="min-w-0 font-semibold">{d?.name ?? "Loja no iFood"}</p>
-        <Button variant="outline" onClick={() => executar(async () => void (await ler()))} disabled={ocupado}>Atualizar</Button>
+        <Button variant="outline" onClick={() => executar(async () => setTurnos((await ler()).turnos))} disabled={ocupado}>Atualizar</Button>
       </div>
 
       <div className="space-y-1">
