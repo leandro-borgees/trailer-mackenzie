@@ -37,8 +37,8 @@ type Coluna = Etapa;
 export type OperacaoPedido = { estado: "enviando" } | { estado: "falhou"; erro: string; repetir: () => void };
 
 const emPreparoStatus: StatusPedido[] = ["em_preparo", "recebido"];
-// Só dá pra cancelar enquanto o pedido ainda não ficou pronto.
-const podeCancelar = (status: StatusPedido) => emPreparoStatus.includes(status);
+// Só dá pra cancelar antes de ficar pronto. A 99Food também aceita cancelar pedido pronto, ainda não encerrado.
+const podeCancelar = (p: PedidoAdmin) => emPreparoStatus.includes(p.status) || (p.origem === "99food" && p.status === "finalizado");
 
 const COLUNAS: { id: Coluna; titulo: string; ponto: string; vazio: string }[] = [
   { id: "novos", titulo: "Novos", ponto: "bg-[#2196f3]", vazio: "Pedidos pagos já chegam confirmados, direto em Em preparo." },
@@ -898,7 +898,7 @@ export function AdminPedidosView({
             )}
 
             <div className="flex flex-wrap gap-2">
-              {podeCancelar(aberto.status) && (
+              {podeCancelar(aberto) && (
                 <Button className="h-11 bg-admin-destructive text-white hover:bg-admin-destructive/90" disabled={enviando(aberto)} onClick={() => abrirCancelamento(aberto)}>
                   <X /> Cancelar pedido
                 </Button>
