@@ -17,6 +17,16 @@ export interface GrupoParaIfood {
   maximo: number;
   opcoes: OpcaoParaIfood[];
 }
+export type ContextoIfood = "DEFAULT" | "WHITELABEL" | "INDOOR";
+/** Canais de venda do iFood: DEFAULT = Entrega, WHITELABEL = Cardápio Digital, INDOOR = Consumo no Local. */
+export const NOME_DO_CANAL: Record<ContextoIfood, string> = { DEFAULT: "Entrega", WHITELABEL: "Cardápio Digital", INDOOR: "Consumo no Local" };
+/** Preço e/ou status diferentes só nesse canal (o resto herda o do item). */
+export interface CanalParaIfood {
+  contexto: ContextoIfood;
+  preco?: number;
+  disponivel?: boolean;
+}
+
 export interface ProdutoParaIfood {
   id: string;
   nome: string;
@@ -26,11 +36,13 @@ export interface ProdutoParaIfood {
   disponivel: boolean;
   tamanhos: { nome: string; preco: number }[];
   grupos: GrupoParaIfood[];
+  /** vazio = o item vale igual em todos os canais */
+  canais?: CanalParaIfood[];
 }
 
 export type StatusIfood = "AVAILABLE" | "UNAVAILABLE";
 export interface CorpoItemIfood {
-  item: { id: string; type: "DEFAULT"; categoryId: string; status: StatusIfood; price: { value: number }; externalCode: string };
+  item: { id: string; type: "DEFAULT"; categoryId: string; status: StatusIfood; price: { value: number }; externalCode: string; contextModifiers?: { catalogContext: ContextoIfood; price?: { value: number }; status?: StatusIfood }[] };
   products: { id: string; name: string; description?: string; optionGroups?: { id: string; min: number; max: number }[] }[];
   optionGroups: { id: string; name: string; status: StatusIfood; optionGroupType: string; optionIds: string[] }[];
   options: { id: string; productId: string; status: StatusIfood; price: { value: number } }[];
@@ -63,6 +75,12 @@ export function validarItem(p: ProdutoParaIfood): string[] {
   else if (nome.length > MAX_NOME) erros.push(`O nome passa de ${MAX_NOME} caracteres (o iFood aceita até ${MAX_NOME}).`);
   if ((p.descricao ?? "").length > MAX_DESCRICAO) erros.push(`A descrição passa de ${MAX_DESCRICAO} caracteres (o iFood aceita até ${MAX_DESCRICAO}).`);
   if (!(p.preco > 0)) erros.push("O preço precisa ser maior que zero.");
+  const vistos = new Set<string>();
+  for (const c of p.canais ?? []) {
+    if (vistos.has(c.contexto)) erros.push(`O canal ${NOME_DO_CANAL[c.contexto]} aparece mais de uma vez.`);
+    vistos.add(c.contexto);
+    if (c.preco !== undefined && !(c.preco > 0)) erros.push(`O preço no canal ${NOME_DO_CANAL[c.contexto]} precisa ser maior que zero.`);
+  }
   return erros;
 }
 
@@ -119,7 +137,17 @@ export function corpoDoItem(p: ProdutoParaIfood, categoriaId: string, itemIdExis
   if (refs.length) products[0].optionGroups = refs;
 
   return {
-    item: { id: itemIdExistente || idEstavel(`item:${p.id}`), type: "DEFAULT", categoryId: categoriaId, status: status(p.disponivel), price: { value: precoBase }, externalCode: `TRL-${p.id}` },
+    item: {
+      id: itemIdExistente || idEstavel(`item:${p.id}`),
+      type: "DEFAULT",
+      categoryId: categoriaId,
+      status: status(p.disponivel),
+      price: { value: precoBase },
+      externalCode: `TRL-${p.id}`,
+      ...(p.canais?.length
+        ? { contextModifiers: p.canais.map((c) => ({ catalogContext: c.contexto, ...(c.preco !== undefined ? { price: { value: dinheiro(c.preco) } } : {}), ...(c.disponivel !== undefined ? { status: status(c.disponivel) } : {}) })) }
+        : {}),
+    },
     products,
     optionGroups,
     options,

@@ -106,3 +106,9 @@ export async function sincronizarDisponibilidadeIfood(produtoId: string, disponi
   const dados = await chamar<{ contas?: ResultadoContaPausa[] }>("cardapio/status", { produtoId, disponivel });
   return dados.contas ?? [];
 }
+
+/** Depois de salvar o preço de um produto: leva o preço base ao iFood em cada conta vinculada (resultado por conta). */
+export async function sincronizarPrecoIfood(produtoId: string): Promise<ResultadoContaPausa[]> {
+  const dados = await chamar<{ contas?: ResultadoContaPausa[] }>("cardapio/preco", { produtoId });
+  return dados.contas ?? [];
+}

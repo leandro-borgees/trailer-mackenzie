@@ -12,7 +12,7 @@ import {
   atualizarTamanhosSupabase,
 } from "@/lib/data/produtos-admin";
 import { useToast } from "@/components/ui/toast/toast-context";
-import { sincronizarDisponibilidadeIfood } from "@/lib/data/integracoes-actions";
+import { sincronizarDisponibilidadeIfood, sincronizarPrecoIfood } from "@/lib/data/integracoes-actions";
 import { AdminCardapioView, type EdicaoProdutoInput, type NovoProdutoInput } from "./AdminCardapioView";
 import type { Produto } from "@/lib/types";
 import type { DadosEstoque } from "@/lib/estoque/tipos";
@@ -128,6 +128,12 @@ export function AdminCardapioSupabase({
         ),
       );
       mostrarToast("Produto atualizado");
+      // marketplaces: leva o preço novo ao iFood depois de gravar aqui; falha avisa, nunca desfaz a edição
+      if (mudouPreco) {
+        const contas = await sincronizarPrecoIfood(id).catch(() => []);
+        const ruins = contas.filter((c) => c.estado !== "confirmado");
+        if (ruins.length > 0) mostrarToast(ruins.map((c) => `${c.conta}: ${c.detalhe ?? (c.estado === "manual" ? "ajuste no iFood" : "falhou")}`).join(" · "), "erro");
+      }
     } catch (e) {
       setProdutos(anterior);
       console.error(e);
