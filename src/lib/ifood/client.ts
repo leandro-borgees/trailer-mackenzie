@@ -54,6 +54,10 @@ export function ifoodPostDaAutorizacao<T = unknown>(autorizacaoId: string, camin
   return ifoodFetchDaAutorizacao<T>(autorizacaoId, caminho, json(corpo, "POST"));
 }
 
+export function ifoodPut<T = unknown>(conexao: ConexaoId, caminho: string, corpo: unknown) {
+  return ifoodFetch<T>(conexao, caminho, json(corpo, "PUT"));
+}
+
 export function ifoodPatch<T = unknown>(conexao: ConexaoId, caminho: string, corpo: unknown) {
   return ifoodFetch<T>(conexao, caminho, json(corpo, "PATCH"));
 }
