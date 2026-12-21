@@ -6,7 +6,7 @@ const txt = (v: unknown): string | null => (typeof v === "string" && v.trim() ? 
 
 export interface ResumoCardapioIfood {
   catalogos: { id: string; contextos: string[]; status: string | null }[];
-  categorias: { id: string; nome: string; status: string | null; itens: { id: string; nome: string; preco: number; status: string | null }[] }[];
+  categorias: { id: string; nome: string; status: string | null; itens: { id: string; nome: string; preco: number; status: string | null; horarios: string[] }[] }[];
 }
 
 export function resumirCardapio(catalogos: unknown, categorias: unknown): ResumoCardapioIfood {
@@ -24,7 +24,12 @@ export function resumirCardapio(catalogos: unknown, categorias: unknown): Resumo
         const inome = txt(i.name);
         if (!iid || !inome) return [];
         const valor = Number(obj(i.price).value);
-        return [{ id: iid, nome: inome, preco: Number.isFinite(valor) ? valor : 0, status: txt(i.status) }];
+        // `shifts` do item (horário de venda): resumido em texto "18:00-23:00 seg,sex" só para conferência
+        const horarios = arr(i.shifts).map((h) => {
+          const dias = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"].filter((d) => h[d] === true).map((d) => d.slice(0, 3));
+          return `${String(h.startTime ?? "").slice(0, 5)}-${String(h.endTime ?? "").slice(0, 5)} ${dias.join(",")}`;
+        });
+        return [{ id: iid, nome: inome, preco: Number.isFinite(valor) ? valor : 0, status: txt(i.status), horarios }];
       });
       return [{ id, nome, status: txt(c.status), itens }];
     }),

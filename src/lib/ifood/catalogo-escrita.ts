@@ -27,6 +27,18 @@ export interface CanalParaIfood {
   disponivel?: boolean;
 }
 
+export const DIAS_SEMANA = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"] as const;
+export type DiaSemanaIfood = (typeof DIAS_SEMANA)[number];
+export const NOME_DO_DIA: Record<DiaSemanaIfood, string> = { monday: "segunda", tuesday: "terça", wednesday: "quarta", thursday: "quinta", friday: "sexta", saturday: "sábado", sunday: "domingo" };
+/** Item só à venda neste período, nestes dias da semana (campo `shifts` do item; formato a confirmar na loja de teste). */
+export interface HorarioParaIfood {
+  dias: DiaSemanaIfood[];
+  /** "HH:mm" */
+  inicio: string;
+  fim: string;
+}
+const HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
+
 export interface ProdutoParaIfood {
   id: string;
   nome: string;
@@ -38,11 +50,13 @@ export interface ProdutoParaIfood {
   grupos: GrupoParaIfood[];
   /** vazio = o item vale igual em todos os canais */
   canais?: CanalParaIfood[];
+  /** vazio = à venda o dia todo */
+  horarios?: HorarioParaIfood[];
 }
 
 export type StatusIfood = "AVAILABLE" | "UNAVAILABLE";
 export interface CorpoItemIfood {
-  item: { id: string; type: "DEFAULT"; categoryId: string; productId: string; status: StatusIfood; price: { value: number }; externalCode: string; contextModifiers?: { catalogContext: ContextoIfood; price?: { value: number }; status: StatusIfood }[] };
+  item: { id: string; type: "DEFAULT"; categoryId: string; productId: string; status: StatusIfood; price: { value: number }; externalCode: string; shifts?: { startTime: string; endTime: string; monday: boolean; tuesday: boolean; wednesday: boolean; thursday: boolean; friday: boolean; saturday: boolean; sunday: boolean }[]; contextModifiers?: { catalogContext: ContextoIfood; price?: { value: number }; status: StatusIfood }[] };
   products: { id: string; name: string; description?: string; optionGroups?: { id: string; min: number; max: number }[] }[];
   optionGroups: { id: string; name: string; status: StatusIfood; optionGroupType: string; optionIds: string[] }[];
   options: { id: string; productId: string; status: StatusIfood; price: { value: number } }[];
@@ -80,6 +94,11 @@ export function validarItem(p: ProdutoParaIfood): string[] {
     if (vistos.has(c.contexto)) erros.push(`O canal ${NOME_DO_CANAL[c.contexto]} aparece mais de uma vez.`);
     vistos.add(c.contexto);
     if (c.preco !== undefined && !(c.preco > 0)) erros.push(`O preço no canal ${NOME_DO_CANAL[c.contexto]} precisa ser maior que zero.`);
+  }
+  for (const h of p.horarios ?? []) {
+    if (!HORA.test(h.inicio) || !HORA.test(h.fim)) erros.push("O horário precisa estar no formato HH:mm.");
+    else if (h.inicio >= h.fim) erros.push("O horário de início precisa ser antes do fim.");
+    if (h.dias.length === 0) erros.push("Escolha ao menos um dia da semana no horário.");
   }
   return erros;
 }
@@ -145,6 +164,9 @@ export function corpoDoItem(p: ProdutoParaIfood, categoriaId: string, itemIdExis
       status: status(p.disponivel),
       price: { value: precoBase },
       externalCode: `TRL-${p.id}`,
+      ...(p.horarios?.length
+        ? { shifts: p.horarios.map((h) => ({ startTime: `${h.inicio}:00`, endTime: `${h.fim}:00`, ...(Object.fromEntries(DIAS_SEMANA.map((d) => [d, h.dias.includes(d)])) as Record<DiaSemanaIfood, boolean>) })) }
+        : {}),
       ...(p.canais?.length
         ? { contextModifiers: p.canais.map((c) => ({ catalogContext: c.contexto, ...(c.preco !== undefined ? { price: { value: dinheiro(c.preco) } } : {}), status: status(c.disponivel ?? p.disponivel) })) }
         : {}),

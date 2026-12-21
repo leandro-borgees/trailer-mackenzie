@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/shadcn/input";
 import { formatMoney } from "@/lib/format";
 import type { Produto } from "@/lib/types";
+import { DIAS_SEMANA, NOME_DO_DIA, type DiaSemanaIfood } from "@/lib/ifood/catalogo-escrita";
 import { atualizarLoteIfood, definirCanaisIfood, enviarProdutoAoIfood, lerCardapioDoIfoodNaTela, type CanalIfood, type CardapioDoIfood, type ResultadoLoteIfood } from "@/lib/data/integracoes-actions";
 
 type Contexto = CanalIfood["contexto"];
@@ -29,6 +30,10 @@ function lerPreco(texto: string): number | undefined {
 export function DialogoEnviarIfood({ lojaId, produto, jaNoIfood, aberto, onFechar, onFeito }: { lojaId: string; produto: Produto | null; jaNoIfood: boolean; aberto: boolean; onFechar: () => void; onFeito: (produtoId: string, mensagem: string) => void }) {
   const [precos, setPrecos] = useState<Record<Contexto, string>>({ DEFAULT: "", WHITELABEL: "", INDOOR: "" });
   const [pausado, setPausado] = useState<Record<Contexto, boolean>>({ DEFAULT: false, WHITELABEL: false, INDOOR: false });
+  const [limitar, setLimitar] = useState(false);
+  const [dias, setDias] = useState<DiaSemanaIfood[]>([...DIAS_SEMANA]);
+  const [inicio, setInicio] = useState("18:00");
+  const [fim, setFim] = useState("23:00");
   const [trabalhando, setTrabalhando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
 
@@ -54,7 +59,7 @@ export function DialogoEnviarIfood({ lojaId, produto, jaNoIfood, aberto, onFecha
     setTrabalhando(true);
     try {
       if (somenteCanais) await definirCanaisIfood(lojaId, produto.id, lista);
-      else await enviarProdutoAoIfood(lojaId, produto.id, lista);
+      else await enviarProdutoAoIfood(lojaId, produto.id, lista, limitar ? [{ dias, inicio, fim }] : []);
       onFeito(produto.id, somenteCanais ? "Canais atualizados no iFood" : jaNoIfood ? "Produto atualizado no iFood" : "Produto enviado ao iFood");
       onFechar();
     } catch (e) {
@@ -89,6 +94,31 @@ export function DialogoEnviarIfood({ lojaId, produto, jaNoIfood, aberto, onFecha
               </label>
             </div>
           ))}
+        </fieldset>
+        <fieldset className="space-y-2" disabled={trabalhando}>
+          <legend className="text-sm font-bold text-admin-foreground">Horário de venda no iFood (opcional)</legend>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={limitar} onChange={(e) => setLimitar(e.target.checked)} />
+            Vender só em dias e horários específicos
+          </label>
+          {limitar && (
+            <div className="space-y-2">
+              <div className="flex flex-wrap gap-3 text-sm">
+                {DIAS_SEMANA.map((d) => (
+                  <label key={d} className="flex items-center gap-1">
+                    <input type="checkbox" checked={dias.includes(d)} onChange={(e) => setDias(e.target.checked ? [...dias, d] : dias.filter((x) => x !== d))} />
+                    {NOME_DO_DIA[d]}
+                  </label>
+                ))}
+              </div>
+              <div className="flex items-center gap-2 text-sm">
+                <Input type="time" className="w-32" aria-label="Início" value={inicio} onChange={(e) => setInicio(e.target.value)} />
+                até
+                <Input type="time" className="w-32" aria-label="Fim" value={fim} onChange={(e) => setFim(e.target.value)} />
+              </div>
+              <p className="text-xs text-admin-muted-foreground">Vale só ao enviar ou reenviar o item inteiro. Sem isso, fica à venda o dia todo.</p>
+            </div>
+          )}
         </fieldset>
         {erro && <p role="alert" className="rounded-md bg-admin-destructive-soft px-3 py-2 text-sm font-semibold text-admin-destructive">{erro}</p>}
         <DialogFooter className="gap-2 sm:gap-2">
@@ -226,7 +256,7 @@ export function DialogoCardapioIfood({ lojaId, aberto, onFechar }: { lojaId: str
                 <ul className="mt-1 divide-y divide-admin-border rounded-md border border-admin-border text-sm">
                   {c.itens.map((i) => (
                     <li key={i.id} className="flex items-center gap-3 px-3 py-1.5">
-                      <span className="flex-1 truncate">{i.nome}</span>
+                      <span className="flex-1 truncate">{i.nome}{i.horarios.length > 0 && <span className="ml-2 text-xs text-admin-muted-foreground">⏰ {i.horarios.join(" · ")}</span>}</span>
                       <span className="tabular-nums">{formatMoney(i.preco)}</span>
                       <span className={i.status === "UNAVAILABLE" ? "text-admin-muted-foreground" : "text-admin-success"}>{i.status === "UNAVAILABLE" ? "Pausado" : "À venda"}</span>
                     </li>

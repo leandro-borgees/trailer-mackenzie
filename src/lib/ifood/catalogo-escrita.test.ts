@@ -104,6 +104,21 @@ describe("canais (contextModifiers)", () => {
   });
 });
 
+describe("horários (shifts)", () => {
+  it("vira shifts com HH:mm:ss e um booleano por dia", () => {
+    const c = corpoDoItem({ ...base, horarios: [{ dias: ["monday", "friday"], inicio: "18:00", fim: "23:30" }] }, "c");
+    expect(c.item.shifts).toEqual([{ startTime: "18:00:00", endTime: "23:30:00", monday: true, tuesday: false, wednesday: false, thursday: false, friday: true, saturday: false, sunday: false }]);
+  });
+  it("sem horário não manda shifts", () => {
+    expect(corpoDoItem(base, "c").item).not.toHaveProperty("shifts");
+  });
+  it("recusa hora inválida, início depois do fim e nenhum dia", () => {
+    expect(validarItem({ ...base, horarios: [{ dias: ["monday"], inicio: "25:00", fim: "26:00" }] })[0]).toMatch(/HH:mm/);
+    expect(validarItem({ ...base, horarios: [{ dias: ["monday"], inicio: "20:00", fim: "10:00" }] })[0]).toMatch(/antes do fim/);
+    expect(validarItem({ ...base, horarios: [{ dias: [], inicio: "10:00", fim: "11:00" }] })[0]).toMatch(/ao menos um dia/);
+  });
+});
+
 describe("validarItem", () => {
   it("limites do iFood", () => {
     expect(validarItem(base)).toEqual([]);

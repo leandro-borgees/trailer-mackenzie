@@ -116,8 +116,10 @@ export async function sincronizarPrecoIfood(produtoId: string): Promise<Resultad
 export type CanalIfood = { contexto: "DEFAULT" | "WHITELABEL" | "INDOOR"; preco?: number; disponivel?: boolean };
 
 /** "Enviar ao iFood": cria ou atualiza o produto no catálogo (com preço/status por canal, se informados). */
-export function enviarProdutoAoIfood(lojaId: string, produtoId: string, canais: CanalIfood[] = []) {
-  return chamar<{ ok: true; itemId: string; criado: boolean }>("cardapio/publicar", { lojaId, produtoId, canais });
+export type HorarioIfood = { dias: string[]; inicio: string; fim: string };
+
+export function enviarProdutoAoIfood(lojaId: string, produtoId: string, canais: CanalIfood[] = [], horarios: HorarioIfood[] = []) {
+  return chamar<{ ok: true; itemId: string; criado: boolean }>("cardapio/publicar", { lojaId, produtoId, canais, horarios });
 }
 
 /** Preço e/ou status por canal de um produto que já está no iFood. */
@@ -138,7 +140,7 @@ export function atualizarLoteIfood(lojaId: string, mudancas: { produtoId: string
 export interface CardapioDoIfood {
   conta: string;
   catalogos: { id: string; contextos: string[]; status: string | null }[];
-  categorias: { id: string; nome: string; status: string | null; itens: { id: string; nome: string; preco: number; status: string | null }[] }[];
+  categorias: { id: string; nome: string; status: string | null; itens: { id: string; nome: string; preco: number; status: string | null; horarios: string[] }[] }[];
 }
 
 /** O que está no iFood agora (somente leitura). */
