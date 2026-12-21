@@ -3,25 +3,10 @@ import type { ConexaoId } from "@/lib/integracoes/conexoes";
 import { autorizacaoDaConexao, ifoodFetch, ifoodPost, listarMerchants, type MerchantIfood } from "./client";
 import { ErroIfood } from "./config";
 import { fusoDoEstado, horaLocalSemFuso } from "./fuso";
+import { repetirSeTemporario as comRepeticao } from "./repetir";
 import { deIfood, paraIfood, type Turno, type TurnoIfood } from "./horarios";
 
 const base = (merchantId: string) => `/merchant/v1.0/merchants/${merchantId}`;
-
-/** Repete só chamadas que podem repetir sem efeito dobrado (GET, PUT, DELETE), em 429 e 5xx. */
-async function comRepeticao<T>(acao: () => Promise<T>): Promise<T> {
-  for (let tentativa = 0; ; tentativa++) {
-    try {
-      return await acao();
-    } catch (e) {
-      const status = e instanceof ErroIfood ? (e.statusOrigem ?? 0) : 0;
-      if (tentativa >= 2 || (status !== 429 && status < 500)) throw e;
-      const pedido = (e as ErroIfood).detalhe?.esperaSegundos;
-      // esperas curtas: a tela está aberta; se o iFood pedir mais que isso, devolve o erro
-      if (pedido && pedido > 5) throw e;
-      await new Promise((r) => setTimeout(r, pedido ? pedido * 1000 : 500 * 2 ** tentativa));
-    }
-  }
-}
 
 export interface Validacao {
   code: string;
