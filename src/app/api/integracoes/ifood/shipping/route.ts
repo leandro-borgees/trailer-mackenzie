@@ -1,0 +1,140 @@
+import { after, NextResponse } from "next/server";
+import { createClient } from "@/lib/supabase/server";
+import { createServiceRoleClient } from "@/lib/supabase/service-role";
+import { ErroConexao } from "@/lib/integracoes/conexoes";
+import { MENSAGEM_MODULO_INDISPONIVEL, moduloIfoodAtivo } from "@/lib/ifood/modulos";
+import { pollExtraDepoisDeAcao } from "@/lib/ifood/eventos";
+import { ErroIfood } from "@/lib/ifood/config";
+import { contaDaEntrega, entradaDoPedidoExterno, lerPedidoParaEntrega, podeChamarEntregador } from "@/lib/ifood/shipping-pedido";
+import { montarPedidoExterno, traduzirErroShipping } from "@/lib/ifood/shipping-corpo";
+import {
+  aceitarMudancaEndereco,
+  cancelarEntregaIfood,
+  confirmarEnderecoEntrega,
+  cotarEntregaIfood,
+  motivosCancelamentoEntrega,
+  negarMudancaEndereco,
+  nivelConfiancaEntrega,
+  rastrearEntregaIfood,
+  registrarPedidoExterno,
+} from "@/lib/ifood/shipping";
+
+const ACOES = ["cotar", "registrar", "motivos", "cancelar", "endereco", "atualizar"] as const;
+type Acao = (typeof ACOES)[number];
+
+/** Entregador do iFood para pedido do SITE (Shipping, Sob Demanda). Tudo parte do servidor: o navegador só diz o pedido e a ação;
+ * conta, endereço, itens e telefone vêm do banco. */
+export async function POST(request: Request) {
+  if (!moduloIfoodAtivo("shipping")) return NextResponse.json({ error: MENSAGEM_MODULO_INDISPONIVEL }, { status: 403 });
+  const corpo = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+  const acao = corpo.acao as Acao;
+  if (typeof corpo.pedidoId !== "string" || !ACOES.includes(acao)) return NextResponse.json({ error: "Requisição inválida." }, { status: 400 });
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
+  const pedido = await lerPedidoParaEntrega(supabase, corpo.pedidoId);
+  if (!pedido) return NextResponse.json({ error: "Pedido não encontrado." }, { status: 404 });
+  const { data: ehAdmin } = await supabase.rpc("is_admin_da_loja", { p_loja_id: pedido.loja_id });
+  if (!ehAdmin) return NextResponse.json({ error: "Sem permissão." }, { status: 403 });
+
+  try {
+    const conta = await contaDaEntrega(pedido, typeof corpo.conexaoId === "string" ? corpo.conexaoId : undefined);
+    const merchantId = conta.merchant_id as string;
+    const sr = createServiceRoleClient();
+    const shipId = pedido.entrega_dados?.ifood?.id;
+    const semEntrega = () => NextResponse.json({ error: "Este pedido ainda não tem entregador do iFood." }, { status: 409 });
+
+    if (acao === "cotar") {
+      const motivo = podeChamarEntregador(pedido);
+      if (motivo) return NextResponse.json({ error: motivo }, { status: 409 });
+      const e = pedido.endereco_entrega;
+      if (!e || typeof e.lat !== "number" || typeof e.lng !== "number") return NextResponse.json({ error: "O endereço do pedido não tem localização." }, { status: 422 });
+      const cotacao = await cotarEntregaIfood(conta.id, merchantId, e.lat, e.lng);
+      return NextResponse.json({ cotacao, conexaoId: conta.id });
+    }
+
+    if (acao === "registrar") {
+      const motivo = podeChamarEntregador(pedido);
+      if (motivo) return NextResponse.json({ error: motivo }, { status: 409 });
+      if (typeof corpo.valorFrete !== "number") return NextResponse.json({ error: "Cotação inválida." }, { status: 400 });
+      // O valor do frete NUNCA vem do navegador: cota de novo aqui. Se mudou desde a tela, pede nova confirmação.
+      const e0 = pedido.endereco_entrega;
+      if (!e0 || typeof e0.lat !== "number" || typeof e0.lng !== "number") return NextResponse.json({ error: "O endereço do pedido não tem localização." }, { status: 422 });
+      const nova = await cotarEntregaIfood(conta.id, merchantId, e0.lat, e0.lng);
+      if (Math.abs(nova.valorFrete - corpo.valorFrete) > 0.005) {
+        return NextResponse.json({ error: "O valor do frete mudou. Confira e confirme de novo.", cotacao: nova, conexaoId: conta.id }, { status: 409 });
+      }
+      corpo.quoteId = nova.quoteId;
+      // monta e valida ANTES de reservar: dado ruim volta como mensagem, sem reservar nem chamar o iFood
+      const entrada = await entradaDoPedidoExterno(pedido, nova.quoteId);
+      let pedidoIfood;
+      try {
+        pedidoIfood = montarPedidoExterno(entrada);
+      } catch (e) {
+        return NextResponse.json({ error: e instanceof Error ? e.message : "Dados do pedido inválidos." }, { status: 422 });
+      }
+      const { data: reservou, error: erroReserva } = await sr.rpc("entrega_ifood_iniciar", {
+        p_loja_id: pedido.loja_id,
+        p_pedido_id: pedido.id,
+        p_dados: { conexaoId: conta.id, quoteId: nova.quoteId, valorFrete: nova.valorFrete },
+      });
+      if (erroReserva) throw erroReserva;
+      if (!reservou) return NextResponse.json({ error: "Já existe um entregador sendo chamado para este pedido." }, { status: 409 });
+      try {
+        const criado = await registrarPedidoExterno(conta.id, merchantId, pedidoIfood, `${pedido.id}:${nova.quoteId}`);
+        await sr.rpc("entrega_ifood_mesclar", { p_loja_id: pedido.loja_id, p_pedido_id: pedido.id, p_dados: { id: criado.id, trackingUrl: criado.trackingUrl, estado: "procurando" } });
+        after(() => pollExtraDepoisDeAcao(conta.id));
+        return NextResponse.json({ ok: true });
+      } catch (e) {
+        const t = traduzirErroShipping(e, "o pedido de entrega");
+        await sr.rpc("entrega_ifood_mesclar", { p_loja_id: pedido.loja_id, p_pedido_id: pedido.id, p_dados: { estado: "falhou", erro: (t?.mensagem ?? "Falha ao chamar o entregador.").slice(0, 300) } });
+        throw e;
+      }
+    }
+
+    if (!shipId) return semEntrega();
+
+    if (acao === "motivos") return NextResponse.json({ motivos: await motivosCancelamentoEntrega(conta.id, shipId) });
+
+    if (acao === "cancelar") {
+      const codigo = Number(corpo.codigo);
+      if (!Number.isInteger(codigo)) return NextResponse.json({ error: "Escolha o motivo do cancelamento." }, { status: 400 });
+      // o motivo tem que estar na lista que o iFood deu para ESTE pedido (nunca confiar no que veio do navegador)
+      const validos = await motivosCancelamentoEntrega(conta.id, shipId);
+      const escolhido = validos.find((m) => m.codigo === String(codigo));
+      if (!escolhido) return NextResponse.json({ error: "Este pedido não pode mais ser cancelado no iFood (ou o motivo não vale)." }, { status: 409 });
+      await cancelarEntregaIfood(conta.id, shipId, codigo, escolhido.descricao);
+      await sr.rpc("entrega_ifood_mesclar", { p_loja_id: pedido.loja_id, p_pedido_id: pedido.id, p_dados: { estado: "cancelando" } });
+      after(() => pollExtraDepoisDeAcao(conta.id));
+      return NextResponse.json({ ok: true });
+    }
+
+    if (acao === "endereco") {
+      const op = corpo.op;
+      const versao = pedido.entrega_dados?.ifood?.enderecoPedidoEm ?? "sem-versao";
+      if (op === "aceitar") await aceitarMudancaEndereco(conta.id, shipId, versao);
+      else if (op === "negar") await negarMudancaEndereco(conta.id, shipId, versao);
+      else if (op === "confirmar") await confirmarEnderecoEntrega(conta.id, shipId);
+      else return NextResponse.json({ error: "Operação inválida." }, { status: 400 });
+      after(() => pollExtraDepoisDeAcao(conta.id));
+      return NextResponse.json({ ok: true });
+    }
+
+    // atualizar: localização do entregador e nível de confiança (consulta, não muda nada no iFood)
+    const [rastro, confianca] = await Promise.all([rastrearEntregaIfood(conta.id, shipId), nivelConfiancaEntrega(conta.id, shipId)]);
+    const dados: Record<string, unknown> = { confianca };
+    if (rastro && rastro.latitude !== null && rastro.longitude !== null) dados.localizacao = { lat: rastro.latitude, lng: rastro.longitude, previstoEm: rastro.entregaPrevistaEm };
+    await sr.rpc("entrega_ifood_mesclar", { p_loja_id: pedido.loja_id, p_pedido_id: pedido.id, p_dados: dados });
+    return NextResponse.json({ ok: true, localizacao: dados.localizacao ?? null, confianca });
+  } catch (e) {
+    if (e instanceof ErroConexao) return NextResponse.json({ error: e.message }, { status: e.status });
+    if (e instanceof ErroIfood && e.statusOrigem === undefined) return NextResponse.json({ error: e.message }, { status: e.status });
+    const t = traduzirErroShipping(e, "o pedido de entrega");
+    if (t) return NextResponse.json({ error: t.mensagem }, { status: t.status });
+    console.error("[ifood] shipping falhou", acao, e);
+    return NextResponse.json({ error: "Não foi possível falar com o iFood agora. Tente de novo." }, { status: 500 });
+  }
+}

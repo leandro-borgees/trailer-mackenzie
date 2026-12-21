@@ -8,10 +8,10 @@
 // Config: IFOOD_MODULOS_ATIVOS, lista separada por vírgula. Padrão = tudo ligado (app de TESTE, onde tudo
 // funciona). Ao trocar pras credenciais de PRODUÇÃO homologadas só em Orders + Events, defina na Vercel:
 //   IFOOD_MODULOS_ATIVOS=orders,events,widget
-// e acrescente `catalog` / `merchant` conforme cada módulo for homologado.
-export type ModuloIfood = "orders" | "events" | "catalog" | "merchant" | "widget";
+// e acrescente `catalog` / `merchant` / `shipping` conforme cada módulo for homologado.
+export type ModuloIfood = "orders" | "events" | "catalog" | "merchant" | "widget" | "shipping";
 
-const TODOS: ModuloIfood[] = ["orders", "events", "catalog", "merchant", "widget"];
+const TODOS: ModuloIfood[] = ["orders", "events", "catalog", "merchant", "widget", "shipping"];
 
 export function modulosIfoodAtivos(): ModuloIfood[] {
   const bruto = process.env.IFOOD_MODULOS_ATIVOS;

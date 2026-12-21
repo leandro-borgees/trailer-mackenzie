@@ -7,10 +7,13 @@ import { acaoDoEvento } from "./status-map";
 import { mapearDisputa, mapearFechamento } from "./disputa-mapper";
 import { reconciliarAberto } from "./loja-aberta";
 import { moduloIfoodAtivo } from "./modulos";
+import { classificarEventoEntrega } from "./shipping-corpo";
+import { aplicarEventoEntrega } from "./shipping-eventos";
 
 interface EventoIfood {
   id: string;
   code: string;
+  fullCode?: string;
   orderId?: string;
   merchantId?: string;
   createdAt?: string;
@@ -276,6 +279,11 @@ async function processarEvento(conta: ContaParaPolling, evento: EventoIfood) {
   const supabase = createServiceRoleClient();
   const lojaId = conta.loja_id;
   const autoConfirmar = conta.auto_confirmar;
+  // Evento de entrega do Shipping (pedido do site com entregador do iFood): só vale se algum pedido nosso tem aquele id de entrega.
+  if (evento.orderId && moduloIfoodAtivo("shipping")) {
+    const entrega = classificarEventoEntrega(evento);
+    if (entrega && (await aplicarEventoEntrega(lojaId, evento.orderId, entrega, evento.createdAt ?? null))) return;
+  }
   const acao = acaoDoEvento(evento.code);
   if (acao.tipo === "ignorar") return;
 
