@@ -15,6 +15,7 @@ import { cn } from "@/lib/cn";
 import type { PedidoComItens, StatusPedido } from "@/lib/types";
 import { ehEntregaPropria, formatarEndereco, type EntregaStatus } from "@/lib/entrega/pedido";
 import { AvisoDoPedido, RastreioEntrega } from "./RastreioEntrega";
+import { entregaIfoodAtiva, rotuloEntregaIfood } from "@/lib/ifood/shipping-tipos";
 
 const mensagens: Record<string, string> = {
   aguardando_pagamento: "Confirmando seu pagamento...",
@@ -70,7 +71,7 @@ export function PedidoTrackingView({ pedido: pedidoInicial, nomeLoja }: { pedido
             const novaEntrega = (payload.new.entrega_status ?? null) as EntregaStatus | null;
             const pendente = (payload.new.estoque_pendente_em ?? null) as string | null;
             const estornoNovo = { estorno_pendente_em: (payload.new.estorno_pendente_em ?? null) as string | null, estorno_feito_em: (payload.new.estorno_feito_em ?? null) as string | null };
-            setPedido((atual) => ({ ...atual, ...estornoNovo, status: novoStatus, pronto_estimado_em: prontoEstimadoEm, entrega_status: novaEntrega, estoque_pendente_em: pendente }));
+            setPedido((atual) => ({ ...atual, ...estornoNovo, entrega_dados: (payload.new.entrega_dados ?? atual.entrega_dados ?? null) as typeof atual.entrega_dados, status: novoStatus, pronto_estimado_em: prontoEstimadoEm, entrega_status: novaEntrega, estoque_pendente_em: pendente }));
           },
         )
         .subscribe((status, err) => {
@@ -184,6 +185,17 @@ export function PedidoTrackingView({ pedido: pedidoInicial, nomeLoja }: { pedido
         </div>
 
         {aCaminho && pedido.status === "finalizado" && <RastreioEntrega pedidoId={pedido.id} endereco={pedido.endereco_entrega ?? null} />}
+        {entrega && entregaIfoodAtiva(pedido.entrega_dados?.ifood) && pedido.entrega_dados?.ifood?.trackingUrl && pedido.status !== "retirado" && (
+          <div className="mt-3 rounded-2xl bg-white p-4 text-sm shadow-sm">
+            <p className="font-extrabold text-dark">{rotuloEntregaIfood(pedido.entrega_dados.ifood.estado)}</p>
+            {pedido.entrega_dados.ifood.codigo && (
+              <p className="mt-1 text-ink-soft">Código para o entregador: <b className="text-dark">{pedido.entrega_dados.ifood.codigo}</b></p>
+            )}
+            <a href={pedido.entrega_dados.ifood.trackingUrl} target="_blank" rel="noreferrer" className="mt-2 inline-block font-extrabold text-orange-deep underline">
+              Acompanhar a entrega no mapa
+            </a>
+          </div>
+        )}
         {entrega && !aCaminho && ["recebido", "em_preparo", "finalizado"].includes(pedido.status) && <AvisoDoPedido lojaId={pedido.loja_id!} />}
 
         {entrega && pedido.endereco_entrega && (

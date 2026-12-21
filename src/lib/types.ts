@@ -170,6 +170,8 @@ export interface Pedido {
   // entrega própria da loja (ver docs/plano-entrega.md); ausente/retirada = cliente busca no local
   tipo_entrega?: "retirada" | "entrega";
   endereco_entrega?: EnderecoEntrega | null;
+  /** entrega parceira (iFood): link de rastreio e código de entrega, lidos pelo cliente; nunca telefone */
+  entrega_dados?: { responsavel?: string | null; ifood?: DadosIfoodEntrega } | null;
   distancia_km?: number | null;
   taxa_entrega?: number | null;
   entrega_status?: EntregaStatus | null;
