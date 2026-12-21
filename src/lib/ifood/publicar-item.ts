@@ -3,7 +3,7 @@ import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { comoConexaoId } from "@/lib/integracoes/conexoes";
 import { ifoodFetch, ifoodPost, ifoodPut } from "./client";
 import { ErroIfood } from "./config";
-import { acharCategoria, corpoDaCategoria, corpoDoItem, nomeDaCategoria, validarItem, type CorpoItemIfood, type ProdutoParaIfood } from "./catalogo-escrita";
+import { acharCategoria, corpoDaCategoria, corpoDoItem, nomeDaCategoria, validarItem, type CanalParaIfood, type CorpoItemIfood, type ProdutoParaIfood } from "./catalogo-escrita";
 import { contasCatalogo, resolverFonte } from "./importar-cardapio";
 import { repetirSeTemporario } from "./repetir";
 
@@ -69,7 +69,7 @@ function paraProduto(l: Linha): ProdutoParaIfood {
   };
 }
 
-export async function publicarProduto(lojaId: string, produtoId: string): Promise<ResultadoPublicacao> {
+export async function publicarProduto(lojaId: string, produtoId: string, canais: CanalParaIfood[] = []): Promise<ResultadoPublicacao> {
   const supabase = createServiceRoleClient();
   const { data: linha, error } = await supabase.from("produtos").select(SELECAO).eq("id", produtoId).eq("loja_id", lojaId).maybeSingle();
   if (error) throw error;
@@ -137,5 +137,5 @@ export async function publicarProduto(lojaId: string, produtoId: string): Promis
     },
   };
 
-  return executarPublicacao(paraProduto(l), itemIdExistente, io);
+  return executarPublicacao({ ...paraProduto(l), canais }, itemIdExistente, io);
 }

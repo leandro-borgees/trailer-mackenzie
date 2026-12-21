@@ -3,9 +3,7 @@ import { exigirAdminDaLoja } from "@/lib/ifood/permissao";
 import { ErroIfood } from "@/lib/ifood/config";
 import { MENSAGEM_MODULO_INDISPONIVEL, moduloIfoodAtivo } from "@/lib/ifood/modulos";
 import { definirPrecoStatusPorCanal } from "@/lib/ifood/preco-item";
-import type { CanalParaIfood, ContextoIfood } from "@/lib/ifood/catalogo-escrita";
-
-const CONTEXTOS: ContextoIfood[] = ["DEFAULT", "WHITELABEL", "INDOOR"];
+import { lerCanais } from "@/lib/ifood/canais-entrada";
 
 /** Preço e/ou status por canal para um produto que já está no iFood. */
 export async function POST(request: Request) {
@@ -13,14 +11,9 @@ export async function POST(request: Request) {
   const { lojaId, produtoId, canais } = await request.json().catch(() => ({}));
   const negado = await exigirAdminDaLoja(lojaId);
   if (negado) return negado;
-  if (typeof produtoId !== "string" || !Array.isArray(canais)) return NextResponse.json({ error: "Requisição inválida." }, { status: 400 });
-  const lista: CanalParaIfood[] = [];
-  for (const c of canais) {
-    if (!CONTEXTOS.includes(c?.contexto) || (c.preco !== undefined && typeof c.preco !== "number") || (c.disponivel !== undefined && typeof c.disponivel !== "boolean")) {
-      return NextResponse.json({ error: "Canal inválido." }, { status: 400 });
-    }
-    lista.push({ contexto: c.contexto, preco: c.preco, disponivel: c.disponivel });
-  }
+  if (typeof produtoId !== "string") return NextResponse.json({ error: "Requisição inválida." }, { status: 400 });
+  const lista = lerCanais(canais);
+  if (!lista || lista.length === 0) return NextResponse.json({ error: "Canal inválido." }, { status: 400 });
   try {
     await definirPrecoStatusPorCanal(lojaId, produtoId, lista);
     return NextResponse.json({ ok: true });

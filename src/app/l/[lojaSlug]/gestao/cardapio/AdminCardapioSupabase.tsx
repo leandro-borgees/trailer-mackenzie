@@ -14,6 +14,7 @@ import {
 import { useToast } from "@/components/ui/toast/toast-context";
 import { sincronizarDisponibilidadeIfood, sincronizarPrecoIfood } from "@/lib/data/integracoes-actions";
 import { AdminCardapioView, type EdicaoProdutoInput, type NovoProdutoInput } from "./AdminCardapioView";
+import type { InfoIfoodCardapio } from "@/lib/data/ifood-cardapio";
 import type { Produto } from "@/lib/types";
 import type { DadosEstoque } from "@/lib/estoque/tipos";
 import type { DadosInsumos } from "@/lib/insumos/tipos";
@@ -25,7 +26,9 @@ export function AdminCardapioSupabase({
   vendasPorProduto,
   estoque,
   insumos,
+  ifood,
 }: {
+  ifood?: InfoIfoodCardapio;
   estoque: DadosEstoque;
   insumos: DadosInsumos;
   lojaId: string;
@@ -35,6 +38,7 @@ export function AdminCardapioSupabase({
 }) {
   const [produtos, setProdutos] = useState(produtosIniciais);
   const [enviando, setEnviando] = useState(false);
+  const [vinculados, setVinculados] = useState(ifood?.vinculados ?? []);
   const { mostrarToast } = useToast();
 
   async function onAdicionar(input: NovoProdutoInput) {
@@ -181,6 +185,7 @@ export function AdminCardapioSupabase({
       estoque={estoque}
       insumos={insumos}
       enviando={enviando}
+      ifood={ifood?.disponivel ? { lojaId, vinculados, aoConcluir: (id, msg) => { setVinculados((v) => (v.includes(id) ? v : [...v, id])); mostrarToast(msg); } } : undefined}
     />
   );
 }

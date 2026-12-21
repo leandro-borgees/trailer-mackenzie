@@ -112,3 +112,36 @@ export async function sincronizarPrecoIfood(produtoId: string): Promise<Resultad
   const dados = await chamar<{ contas?: ResultadoContaPausa[] }>("cardapio/preco", { produtoId });
   return dados.contas ?? [];
 }
+
+export type CanalIfood = { contexto: "DEFAULT" | "WHITELABEL" | "INDOOR"; preco?: number; disponivel?: boolean };
+
+/** "Enviar ao iFood": cria ou atualiza o produto no catálogo (com preço/status por canal, se informados). */
+export function enviarProdutoAoIfood(lojaId: string, produtoId: string, canais: CanalIfood[] = []) {
+  return chamar<{ ok: true; itemId: string; criado: boolean }>("cardapio/publicar", { lojaId, produtoId, canais });
+}
+
+/** Preço e/ou status por canal de um produto que já está no iFood. */
+export function definirCanaisIfood(lojaId: string, produtoId: string, canais: CanalIfood[]) {
+  return chamar<{ ok: true }>("cardapio/canais", { lojaId, produtoId, canais });
+}
+
+export interface ResultadoLoteIfood {
+  lotes: { rota: "price" | "status"; batchId: string; ok: number; falhas: number }[];
+  ignorados: string[];
+}
+
+/** Preço/disponibilidade de vários produtos de uma vez. */
+export function atualizarLoteIfood(lojaId: string, mudancas: { produtoId: string; preco?: number; disponivel?: boolean }[]) {
+  return chamar<ResultadoLoteIfood>("cardapio/lote", { lojaId, mudancas });
+}
+
+export interface CardapioDoIfood {
+  conta: string;
+  catalogos: { id: string; contextos: string[]; status: string | null }[];
+  categorias: { id: string; nome: string; status: string | null; itens: { id: string; nome: string; preco: number; status: string | null }[] }[];
+}
+
+/** O que está no iFood agora (somente leitura). */
+export function lerCardapioDoIfoodNaTela(lojaId: string) {
+  return chamar<CardapioDoIfood>("cardapio/catalogo", { lojaId });
+}

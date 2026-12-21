@@ -25,6 +25,7 @@ import { cn } from "@/lib/cn";
 import type { Produto } from "@/lib/types";
 import { paraRascunho, validarGrupos, type GrupoRascunho } from "@/lib/complementos";
 import { ComplementosEditor } from "./ComplementosEditor";
+import { BarraIfood, BotaoIfoodProduto, DialogoCardapioIfood, DialogoEnviarIfood, DialogoLoteIfood } from "./IfoodCardapio";
 
 const categorias = ["Lanches", "Pratos", "Espetinhos", "Porções", "Bebidas", "Sobremesas", "Promoções"];
 
@@ -84,7 +85,10 @@ export function AdminCardapioView({
   enviando = false,
   estoque,
   insumos,
+  ifood,
 }: {
+  // presente só quando o módulo Catalog está ligado e há conta do iFood conectada
+  ifood?: { lojaId: string; vinculados: string[]; aoConcluir: (produtoId: string, mensagem: string) => void };
   estoque?: DadosEstoque;
   insumos?: DadosInsumos;
   nomeLoja: string;
@@ -104,6 +108,9 @@ export function AdminCardapioView({
 }) {
   const { lojaSlug } = useParams<{ lojaSlug: string }>();
   const [modalAberto, setModalAberto] = useState(false);
+  const [ifoodEnviar, setIfoodEnviar] = useState<Produto | null>(null);
+  const [ifoodLote, setIfoodLote] = useState(false);
+  const [ifoodVer, setIfoodVer] = useState(false);
   const [nome, setNome] = useState("");
   const [categoria, setCategoria] = useState(categorias[0]);
   const [preco, setPreco] = useState("");
@@ -297,6 +304,8 @@ export function AdminCardapioView({
           }
         />
 
+        {ifood && <BarraIfood onVer={() => setIfoodVer(true)} onLote={() => setIfoodLote(true)} />}
+
         {onPublicar && contagemSituacao.rascunhos > 0 && (
           <div className="flex flex-col gap-3 rounded-xl border border-admin-warning/30 bg-admin-warning-soft p-4 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-sm text-admin-warning-foreground">
@@ -424,6 +433,7 @@ export function AdminCardapioView({
                       Publicar
                     </Button>
                   )}
+                  {ifood && !p.rascunho && <BotaoIfoodProduto nome={p.nome} noIfood={ifood.vinculados.includes(p.id)} onClick={() => setIfoodEnviar(p)} />}
                   {onEditar && (
                     <Button variant="ghost" size="icon" aria-label="Editar" onClick={() => iniciarEdicao(p)}>
                       <Pencil className="size-4" />
@@ -446,6 +456,14 @@ export function AdminCardapioView({
           )}
         </Panel>
       </div>
+
+      {ifood && (
+        <>
+          <DialogoEnviarIfood key={ifoodEnviar?.id ?? "vazio"} lojaId={ifood.lojaId} produto={ifoodEnviar} jaNoIfood={!!ifoodEnviar && ifood.vinculados.includes(ifoodEnviar.id)} aberto={!!ifoodEnviar} onFechar={() => setIfoodEnviar(null)} onFeito={ifood.aoConcluir} />
+          <DialogoLoteIfood lojaId={ifood.lojaId} produtos={produtos.filter((p) => ifood.vinculados.includes(p.id))} aberto={ifoodLote} onFechar={() => setIfoodLote(false)} />
+          <DialogoCardapioIfood lojaId={ifood.lojaId} aberto={ifoodVer} onFechar={() => setIfoodVer(false)} />
+        </>
+      )}
 
       <Dialog open={modalAberto} onOpenChange={setModalAberto}>
         <DialogContent className="max-h-[92vh] max-w-3xl overflow-y-auto">

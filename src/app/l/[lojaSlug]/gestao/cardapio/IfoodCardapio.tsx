@@ -1,0 +1,261 @@
+"use client";
+
+// Telas do Catalog do iFood no Cardápio: enviar produto, canais, lote e conferência do que está no iFood.
+// Cada ação só roda por clique do lojista; o servidor revalida loja e produto (nada aqui é confiado).
+import { useState } from "react";
+import { Eye, Layers, UploadCloud } from "lucide-react";
+import { Button } from "@/components/ui/shadcn/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
+import { Input } from "@/components/ui/shadcn/input";
+import { formatMoney } from "@/lib/format";
+import type { Produto } from "@/lib/types";
+import { atualizarLoteIfood, definirCanaisIfood, enviarProdutoAoIfood, lerCardapioDoIfoodNaTela, type CanalIfood, type CardapioDoIfood, type ResultadoLoteIfood } from "@/lib/data/integracoes-actions";
+
+type Contexto = CanalIfood["contexto"];
+const CANAIS: { contexto: Contexto; nome: string }[] = [
+  { contexto: "DEFAULT", nome: "Entrega" },
+  { contexto: "WHITELABEL", nome: "Cardápio Digital" },
+  { contexto: "INDOOR", nome: "Consumo no Local" },
+];
+const precoBase = (p: Produto) => p.preco_original ?? p.preco;
+const erroDe = (e: unknown) => (e instanceof Error ? e.message : "Algo deu errado. Tente de novo.");
+
+/** "12,50" ou "12.5" -> 12.5; vazio -> undefined; inválido -> NaN */
+function lerPreco(texto: string): number | undefined {
+  const t = texto.trim().replace(",", ".");
+  return t === "" ? undefined : Number(t);
+}
+
+export function DialogoEnviarIfood({ lojaId, produto, jaNoIfood, aberto, onFechar, onFeito }: { lojaId: string; produto: Produto | null; jaNoIfood: boolean; aberto: boolean; onFechar: () => void; onFeito: (produtoId: string, mensagem: string) => void }) {
+  const [precos, setPrecos] = useState<Record<Contexto, string>>({ DEFAULT: "", WHITELABEL: "", INDOOR: "" });
+  const [pausado, setPausado] = useState<Record<Contexto, boolean>>({ DEFAULT: false, WHITELABEL: false, INDOOR: false });
+  const [trabalhando, setTrabalhando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+
+  function canais(): CanalIfood[] | null {
+    const lista: CanalIfood[] = [];
+    for (const c of CANAIS) {
+      const preco = lerPreco(precos[c.contexto]);
+      if (preco !== undefined && !(preco > 0)) {
+        setErro(`Preço inválido no canal ${c.nome}.`);
+        return null;
+      }
+      if (preco !== undefined || pausado[c.contexto]) lista.push({ contexto: c.contexto, ...(preco !== undefined ? { preco } : {}), ...(pausado[c.contexto] ? { disponivel: false } : {}) });
+    }
+    return lista;
+  }
+
+  async function executar(somenteCanais: boolean) {
+    if (!produto) return;
+    setErro(null);
+    const lista = canais();
+    if (!lista) return;
+    if (somenteCanais && lista.length === 0) return setErro("Preencha um preço ou marque a pausa em ao menos um canal.");
+    setTrabalhando(true);
+    try {
+      if (somenteCanais) await definirCanaisIfood(lojaId, produto.id, lista);
+      else await enviarProdutoAoIfood(lojaId, produto.id, lista);
+      onFeito(produto.id, somenteCanais ? "Canais atualizados no iFood" : jaNoIfood ? "Produto atualizado no iFood" : "Produto enviado ao iFood");
+      onFechar();
+    } catch (e) {
+      setErro(erroDe(e));
+    } finally {
+      setTrabalhando(false);
+    }
+  }
+
+  return (
+    <Dialog open={aberto} onOpenChange={(o) => !o && !trabalhando && onFechar()}>
+      <DialogContent className="max-h-[92vh] max-w-xl overflow-y-auto">
+        <DialogHeader className="text-left">
+          <DialogTitle>{jaNoIfood ? "Atualizar no iFood" : "Enviar ao iFood"}</DialogTitle>
+          <DialogDescription>
+            {produto ? <b>{produto.nome}</b> : null}
+            {jaNoIfood
+              ? ". Reenviar substitui o item inteiro no iFood (nome, preço, complementos): o que foi mudado só lá se perde."
+              : `. Vai criar o produto no cardápio do iFood${produto?.categoria ? ` na categoria "${produto.categoria}"` : ""}, com os complementos. O cardápio do Trailler não muda.`}
+          </DialogDescription>
+        </DialogHeader>
+        <fieldset className="space-y-3" disabled={trabalhando}>
+          <legend className="text-sm font-bold text-admin-foreground">Preço e disponibilidade por canal (opcional)</legend>
+          <p className="text-xs text-admin-muted-foreground">Deixe em branco para valer igual em todos os canais. Esses valores ficam só no iFood.</p>
+          {CANAIS.map((c) => (
+            <div key={c.contexto} className="flex flex-wrap items-center gap-3">
+              <span className="w-40 text-sm font-semibold">{c.nome}</span>
+              <Input className="w-32" inputMode="decimal" placeholder={produto ? formatMoney(precoBase(produto)) : "Preço"} aria-label={`Preço no canal ${c.nome}`} value={precos[c.contexto]} onChange={(e) => setPrecos({ ...precos, [c.contexto]: e.target.value })} />
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={pausado[c.contexto]} onChange={(e) => setPausado({ ...pausado, [c.contexto]: e.target.checked })} />
+                Pausado neste canal
+              </label>
+            </div>
+          ))}
+        </fieldset>
+        {erro && <p role="alert" className="rounded-md bg-admin-destructive-soft px-3 py-2 text-sm font-semibold text-admin-destructive">{erro}</p>}
+        <DialogFooter className="gap-2 sm:gap-2">
+          <Button variant="ghost" onClick={onFechar} disabled={trabalhando}>Cancelar</Button>
+          {jaNoIfood && (
+            <Button variant="outline" onClick={() => executar(true)} disabled={trabalhando}>Só aplicar os canais</Button>
+          )}
+          <Button onClick={() => executar(false)} disabled={trabalhando}>{trabalhando ? "Enviando…" : jaNoIfood ? "Reenviar item" : "Enviar ao iFood"}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export function DialogoLoteIfood({ lojaId, produtos, aberto, onFechar }: { lojaId: string; produtos: Produto[]; aberto: boolean; onFechar: () => void }) {
+  const [marcados, setMarcados] = useState<Set<string>>(new Set());
+  const [percentual, setPercentual] = useState("");
+  const [trabalhando, setTrabalhando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  const [resultado, setResultado] = useState<ResultadoLoteIfood | null>(null);
+
+  const alternar = (id: string) => setMarcados((a) => { const n = new Set(a); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+
+  async function aplicar(acao: "pausar" | "reativar" | "preco") {
+    setErro(null);
+    setResultado(null);
+    const escolhidos = produtos.filter((p) => marcados.has(p.id));
+    if (escolhidos.length === 0) return setErro("Marque ao menos um produto.");
+    let mudancas;
+    if (acao === "preco") {
+      const pct = lerPreco(percentual);
+      if (pct === undefined || !Number.isFinite(pct) || pct <= -100 || pct > 500) return setErro("Informe um percentual entre -99 e 500 (ex.: 10 ou -5).");
+      if (escolhidos.some((p) => p.tamanhos.length > 0)) return setErro("Produto com tamanhos: reenvie o item (botão Enviar ao iFood) para mudar os preços.");
+      mudancas = escolhidos.map((p) => ({ produtoId: p.id, preco: Math.round(precoBase(p) * (1 + pct / 100) * 100) / 100 }));
+    } else {
+      mudancas = escolhidos.map((p) => ({ produtoId: p.id, disponivel: acao === "reativar" }));
+    }
+    setTrabalhando(true);
+    try {
+      setResultado(await atualizarLoteIfood(lojaId, mudancas));
+    } catch (e) {
+      setErro(erroDe(e));
+    } finally {
+      setTrabalhando(false);
+    }
+  }
+
+  const ok = resultado?.lotes.reduce((s, l) => s + l.ok, 0) ?? 0;
+  const falhas = resultado?.lotes.reduce((s, l) => s + l.falhas, 0) ?? 0;
+
+  return (
+    <Dialog open={aberto} onOpenChange={(o) => !o && !trabalhando && onFechar()}>
+      <DialogContent className="max-h-[92vh] max-w-2xl overflow-y-auto">
+        <DialogHeader className="text-left">
+          <DialogTitle>Atualizar vários produtos no iFood</DialogTitle>
+          <DialogDescription>Pausar, reativar ou reajustar o preço de uma vez. Só entram produtos que o Trailler enviou ao iFood. O reajuste de preço vale só no iFood: o preço aqui no Trailler não muda.</DialogDescription>
+        </DialogHeader>
+        {produtos.length === 0 ? (
+          <p className="text-sm text-admin-muted-foreground">Nenhum produto foi enviado ao iFood ainda.</p>
+        ) : (
+          <>
+            <div className="flex items-center gap-3 text-sm">
+              <button type="button" className="font-bold underline" onClick={() => setMarcados(new Set(produtos.map((p) => p.id)))}>Marcar todos</button>
+              <button type="button" className="font-bold underline" onClick={() => setMarcados(new Set())}>Limpar</button>
+              <span className="text-admin-muted-foreground">{marcados.size} marcado(s)</span>
+            </div>
+            <ul className="max-h-64 space-y-1 overflow-y-auto rounded-md border border-admin-border p-2">
+              {produtos.map((p) => (
+                <li key={p.id}>
+                  <label className="flex items-center gap-3 rounded px-2 py-1.5 text-sm hover:bg-admin-muted">
+                    <input type="checkbox" checked={marcados.has(p.id)} onChange={() => alternar(p.id)} />
+                    <span className="flex-1 truncate font-semibold">{p.nome}</span>
+                    <span className="tabular-nums text-admin-muted-foreground">{formatMoney(precoBase(p))}</span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button variant="outline" disabled={trabalhando} onClick={() => aplicar("pausar")}>Pausar no iFood</Button>
+              <Button variant="outline" disabled={trabalhando} onClick={() => aplicar("reativar")}>Reativar no iFood</Button>
+              <span className="mx-1 text-admin-muted-foreground">|</span>
+              <Input className="w-24" inputMode="decimal" placeholder="% ex.: 10" aria-label="Percentual de reajuste" value={percentual} onChange={(e) => setPercentual(e.target.value)} />
+              <Button disabled={trabalhando} onClick={() => aplicar("preco")}>Reajustar preço no iFood</Button>
+            </div>
+          </>
+        )}
+        {trabalhando && <p className="text-sm text-admin-muted-foreground">Enviando ao iFood e aguardando a conclusão…</p>}
+        {erro && <p role="alert" className="rounded-md bg-admin-destructive-soft px-3 py-2 text-sm font-semibold text-admin-destructive">{erro}</p>}
+        {resultado && (
+          <p className="rounded-md bg-admin-success-soft px-3 py-2 text-sm font-semibold text-admin-success">
+            {ok} atualizado(s){falhas > 0 ? `, ${falhas} com falha` : ""}
+            {resultado.ignorados.length > 0 ? `. ${resultado.ignorados.length} fora do lote (envie ao iFood antes).` : "."}
+          </p>
+        )}
+        <DialogFooter><Button variant="ghost" onClick={onFechar} disabled={trabalhando}>Fechar</Button></DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export function DialogoCardapioIfood({ lojaId, aberto, onFechar }: { lojaId: string; aberto: boolean; onFechar: () => void }) {
+  const [dados, setDados] = useState<CardapioDoIfood | null>(null);
+  const [carregando, setCarregando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+
+  async function carregar() {
+    setCarregando(true);
+    setErro(null);
+    try {
+      setDados(await lerCardapioDoIfoodNaTela(lojaId));
+    } catch (e) {
+      setErro(erroDe(e));
+    } finally {
+      setCarregando(false);
+    }
+  }
+
+  return (
+    <Dialog open={aberto} onOpenChange={(o) => { if (!o) onFechar(); }}>
+      <DialogContent className="max-h-[92vh] max-w-2xl overflow-y-auto">
+        <DialogHeader className="text-left">
+          <DialogTitle>Cardápio no iFood</DialogTitle>
+          <DialogDescription>O que está publicado agora na conta do iFood. Só leitura.</DialogDescription>
+        </DialogHeader>
+        {!dados && !carregando && <Button onClick={carregar}>Carregar do iFood</Button>}
+        {carregando && <p className="text-sm text-admin-muted-foreground">Lendo o cardápio no iFood…</p>}
+        {erro && <p role="alert" className="rounded-md bg-admin-destructive-soft px-3 py-2 text-sm font-semibold text-admin-destructive">{erro}</p>}
+        {dados && (
+          <div className="space-y-4">
+            <p className="text-sm text-admin-muted-foreground">Conta {dados.conta} · {dados.catalogos.length} catálogo(s){dados.catalogos[0] ? ` (${dados.catalogos.map((c) => c.contextos.join("/")).join(", ")})` : ""}</p>
+            {dados.categorias.length === 0 && <p className="text-sm">Nenhuma categoria no iFood.</p>}
+            {dados.categorias.map((c) => (
+              <section key={c.id}>
+                <h3 className="text-sm font-extrabold">{c.nome} <span className="font-normal text-admin-muted-foreground">({c.itens.length})</span></h3>
+                <ul className="mt-1 divide-y divide-admin-border rounded-md border border-admin-border text-sm">
+                  {c.itens.map((i) => (
+                    <li key={i.id} className="flex items-center gap-3 px-3 py-1.5">
+                      <span className="flex-1 truncate">{i.nome}</span>
+                      <span className="tabular-nums">{formatMoney(i.preco)}</span>
+                      <span className={i.status === "UNAVAILABLE" ? "text-admin-muted-foreground" : "text-admin-success"}>{i.status === "UNAVAILABLE" ? "Pausado" : "À venda"}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))}
+            <Button variant="outline" size="sm" onClick={carregar}>Atualizar</Button>
+          </div>
+        )}
+        <DialogFooter><Button variant="ghost" onClick={onFechar}>Fechar</Button></DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export function BarraIfood({ onVer, onLote }: { onVer: () => void; onLote: () => void }) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      <Button variant="outline" className="h-11" onClick={onVer}><Eye /> Ver no iFood</Button>
+      <Button variant="outline" className="h-11" onClick={onLote}><Layers /> Atualizar em lote</Button>
+    </div>
+  );
+}
+
+export function BotaoIfoodProduto({ nome, noIfood, onClick }: { nome: string; noIfood: boolean; onClick: () => void }) {
+  return (
+    <Button variant="ghost" size="icon" aria-label={noIfood ? `Atualizar ${nome} no iFood` : `Enviar ${nome} ao iFood`} title={noIfood ? "No iFood: atualizar" : "Enviar ao iFood"} onClick={onClick}>
+      <UploadCloud className={noIfood ? "size-4 text-admin-success" : "size-4"} />
+    </Button>
+  );
+}
