@@ -83,4 +83,9 @@ grant execute on function public.entrega_ifood_iniciar(uuid, uuid, jsonb) to ser
 grant execute on function public.entrega_ifood_mesclar(uuid, uuid, jsonb) to service_role;
 grant execute on function public.entrega_ifood_aplicar(uuid, text, text, jsonb, timestamptz) to service_role;
 
+-- tipo novo de falha para o alerta do Shipping (tela /super-admin/saude)
+alter table public.eventos_saude drop constraint if exists eventos_saude_tipo_check;
+alter table public.eventos_saude add constraint eventos_saude_tipo_check
+  check (tipo in ('cobranca', 'webhook_pagamento', 'ifood_polling', '99food_webhook', 'ifood_shipping'));
+
 commit;

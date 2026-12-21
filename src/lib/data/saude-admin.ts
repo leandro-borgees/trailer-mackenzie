@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 export interface EventoSaude {
   id: string;
   loja_id: string | null;
-  tipo: "cobranca" | "webhook_pagamento" | "ifood_polling" | "99food_webhook";
+  tipo: "cobranca" | "webhook_pagamento" | "ifood_polling" | "99food_webhook" | "ifood_shipping";
   mensagem: string;
   criado_em: string;
   loja_nome: string | null;

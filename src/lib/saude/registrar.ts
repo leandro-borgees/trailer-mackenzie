@@ -1,12 +1,13 @@
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 
-export type TipoFalha = "cobranca" | "webhook_pagamento" | "ifood_polling" | "99food_webhook";
+export type TipoFalha = "cobranca" | "webhook_pagamento" | "ifood_polling" | "99food_webhook" | "ifood_shipping";
 
 const ROTULOS: Record<TipoFalha, string> = {
   cobranca: "Falha ao criar cobrança",
   webhook_pagamento: "Falha no webhook de pagamento",
   ifood_polling: "Falha no polling do iFood",
   "99food_webhook": "Falha no webhook da 99Food",
+  ifood_shipping: "Falha na entrega do iFood (Shipping)",
 };
 
 // Mesmo tipo + loja dentro dessa janela: grava, mas não avisa de novo (o polling roda a cada 30 s).

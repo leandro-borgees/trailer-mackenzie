@@ -5,6 +5,7 @@ import { ErroConexao } from "@/lib/integracoes/conexoes";
 import { MENSAGEM_MODULO_INDISPONIVEL, moduloIfoodAtivo } from "@/lib/ifood/modulos";
 import { pollExtraDepoisDeAcao } from "@/lib/ifood/eventos";
 import { ErroIfood } from "@/lib/ifood/config";
+import { registrarFalha } from "@/lib/saude/registrar";
 import { contaDaEntrega, entradaDoPedidoExterno, lerPedidoParaEntrega, podeChamarEntregador } from "@/lib/ifood/shipping-pedido";
 import { montarPedidoExterno, traduzirErroShipping } from "@/lib/ifood/shipping-corpo";
 import {
@@ -133,6 +134,9 @@ export async function POST(request: Request) {
     if (e instanceof ErroConexao) return NextResponse.json({ error: e.message }, { status: e.status });
     if (e instanceof ErroIfood && e.statusOrigem === undefined) return NextResponse.json({ error: e.message }, { status: e.status });
     const t = traduzirErroShipping(e, "o pedido de entrega");
+    // alerta só do que é nosso ou do iFood fora do ar (5xx/rede); recusa por dado do pedido (4xx) é problema do pedido, não da integração
+    const origem = e instanceof ErroIfood ? (e.statusOrigem ?? 0) : 0;
+    if (!(origem >= 400 && origem < 500)) await registrarFalha({ tipo: "ifood_shipping", lojaId: pedido.loja_id, mensagem: `${acao}: ${e instanceof Error ? e.message : String(e)}`.slice(0, 300), detalhe: { acao, pedidoId: pedido.id } });
     if (t) return NextResponse.json({ error: t.mensagem }, { status: t.status });
     console.error("[ifood] shipping falhou", acao, e);
     return NextResponse.json({ error: "Não foi possível falar com o iFood agora. Tente de novo." }, { status: 500 });
