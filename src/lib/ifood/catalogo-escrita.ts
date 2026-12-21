@@ -42,7 +42,7 @@ export interface ProdutoParaIfood {
 
 export type StatusIfood = "AVAILABLE" | "UNAVAILABLE";
 export interface CorpoItemIfood {
-  item: { id: string; type: "DEFAULT"; categoryId: string; status: StatusIfood; price: { value: number }; externalCode: string; contextModifiers?: { catalogContext: ContextoIfood; price?: { value: number }; status?: StatusIfood }[] };
+  item: { id: string; type: "DEFAULT"; categoryId: string; productId: string; status: StatusIfood; price: { value: number }; externalCode: string; contextModifiers?: { catalogContext: ContextoIfood; price?: { value: number }; status?: StatusIfood }[] };
   products: { id: string; name: string; description?: string; optionGroups?: { id: string; min: number; max: number }[] }[];
   optionGroups: { id: string; name: string; status: StatusIfood; optionGroupType: string; optionIds: string[] }[];
   options: { id: string; productId: string; status: StatusIfood; price: { value: number } }[];
@@ -141,6 +141,7 @@ export function corpoDoItem(p: ProdutoParaIfood, categoriaId: string, itemIdExis
       id: itemIdExistente || idEstavel(`item:${p.id}`),
       type: "DEFAULT",
       categoryId: categoriaId,
+      productId: idProduto,
       status: status(p.disponivel),
       price: { value: precoBase },
       externalCode: `TRL-${p.id}`,

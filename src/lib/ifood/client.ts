@@ -10,7 +10,8 @@ function detalheDoErro(texto: string, retryAfter: string | null) {
   } catch {}
   const e = corpo?.error ?? corpo;
   const texto_ = (v: unknown) => (typeof v === "string" ? v : undefined);
-  return { code: texto_(e?.code), message: texto_(e?.message), esperaSegundos: Number(retryAfter) || undefined };
+  // `bruto`: corpo do erro (cortado) para o iFood dizer QUAL campo recusou; nunca contém dado do cliente
+  return { code: texto_(e?.code), message: texto_(e?.message), esperaSegundos: Number(retryAfter) || undefined, bruto: texto.slice(0, 600) };
 }
 
 /** Chamada à API do iFood com um token já resolvido. Só servidor.

@@ -7,7 +7,7 @@ export class ErroIfood extends Error {
     // status HTTP que o iFood devolveu (ex.: 409, 404), quando o erro veio dele
     public statusOrigem?: number,
     // detalhe do corpo do erro (code/message) e o Retry-After, quando o iFood mandar
-    public detalhe?: { code?: string; message?: string; esperaSegundos?: number },
+    public detalhe?: { code?: string; message?: string; esperaSegundos?: number; bruto?: string },
   ) {
     super(message);
     this.name = "ErroIfood";

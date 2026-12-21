@@ -21,7 +21,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true, itemId: r.itemId, criado: r.criado });
   } catch (e) {
     if (e instanceof ErroIfood) {
-      const motivo = e.detalhe?.message ? ` ${e.detalhe.message}` : "";
+      const motivo = e.detalhe?.message ? ` ${e.detalhe.message}${e.detalhe.bruto ? ` [${e.detalhe.bruto}]` : ""}` : "";
       // 4xx do iFood = o dado foi recusado (o lojista pode corrigir); o resto = problema do iFood/rede
       const recusado = (e.statusOrigem ?? 0) >= 400 && (e.statusOrigem ?? 0) < 500;
       if (e.statusOrigem === undefined) return NextResponse.json({ error: e.message }, { status: e.status });
