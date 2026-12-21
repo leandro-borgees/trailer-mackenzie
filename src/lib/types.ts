@@ -1,3 +1,4 @@
+import type { DadosIfoodEntrega } from "@/lib/ifood/shipping-tipos";
 // Tipos espelham as tabelas de schema-ifood-condominio.sql — mantenha os
 // nomes de campo em português idênticos ao schema pra trocar mock por
 // consulta real ao Supabase sem precisar remapear nada.
@@ -195,7 +196,7 @@ export interface PedidoAdmin extends PedidoComItens {
   pronto_em?: string | null;
   saiu_em?: string | null;
   concluido_em?: string | null;
-  entrega_dados?: { responsavel?: string | null } | null;
+  entrega_dados?: { responsavel?: string | null; ifood?: DadosIfoodEntrega } | null;
   /** itens de pedido externo sem vínculo de estoque (aguardam ação do operador); ausente = nenhum */
   estoque_pendente?: string[];
   /** itens/ingredientes que ficaram com saldo negativo por causa deste pedido */

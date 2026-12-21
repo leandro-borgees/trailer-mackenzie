@@ -24,6 +24,7 @@ import { NOME_CONTA_NAO_IDENTIFICADA, opcoesFiltroConta, pedidoPassaNoFiltroCont
 import type { Disputa, PedidoAdmin, StatusPedido } from "@/lib/types";
 import { EstadoRastreioLinha, RastreioBotoes, usePosicoes } from "./RastreioBotoes";
 import { DetalheExpedicao, type DefinirResponsavel } from "./Expedicao";
+import { EntregaIfood } from "./EntregaIfood";
 import { modalidade, responsavelDoPedido, rotuloModalidade, situacaoPronto } from "@/lib/pedidos/expedicao";
 import { DetalhePedidoCorpo, formatarDecorrido, painelLateral } from "./pedido-comum";
 import { ehEntregaPropria, rotuloStatusPedido, temEtapaDeEntrega } from "@/lib/entrega/pedido";
@@ -212,6 +213,7 @@ export function AdminPedidosView({
   disputas = [],
   onResponderDisputa,
   contas = [],
+  entregaIfood = false,
 }: {
   nomeLoja: string;
   pedidos: PedidoAdmin[];
@@ -229,6 +231,8 @@ export function AdminPedidosView({
   onResponderDisputa?: (disputaId: string, acao: "aceitar" | "recusar", motivo?: string) => void | Promise<void>;
   // contas (lojas do iFood/99Food) da loja: o nome da conta aparece no selo quando o canal tem 2+ contas ativas
   contas?: ContaParaNome[];
+  /** Shipping do iFood liberado e conta conectada: mostra "Chamar entregador iFood" nos pedidos de entrega do site */
+  entregaIfood?: boolean;
 }) {
   const { lojaSlug } = useParams<{ lojaSlug: string }>();
   // Busca, filtros e pedido aberto ficam na URL (history nativo, sem ir ao servidor): voltar do
@@ -915,6 +919,7 @@ export function AdminPedidosView({
               </div>
             )}
 
+            {entregaIfood && <EntregaIfood key={`ifood-${aberto.id}`} pedido={aberto} />}
             <DetalheExpedicao key={aberto.id} pedido={aberto} onDefinir={"pronto_em" in aberto ? onDefinirResponsavel : undefined} />
             {etapaDoPedido(aberto) === "pronto" && lembreteEmbalagem(aberto) && (
               <p className="flex items-center gap-2 rounded-lg bg-admin-warning-soft px-3 py-2 text-sm font-extrabold text-admin-warning-foreground">

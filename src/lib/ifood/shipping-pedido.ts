@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { conexoesDaLoja, exigirConexaoDaLoja, ErroConexao, type Conexao } from "@/lib/integracoes/conexoes";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import type { EntradaPedidoExterno } from "./shipping-corpo";
+import type { DadosIfoodEntrega } from "./shipping-tipos";
 
 export interface PedidoParaEntrega {
   id: string;
@@ -16,23 +17,6 @@ export interface PedidoParaEntrega {
   taxa_entrega: number | null;
   pronto_estimado_em: string | null;
   entrega_dados: { ifood?: DadosIfoodEntrega } | null;
-}
-
-/** O que guardamos em `pedidos.entrega_dados.ifood` (o cliente lê: sem telefone nem dado de cobrança). */
-export interface DadosIfoodEntrega {
-  id?: string;
-  estado?: string;
-  conexaoId?: string;
-  quoteId?: string;
-  valorFrete?: number;
-  trackingUrl?: string | null;
-  codigo?: string;
-  endereco?: string;
-  enderecoPedidoEm?: string;
-  confianca?: string | null;
-  localizacao?: { lat: number; lng: number; previstoEm: string | null } | null;
-  erro?: string;
-  atualizado_em?: string;
 }
 
 /** Lê o pedido com a SESSÃO do usuário (a RLS só devolve pedido de loja que ele administra). */

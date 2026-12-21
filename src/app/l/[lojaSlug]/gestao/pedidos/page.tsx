@@ -4,6 +4,7 @@ import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 import { getPedidosAdmin } from "@/lib/data/pedidos";
 import { getDisputasPendentes } from "@/lib/data/disputas";
 import { contasParaNome, getIntegracoesDaLoja } from "@/lib/data/integracoes";
+import { moduloIfoodAtivo } from "@/lib/ifood/modulos";
 import { AdminPedidosSupabase } from "./AdminPedidosSupabase";
 import { AdminPedidosMock } from "./AdminPedidosMock";
 
@@ -23,7 +24,7 @@ export default async function AdminPedidos({
 
   if (isSupabaseConfigured) {
     const [pedidos, disputas, integracoes] = await Promise.all([getPedidosAdmin(loja.id), getDisputasPendentes(loja.id), getIntegracoesDaLoja(loja.id)]);
-    return <AdminPedidosSupabase lojaId={loja.id} nomeLoja={loja.nome} pedidosIniciais={pedidos} disputasIniciais={disputas} atalho={atalho} contas={contasParaNome(integracoes)} />;
+    return <AdminPedidosSupabase lojaId={loja.id} nomeLoja={loja.nome} pedidosIniciais={pedidos} disputasIniciais={disputas} atalho={atalho} contas={contasParaNome(integracoes)} entregaIfood={moduloIfoodAtivo("shipping") && integracoes.some((c) => c.provedor === "ifood" && c.status === "conectada")} />;
   }
 
   return <AdminPedidosMock nomeLoja={loja.nome} atalho={atalho} />;

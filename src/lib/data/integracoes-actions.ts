@@ -7,7 +7,7 @@ async function chamar<T>(caminho: string, corpo: Record<string, unknown>): Promi
     body: JSON.stringify(corpo),
   });
   const dados = await resposta.json().catch(() => ({}));
-  if (!resposta.ok) throw new Error(dados.error ?? "Algo deu errado. Tente de novo.");
+  if (!resposta.ok) throw Object.assign(new Error(dados.error ?? "Algo deu errado. Tente de novo."), { dados });
   return dados as T;
 }
 
@@ -147,3 +147,23 @@ export interface CardapioDoIfood {
 export function lerCardapioDoIfoodNaTela(lojaId: string) {
   return chamar<CardapioDoIfood>("cardapio/catalogo", { lojaId });
 }
+
+// ---- Entregador do iFood (Shipping) para pedido do site ----
+export interface CotacaoEntregaIfood {
+  quoteId: string;
+  valorFrete: number;
+  distanciaKm: number;
+  prazoMinMin: number;
+  prazoMaxMin: number;
+  expiraEm: string | null;
+}
+
+const shipping = <T,>(pedidoId: string, acao: string, extra: Record<string, unknown> = {}) => chamar<T>("shipping", { pedidoId, acao, ...extra });
+
+export const cotarEntregadorIfood = (pedidoId: string) => shipping<{ cotacao: CotacaoEntregaIfood; conexaoId: string }>(pedidoId, "cotar");
+/** O servidor cota de novo: se o valor mudou, recusa com 409 e devolve a cotação nova em `error.dados.cotacao`. */
+export const chamarEntregadorIfood = (pedidoId: string, valorFrete: number, conexaoId: string) => shipping<{ ok: true }>(pedidoId, "registrar", { valorFrete, conexaoId });
+export const motivosCancelarEntregaIfood = (pedidoId: string) => shipping<{ motivos: { codigo: string; descricao: string }[] }>(pedidoId, "motivos");
+export const cancelarEntregaDoIfood = (pedidoId: string, codigo: string) => shipping<{ ok: true }>(pedidoId, "cancelar", { codigo });
+export const responderEnderecoEntregaIfood = (pedidoId: string, op: "aceitar" | "negar" | "confirmar") => shipping<{ ok: true }>(pedidoId, "endereco", { op });
+export const atualizarEntregaIfood = (pedidoId: string) => shipping<{ ok: true; localizacao: { lat: number; lng: number; previstoEm: string | null } | null; confianca: string | null }>(pedidoId, "atualizar");

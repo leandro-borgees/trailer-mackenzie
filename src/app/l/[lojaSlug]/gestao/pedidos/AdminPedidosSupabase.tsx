@@ -31,8 +31,10 @@ export function AdminPedidosSupabase({
   disputasIniciais = [],
   atalho = null,
   contas = [],
+  entregaIfood = false,
 }: {
   contas?: ContaParaNome[];
+  entregaIfood?: boolean;
   atalho?: "atencao" | "coleta" | "expedicao" | null;
   lojaId: string;
   nomeLoja: string;
@@ -239,6 +241,7 @@ export function AdminPedidosSupabase({
   return (
     <AdminPedidosView
       contas={contas}
+      entregaIfood={entregaIfood}
       nomeLoja={nomeLoja}
       atalho={atalho}
       pedidos={pedidos}
