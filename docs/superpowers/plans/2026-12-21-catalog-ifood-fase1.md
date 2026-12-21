@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Lojista envia produto do Trailler ao iFood (categoria + item + complementos), preço e status ficam sincronizados em até 2 s, e o painel lista catálogo e itens do iFood, com repetição em erro temporário.
+**Goal:** Lojista envia produto do Trailler ao iFood (categoria + item + complementos + preço/status por canal), preço e status em lote ficam sincronizados (até 2 s; 100+ itens em até 10 s), a disponibilidade pode ser agendada, e o painel lista catálogo e itens do iFood, com repetição em erro temporário. Cobre todos os critérios obrigatórios da página oficial (`docs/plano-catalogo-escrita.md`).
 
 **Architecture:** Conversor puro (produto Trailler → corpo iFood) + camada de servidor que resolve a conta fonte, chama a API e grava o vínculo; rotas `/api/integracoes/ifood/cardapio/*` no padrão das existentes; botão e selo no editor do Cardápio. Resultado por conta, falha no iFood nunca desfaz a mudança local (padrão de `pausar-item.ts`).
 
@@ -11,6 +11,8 @@
 **Spec:** `docs/superpowers/specs/2026-12-21-catalog-ifood-design.md`
 
 ## Global Constraints
+
+- Critérios oficiais (21/12): além do planejado, SÃO OBRIGATÓRIOS `contextModifiers` por canal (DEFAULT, WHITELABEL, INDOOR), agendamento de disponibilidade, preço/status em lote com acompanhamento de `batchId`, validação de limites (título ≤ 100, descrição ≤ 500, preço > 0, status AVAILABLE/UNAVAILABLE) e textos em pt-BR, es-CO e en-US. Pizza, combo e multi-catálogo continuam "se aplicável" (Fase 4).
 
 - Módulo só ativo com `moduloIfoodAtivo("catalog")`; rotas respondem 403 com `MENSAGEM_MODULO_INDISPONIVEL` sem ele.
 - Loja vem do servidor: `exigirAdminDaLoja(lojaId)`; todo id do cliente é conferido contra a loja. Nunca confiar em `loja_id` do cliente.
@@ -130,6 +132,20 @@
 - [ ] **Step 2:** Selo por produto: "No iFood" (vinculado), "Não enviado", e mensagem de erro após falha; sem alterar o produto local.
 - [ ] **Step 3:** Conferir no navegador embutido em modo mock/sem módulo: sem erro de console e sem o botão quando o módulo está desligado.
 - [ ] **Step 4:** tsc, eslint, vitest; commit `iFood Catalog: botao Enviar ao iFood no Cardapio`.
+
+### Task 7b: Canais (contextModifiers), lote e agendamento
+
+**Files:**
+- Modify: `src/lib/ifood/catalogo-escrita.ts` (+ teste), `src/lib/ifood/preco-item.ts`
+- Create: `src/lib/ifood/lote-catalogo.ts`, `src/lib/ifood/lote-catalogo.test.ts`, `src/lib/ifood/validar-catalogo.ts` (+ teste)
+
+**Interfaces:**
+- Produces: `validarItem(p: ProdutoParaIfood): string[]` (lista de problemas em português; vazia = ok; limites da spec); `atualizarEmLote(conexao, merchantId, mudancas: { externalCode: string; preco?: number; status?: "AVAILABLE" | "UNAVAILABLE"; contexto?: "DEFAULT" | "WHITELABEL" | "INDOOR" }[]): Promise<{ batchId: string; ok: number; falhas: number }>` (acompanha `GET /batch/{batchId}` até `COMPLETED`, sem polling agressivo); opção de enviar preço/status por canal via `contextModifiers` em `corpoDoItem`.
+- Agendamento de disponibilidade: o formato (turnos/dias/datas) NÃO está descrito nas páginas lidas: descobrir na loja de teste (Task 8) e só então fechar a interface `agendarDisponibilidade`.
+
+- [ ] **Step 1:** Testes de `validarItem`: título 101 caracteres, descrição 501, preço 0 e negativo, status inválido, textos em es-CO/en-US com acentos passam.
+- [ ] **Step 2:** Teste de `atualizarEmLote` com cliente falso: 150 itens viram chamadas em blocos sem repetir `externalCode`, espera o lote COMPLETED com intervalo crescente e curto, conta falhas por item.
+- [ ] **Step 3:** Implementar, rodar tsc/eslint/vitest; commit `iFood Catalog: canais, lote e validacao`.
 
 ### Task 8: Validar na loja de teste e reunir evidência
 
