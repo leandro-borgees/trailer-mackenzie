@@ -185,7 +185,7 @@ export function AdminCardapioSupabase({
       estoque={estoque}
       insumos={insumos}
       enviando={enviando}
-      ifood={ifood?.disponivel ? { lojaId, vinculados, aoConcluir: (id, msg) => { setVinculados((v) => (v.includes(id) ? v : [...v, id])); mostrarToast(msg); } } : undefined}
+      ifood={ifood?.disponivel ? { lojaId, vinculados, aoConcluir: (id, msg) => { setVinculados((v) => (v.includes(id) ? v : [...v, id])); mostrarToast(msg); }, aoVincular: (id) => setVinculados((v) => (v.includes(id) ? v : [...v, id])) } : undefined}
     />
   );
 }

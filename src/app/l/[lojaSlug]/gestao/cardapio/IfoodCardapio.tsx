@@ -3,7 +3,7 @@
 // Telas do Catalog do iFood no Cardápio: enviar produto, canais, lote e conferência do que está no iFood.
 // Cada ação só roda por clique do lojista; o servidor revalida loja e produto (nada aqui é confiado).
 import { useState } from "react";
-import { Eye, Layers, UploadCloud } from "lucide-react";
+import { Eye, Layers, Send, UploadCloud } from "lucide-react";
 import { Button } from "@/components/ui/shadcn/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
 import { Input } from "@/components/ui/shadcn/input";
@@ -273,9 +273,67 @@ export function DialogoCardapioIfood({ lojaId, aberto, onFechar }: { lojaId: str
   );
 }
 
-export function BarraIfood({ onVer, onLote }: { onVer: () => void; onLote: () => void }) {
+/** Envia ao iFood, um por vez, todos os produtos ativos que ainda não estão lá. Um por vez de propósito: evita criar a mesma
+ * categoria duas vezes e não estoura o limite de chamadas do iFood. Cada produto é conferido de novo no servidor. */
+export function DialogoEnviarTodos({ lojaId, produtos, aberto, onFechar, aoVincular }: { lojaId: string; produtos: Produto[]; aberto: boolean; onFechar: () => void; aoVincular: (produtoId: string) => void }) {
+  const [feitos, setFeitos] = useState(0);
+  const [falhas, setFalhas] = useState<{ nome: string; erro: string }[]>([]);
+  const [rodando, setRodando] = useState(false);
+  const [terminou, setTerminou] = useState(false);
+
+  async function enviar() {
+    setRodando(true);
+    setTerminou(false);
+    setFeitos(0);
+    setFalhas([]);
+    for (const p of produtos) {
+      try {
+        await enviarProdutoAoIfood(lojaId, p.id);
+        aoVincular(p.id);
+      } catch (e) {
+        setFalhas((f) => [...f, { nome: p.nome, erro: erroDe(e) }]);
+      }
+      setFeitos((n) => n + 1);
+    }
+    setRodando(false);
+    setTerminou(true);
+  }
+
+  return (
+    <Dialog open={aberto} onOpenChange={(o) => !o && !rodando && onFechar()}>
+      <DialogContent className="max-h-[92vh] max-w-xl overflow-y-auto">
+        <DialogHeader className="text-left">
+          <DialogTitle>Enviar todos ao iFood</DialogTitle>
+          <DialogDescription>
+            Vai criar no cardápio do iFood os {produtos.length} produto(s) ativo(s) que ainda não estão lá, um por vez, cada um na sua categoria. O cardápio do Trailler não muda. Pode levar alguns minutos: mantenha esta janela aberta.
+          </DialogDescription>
+        </DialogHeader>
+        {(rodando || terminou) && (
+          <p className="text-sm font-semibold" aria-live="polite">
+            {feitos} de {produtos.length} processado(s){falhas.length > 0 ? `, ${falhas.length} com falha` : ""}
+            {terminou ? ". Concluído." : "…"}
+          </p>
+        )}
+        {falhas.length > 0 && (
+          <ul className="max-h-40 space-y-1 overflow-y-auto rounded-md bg-admin-destructive-soft p-2 text-xs text-admin-destructive">
+            {falhas.slice(0, 20).map((f) => (
+              <li key={f.nome}><b>{f.nome}:</b> {f.erro}</li>
+            ))}
+          </ul>
+        )}
+        <DialogFooter className="gap-2 sm:gap-2">
+          <Button variant="ghost" onClick={onFechar} disabled={rodando}>Fechar</Button>
+          <Button onClick={enviar} disabled={rodando || produtos.length === 0}>{rodando ? "Enviando…" : terminou ? "Enviar de novo os que faltam" : `Enviar ${produtos.length} produto(s)`}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export function BarraIfood({ onVer, onLote, onEnviarTodos, faltam }: { onVer: () => void; onLote: () => void; onEnviarTodos: () => void; faltam: number }) {
   return (
     <div className="flex flex-wrap gap-2">
+      {faltam > 0 && <Button variant="outline" className="h-11" onClick={onEnviarTodos}><Send /> Enviar todos ao iFood ({faltam})</Button>}
       <Button variant="outline" className="h-11" onClick={onVer}><Eye /> Ver no iFood</Button>
       <Button variant="outline" className="h-11" onClick={onLote}><Layers /> Atualizar em lote</Button>
     </div>
