@@ -85,3 +85,32 @@ describe("atualizarEmLote", () => {
     await expect(atualizarEmLote(t, [m(1, { preco: 5 })])).rejects.toMatchObject({ statusOrigem: 400 });
   });
 });
+
+describe("volume (critério do iFood: 100+ itens em até 10 s, sem chamada repetida nem consulta demais)", () => {
+  it("150 itens com preço e status, esperas reais: < 10 s, 1 envio por tipo e consultas contadas", async () => {
+    const enviados: string[] = [];
+    let consultas = 0;
+    const t = {
+      async enviar(rota: "price" | "status", corpo: unknown[]) {
+        await new Promise((r) => setTimeout(r, 40)); // latência simulada
+        enviados.push(`${rota}:${corpo.length}:${JSON.stringify(corpo).length}`);
+        return { batchId: `b-${rota}` };
+      },
+      async consultar() {
+        await new Promise((r) => setTimeout(r, 40));
+        consultas++;
+        // o iFood termina o lote na 3ª consulta (~1 s de espera acumulada)
+        return { batchStatus: consultas % 3 === 0 ? "COMPLETED" : "PROCESSING", results: Array.from({ length: 150 }, () => ({ result: "SUCCESS" })) };
+      },
+    };
+    const muds = Array.from({ length: 150 }, (_, i) => ({ externalCode: `TRL-${i}`, preco: 10 + i, disponivel: i % 2 === 0 }));
+    const inicio = Date.now();
+    const r = await atualizarEmLote(t, muds);
+    const duracao = Date.now() - inicio;
+    expect(duracao).toBeLessThan(10_000);
+    expect(enviados).toEqual([expect.stringMatching(/^price:150:/), expect.stringMatching(/^status:150:/)]);
+    expect(new Set(enviados).size).toBe(enviados.length); // nenhum envio repetido
+    expect(consultas).toBe(6); // 3 por lote, sem consulta a mais
+    expect(r.lotes.map((l) => l.ok)).toEqual([150, 150]);
+  });
+});

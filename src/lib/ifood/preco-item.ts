@@ -10,6 +10,7 @@ import type { ResultadoConta } from "./pausar-item";
 import type { CanalParaIfood } from "./catalogo-escrita";
 import { corpoPrecoItem, corpoStatusItem } from "./preco-status";
 import { atualizarEmLote, type MudancaLote, type ResultadoLote } from "./lote-catalogo";
+import { traduzirErroIfood } from "./erros-catalogo";
 import { repetirSeTemporario } from "./repetir";
 
 const m = (merchantId: string) => `/catalog/v2.0/merchants/${merchantId}`;
@@ -45,7 +46,7 @@ export async function sincronizarPrecoPorConta(lojaId: string, produtoId: string
         resultados.push({ ...base, estado: "confirmado" });
       } catch (e) {
         console.error("[ifood] preço por conta falhou", conexaoId, e instanceof Error ? e.message : e);
-        resultados.push({ ...base, estado: "falhou", detalhe: "O iFood não aceitou o preço nesta conta. Tente de novo ou ajuste direto no iFood." });
+        resultados.push({ ...base, estado: "falhou", detalhe: traduzirErroIfood(e, "o preço")?.mensagem ?? "O iFood não aceitou o preço nesta conta. Tente de novo ou ajuste direto no iFood." });
       }
     }
   }

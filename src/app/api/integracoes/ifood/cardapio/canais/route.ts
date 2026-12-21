@@ -3,6 +3,7 @@ import { exigirAdminDaLoja } from "@/lib/ifood/permissao";
 import { ErroIfood } from "@/lib/ifood/config";
 import { MENSAGEM_MODULO_INDISPONIVEL, moduloIfoodAtivo } from "@/lib/ifood/modulos";
 import { definirPrecoStatusPorCanal } from "@/lib/ifood/preco-item";
+import { traduzirErroIfood } from "@/lib/ifood/erros-catalogo";
 import { lerCanais } from "@/lib/ifood/canais-entrada";
 
 /** Preço e/ou status por canal para um produto que já está no iFood. */
@@ -20,8 +21,9 @@ export async function POST(request: Request) {
   } catch (e) {
     if (e instanceof ErroIfood && e.statusOrigem === undefined) return NextResponse.json({ error: e.message }, { status: e.status });
     if (e instanceof Error && /maior que zero/.test(e.message)) return NextResponse.json({ error: e.message }, { status: 422 });
-    const recusado = e instanceof ErroIfood && (e.statusOrigem ?? 0) >= 400 && (e.statusOrigem ?? 0) < 500;
+    const t = traduzirErroIfood(e, "a mudança");
+    if (t) return NextResponse.json({ error: t.mensagem }, { status: t.status });
     console.error("[ifood] canais falhou", e);
-    return NextResponse.json({ error: recusado ? `O iFood recusou a mudança.${(e as ErroIfood).detalhe?.message ? ` ${(e as ErroIfood).detalhe?.message}` : ""}` : "O iFood não respondeu agora. Tente de novo." }, { status: recusado ? 422 : 502 });
+    return NextResponse.json({ error: "Não foi possível atualizar os canais agora. Tente de novo." }, { status: 502 });
   }
 }

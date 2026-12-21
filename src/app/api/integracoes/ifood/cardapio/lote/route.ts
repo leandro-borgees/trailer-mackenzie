@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { exigirAdminDaLoja } from "@/lib/ifood/permissao";
 import { ErroIfood } from "@/lib/ifood/config";
 import { MENSAGEM_MODULO_INDISPONIVEL, moduloIfoodAtivo } from "@/lib/ifood/modulos";
+import { traduzirErroIfood } from "@/lib/ifood/erros-catalogo";
 import { atualizarProdutosEmLote, type PedidoLote } from "@/lib/ifood/preco-item";
 
 const MAX_PRODUTOS = 2000;
@@ -26,6 +27,8 @@ export async function POST(request: Request) {
   } catch (e) {
     if (e instanceof ErroIfood && e.statusOrigem === undefined) return NextResponse.json({ error: e.message }, { status: e.status });
     if (e instanceof Error && /maior que zero|demorou/.test(e.message)) return NextResponse.json({ error: e.message }, { status: 422 });
+    const t = traduzirErroIfood(e, "a atualização");
+    if (t) return NextResponse.json({ error: t.mensagem }, { status: t.status });
     console.error("[ifood] lote falhou", e);
     return NextResponse.json({ error: "Não foi possível atualizar em lote agora. Tente de novo." }, { status: 502 });
   }
