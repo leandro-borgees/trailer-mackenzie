@@ -88,11 +88,11 @@ describe("corpoDoItem", () => {
 });
 
 describe("canais (contextModifiers)", () => {
-  it("preço e status por canal; o resto herda", () => {
+  it("preço e status por canal; o status do canal herda o do item (o iFood exige status)", () => {
     const c = corpoDoItem({ ...base, canais: [{ contexto: "WHITELABEL", preco: 14, disponivel: false }, { contexto: "INDOOR", preco: 11.5 }] }, "c");
     expect(c.item.contextModifiers).toEqual([
       { catalogContext: "WHITELABEL", price: { value: 14 }, status: "UNAVAILABLE" },
-      { catalogContext: "INDOOR", price: { value: 11.5 } },
+      { catalogContext: "INDOOR", price: { value: 11.5 }, status: "AVAILABLE" },
     ]);
   });
   it("sem canais não manda contextModifiers", () => {
