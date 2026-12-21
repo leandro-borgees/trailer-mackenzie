@@ -56,3 +56,11 @@ requisições concorrentes; rate limit; timeout acima de 30 s; títulos em pt-BR
   `PATCH /items/status`: `{itemId, status, statusByCatalog[]}` × `{items: [{id, status}]}`.
 - Preço em lote: `PATCH /products/price` (lista com `externalCode`) × `PATCH /items/price`.
 - Preferir os formatos já validados no nosso código (`items/status` objeto) e testar os demais antes de assumir.
+
+## Confirmado na loja de teste (21/12/2026, via produção, `loja-teste`)
+- `PUT /items`: `item` precisa de `productId` (sem ele: "FullItemDto is not valid"); `products`, `optionGroups` e `options` ficam AO LADO de `item`. Item novo com categoria nova criada por `POST /categories`: ok.
+- `item.contextModifiers[]`: `status` é OBRIGATÓRIO em cada canal (mesmo só com preço); mandamos o do canal ou herdamos o do item.
+- Reenviar o mesmo produto atualiza (continua 1 item); com grupo de complementos: aceito.
+- `PATCH /items/price` `{itemId, price:{value}}` e `PATCH /products/price|status` em lote + `GET /batch/{id}` até COMPLETED: ok (pausar, reativar, +10%).
+- `PATCH /items/price|status` com `priceByCatalog`/`statusByCatalog`: aceito (200), mas a conta de teste só tem o catálogo DEFAULT, então o efeito por canal não foi observado.
+- Não confirmado: conferir o grupo de complementos no iFood (a tela "Ver no iFood" lista só itens), disponibilidade agendada, erro do iFood com 100+ itens.
