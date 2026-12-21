@@ -1,0 +1,127 @@
+// Converte um produto do Trailler no corpo que o iFood espera em POST /categories e PUT /items. Puro (sem rede nem banco).
+// Formato: docs/plano-catalogo-escrita.md. Os campos marcados "a confirmar" ainda não foram aceitos pela API real.
+import { createHash } from "node:crypto";
+
+export interface OpcaoParaIfood {
+  id: string;
+  ifood_opcao_id: string | null;
+  nome: string;
+  preco: number;
+  disponivel: boolean;
+}
+export interface GrupoParaIfood {
+  id: string;
+  ifood_grupo_id: string | null;
+  nome: string;
+  minimo: number;
+  maximo: number;
+  opcoes: OpcaoParaIfood[];
+}
+export interface ProdutoParaIfood {
+  id: string;
+  nome: string;
+  descricao: string | null;
+  categoria: string | null;
+  preco: number;
+  disponivel: boolean;
+  tamanhos: { nome: string; preco: number }[];
+  grupos: GrupoParaIfood[];
+}
+
+export type StatusIfood = "AVAILABLE" | "UNAVAILABLE";
+export interface CorpoItemIfood {
+  item: { id: string; type: "DEFAULT"; categoryId: string; status: StatusIfood; price: { value: number }; externalCode: string };
+  products: { id: string; name: string; description?: string; optionGroups?: { id: string; min: number; max: number }[] }[];
+  optionGroups: { id: string; name: string; status: StatusIfood; optionGroupType: string; optionIds: string[] }[];
+  options: { id: string; productId: string; status: StatusIfood; price: { value: number } }[];
+}
+
+const MAX_NOME = 100;
+const MAX_DESCRICAO = 500;
+const dinheiro = (v: number) => Math.round(v * 100) / 100;
+const status = (ativo: boolean): StatusIfood => (ativo ? "AVAILABLE" : "UNAVAILABLE");
+
+export function normalizarNome(s: string): string {
+  return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+}
+export function nomeDaCategoria(p: Pick<ProdutoParaIfood, "categoria">): string {
+  return p.categoria?.trim() || "Geral";
+}
+export function acharCategoria<T extends { name: string }>(categorias: T[], nome: string): T | undefined {
+  const alvo = normalizarNome(nome);
+  return categorias.find((c) => normalizarNome(c.name) === alvo);
+}
+export function corpoDaCategoria(nome: string) {
+  return { name: nome.trim(), status: "AVAILABLE" as const, template: "DEFAULT" as const };
+}
+
+/** Problemas que o iFood recusaria (limites da homologação). Lista vazia = pode enviar. */
+export function validarItem(p: ProdutoParaIfood): string[] {
+  const erros: string[] = [];
+  const nome = p.nome.trim();
+  if (!nome) erros.push("O produto precisa de um nome.");
+  else if (nome.length > MAX_NOME) erros.push(`O nome passa de ${MAX_NOME} caracteres (o iFood aceita até ${MAX_NOME}).`);
+  if ((p.descricao ?? "").length > MAX_DESCRICAO) erros.push(`A descrição passa de ${MAX_DESCRICAO} caracteres (o iFood aceita até ${MAX_DESCRICAO}).`);
+  if (!(p.preco > 0)) erros.push("O preço precisa ser maior que zero.");
+  return erros;
+}
+
+/** UUID v4 estável a partir de um texto: o mesmo produto gera sempre os mesmos ids, então reenviar atualiza em vez de duplicar. */
+function idEstavel(semente: string): string {
+  const h = createHash("sha256").update(semente).digest();
+  h[6] = (h[6] & 0x0f) | 0x40;
+  h[8] = (h[8] & 0x3f) | 0x80;
+  const x = h.subarray(0, 16).toString("hex");
+  return `${x.slice(0, 8)}-${x.slice(8, 12)}-${x.slice(12, 16)}-${x.slice(16, 20)}-${x.slice(20, 32)}`;
+}
+
+/** `itemIdExistente`: id do item no iFood quando o produto já está vinculado (importado ou enviado antes). */
+export function corpoDoItem(p: ProdutoParaIfood, categoriaId: string, itemIdExistente?: string): CorpoItemIfood {
+  const erros = validarItem(p);
+  if (erros.length) throw new Error(erros.join(" "));
+
+  const grupos: GrupoParaIfood[] = [...p.grupos];
+  let precoBase = dinheiro(p.preco);
+  if (p.tamanhos.length > 0) {
+    // no Trailler o tamanho TEM o preço do produto; no iFood a opção soma ao preço do item: base = menor tamanho
+    precoBase = dinheiro(Math.min(...p.tamanhos.map((t) => t.preco)));
+    grupos.unshift({
+      id: `tamanho-${p.id}`,
+      ifood_grupo_id: null,
+      nome: "Tamanho",
+      minimo: 1,
+      maximo: 1,
+      opcoes: p.tamanhos.map((t, i) => ({ id: `tamanho-${p.id}-${i}`, ifood_opcao_id: null, nome: t.nome, preco: dinheiro(t.preco - precoBase), disponivel: true })),
+    });
+  }
+
+  const idProduto = idEstavel(`produto:${p.id}`);
+  const products: CorpoItemIfood["products"] = [{ id: idProduto, name: p.nome.trim() }];
+  if (p.descricao?.trim()) products[0].description = p.descricao.trim();
+  const optionGroups: CorpoItemIfood["optionGroups"] = [];
+  const options: CorpoItemIfood["options"] = [];
+  const refs: { id: string; min: number; max: number }[] = [];
+
+  for (const g of grupos) {
+    const gid = g.ifood_grupo_id || idEstavel(`grupo:${g.id}`);
+    const ids: string[] = [];
+    for (const o of g.opcoes) {
+      const oid = o.ifood_opcao_id || idEstavel(`opcao:${o.id}`);
+      const pid = idEstavel(`produto-opcao:${o.id}`);
+      products.push({ id: pid, name: o.nome.trim() });
+      options.push({ id: oid, productId: pid, status: status(o.disponivel), price: { value: dinheiro(o.preco) } });
+      ids.push(oid);
+    }
+    // a confirmar na loja de teste: tipo do grupo (SPECIFICATION é a escolha neutra)
+    optionGroups.push({ id: gid, name: g.nome.trim(), status: "AVAILABLE", optionGroupType: "SPECIFICATION", optionIds: ids });
+    refs.push({ id: gid, min: g.minimo, max: g.maximo });
+  }
+  if (refs.length) products[0].optionGroups = refs;
+
+  return {
+    item: { id: itemIdExistente || idEstavel(`item:${p.id}`), type: "DEFAULT", categoryId: categoriaId, status: status(p.disponivel), price: { value: precoBase }, externalCode: `TRL-${p.id}` },
+    products,
+    optionGroups,
+    options,
+  };
+}
