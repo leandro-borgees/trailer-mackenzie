@@ -280,13 +280,17 @@ export function DialogoEnviarTodos({ lojaId, produtos, aberto, onFechar, aoVincu
   const [falhas, setFalhas] = useState<{ nome: string; erro: string }[]>([]);
   const [rodando, setRodando] = useState(false);
   const [terminou, setTerminou] = useState(false);
+  // total fixado no início: a lista de pendentes encolhe sozinha conforme os produtos são vinculados
+  const [total, setTotal] = useState(0);
 
   async function enviar() {
+    const fila = [...produtos];
+    setTotal(fila.length);
     setRodando(true);
     setTerminou(false);
     setFeitos(0);
     setFalhas([]);
-    for (const p of produtos) {
+    for (const p of fila) {
       try {
         await enviarProdutoAoIfood(lojaId, p.id);
         aoVincular(p.id);
@@ -310,7 +314,7 @@ export function DialogoEnviarTodos({ lojaId, produtos, aberto, onFechar, aoVincu
         </DialogHeader>
         {(rodando || terminou) && (
           <p className="text-sm font-semibold" aria-live="polite">
-            {feitos} de {produtos.length} processado(s){falhas.length > 0 ? `, ${falhas.length} com falha` : ""}
+            {feitos} de {total} processado(s){falhas.length > 0 ? `, ${falhas.length} com falha` : ""}
             {terminou ? ". Concluído." : "…"}
           </p>
         )}
