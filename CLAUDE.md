@@ -714,6 +714,11 @@ Plano, ordem e o que foi/não foi validado: `docs/plano-multiplas-contas.md`. Te
 - 99Food: o pedido não traz id das opções, então adicional da 99 não se vincula; vira pendência e se regulariza escolhendo à mão.
 - Extrato 99Food usa o CSV padrão MesaViva (não há leitor do formato próprio da 99). Nada testado com pedido ou extrato real; telas não abertas logado.
 
+## iFood Catalog — escrita (21/12) — publicado até o horário agendado; erros/volume em commit local
+Cardápio > "Enviar ao iFood" (produto, canais, horário `shifts`), "Atualizar em lote" e "Ver no iFood" (`IfoodCardapio.tsx`; só com `catalog` em `IFOOD_MODULOS_ATIVOS` e conta conectada). Código em `src/lib/ifood/` (`catalogo-escrita`, `publicar-item`, `preco-item`, `lote-catalogo`, `erros-catalogo`, `repetir`); formatos CONFIRMADOS na `loja-teste` em `docs/plano-catalogo-escrita.md`; roteiro dos vídeos em `docs/roteiro-videos-catalog-ifood.md`.
+- Trailler continua a fonte do preço base; preço/status por canal vivem só no iFood. Produto importado do iFood fica fora do lote (só vínculo `confirmado`, `TRL-<id>`). Reenviar reescreve o item inteiro.
+- Falta: datas especiais do agendamento (sem formato conhecido), catálogos WHITELABEL/INDOOR na conta de teste, 100+ itens reais, abrir o chamado de homologação (o analista manda o checklist).
+
 ## iFood Merchant (19/12) — publicado em 19/12, nunca testado contra o iFood (homologação é por chamado de suporte)
 Integrações > conta iFood > "Loja no iFood: status, pausas e horários" (`LojaIfood.tsx`, rota `/api/integracoes/ifood/loja`, `src/lib/ifood/merchant.ts` + `horarios.ts`). Só aparece com `merchant` em `IFOOD_MODULOS_ATIVOS` (produção hoje não tem). O PUT de horários substitui a semana inteira. Critérios: developer.ifood.com.br/pt-BR/docs/food/guides/modules/merchant/homologacao.
 Pra testar: chaves do app de teste na Vercel + `merchant` nos módulos + reconectar a `loja-teste` pela produção (nunca pelo dev local: o banco é o mesmo e o cron quebraria o token).
