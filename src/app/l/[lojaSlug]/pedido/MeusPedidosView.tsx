@@ -14,11 +14,17 @@ import { cn } from "@/lib/cn";
 import type { PedidoComItens } from "@/lib/types";
 
 const encerrado = (p: PedidoComItens) => p.status === "retirado" || p.status === "cancelado";
+/** pago, mas um item esgotou: a loja ainda vai decidir */
+const semEstoque = (p: PedidoComItens) =>
+  p.status === "aguardando_pagamento" && !!(p as { estoque_pendente_em?: string | null }).estoque_pendente_em;
+/** Pix gerado e não pago */
+const semPagar = (p: PedidoComItens) => p.status === "aguardando_pagamento" && !semEstoque(p);
 
 export function MeusPedidosView({ pedidos, nomeLoja }: { pedidos: PedidoComItens[]; nomeLoja: string }) {
   const { href } = useLoja();
   const grupos = [
-    { titulo: "Em andamento", lista: pedidos.filter((p) => !encerrado(p)) },
+    { titulo: "Em andamento", lista: pedidos.filter((p) => !encerrado(p) && !semPagar(p)) },
+    { titulo: "Aguardando pagamento", lista: pedidos.filter(semPagar) },
     { titulo: "Anteriores", lista: pedidos.filter(encerrado) },
   ].filter((g) => g.lista.length > 0);
 
@@ -64,7 +70,7 @@ function Pedido({ pedido: p }: { pedido: PedidoComItens }) {
     status: p.status,
     entrega: ehEntregaPropria(p),
     entregaStatus: p.entrega_status,
-    semEstoque: p.status === "aguardando_pagamento" && !!(p as { estoque_pendente_em?: string | null }).estoque_pendente_em,
+    semEstoque: semEstoque(p),
   });
   const cor = COR_SITUACAO[situacao];
   return (
@@ -79,7 +85,7 @@ function Pedido({ pedido: p }: { pedido: PedidoComItens }) {
       </span>
       <span className="mt-3 flex items-center justify-between border-t border-line pt-3">
         <span className="text-[1.05rem] font-extrabold">{formatMoney(p.valor_total)}</span>
-        <span className="text-[0.85rem] font-extrabold text-acao">{encerrado(p) ? "Ver detalhes" : "Acompanhar"}</span>
+        <span className="text-[0.85rem] font-extrabold text-acao">{encerrado(p) || semPagar(p) ? "Ver detalhes" : "Acompanhar"}</span>
       </span>
     </Link>
   );

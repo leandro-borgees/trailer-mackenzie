@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useCarrinho } from "@/lib/cart/cart-context";
 import { useLoja } from "@/lib/loja/loja-context";
 import { IconCart, IconList, IconUser, IconHome } from "@/components/icons";
+import { useCarrinhoPago } from "@/components/cliente/useCarrinhoPago";
 import { MarcaLoja } from "@/components/cliente/Marca";
 import { cn } from "@/lib/cn";
 
@@ -22,6 +23,7 @@ export function LojaShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { href, loja } = useLoja();
   const { quantidadeTotal } = useCarrinho();
+  useCarrinhoPago();
 
   return (
     <div className="tema-cliente min-h-dvh">
@@ -47,7 +49,12 @@ export function LojaShell({ children }: { children: ReactNode }) {
                   <Icon className="h-[18px] w-[18px]" />
                   {label}
                   {path === "/pagamento" && quantidadeTotal > 0 && (
-                    <span className="min-w-6 rounded-full bg-acao px-1.5 text-center text-[0.75rem] leading-6 font-extrabold text-white">
+                    <span
+                      className={cn(
+                        "min-w-6 rounded-full px-1.5 text-center text-[0.75rem] leading-6 font-extrabold",
+                        ativo ? "bg-white text-dark" : "bg-acao text-white",
+                      )}
+                    >
                       {quantidadeTotal}
                     </span>
                   )}

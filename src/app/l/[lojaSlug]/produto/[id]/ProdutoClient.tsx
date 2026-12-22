@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { LojaShell } from "@/components/ui/LojaShell";
 import { Topo } from "@/components/cliente/Topo";
@@ -12,9 +13,17 @@ export function ProdutoClient({ produto, aberta }: { produto: Produto; aberta: b
   const router = useRouter();
   const { href } = useLoja();
 
-  // quem veio do cardápio volta pro mesmo ponto da lista; link direto vai pro começo
+  // quem veio do cardápio volta pro mesmo ponto da lista; link direto vai pro começo.
+  // A marca vale só pra esta abertura, por isso é apagada assim que lida.
+  const veioDoCardapio = useRef(false);
+  useEffect(() => {
+    if (!sessionStorage.getItem(VEIO_DO_CARDAPIO)) return;
+    veioDoCardapio.current = true;
+    sessionStorage.removeItem(VEIO_DO_CARDAPIO);
+  }, []);
+
   function voltar() {
-    if (sessionStorage.getItem(VEIO_DO_CARDAPIO)) router.back();
+    if (veioDoCardapio.current) router.back();
     else router.push(href("/cardapio"));
   }
 

@@ -41,7 +41,12 @@ export function BottomNav() {
               <span className={cn("relative flex h-7 w-12 items-center justify-center rounded-full", ativo && "bg-grafite text-white")}>
                 <Icon className="h-5 w-5" />
                 {path === "/pagamento" && quantidadeTotal > 0 && (
-                  <span className="absolute -top-1 right-0 flex h-[18px] min-w-[18px] items-center justify-center rounded-full border-2 border-card bg-acao px-1 text-[0.62rem] font-extrabold text-white">
+                  <span
+                    className={cn(
+                      "absolute -top-1 right-0 flex h-[18px] min-w-[18px] items-center justify-center rounded-full border-2 px-1 text-[0.62rem] font-extrabold",
+                      ativo ? "border-grafite bg-white text-dark" : "border-card bg-acao text-white",
+                    )}
+                  >
                     {quantidadeTotal}
                   </span>
                 )}

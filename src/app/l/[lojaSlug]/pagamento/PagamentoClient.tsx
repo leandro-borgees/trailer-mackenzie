@@ -10,6 +10,7 @@ import { Topo } from "@/components/cliente/Topo";
 import { LinhaItem, chaveDaLinha } from "@/components/cliente/LinhaItem";
 import { botaoPrincipal, botaoSecundario, cartao } from "@/components/cliente/botoes";
 import { IconCart, IconUser } from "@/components/icons";
+import { esquecerPixPendente, guardarPixPendente } from "@/lib/cart/pix-pendente";
 import { useCarrinho } from "@/lib/cart/cart-context";
 import { usePedidos } from "@/lib/pedidos/pedidos-store";
 import { useLoja } from "@/lib/loja/loja-context";
@@ -111,14 +112,17 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
   const brickProntoRef = useRef(false);
   useEffect(() => {
     brickProntoRef.current = false;
-    if (!(etapa === "pagamento" && cartaoAberto && mercadoPagoPublicKey && !buscandoCliente)) return;
+  }, [etapa, cartaoAberto, mercadoPagoPublicKey, buscandoCliente]);
+  // o aviso de demora é só do cartão; trocar pra Pix e voltar não zera o "já carregou"
+  useEffect(() => {
+    if (!(etapa === "pagamento" && metodo === "cartao" && cartaoAberto && mercadoPagoPublicKey && !buscandoCliente)) return;
     const timer = setTimeout(() => {
       if (!brickProntoRef.current) {
         setErro("O pagamento está demorando pra carregar. Recarregue a página e tente de novo.");
       }
     }, 8000);
     return () => clearTimeout(timer);
-  }, [etapa, cartaoAberto, mercadoPagoPublicKey, buscandoCliente]);
+  }, [etapa, metodo, cartaoAberto, mercadoPagoPublicKey, buscandoCliente]);
 
   // enquanto aguarda o pix, escuta o pedido e navega assim que confirmar —
   // mesmo padrão de tempo real usado em /pedido/[id]. Espera a sessão
@@ -143,6 +147,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
             // pago mas sem estoque: fica "aguardando_pagamento" com estoque_pendente_em. Também sai do QR code,
             // senão o cliente fica diante de uma cobrança que já pagou.
             if (payload.new.status === "recebido" || payload.new.status === "em_preparo" || payload.new.estoque_pendente_em) {
+              esquecerPixPendente(lojaId);
               limpar();
               router.push(href(`/pedido/${pix.pedidoId}?novo=1`));
             }
@@ -155,7 +160,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
       desmontado = true;
       if (canal) supabase.removeChannel(canal);
     };
-  }, [pix, router, limpar, href]);
+  }, [pix, router, limpar, href, lojaId]);
 
   // navegar (browsing) é livre pro visitante; só a partir daqui — quando ele
   // decide seguir pro pagamento — é que exigimos login. Mostra um aviso
@@ -247,6 +252,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
       throw new Error(dados.error ?? "Não deu pra confirmar o pagamento agora. Tente de novo.");
     }
     if (dados.resultado.tipo === "pix") {
+      guardarPixPendente(lojaId, dados.pedidoId);
       setPix({
         pedidoId: dados.pedidoId,
         qrCodeTexto: dados.resultado.qrCodeTexto,
@@ -399,7 +405,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
 
         {confirmarLimpar && !vazio && (
           <div role="alertdialog" aria-label="Esvaziar carrinho" className={cn(cartao, "mx-4 mb-3 flex flex-wrap items-center gap-2 p-3 lg:mx-6")}>
-            <span className="mr-auto text-[0.9rem] font-bold">Remover todos os itens?</span>
+            <span className="w-full text-[0.9rem] font-bold">Remover todos os itens?</span>
             <button type="button" onClick={() => setConfirmarLimpar(false)} className={cn(botaoSecundario, "min-h-11 px-4")}>
               Manter
             </button>

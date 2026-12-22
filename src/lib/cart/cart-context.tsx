@@ -2,6 +2,7 @@
 
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -47,6 +48,8 @@ interface CarrinhoContextValue {
   limpar: () => void;
   total: number;
   quantidadeTotal: number;
+  /** o carrinho salvo no aparelho já foi lido */
+  carregado: boolean;
 }
 
 const CarrinhoContext = createContext<CarrinhoContextValue | null>(null);
@@ -96,6 +99,8 @@ export function CarrinhoProvider({ lojaId, children }: { lojaId: string; childre
     }
   }, [itens, carregado, storageKey]);
 
+  const limpar = useCallback(() => setItens([]), []);
+
   const value = useMemo<CarrinhoContextValue>(() => {
     const adicionarItem = (
       produto: Produto,
@@ -131,13 +136,11 @@ export function CarrinhoProvider({ lojaId, children }: { lojaId: string; childre
       });
     };
 
-    const limpar = () => setItens([]);
-
     const total = itens.reduce((soma, i) => soma + precoUnitarioItem(i) * i.quantidade, 0);
     const quantidadeTotal = itens.reduce((soma, i) => soma + i.quantidade, 0);
 
-    return { itens, adicionarItem, removerItem, decrementarItem, limpar, total, quantidadeTotal };
-  }, [itens]);
+    return { itens, adicionarItem, removerItem, decrementarItem, limpar, total, quantidadeTotal, carregado };
+  }, [itens, carregado, limpar]);
 
   return <CarrinhoContext.Provider value={value}>{children}</CarrinhoContext.Provider>;
 }

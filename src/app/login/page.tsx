@@ -18,6 +18,5 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
   const loja = slug ? await getLojaPorSlug(slug) : null;
   const lojaAberta = loja && isSupabaseConfigured ? await getLojaAberta(loja.id) : true;
 
-  // com `next` o cliente está no meio de algo (ex.: checkout): o formulário fica à vista.
-  return <LoginClient lojaAberta={lojaAberta || !!next} loja={loja} />;
+  return <LoginClient lojaAberta={lojaAberta} loja={loja} />;
 }

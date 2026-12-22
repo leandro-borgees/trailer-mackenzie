@@ -20,12 +20,12 @@ export function Timeline({ status, entrega = false, entregaStatus }: { status: S
     ? [
         { rotulo: "Preparando", situacao: "preparo" },
         { rotulo: "Saiu para entrega", situacao: "entrega" },
-        { rotulo: "Entregue", situacao: "pronto" },
+        { rotulo: "Entregue", situacao: "concluido" },
       ]
     : [
         { rotulo: "Preparando", situacao: "preparo" },
         { rotulo: "Pronto", situacao: "pronto" },
-        { rotulo: "Retirado", situacao: "pronto" },
+        { rotulo: "Retirado", situacao: "concluido" },
       ];
 
   // -1: ainda não pago. `feitos` = passos concluídos; `atual` = passo acontecendo agora.
@@ -34,8 +34,14 @@ export function Timeline({ status, entrega = false, entregaStatus }: { status: S
   if (status === "retirado") feitos = 3;
   else if (status === "recebido" || status === "em_preparo") atual = 0;
   else if (status === "finalizado") {
-    feitos = 1;
-    if (!entrega || entregaStatus === "a_caminho") atual = 1;
+    if (entrega && entregaStatus !== "a_caminho") {
+      // pronto, mas ainda na loja: o primeiro passo é o atual, já em "pronto"
+      passos[0] = { rotulo: "Pronto, saindo", situacao: "pronto" };
+      atual = 0;
+    } else {
+      feitos = 1;
+      atual = 1;
+    }
   }
 
   return (
@@ -50,7 +56,7 @@ export function Timeline({ status, entrega = false, entregaStatus }: { status: S
             <span
               className={cn(
                 "relative z-10 flex h-8 w-8 items-center justify-center rounded-full border-2 text-[0.85rem] font-extrabold",
-                agora ? cn(cor.cheio, cor.borda, "text-white") : feito ? "border-sit-pronto bg-sit-pronto text-white" : "border-line bg-card text-ink-soft",
+                agora ? cn(cor.cheio, cor.borda, "text-white") : feito ? (passo.situacao === "concluido" ? "border-sit-concluido bg-sit-concluido text-white" : "border-sit-pronto bg-sit-pronto text-white") : "border-line bg-card text-ink-soft",
               )}
             >
               {feito && !agora ? "✓" : i + 1}

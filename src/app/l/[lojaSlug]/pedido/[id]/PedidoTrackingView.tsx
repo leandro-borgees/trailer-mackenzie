@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { LojaShell } from "@/components/ui/LojaShell";
 import { Topo } from "@/components/cliente/Topo";
 import { botaoPrincipal, botaoSecundario, cartao } from "@/components/cliente/botoes";
+import { useCarrinhoPago } from "@/components/cliente/useCarrinhoPago";
 import { FeitoComMesaViva } from "@/components/cliente/Marca";
 import { COR_SITUACAO, situacaoDoPedido } from "@/components/cliente/situacao";
 import { Timeline, formatarJanelaHorario } from "@/components/ui/Timeline";
@@ -46,6 +47,7 @@ export function PedidoTrackingView({
   const { href } = useLoja();
   const [pedido, setPedido] = useState(pedidoInicial);
   const recemFeito = searchParams.get("novo") === "1";
+  useCarrinhoPago(pedido as typeof pedido & { estoque_pendente_em?: string | null });
   const cancelado = pedido.status === "cancelado";
   // pagamento aprovado quando o produto já tinha esgotado: a loja decide se atende ou estorna
   const semEstoque = pedido.status === "aguardando_pagamento" && !!(pedido as { estoque_pendente_em?: string | null }).estoque_pendente_em;
@@ -120,7 +122,7 @@ export function PedidoTrackingView({
       <div className="mx-auto max-w-[640px] pb-10 lg:max-w-[1040px]">
         <Topo titulo={nomeLoja} voltar={href("/pedido")} />
 
-        {recemFeito && !cancelado && !semEstoque && (
+        {recemFeito && (pedido.status === "recebido" || pedido.status === "em_preparo") && (
           <p role="status" className="mx-4 mb-3 rounded-mv bg-sit-pronto-suave px-4 py-3 text-[0.9rem] font-bold text-sit-pronto lg:mx-6">
             ✓ Pedido confirmado! Total de {formatMoney(pedido.valor_total)}.
           </p>
