@@ -137,6 +137,7 @@ export interface OrigemDados {
   pedido_externo?: string | null;
   talheres?: boolean | null;
   localizador?: string | null;
+  link_confirmacao?: string | null;
   codigo_retirada?: string | null;
   // CPF/CNPJ na nota fiscal, quando o cliente informa
   documento?: string | null;

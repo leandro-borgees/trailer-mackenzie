@@ -108,6 +108,22 @@ describe("mapearPedido99", () => {
     expect(p.dados.cupom).toMatchObject({ valor: 5, loja: 2, plataforma: 3 });
   });
 
+  it("cupom sem detalhe não diz quem pagou e não é descontado duas vezes", () => {
+    const p = mapearPedido99(
+      base({ price: { order_price: 5000, items_discount: 1000, delivery_price: 500, others_fees: { coupon_discount: 400, total_tip_money: 100 } } }),
+    )!;
+    expect(p.valor_total).toBe(46);
+    expect(p.dados.cupom).toMatchObject({ valor: 4, loja: 0, plataforma: 0 });
+  });
+
+  it("link de confirmação só na entrega da loja e só da 99", () => {
+    const com = (delivery_type: number, handover_page_url: string) =>
+      mapearPedido99(base({ delivery_type, receive_address: { handover_page_url } }))!.dados.link_confirmacao;
+    expect(com(2, "https://food-b-h5.99app.com/pt-BR/v2/x")).toBe("https://food-b-h5.99app.com/pt-BR/v2/x");
+    expect(com(1, "https://food-b-h5.99app.com/pt-BR/v2/x")).toBeNull();
+    expect(com(2, "https://99app.com.exemplo.net/x")).toBeNull();
+  });
+
   it("sem id não vira pedido", () => {
     expect(mapearPedido99({ order_info: {} })).toBeNull();
   });

@@ -158,6 +158,11 @@ export function DetalhePedidoCorpo({
           {pedido.origem_codigo && <span className={chip}>Pedido nº {pedido.origem_codigo}</span>}
           {dados.pedido_externo && <span className={chip}>ID 99Food: {dados.pedido_externo}</span>}
           {dados.localizador && <span className={chip}>Localizador: {dados.localizador}</span>}
+          {dados.link_confirmacao && pedido.status !== "cancelado" && (
+            <a href={dados.link_confirmacao} target="_blank" rel="noreferrer" className={cn(chip, "text-admin-primary underline")}>
+              Confirmar entrega na 99
+            </a>
+          )}
           {dados.codigo_retirada && <span className={chip}>Código de retirada: {dados.codigo_retirada}</span>}
           {dados.talheres != null && <span className={chip}>{dados.talheres ? "Enviar talheres" : "Sem talheres"}</span>}
         </div>

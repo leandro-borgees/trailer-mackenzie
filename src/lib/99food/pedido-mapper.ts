@@ -55,6 +55,12 @@ function endereco(a: Json): string | null {
   return partes.length ? partes.join(" · ") : null;
 }
 
+/** Página da 99 onde o entregador da loja confirma a entrega; só aceita endereço https da própria 99. */
+function linkDa99(v: unknown): string | null {
+  const t = txt(v);
+  return t && /^https:\/\/([a-z0-9-]+\.)*99app\.com\//i.test(t) ? t : null;
+}
+
 function observacaoDoItem(v: unknown): string | null {
   if (Array.isArray(v)) {
     const partes = v.map((x) => txt(x) ?? ["remark", "content", "value", "text", "name"].map((k) => txt(obj(x)[k])).find(Boolean)).filter(Boolean);
@@ -84,15 +90,20 @@ function descreverPagamento(info: Json, entrega: number, aCobrar: number): strin
 function cupom(info: Json): OrigemDados["cupom"] {
   let valor = 0;
   let loja = 0;
+  let semPagador = false;
   // o resumo do pedido já inclui as promoções dos itens; sem ele, soma item a item.
   const resumo = arr(info.promotions);
   for (const p of resumo.length ? resumo : arr(info.order_items).map((i) => obj(i.promotion_detail))) {
     valor += num(p.promo_discount);
     loja += num(p.shop_subside_price);
   }
-  if (valor <= 0) valor = num(obj(obj(info.price).others_fees).coupon_discount);
+  if (valor <= 0) {
+    // só o total do cupom: a 99 não diz quem pagou.
+    valor = num(obj(obj(info.price).others_fees).coupon_discount);
+    semPagador = true;
+  }
   if (valor <= 0) return null;
-  return { valor: reais(valor), ifood: 0, plataforma: reais(Math.max(0, valor - loja)), loja: reais(loja), outros: 0 };
+  return { valor: reais(valor), ifood: 0, plataforma: semPagador ? 0 : reais(Math.max(0, valor - loja)), loja: reais(loja), outros: 0 };
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -125,7 +136,8 @@ export function mapearPedido99(data: unknown): Pedido99 | null {
   const subtotal = num(preco.order_price) || totalItens;
   const calculado =
     subtotal - num(preco.items_discount) + num(preco.delivery_price) + // a entrega já vem líquida de desconto
-    num(taxas.service_price) + num(taxas.small_order_price) + num(taxas.meal_top_up_price) + num(taxas.total_tip_money) - num(taxas.coupon_discount);
+    num(taxas.service_price || preco.service_price) + num(taxas.small_order_price) +
+    num(taxas.meal_top_up_price || preco.meal_top_up_price) + num(taxas.total_tip_money); // o cupom já está em items_discount
 
   return {
     origem_pedido_id: id,
@@ -156,13 +168,14 @@ export function mapearPedido99(data: unknown): Pedido99 | null {
       cliente_externo_id: uid && uid !== "0" ? uid : null,
       taxa_entrega: reais(preco.delivery_price) || null,
       taxa_servico: reais(num(taxas.service_price) || num(preco.service_price)) || null,
-      taxa_pedido_minimo: reais(num(taxas.small_order_price) + num(taxas.meal_top_up_price)) || null,
+      taxa_pedido_minimo: reais(num(taxas.small_order_price) + num(taxas.meal_top_up_price || preco.meal_top_up_price)) || null,
       gorjeta: reais(taxas.total_tip_money) || null,
       cupom: cupom(info),
       pedido_externo: id,
       talheres: typeof info.need_cutlery === "boolean" ? info.need_cutlery : null,
       // um código por tipo de pedido; na entrega da 99 nenhum aparece pra loja.
       localizador: entregaTipo === 2 ? txt(a.locator) : null,
+      link_confirmacao: entregaTipo === 2 ? linkDa99(a.handover_page_url) : null,
       codigo_retirada: retirada ? txt(info.takeaway_code) : null,
       // o CPF vem como número e perde os zeros à esquerda.
       documento: num(a.cpf) > 0 ? String(a.cpf).padStart(11, "0") : txt(a.cpf),
