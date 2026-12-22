@@ -4817,3 +4817,22 @@ revoke all on function public.entrega_ifood_aplicar(uuid, text, text, jsonb, tim
 grant execute on function public.entrega_ifood_iniciar(uuid, uuid, jsonb) to service_role;
 grant execute on function public.entrega_ifood_mesclar(uuid, uuid, jsonb) to service_role;
 grant execute on function public.entrega_ifood_aplicar(uuid, text, text, jsonb, timestamptz) to service_role;
+
+-- Shipping do iFood: registro de cada operacao (homologacao: logs 30 dias e metricas). 2026-12-29
+create table if not exists public.ifood_shipping_operacoes (
+  id uuid primary key default gen_random_uuid(),
+  criado_em timestamptz not null default now(),
+  loja_id uuid references public.lojas(id) on delete cascade,
+  pedido_id uuid,
+  ship_id text,
+  operacao text not null,
+  ok boolean not null,
+  status_http integer,
+  duracao_ms integer not null,
+  erro text
+);
+create index if not exists idx_ifood_shipping_op_criado on public.ifood_shipping_operacoes (criado_em desc);
+create index if not exists idx_ifood_shipping_op_loja on public.ifood_shipping_operacoes (loja_id, criado_em desc);
+alter table public.ifood_shipping_operacoes enable row level security;
+create policy "ifood_shipping_operacoes: super admin ou admin da loja le" on public.ifood_shipping_operacoes
+  for select using (is_super_admin() or (loja_id is not null and is_admin_da_loja(loja_id)));
