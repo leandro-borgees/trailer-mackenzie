@@ -1,15 +1,15 @@
 "use client";
 
 import { useMemo, useState, type FormEvent } from "react";
-import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { baixarCSV } from "@/lib/csv";
-import { CalendarDays, Download, HeartHandshake, MessageCircle, Pencil, ShoppingBag, Trash2, UserPlus, Users } from "lucide-react";
+import { Download, MessageCircle, MoreHorizontal, Pencil, SlidersHorizontal, Trash2, UserPlus } from "lucide-react";
 import { useParams } from "next/navigation";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { ConfirmarExclusao } from "@/components/admin/mesaviva/confirmar-exclusao";
-import { AvatarName, EmptyState, KpiCard, PageHeader, Panel, PanelHeader, SearchBox, Segmented, StatusBadge } from "@/components/admin/mesaviva/shared";
+import { AvatarName, EmptyState, Indicadores, PageHeader, Panel, SearchBox, StatusBadge } from "@/components/admin/mesaviva/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/shadcn/dropdown-menu";
 import { Input } from "@/components/ui/shadcn/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/shadcn/table";
 import { useToast } from "@/components/ui/toast/toast-context";
@@ -79,23 +79,6 @@ const ultimaCompraDe = (l: Linha) => (l.tipo === "pedido" ? l.cliente.ultimo_ped
 
 const diasDesde = (iso: string) => (Date.now() - new Date(iso).getTime()) / 86_400_000;
 
-const MESES_ABREV = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
-
-// total acumulado de clientes por mês, nos últimos 6 meses — pra mostrar
-// crescimento (o mais recente já inclui todo mundo cadastrado até hoje).
-function evolucaoClientes(linhas: Linha[]) {
-  const agora = new Date();
-  const meses = Array.from({ length: 6 }, (_, i) => {
-    const d = new Date(agora.getFullYear(), agora.getMonth() - (5 - i), 1);
-    return { ano: d.getFullYear(), mes: d.getMonth() };
-  });
-  return meses.map(({ ano, mes }, i) => {
-    const fimDoMes = i === meses.length - 1 ? agora : new Date(ano, mes + 1, 1);
-    const total = linhas.filter((l) => new Date(dataEntradaDe(l)) < fimDoMes).length;
-    return { label: `${MESES_ABREV[mes]}/${String(ano).slice(2)}`, total };
-  });
-}
-
 export function ClientesView({
   lojaId,
   nomeLoja,
@@ -126,6 +109,7 @@ export function ClientesView({
   const [celular, setCelular] = useState("");
   const [email, setEmail] = useState("");
   const [observacoes, setObservacoes] = useState("");
+  const [filtrosAbertos, setFiltrosAbertos] = useState(false);
 
   const linhas = useMemo<Linha[]>(
     () => [
@@ -183,7 +167,6 @@ export function ClientesView({
   const jaCompraram = linhas.filter((l) => l.tipo !== "manual").length;
   const novosSemana = linhas.filter((l) => diasDesde(dataEntradaDe(l)) <= 7).length;
   const novosMes = linhas.filter((l) => diasDesde(dataEntradaDe(l)) <= 30).length;
-  const evolucao = useMemo(() => evolucaoClientes(linhas), [linhas]);
 
   function abrirFormulario(m: ClienteManual | null) {
     setEditandoId(m?.id ?? null);
@@ -241,10 +224,9 @@ export function ClientesView({
 
   return (
     <AppShell lojaSlug={lojaSlug} nomeLoja={nomeLoja}>
-      <div className="space-y-6">
+      <div className="space-y-4">
         <PageHeader
           title="Clientes"
-          description={origens.length > 0 ? "Quem pede pelo site, pelas suas integrações e quem você cadastrou." : "Clientes cadastrados e quem já pediu na sua loja."}
           action={
             <Button className="h-11" onClick={() => abrirFormulario(null)}>
               <UserPlus /> Cadastrar cliente
@@ -252,63 +234,67 @@ export function ClientesView({
           }
         />
 
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-          <KpiCard label="Total de clientes" value={String(linhas.length)} caption="cadastrados e que já pediram" icon={<Users />} />
-          <KpiCard label="Já compraram" value={String(jaCompraram)} caption="fizeram ao menos 1 pedido" icon={<ShoppingBag />} />
-          <KpiCard label="Novos na semana" value={String(novosSemana)} caption="entraram nos últimos 7 dias" icon={<UserPlus />} />
-          <KpiCard label="Novos no mês" value={String(novosMes)} caption="entraram nos últimos 30 dias" icon={<CalendarDays />} />
-          <KpiCard label="Ativos" value={String(conta("Ativo"))} caption="pediram nos últimos 30 dias" icon={<HeartHandshake />} />
-        </div>
+        <Indicadores
+          itens={[
+            { rotulo: "Total de clientes", valor: linhas.length, detalhe: `${jaCompraram} já compraram` },
+            { rotulo: "Novos no mês", valor: novosMes, detalhe: `${novosSemana} na semana` },
+            { rotulo: "Ativos", valor: conta("Ativo"), detalhe: "últimos 30 dias", situacao: "pronto" },
+          ]}
+        />
 
-        <Panel>
-          <PanelHeader eyebrow="Base de clientes" title="Crescimento da base" description="Total de clientes acumulado nos últimos 6 meses" />
-          <div className="h-64 p-5">
-            <ResponsiveContainer>
-              <AreaChart data={evolucao} margin={{ left: -20, right: 5 }}>
-                <defs>
-                  <linearGradient id="clientesFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="var(--admin-primary)" stopOpacity={0.16} />
-                    <stop offset="100%" stopColor="var(--admin-primary)" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid vertical={false} stroke="var(--admin-border)" />
-                <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={12} />
-                <YAxis tickLine={false} axisLine={false} allowDecimals={false} width={30} />
-                <Tooltip formatter={(v) => [String(v), "clientes"]} contentStyle={{ borderRadius: 6, border: "1px solid var(--admin-border)" }} />
-                <Area dataKey="total" stroke="var(--admin-primary)" fill="url(#clientesFill)" strokeWidth={2.5} />
-              </AreaChart>
-            </ResponsiveContainer>
+        <div className="space-y-2">
+          <div className="-mx-3 flex gap-2 overflow-x-auto px-3 sm:mx-0 sm:flex-wrap sm:px-0">
+            {(["Todos", "Ativo", "Novo", "Inativo", "Cadastrado"] as const).map((s) => (
+              <button
+                key={s}
+                type="button"
+                aria-pressed={filter === s}
+                onClick={() => setFilter(s)}
+                className={cn(
+                  "h-11 shrink-0 whitespace-nowrap rounded-lg border px-3 text-sm font-bold",
+                  filter === s ? "border-admin-foreground bg-admin-foreground text-admin-card" : "border-admin-border bg-admin-card hover:bg-admin-muted",
+                )}
+              >
+                {s} <span className="tabular-nums">({s === "Todos" ? linhas.length : conta(s)})</span>
+              </button>
+            ))}
           </div>
-        </Panel>
-
-        <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-          <Segmented
-            items={["Todos", "Ativo", "Novo", "Inativo", "Cadastrado"].map((s) => `${s} (${s === "Todos" ? linhas.length : conta(s as Status)})`)}
-            value={`${filter} (${filter === "Todos" ? linhas.length : conta(filter as Status)})`}
-            onChange={(v) => setFilter(v.replace(/ \(\d+\)$/, ""))}
-          />
-          <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center">
-            {origens.length > 0 && (
-              <select aria-label="Filtrar por origem" className={cn(fieldClass, "sm:w-44")} value={origemFiltro} onChange={(e) => setOrigemFiltro(e.target.value)}>
-                <option value="todas">Todas as origens</option>
-                <option value="proprio">{nomeOrigem("proprio")}</option>
-                {origens.map((o) => (
-                  <option key={o} value={o}>
-                    {nomeOrigem(o)}
-                  </option>
-                ))}
-              </select>
-            )}
-            <select aria-label="Ordenar clientes" className={cn(fieldClass, "sm:w-48")} value={ordem} onChange={(e) => setOrdem(e.target.value as typeof ordem)}>
-              <option value="recente">Compra mais recente</option>
-              <option value="gasto">Maior gasto</option>
-              <option value="nome">Nome (A–Z)</option>
-              <option value="entrada">Cliente mais novo</option>
-            </select>
-            <SearchBox placeholder="Buscar por nome ou celular" value={query} onChange={setQuery} className="min-w-0" />
-            <Button variant="outline" className="h-10" disabled={visiveis.length === 0} onClick={exportarCsv}>
-              <Download /> Exportar CSV
+          <div className="flex flex-wrap items-center gap-2">
+            <SearchBox placeholder="Buscar por nome ou celular" value={query} onChange={setQuery} className="min-w-0 flex-1 sm:w-auto sm:min-w-64" />
+            <Button variant="outline" className="h-11 sm:hidden" aria-expanded={filtrosAbertos} onClick={() => setFiltrosAbertos((v) => !v)}>
+              <SlidersHorizontal /> Filtrar
             </Button>
+            <div className={cn("order-last w-full gap-2 sm:order-none sm:flex sm:w-auto", filtrosAbertos ? "grid" : "hidden")}>
+              {origens.length > 0 && (
+                <select aria-label="Filtrar por origem" className={cn(fieldClass, "h-11 sm:w-44")} value={origemFiltro} onChange={(e) => setOrigemFiltro(e.target.value)}>
+                  <option value="todas">Todas as origens</option>
+                  <option value="proprio">{nomeOrigem("proprio")}</option>
+                  {origens.map((o) => (
+                    <option key={o} value={o}>
+                      {nomeOrigem(o)}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <select aria-label="Ordenar clientes" className={cn(fieldClass, "h-11 sm:w-52")} value={ordem} onChange={(e) => setOrdem(e.target.value as typeof ordem)}>
+                <option value="recente">Compra mais recente</option>
+                <option value="gasto">Maior gasto</option>
+                <option value="nome">Nome (A–Z)</option>
+                <option value="entrada">Cliente mais novo</option>
+              </select>
+            </div>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="icon" className="size-11 shrink-0" aria-label="Mais ações">
+                  <MoreHorizontal />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem disabled={visiveis.length === 0} className="data-[disabled]:opacity-50" onSelect={exportarCsv}>
+                  <Download /> Exportar CSV
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
 
@@ -324,9 +310,23 @@ export function ClientesView({
             <ul className="divide-y divide-admin-border md:hidden">
               {visiveis.map((l) => (
                 <li key={l.chave}>
-                  <button type="button" onClick={() => setSelecionado(l)} aria-label={`Ver perfil de ${l.nome}`} className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left">
-                    <AvatarName initials={iniciaisDe(l.nome)} name={l.nome} detail={l.tipo === "externo" ? `via ${nomeOrigem(l.externo.origem)}` : `${formatMoney(totalGastoDe(l))} gastos`} />
-                    <StatusBadge status={l.status} />
+                  <button type="button" onClick={() => setSelecionado(l)} aria-label={`Ver perfil de ${l.nome}`} className="flex w-full items-center justify-between gap-3 px-3 py-3 text-left">
+                    <span className="min-w-0">
+                      <AvatarName
+                        initials={iniciaisDe(l.nome)}
+                        name={l.nome}
+                        detail={[
+                          l.tipo === "externo" ? `via ${nomeOrigem(l.externo.origem)}` : null,
+                          formatMoney(totalGastoDe(l)),
+                          ultimaCompraDe(l) ? dataBR(ultimaCompraDe(l)!) : "sem compra",
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      />
+                    </span>
+                    <span className="shrink-0">
+                      <StatusBadge status={l.status} />
+                    </span>
                   </button>
                 </li>
               ))}
@@ -335,8 +335,7 @@ export function ClientesView({
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="pl-5">Cliente</TableHead>
-                    <TableHead>E-mail</TableHead>
+                    <TableHead className="pl-5">Cliente e e-mail</TableHead>
                     <TableHead>Telefone</TableHead>
                     <TableHead>Total gasto</TableHead>
                     <TableHead>Última compra</TableHead>
@@ -359,11 +358,10 @@ export function ClientesView({
                       }}
                     >
                       <TableCell className="pl-5">
-                        <AvatarName initials={iniciaisDe(l.nome)} name={l.nome} detail={l.tipo === "externo" ? `via ${nomeOrigem(l.externo.origem)}` : undefined} />
+                        <AvatarName initials={iniciaisDe(l.nome)} name={l.nome} detail={l.tipo === "externo" ? `via ${nomeOrigem(l.externo.origem)}` : (emailDe(l) ?? undefined)} />
                       </TableCell>
-                      <TableCell className="text-admin-muted-foreground">{emailDe(l) || "-"}</TableCell>
-                      <TableCell className="text-admin-muted-foreground">{l.celular ? formatarTelefone(l.celular) : "-"}</TableCell>
-                      <TableCell className="font-semibold">{formatMoney(totalGastoDe(l))}</TableCell>
+                      <TableCell className="whitespace-nowrap text-admin-muted-foreground">{l.celular ? formatarTelefone(l.celular) : "-"}</TableCell>
+                      <TableCell className="whitespace-nowrap font-semibold">{formatMoney(totalGastoDe(l))}</TableCell>
                       <TableCell>{ultimaCompraDe(l) ? dataBR(ultimaCompraDe(l)!) : "-"}</TableCell>
                       <TableCell className="pr-5">
                         <StatusBadge status={l.status} />
@@ -380,87 +378,84 @@ export function ClientesView({
 
       <Dialog open={!!selecionado} onOpenChange={(v) => !v && setSelecionado(null)}>
         {selecionado && (
-          <DialogContent className="max-w-md">
-            <DialogHeader>
-              <DialogTitle>Perfil do cliente</DialogTitle>
+          <DialogContent className="left-auto right-0 top-0 flex h-dvh max-h-none w-full max-w-md translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none p-0 sm:rounded-l-xl">
+            <DialogHeader className="border-b border-admin-border p-4 text-left">
+              <DialogTitle className="break-words">{selecionado.nome}</DialogTitle>
               <DialogDescription>
                 {selecionado.tipo === "pedido"
-                  ? "Resumo da relação desse cliente com a loja."
+                  ? "Cliente que pediu pelo site."
                   : selecionado.tipo === "externo"
                     ? `Cliente que pediu pelo ${nomeOrigem(selecionado.externo.origem)}.`
-                    : "Cliente cadastrado por você, ainda sem pedidos."}
+                    : "Cadastrado por você, ainda sem pedidos."}
               </DialogDescription>
-            </DialogHeader>
-            <Panel className="p-5">
-              <AvatarName
-                initials={iniciaisDe(selecionado.nome)}
-                name={selecionado.nome}
-                detail={selecionado.tipo === "externo" ? `via ${nomeOrigem(selecionado.externo.origem)}` : selecionado.celular ? formatarTelefone(selecionado.celular) : undefined}
-              />
-              <div className="mt-5 space-y-3 text-sm">
-                {selecionado.tipo === "pedido" ? (
-                  <>
-                    <Metric label="E-mail" value={selecionado.cliente.email ?? "-"} />
-                    <Metric label="Total gasto" value={formatMoney(selecionado.cliente.total_gasto)} />
-                    <Metric label="Pedidos" value={String(selecionado.cliente.pedidos)} />
-                    <Metric label="Ticket médio" value={formatMoney(selecionado.cliente.total_gasto / selecionado.cliente.pedidos)} />
-                    <Metric label="Primeiro pedido" value={dataBR(selecionado.cliente.primeiro_pedido_em)} />
-                    <Metric label="Último pedido" value={dataBR(selecionado.cliente.ultimo_pedido_em)} />
-                  </>
-                ) : selecionado.tipo === "externo" ? (
-                  <>
-                    <Metric label="Origem" value={nomeOrigem(selecionado.externo.origem)} />
-                    <Metric label="Total gasto" value={formatMoney(selecionado.externo.total_gasto)} />
-                    <Metric label="Pedidos" value={String(selecionado.externo.pedidos)} />
-                    <Metric label="Ticket médio" value={formatMoney(selecionado.externo.total_gasto / selecionado.externo.pedidos)} />
-                    <Metric label="Primeiro pedido" value={dataBR(selecionado.externo.primeiro_pedido_em)} />
-                    <Metric label="Último pedido" value={dataBR(selecionado.externo.ultimo_pedido_em)} />
-                    <p className="pt-1 text-xs text-admin-muted-foreground">
-                      O contato com este cliente é só pela plataforma: ela não repassa telefone nem e-mail de verdade.
-                    </p>
-                  </>
-                ) : (
-                  <>
-                    <Metric label="E-mail" value={selecionado.manual.email ?? "-"} />
-                    <Metric label="Cadastrado em" value={dataBR(selecionado.manual.criado_em)} />
-                    <Metric label="Observações" value={selecionado.manual.observacoes ?? "-"} />
-                  </>
-                )}
+              <div className="mt-1 flex flex-wrap items-center gap-2">
+                <StatusBadge status={selecionado.status} />
+                {selecionado.celular && <span className="text-sm font-semibold tabular-nums">{formatarTelefone(selecionado.celular)}</span>}
+                {emailDe(selecionado) && <span className="min-w-0 break-all text-sm text-admin-muted-foreground">{emailDe(selecionado)}</span>}
               </div>
-            </Panel>
-            {selecionado.tipo !== "externo" && (linkWhatsapp(selecionado.celular) || selecionado.tipo === "manual") && (
-              <DialogFooter className="gap-2">
-                {linkWhatsapp(selecionado.celular) && (
-                  <Button asChild variant="outline" className="h-11">
-                    <a href={linkWhatsapp(selecionado.celular)!} target="_blank" rel="noopener noreferrer">
-                      <MessageCircle /> Chamar no WhatsApp
-                    </a>
-                  </Button>
-                )}
-                {selecionado.tipo === "manual" && (
-                  <Button
-                    variant="outline"
-                    className="h-11"
-                    onClick={() => {
-                      abrirFormulario(selecionado.manual);
-                      setSelecionado(null);
-                    }}
-                  >
-                    <Pencil /> Editar
-                  </Button>
-                )}
-                {selecionado.tipo === "manual" && (
-                  <Button
-                    variant="outline"
-                    className="h-11 text-admin-destructive"
-                    onClick={() => {
-                      setRemovendo(selecionado.manual);
-                      setSelecionado(null);
-                    }}
-                  >
-                    <Trash2 /> Remover cliente
-                  </Button>
-                )}
+              {selecionado.tipo !== "externo" && linkWhatsapp(selecionado.celular) && (
+                <Button asChild className="mt-2 h-11 w-full">
+                  <a href={linkWhatsapp(selecionado.celular)!} target="_blank" rel="noopener noreferrer">
+                    <MessageCircle /> Chamar no WhatsApp
+                  </a>
+                </Button>
+              )}
+            </DialogHeader>
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 text-sm">
+              {selecionado.tipo === "manual" ? (
+                <>
+                  <Metric label="Cadastrado em" value={dataBR(selecionado.manual.criado_em)} />
+                  <div>
+                    <p className="text-admin-muted-foreground">Observações</p>
+                    <p className="mt-1 whitespace-pre-wrap break-words font-semibold">{selecionado.manual.observacoes ?? "-"}</p>
+                  </div>
+                </>
+              ) : (
+                (() => {
+                  const r = selecionado.tipo === "pedido" ? selecionado.cliente : selecionado.externo;
+                  return (
+                    <>
+                      <Indicadores
+                        itens={[
+                          { rotulo: "Total gasto", valor: formatMoney(r.total_gasto) },
+                          { rotulo: "Pedidos", valor: r.pedidos },
+                        ]}
+                      />
+                      <Metric label="Ticket médio" value={formatMoney(r.total_gasto / r.pedidos)} />
+                      <Metric label="Primeiro pedido" value={dataBR(r.primeiro_pedido_em)} />
+                      <Metric label="Último pedido" value={dataBR(r.ultimo_pedido_em)} />
+                      {selecionado.tipo === "externo" && (
+                        <p className="text-xs text-admin-muted-foreground">
+                          O contato com este cliente é só pela plataforma: ela não repassa telefone nem e-mail de verdade.
+                        </p>
+                      )}
+                    </>
+                  );
+                })()
+              )}
+            </div>
+            {selecionado.tipo === "manual" && (
+              <DialogFooter className="justify-between gap-6 border-t border-admin-border p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+                <Button
+                  variant="outline"
+                  className="h-11"
+                  onClick={() => {
+                    abrirFormulario(selecionado.manual);
+                    setSelecionado(null);
+                  }}
+                >
+                  <Pencil /> Editar
+                </Button>
+                <Button
+                  variant="ghost"
+                  className="h-11 text-sit-erro"
+                  onClick={() => {
+                    setRemovendo(selecionado.manual);
+                    setSelecionado(null);
+                  }}
+                >
+                  <Trash2 /> Remover cliente
+                </Button>
               </DialogFooter>
             )}
           </DialogContent>
