@@ -94,16 +94,16 @@ export function EnviarCampanha({
           </div>
           {confirmandoPush ? (
             <div className="flex gap-2">
-              <Button variant="outline" onClick={() => setConfirmandoPush(false)} disabled={enviandoPush}>
+              <Button variant="outline" className="h-11" onClick={() => setConfirmandoPush(false)} disabled={enviandoPush}>
                 Voltar
               </Button>
-              <Button onClick={enviarPush} disabled={enviandoPush}>
+              <Button className="h-11" onClick={enviarPush} disabled={enviandoPush}>
                 {enviandoPush ? "Enviando..." : `Confirmar envio (${pushPendentes})`}
               </Button>
             </div>
           ) : (
-            <Button variant="outline" disabled={pushPendentes === 0} onClick={() => setConfirmandoPush(true)}>
-              Enviar push
+            <Button className="h-11" disabled={pushPendentes === 0} onClick={() => setConfirmandoPush(true)}>
+              Enviar push ({pushPendentes})
             </Button>
           )}
         </div>
@@ -119,7 +119,7 @@ export function EnviarCampanha({
         {publico.length === 0 ? (
           <p className="p-3 text-xs text-admin-muted-foreground">Nenhum cliente nesse público hoje.</p>
         ) : (
-          <ul className="max-h-60 divide-y divide-admin-border overflow-y-auto">
+          <ul className="divide-y divide-admin-border">
             {publico.map((c) => {
               const link = linkWhatsappMensagem(c.celular, aplicarVariaveis(mensagem, c.nome));
               const feito = jaWhats.has(c.id);
@@ -132,7 +132,7 @@ export function EnviarCampanha({
                   {!link ? (
                     <span className="text-xs text-admin-muted-foreground">Sem WhatsApp</span>
                   ) : (
-                    <Button asChild variant={feito ? "outline" : "default"} size="sm">
+                    <Button asChild variant={feito ? "ghost" : "outline"} className="h-11 shrink-0">
                       <a href={link} target="_blank" rel="noopener noreferrer" onClick={() => marcarWhatsapp(c)}>
                         {feito ? (
                           <>

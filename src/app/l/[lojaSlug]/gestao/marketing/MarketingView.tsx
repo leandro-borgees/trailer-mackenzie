@@ -2,12 +2,13 @@
 
 import { useMemo, useState } from "react";
 import { useParams } from "next/navigation";
-import { BellRing, ChevronRight, Download, MessageCircle, Pencil, Plus, Send, Tag, Trash2, Users } from "lucide-react";
+import { BellRing, ChevronRight, Download, MessageCircle, MoreHorizontal, Pencil, Plus, Send, Trash2 } from "lucide-react";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { ConfirmarExclusao } from "@/components/admin/mesaviva/confirmar-exclusao";
-import { EmptyState, PageHeader, Panel, PanelHeader, SearchBox, Segmented, StatusBadge } from "@/components/admin/mesaviva/shared";
+import { EmptyState, FUNDO_SITUACAO, PageHeader, Panel, SearchBox, type Situacao } from "@/components/admin/mesaviva/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/shadcn/dropdown-menu";
 import { Input } from "@/components/ui/shadcn/input";
 import { Label } from "@/components/ui/shadcn/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/shadcn/table";
@@ -47,6 +48,18 @@ const tipoLabel: Record<TipoCampanha, string> = {
   novidade: "Novidade",
   relacionamento: "Relacionamento",
 };
+
+const tomStatus: Record<StatusCampanha, Situacao> = {
+  rascunho: "concluido",
+  agendada: "pendente",
+  ativa: "pronto",
+  concluida: "concluido",
+  cancelada: "erro",
+};
+
+function Selo({ status }: { status: StatusCampanha }) {
+  return <span className={cn("inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold", FUNDO_SITUACAO[tomStatus[status]])}>{statusLabel[status]}</span>;
+}
 
 // Próximos status possíveis a partir de cada um (ações do detalhe).
 const acoesStatus: Record<StatusCampanha, { para: StatusCampanha; label: string }[]> = {
@@ -104,7 +117,7 @@ export function MarketingView({
 }) {
   const { lojaSlug } = useParams<{ lojaSlug: string }>();
   const { mostrarToast } = useToast();
-  const [tab, setTab] = useState("Campanhas");
+  const [passo, setPasso] = useState<1 | 2>(1);
   const [modal, setModal] = useState(false);
   const [editandoId, setEditandoId] = useState<string | null>(null);
   const [detalhe, setDetalhe] = useState<Campanha | null>(null);
@@ -160,14 +173,23 @@ export function MarketingView({
     ]);
   }
 
-  function abrirNova(modelo?: (typeof modelos)[number]) {
+  function abrirNova() {
     setEditandoId(null);
-    setNome(modelo?.titulo ?? "");
-    setTipo(modelo?.tipo ?? "promocao");
-    setPublico(modelo?.publico ?? "todos");
+    setNome("");
+    setTipo("promocao");
+    setPublico("todos");
     setCanal(null);
-    setMensagem(modelo?.texto ?? "");
+    setMensagem("");
+    setPasso(1);
     setModal(true);
+  }
+
+  function usarModelo(m: (typeof modelos)[number]) {
+    setNome(m.titulo);
+    setTipo(m.tipo);
+    setPublico(m.publico);
+    setMensagem(m.texto);
+    setPasso(2);
   }
 
   function abrirEdicao(c: Campanha) {
@@ -178,6 +200,7 @@ export function MarketingView({
     setCanal(c.canal);
     setMensagem(c.mensagem ?? "");
     setDetalhe(null);
+    setPasso(2);
     setModal(true);
   }
 
@@ -194,10 +217,13 @@ export function MarketingView({
           mensagem: mensagem.trim() || null,
         });
         setCampanhas((atual) => atual.map((c) => (c.id === editandoId ? atualizada : c)));
+        setDetalhe(atualizada);
         mostrarToast("Campanha atualizada");
       } else {
         const nova = await criarCampanhaSupabase(lojaId, { nome: nome.trim(), tipo, publicoAlvo: publico, canal, mensagem: mensagem.trim() });
         setCampanhas((atual) => [nova, ...atual]);
+        // abre o envio; nada é disparado sozinho
+        setDetalhe(nova);
         mostrarToast("Campanha criada");
       }
       setModal(false);
@@ -233,232 +259,269 @@ export function MarketingView({
     }
   }
 
+  // "agendada" e "aniversariantes" não têm disparo: só aparecem em campanha que já os usa.
+  const statusFiltraveis = (Object.keys(statusLabel) as StatusCampanha[]).filter((s) => s !== "agendada" || campanhas.some((c) => c.status === s));
+  const publicoOriginal = campanhas.find((c) => c.id === editandoId)?.publico_alvo;
+  const publicos = (Object.keys(publicoLabel) as PublicoCampanha[]).filter((p) => p !== "aniversariantes" || publicoOriginal === p);
+  const clientesDe = (n: number) => `${n} cliente${n === 1 ? "" : "s"}`;
+  const dataDe = (c: Campanha) => new Date(c.criado_em).toLocaleDateString("pt-BR");
+
   return (
     <AppShell lojaSlug={lojaSlug} nomeLoja={nomeLoja}>
-      <div className="space-y-6">
+      <div className="space-y-4">
         <PageHeader
-          title="Marketing"
-          description="Crie campanhas que trazem seus clientes de volta."
+          title="Campanhas"
+          description={`${totalContatos} contato${totalContatos === 1 ? "" : "s"} que já pediram · ${comPush.length} com avisos ativados`}
           action={
-            <Button onClick={() => abrirNova()}>
+            <Button className="h-11" onClick={abrirNova}>
               <Plus /> Nova campanha
             </Button>
           }
         />
 
-        <Segmented items={["Campanhas", "Mensagens", "Segmentos"]} value={tab} onChange={setTab} />
+        {campanhas.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2">
+            <SearchBox placeholder="Buscar campanha..." value={busca} onChange={setBusca} className="min-w-0 flex-1 sm:w-72 sm:flex-none" />
+            <select className={cn(fieldClass, "order-last h-11 sm:order-none sm:w-48")} aria-label="Filtrar por status" value={filtroStatus} onChange={(e) => setFiltroStatus(e.target.value as typeof filtroStatus)}>
+              <option value="todas">Todos os status</option>
+              {statusFiltraveis.map((s) => (
+                <option key={s} value={s}>
+                  {statusLabel[s]}
+                </option>
+              ))}
+            </select>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="icon" className="size-11 shrink-0" aria-label="Mais ações">
+                  <MoreHorizontal />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem disabled={visiveis.length === 0} className="data-[disabled]:opacity-50" onSelect={exportarCSV}>
+                  <Download /> Exportar CSV
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        )}
 
-        {tab === "Campanhas" && (
-          <>
-            <div className="grid gap-4 sm:grid-cols-3">
-              <Insight icon={<Users />} title={`${totalContatos} contato${totalContatos === 1 ? "" : "s"}`} text="Clientes que já pediram na loja" />
-              <Insight icon={<Tag />} title={`${campanhas.length} campanha${campanhas.length === 1 ? "" : "s"}`} text="Criadas até agora" />
-              <Insight icon={<BellRing />} title={`${comPush.length} com push`} text="Clientes que ativaram os avisos e recebem por notificação" />
-            </div>
-            <Panel>
-              <PanelHeader
-                eyebrow="Disparos" title="Campanhas"
-                description="Clique numa campanha para enviar, ver a mensagem e mudar o status"
-                action={
-                  <Button variant="outline" size="sm" onClick={exportarCSV} disabled={visiveis.length === 0}>
-                    <Download /> Exportar CSV
-                  </Button>
-                }
-              />
-              <div className="flex flex-col gap-3 border-b border-admin-border p-4 sm:flex-row sm:items-center">
-                <SearchBox placeholder="Buscar campanha..." value={busca} onChange={setBusca} />
-                <select className={cn(fieldClass, "sm:w-48")} aria-label="Filtrar por status" value={filtroStatus} onChange={(e) => setFiltroStatus(e.target.value as typeof filtroStatus)}>
-                  <option value="todas">Todos os status</option>
-                  {(Object.keys(statusLabel) as StatusCampanha[]).map((s) => (
-                    <option key={s} value={s}>
-                      {statusLabel[s]}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              {campanhas.length === 0 ? (
-                <EmptyState illustration="chat" title="Nenhuma campanha ainda" description='Clique em "Nova campanha" ou use um modelo na aba Mensagens.' />
-              ) : visiveis.length === 0 ? (
-                <EmptyState illustration="chat" title="Nada encontrado" description="Nenhuma campanha bate com a busca ou o filtro." />
-              ) : (
-                <div className="overflow-x-auto">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead className="pl-5">Campanha</TableHead>
-                        <TableHead>Tipo</TableHead>
-                        <TableHead>Público</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead>Alcançados</TableHead>
-                        <TableHead className="pr-5">Criada em</TableHead>
+        <Panel>
+          {campanhas.length === 0 ? (
+            <EmptyState illustration="chat" title="Nenhuma campanha ainda" description="Há modelos de mensagem prontos para começar." action={<Button variant="outline" className="h-11" onClick={abrirNova}>Criar a primeira</Button>} />
+          ) : visiveis.length === 0 ? (
+            <EmptyState illustration="chat" title="Nada encontrado" description="Nenhuma campanha bate com a busca ou o filtro." />
+          ) : (
+            <>
+              <ul className="divide-y divide-admin-border md:hidden">
+                {visiveis.map((c) => (
+                  <li key={c.id}>
+                    <button type="button" onClick={() => setDetalhe(c)} className="flex w-full items-start justify-between gap-3 px-3 py-3 text-left">
+                      <span className="min-w-0">
+                        <span className="block break-words font-extrabold">{c.nome}</span>
+                        <span className="block text-sm text-admin-muted-foreground">{publicoLabel[c.publico_alvo]}</span>
+                        <span className="block text-xs text-admin-muted-foreground">
+                          {tipoLabel[c.tipo]} · {clientesDe(enviadosDe(c.id))} alcançados · {dataDe(c)}
+                        </span>
+                      </span>
+                      <span className="shrink-0">
+                        <Selo status={c.status} />
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <div className="hidden md:block">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="pl-5">Campanha</TableHead>
+                      <TableHead>Tipo</TableHead>
+                      <TableHead>Público</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Alcançados</TableHead>
+                      <TableHead className="pr-5">Criada em</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {visiveis.map((c) => (
+                      <TableRow
+                        key={c.id}
+                        className="cursor-pointer"
+                        tabIndex={0}
+                        aria-label={`Abrir campanha ${c.nome}`}
+                        onClick={() => setDetalhe(c)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            setDetalhe(c);
+                          }
+                        }}
+                      >
+                        <TableCell className="pl-5 font-semibold">{c.nome}</TableCell>
+                        <TableCell>{tipoLabel[c.tipo]}</TableCell>
+                        <TableCell className="text-admin-muted-foreground">{publicoLabel[c.publico_alvo]}</TableCell>
+                        <TableCell>
+                          <Selo status={c.status} />
+                        </TableCell>
+                        <TableCell>{enviadosDe(c.id)}</TableCell>
+                        <TableCell className="pr-5">{dataDe(c)}</TableCell>
                       </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {visiveis.map((c) => (
-                        <TableRow key={c.id} className="cursor-pointer" onClick={() => setDetalhe(c)}>
-                          <TableCell className="pl-5 font-semibold">{c.nome}</TableCell>
-                          <TableCell>{tipoLabel[c.tipo]}</TableCell>
-                          <TableCell className="text-admin-muted-foreground">{publicoLabel[c.publico_alvo]}</TableCell>
-                          <TableCell>
-                            <StatusBadge status={statusLabel[c.status]} />
-                          </TableCell>
-                          <TableCell>{enviadosDe(c.id)}</TableCell>
-                          <TableCell className="pr-5">{new Date(c.criado_em).toLocaleDateString("pt-BR")}</TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
-              )}
-            </Panel>
-          </>
-        )}
-
-        {tab === "Mensagens" && (
-          <Panel>
-            <PanelHeader eyebrow="Atalhos" title="Modelos de mensagem" description="Escolha um modelo para começar uma campanha já com o texto pronto" />
-            <div className="grid gap-4 p-5 sm:grid-cols-2">
-              {modelos.map((m) => (
-                <div key={m.titulo} className="flex flex-col justify-between gap-4 rounded-lg border border-admin-border p-4">
-                  <div>
-                    <p className="font-bold">{m.titulo}</p>
-                    <p className="mt-1 text-xs text-admin-muted-foreground">
-                      {tipoLabel[m.tipo]} · {publicoLabel[m.publico]}
-                    </p>
-                    <p className="mt-3 text-sm">{m.texto}</p>
-                  </div>
-                  <Button variant="outline" className="self-start" onClick={() => abrirNova(m)}>
-                    Usar modelo <ChevronRight />
-                  </Button>
-                </div>
-              ))}
-            </div>
-          </Panel>
-        )}
-
-        {tab === "Segmentos" && (
-          <Panel>
-            <PanelHeader eyebrow="Quem alcançar" title="Públicos" description="Quantos clientes cada público alcança hoje" />
-            <div className="grid gap-4 p-5 sm:grid-cols-2">
-              {(Object.keys(publicoLabel) as PublicoCampanha[]).map((p) => (
-                <div key={p} className="rounded-lg border border-admin-border p-4">
-                  <p className="text-sm text-admin-muted-foreground">{publicoLabel[p]}</p>
-                  <p className="mt-1 text-2xl font-bold">{p === "aniversariantes" ? "-" : tamanhoPublico[p]}</p>
-                  <p className="mt-1 text-xs text-admin-muted-foreground">
-                    {p === "aniversariantes" ? "O cadastro não guarda data de nascimento" : `cliente${tamanhoPublico[p] === 1 ? "" : "s"}`}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </Panel>
-        )}
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            </>
+          )}
+        </Panel>
       </div>
 
       <Dialog open={!!detalhe} onOpenChange={(v) => !v && setDetalhe(null)}>
         {detalhe && (
-          <DialogContent className="max-h-[92vh] max-w-lg overflow-y-auto">
-            <DialogHeader className="text-left">
-              <div className="flex flex-wrap items-center gap-2">
-                <DialogTitle>{detalhe.nome}</DialogTitle>
-                <StatusBadge status={statusLabel[detalhe.status]} />
-              </div>
+          <DialogContent className="max-w-lg content-start">
+            <DialogHeader className="min-w-0 text-left">
+              <DialogTitle className="break-words">{detalhe.nome}</DialogTitle>
               <DialogDescription>
                 {tipoLabel[detalhe.tipo]} · {publicoLabel[detalhe.publico_alvo]}
-                {detalhe.publico_alvo !== "aniversariantes" && ` (${tamanhoPublico[detalhe.publico_alvo]} clientes)`}
+                {detalhe.publico_alvo !== "aniversariantes" && ` (${clientesDe(tamanhoPublico[detalhe.publico_alvo])})`}
                 {detalhe.canal && ` · ${canais.find((c) => c.id === detalhe.canal)?.label}`}
               </DialogDescription>
+              <div>
+                <Selo status={detalhe.status} />
+              </div>
             </DialogHeader>
-            <div className="rounded-md bg-admin-muted p-4 text-sm">{detalhe.mensagem || "Sem mensagem."}</div>
-            <EnviarCampanha
-              campanha={detalhe}
-              lojaId={lojaId}
-              clientes={clientes}
-              envios={envios}
-              comPush={comPushSet}
-              onEnvio={(novos) => registrarEnvios(detalhe, novos)}
-            />
-            <DialogFooter className="flex-wrap gap-2 sm:justify-between">
-              <div className="flex gap-2">
-                <Button variant="outline" onClick={() => abrirEdicao(detalhe)}>
-                  <Pencil /> Editar
+            <div className="whitespace-pre-wrap break-words rounded-md bg-admin-muted p-3 text-sm">{detalhe.mensagem || "Sem mensagem."}</div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button variant="outline" className="h-11" onClick={() => abrirEdicao(detalhe)}>
+                <Pencil /> Editar
+              </Button>
+              {acoesStatus[detalhe.status].map((a) => (
+                <Button key={a.para} variant="outline" className="h-11" onClick={() => mudarStatus(detalhe, a.para)}>
+                  {a.label}
                 </Button>
-                <Button variant="outline" className="text-admin-destructive" onClick={() => {
-                    setExcluindo(detalhe);
-                    setDetalhe(null);
-                  }}>
-                  <Trash2 /> Excluir
-                </Button>
-              </div>
-              <div className="flex gap-2">
-                {acoesStatus[detalhe.status].map((a) => (
-                  <Button key={a.para} variant={a.para === "cancelada" ? "outline" : "default"} onClick={() => mudarStatus(detalhe, a.para)}>
-                    {a.label}
-                  </Button>
-                ))}
-              </div>
-            </DialogFooter>
+              ))}
+              <Button
+                variant="ghost"
+                className="ml-auto h-11 text-sit-erro"
+                onClick={() => {
+                  setExcluindo(detalhe);
+                  setDetalhe(null);
+                }}
+              >
+                <Trash2 /> Excluir
+              </Button>
+            </div>
+            <div className="min-w-0">
+              <EnviarCampanha
+                key={detalhe.id}
+                campanha={detalhe}
+                lojaId={lojaId}
+                clientes={clientes}
+                envios={envios}
+                comPush={comPushSet}
+                onEnvio={(novos) => registrarEnvios(detalhe, novos)}
+              />
+            </div>
           </DialogContent>
         )}
       </Dialog>
 
       <Dialog open={modal} onOpenChange={setModal}>
-        <DialogContent className="max-h-[92vh] max-w-xl overflow-y-auto">
-          <DialogHeader>
+        <DialogContent className="max-w-xl grid-cols-[minmax(0,1fr)]">
+          <DialogHeader className="text-left">
             <DialogTitle>{editandoId ? "Editar campanha" : "Nova campanha"}</DialogTitle>
-            <DialogDescription>Defina a mensagem e quem deve recebê-la.</DialogDescription>
+            <DialogDescription>Passo {passo} de 2: {passo === 1 ? "quem deve receber." : "a mensagem. O envio vem depois de salvar."}</DialogDescription>
           </DialogHeader>
-          <div className="space-y-4">
-            <div>
-              <Label>Nome da campanha</Label>
-              <Input className="mt-2" placeholder="Ex.: Promoção de fim de semana" value={nome} onChange={(e) => setNome(e.target.value)} />
+          {passo === 1 ? (
+            <div className="space-y-4">
+              <fieldset>
+                <legend className="mb-2 text-sm font-bold">Público</legend>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {publicos.map((p) => (
+                    <button
+                      key={p}
+                      type="button"
+                      aria-pressed={publico === p}
+                      onClick={() => setPublico(p)}
+                      className={cn("min-h-16 rounded-lg border p-3 text-left", publico === p ? "border-admin-foreground bg-admin-foreground text-admin-card" : "border-admin-border hover:bg-admin-muted")}
+                    >
+                      <span className="block text-sm font-bold">{publicoLabel[p]}</span>
+                      <span className="block text-xs">
+                        {p === "aniversariantes" ? "O cadastro não guarda data de nascimento" : `${clientesDe(tamanhoPublico[p])} hoje`}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+              {!editandoId && (
+                <div>
+                  <p className="mb-2 text-sm font-bold">Ou comece de um modelo pronto</p>
+                  <ul className="divide-y divide-admin-border rounded-lg border border-admin-border">
+                    {modelos.map((m) => (
+                      <li key={m.titulo}>
+                        <button type="button" onClick={() => usarModelo(m)} className="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left hover:bg-admin-muted">
+                          <span className="min-w-0">
+                            <span className="block text-sm font-bold">{m.titulo}</span>
+                            <span className="block text-xs text-admin-muted-foreground">
+                              {tipoLabel[m.tipo]} · {publicoLabel[m.publico]}
+                            </span>
+                            <span className="line-clamp-2 text-xs">{m.texto}</span>
+                          </span>
+                          <ChevronRight className="size-4 shrink-0" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </div>
-            <div>
-              <Label>Tipo</Label>
-              <select className={cn(fieldClass, "mt-2")} value={tipo} onChange={(e) => setTipo(e.target.value as TipoCampanha)}>
-                {(Object.keys(tipoLabel) as TipoCampanha[]).map((t) => (
-                  <option key={t} value={t}>
-                    {tipoLabel[t]}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <Label>Público</Label>
-              <select className={cn(fieldClass, "mt-2")} value={publico} onChange={(e) => setPublico(e.target.value as PublicoCampanha)}>
-                {Object.entries(publicoLabel).map(([id, label]) => (
-                  <option key={id} value={id}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <Label>Canal planejado</Label>
-              <div className="mt-2 grid grid-cols-3 gap-2">
-                {canais.map(({ id, Icon, label }) => (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => setCanal(canal === id ? null : id)}
-                    className={cn(
-                      "flex flex-col items-center gap-2 rounded-md border p-3 text-xs font-medium",
-                      canal === id ? "border-admin-primary text-admin-primary" : "border-admin-border hover:border-admin-primary hover:text-admin-primary",
-                    )}
-                  >
-                    <Icon className="size-5" />
-                    {label}
-                  </button>
-                ))}
+          ) : (
+            <div className="space-y-4">
+              <p className="rounded-md bg-admin-muted px-3 py-2 text-sm">
+                <b>{publicoLabel[publico]}</b>
+                {publico !== "aniversariantes" && ` · ${clientesDe(tamanhoPublico[publico])}`}
+              </p>
+              <div>
+                <Label htmlFor="camp-nome">Nome da campanha</Label>
+                <Input id="camp-nome" className="mt-2" placeholder="Ex.: Promoção de fim de semana" value={nome} onChange={(e) => setNome(e.target.value)} />
               </div>
-            </div>
+              <div>
+                <Label htmlFor="camp-tipo">Tipo</Label>
+                <select id="camp-tipo" className={cn(fieldClass, "mt-2 h-11")} value={tipo} onChange={(e) => setTipo(e.target.value as TipoCampanha)}>
+                  {(Object.keys(tipoLabel) as TipoCampanha[]).map((t) => (
+                    <option key={t} value={t}>
+                      {tipoLabel[t]}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <p className="text-sm font-bold">Canal planejado</p>
+                <div className="mt-2 grid grid-cols-3 gap-2">
+                  {canais.map(({ id, Icon, label }) => (
+                    <button
+                      key={id}
+                      type="button"
+                      aria-pressed={canal === id}
+                      onClick={() => setCanal(canal === id ? null : id)}
+                      className={cn(
+                        "flex min-h-11 flex-col items-center gap-1 rounded-md border p-2 text-xs font-bold",
+                        canal === id ? "border-admin-foreground bg-admin-foreground text-admin-card" : "border-admin-border hover:bg-admin-muted",
+                      )}
+                    >
+                      <Icon className="size-5" />
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
             <div>
-              <Label>Mensagem</Label>
-              <Textarea className="mt-2 min-h-28" placeholder="Escreva uma mensagem curta e convidativa..." value={mensagem} onChange={(e) => setMensagem(e.target.value)} />
+              <Label htmlFor="camp-msg">Mensagem</Label>
+              <Textarea id="camp-msg" className="mt-2 min-h-28" placeholder="Escreva uma mensagem curta e convidativa..." value={mensagem} onChange={(e) => setMensagem(e.target.value)} />
               <div className="mt-2 flex items-center justify-between text-xs text-admin-muted-foreground">
-                <button type="button" className="font-medium text-admin-primary hover:underline" onClick={() => setMensagem((m) => `${m}${m && !m.endsWith(" ") ? " " : ""}{nome}`)}>
+                <button type="button" className="min-h-11 font-bold underline" onClick={() => setMensagem((m) => `${m}${m && !m.endsWith(" ") ? " " : ""}{nome}`)}>
                   + Inserir nome do cliente
                 </button>
-                <span className={cn(mensagem.length > 240 && "text-admin-destructive")}>{mensagem.length} caracteres</span>
+                <span className={cn(mensagem.length > 240 && "text-sit-erro")}>{mensagem.length} caracteres</span>
               </div>
               {mensagem.trim() && (
                 <div className="mt-3 rounded-md bg-admin-muted p-3 text-sm">
@@ -469,13 +532,20 @@ export function MarketingView({
               <p className="mt-2 text-xs text-admin-muted-foreground">Push mostra só as primeiras linhas; mantenha curto.</p>
             </div>
           </div>
+          )}
           <DialogFooter>
-            <Button variant="outline" onClick={() => setModal(false)}>
-              Cancelar
+            <Button variant="outline" className="h-11" onClick={() => (passo === 1 ? setModal(false) : setPasso(1))}>
+              {passo === 1 ? "Cancelar" : "Voltar"}
             </Button>
-            <Button onClick={salvar} disabled={salvando || !nome.trim()}>
-              {salvando ? "Salvando..." : editandoId ? "Salvar" : "Criar campanha"} <ChevronRight />
-            </Button>
+            {passo === 1 ? (
+              <Button className="h-11" onClick={() => setPasso(2)}>
+                Continuar <ChevronRight />
+              </Button>
+            ) : (
+              <Button className="h-11" onClick={salvar} disabled={salvando || !nome.trim()}>
+                {salvando ? "Salvando..." : editandoId ? "Salvar" : "Criar campanha"} <ChevronRight />
+              </Button>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -490,17 +560,5 @@ export function MarketingView({
         }}
       />
     </AppShell>
-  );
-}
-
-function Insight({ icon, title, text }: { icon: React.ReactNode; title: string; text: string }) {
-  return (
-    <Panel className="flex items-center gap-4 p-4">
-      <span className="grid size-10 shrink-0 place-items-center rounded-md bg-admin-primary-soft text-admin-primary">{icon}</span>
-      <div className="min-w-0 flex-1">
-        <p className="font-bold">{title}</p>
-        <p className="text-xs text-admin-muted-foreground">{text}</p>
-      </div>
-    </Panel>
   );
 }
