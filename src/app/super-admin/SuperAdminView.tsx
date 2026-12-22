@@ -53,6 +53,9 @@ export function SuperAdminView({ lojasIniciais }: { lojasIniciais: Loja[] }) {
           { rotulo: "Desativadas", valor: lojas.length - ativas, situacao: "concluido" },
         ]}
       />
+      <Link href="/super-admin/saude" className="inline-flex min-h-11 items-center text-sm font-bold text-admin-muted-foreground underline">
+        Saúde do sistema (falhas e polling)
+      </Link>
       <Panel>
         {lojas.length === 0 && <p className="px-4 py-10 text-center text-sm text-admin-muted-foreground">Nenhuma loja cadastrada ainda.</p>}
         <ul className="divide-y divide-admin-border">
