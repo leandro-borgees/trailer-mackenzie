@@ -10,8 +10,9 @@ import { Topo } from "@/components/cliente/Topo";
 import { LinhaItem, chaveDaLinha } from "@/components/cliente/LinhaItem";
 import { botaoPrincipal, botaoSecundario, cartao } from "@/components/cliente/botoes";
 import { IconCart, IconUser } from "@/components/icons";
-import { esquecerPixPendente, guardarPixPendente } from "@/lib/cart/pix-pendente";
-import { useCarrinho } from "@/lib/cart/cart-context";
+import { guardarPixPendente } from "@/lib/cart/pix-pendente";
+import { useCarrinhoPago } from "@/components/cliente/useCarrinhoPago";
+import { chaveDoItem, useCarrinho } from "@/lib/cart/cart-context";
 import { usePedidos } from "@/lib/pedidos/pedidos-store";
 import { useLoja } from "@/lib/loja/loja-context";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
@@ -45,6 +46,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
   const router = useRouter();
   const { href } = useLoja();
   const { itens, total, quantidadeTotal, limpar } = useCarrinho();
+  const aplicarPago = useCarrinhoPago();
   const { criarPedido } = usePedidos();
   const { mostrarToast } = useToast();
 
@@ -147,8 +149,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
             // pago mas sem estoque: fica "aguardando_pagamento" com estoque_pendente_em. Também sai do QR code,
             // senão o cliente fica diante de uma cobrança que já pagou.
             if (payload.new.status === "recebido" || payload.new.status === "em_preparo" || payload.new.estoque_pendente_em) {
-              esquecerPixPendente(lojaId);
-              limpar();
+              aplicarPago(payload.new as Parameters<typeof aplicarPago>[0]);
               router.push(href(`/pedido/${pix.pedidoId}?novo=1`));
             }
           },
@@ -160,7 +161,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
       desmontado = true;
       if (canal) supabase.removeChannel(canal);
     };
-  }, [pix, router, limpar, href, lojaId]);
+  }, [pix, router, aplicarPago, href]);
 
   // navegar (browsing) é livre pro visitante; só a partir daqui — quando ele
   // decide seguir pro pagamento — é que exigimos login. Mostra um aviso
@@ -252,7 +253,9 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
       throw new Error(dados.error ?? "Não deu pra confirmar o pagamento agora. Tente de novo.");
     }
     if (dados.resultado.tipo === "pix") {
-      guardarPixPendente(lojaId, dados.pedidoId);
+      const cobrados: Record<string, number> = {};
+      for (const i of itens) cobrados[chaveDoItem(i)] = (cobrados[chaveDoItem(i)] ?? 0) + i.quantidade;
+      guardarPixPendente(lojaId, { id: dados.pedidoId, itens: cobrados });
       setPix({
         pedidoId: dados.pedidoId,
         qrCodeTexto: dados.resultado.qrCodeTexto,
@@ -551,7 +554,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
                         : verificandoLogin
                           ? "Verificando..."
                           : !selecao.pronta
-                            ? "Complete o endereço de entrega"
+                            ? (selecao.motivo ?? "Complete o endereço de entrega")
                             : `Continuar · ${formatMoney(totalFinal)}`}
                     </button>
                   ) : (

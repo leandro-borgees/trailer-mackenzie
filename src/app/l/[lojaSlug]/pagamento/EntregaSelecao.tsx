@@ -21,6 +21,8 @@ export interface SelecaoEntrega {
   distanciaKm: number | null;
   // false enquanto a entrega está incompleta/fora da área/abaixo do mínimo: trava o botão de continuar
   pronta: boolean;
+  /** por que o botão está travado, quando não é endereço incompleto */
+  motivo?: string;
   payload: EntregaPayload | null;
 }
 
@@ -203,11 +205,16 @@ export function EntregaSelecao({
       taxa: taxaCot,
       distanciaKm: kmCot,
       pronta: cotacaoOk && !abaixoDoMinimo,
+      motivo: abaixoDoMinimo
+        ? `Pedido mínimo: ${formatMoney(minimo)}`
+        : cotacao.estado === "erro"
+          ? "Veja o aviso sobre a entrega"
+          : undefined,
       payload: { cep: cepLimpo, numero: numero.trim(), logradouro: logradouro.trim(), bairro: bairro.trim(), complemento: complemento.trim(), referencia: referencia.trim() },
     });
     // onChange vem do pai e muda a cada render; só reage ao que o cliente mexe
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [modo, cotacaoOk, taxaCot, kmCot, abaixoDoMinimo, cepLimpo, numero, logradouro, bairro, complemento, referencia]);
+  }, [modo, cotacaoOk, taxaCot, kmCot, abaixoDoMinimo, minimo, cotacao.estado, cepLimpo, numero, logradouro, bairro, complemento, referencia]);
 
   const rotulo = "mb-1.5 block text-[0.85rem] font-bold text-dark";
   const opcao = (ativo: boolean) =>

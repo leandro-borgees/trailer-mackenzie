@@ -1,5 +1,6 @@
 "use client";
 
+import { descontarPagos } from "@/lib/cart/pix-pendente";
 import {
   createContext,
   useCallback,
@@ -50,6 +51,8 @@ interface CarrinhoContextValue {
   quantidadeTotal: number;
   /** o carrinho salvo no aparelho já foi lido */
   carregado: boolean;
+  /** tira do carrinho as quantidades que um Pix já pagou */
+  descontar: (pagos: Record<string, number>) => void;
 }
 
 const CarrinhoContext = createContext<CarrinhoContextValue | null>(null);
@@ -65,7 +68,7 @@ function chave(produtoId: string, tamanhoNome: string | null, observacoes: strin
   return `${produtoId}::${tamanhoNome ?? ""}::${observacoes.trim()}::${assinaturaOpcoes(opcoes)}`;
 }
 
-const chaveDoItem = (i: ItemCarrinho) => chave(i.produto.id, i.tamanho?.nome ?? null, i.observacoes, i.opcoes);
+export const chaveDoItem = (i: ItemCarrinho) => chave(i.produto.id, i.tamanho?.nome ?? null, i.observacoes, i.opcoes);
 
 /** Preço unitário da linha: tamanho (ou produto, já com promoção) + complementos. */
 export function precoUnitarioItem(item: Pick<ItemCarrinho, "produto" | "tamanho" | "opcoes">): number {
@@ -100,6 +103,7 @@ export function CarrinhoProvider({ lojaId, children }: { lojaId: string; childre
   }, [itens, carregado, storageKey]);
 
   const limpar = useCallback(() => setItens([]), []);
+  const descontar = useCallback((pagos: Record<string, number>) => setItens((atual) => descontarPagos(atual, pagos, chaveDoItem)), []);
 
   const value = useMemo<CarrinhoContextValue>(() => {
     const adicionarItem = (
@@ -139,8 +143,8 @@ export function CarrinhoProvider({ lojaId, children }: { lojaId: string; childre
     const total = itens.reduce((soma, i) => soma + precoUnitarioItem(i) * i.quantidade, 0);
     const quantidadeTotal = itens.reduce((soma, i) => soma + i.quantidade, 0);
 
-    return { itens, adicionarItem, removerItem, decrementarItem, limpar, total, quantidadeTotal, carregado };
-  }, [itens, carregado, limpar]);
+    return { itens, adicionarItem, removerItem, decrementarItem, limpar, total, quantidadeTotal, carregado, descontar };
+  }, [itens, carregado, limpar, descontar]);
 
   return <CarrinhoContext.Provider value={value}>{children}</CarrinhoContext.Provider>;
 }
