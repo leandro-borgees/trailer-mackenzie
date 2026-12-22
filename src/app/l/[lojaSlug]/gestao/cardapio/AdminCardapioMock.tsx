@@ -6,7 +6,7 @@ import { useState } from "react";
 import { useProdutosAdmin } from "@/lib/produtos/produtos-store";
 import { AdminCardapioView, type NovoProdutoInput } from "./AdminCardapioView";
 
-export function AdminCardapioMock({ nomeLoja }: { nomeLoja: string }) {
+export function AdminCardapioMock({ nomeLoja, vazio }: { nomeLoja: string; vazio?: boolean }) {
   const { produtos, adicionarProduto, alternarDisponivel, remover } = useProdutosAdmin();
 
   const [estoque] = useState(estoqueMock);
@@ -27,9 +27,9 @@ export function AdminCardapioMock({ nomeLoja }: { nomeLoja: string }) {
   return (
     <AdminCardapioView
       nomeLoja={nomeLoja}
-      produtos={produtos}
-      estoque={estoque}
-      insumos={insumosMock}
+      produtos={vazio ? [] : produtos}
+      estoque={vazio ? undefined : estoque}
+      insumos={vazio ? undefined : insumosMock}
       onAdicionar={onAdicionar}
       onToggleDisponivel={alternarDisponivel}
       onRemover={remover}

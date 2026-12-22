@@ -69,7 +69,7 @@
   --mv-sit-concluido-suave: var(--mv-superficie-2);
 }
 
-/* utilitários novos (bg-acao, border-campo, bg-lilas, text-loja-texto...) */
+/* utilitários novos (bg-acao, border-campo, bg-acao-suave, text-loja-texto...) */
 @theme {
   --color-acao: var(--mv-acao);
   --color-acao-hover: var(--mv-acao-hover);

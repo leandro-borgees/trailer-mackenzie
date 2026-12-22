@@ -98,7 +98,7 @@ export function Abas({
   onChange: (v: string) => void;
 }) {
   return (
-    <div role="tablist" className="flex max-w-full gap-1 overflow-x-auto shadow-[inset_0_-1px_0_var(--admin-border)]">
+    <div role="tablist" className="flex max-w-full gap-1 overflow-x-auto [scrollbar-width:none] shadow-[inset_0_-1px_0_var(--admin-border)]">
       {itens.map((i) => {
         const ativo = i.valor === valor;
         return (

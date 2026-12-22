@@ -8,3 +8,6 @@ export const modoDemo = !isSupabaseConfigured && process.env.NODE_ENV !== "produ
 export const SLUG_VAZIO = "loja-vazia";
 export const ID_VAZIO = "mock-vazia";
 export const vazia = (lojaId: string) => lojaId === ID_VAZIO;
+
+/** O mesmo objeto de demonstração com todas as listas vazias (cenário `loja-vazia`). */
+export const semItens = <T extends object>(dados: T): T => Object.fromEntries(Object.entries(dados).map(([k, v]) => [k, Array.isArray(v) ? [] : v])) as T;

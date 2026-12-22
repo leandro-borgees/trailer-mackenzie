@@ -116,7 +116,7 @@ function AbasArea({ abas, pathname, lateral }: { abas: AdminAba[]; pathname: str
     <nav
       aria-label="Seções desta área"
       className={cn(
-        "flex gap-1 overflow-x-auto border-b border-admin-border bg-admin-card px-3 sm:px-5",
+        "flex gap-1 overflow-x-auto border-b border-admin-border bg-admin-card px-3 [scrollbar-width:none] sm:px-5",
         lateral && "lg:sticky lg:top-[88px] lg:flex-col lg:gap-0.5 lg:self-start lg:overflow-visible lg:rounded-xl lg:border lg:p-2",
       )}
     >

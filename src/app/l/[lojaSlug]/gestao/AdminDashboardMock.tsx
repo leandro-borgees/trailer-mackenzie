@@ -41,7 +41,7 @@ function statsParaFaixa(pedidos: PedidoAdmin[], inicio: Date, fim: Date): Period
   return { pedidos: pedidosCount, faturamento, ticketMedio, produtoMaisVendido };
 }
 
-export function AdminDashboardMock({ nomeLoja, pedidosDemo, disputasDemo = [] }: { nomeLoja: string; pedidosDemo?: PedidoAdmin[]; disputasDemo?: Disputa[] }) {
+export function AdminDashboardMock({ nomeLoja, pedidosDemo, disputasDemo = [], vazio }: { nomeLoja: string; vazio?: boolean; pedidosDemo?: PedidoAdmin[]; disputasDemo?: Disputa[] }) {
   const store = usePedidos();
   const pedidos = pedidosDemo ?? store.pedidos;
   const { lojaSlug } = useParams<{ lojaSlug: string }>();
@@ -103,17 +103,17 @@ export function AdminDashboardMock({ nomeLoja, pedidosDemo, disputasDemo = [] }:
       pedidosEmAberto,
       vendas7Dias,
       clientes: { total: 0, novos30Dias: 0, recorrentes: 0 },
-      cardapio: pedidosDemo
+      cardapio: pedidosDemo && !vazio
         ? { ativos: produtosMock.length, disponiveisHoje: produtosMock.filter((p) => p.disponivel_hoje).length, indisponiveis: produtosMock.filter((p) => !p.disponivel_hoje).map((p) => p.nome) }
         : { ativos: 0, disponiveisHoje: 0, indisponiveis: [] },
     };
-  }, [pedidos, agora, pedidosDemo]);
+  }, [pedidos, agora, pedidosDemo, vazio]);
 
   return (
     <AdminDashboardView
       nomeLoja={nomeLoja}
       stats={stats}
-      turno={(encaixes) => (
+      turno={(encaixes) => vazio ? null : (
         <VisaoDoTurno {...encaixes} demonstracao lojaSlug={lojaSlug} pedidosIniciais={pedidosDemo ?? store.pedidosAdmin()} disputasIniciais={disputasDemo} dados={demo.dados} agoraInicial={demo.agora} contagem={demo.contagem} />
       )}
     />

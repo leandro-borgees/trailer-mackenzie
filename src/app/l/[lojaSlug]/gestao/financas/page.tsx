@@ -1,4 +1,4 @@
-import { modoDemo } from "@/lib/mock/demo/modo";
+import { modoDemo, semItens, vazia } from "@/lib/mock/demo/modo";
 import { notFound } from "next/navigation";
 import { getLojaPorSlug } from "@/lib/data/lojas";
 import { getTransacoesAdmin } from "@/lib/data/financas-admin";
@@ -27,16 +27,18 @@ export default async function GestaoFinancas({ params, searchParams }: { params:
   const ini = de && /^\d{4}-\d{2}-\d{2}$/.test(de) ? de : somarDias(dataSP(new Date()), -29);
 
   if (!isSupabaseConfigured) {
+    const semNada = modoDemo && vazia(loja.id);
+    const resumo = semNada ? { ...mockResumo(), grupos: [] } : mockResumo();
     return conciliacao ? (
       <AppShell lojaSlug={lojaSlug} nomeLoja={loja.nome}>
         <div className="space-y-6">
           <PageHeader title="Dinheiro" />
           <AbasFinancas lojaSlug={lojaSlug} ativa="conciliacao" />
-          <ConciliacaoView lojaSlug={lojaSlug} dados={mockConciliacao()} demonstracao />
+          <ConciliacaoView lojaSlug={lojaSlug} dados={semNada ? semItens(mockConciliacao()) : mockConciliacao()} demonstracao />
         </div>
       </AppShell>
     ) : (
-      <FinancasView nomeLoja={loja.nome} transacoes={modoDemo ? await getTransacoesAdmin(loja.id) : []} temIfood={modoDemo} aba={abaVendas} de={ini} ate={fim} fuso={fusoDaLoja(null)} resumo={mockResumo()} demonstracao />
+      <FinancasView nomeLoja={loja.nome} transacoes={modoDemo ? await getTransacoesAdmin(loja.id) : []} temIfood={modoDemo && !semNada} aba={abaVendas} de={ini} ate={fim} fuso={fusoDaLoja(null)} resumo={resumo} demonstracao />
     );
   }
 

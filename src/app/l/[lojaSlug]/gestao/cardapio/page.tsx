@@ -1,3 +1,4 @@
+import { modoDemo, vazia } from "@/lib/mock/demo/modo";
 import { notFound } from "next/navigation";
 import { getLojaPorSlug } from "@/lib/data/lojas";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
@@ -28,5 +29,5 @@ export default async function AdminCardapio({ params }: { params: Promise<{ loja
     );
   }
 
-  return <AdminCardapioMock nomeLoja={loja.nome} />;
+  return <AdminCardapioMock nomeLoja={loja.nome} vazio={modoDemo && vazia(loja.id)} />;
 }
