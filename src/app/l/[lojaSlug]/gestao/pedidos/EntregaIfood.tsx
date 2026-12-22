@@ -26,7 +26,10 @@ export function EntregaIfood({ pedido }: { pedido: PedidoAdmin }) {
   const router = useRouter();
   const dados = pedido.entrega_dados?.ifood;
   const ativa = entregaIfoodAtiva(dados);
-  const [aviso, setAviso] = useState<{ tipo: "ok" | "erro"; texto: string } | null>(null);
+  // O aviso vale só para o estado em que foi dado: quando o iFood responde e o estado muda, a mensagem velha ("Aguarde a confirmação") some.
+  const [avisoBruto, setAvisoBruto] = useState<{ tipo: "ok" | "erro"; texto: string; estado: string | undefined } | null>(null);
+  const setAviso = (a: { tipo: "ok" | "erro"; texto: string } | null) => setAvisoBruto(a ? { ...a, estado: dados?.estado } : null);
+  const aviso = avisoBruto && avisoBruto.estado === dados?.estado ? avisoBruto : null;
   const [ocupado, setOcupado] = useState(false);
   const [cotando, setCotando] = useState(false);
   const [cotacao, setCotacao] = useState<{ c: CotacaoEntregaIfood; conexaoId: string } | null>(null);
