@@ -8,6 +8,7 @@ import { VisaoDoTurno } from "@/components/admin/dashboard/VisaoDoTurno";
 import { demonstracaoDoTurno } from "@/lib/mock/pico";
 import type { DashboardStats, PeriodoStats, VendaDoDia } from "@/lib/data/dashboard";
 import type { Disputa, PedidoAdmin } from "@/lib/types";
+import { produtosMock } from "@/lib/mock/produtos";
 
 const FUSO = "America/Sao_Paulo";
 const diasSemana = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
@@ -102,9 +103,11 @@ export function AdminDashboardMock({ nomeLoja, pedidosDemo, disputasDemo = [] }:
       pedidosEmAberto,
       vendas7Dias,
       clientes: { total: 0, novos30Dias: 0, recorrentes: 0 },
-      cardapio: { ativos: 0, disponiveisHoje: 0, indisponiveis: [] },
+      cardapio: pedidosDemo
+        ? { ativos: produtosMock.length, disponiveisHoje: produtosMock.filter((p) => p.disponivel_hoje).length, indisponiveis: produtosMock.filter((p) => !p.disponivel_hoje).map((p) => p.nome) }
+        : { ativos: 0, disponiveisHoje: 0, indisponiveis: [] },
     };
-  }, [pedidos, agora]);
+  }, [pedidos, agora, pedidosDemo]);
 
   return (
     <AdminDashboardView
