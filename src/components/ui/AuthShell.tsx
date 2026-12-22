@@ -8,8 +8,8 @@ import { Logo } from "@/components/marketing/SiteHeader";
 export function AuthShell({ children }: { children: ReactNode }) {
   return (
     <div className="admin-theme flex min-h-dvh flex-col bg-admin-background text-admin-foreground">
-      <header className="border-b border-admin-border bg-admin-card px-4 py-2 sm:px-8">
-        <Logo semLink />
+      <header className="mv-navy bg-mv-topo px-4 py-3 text-white sm:px-8">
+        <Logo semLink claro />
       </header>
       <main className="flex flex-1 items-start justify-center sm:items-center sm:px-8 sm:py-10">
         <div className="w-full max-w-md bg-admin-card px-4 py-8 max-sm:flex-1 max-sm:self-stretch sm:rounded-2xl sm:border sm:border-admin-border sm:p-9">

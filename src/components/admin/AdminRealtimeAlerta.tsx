@@ -7,6 +7,7 @@ import { tocarAlertaPedido } from "@/lib/som-alerta";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 import { createClient } from "@/lib/supabase/client";
 import { useLoja } from "@/lib/loja/loja-context";
+import { useGestao } from "@/components/admin/mesaviva/gestao-context";
 import { EVENTO_PENDENCIA_ESTOQUE } from "@/lib/estoque/eventos";
 
 /** true só na primeira vez que este aparelho vê o pedido: evento repetido, atualização de
@@ -38,6 +39,7 @@ export function AdminRealtimeAlerta({ lojaId }: { lojaId: string }) {
   const [destino, setDestino] = useState("/gestao/pedidos");
   const pathname = usePathname();
   const { href } = useLoja();
+  const setAoVivo = useGestao()?.setAoVivo;
 
   useEffect(() => {
     if (!isSupabaseConfigured) return;
@@ -94,14 +96,16 @@ export function AdminRealtimeAlerta({ lojaId }: { lojaId: string }) {
             tocarAlertaPedido();
           },
         )
-        .subscribe();
+        // o topo só mostra "Ao vivo" enquanto o canal está de fato conectado
+        .subscribe((situacao) => setAoVivo?.(situacao === "SUBSCRIBED"));
     });
 
     return () => {
       desmontado = true;
+      setAoVivo?.(false);
       if (canal) supabase.removeChannel(canal);
     };
-  }, [lojaId]);
+  }, [lojaId, setAoVivo]);
 
   // ao navegar pra dentro de pedidos, o aviso já cumpriu o papel de chamar atenção.
   const mostrar = visivel && pathname !== href(destino);

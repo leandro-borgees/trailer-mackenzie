@@ -1,8 +1,9 @@
 "use client";
 
-// Casca da Gestão (identidade H3 Clara, redesenho de 22/12/2026). Uso: docs/redesign/base-painel.md.
+// Casca da Gestão (identidade azul-marinho, redesenho v2). Uso: docs/redesign/base-v2.md.
 //  - lateral com 8 áreas (computador), barra inferior + "Mais" (celular)
-//  - topo: chave da loja em todas as telas, busca e assistente; abaixo, as abas da área
+//  - topo navy de 72px: marca, loja, chave aberta/fechada, "Ao vivo" (só com o
+//    tempo real conectado), busca, assistente e conta; abaixo, as abas da área
 //  - busca/atalhos Ctrl+K e G + tecla
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -10,14 +11,16 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   ChevronsLeft,
   ChevronsRight,
+  CircleUserRound,
   Command as CommandIcon,
   CornerDownLeft,
   LayoutGrid,
   LogOut,
-  MoreVertical,
   Power,
+  Radio,
   Search,
   Sparkles,
+  Store,
 } from "lucide-react";
 import { Button } from "@/components/ui/shadcn/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/shadcn/dialog";
@@ -31,17 +34,13 @@ import {
 } from "@/components/ui/shadcn/dropdown-menu";
 import { Switch } from "@/components/ui/shadcn/switch";
 import { cn } from "@/lib/cn";
+import { SimboloMesaViva } from "@/components/ui/SimboloMesaViva";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 import { AvisoPagamento } from "@/components/admin/AvisoPagamento";
 import { EVENTO_ABRIR_ASSISTENTE, useGestao } from "./gestao-context";
 import { abaAtiva, gruposNav, localizarRota, type AdminAba, type AdminNavItem } from "./nav";
 
 export type { AdminNavItem } from "./nav";
-
-function iniciais(nome: string) {
-  const partes = nome.trim().split(/\s+/);
-  return ((partes[0]?.[0] ?? "") + (partes[1]?.[0] ?? "")).toUpperCase() || "?";
-}
 
 function useSair() {
   const router = useRouter();
@@ -58,30 +57,11 @@ function normalizar(texto: string) {
   return texto.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 }
 
-function SeloMarca({ nomeLoja }: { nomeLoja: string }) {
-  return (
-    <span className="grid size-9 shrink-0 place-items-center rounded-[10px] rounded-br-none bg-lilas text-xs font-extrabold text-lilas-texto">
-      {iniciais(nomeLoja)}
-    </span>
-  );
-}
-
-function Marca({ nomeLoja, compacto }: { nomeLoja: string; compacto?: boolean }) {
-  return (
-    <div className={cn("flex h-14 shrink-0 items-center gap-2.5 border-b border-admin-sidebar-border", compacto ? "justify-center" : "px-3")}>
-      <SeloMarca nomeLoja={nomeLoja} />
-      {!compacto && <p className="line-clamp-2 min-w-0 text-sm font-extrabold leading-tight">{nomeLoja}</p>}
-    </div>
-  );
-}
-
 function statusLoja(aberto: boolean | undefined, foraDoHorario: boolean | undefined) {
   if (aberto === undefined) return null;
-  // a cor do texto acompanha a situação
-  if (foraDoHorario) return { texto: "Fora do horário", cor: "text-sit-pendente", ponto: "bg-sit-pendente", fundo: "bg-sit-pendente-suave" };
-  return aberto
-    ? { texto: "Loja aberta", cor: "text-sit-pronto", ponto: "bg-sit-pronto", fundo: "bg-sit-pronto-suave" }
-    : { texto: "Loja fechada", cor: "text-sit-erro", ponto: "bg-sit-erro", fundo: "bg-sit-erro-suave" };
+  // texto sempre junto da cor
+  if (foraDoHorario) return { texto: "Fora do horário", fundo: "bg-[#92590b]" };
+  return aberto ? { texto: "Loja aberta", fundo: "bg-[#1b6039]" } : { texto: "Loja fechada", fundo: "bg-[#b51f2c]" };
 }
 
 /** A chave da loja: fica no topo de todas as telas. */
@@ -89,58 +69,43 @@ function ChaveLoja({ aberto, foraDoHorario, onToggle }: { aberto?: boolean; fora
   const st = statusLoja(aberto, foraDoHorario);
   if (!st) return null;
   return (
-    <label className={cn("flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full pl-3 pr-2", st.fundo)}>
-      <span className={cn("size-2 rounded-full", st.ponto)} aria-hidden />
-      <span className={cn("whitespace-nowrap text-xs font-extrabold sm:text-sm", st.cor)}>{st.texto}</span>
-      <Switch aria-label="Alterar status da loja" checked={!!aberto} onCheckedChange={() => onToggle?.()} />
+    <label className={cn("flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-lg pl-3 pr-2 text-white", st.fundo)}>
+      <span className="size-2 rounded-full bg-[#7ee2a1] data-[fechada=true]:bg-white" data-fechada={!aberto || !!foraDoHorario} aria-hidden />
+      <span className="whitespace-nowrap text-xs font-bold sm:text-sm">{st.texto}</span>
+      <Switch
+        aria-label="Alterar status da loja"
+        checked={!!aberto}
+        onCheckedChange={() => onToggle?.()}
+        className="data-[state=checked]:bg-[#46b06c] data-[state=unchecked]:bg-white/40"
+      />
     </label>
   );
 }
 
-function Menu({
-  grupos,
-  pathname,
-  compacto,
-}: {
-  grupos: ReturnType<typeof gruposNav>;
-  pathname: string;
-  compacto?: boolean;
-}) {
-  const atual = localizarRota(grupos, pathname)?.item.href;
+function Menu({ itens, atual, compacto }: { itens: AdminNavItem[]; atual?: string; compacto?: boolean }) {
   return (
-    <nav className="flex-1 space-y-2 overflow-y-auto px-2 py-2" aria-label="Navegação principal">
-      {grupos.map((grupo) => (
-        <div key={grupo.label}>
-          {compacto ? (
-            <div className="mx-2 mb-2 h-px bg-admin-sidebar-border" />
-          ) : (
-            <p className="px-3 pb-0.5 text-xs font-semibold text-admin-sidebar-muted">{grupo.label}</p>
-          )}
-          <div className="space-y-0.5">
-            {grupo.items.map((item) => {
-              const ativo = item.href === atual;
-              const Icon = item.icon;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  title={compacto ? item.label : undefined}
-                  aria-label={compacto ? item.label : undefined}
-                  aria-current={ativo ? "page" : undefined}
-                  className={cn(
-                    "flex min-h-9 w-full items-center gap-3 rounded-[10px] px-3 text-sm font-bold",
-                    compacto && "justify-center px-0",
-                    ativo ? "bg-admin-sidebar-accent text-admin-sidebar-accent-foreground" : "text-admin-sidebar-foreground hover:bg-admin-muted",
-                  )}
-                >
-                  <Icon className="size-[18px] shrink-0" strokeWidth={1.9} />
-                  {!compacto && <span className="truncate">{item.label}</span>}
-                </Link>
-              );
-            })}
-          </div>
-        </div>
-      ))}
+    <nav className="flex-1 space-y-1 overflow-y-auto px-2.5 py-4" aria-label="Navegação principal">
+      {itens.map((item) => {
+        const ativo = item.href === atual;
+        const Icon = item.icon;
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            title={compacto ? item.label : undefined}
+            aria-label={compacto ? item.label : undefined}
+            aria-current={ativo ? "page" : undefined}
+            className={cn(
+              "flex min-h-11 w-full items-center gap-3 rounded-lg px-3.5 text-[0.95rem] font-semibold transition-colors",
+              compacto && "justify-center px-0",
+              ativo ? "bg-mv-ativo text-white shadow-[0_1px_4px_rgb(6_24_39/35%)]" : "text-admin-sidebar-foreground hover:bg-white/10",
+            )}
+          >
+            <Icon className="size-5 shrink-0" strokeWidth={1.8} />
+            {!compacto && <span className="truncate">{item.label}</span>}
+          </Link>
+        );
+      })}
     </nav>
   );
 }
@@ -152,16 +117,16 @@ function AbasArea({ abas, pathname, lateral }: { abas: AdminAba[]; pathname: str
       aria-label="Seções desta área"
       className={cn(
         "flex gap-1 overflow-x-auto border-b border-admin-border bg-admin-card px-3 sm:px-5",
-        lateral && "lg:sticky lg:top-[76px] lg:flex-col lg:gap-0.5 lg:self-start lg:overflow-visible lg:rounded-xl lg:border lg:p-2",
+        lateral && "lg:sticky lg:top-[88px] lg:flex-col lg:gap-0.5 lg:self-start lg:overflow-visible lg:rounded-xl lg:border lg:p-2",
       )}
     >
       {abas.map((aba) => {
         const ativo = abaAtiva(aba, pathname);
         const classe = cn(
           "flex min-h-11 shrink-0 items-center whitespace-nowrap border-b-[3px] px-3 text-sm font-bold focus-visible:-outline-offset-2",
-          ativo ? "border-admin-foreground text-admin-foreground" : "border-transparent text-admin-muted-foreground hover:text-admin-foreground",
+          ativo ? "border-(--mv-despachar) text-acao" : "border-transparent text-admin-muted-foreground hover:text-admin-foreground",
           lateral && "lg:min-h-10 lg:rounded-lg lg:border-b-0",
-          lateral && ativo && "lg:bg-admin-muted",
+          lateral && ativo && "lg:bg-acao-suave",
         );
         return aba.emBreve ? (
           <span key={aba.href} className={cn(classe, "opacity-50")} aria-disabled="true">
@@ -177,33 +142,20 @@ function AbasArea({ abas, pathname, lateral }: { abas: AdminAba[]; pathname: str
   );
 }
 
-function MenuUsuario({ nomeAdmin, nomeLoja, compacto }: { nomeAdmin: string; nomeLoja: string; compacto?: boolean }) {
+function MenuUsuario({ nomeAdmin, nomeLoja }: { nomeAdmin: string; nomeLoja: string }) {
   const sair = useSair();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button
-          className={cn(
-            "flex min-h-11 w-full items-center gap-3 rounded-lg p-2 text-left hover:bg-admin-sidebar-accent",
-            compacto && "justify-center",
-          )}
-        >
-          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-admin-muted text-xs font-extrabold text-admin-foreground">
-            {iniciais(nomeAdmin)}
-          </span>
-          {!compacto && (
-            <>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-bold text-admin-sidebar-foreground">{nomeAdmin}</span>
-                <span className="block truncate text-xs text-admin-sidebar-muted">{nomeLoja}</span>
-              </span>
-              <MoreVertical className="size-4 shrink-0 text-admin-sidebar-muted" />
-            </>
-          )}
+        <button type="button" aria-label="Minha conta" className="grid size-11 shrink-0 place-items-center rounded-lg text-white hover:bg-white/10">
+          <CircleUserRound className="size-6" strokeWidth={1.7} />
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent side="top" align="start" className="w-52">
-        <DropdownMenuLabel>Minha conta</DropdownMenuLabel>
+      <DropdownMenuContent side="bottom" align="end" className="w-56">
+        <DropdownMenuLabel>
+          <span className="block truncate text-sm text-admin-foreground">{nomeAdmin}</span>
+          <span className="block truncate font-normal">{nomeLoja}</span>
+        </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={sair} className="text-admin-destructive">
           <LogOut /> Sair
@@ -442,68 +394,79 @@ export function AppShell({
 
   return (
     <div className="admin-theme min-h-screen bg-admin-background text-admin-foreground">
+      <header className="mv-navy bg-mv-topo relative z-30 flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-white md:sticky md:top-0 md:h-[72px] md:flex-nowrap md:gap-x-5 md:px-6 md:py-0">
+        <Link href={todos[0].href} className="flex min-h-11 shrink-0 items-center gap-2.5 no-underline" aria-label="MesaViva, ir para o Início">
+          <SimboloMesaViva className="size-7" />
+          <span className="text-[1.35rem] font-extrabold tracking-tight text-white md:text-2xl">MesaViva</span>
+        </Link>
+        {/* no celular: segunda linha */}
+        <div className="order-3 flex w-full min-w-0 items-center gap-2 md:order-none md:w-auto md:gap-3">
+          <span className="flex min-w-0 flex-1 items-center gap-2 font-bold md:flex-none md:border-l md:border-white/25 md:pl-5">
+            <Store className="hidden size-5 shrink-0 md:block" aria-hidden />
+            <span className="truncate md:max-w-[9rem] lg:max-w-[18rem]">{nomeLoja}</span>
+          </span>
+          {gestao?.aoVivo && (
+            <span role="status" className="flex h-8 shrink-0 items-center gap-1.5 rounded-md bg-[#31516a] px-2 text-xs font-bold" title="Atualização em tempo real conectada">
+              <Radio className="size-4 text-[#7ee2a1]" aria-hidden />
+              <span className="max-sm:sr-only md:max-lg:sr-only">Ao vivo</span>
+            </span>
+          )}
+          <ChaveLoja aberto={aberto} foraDoHorario={foraDoHorario} onToggle={onToggleAberto} />
+        </div>
+        <div className="ml-auto flex shrink-0 items-center gap-1 md:gap-2">
+          <button
+            type="button"
+            onClick={() => setBusca(true)}
+            className="hidden h-10 w-64 items-center gap-2 rounded-lg bg-white/10 px-3 text-sm text-[#dbe7f0] hover:bg-white/15 xl:flex"
+          >
+            <Search className="size-4" />
+            <span className="flex-1 text-left">Buscar ou executar…</span>
+            <kbd className="flex items-center gap-0.5 rounded border border-white/30 px-1.5 text-[11px] font-bold">
+              <CommandIcon className="size-3" />K
+            </kbd>
+          </button>
+          <button type="button" className="grid size-11 place-items-center rounded-lg hover:bg-white/10 xl:hidden" aria-label="Buscar" onClick={() => setBusca(true)}>
+            <Search className="size-5" />
+          </button>
+          {gestao?.temAssistente && (
+            <button
+              type="button"
+              className="flex h-11 min-w-11 items-center justify-center gap-2 rounded-lg px-2.5 text-sm font-bold hover:bg-white/10 lg:border lg:border-white/25"
+              aria-label="Assistente"
+              onClick={() => window.dispatchEvent(new Event(EVENTO_ABRIR_ASSISTENTE))}
+            >
+              <Sparkles className="size-5" />
+              <span className="hidden lg:inline">Assistente</span>
+            </button>
+          )}
+          <MenuUsuario nomeAdmin={nomeAdmin} nomeLoja={nomeLoja} />
+        </div>
+      </header>
+
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-30 hidden flex-col border-r border-admin-sidebar-border bg-admin-sidebar md:flex",
-          recolhido ? "w-[68px]" : "w-[216px]",
+          "mv-navy bg-mv-lateral fixed bottom-0 left-0 top-[72px] z-20 hidden flex-col text-admin-sidebar-foreground md:flex",
+          recolhido ? "w-[68px]" : "w-[218px]",
         )}
       >
-        <Marca nomeLoja={nomeLoja} compacto={recolhido} />
-        <Menu grupos={grupos} pathname={pathname} compacto={recolhido} />
-        <div className={cn("flex items-center gap-1 border-t border-admin-sidebar-border p-2", recolhido && "flex-col")}>
-          <div className="min-w-0 flex-1">
-            <MenuUsuario nomeAdmin={nomeAdmin} nomeLoja={nomeLoja} compacto={recolhido} />
-          </div>
+        <Menu itens={todos} atual={rota?.item.href} compacto={recolhido} />
+        <div className={cn("flex items-center gap-2 px-3 pb-3", recolhido ? "justify-center" : "justify-between")}>
+          {!recolhido && <span className="min-w-0 truncate pl-2 text-xs text-admin-sidebar-muted">{nomeLoja}</span>}
           <button
             type="button"
             onClick={alternarRecolhido}
             aria-label={recolhido ? "Expandir menu" : "Recolher menu"}
             title={recolhido ? "Expandir menu" : "Recolher menu"}
-            className="grid size-9 shrink-0 place-items-center rounded-lg text-admin-sidebar-muted hover:bg-admin-muted"
+            className="grid size-9 shrink-0 place-items-center rounded-lg text-admin-sidebar-muted hover:bg-white/10"
           >
             {recolhido ? <ChevronsRight className="size-4" /> : <ChevronsLeft className="size-4" />}
           </button>
         </div>
       </aside>
 
-      <div className={recolhido ? "md:pl-[68px]" : "md:pl-[216px]"}>
-        <header className="sticky top-0 z-20 border-b border-admin-border bg-admin-card">
-          <div className="flex h-14 items-center gap-2 px-3 sm:px-5">
-            <span className="md:hidden">
-              <SeloMarca nomeLoja={nomeLoja} />
-            </span>
-            <ChaveLoja aberto={aberto} foraDoHorario={foraDoHorario} onToggle={onToggleAberto} />
-            <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
-              <button
-                type="button"
-                onClick={() => setBusca(true)}
-                className="hidden h-10 w-64 items-center gap-2 rounded-[10px] bg-admin-muted px-3 text-sm text-admin-muted-foreground lg:flex"
-              >
-                <Search className="size-4" />
-                <span className="flex-1 text-left">Buscar ou executar…</span>
-                <kbd className="flex items-center gap-0.5 rounded border border-admin-border bg-admin-card px-1.5 text-[11px] font-bold">
-                  <CommandIcon className="size-3" />K
-                </kbd>
-              </button>
-              <Button variant="ghost" size="icon" className="size-11 lg:hidden" aria-label="Buscar" onClick={() => setBusca(true)}>
-                <Search />
-              </Button>
-              {gestao?.temAssistente && (
-                <Button
-                  variant="outline"
-                  className="h-11 min-w-11 px-3"
-                  aria-label="Assistente"
-                  onClick={() => window.dispatchEvent(new Event(EVENTO_ABRIR_ASSISTENTE))}
-                >
-                  <Sparkles />
-                  <span className="hidden sm:inline">Assistente</span>
-                </Button>
-              )}
-            </div>
-          </div>
-        </header>
+      <div className={recolhido ? "md:pl-[68px]" : "md:pl-[218px]"}>
         {aberto === false && (
-          <div className="flex flex-wrap items-center justify-between gap-2 bg-sit-erro-suave px-3 py-2 text-sm text-sit-erro sm:px-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 bg-sit-erro-suave px-3 py-2 text-sm text-sit-erro sm:px-6">
             <p>
               <b>Loja fechada.</b> O cardápio mostra “fechado agora” e não aceita pedidos.
             </p>
@@ -516,13 +479,13 @@ export function AppShell({
         {abas && !lateral && <AbasArea abas={abas} pathname={pathname} />}
         <div
           className={cn(
-            "mx-auto max-w-[1248px]",
-            lateral && "max-w-[1440px] lg:grid lg:grid-cols-[180px_minmax(0,1fr)] lg:items-start lg:gap-2 lg:pl-5 lg:pt-5",
+            "mx-auto max-w-[1440px]",
+            lateral && "lg:grid lg:grid-cols-[180px_minmax(0,1fr)] lg:items-start lg:gap-2 lg:pl-6 lg:pt-6",
           )}
         >
           {abas && lateral && <AbasArea abas={abas} pathname={pathname} lateral />}
           {/* o espaço no fim deixa o botão de chat do iFood fora das últimas linhas */}
-          <main className={cn("min-w-0 p-3 pb-40 sm:p-5 sm:pb-40 md:pb-24", lateral && "lg:pt-0")}>{children}</main>
+          <main className={cn("min-w-0 p-3.5 pb-40 md:p-6 md:pb-24", lateral && "lg:pt-0")}>{children}</main>
         </div>
       </div>
 
@@ -540,7 +503,7 @@ export function AppShell({
               aria-current={ativo ? "page" : undefined}
               className={cn(
                 "flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-xs font-bold",
-                ativo ? "bg-admin-foreground text-admin-card" : "text-admin-muted-foreground",
+                ativo ? "bg-acao-suave text-acao" : "text-admin-muted-foreground",
               )}
             >
               <Icon className="size-5" />
@@ -553,7 +516,7 @@ export function AppShell({
           onClick={() => setMais(true)}
           className={cn(
             "flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-xs font-bold",
-            !naBarra ? "bg-admin-foreground text-admin-card" : "text-admin-muted-foreground",
+            !naBarra ? "bg-acao-suave text-acao" : "text-admin-muted-foreground",
           )}
         >
           <LayoutGrid className="size-5" />
@@ -572,7 +535,7 @@ export function AppShell({
                   (item.abas ?? [{ href: item.href, titulo: item.label, exact: item.exact, emBreve: false }]).map((destino) => {
                     const Icon = item.icon;
                     const ativo = abaAtiva(destino, pathname);
-                    const classe = cn("flex min-h-12 items-center gap-3 px-3 text-sm font-bold", ativo && "bg-admin-muted");
+                    const classe = cn("flex min-h-12 items-center gap-3 px-3 text-sm font-bold", ativo && "bg-acao-suave");
                     return destino.emBreve ? (
                       <div key={destino.href} className={cn(classe, "opacity-50")} aria-disabled="true">
                         <Icon className="size-5" />

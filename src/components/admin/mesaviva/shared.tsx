@@ -27,7 +27,7 @@ export function PageHeader({
     <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
       <div className="min-w-0">
         <div className="flex items-center gap-2">
-          <h1 className="text-xl font-extrabold leading-tight tracking-tight sm:text-2xl">{title}</h1>
+          <h1 className="text-2xl font-extrabold leading-tight tracking-tight md:text-[1.75rem]">{title}</h1>
           {titleIcon}
         </div>
         {description && <p className="mt-0.5 max-w-2xl text-sm text-admin-muted-foreground">{description}</p>}
@@ -66,7 +66,7 @@ export function Indicadores({
 }) {
   return (
     <div
-      className="grid divide-x divide-admin-border overflow-x-auto rounded-xl border border-admin-border bg-admin-card"
+      className="grid divide-x divide-admin-border overflow-x-auto rounded-mv border border-admin-border bg-admin-card shadow-(--mv-sombra)"
       style={{ gridTemplateColumns: `repeat(${itens.length}, minmax(min-content, 1fr))` }}
     >
       {itens.map((i) => {
@@ -110,11 +110,11 @@ export function Abas({
             onClick={() => onChange(i.valor)}
             className={cn(
               "flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-[3px] px-3 text-sm font-bold focus-visible:-outline-offset-2",
-              ativo ? "border-admin-foreground" : "border-transparent text-admin-muted-foreground hover:text-admin-foreground",
+              ativo ? "border-(--mv-despachar) text-acao" : "border-transparent text-admin-muted-foreground hover:text-admin-foreground",
             )}
           >
             {i.rotulo}
-            {!!i.contador && <span className="rounded-full bg-admin-ink px-1.5 text-xs text-white tabular-nums">{i.contador}</span>}
+            {!!i.contador && <span className="rounded-md bg-navy-2 px-1.5 text-xs text-white tabular-nums">{i.contador}</span>}
           </button>
         );
       })}
@@ -127,7 +127,7 @@ export function Esqueleto({ className }: { className?: string }) {
 }
 
 export function Panel({ children, className, id }: { children: ReactNode; className?: string; id?: string }) {
-  return <section id={id} className={cn("rounded-xl border border-admin-border bg-admin-card", className)}>{children}</section>;
+  return <section id={id} className={cn("rounded-mv border border-admin-border bg-admin-card shadow-(--mv-sombra)", className)}>{children}</section>;
 }
 
 export function PanelHeader({
@@ -209,7 +209,7 @@ export function StatusBadge({ status }: { status: string }) {
           : ["Cancelado", "Rejeitado", "Atrasado", "Pausado"].includes(status)
             ? "erro"
             : "concluido";
-  return <span className={cn("inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold", FUNDO_SITUACAO[situacao])}>{status}</span>;
+  return <span className={cn("inline-flex items-center whitespace-nowrap rounded-[5px] px-2.5 py-1 text-xs font-bold", FUNDO_SITUACAO[situacao])}>{status}</span>;
 }
 
 export function SearchBox({
@@ -239,14 +239,14 @@ export function SearchBox({
 
 export function Segmented({ items, value, onChange }: { items: string[]; value: string; onChange: (v: string) => void }) {
   return (
-    <div className="flex max-w-full flex-wrap gap-1 rounded-xl bg-admin-muted p-1">
+    <div className="flex max-w-full flex-wrap gap-1 rounded-lg bg-admin-muted p-1">
       {items.map((item) => (
         <button
           key={item}
           onClick={() => onChange(item)}
           className={cn(
-            "min-h-9 flex-auto whitespace-nowrap rounded-lg px-3 text-sm font-bold",
-            item === value ? "bg-admin-foreground text-admin-card" : "text-admin-muted-foreground hover:text-admin-foreground",
+            "min-h-9 flex-auto whitespace-nowrap rounded-md px-3 text-sm font-bold max-sm:min-h-11",
+            item === value ? "bg-navy-2 text-white" : "text-admin-muted-foreground hover:text-admin-foreground",
           )}
         >
           {item}

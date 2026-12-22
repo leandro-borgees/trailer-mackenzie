@@ -21,7 +21,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
           <button
             type="button"
             onClick={reset}
-            className="mt-7 rounded-[10px] bg-[#1f5aa8] px-7 py-3.5 text-[0.95rem] font-extrabold text-white"
+            className="mt-7 rounded-[10px] bg-[#173c56] px-7 py-3.5 text-[0.95rem] font-extrabold text-white"
           >
             Tentar de novo
           </button>

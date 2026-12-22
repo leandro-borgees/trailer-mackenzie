@@ -1,4 +1,4 @@
-/** Classes dos botões e campos do cliente: um lugar só pra ação principal (cobalto). */
+/** Classes dos botões e campos do cliente: um lugar só pra ação principal (azul-marinho). */
 export const botaoPrincipal =
   "inline-flex min-h-13 items-center justify-center gap-2 rounded-full bg-acao px-6 text-[0.95rem] font-extrabold text-white no-underline transition-colors hover:bg-acao-hover active:bg-acao-press disabled:cursor-not-allowed disabled:bg-bege disabled:text-ink-soft";
 

@@ -149,7 +149,7 @@ export function LivePanelMockup() {
             <p className="text-xs text-admin-muted-foreground">Trailer do Erivan · Aberta</p>
             <p className="text-lg font-extrabold">Pedidos</p>
           </div>
-          <span className="site-ring inline-flex items-center gap-2 rounded-lg bg-lilas px-3 py-2 text-xs font-bold text-lilas-texto">
+          <span className="site-ring inline-flex items-center gap-2 rounded-lg bg-acao-suave px-3 py-2 text-xs font-bold text-acao">
             <Bell className="size-3.5" />1 pedido novo
           </span>
         </div>

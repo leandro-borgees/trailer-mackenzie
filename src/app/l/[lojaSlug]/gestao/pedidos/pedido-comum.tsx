@@ -146,7 +146,7 @@ export function DetalhePedidoCorpo({
             Agendado para {formatDataHora(dados.agendado_para)}
           </span>
         )}
-        {totalPedidosDoCliente === 1 && <span className={cn(chip, "bg-lilas text-lilas-texto")}>Primeiro pedido na loja!</span>}
+        {totalPedidosDoCliente === 1 && <span className={cn(chip, "bg-acao-suave text-acao")}>Primeiro pedido na loja!</span>}
       </div>
 
       {externo && pedido.status === "cancelado" && (dados?.cancelamento?.origem || dados?.cancelamento?.motivo) && (

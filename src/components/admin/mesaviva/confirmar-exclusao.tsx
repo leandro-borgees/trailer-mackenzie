@@ -29,7 +29,7 @@ export function ConfirmarExclusao({
           <Button variant="outline" className="h-11" onClick={onCancelar}>
             Cancelar
           </Button>
-          <Button className="h-11 bg-admin-destructive text-white hover:bg-admin-destructive/90" onClick={onConfirmar}>
+          <Button variant="destructive" className="h-11" onClick={onConfirmar}>
             <Trash2 /> Excluir
           </Button>
         </DialogFooter>

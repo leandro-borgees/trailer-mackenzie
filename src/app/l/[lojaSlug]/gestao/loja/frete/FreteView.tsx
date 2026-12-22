@@ -309,7 +309,7 @@ export function FreteView({ lojaId, nomeLoja, demonstracao }: { lojaId: string; 
                   </div>
                   <input id="sim-minimo" className={campo} inputMode="decimal" disabled={usaGeral} value={usaGeral ? escrever(d.minimoGeral) : (minTxt ?? escrever(minimoAtual))} onChange={(e) => setMinTxt(e.target.value)} />
                   <label className="mt-1 flex min-h-11 items-center gap-2 text-sm">
-                    <input type="checkbox" className="size-5 accent-[#7c1c1c]" checked={usaGeral} onChange={(e) => setGeral(e.target.checked)} />
+                    <input type="checkbox" className="size-5 accent-acao" checked={usaGeral} onChange={(e) => setGeral(e.target.checked)} />
                     Usar o mínimo geral da loja ({reais(d.minimoGeral)})
                   </label>
                   <p className="text-xs text-admin-muted-foreground">Conta os itens depois das promoções e com complementos, sem o frete. É a mesma base do checkout.</p>

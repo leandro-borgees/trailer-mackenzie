@@ -48,7 +48,7 @@ html, body {
 
   /* Gradiente da capa (hero de topo, tela 1) */
   --color-grad-top: #f2831e;
-  --color-grad-bottom: #7c1c1c;
+  --color-grad-bottom: #173c56;
 
   /* Gradiente do hero escuro (login/cadastro, telas 2 e 6) */
   --color-hero-top: #e8791c;
@@ -182,28 +182,27 @@ html, body {
 }
 
 .admin-theme {
-  /* H3 Clara (valores em tokens.css): branco, cinza e preto; cobalto só na ação
-     principal; lilás raro (utilitários bg-lilas). Situações usam --mv-sit-*. */
+  /* Valores em tokens.css (--mv-*). Situações usam --mv-sit-*. */
   --admin-background: var(--mv-fundo);
   --admin-foreground: var(--mv-texto);
   --admin-card: var(--mv-superficie);
   --admin-card-foreground: var(--mv-texto);
   --admin-popover: var(--mv-superficie);
   --admin-popover-foreground: var(--mv-texto);
-  --admin-primary: var(--mv-cobalto);
+  --admin-primary: var(--mv-acao);
   --admin-primary-foreground: #ffffff;
-  --admin-primary-soft: var(--mv-cobalto-suave);
-  --admin-primary-hover: var(--mv-cobalto-hover);
-  --admin-primary-tint: rgb(31 90 168 / 25%);
-  --admin-ink: var(--mv-grafite);
+  --admin-primary-soft: var(--mv-acao-suave);
+  --admin-primary-hover: var(--mv-acao-hover);
+  --admin-primary-tint: rgb(23 60 86 / 25%);
+  --admin-ink: var(--mv-navy-2);
   --admin-ink-foreground: #ffffff;
-  --admin-ink-muted: #c6c8ce;
+  --admin-ink-muted: #a9c0d1;
   --admin-secondary: var(--mv-superficie-2);
   --admin-secondary-foreground: var(--mv-texto);
   --admin-muted: var(--mv-superficie-2);
   --admin-muted-foreground: var(--mv-texto-2);
-  --admin-accent: var(--mv-cobalto-suave);
-  --admin-accent-foreground: var(--mv-cobalto);
+  --admin-accent: var(--mv-acao-suave);
+  --admin-accent-foreground: var(--mv-acao);
   --admin-destructive: var(--mv-erro);
   --admin-destructive-foreground: #ffffff;
   --admin-destructive-soft: var(--mv-erro-suave);
@@ -212,23 +211,27 @@ html, body {
   --admin-ring: var(--mv-foco);
   --admin-success: var(--mv-sucesso);
   --admin-success-soft: var(--mv-sucesso-suave);
-  --admin-warning: #b26a00;
+  --admin-warning: var(--mv-alerta);
   --admin-warning-soft: var(--mv-alerta-suave);
   --admin-warning-foreground: var(--mv-alerta);
   --admin-info: var(--mv-info);
   --admin-info-soft: var(--mv-info-suave);
-  --admin-logo: var(--mv-lilas-claro);
-  --admin-overlay: rgb(17 18 22 / 55%);
-  --admin-sidebar: var(--mv-superficie);
-  --admin-sidebar-foreground: var(--mv-texto);
-  --admin-sidebar-accent: var(--mv-texto);
+  --admin-logo: #ffffff;
+  --admin-overlay: rgb(12 33 49 / 55%);
+  --admin-sidebar: var(--mv-navy);
+  --admin-sidebar-foreground: #eaf2f8;
+  --admin-sidebar-accent: #426f8d;
   --admin-sidebar-accent-foreground: #ffffff;
-  --admin-sidebar-border: var(--mv-borda);
-  --admin-sidebar-muted: var(--mv-texto-2);
+  --admin-sidebar-border: rgb(255 255 255 / 14%);
+  --admin-sidebar-muted: #a9c0d1;
 
-  background-color: var(--admin-background);
-  color: var(--admin-foreground);
   font-family: var(--font-jakarta), sans-serif;
+}
+@layer base {
+  .admin-theme {
+    background-color: var(--admin-background);
+    color: var(--admin-foreground);
+  }
 }
 /* em @layer base para min-h-dvh, min-h-screen e min-h-0 do elemento valerem */
 @layer base {
@@ -257,7 +260,7 @@ html, body {
 
 /* ------------------------------------------------------------------ */
 /* Site de vendas MesaViva (/mesaviva) — desenhado no Lovable.         */
-/* Reaproveita os tokens do .admin-theme (mesma identidade bordô).     */
+/* Reaproveita os tokens do .admin-theme (mesma identidade azul-marinho).     */
 /* ------------------------------------------------------------------ */
 @theme inline {
   --shadow-site: 0 1px 2px oklch(0.22 0.018 25 / 6%);

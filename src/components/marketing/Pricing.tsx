@@ -75,7 +75,7 @@ export function PlanCard({
   const body = (
     <>
       {plano.featured && (
-        <span className="absolute -top-3 left-5 rounded-full bg-lilas px-3 py-1 text-[11px] font-extrabold text-lilas-texto">
+        <span className="absolute -top-3 left-5 rounded-full bg-acao-suave px-3 py-1 text-[11px] font-extrabold text-acao">
           Mais escolhido
         </span>
       )}
@@ -142,7 +142,7 @@ export function PlanComparison() {
             <tr>
               <th scope="col" className="p-4 text-sm font-extrabold">Recurso</th>
               {planos.map((p) => (
-                <th key={p.id} scope="col" className={cn("p-4 text-center text-sm font-extrabold", p.featured && "underline decoration-lilas decoration-4 underline-offset-8")}>
+                <th key={p.id} scope="col" className={cn("p-4 text-center text-sm font-extrabold", p.featured && "underline decoration-acao decoration-4 underline-offset-8")}>
                   {p.name}
                 </th>
               ))}

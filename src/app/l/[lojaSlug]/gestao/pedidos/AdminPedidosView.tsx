@@ -558,7 +558,7 @@ export function AdminPedidosView({
               {ehEntrega(p) ? <Bike className="size-4" /> : <ShoppingBag className="size-4" />}
               {col === "pronto" || col === "entrega" ? rotuloModalidade(p) : ehEntrega(p) ? "Entrega" : "Retirada"}
             </span>
-            {novo && <span className="rounded-full bg-lilas px-2 py-0.5 font-extrabold text-lilas-texto">Novo</span>}
+            {novo && <span className="rounded-full bg-acao-suave px-2 py-0.5 font-extrabold text-acao">Novo</span>}
             {p.sem_cobertura && (
               <span title={`Saldo negativo: ${p.sem_cobertura.join(", ")}`} className={cn("rounded-full px-2 py-0.5 font-extrabold", FUNDO_SITUACAO.erro)}>Sem cobertura</span>
             )}
@@ -923,7 +923,8 @@ export function AdminPedidosView({
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <Button
-                    className="h-11 bg-admin-destructive text-white hover:bg-admin-destructive/90"
+                    variant="destructive"
+                    className="h-11"
                     disabled={respondendo}
                     onClick={() => responder(disputaDoPedido(aberto)!, "aceitar")}
                   >
@@ -1064,7 +1065,8 @@ export function AdminPedidosView({
               Manter pedido
             </Button>
             <Button
-              className="h-11 bg-admin-destructive text-white hover:bg-admin-destructive/90"
+              variant="destructive"
+                    className="h-11"
               disabled={cancelandoOcupado || (cancelandoEntrega && motivosIfood === null) || ((cancelandoIfood || (cancelandoEntrega && !!motivosIfood?.length)) && !motivoEscolhido)}
               onClick={confirmarCancelamento}
             >

@@ -17,7 +17,7 @@ import { AfterScene, BeforeScene, ChannelConvergence, LivePanelMockup, PhoneScre
 import { BillingToggle, FaqAccordion, PlanCard, PlanComparison } from "./Pricing";
 
 function Eyebrow({ children, className }: { children: ReactNode; className?: string }) {
-  return <p className={cn("inline-block rounded-md bg-lilas px-2 py-0.5 text-sm font-extrabold text-lilas-texto", className)}>{children}</p>;
+  return <p className={cn("inline-block rounded-md bg-acao-suave px-2 py-0.5 text-sm font-extrabold text-acao", className)}>{children}</p>;
 }
 
 function SectionHeading({ eyebrow, title, text, center }: { eyebrow: string; title: ReactNode; text?: string; center?: boolean }) {
@@ -100,7 +100,7 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
               <h1 className="site-h1 mt-6 font-extrabold tracking-tight">
                 Todos os seus pedidos.
                 <br />
-                <span className="underline decoration-lilas decoration-[0.14em] underline-offset-[0.14em]">Uma fila só.</span>
+                <span className="underline decoration-acao decoration-[0.14em] underline-offset-[0.14em]">Uma fila só.</span>
               </h1>
               <p className="mt-6 max-w-xl text-lg leading-8 text-admin-muted-foreground">
                 Cardápio próprio, iFood e balcão chegando no mesmo painel, com alerta sonoro e cronômetro de preparo. Sem instalar nada.

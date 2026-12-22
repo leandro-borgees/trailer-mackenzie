@@ -1,62 +1,85 @@
-/* Identidade MesaViva "H3 Clara" (docs/redesign, rodada 5): base branca e cinza,
-   texto preto, cobalto só na ação principal, lilás raro, contadores brancos.
-   Fonte única dos valores (--mv-*), pra reaproveitar no painel depois.
-   Hoje só as telas do cliente usam, pela classe .tema-cliente: ela remapeia os
-   tokens antigos dentro dela, sem mudar o painel nem o /mesaviva. */
+/* Identidade MesaViva "Azul-marinho" (redesenho v2, mockups do dono, 22/12/2026).
+   Fonte única dos valores (--mv-*) para painel, cliente e site. Ver
+   docs/redesign/base-v2.md. Cor é semântica: não usar como decoração. */
 
 :root {
-  --mv-fundo: #f3f4f6;
+  --mv-fundo: #f5f7f9;
+  --mv-coluna: #e9edf0; /* fundo de coluna do quadro e de blocos neutros */
   --mv-superficie: #ffffff;
-  --mv-superficie-2: #ecedef;
-  --mv-borda: #dddfe3;
-  --mv-borda-campo: #767a82;
-  --mv-texto: #111216;
-  --mv-texto-2: #52565e;
-  --mv-grafite: #111216;
-  --mv-cobalto: #1f5aa8;
-  --mv-cobalto-hover: #1a4c8f;
-  --mv-cobalto-press: #153e75;
-  --mv-cobalto-suave: #e1ecf8;
-  --mv-foco: #1d549e;
-  --mv-lilas: #bfb2ff;
-  --mv-lilas-claro: #dcd5ff;
-  --mv-lilas-texto: #1e1250;
-  --mv-sucesso: #146c2e;
-  --mv-sucesso-suave: #ddf7e2;
-  --mv-alerta: #874f00;
-  --mv-alerta-suave: #ffefc7;
-  --mv-erro: #c01b1b;
-  --mv-erro-suave: #ffe5e3;
-  --mv-info: #1d4fc4;
-  --mv-info-suave: #e3ecff;
-  --mv-raio: 14px;
+  --mv-superficie-2: #e9edf0;
+  --mv-borda: #e1e6eb;
+  --mv-borda-campo: #74818e;
+  --mv-texto: #182635;
+  /* #637181 passa AA em branco e #F5F7F9, mas não sobre #E9EDF0 (4,2:1):
+     o token usado em texto é um tom mais escuro, que passa nos três. */
+  --mv-texto-2: #576675;
+  --mv-navy: #0c2131;
+  --mv-navy-2: #173c56;
+  --mv-acao: #173c56;
+  --mv-acao-hover: #122d43;
+  --mv-acao-press: #0c2131;
+  --mv-acao-suave: #e3edf4;
+  --mv-foco: #2a6c96;
+  --mv-grafite: #252e36;
+
+  /* ações por função */
+  --mv-aceitar: #252e36;
+  --mv-aceitar-2: #3a4248;
+  --mv-recusar: #b91c2c;
+  --mv-recusar-borda: #cf2634;
+  --mv-pronto: #d0f4c6;
+  --mv-pronto-hover: #bdecb0;
+  --mv-pronto-texto: #17571c;
+  --mv-despachar: #35647f;
+  --mv-despachar-hover: #2c5269;
+  --mv-entregar-borda: #285574;
+  --mv-entregar-texto: #173b58;
+
+  /* degradês (só em áreas de marca e ações principais) */
+  --mv-grad-topo: linear-gradient(110deg, #0c2131 0%, #173c56 85%, #204965 100%);
+  --mv-grad-lateral: linear-gradient(158deg, #0c2131, #143850);
+  --mv-grad-ativo: linear-gradient(100deg, #365e7b, #426f8d);
+  --mv-grad-primario: linear-gradient(120deg, #122d43, #244d6b);
+  --mv-grad-aceitar: linear-gradient(120deg, #252e36, #3a4248);
+
+  --mv-sucesso: #17602d;
+  --mv-sucesso-suave: #e0f3e4;
+  --mv-alerta: #92590b;
+  --mv-alerta-suave: #fff1d9;
+  --mv-erro: #b51f2c;
+  --mv-erro-suave: #fce6e6;
+  --mv-info: #244e69;
+  --mv-info-suave: #e3edf4;
+  --mv-raio: 11px;
+  --mv-sombra: 0 2px 6px rgb(27 48 71 / 4%);
 
   /* Situações: a cor do texto acompanha o que está acontecendo. Todas passam
      em AA sobre branco e sobre o cinza do fundo; sempre com rótulo junto. */
-  --mv-sit-pendente: #874f00; /* aguardando pagamento */
-  --mv-sit-pendente-suave: #ffefc7;
-  --mv-sit-preparo: #874f00;
-  --mv-sit-preparo-suave: #ffefc7;
-  --mv-sit-pronto: #146c2e; /* também: pago, loja aberta */
-  --mv-sit-pronto-suave: #ddf7e2;
-  --mv-sit-entrega: #1d549e;
-  --mv-sit-entrega-suave: #e1ecf8;
-  --mv-sit-erro: #c01b1b; /* atrasado, cancelado, erro, loja fechada */
-  --mv-sit-erro-suave: #ffe5e3;
-  --mv-sit-concluido: #52565e;
-  --mv-sit-concluido-suave: #ecedef;
+  --mv-sit-pendente: var(--mv-alerta); /* aguardando pagamento */
+  --mv-sit-pendente-suave: var(--mv-alerta-suave);
+  --mv-sit-preparo: var(--mv-alerta);
+  --mv-sit-preparo-suave: var(--mv-alerta-suave);
+  --mv-sit-pronto: var(--mv-sucesso); /* também: pago, loja aberta */
+  --mv-sit-pronto-suave: var(--mv-sucesso-suave);
+  --mv-sit-entrega: var(--mv-info);
+  --mv-sit-entrega-suave: var(--mv-info-suave);
+  --mv-sit-erro: var(--mv-erro); /* atrasado, cancelado, erro, loja fechada */
+  --mv-sit-erro-suave: var(--mv-erro-suave);
+  --mv-sit-concluido: var(--mv-texto-2);
+  --mv-sit-concluido-suave: var(--mv-superficie-2);
 }
 
 /* utilitários novos (bg-acao, border-campo, bg-lilas, text-loja-texto...) */
 @theme {
-  --color-acao: var(--mv-cobalto);
-  --color-acao-hover: var(--mv-cobalto-hover);
-  --color-acao-press: var(--mv-cobalto-press);
-  --color-acao-suave: var(--mv-cobalto-suave);
+  --color-acao: var(--mv-acao);
+  --color-acao-hover: var(--mv-acao-hover);
+  --color-acao-press: var(--mv-acao-press);
+  --color-acao-suave: var(--mv-acao-suave);
+  --color-navy: var(--mv-navy);
+  --color-navy-2: var(--mv-navy-2);
+  --color-coluna: var(--mv-coluna);
   --color-grafite: var(--mv-grafite);
   --color-campo: var(--mv-borda-campo);
-  --color-lilas: var(--mv-lilas);
-  --color-lilas-texto: var(--mv-lilas-texto);
   --color-sit-pendente: var(--mv-sit-pendente);
   --color-sit-pendente-suave: var(--mv-sit-pendente-suave);
   --color-sit-preparo: var(--mv-sit-preparo);
@@ -110,7 +133,7 @@
   outline-offset: 2px;
 }
 .tema-cliente button[aria-pressed="true"].rounded-full.relative {
-  background-color: var(--mv-cobalto);
+  background-color: var(--mv-acao);
 }
 body:has(.tema-cliente) {
   background-color: var(--mv-fundo);
@@ -118,4 +141,28 @@ body:has(.tema-cliente) {
 /* aviso flutuante (fora da árvore do tema) */
 body:has(.tema-cliente) [role="status"].fixed {
   font-family: var(--font-jakarta), sans-serif;
+}
+
+/* degradês como utilitários: bg-mv-topo, bg-mv-lateral, bg-mv-ativo, bg-mv-primario */
+@utility bg-mv-topo {
+  background-color: var(--mv-navy);
+  background-image: var(--mv-grad-topo);
+}
+@utility bg-mv-lateral {
+  background-color: var(--mv-navy);
+  background-image: var(--mv-grad-lateral);
+}
+@utility bg-mv-ativo {
+  background-color: #365e7b;
+  background-image: var(--mv-grad-ativo);
+}
+@utility bg-mv-primario {
+  background-color: var(--mv-navy-2);
+  background-image: var(--mv-grad-primario);
+}
+
+/* anel de foco claro sobre as áreas navy */
+.mv-navy :focus-visible {
+  outline: 2px solid #fff !important;
+  outline-offset: 2px;
 }

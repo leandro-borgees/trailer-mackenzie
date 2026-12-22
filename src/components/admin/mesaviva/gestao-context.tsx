@@ -14,6 +14,9 @@ interface Gestao {
   alternarAberto: () => void;
   recebePagamento: boolean;
   temAssistente: boolean;
+  /** true só enquanto o canal de tempo real do painel está conectado */
+  aoVivo: boolean;
+  setAoVivo: (v: boolean) => void;
 }
 
 const Contexto = createContext<Gestao | null>(null);
@@ -35,6 +38,7 @@ export function GestaoProvider({
   children: ReactNode;
 }) {
   const [aberto, setAberto] = useState(abertura.aberto);
+  const [aoVivo, setAoVivo] = useState(false);
   const [doServidor, setDoServidor] = useState(abertura);
   // o servidor mandou a configuração de novo (router.refresh): ela vale
   if (doServidor !== abertura) {
@@ -77,7 +81,7 @@ export function GestaoProvider({
   }, [aberto, lojaId, mostrarToast]);
 
   return (
-    <Contexto.Provider value={{ aberto, foraDoHorario: aberto && !lojaEstaAberta({ ...abertura, aberto }, agora), alternarAberto, recebePagamento, temAssistente }}>
+    <Contexto.Provider value={{ aberto, foraDoHorario: aberto && !lojaEstaAberta({ ...abertura, aberto }, agora), alternarAberto, recebePagamento, temAssistente, aoVivo, setAoVivo }}>
       {children}
     </Contexto.Provider>
   );

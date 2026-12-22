@@ -1,4 +1,5 @@
 import { cn } from "@/lib/cn";
+import { SimboloMesaViva } from "@/components/ui/SimboloMesaViva";
 
 const iniciais = (nome: string) =>
   nome
@@ -28,7 +29,7 @@ export function FeitoComMesaViva({ className }: { className?: string }) {
   return (
     <p className={cn("flex items-center justify-center gap-1.5 text-[0.75rem] text-ink-soft", className)}>
       feito com
-      <span aria-hidden className="h-4 w-4 rounded-full rounded-bl-[3px] border-4 border-acao bg-lilas" />
+      <SimboloMesaViva className="h-3.5 w-3.5 text-acao" />
       <b className="font-extrabold text-dark">MesaViva</b>
     </p>
   );

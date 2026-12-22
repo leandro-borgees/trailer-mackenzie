@@ -2,23 +2,25 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Menu, Utensils, X } from "lucide-react";
+import { ArrowRight, Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/shadcn/button";
+import { SimboloMesaViva } from "@/components/ui/SimboloMesaViva";
 import { cn } from "@/lib/cn";
 import { PERIODO_PADRAO, PLANO_PADRAO, queryEscolha } from "@/lib/marketing/planos";
 
 /** Destino do "Assinar agora": já com o plano mais escolhido selecionado. */
 export const HREF_ASSINAR = `/mesaviva/assinar?${queryEscolha({ plano: PLANO_PADRAO, periodo: PERIODO_PADRAO })}`;
 
-/** Marca: símbolo lilás com o canto quadrado e o nome em preto. `semLink` nas
- * telas que o cliente final ou o entregador também veem (não leva ao site de vendas). */
-export function Logo({ semLink = false }: { semLink?: boolean }) {
+/** Marca: símbolo branco sobre navy e o nome. `claro` = nome branco, para
+ * cabeçalhos navy. `semLink` nas telas que o cliente final ou o entregador
+ * também veem (não leva ao site de vendas). */
+export function Logo({ semLink = false, claro = false }: { semLink?: boolean; claro?: boolean }) {
   const marca = (
     <>
-      <span className="grid size-9 place-items-center rounded-[12px] rounded-bl-[3px] bg-lilas text-lilas-texto">
-        <Utensils className="size-[18px]" />
+      <span className="bg-mv-topo grid size-9 place-items-center rounded-lg text-white">
+        <SimboloMesaViva className="size-[18px]" />
       </span>
-      <span className="text-lg font-extrabold tracking-tight text-admin-foreground sm:text-xl">MesaViva</span>
+      <span className={cn("text-lg font-extrabold tracking-tight sm:text-xl", claro ? "text-white" : "text-admin-foreground")}>MesaViva</span>
     </>
   );
   const cls = "flex min-h-11 w-fit shrink-0 items-center gap-2.5 no-underline";

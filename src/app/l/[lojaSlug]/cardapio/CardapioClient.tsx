@@ -385,7 +385,7 @@ function ProdutoCard({
           {p.desconto_percentual && <span className="text-[0.8rem] font-medium text-ink-soft line-through">{formatMoney(precoCheio)}</span>}
           {formatMoney(precoExibido)}
           {p.desconto_percentual && (
-            <span className="rounded-md bg-lilas px-1.5 py-0.5 text-[0.7rem] text-lilas-texto">-{Math.round(p.desconto_percentual)}%</span>
+            <span className="rounded-md bg-acao-suave px-1.5 py-0.5 text-[0.7rem] text-acao">-{Math.round(p.desconto_percentual)}%</span>
           )}
           {!p.disponivel_hoje && <span className="text-[0.75rem] text-red">Indisponível hoje</span>}
         </p>
