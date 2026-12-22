@@ -1,4 +1,4 @@
--- WhatsApp fase 2: número conectado, cobrança única por pedido, aviso de pagamento e atendimento humano. NÃO APLICADA.
+-- WhatsApp fase 2: número conectado, cobrança única por pedido, aviso de pagamento e atendimento humano. APLICADA em 22/12/2026.
 -- Aplicar DEPOIS de 2026-12-22_whatsapp_pedidos.sql. Tudo só service_role. Sem begin/commit (apply_migration já usa transação).
 
 set local lock_timeout = '5s';

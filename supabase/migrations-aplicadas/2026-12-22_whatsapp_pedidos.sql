@@ -1,4 +1,4 @@
--- Pedidos pelo WhatsApp, fase 1. NÃO APLICADA. Desenho: docs/superpowers/specs/2026-12-22-whatsapp-pedidos-design.md
+-- Pedidos pelo WhatsApp, fase 1. APLICADA em 22/12/2026. Desenho: docs/superpowers/specs/2026-12-22-whatsapp-pedidos-design.md
 -- Depende das migrations até 2026-12-28 (usa _criar_pedido_core e criar_pedido_entrega, sem alterá-los).
 -- Tudo aqui é só service_role: RLS ligada sem policy e execute revogado de anon/authenticated.
 -- Sem begin/commit: aplicar com apply_migration, que já roda numa transação.

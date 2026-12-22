@@ -91,7 +91,7 @@ await db.exec(funcaoDoSchema("handle_new_user"));
 await db.exec(funcaoDoSchema("buscar_email_login"));
 await db.exec(`create trigger on_auth_user_created after insert on auth.users for each row execute function handle_new_user()`);
 const antes = await md5Nucleo();
-const eMig = await erro(() => db.exec(P("2026-12-22_whatsapp_pedidos.sql")));
+const eMig = await erro(() => db.exec(M("2026-12-22_whatsapp_pedidos.sql")));
 ok("migration do WhatsApp aplica", eMig === null, eMig);
 if (eMig) process.exit(1);
 ok("o checkout do site não muda (núcleo e criar_pedido idênticos)", (await md5Nucleo()) === antes);
@@ -277,14 +277,14 @@ await db.exec("reset role");
 ok("service_role recebe, cota e cria", eSr === null, eSr);
 
 grupo("12. rollback");
-const eR = await erro(() => db.exec(P("_rollback_2026-12-22_whatsapp_pedidos.sql")));
+const eR = await erro(() => db.exec(M("_rollback_2026-12-22_whatsapp_pedidos.sql")));
 ok("desfaz sem erro", eR === null, eR);
 ok("núcleo igual e coluna canal removida", (await md5Nucleo()) === antes && (await um(`select count(*)::int from information_schema.columns where table_name='pedidos' and column_name='canal'`)) === 0);
-ok("reaplica", (await erro(() => db.exec(P("2026-12-22_whatsapp_pedidos.sql")))) === null);
+ok("reaplica", (await erro(() => db.exec(M("2026-12-22_whatsapp_pedidos.sql")))) === null);
 
 grupo("13. fase 2: aplica por cima da fase 1");
 const F2 = "2026-12-23_whatsapp_fase2.sql";
-const e2 = await erro(() => db.exec(P(F2)));
+const e2 = await erro(() => db.exec(M(F2)));
 ok("migration da fase 2 aplica", e2 === null, e2);
 if (e2) process.exit(1);
 await db.exec(`delete from pedidos; update loja_config set aberto = true, entrega_ativa = false where loja_id = '${L}'`);
@@ -384,9 +384,9 @@ for (const role of ["anon", "authenticated"]) {
 }
 
 grupo("19. rollback da fase 2");
-const eR2 = await erro(() => db.exec(P("_rollback_" + F2)));
+const eR2 = await erro(() => db.exec(M("_rollback_" + F2)));
 ok("desfaz sem erro", eR2 === null && (await um(`select to_regclass('whatsapp_cobrancas')`)) === null, eR2);
-ok("reaplica", (await erro(() => db.exec(P(F2)))) === null);
+ok("reaplica", (await erro(() => db.exec(M(F2)))) === null);
 ok("checkout do site segue idêntico", (await md5Nucleo()) === antes);
 
 console.log(`\n${passou} passaram, ${falhas.length} falharam`);

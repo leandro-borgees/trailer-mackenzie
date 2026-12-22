@@ -737,3 +737,8 @@ Pra testar: chaves do app de teste na Vercel + `merchant` nos módulos + reconec
 Vale sobre o que este arquivo diz antes sobre PagBank: o PagBank saiu do código (colunas continuam no banco; remover só numa migration posterior).
 Cada loja pode conectar a conta por OAuth (app "MesaViva", envs `MERCADOPAGO_CLIENT_ID/SECRET/WEBHOOK_SECRET` na Vercel; webhook `/api/webhooks/mercadopago`; tabelas `mercadopago_conexoes` e `mercadopago_oauth_estados`, só service_role; migration `2026-12-22_mercadopago_oauth.sql`, aplicada). Quem não conectou segue com o token colado.
 TESTADO em 22/12 na `loja-teste`, com dinheiro real (R$ 1): conectar, Pix (taxa 0,01) e crédito (taxa 0,03) entraram sozinhos em preparo. NÃO testado: renovação do token, desconectar e revogação. Mercado Pago não aceita vale online; Pagar.me/Stone em avaliação.
+
+## Chatbot de pedidos por WhatsApp (22/12/2026)
+Desenho: `docs/superpowers/specs/2026-12-22-whatsapp-pedidos-design.md`; código em `src/lib/whatsapp`; tela Gestão > WhatsApp; cartão por `/pagar/[token]`.
+Migrations `whatsapp_pedidos` e `whatsapp_fase2` APLICADAS; a do cron segue em `migrations-pendentes`. Desligado até existirem `WHATSAPP_APP_SECRET` e `WHATSAPP_VERIFY_TOKEN` (lista de lojas em `WHATSAPP_LOJAS`, padrão `loja-teste`).
+Reaproveita o app Meta já aprovado (o do Depox) com override de webhook por número: NÃO conectar número que já funciona no Depox/Pulso. NADA testado contra Meta/OpenAI reais.
