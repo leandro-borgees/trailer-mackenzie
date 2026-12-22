@@ -183,7 +183,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
   async function enviarPedido(payload: {
     metodo: MetodoPagamento;
     cpf: string;
-    cartao?: { criptografado: string; parcelas: number; bandeira?: string };
+    cartao?: { criptografado: string; parcelas: number; bandeira?: string; salvo?: boolean };
   }) {
     if (!isSupabaseConfigured) {
       const pedido = criarPedido(itens);
@@ -250,6 +250,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
             criptografado: formData.token,
             parcelas: formData.installments ?? 1,
             bandeira: "payment_method_id" in formData ? String(formData.payment_method_id) : undefined,
+            salvo: (formData.payer as { type?: string } | undefined)?.type === "customer",
           }
         : undefined;
 

@@ -3,6 +3,8 @@ export interface Transacao {
   pedido_id: string;
   valor: number;
   taxa_gateway: number;
+  /** taxa fixa da plataforma retida na venda (split); ausente sem a migration */
+  comissao_plataforma?: number;
   valor_liquido: number;
   gateway: string;
   metodo: string | null;
@@ -23,16 +25,19 @@ export async function getTransacoesAdmin(lojaId: string, limite = 5000): Promise
   // o Supabase corta cada consulta em 1000 linhas: busca em páginas até o limite
   const PAGINA = 1000;
   const todas: Transacao[] = [];
+  // sem a migration da comissão a coluna não existe: lê como antes
+  const semColuna = (await supabase.from("transacoes").select("comissao_plataforma").limit(1)).error?.code === "42703";
+  const campos = "id, pedido_id, valor, taxa_gateway, valor_liquido, gateway, metodo, status, criado_em, taxa_pendente, estorno_status";
   while (todas.length < limite) {
     const { data, error } = await supabase
       .from("transacoes")
-      .select("id, pedido_id, valor, taxa_gateway, valor_liquido, gateway, metodo, status, criado_em, taxa_pendente, estorno_status")
+      .select(semColuna ? campos : `${campos}, comissao_plataforma`)
       .eq("loja_id", lojaId)
       .order("criado_em", { ascending: false })
       .order("id", { ascending: false })
       .range(todas.length, todas.length + PAGINA - 1);
     if (error) throw error;
-    todas.push(...((data ?? []) as Transacao[]));
+    todas.push(...((data ?? []) as unknown as Transacao[]));
     if (!data || data.length < PAGINA) break;
   }
   return todas.slice(0, limite);

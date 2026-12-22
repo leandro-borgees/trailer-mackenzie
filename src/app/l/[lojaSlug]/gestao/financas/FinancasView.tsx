@@ -74,6 +74,7 @@ export function FinancasView({ nomeLoja, transacoes, temIfood = false, topo }: {
   // cancelado com estorno pendente ainda não voltou pro cliente: não conta como reembolsado
   const valorReembolsado = somar(canceladas.filter((t) => t.estorno_status !== "pendente"), "valor");
   const valorAEstornar = somar(canceladas.filter((t) => t.estorno_status === "pendente"), "valor");
+  const comissoes = aprovadas.reduce((s, t) => s + (t.comissao_plataforma ?? 0), 0);
   const semTaxa = aprovadas.filter((t) => t.taxa_pendente).length;
   const [conciliando, setConciliando] = useState(false);
   const [avisoConciliacao, setAvisoConciliacao] = useState<string | null>(null);
@@ -147,11 +148,12 @@ export function FinancasView({ nomeLoja, transacoes, temIfood = false, topo }: {
   function exportarCsv() {
     const dec = (n: number) => n.toFixed(2).replace(".", ",");
     baixarCSV(`receita-${dataSP(new Date())}.csv`, [
-      ["Data", "Valor", "Taxa", "Valor líquido", "Método", "Status"],
+      ["Data", "Valor", "Taxa", "Taxa MesaViva", "Valor líquido", "Método", "Status"],
       ...noPeriodo.map((t) => [
         formatDataHora(t.criado_em),
         dec(t.valor),
         t.taxa_pendente ? "a conciliar" : dec(t.taxa_gateway),
+        dec(t.comissao_plataforma ?? 0),
         t.taxa_pendente ? "pendente" : dec(t.valor_liquido),
         t.metodo ? (metodoLabel[t.metodo] ?? t.metodo) : t.gateway,
         statusLabel[t.status] ?? t.status,
@@ -184,9 +186,11 @@ export function FinancasView({ nomeLoja, transacoes, temIfood = false, topo }: {
           />
           <KpiCard
             label="Taxas e reembolsos"
-            value={taxas + valorReembolsado > 0 ? `- ${formatMoney(taxas + valorReembolsado)}` : formatMoney(0)}
+            value={taxas + comissoes + valorReembolsado > 0 ? `- ${formatMoney(taxas + comissoes + valorReembolsado)}` : formatMoney(0)}
             caption={
-              valorReembolsado > 0
+              comissoes > 0
+                ? `${formatMoney(taxas)} do gateway + ${formatMoney(comissoes)} MesaViva + ${formatMoney(valorReembolsado)} reembolsados`
+                : valorReembolsado > 0
                 ? `${formatMoney(taxas)} de taxas + ${formatMoney(valorReembolsado)} reembolsados`
                 : taxas > 0
                   ? `${formatMoney(taxas)} de taxas do gateway`
@@ -297,7 +301,7 @@ export function FinancasView({ nomeLoja, transacoes, temIfood = false, topo }: {
                         {formatDataHora(t.criado_em)} · {t.metodo ? (metodoLabel[t.metodo] ?? t.metodo) : t.gateway}
                       </p>
                       {t.taxa_pendente && <p className="text-xs text-admin-muted-foreground">líquido pendente</p>}
-                      {t.taxa_gateway > 0 && <p className="text-xs text-admin-muted-foreground">líquido {formatMoney(t.valor_liquido)}</p>}
+                      {(t.taxa_gateway > 0 || !!t.comissao_plataforma) && !t.taxa_pendente && <p className="text-xs text-admin-muted-foreground">líquido {formatMoney(t.valor_liquido)}{t.comissao_plataforma ? ` (taxa MesaViva ${formatMoney(t.comissao_plataforma)})` : ""}</p>}
                     </div>
                     <StatusBadge status={statusLabel[t.status] ?? t.status} />
                   </li>
@@ -310,6 +314,7 @@ export function FinancasView({ nomeLoja, transacoes, temIfood = false, topo }: {
                       <TableHead className="pl-5">Data</TableHead>
                       <TableHead>Valor</TableHead>
                       <TableHead>Taxa</TableHead>
+                      {comissoes > 0 && <TableHead>Taxa MesaViva</TableHead>}
                       <TableHead>Valor líquido</TableHead>
                       <TableHead>Método</TableHead>
                       <TableHead>Status</TableHead>
@@ -321,6 +326,7 @@ export function FinancasView({ nomeLoja, transacoes, temIfood = false, topo }: {
                         <TableCell className="pl-5 text-admin-muted-foreground">{formatDataHora(t.criado_em)}</TableCell>
                         <TableCell className="font-semibold">{formatMoney(t.valor)}</TableCell>
                         <TableCell>{t.taxa_pendente ? <span className="text-xs text-admin-muted-foreground">a conciliar</span> : t.taxa_gateway > 0 ? formatMoney(t.taxa_gateway) : "—"}</TableCell>
+                        {comissoes > 0 && <TableCell>{t.comissao_plataforma ? formatMoney(t.comissao_plataforma) : "—"}</TableCell>}
                         <TableCell className="font-semibold">{t.taxa_pendente ? <span className="text-xs font-normal text-admin-muted-foreground">pendente</span> : formatMoney(t.valor_liquido)}</TableCell>
                         <TableCell>{t.metodo ? (metodoLabel[t.metodo] ?? t.metodo) : t.gateway}</TableCell>
                         <TableCell>

@@ -30,6 +30,8 @@ export interface PedidoConc {
   valorCentavos: number;
   /** null = taxa desconhecida. 0 = informada como zero. */
   taxaCentavos: number | null;
+  /** taxa fixa da plataforma: também sai antes do repasse */
+  comissaoCentavos?: number;
   /** textos que um extrato pode usar para citar o pedido */
   refs: string[];
   integracaoId?: string | null;
@@ -136,7 +138,7 @@ export function conciliar(lancamentos: Lancamento[], pedidos: PedidoConc[], cobe
       const ps = [...pedidosDoGrupo.values()];
       const semTaxa = ps.filter((p) => p.taxaCentavos === null);
       if (semTaxa.length === 0) {
-        esperado = soma(ps.map((p) => p.valorCentavos - p.taxaCentavos!));
+        esperado = soma(ps.map((p) => p.valorCentavos - p.taxaCentavos! - (p.comissaoCentavos ?? 0)));
         fonte = "pedidos";
       } else faltando.push(`taxa do gateway de ${semTaxa.length} ${semTaxa.length === 1 ? "pedido" : "pedidos"}`);
     } else faltando.push("valor esperado (nenhuma linha “previsto” e nenhum pedido citado)");

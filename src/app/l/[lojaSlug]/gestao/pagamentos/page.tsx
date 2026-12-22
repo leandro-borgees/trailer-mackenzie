@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { getLojaPorSlug } from "@/lib/data/lojas";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 import { createClient } from "@/lib/supabase/server";
+import { comissaoDaLoja } from "@/lib/pagamento/comissao";
 import { conexaoDisponivel, lerConexao } from "@/lib/pagamento/mp-conexao";
 import { PagamentosView } from "./PagamentosView";
 
@@ -41,8 +42,11 @@ export default async function GestaoPagamentos({
   const [conexao, podeConectar] =
     souAdmin === true ? await Promise.all([lerConexao(loja.id), conexaoDisponivel()]) : [null, false];
 
+  const comissaoCentavos = conexao ? await comissaoDaLoja({ userId: conexao.mp_user_id }) : 0;
+
   return (
     <PagamentosView
+      comissaoCentavos={comissaoCentavos}
       // recria o formulário quando conecta/desconecta, pra não ficar com a public key velha no campo
       key={conexao?.mp_user_id ?? "manual"}
       lojaId={loja.id}

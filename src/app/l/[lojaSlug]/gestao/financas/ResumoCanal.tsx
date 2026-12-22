@@ -97,7 +97,7 @@ export function ResumoCanal({ resumo, demonstracao }: { resumo: ResumoCanais; de
                       <td className="text-right">{g.pedidos}</td>
                       <td className="text-right">{brl(g.brutoCentavos)}</td>
                       <td className="text-right">{brl(g.descontoCentavos)}{g.descontoDesconhecido > 0 && <span className="block text-xs text-admin-muted-foreground">+{g.descontoDesconhecido} sem dado</span>}</td>
-                      <td className="text-right">{brl(g.taxasCentavos)}{g.taxasPendentes > 0 && <span className="block text-xs text-amber-700">{g.taxasPendentes} pendente(s)</span>}</td>
+                      <td className="text-right">{brl(g.taxasCentavos)}{g.taxasPendentes > 0 && <span className="block text-xs text-amber-700">{g.taxasPendentes} pendente(s)</span>}{!!g.comissaoCentavos && <span className="block text-xs text-admin-muted-foreground">+ MesaViva {brl(g.comissaoCentavos)}</span>}</td>
                       <td className="text-right">{g.ajustesLinhas > 0 ? brl(g.ajustesCentavos) : "—"}</td>
                       <td className="text-right"><Liquido g={g} /></td>
                     </tr>
@@ -113,6 +113,7 @@ export function ResumoCanal({ resumo, demonstracao }: { resumo: ResumoCanais; de
                     <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-sm">
                       <dt className="text-admin-muted-foreground">Bruto</dt><dd className="text-right">{brl(g.brutoCentavos)}</dd>
                       <dt className="text-admin-muted-foreground">Taxas</dt><dd className="text-right">{brl(g.taxasCentavos)}{g.taxasPendentes > 0 ? ` (+${g.taxasPendentes} pend.)` : ""}</dd>
+                      {!!g.comissaoCentavos && (<><dt className="text-admin-muted-foreground">Taxa MesaViva</dt><dd className="text-right">{brl(g.comissaoCentavos)}</dd></>)}
                       <dt className="text-admin-muted-foreground">Frete</dt><dd className="text-right">{brl(g.freteCentavos)}</dd>
                       {g.ajustesLinhas > 0 && (<><dt className="text-admin-muted-foreground">Ajustes</dt><dd className="text-right">{brl(g.ajustesCentavos)}</dd></>)}
                       <dt className="text-admin-muted-foreground">Líquido</dt><dd className="text-right"><Liquido g={g} /></dd>
@@ -137,6 +138,7 @@ export function ResumoCanal({ resumo, demonstracao }: { resumo: ResumoCanais; de
               <li className="flex justify-between"><span>Desconto pago pela loja <i className="text-xs">(pedido)</i></span><span>{brl(aberto.descontoCentavos)}{aberto.descontoDesconhecido > 0 ? ` · ${aberto.descontoDesconhecido} pedido(s) sem preço original` : ""}</span></li>
               <li className="flex justify-between"><span>Frete cobrado <i className="text-xs">(pedido)</i></span><span>{brl(aberto.freteCentavos)}</span></li>
               <li className="flex justify-between"><span>Taxas do gateway <i className="text-xs">(gateway)</i></span><span>{brl(aberto.taxasCentavos)}{aberto.taxasPendentes > 0 ? ` · ${aberto.taxasPendentes} pendente(s), não contadas como zero` : ""}</span></li>
+              {!!aberto.comissaoCentavos && <li className="flex justify-between"><span>Taxa MesaViva <i className="text-xs">(retida na venda)</i></span><span>{brl(aberto.comissaoCentavos)}</span></li>}
               {aberto.canceladosCentavos > 0 && <li className="flex justify-between"><span>Cancelados/estornados (fora do bruto)</span><span>{brl(aberto.canceladosCentavos)}</span></li>}
               <li className="flex justify-between border-t border-admin-border pt-1"><span>Líquido esperado (vendas do período)</span><Liquido g={aberto} /></li>
               <li className="flex justify-between"><span>Ajustes do extrato <i className="text-xs">(extrato, pela data do lançamento)</i></span><span>{aberto.ajustesLinhas > 0 ? `${brl(aberto.ajustesCentavos)} · ${aberto.ajustesLinhas} lançamento(s)` : "nenhum"}</span></li>
@@ -149,7 +151,7 @@ export function ResumoCanal({ resumo, demonstracao }: { resumo: ResumoCanais; de
               {aberto.linhas.slice(0, 200).map((l) => (
                 <li key={l.id} className="flex flex-wrap justify-between gap-x-3 py-1.5">
                   <span>#{l.codigo} · {dataBR(l.data)}{l.cancelado ? " · cancelado" : ""}</span>
-                  <span>{brl(l.brutoCentavos)} · taxa {l.taxaCentavos === null ? "pendente" : brl(l.taxaCentavos)} <span className="text-xs text-admin-muted-foreground">({l.origemTaxa})</span></span>
+                  <span>{brl(l.brutoCentavos)} · taxa {l.taxaCentavos === null ? "pendente" : brl(l.taxaCentavos)}{l.comissaoCentavos ? ` · MesaViva ${brl(l.comissaoCentavos)}` : ""} <span className="text-xs text-admin-muted-foreground">({l.origemTaxa})</span></span>
                 </li>
               ))}
             </ul>

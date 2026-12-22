@@ -133,4 +133,15 @@ export const faq: [string, string][] = [
   ["E outras plataformas além do iFood?", "Estão no nosso caminho. Novas integrações vão chegar à mesma fila, sem custo extra de configuração."],
 ];
 
+/** FAQ com a taxa fixa por venda quando ela está ligada (env lida no servidor). */
+export function faqComTaxa(centavos: number): [string, string][] {
+  if (centavos <= 0) return faq;
+  const valor = (centavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  return faq.map(([pergunta, resposta]) =>
+    pergunta === "A MesaViva cobra comissão por pedido?"
+      ? [pergunta, `Não cobramos percentual. Além da assinatura, há uma taxa fixa de ${valor} por venda paga online no seu cardápio próprio (Pix ou cartão), retida no próprio pagamento. A taxa do Mercado Pago é à parte. Nos pedidos do iFood, o iFood continua cobrando a taxa dele normalmente.`]
+      : [pergunta, resposta],
+  );
+}
+
 export const tiposDeNegocio = ["Food truck", "Lanchonete", "Hamburgueria", "Pizzaria", "Restaurante", "Açaí e sorveteria", "Outro"];

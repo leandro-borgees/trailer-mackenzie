@@ -8,7 +8,7 @@ import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { cotarEntrega, lerConfigEntrega } from "@/lib/entrega/cotar";
 import { taxaMudou } from "@/lib/entrega/margem";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { MetodoPagamento } from "@/lib/pagamento/tipos";
+import type { DadosCartao, MetodoPagamento } from "@/lib/pagamento/tipos";
 
 /** Melhor esforço, nunca bloqueia a resposta do pagamento: garante que o
  * cliente tem um customer no Mercado Pago (da conta DESSA loja) e associa a
@@ -80,7 +80,7 @@ interface CorpoRequisicao {
   entrega?: EntregaInput | null;
   metodo: MetodoPagamento;
   cpf: string;
-  cartao?: { criptografado: string; parcelas: number; bandeira?: string };
+  cartao?: { criptografado: string; parcelas: number; bandeira?: string; salvo?: boolean };
 }
 
 const limpar = (s: string | undefined, max: number) => (s ?? "").replace(/\s+/g, " ").trim().slice(0, max);
@@ -248,6 +248,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: erroPedido?.message ?? "Não foi possível criar o pedido." }, { status: 400 });
   }
 
+  // cartão salvo: o customer vem do banco, nunca do navegador
+  let cartao = corpo.cartao && { criptografado: corpo.cartao.criptografado, parcelas: corpo.cartao.parcelas, bandeira: corpo.cartao.bandeira } as DadosCartao;
+  if (cartao && corpo.cartao?.salvo) {
+    const { data: salvo } = await supabase.from("perfis_mercadopago_clientes").select("mercadopago_customer_id").eq("perfil_id", user.id).eq("loja_id", loja.id).maybeSingle();
+    if (salvo?.mercadopago_customer_id) cartao = { ...cartao, clienteId: salvo.mercadopago_customer_id };
+  }
+
   const cobranca = await cobrarPedido({
     db: supabase,
     lojaId: loja.id,
@@ -261,7 +268,7 @@ export async function POST(request: Request) {
       cpf: corpo.cpf,
     },
     metodo: corpo.metodo,
-    cartao: corpo.cartao,
+    cartao,
     // o site cria um pedido novo a cada tentativa: a reserva deste pode ser solta
     liberarReservaNaFalha: true,
   });

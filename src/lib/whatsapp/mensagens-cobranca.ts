@@ -9,7 +9,7 @@ export function textoCobranca(r: ResultadoCobranca, link: string): string[] {
   switch (r.estado) {
     case "pix":
       // o código vai sozinho numa mensagem, pra copiar com um toque
-      return ["Segue o Pix copia e cola (vale 15 min). É só copiar a próxima mensagem 👇", r.codigo, `Prefere cartão? ${link}`];
+      return [`Segue o Pix copia e cola (vale ${r.validadeMinutos ?? 15} min). É só copiar a próxima mensagem 👇`, r.codigo, `Prefere cartão? ${link}`];
     case "paga":
       return ["O pagamento desse pedido já chegou, não precisa pagar de novo 😉"];
     case "ocupada":

@@ -21,6 +21,8 @@ export interface DadosCartao {
   parcelas: number;
   /** Bandeira (ex.: "visa", "master"), que o Brick do Mercado Pago informa; o Orders API exige. */
   bandeira?: string;
+  /** customer do Mercado Pago quando é um cartão salvo (preenchido pelo servidor) */
+  clienteId?: string;
 }
 
 export interface CriarCobrancaInput {
@@ -40,6 +42,8 @@ export interface CobrancaPixResultado {
   referenciaGateway: string;
   qrCodeTexto: string;
   qrCodeImagemUrl: string | null;
+  /** só quando difere dos 15 min padrão */
+  validadeMinutos?: number;
 }
 
 export interface CobrancaCartaoResultado {

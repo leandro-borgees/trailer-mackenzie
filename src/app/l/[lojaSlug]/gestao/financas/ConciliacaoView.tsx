@@ -264,7 +264,7 @@ function DetalheRepasse({ lojaSlug, repasse, dados, fechar }: { lojaSlug: string
         {peds.length > 0 && (
           <>
             <p className="text-xs font-semibold">Pedidos citados</p>
-            <ul className="text-sm">{peds.map((p) => <li key={p.id} className="flex justify-between"><span>#{p.codigo} · {dataBR(p.data)}</span><span>{brl(p.valorCentavos)} · taxa {p.taxaCentavos === null ? "desconhecida" : brl(p.taxaCentavos)}</span></li>)}</ul>
+            <ul className="text-sm">{peds.map((p) => <li key={p.id} className="flex justify-between"><span>#{p.codigo} · {dataBR(p.data)}</span><span>{brl(p.valorCentavos)} · taxa {p.taxaCentavos === null ? "desconhecida" : brl(p.taxaCentavos)}{p.comissaoCentavos ? ` · MesaViva ${brl(p.comissaoCentavos)}` : ""}</span></li>)}</ul>
           </>
         )}
         <p className="text-xs font-semibold">Anotações de revisão</p>

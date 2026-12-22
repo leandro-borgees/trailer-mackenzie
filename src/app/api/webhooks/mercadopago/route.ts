@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { validarAutenticidadeWebhookMercadoPago } from "@/lib/pagamento/mercadopago";
-import { appMercadoPago, conexaoParaWebhook, conexoesDaConta, consultarMercadoPago, type ConexaoMercadoPago } from "@/lib/pagamento/mp-conexao";
+import { appMercadoPago, conexaoParaWebhook, conexoesAtivas, conexoesDaConta, consultarMercadoPago, type ConexaoMercadoPago } from "@/lib/pagamento/mp-conexao";
 import { avisoDeOrder, ehUuid, lerOrderAprovada, valorConfere } from "@/lib/pagamento/mp-oauth";
+import { ehReferenciaDePagamento, lerPagamentoAprovado } from "@/lib/pagamento/mercadopago-payments";
 import { gravarTaxaMercadoPago } from "@/lib/pagamento/taxa";
 import { registrarFalha } from "@/lib/saude/registrar";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
@@ -42,6 +43,7 @@ export async function POST(request: Request) {
       if (aviso.action !== "application.deauthorized") return ignorar();
       return await desvincular([String(aviso.user_id ?? ""), assinado]);
     }
+    if (aviso.type === "payment") return ehReferenciaDePagamento(assinado) ? await confirmarPagamento(aviso, assinado) : ignorar();
     if (!avisoDeOrder(aviso)) return ignorar();
     // o id da order na URL pode vir em minúsculas; o do corpo vale se for o mesmo
     const orderId = doCorpo?.toLowerCase() === assinado.toLowerCase() ? doCorpo : assinado;
@@ -105,7 +107,35 @@ async function confirmar(conexoes: ConexaoMercadoPago[], orderId: string, dizPag
 
   const aprovada = lerOrderAprovada(order, orderId);
   if (!aprovada) return ignorar();
+  return await confirmarPedido(dona, conexoes, orderId, aprovada);
+}
 
+/** Venda com comissão (API de Payments). O aviso não traz o pedido, e o `user_id` pode ser o do dono do app:
+ * pergunta primeiro às contas do `user_id` e depois às demais. Pagamentos sem a nossa marca são ignorados. */
+async function confirmarPagamento(aviso: Aviso, pagamentoId: string) {
+  const doAviso = aviso.user_id ? await conexoesDaConta(String(aviso.user_id)) : [];
+  const conexoes = [...doAviso, ...(await conexoesAtivas()).filter((a) => !doAviso.some((c) => c.loja_id === a.loja_id))];
+  let temporario = false;
+  for (const c of conexoes) {
+    const r = await consultarMercadoPago(c.access_token, `/v1/payments/${pagamentoId}`);
+    if (!r.dados) {
+      if (![400, 401, 403, 404].includes(r.status)) temporario = true;
+      continue;
+    }
+    const aprovado = lerPagamentoAprovado(r.dados, pagamentoId);
+    if (!aprovado) return ignorar();
+    // o dono do app também enxerga o pagamento: só vale a conta que recebeu
+    if (aprovado.recebedorId === c.mp_user_id) return await confirmarPedido(c, conexoes, pagamentoId, aprovado);
+  }
+  return temporario ? tentarDeNovo() : ignorar();
+}
+
+async function confirmarPedido(
+  dona: ConexaoMercadoPago,
+  conexoes: ConexaoMercadoPago[],
+  referencia: string,
+  aprovada: { pedidoId: string; totalCentavos: number },
+) {
   const supabase = createServiceRoleClient();
   const { data: pedido, error: erroPedido } = await supabase
     .from("pedidos")
@@ -122,12 +152,12 @@ async function confirmar(conexoes: ConexaoMercadoPago[], orderId: string, dizPag
     return ignorar();
   }
 
-  const { error } = await supabase.rpc("confirmar_pagamento_pedido", { p_id: aprovada.pedidoId, p_referencia: orderId });
+  const { error } = await supabase.rpc("confirmar_pagamento_pedido", { p_id: aprovada.pedidoId, p_referencia: referencia });
   if (error) {
     await registrarFalha({ tipo: "webhook_pagamento", lojaId: pedido.loja_id, mensagem: `Mercado Pago aprovou o pagamento, mas não confirmei o pedido: ${error.message}`, detalhe });
     return tentarDeNovo();
   }
-  await gravarTaxaMercadoPago(dona.access_token, orderId, aprovada.pedidoId, pedido.loja_id);
+  await gravarTaxaMercadoPago(dona.access_token, referencia, aprovada.pedidoId, pedido.loja_id);
   avisarDepoisDoPagamento();
   return NextResponse.json({ ok: true });
 }

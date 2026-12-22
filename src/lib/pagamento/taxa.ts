@@ -1,4 +1,5 @@
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
+import { ehReferenciaDePagamento, separarTaxas } from "./mercadopago-payments";
 
 // pagamento nesses estados vem com líquido 0: contar geraria uma "taxa" igual ao valor da venda
 const NAO_APROVADOS = new Set(["pending", "in_process", "in_mediation", "rejected", "cancelled", "canceled", "authorized", "action_required", "created", "processing", "failed", "refunded", "charged_back"]);
@@ -56,6 +57,17 @@ export type ResultadoTaxa = "gravada" | "indisponivel";
 export async function gravarTaxaMercadoPago(accessToken: string | null, orderId: string, pedidoId: string, lojaId?: string): Promise<ResultadoTaxa> {
   try {
     if (!accessToken || !orderId) return "indisponivel";
+    if (ehReferenciaDePagamento(orderId)) {
+      // venda com comissão: taxa do MP e comissão vão separadas, e juntas numa gravação só
+      const valores = separarTaxas(await consultar(accessToken, `/v1/payments/${orderId}`));
+      if (!valores) return "indisponivel";
+      const { error } = await createServiceRoleClient().rpc("registrar_taxa_e_comissao", { p_pedido_id: pedidoId, p_taxa: valores.taxa, p_comissao: valores.comissao });
+      if (error) {
+        console.error("taxa mercadopago: não gravou", error.message);
+        return "indisponivel";
+      }
+      return "gravada";
+    }
     const order = await consultar(accessToken, `/v1/orders/${encodeURIComponent(orderId)}`);
     let taxa = somarTaxasMercadoPago(order);
     const tentativas: Record<string, unknown> = { order };

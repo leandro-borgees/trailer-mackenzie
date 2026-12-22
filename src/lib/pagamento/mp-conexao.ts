@@ -59,6 +59,16 @@ export async function conexoesDaConta(mpUserId: string): Promise<ConexaoMercadoP
   return (data ?? []) as ConexaoMercadoPago[];
 }
 
+/** Todas as conexões ativas (webhook de pagamento, que não diz de qual loja é). ponytail: teto de 100 lojas. */
+export async function conexoesAtivas(): Promise<ConexaoMercadoPago[]> {
+  const { data, error } = await createServiceRoleClient().from("mercadopago_conexoes").select(CAMPOS).is("desconectada_em", null).limit(100);
+  if (error) {
+    if (tabelaAusente(error)) return [];
+    throw error;
+  }
+  return (data ?? []) as ConexaoMercadoPago[];
+}
+
 /** Conexão de uma loja para o webhook: vale também a recém-desconectada. */
 export async function conexaoParaWebhook(lojaId: string): Promise<ConexaoMercadoPago | null> {
   const { data, error } = await createServiceRoleClient().from("mercadopago_conexoes").select(CAMPOS).eq("loja_id", lojaId).maybeSingle();

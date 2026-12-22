@@ -21,6 +21,8 @@ export interface LinhaPedidoResumo {
   descontoCentavos: number | null; // null = desconto desconhecido (sem preco_original)
   freteCentavos: number;
   taxaCentavos: number | null; // null = taxa pendente/desconhecida
+  /** taxa fixa da plataforma retida nesta venda; separada da taxa do gateway */
+  comissaoCentavos?: number;
   cancelado: boolean;
   origemTaxa: string;
 }
@@ -35,6 +37,7 @@ export interface GrupoResumo {
   descontoDesconhecido: number;
   freteCentavos: number;
   taxasCentavos: number;
+  comissaoCentavos?: number;
   taxasPendentes: number;
   canceladosCentavos: number;
   /** null = não dá pra calcular sem inventar */
@@ -75,7 +78,7 @@ export interface DadosConciliacao {
   repasses: Repasse[];
   lancamentos: LancamentoView[];
   lotes: { id: string; origem: string; nome: string; ini: string; fim: string; novas: number; duplicadas: number; criadoEm: string; desfeito: boolean }[];
-  pedidos: { id: string; codigo: string; canal: string; gateway: string | null; valorCentavos: number; taxaCentavos: number | null; data: string }[];
+  pedidos: { id: string; codigo: string; canal: string; gateway: string | null; valorCentavos: number; taxaCentavos: number | null; comissaoCentavos?: number; data: string }[];
   revisoes: { repasseId: string; nota: string; criadoEm: string }[];
 }
 
@@ -107,11 +110,17 @@ async function pedidosDaLoja(lojaId: string, desdeUTC: string, ateUTC?: string) 
   }
   const ids = todas.map((p) => p.id as string);
   const taxas = new Map<string, number>();
+  const comissoes = new Map<string, number>();
+  // sem a migration da comissão a coluna não existe: lê como antes
+  const temComissao = (await servico.from("gateway_taxas").select("comissao").limit(1)).error?.code !== "42703";
   for (let i = 0; i < ids.length; i += 200) {
-    const { data } = await servico.from("gateway_taxas").select("pedido_id, taxa").in("pedido_id", ids.slice(i, i + 200));
-    for (const t of data ?? []) taxas.set(t.pedido_id as string, c(t.taxa as number));
+    const { data } = await servico.from("gateway_taxas").select(temComissao ? "pedido_id, taxa, comissao" : "pedido_id, taxa").in("pedido_id", ids.slice(i, i + 200));
+    for (const t of (data ?? []) as unknown as { pedido_id: string; taxa: number; comissao?: number }[]) {
+      taxas.set(t.pedido_id, c(t.taxa));
+      if (Number(t.comissao)) comissoes.set(t.pedido_id, c(t.comissao as number));
+    }
   }
-  return { pedidos: todas, taxas };
+  return { pedidos: todas, taxas, comissoes };
 }
 
 type PedidoBruto = Record<string, unknown> & { pedido_itens?: { quantidade: number; preco_no_momento: number; preco_original: number | null }[] };
@@ -121,7 +130,7 @@ export async function getResumoCanais(lojaId: string, uf: string | null, de: str
   const fuso = fusoDaLoja(uf);
   // período no fuso da LOJA: o dia começa e termina à meia-noite de lá
   const { inicio, fim } = intervaloDoPeriodo(de, ate, fuso);
-  const { pedidos, taxas } = await pedidosDaLoja(lojaId, inicio.toISOString(), fim.toISOString());
+  const { pedidos, taxas, comissoes } = await pedidosDaLoja(lojaId, inicio.toISOString(), fim.toISOString());
   const dia = (iso: string) => diaNoFuso(iso, fuso);
   const grupos = new Map<string, GrupoResumo>();
   for (const p of pedidos as PedidoBruto[]) {
@@ -144,7 +153,8 @@ export async function getResumoCanais(lojaId: string, uf: string | null, de: str
     const dados = (p.origem_dados ?? {}) as { taxa_entrega?: number };
     const frete = canal === "ifood" || canal === "99food" ? c(dados.taxa_entrega) : c(p.taxa_entrega as number);
     const taxa = canal === "proprio" && taxas.has(p.id as string) ? taxas.get(p.id as string)! : null;
-    const linha: LinhaPedidoResumo = { id: p.id as string, codigo: ((p.origem_codigo as string) ?? (p.id as string).slice(0, 8)).toString(), data: dia(criado), canal, gateway, brutoCentavos: bruto, descontoCentavos: desconto, freteCentavos: frete, taxaCentavos: taxa, cancelado, origemTaxa: canal === "ifood" ? "iFood (comissão não informada)" : canal === "99food" ? "99Food (comissão não informada)" : taxa === null ? "pendente no gateway" : "gateway" };
+    const comissao = comissoes.get(p.id as string) ?? 0;
+    const linha: LinhaPedidoResumo = { comissaoCentavos: comissao, id: p.id as string, codigo: ((p.origem_codigo as string) ?? (p.id as string).slice(0, 8)).toString(), data: dia(criado), canal, gateway, brutoCentavos: bruto, descontoCentavos: desconto, freteCentavos: frete, taxaCentavos: taxa, cancelado, origemTaxa: canal === "ifood" ? "iFood (comissão não informada)" : canal === "99food" ? "99Food (comissão não informada)" : taxa === null ? "pendente no gateway" : "gateway" };
     if (linha.data < de || linha.data > ate) continue;
     g.linhas.push(linha);
     if (cancelado) g.canceladosCentavos += bruto;
@@ -156,6 +166,7 @@ export async function getResumoCanais(lojaId: string, uf: string | null, de: str
       else g.descontoCentavos += desconto;
       if (taxa === null) g.taxasPendentes += 1;
       else g.taxasCentavos += taxa;
+      if (comissao) g.comissaoCentavos = (g.comissaoCentavos ?? 0) + comissao;
     }
     grupos.set(chave, g);
   }
@@ -186,7 +197,7 @@ export async function getResumoCanais(lojaId: string, uf: string | null, de: str
     else if (g.canal === "ifood") g.motivoSemLiquido = "Comissão e repasse do iFood só aparecem depois de importar o extrato.";
     else if (g.taxasPendentes > 0) g.motivoSemLiquido = `${g.taxasPendentes} ${g.taxasPendentes === 1 ? "venda" : "vendas"} com taxa ainda não informada pelo gateway.`;
     else if (g.canal === "banco") g.motivoSemLiquido = "Lançamentos de banco não pertencem a um canal de venda.";
-    else g.liquidoEsperadoCentavos = g.brutoCentavos - g.taxasCentavos;
+    else g.liquidoEsperadoCentavos = g.brutoCentavos - g.taxasCentavos - (g.comissaoCentavos ?? 0);
     if (g.liquidoEsperadoCentavos !== null) g.liquidoComAjustesCentavos = g.liquidoEsperadoCentavos + g.ajustesCentavos;
   }
   return { contas: await contasMarketplace(lojaId), conta, fuso, de, ate, grupos: [...grupos.values()].sort((a, b) => b.brutoCentavos - a.brutoCentavos) };
@@ -231,7 +242,7 @@ export async function getDadosConciliacao(lojaId: string, uf: string | null): Pr
   });
 
   const desde = lancamentos.reduce((m, l) => (l.data < m ? l.data : m), dataSP(new Date()));
-  const { pedidos, taxas } = await pedidosDaLoja(lojaId, intervaloDoPeriodo(somarDias(desde, -60), somarDias(desde, -60), fuso).inicio.toISOString());
+  const { pedidos, taxas, comissoes } = await pedidosDaLoja(lojaId, intervaloDoPeriodo(somarDias(desde, -60), somarDias(desde, -60), fuso).inicio.toISOString());
   const concs: PedidoConc[] = [];
   const lista: DadosConciliacao["pedidos"] = [];
   for (const p of pedidos) {
@@ -242,8 +253,9 @@ export async function getDadosConciliacao(lojaId: string, uf: string | null): Pr
     const id = p.id as string;
     const taxa = canal === "proprio" && taxas.has(id) ? taxas.get(id)! : null;
     const refs = [id, id.slice(0, 8), p.pagamento_referencia, p.origem_pedido_id, p.origem_codigo].filter((x): x is string => typeof x === "string" && x.length > 0);
-    concs.push({ id, canal, gateway, valorCentavos: c(p.valor_total as number), taxaCentavos: taxa, refs, integracaoId: (p.integracao_id as string | null) ?? null, refsCurtos: typeof p.origem_codigo === "string" ? [p.origem_codigo] : [] });
-    lista.push({ id, codigo: ((p.origem_codigo as string) ?? id.slice(0, 8)).toString(), canal, gateway, valorCentavos: c(p.valor_total as number), taxaCentavos: taxa, data: new Intl.DateTimeFormat("en-CA", { timeZone: fuso }).format(new Date(p.criado_em as string)) });
+    const comissaoCentavos = comissoes.get(id) ?? 0;
+    concs.push({ comissaoCentavos, id, canal, gateway, valorCentavos: c(p.valor_total as number), taxaCentavos: taxa, refs, integracaoId: (p.integracao_id as string | null) ?? null, refsCurtos: typeof p.origem_codigo === "string" ? [p.origem_codigo] : [] });
+    lista.push({ comissaoCentavos, id, codigo: ((p.origem_codigo as string) ?? id.slice(0, 8)).toString(), canal, gateway, valorCentavos: c(p.valor_total as number), taxaCentavos: taxa, data: new Intl.DateTimeFormat("en-CA", { timeZone: fuso }).format(new Date(p.criado_em as string)) });
   }
   const coberturas: Cobertura[] = lotes.filter((l) => !l.desfeito_em).map((l) => ({ origem: l.origem as OrigemExtrato, ini: l.periodo_ini as string, fim: l.periodo_fim as string }));
   const hoje = new Intl.DateTimeFormat("en-CA", { timeZone: fuso }).format(new Date());

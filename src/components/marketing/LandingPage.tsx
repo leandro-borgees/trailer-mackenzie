@@ -79,7 +79,7 @@ const liveNotes: [typeof Bell, string][] = [
   [ShoppingBag, "Origem de cada pedido"],
 ];
 
-export function LandingPage() {
+export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
   const [period, setPeriod] = useState<PeriodId>("anual");
   const [channel, setChannel] = useState<keyof typeof channelDetails>("ifood");
   const [after, setAfter] = useState(true);
@@ -351,7 +351,7 @@ export function LandingPage() {
                 Ficou alguma? Fale com a gente depois de assinar.
               </p>
             </div>
-            <FaqAccordion />
+            <FaqAccordion perguntas={perguntas} />
           </div>
         </section>
 

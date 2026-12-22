@@ -2,12 +2,13 @@
 import { cobrarPedido } from "@/lib/pagamento/cobrar-pedido";
 import { getConfiguracaoPagamentoSecreta } from "@/lib/pagamento/configuracao";
 import { cancelarOrderMercadoPago } from "@/lib/pagamento/mercadopago";
+import { cancelarPagamentoMercadoPago, comoOrder, ehReferenciaDePagamento } from "@/lib/pagamento/mercadopago-payments";
 import { consultarMercadoPago } from "@/lib/pagamento/mp-conexao";
 import type { DadosCartao } from "@/lib/pagamento/tipos";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 
 export type ResultadoCobranca =
-  | { estado: "pix"; codigo: string }
+  | { estado: "pix"; codigo: string; validadeMinutos?: number }
   | { estado: "cartao"; status: "aprovado" | "recusado" | "em_analise"; mensagem: string | null }
   | { estado: "paga" | "ocupada" | "indisponivel" }
   | { estado: "falhou"; mensagem: string };
@@ -27,6 +28,11 @@ const PIX_MS = 15 * 60_000;
 async function lerOrder(lojaId: string, orderId: string, cancelar: boolean) {
   const token = (await getConfiguracaoPagamentoSecreta(lojaId)).mercadoPagoAccessToken;
   if (!token) return null;
+  if (ehReferenciaDePagamento(orderId)) {
+    if (cancelar) await cancelarPagamentoMercadoPago(token, orderId);
+    const pagamento = await consultarMercadoPago(token, `/v1/payments/${orderId}`);
+    return comoOrder(pagamento.dados as { status?: string; status_detail?: string } | null);
+  }
   if (cancelar) await cancelarOrderMercadoPago(token, orderId);
   const { dados } = await consultarMercadoPago(token, `/v1/orders/${encodeURIComponent(orderId)}`);
   return dados as { status?: string; status_detail?: string } | null;
@@ -106,12 +112,12 @@ export async function cobrarPedidoWhatsapp(pedidoId: string, metodo: "pix" | "ca
     // o código só sai se ficou registrado como a cobrança viva: senão nasceria um segundo Pix pagável
     const salvo = await db
       .from("whatsapp_cobrancas")
-      .update({ status: "aberta", referencia: r.referenciaGateway, qr_code: r.qrCodeTexto, expira_em: new Date(Date.now() + PIX_MS).toISOString(), atualizado_em: new Date().toISOString() })
+      .update({ status: "aberta", referencia: r.referenciaGateway, qr_code: r.qrCodeTexto, expira_em: new Date(Date.now() + (r.validadeMinutos ? r.validadeMinutos * 60_000 : PIX_MS)).toISOString(), atualizado_em: new Date().toISOString() })
       .eq("id", reserva.id!)
       .eq("status", "criando")
       .select("id");
     if (salvo.error || salvo.data?.length !== 1) throw new Error(`Pix não registrado: ${salvo.error?.message ?? "a reserva mudou"}`);
-    return { estado: "pix", codigo: r.qrCodeTexto };
+    return { estado: "pix", codigo: r.qrCodeTexto, ...(r.validadeMinutos && { validadeMinutos: r.validadeMinutos }) };
   }
   // a Orders API também recusa como "failed", que o mapeamento do site lê como em análise
   const final = r.status === "em_analise" && (await cartaoRecusado(pedido.loja_id, r.referenciaGateway)) ? "recusado" : r.status;

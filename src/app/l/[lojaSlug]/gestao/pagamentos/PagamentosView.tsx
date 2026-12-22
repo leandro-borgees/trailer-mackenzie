@@ -54,6 +54,8 @@ interface PagamentosViewProps {
   lojaId: string;
   nomeLoja: string;
   indisponivel?: boolean;
+  /** taxa fixa da plataforma por venda online nesta loja; 0 = desligada */
+  comissaoCentavos?: number;
   contaConectada?: { nome: string | null; id: string; validade: string } | null;
   podeConectar?: boolean;
   retornoConexao?: string;
@@ -66,6 +68,7 @@ export function PagamentosView({
   lojaId,
   nomeLoja,
   indisponivel,
+  comissaoCentavos = 0,
   contaConectada = null,
   podeConectar = false,
   retornoConexao,
@@ -152,6 +155,16 @@ export function PagamentosView({
           <p className={cn("text-sm font-bold", retornoConexao === "ok" ? "text-admin-success" : "text-admin-destructive")}>
             {RETORNOS[retornoConexao]}
           </p>
+        )}
+
+        {comissaoCentavos > 0 && (
+          <Panel>
+            <PanelHeader eyebrow="Taxa" title="Taxa da MesaViva" />
+            <p className="p-5 text-sm">
+              A cada venda paga online (Pix ou cartão) são retidos <b>{(comissaoCentavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</b> para a MesaViva,
+              além da taxa do próprio Mercado Pago. O valor é descontado na hora, e o restante fica na sua conta. Aparece separado em Finanças.
+            </p>
+          </Panel>
         )}
 
         {(contaConectada || podeConectar) && (

@@ -8,7 +8,7 @@ export interface ConfiguracaoPagamentoSecreta {
   mercadoPagoAccessToken: string | null;
   mercadoPagoWebhookSecret: string | null;
   /** Preenchido quando a loja conectou a conta pelo botão (OAuth): o access token acima é o dessa conta. */
-  conexaoOAuth: { publicKey: string } | null;
+  conexaoOAuth: { publicKey: string; userId: string } | null;
 }
 
 /** Dados não-secretos (chave pública do Mercado Pago) — ficam em loja_config, de leitura pública, pra tela de pagamento
@@ -74,6 +74,6 @@ export async function getConfiguracaoPagamentoSecreta(lojaId: string): Promise<C
   return {
     mercadoPagoAccessToken: oauth ? oauth.accessToken : (data?.mercadopago_access_token ?? null),
     mercadoPagoWebhookSecret: data?.mercadopago_webhook_secret ?? null,
-    conexaoOAuth: oauth ? { publicKey: oauth.conexao.public_key } : null,
+    conexaoOAuth: oauth ? { publicKey: oauth.conexao.public_key, userId: oauth.conexao.mp_user_id } : null,
   };
 }

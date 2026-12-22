@@ -203,11 +203,11 @@ export function PlanComparison() {
   );
 }
 
-export function FaqAccordion() {
+export function FaqAccordion({ perguntas = faq }: { perguntas?: [string, string][] }) {
   const [open, setOpen] = useState<number | null>(0);
   return (
     <div className="divide-y divide-admin-border rounded-2xl border border-admin-border bg-admin-card shadow-site">
-      {faq.map(([q, a], i) => {
+      {perguntas.map(([q, a], i) => {
         const isOpen = open === i;
         return (
           <div key={q}>
