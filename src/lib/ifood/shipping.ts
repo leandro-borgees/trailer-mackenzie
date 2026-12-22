@@ -50,8 +50,16 @@ export async function motivosCancelamentoEntrega(conexao: ConexaoId, shipId: str
   return (r ?? []).flatMap((m) => (m && (typeof m.cancelCodeId === "string" || typeof m.cancelCodeId === "number") ? [{ codigo: String(m.cancelCodeId), descricao: typeof m.description === "string" ? m.description : String(m.cancelCodeId) }] : []));
 }
 
-export function cancelarEntregaIfood(conexao: ConexaoId, shipId: string, codigo: number, motivo: string) {
-  return post<void>(conexao, `/orders/${shipId}/cancel`, `${shipId}:cancelar`, { reason: motivo.slice(0, 200), cancellationCode: codigo });
+export async function cancelarEntregaIfood(conexao: ConexaoId, shipId: string, codigo: number, motivo: string) {
+  const reason = motivo.slice(0, 200);
+  try {
+    await post<void>(conexao, `/orders/${shipId}/cancel`, `${shipId}:cancelar`, { reason, cancellationCode: codigo });
+  } catch (e) {
+    // A doc mostra `cancellationCode` como número, mas a lista de motivos devolve o código como texto. Se o iFood recusar o
+    // modelo (400), nada foi criado: tenta uma vez com o código em texto.
+    if (!(e instanceof ErroIfood) || e.statusOrigem !== 400) throw e;
+    await post<void>(conexao, `/orders/${shipId}/cancel`, `${shipId}:cancelar:texto`, { reason, cancellationCode: String(codigo) });
+  }
 }
 
 export const confirmarEnderecoEntrega = (conexao: ConexaoId, shipId: string) => post<void>(conexao, `/orders/${shipId}/userConfirmAddress`, `${shipId}:confirmar-endereco`);
