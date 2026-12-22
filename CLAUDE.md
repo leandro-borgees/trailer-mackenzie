@@ -1,10 +1,9 @@
 # Trailler — Vila Mackenzie
 
-Plataforma de pedidos multi-tenant (SaaS). Cada loja é um tenant isolado por
-`loja_id`, acessível em `/l/[lojaSlug]/*`. Primeira loja: food truck do
-Vila Mackenzie (`trailer-do-erivan`), hoje SÓ retirada presencial (a entrega própria já existe no sistema, mas está desligada
-no Erivan; ver "Entrega").
-O dono do food truck é outra pessoa (não o dono do projeto).
+Plataforma de pedidos multi-tenant (SaaS), do dono do projeto e do sogro, para vender a várias lojas. Cada loja é um tenant
+isolado por `loja_id`, acessível em `/l/[lojaSlug]/*`. Começou como sistema de um único trailer; NÃO é mais um sistema para um
+cliente específico (decisão do dono em 22/12/2026). O slug `trailer-do-erivan` segue no banco como a loja de produção antiga;
+citações a ela mais abaixo são histórico. A conta Mercado Pago em uso é a do dono do projeto, para testes.
 
 > **Próximos passos: ver "PLANO DE DESENVOLVIMENTO" (fila ativa por prioridade, mais abaixo). Comece por lá.**
 
@@ -31,7 +30,7 @@ código em `src/lib/pagamento`) · produção: Vercel, `https://trailer-mackenzi
   PagBank exige token) não cria pedido: `/api/pagamento/criar` devolve 409; cardápio, tela de pagamento e painel avisam.
 - Branding por loja: `lojas.cor_primaria` (`src/lib/loja/cores.ts`). Padrão das lojas
   novas: bordô `#7c1c1c`; o lojista escolhe em Gestão > Configurações (cores prontas
-  ou livre). O Trailer do Erivan segue laranja `#ff7a00`.
+  ou livre). A loja `trailer-do-erivan` segue laranja `#ff7a00`.
 
 ## Banco (Supabase `Trailer Vila Mackenzie`, ref `ggixuniprvuulopbdtgs`)
 
@@ -56,7 +55,7 @@ invólucro de retirada). Backups: `_backup_criar_pedido_antes_*.sql` em `migrati
 `criar_pedido` aceita `opcoes: [{opcao_id, quantidade}]` por item e valida/precifica tudo no
 servidor (ver "Complementos"); backup da versão anterior em
 `supabase/migrations-aplicadas/_backup_criar_pedido_antes_3B.sql`.
-Loja de teste do Trailler: `loja-teste` (a conexão iFood de teste vive nela, NÃO no Erivan).
+Loja de teste do Trailler: `loja-teste` (a conexão iFood de teste vive nela, NÃO na loja de produção).
 Projeto pode estar pausado (limite do plano free) — reativar antes de
 investigar como bug.
 **A loja de produção já tem produtos reais e gateway em PRODUÇÃO configurado:
@@ -151,7 +150,7 @@ pedido e guardado em `pedidos.endereco_entrega`, e salvo em `enderecos_cliente` 
   do dia/projeção porque não existem no banco), Cardápio (banner de rascunhos iFood, caixas que filtram), Promoções em
   cartões, Relatórios (frases de destaque + mapa de calor dia×hora em `mapaDeCalor`), Receita e Clientes (cartões no
   celular), Configurações (âncoras por seção), telas enxutas com sobretítulos. Só visual: lógica de iFood/disputas/
-  impressão/realtime intacta. O painel usa bordô FIXO (não a cor da loja, pois a do Erivan é laranja).
+  impressão/realtime intacta. O painel usa bordô FIXO (não a cor da loja, pois a da loja `trailer-do-erivan` é laranja).
   Conferido logado (leitura) em 2026-10-01: as 15 telas abrem com dado real, sem erro de console nem rolagem lateral.
   NÃO exercitado: ações que gravam (pausar, salvar, publicar, imprimir), cartão do iFood com cancelamento, "Sair".
   `overflow-x: hidden` no body quebrava o cabeçalho sticky (agora `clip`). Visual "MesaViva" (do Lovable), escopado em
@@ -174,7 +173,7 @@ Conceito "Todos os seus pedidos. Uma fila só." (diferencial = centralizar card�
 Ordem da home: hero, provas, ANTES×DEPOIS (a pedido do dono, logo no começo), centralização, painel ao vivo, 4 passos,
 recursos, "O que muda" (antes "Soa familiar?": reescrita em tom positivo e descida, pra não parecer que o sistema é
 bagunçado), painel no celular, planos, FAQ, CTA. Referência de estrutura: www.depox.com.br (projeto irmão do dono).
-`/mesaviva` = home (noindex; `/` continua redirecionando pro Trailer do Erivan por causa de QR codes
+`/mesaviva` = home (noindex; `/` continua redirecionando pro trailer da loja `trailer-do-erivan` por causa de QR codes
 físicos), `/mesaviva/entrar` = login do lojista (real, Supabase), `/mesaviva/esqueci-senha` (real),
 fluxo de assinatura `/mesaviva/assinar` (plano, `?plano=&periodo=`) → `/assinar/conta` → `/assinar/pagamento`.
 Código em `src/components/marketing/*` (LandingPage, SiteHeader, Visuals, Pricing, Signup, AuthLayout) e dados em
@@ -328,7 +327,7 @@ PC e fala comigo pelo celular (Remote Control): respostas CURTAS, português sim
 - "faz o 3" = executar o item 3 do plano. "próximo" = o primeiro item aberto cuja marca seja AUTÔNOMO.
 - Marcas: **AUTÔNOMO** = eu faço sozinho (código, testes, commit local, pesquisa). **PRECISA DO DONO** = depende de conta, CNPJ,
   decisão, dinheiro ou clique no portal de terceiros: eu preparo tudo e peço UMA coisa objetiva.
-- Regras fixas: nunca dar push/publicar sem o dono mandar ("publica"); nunca criar pedido/cobrança de teste no Erivan sem
+- Regras fixas: nunca dar push/publicar sem o dono mandar ("publica"); nunca criar pedido/cobrança de teste na loja de produção sem
   autorização explícita (testar na `loja-teste`); nunca pedir senha/token/chave no chat (vão só na Vercel/`.env.local`); depois de
   cada tarefa, 3 a 5 linhas: o que mudou, como conferi, o que falta. Se o dono sumir, seguir sozinho só nos itens AUTÔNOMO e
   deixar commits locais.
@@ -354,8 +353,8 @@ painel com o Chrome conectado (item 3).
   pausar produto, salvar/publicar, promoções, campanhas, clientes, Configurações (horário/endereço/entrega), Kanban de pedidos
   (avançar, cancelar, entrega) e impressão (comanda de exemplo). Corrigir o que quebrar.
 
-### Fase 1 — Erivan vendendo de verdade
-- [x] 4. **Checklist de lançamento do Erivan** (concluído 2026-10-05, com pendências): Pix e cartão de crédito (MP) validados com pedidos reais de R$ 1 (pedido entra em preparo, previsão, taxa gravada, alerta sonoro ok); telefone, endereço (Av. Alexandre Mackenzie, 443, Jaguaré, SP) e horário 12h–20h seg–sáb gravados em `loja_config` (abertura automática DESLIGADA); produto de teste desativado. PENDENTE (adiado pelo dono): impressão na Epson 80 mm, teste do PagBank, estornar no painel do MP os 4 pedidos de teste de R$ 1 e trocar os QR codes físicos para `/l/trailer-do-erivan` (só então a landing pode ocupar `/`).
+### Fase 1 — primeira loja vendendo de verdade
+- [x] 4. **Checklist de lançamento da primeira loja** (concluído 2026-10-05, com pendências): Pix e cartão de crédito (MP) validados com pedidos reais de R$ 1 (pedido entra em preparo, previsão, taxa gravada, alerta sonoro ok); telefone, endereço (Av. Alexandre Mackenzie, 443, Jaguaré, SP) e horário 12h–20h seg–sáb gravados em `loja_config` (abertura automática DESLIGADA); produto de teste desativado. PENDENTE (adiado pelo dono): impressão na Epson 80 mm, teste do PagBank, estornar no painel do MP os 4 pedidos de teste de R$ 1 e trocar os QR codes físicos para `/l/trailer-do-erivan` (só então a landing pode ocupar `/`).
 - [x] 5. **Taxa real do gateway** (feito e VALIDADO em produção 2026-10-05, só Mercado Pago/Pix): a API de Orders NÃO traz taxa nem `fee_details`; o que funcionou foi `GET /v1/payments/search?external_reference=<pedidoId>` e taxa = `transaction_amount − transaction_details.net_received_amount` (`src/lib/pagamento/taxa.ts`, melhor esforço, roda no webhook depois de confirmar). Pix de R$ 1,00 gravou taxa 0,01 / líquido 0,99. Se não achar, guarda a resposta crua em `eventos_saude` (diagnóstico). Cartão MP também gravou taxa (0,03 em R$ 1,00). PagBank: NÃO validado (nem tem leitura de taxa ainda).
 - [x] 6. **Alertas de falha** (feito 2026-10-04, local, sem push): falhas de cobrança (`pagamento/criar`), de confirmar pedido nos webhooks MP/PagBank e do polling do iFood vão pra tabela `eventos_saude` via `registrarFalha` (`src/lib/saude/registrar.ts`, nunca lança); tela `/super-admin/saude` mostra últimas 50 falhas e o último polling por loja (PARADO se >3 min). Aviso ativo é opcional: env `ALERTA_WEBHOOK_URL` (POST texto, ex. ntfy.sh/Slack; mesmo tipo+loja só avisa 1x/15 min). SEM a env nada é enviado. Não há alerta se o próprio cron parar (só aparece PARADO na tela). Não exercitado com falha real.
 
@@ -449,7 +448,7 @@ painel com o Chrome conectado (item 3).
 - [ ] 16. **Cobrança recorrente + criar conta e loja automaticamente** (AUTÔNOMO depois do 15; gateway de assinatura a definir):
   checkout → webhook → `criar_loja` + conta do lojista + e-mail de boas-vindas, e onboarding guiado (endereço, horário, cardápio,
   gateway).
-- [ ] 17. **Divulgação**: landing em `/` (só depois dos QR codes do Erivan trocados), revisão de textos e termos de uso.
+- [ ] 17. **Divulgação**: landing em `/` (só depois dos QR codes físicos antigos trocados), revisão de textos e termos de uso.
 
 ### Fase 5 — Crescimento (ordem sugerida, rever a cada fase)
 - [ ] 18. **WhatsApp automático** ("pedido pronto" e Marketing real): provedor ainda não escolhido (PRECISA DO DONO); NÃO supor.
@@ -546,7 +545,7 @@ cliente, landing/login/planos em `/mesaviva`, admin: Pedidos. Portado na branch
 14. (2026-10-04) Escolher o provedor da entrega parceira (ver "Entrega") e testar a entrega com pagamento real quando um lojista a ligar.
 
 - Revisão logada (2026-09-30) de Configurações, Relatórios, Clientes, Marketing, Promoções e cadastro de
-  produto no Trailer do Erivan: sem erro de console. Ajustes: confirmação antes de excluir promoção/campanha/
+  produto no trailer da loja `trailer-do-erivan`: sem erro de console. Ajustes: confirmação antes de excluir promoção/campanha/
   cliente (`confirmar-exclusao.tsx`), WhatsApp e telefone formatado em Clientes, aviso de que Marketing
   ainda NÃO envia nada (status só organiza). Promoção já pode ser editada. E-mails da lista de Clientes
   vêm da RPC `clientes_emails` (1 consulta, só admin da loja), não mais 1 chamada ao Auth por cliente.
@@ -563,7 +562,7 @@ cliente, landing/login/planos em `/mesaviva`, admin: Pedidos. Portado na branch
 ## Entrega (própria pronta; parceira em decisão; atualizado 2026-10-04) — plano e achados em `docs/plano-entrega.md`
 
 Taxa por distância (km, linha reta) entre o endereço da loja e o do cliente; entrega própria pronta, parceira ainda sem provedor;
-pagamento só online. Cada loja liga a sua (`loja_config.entrega_ativa`, padrão false; Erivan segue só retirada).
+pagamento só online. Cada loja liga a sua (`loja_config.entrega_ativa`, padrão false; a loja `trailer-do-erivan` segue só retirada).
 Feito: migration base (`loja_config` com faixas/raio/mínimo/coords, `pedidos.tipo_entrega`/`endereco_entrega`/
 `taxa_entrega`/`entrega_status`, `enderecos_cliente`), geocodificação por RUA via OpenStreetMap (o CEP da BrasilAPI
 é o centro da cidade em vários lugares — não usar como ponto principal), `/api/entrega/cotar`, painel Entrega em
@@ -612,7 +611,7 @@ Código: `src/lib/assistente/*`, `/api/assistente` (+ `/confirmar`, `/transcreve
 - Só OpenAI (decisão do dono em 16/12): Responses API + transcrição. Ligado pra TODAS as lojas (decisão do dono em 16/12); só some sem `OPENAI_API_KEY`. Opcionais:
   `ASSISTENTE_MODELO` (padrão `gpt-6.2-sol`), `ASSISTENTE_MODELO_AUDIO` (padrão `gpt-transcribe`), `ASSISTENTE_LIMITE_DIA` (150 por loja/24 h). Uso em `agente_uso`.
 - Verificado na `loja-teste` (rotas, banco e tela no celular) com modelo e transcrição SIMULADOS. Publicado em 16/12 (`a7875ae`);
-  falta confirmar a 1ª mensagem real (texto e áudio) com a OpenAI. Atenção: no Erivan ele muda o cardápio de verdade; testar na `loja-teste`.
+  falta confirmar a 1ª mensagem real (texto e áudio) com a OpenAI. Atenção: na loja de produção ele muda o cardápio de verdade; testar na `loja-teste`.
 
 ## Estoque por produto (Fase 2, 2026-12-17) — publicado em 17/12 (migration aplicada no mesmo dia)
 
