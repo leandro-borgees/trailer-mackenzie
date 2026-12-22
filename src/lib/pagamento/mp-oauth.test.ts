@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  criarState, desafioS256, gerarVerifier, lerOrderAprovada, lerState, lerTokens, podeReceber, precisaRenovar,
+  avisoDeOrder, criarState, desafioS256, gerarVerifier, lerOrderAprovada, lerState, lerTokens, podeReceber, precisaRenovar,
   tabelaAusente, urlAutorizacao, valorConfere, REDIRECT_URI,
 } from "./mp-oauth";
 
@@ -60,6 +60,11 @@ describe("tokens e escolha da credencial", () => {
 });
 
 describe("order consultada na API", () => {
+  it("só trata avisos de order", () => {
+    expect(avisoDeOrder({ type: "order" })).toBe(true);
+    expect(avisoDeOrder({ action: "order.processed" })).toBe(true);
+    expect(avisoDeOrder({ type: "payment", action: "payment.created" })).toBe(false);
+  });
   const order = { id: "ORD1", status: "processed", status_detail: "accredited", external_reference: PEDIDO, total_amount: "10.30" };
   it("aprovada devolve pedido e valor", () => {
     expect(lerOrderAprovada(order, "ord1")).toEqual({ pedidoId: PEDIDO, totalCentavos: 1030 });

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { validarAutenticidadeWebhookMercadoPago } from "@/lib/pagamento/mercadopago";
-import { appMercadoPago, conexoesDaConta, consultarMercadoPago, type ConexaoMercadoPago } from "@/lib/pagamento/mp-conexao";
-import { lerOrderAprovada, valorConfere } from "@/lib/pagamento/mp-oauth";
+import { appMercadoPago, conexaoParaWebhook, conexoesDaConta, consultarMercadoPago, type ConexaoMercadoPago } from "@/lib/pagamento/mp-conexao";
+import { avisoDeOrder, ehUuid, lerOrderAprovada, valorConfere } from "@/lib/pagamento/mp-oauth";
 import { gravarTaxaMercadoPago } from "@/lib/pagamento/taxa";
 import { registrarFalha } from "@/lib/saude/registrar";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
@@ -10,7 +10,7 @@ interface Aviso {
   type?: string;
   action?: string;
   user_id?: string | number;
-  data?: { id?: string | number };
+  data?: { id?: string | number; external_reference?: string; status?: string };
 }
 
 const ignorar = () => NextResponse.json({ ok: true, ignorado: true });
@@ -41,14 +41,28 @@ export async function POST(request: Request) {
       if (aviso.action !== "application.deauthorized") return ignorar();
       return await desvincular([String(aviso.user_id ?? ""), assinado]);
     }
-    if (!aviso.user_id) return ignorar();
+    if (!avisoDeOrder(aviso)) return ignorar();
     // o id da order na URL pode vir em minúsculas; o do corpo vale se for o mesmo
     const orderId = doCorpo?.toLowerCase() === assinado.toLowerCase() ? doCorpo : assinado;
-    return await confirmar(await conexoesDaConta(String(aviso.user_id)), orderId);
+    return await confirmar(await candidatas(aviso), orderId, aviso.data?.status === "processed");
   } catch (e) {
     console.error("webhook mercadopago (app):", e);
     return tentarDeNovo();
   }
+}
+
+/** Conexões que podem ser donas da order. O `user_id` do aviso pode não ser o da conta que recebe (no OAuth pode
+ * vir o dono do app), então a loja do pedido citado no corpo também entra. Tudo isso é só pista: quem decide é a
+ * order buscada na API. */
+async function candidatas(aviso: Aviso): Promise<ConexaoMercadoPago[]> {
+  const lista = aviso.user_id ? await conexoesDaConta(String(aviso.user_id)) : [];
+  const citado = aviso.data?.external_reference;
+  if (!ehUuid(citado)) return lista;
+  const { data: pedido, error } = await createServiceRoleClient().from("pedidos").select("loja_id").eq("id", citado).maybeSingle();
+  if (error) throw error;
+  if (!pedido || lista.some((c) => c.loja_id === pedido.loja_id)) return lista;
+  const daLoja = await conexaoParaWebhook(pedido.loja_id);
+  return daLoja ? [...lista, daLoja] : lista;
 }
 
 /** Só desliga se o token realmente parou de valer (aviso forjado ou atrasado não derruba uma conexão boa). */
@@ -58,8 +72,8 @@ async function desvincular(ids: string[]) {
     for (const c of await conexoesDaConta(id)) {
       if (c.desconectada_em) continue;
       const { status } = await consultarMercadoPago(c.access_token, "/users/me");
-      if (status >= 500 || status === 429) return tentarDeNovo();
-      if (status !== 401 && status !== 403) continue;
+      // token ainda aceito (ou API fora): a revogação pode demorar a valer, então pede o reenvio
+      if (status !== 401 && status !== 403) return tentarDeNovo();
       const { error } = await supabase.rpc("mercadopago_desconectar", { p_loja_id: c.loja_id });
       if (error) return tentarDeNovo();
     }
@@ -67,7 +81,7 @@ async function desvincular(ids: string[]) {
   return NextResponse.json({ ok: true });
 }
 
-async function confirmar(conexoes: ConexaoMercadoPago[], orderId: string) {
+async function confirmar(conexoes: ConexaoMercadoPago[], orderId: string, dizPago: boolean) {
   let order: unknown = null;
   let token = "";
   let temporario = false;
@@ -78,9 +92,15 @@ async function confirmar(conexoes: ConexaoMercadoPago[], orderId: string) {
       token = c.access_token;
       break;
     }
-    if (r.status !== 404) temporario = true;
+    if (r.status !== 404 && r.status !== 400) temporario = true; // 400/404: não é dessa conta
   }
-  if (!order) return temporario ? tentarDeNovo() : ignorar();
+  if (!order) {
+    if (temporario) return tentarDeNovo();
+    if (dizPago) {
+      await registrarFalha({ tipo: "webhook_pagamento", mensagem: "Aviso de pagamento aprovado que nenhuma conta conectada reconhece.", detalhe: { orderId } });
+    }
+    return ignorar();
+  }
 
   const aprovada = lerOrderAprovada(order, orderId);
   if (!aprovada) return ignorar();

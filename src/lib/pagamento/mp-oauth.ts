@@ -101,6 +101,12 @@ export function podeReceber(c: {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+export const ehUuid = (v: unknown): v is string => typeof v === "string" && UUID.test(v);
+
+/** Só eventos de Orders: um aviso de `payment` traz id de pagamento, que não é uma order. */
+export const avisoDeOrder = (a: { type?: string; action?: string }) =>
+  a.type === "order" || Boolean(a.action?.startsWith("order."));
+
 /** Confere a order buscada na API (não o corpo do webhook). `pedidoId` só sai se ela está paga e é a notificada. */
 export function lerOrderAprovada(order: unknown, orderId: string): { pedidoId: string; totalCentavos: number } | null {
   const o = (order ?? {}) as Record<string, unknown>;

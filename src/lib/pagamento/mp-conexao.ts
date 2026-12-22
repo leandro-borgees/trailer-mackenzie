@@ -59,6 +59,16 @@ export async function conexoesDaConta(mpUserId: string): Promise<ConexaoMercadoP
   return (data ?? []) as ConexaoMercadoPago[];
 }
 
+/** Conexão de uma loja para o webhook: vale também a recém-desconectada. */
+export async function conexaoParaWebhook(lojaId: string): Promise<ConexaoMercadoPago | null> {
+  const { data, error } = await createServiceRoleClient().from("mercadopago_conexoes").select(CAMPOS).eq("loja_id", lojaId).maybeSingle();
+  if (error) {
+    if (tabelaAusente(error)) return null;
+    throw error;
+  }
+  return data as ConexaoMercadoPago | null;
+}
+
 async function pedirToken(corpo: Record<string, string>): Promise<TokensMercadoPago> {
   const app = appMercadoPago();
   if (!app) throw new Error("Envs do Mercado Pago ausentes.");
