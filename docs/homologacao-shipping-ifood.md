@@ -52,11 +52,15 @@ O cliente vê o link de rastreio do iFood na tela do pedido. Não há chamada au
 4. **Nome do cabeçalho de idempotência:** enviamos `Idempotency-Key` (nome da página de boas práticas) e também `x-idempotency-key`.
 5. **Pedido de eco:** o iFood publica a entrega como pedido comum (`PLACED`/`CONFIRMED`, mesmo id); o sistema reconhece o id e não cria pedido duplicado.
 
-## Exemplos de log
-Formato da linha do log estruturado (Vercel e banco). Os valores abaixo são ilustrativos: [trocar por linhas reais de `ifood_shipping_operacoes` depois da próxima chamada de teste]:
-```
-[ifood-shipping] {"operacao":"cotar","pedidoId":"bc5de93b-…","shipId":null,"ok":true,"status":200,"ms":412}
-[ifood-shipping] {"operacao":"cancelar","pedidoId":"bc5de93b-…","shipId":"80bb7ad3-…","ok":true,"status":200,"ms":903}
-```
+## Exemplos de log (reais, tabela `ifood_shipping_operacoes`, 22/12/2026, horário de Brasília)
+| Hora | Operação | OK | HTTP | Duração |
+|---|---|---|---|---|
+| 07:09:23 | cotar | sim | 200 | 432 ms |
+| 07:09:34 | registrar | sim | 200 | 1082 ms |
+| 07:09:38 | atualizar | sim | 200 | 530 ms |
+| 07:09:40 | motivos | sim | 200 | 276 ms |
+| 07:09:41 | cancelar (motivo 801) | sim | 200 | 693 ms |
+
+Cada linha também guarda pedido, entrega e erro (vazio aqui). O mesmo registro sai como JSON no log da Vercel.
 Eventos recebidos (tabela `ifood_eventos`): `PLC/PLACED`, `CFM/CONFIRMED`, `CAN/CANCELLED`, todos processados sem erro.
 [Anexar: print do painel com a cotação, da tela de métricas e das tabelas `ifood_eventos` e `ifood_shipping_operacoes`; vídeos de cada cenário.]
