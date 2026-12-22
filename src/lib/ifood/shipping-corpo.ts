@@ -201,7 +201,34 @@ export type EventoEntrega =
   | { tipo: "cancelamento_pedido" }
   | { tipo: "cancelamento_confirmado" }
   | { tipo: "cancelamento_falhou" }
-  | { tipo: "endereco"; etapa: "pedido" | "aceito" | "negado" | "confirmado" };
+  | { tipo: "endereco"; etapa: "pedido" | "aceito" | "negado" | "confirmado"; novo?: EnderecoNovo | null };
+
+/** Campos do endereço do pedido que o iFood manda na mudança (o CEP não vem: o do pedido é mantido). */
+export interface EnderecoNovo {
+  logradouro: string;
+  numero: string;
+  complemento: string | null;
+  referencia: string | null;
+  bairro: string | null;
+  cidade: string;
+  uf: string;
+  lat?: number;
+  lng?: number;
+}
+
+/** Endereço de `metadata.address`. Sem rua, número, cidade ou UF = null (não sobrescreve o que já temos). */
+export function enderecoDoEvento(metadata: Record<string, unknown> | undefined): EnderecoNovo | null {
+  const a = metadata?.address as Record<string, unknown> | undefined;
+  const texto = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
+  const logradouro = texto(a?.streetName);
+  const numero = texto(a?.streetNumber);
+  const cidade = texto(a?.city);
+  const uf = texto(a?.state);
+  if (!logradouro || !numero || !cidade || !uf) return null;
+  const c = a?.coordinates as { latitude?: unknown; longitude?: unknown } | undefined;
+  const coords = typeof c?.latitude === "number" && typeof c?.longitude === "number" ? { lat: c.latitude, lng: c.longitude } : {};
+  return { logradouro, numero, complemento: texto(a?.complement), referencia: texto(a?.reference), bairro: texto(a?.neighborhood), cidade, uf, ...coords };
+}
 
 /** Códigos dos eventos de entrega pelo NOME que a documentação dá (`fullCode`, ou `code` se vier por extenso).
  * A forma curta (3 letras) deles não está documentada: a confirmar com um evento real; sem casar = null (só registra). */
@@ -229,7 +256,7 @@ export function classificarEventoEntrega(evento: { code?: string; fullCode?: str
     case "DELIVERY_ADDRESS_CHANGE_REQUESTED":
       return { tipo: "endereco", etapa: "pedido" };
     case "DELIVERY_ADDRESS_CHANGE_ACCEPTED":
-      return { tipo: "endereco", etapa: "aceito" };
+      return { tipo: "endereco", etapa: "aceito", novo: enderecoDoEvento(evento.metadata) };
     case "DELIVERY_ADDRESS_CHANGE_DENIED":
       return { tipo: "endereco", etapa: "negado" };
     case "DELIVERY_ADDRESS_CHANGE_USER_CONFIRMED":

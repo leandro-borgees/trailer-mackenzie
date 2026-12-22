@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ErroIfood } from "./config";
-import { classificarEventoEntrega, montarPedidoExterno, resumirCotacao, telefoneParaIfood, traduzirErroShipping, type EntradaPedidoExterno } from "./shipping-corpo";
+import { classificarEventoEntrega, enderecoDoEvento, montarPedidoExterno, resumirCotacao, telefoneParaIfood, traduzirErroShipping, type EntradaPedidoExterno } from "./shipping-corpo";
 
 const base = (): EntradaPedidoExterno => ({
   nome: "João Silva",
@@ -120,5 +120,22 @@ describe("classificarEventoEntrega", () => {
   it("evento de pedido (PLC, CFM…) e desconhecido não são de entrega", () => {
     expect(classificarEventoEntrega({ code: "PLC", fullCode: "PLACED" })).toBeNull();
     expect(classificarEventoEntrega({})).toBeNull();
+  });
+});
+
+describe("endereço novo da mudança aceita", () => {
+  const address = { streetName: "Rua Principal", streetNumber: "52", complement: "Casa 2", reference: "Ref", neighborhood: "Bujari", city: "Bujari", state: "AC", coordinates: { latitude: -9.8, longitude: -67.9 } };
+
+  it("vem no evento de aceite", () => {
+    expect(classificarEventoEntrega({ fullCode: "DELIVERY_ADDRESS_CHANGE_ACCEPTED", metadata: { address } })).toEqual({
+      tipo: "endereco",
+      etapa: "aceito",
+      novo: { logradouro: "Rua Principal", numero: "52", complemento: "Casa 2", referencia: "Ref", bairro: "Bujari", cidade: "Bujari", uf: "AC", lat: -9.8, lng: -67.9 },
+    });
+  });
+
+  it("endereço incompleto não sobrescreve nada", () => {
+    expect(enderecoDoEvento({ address: { ...address, streetNumber: "" } })).toBeNull();
+    expect(enderecoDoEvento(undefined)).toBeNull();
   });
 });

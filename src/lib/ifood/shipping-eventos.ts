@@ -1,6 +1,6 @@
 // Eventos de entrega do Shipping (pedido do site com entregador do iFood) aplicados ao pedido. Só servidor.
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
-import type { EventoEntrega } from "./shipping-corpo";
+import type { EnderecoNovo, EventoEntrega } from "./shipping-corpo";
 
 /** O que gravar para cada evento. `estado` nulo = só junta dados (a RPC não mexe no estado nem no pedido). */
 export function efeitoDoEvento(e: EventoEntrega, quando: string | null): { estado: string | null; dados: Record<string, unknown> } {
@@ -38,7 +38,24 @@ export async function aplicarEventoEntrega(lojaId: string, shipId: string, e: Ev
     p_quando: quando,
   });
   if (error) throw error;
-  return data !== null;
+  if (data === null) return false;
+  if (e.tipo === "endereco" && e.etapa === "aceito" && e.novo) await gravarEnderecoAceito(lojaId, shipId, e.novo);
+  return true;
+}
+
+/** Mudança aceita: o pedido (painel, comanda, tela do cliente) passa a mostrar o endereço novo. */
+async function gravarEnderecoAceito(lojaId: string, shipId: string, novo: EnderecoNovo) {
+  const sr = createServiceRoleClient();
+  const { data, error } = await sr.from("pedidos").select("id, endereco_entrega").eq("loja_id", lojaId).eq("entrega_dados->ifood->>id", shipId).limit(1);
+  if (error) throw error;
+  const pedido = data?.[0];
+  if (!pedido) return;
+  const { error: erroGravar } = await sr
+    .from("pedidos")
+    .update({ endereco_entrega: { ...(pedido.endereco_entrega as object | null), ...novo } })
+    .eq("loja_id", lojaId)
+    .eq("id", pedido.id);
+  if (erroGravar) throw erroGravar;
 }
 
 /** Algum pedido do site tem esta entrega do iFood? O iFood também publica a entrega como pedido comum (PLACED, CONFIRMED... com
