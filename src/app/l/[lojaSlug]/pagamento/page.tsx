@@ -29,8 +29,8 @@ export default async function Pagamento({ params }: { params: Promise<{ lojaSlug
   }
 
   const config = isSupabaseConfigured
-    ?await getConfiguracaoPagamentoPublica(loja.id)
-    : { gatewayAtivo: "pagbank" as const, mercadoPagoPublicKey: null };
+    ? await getConfiguracaoPagamentoPublica(loja.id)
+    : { mercadoPagoPublicKey: null };
 
   // entrega só aparece se a loja ligou, é entrega própria e já tem localização (CEP geocodificado)
   const cfgEntrega = isSupabaseConfigured ? await lerConfigEntrega(loja.id) : null;
@@ -43,7 +43,6 @@ export default async function Pagamento({ params }: { params: Promise<{ lojaSlug
     <PagamentoClient
       lojaId={loja.id}
       lojaSlug={loja.slug}
-      gatewayAtivo={config.gatewayAtivo}
       mercadoPagoPublicKey={config.mercadoPagoPublicKey}
       entrega={entrega}
     />

@@ -1,5 +1,4 @@
 export type MetodoPagamento = "pix" | "debito" | "credito";
-export type GatewayPagamento = "pagbank" | "mercado_pago";
 
 export interface ClientePagamento {
   nome: string;

@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState, type ComponentProps } from "react";
-import Script from "next/script";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { initMercadoPago, Payment } from "@mercadopago/sdk-react";
@@ -17,23 +16,8 @@ import { createClient } from "@/lib/supabase/client";
 import { useToast } from "@/components/ui/toast/toast-context";
 import { formatMoney } from "@/lib/format";
 import { cn } from "@/lib/cn";
-import type { GatewayPagamento, MetodoPagamento } from "@/lib/pagamento/tipos";
+import type { MetodoPagamento } from "@/lib/pagamento/tipos";
 import { EntregaSelecao, SELECAO_RETIRADA, type SelecaoEntrega } from "./EntregaSelecao";
-
-declare global {
-  interface Window {
-    PagSeguro?: {
-      encryptCard: (input: {
-        publicKey: string;
-        holder: string;
-        number: string;
-        expMonth: string;
-        expYear: string;
-        securityCode: string;
-      }) => { encryptedCard?: string; hasErrors: boolean; errors?: { message: string }[] };
-    };
-  }
-}
 
 interface PixEmAndamento {
   pedidoId: string;
@@ -41,43 +25,15 @@ interface PixEmAndamento {
   qrCodeImagemUrl: string | null;
 }
 
-const metodosPagBank: { id: MetodoPagamento; label: string }[] = [
-  { id: "pix", label: "Pix" },
-  { id: "debito", label: "Débito" },
-  { id: "credito", label: "Crédito" },
-];
-
-function formatarCpf(valor: string): string {
-  const d = valor.replace(/\D/g, "").slice(0, 11);
-  let out = d.slice(0, 3);
-  if (d.length > 3) out += `.${d.slice(3, 6)}`;
-  if (d.length > 6) out += `.${d.slice(6, 9)}`;
-  if (d.length > 9) out += `-${d.slice(9, 11)}`;
-  return out;
-}
-
-function formatarNumeroCartao(valor: string): string {
-  return valor
-    .replace(/\D/g, "")
-    .slice(0, 19)
-    .replace(/(\d{4})(?=\d)/g, "$1 ");
-}
-
-function formatarValidadeCartao(valor: string): string {
-  const d = valor.replace(/\D/g, "").slice(0, 4);
-  return d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d;
-}
-
 interface PagamentoClientProps {
   lojaId: string;
   lojaSlug: string;
-  gatewayAtivo: GatewayPagamento;
   mercadoPagoPublicKey: string | null;
   // presente só quando a loja oferece entrega
   entrega: { pedidoMinimo: number; acrescimoMin: number } | null;
 }
 
-export function PagamentoClient({ lojaId, lojaSlug, gatewayAtivo, mercadoPagoPublicKey, entrega }: PagamentoClientProps) {
+export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entrega }: PagamentoClientProps) {
   const router = useRouter();
   const { href } = useLoja();
   const { itens, total, limpar, removerItem } = useCarrinho();
@@ -93,14 +49,6 @@ export function PagamentoClient({ lojaId, lojaSlug, gatewayAtivo, mercadoPagoPub
   const [versaoCotacao, setVersaoCotacao] = useState(0);
   const [verificandoLogin, setVerificandoLogin] = useState(false);
   const [avisoLoginVisivel, setAvisoLoginVisivel] = useState(false);
-  const [metodo, setMetodo] = useState<MetodoPagamento | null>(null);
-  const [cpf, setCpf] = useState("");
-  const [numeroCartao, setNumeroCartao] = useState("");
-  const [nomeCartao, setNomeCartao] = useState("");
-  const [validadeCartao, setValidadeCartao] = useState("");
-  const [cvvCartao, setCvvCartao] = useState("");
-  const [parcelas, setParcelas] = useState(1);
-
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [pix, setPix] = useState<PixEmAndamento | null>(null);
@@ -111,7 +59,7 @@ export function PagamentoClient({ lojaId, lojaSlug, gatewayAtivo, mercadoPagoPub
   // se o cliente nunca pagou com cartão antes, vem tudo vazio e o Brick
   // simplesmente mostra o formulário de cartão novo, sem diferença nenhuma.
   useEffect(() => {
-    if (!(etapa === "pagamento" && gatewayAtivo === "mercado_pago" && isSupabaseConfigured)) return;
+    if (!(etapa === "pagamento" && isSupabaseConfigured)) return;
     let cancelado = false;
     fetch(`/api/pagamento/mercadopago/cliente?lojaId=${lojaId}`)
       .then((r) => (r.ok ? r.json() : null))
@@ -124,13 +72,13 @@ export function PagamentoClient({ lojaId, lojaSlug, gatewayAtivo, mercadoPagoPub
     return () => {
       cancelado = true;
     };
-  }, [etapa, gatewayAtivo, lojaId]);
+  }, [etapa, lojaId]);
 
   useEffect(() => {
-    if (gatewayAtivo === "mercado_pago" && mercadoPagoPublicKey) {
+    if (mercadoPagoPublicKey) {
       initMercadoPago(mercadoPagoPublicKey, { locale: "pt-BR" });
     }
-  }, [gatewayAtivo, mercadoPagoPublicKey]);
+  }, [mercadoPagoPublicKey]);
 
   // o SDK do Mercado Pago nem sempre chama onError quando falha de vez (ex:
   // chave pública inválida derruba o carregamento antes disso) — deixando o
@@ -139,14 +87,14 @@ export function PagamentoClient({ lojaId, lojaSlug, gatewayAtivo, mercadoPagoPub
   const brickProntoRef = useRef(false);
   useEffect(() => {
     brickProntoRef.current = false;
-    if (!(etapa === "pagamento" && gatewayAtivo === "mercado_pago" && mercadoPagoPublicKey)) return;
+    if (!(etapa === "pagamento" && mercadoPagoPublicKey)) return;
     const timer = setTimeout(() => {
       if (!brickProntoRef.current) {
         setErro("O pagamento está demorando pra carregar. Recarregue a página e tente de novo.");
       }
     }, 8000);
     return () => clearTimeout(timer);
-  }, [etapa, gatewayAtivo, mercadoPagoPublicKey]);
+  }, [etapa, mercadoPagoPublicKey]);
 
   // enquanto aguarda o pix, escuta o pedido e navega assim que confirmar —
   // mesmo padrão de tempo real usado em /pedido/[id]. Espera a sessão
@@ -230,8 +178,8 @@ export function PagamentoClient({ lojaId, lojaSlug, gatewayAtivo, mercadoPagoPub
   }
 
   // dispara o pedido pro backend e trata a resposta (pix vira tela de espera,
-  // recusado/erro vira exceção pro chamador mostrar) — parte comum aos dois
-  // gateways, o que muda é só como cada um chega no {metodo, cpf, cartao}.
+  // recusado/erro vira exceção pro chamador mostrar) — usado pelo botão de Pix
+  // e pelo Brick.
   async function enviarPedido(payload: {
     metodo: MetodoPagamento;
     cpf: string;
@@ -284,59 +232,6 @@ export function PagamentoClient({ lojaId, lojaSlug, gatewayAtivo, mercadoPagoPub
 
     limpar();
     router.push(href(`/pedido/${dados.pedidoId}?novo=1`));
-  }
-
-  async function confirmarPagBank() {
-    if (itens.length === 0) return;
-    if (!metodo) {
-      setErro("Escolha uma forma de pagamento pra continuar.");
-      return;
-    }
-    const cpfLimpo = cpf.replace(/\D/g, "");
-    if (cpfLimpo.length !== 11) {
-      setErro("Digite um CPF válido.");
-      return;
-    }
-    if (metodo !== "pix") {
-      const validadeOk = validadeCartao.replace(/\D/g, "").length === 4;
-      if (numeroCartao.replace(/\D/g, "").length < 13 || !nomeCartao.trim() || !validadeOk || cvvCartao.length < 3) {
-        setErro("Preencha os dados do cartão corretamente.");
-        return;
-      }
-    }
-    setErro(null);
-    setEnviando(true);
-    try {
-      let cartaoPayload: { criptografado: string; parcelas: number } | undefined;
-
-      if (metodo !== "pix") {
-        if (!window.PagSeguro) throw new Error("O pagamento com cartão ainda está carregando. Tente de novo em instantes.");
-
-        const respostaChave = await fetch(`/api/pagamento/pagbank/chave-publica?lojaId=${lojaId}`);
-        const dadosChave = await respostaChave.json();
-        if (!respostaChave.ok) throw new Error(dadosChave.error ?? "Não foi possível preparar o pagamento com cartão.");
-
-        const [mes, anoCurto] = validadeCartao.split("/");
-        const criptografia = window.PagSeguro.encryptCard({
-          publicKey: dadosChave.publicKey,
-          holder: nomeCartao.trim(),
-          number: numeroCartao.replace(/\D/g, ""),
-          expMonth: mes,
-          expYear: `20${anoCurto}`,
-          securityCode: cvvCartao,
-        });
-        if (criptografia.hasErrors || !criptografia.encryptedCard) {
-          throw new Error(criptografia.errors?.[0]?.message ?? "Dados do cartão inválidos.");
-        }
-        cartaoPayload = { criptografado: criptografia.encryptedCard, parcelas: metodo === "credito" ? parcelas : 1 };
-      }
-
-      await enviarPedido({ metodo, cpf: cpfLimpo, cartao: cartaoPayload });
-    } catch (e) {
-      setErro(e instanceof Error ? e.message : "Não deu pra confirmar o pagamento agora. Tente de novo.");
-    } finally {
-      setEnviando(false);
-    }
   }
 
   // onSubmit do Payment Brick do Mercado Pago — o widget já cuidou de
@@ -419,15 +314,11 @@ export function PagamentoClient({ lojaId, lojaSlug, gatewayAtivo, mercadoPagoPub
     );
   }
 
-  const mostrarBottomActionBar = !(etapa === "pagamento" && gatewayAtivo === "mercado_pago");
+  // na etapa de pagamento os botões são o do Pix e o do próprio Brick
+  const mostrarBottomActionBar = etapa === "resumo";
 
   return (
     <PhoneShell>
-      {etapa === "pagamento" &&
-        gatewayAtivo === "pagbank" &&
-        metodo !== "pix" && (
-          <Script src="https://assets.pagseguro.com.br/checkout-sdk-js/rc/dist/browser/pagseguro.min.js" strategy="afterInteractive" />
-        )}
       <div className={cn("pb-10", mostrarBottomActionBar && "pb-28")}>
         <div className="flex items-center justify-between px-5 pt-4.5 pb-1">
           {etapa === "pagamento" ? (
@@ -534,8 +425,7 @@ export function PagamentoClient({ lojaId, lojaSlug, gatewayAtivo, mercadoPagoPub
           />
         )}
 
-
-        {etapa === "pagamento" && gatewayAtivo === "mercado_pago" && (
+        {etapa === "pagamento" && (
           <div className="mt-6">
             <button
               type="button"
@@ -560,8 +450,7 @@ export function PagamentoClient({ lojaId, lojaSlug, gatewayAtivo, mercadoPagoPub
                     // o Mercado Pago não tem cartão de débito genérico no
                     // Brasil — a única opção de débito é o "Débito Virtual
                     // Caixa", um produto bem específico. Deixamos de fora de
-                    // propósito (quem precisa de débito de qualquer banco
-                    // usa o PagBank).
+                    // propósito.
                     maxInstallments: 12,
                   },
                   visual: {
@@ -597,166 +486,24 @@ export function PagamentoClient({ lojaId, lojaSlug, gatewayAtivo, mercadoPagoPub
           </div>
         )}
 
-        {etapa === "pagamento" && gatewayAtivo === "pagbank" && (
-          <>
-            <h2 className="mt-7 mb-4.5 text-center font-display text-[1.1rem] font-bold">Métodos de pagamento</h2>
-            <div className="mx-5 flex flex-col gap-3">
-              {metodosPagBank.map((m) => (
-                <button
-                  key={m.id}
-                  type="button"
-                  onClick={() => {
-                    setMetodo(m.id);
-                    setErro(null);
-                  }}
-                  className={cn(
-                    "flex items-center justify-between rounded-2xl px-4 py-3.5 text-[0.92rem] font-extrabold tracking-wide uppercase transition-all",
-                    metodo === m.id
-                      ? "border border-orange bg-[#FFF6EC] shadow-[0_6px_16px_-6px_rgba(217,105,14,.4)]"
-                      : "border border-line bg-card",
-                  )}
-                >
-                  <span>{m.label}</span>
-                  <span
-                    className={cn(
-                      "h-[18px] w-[18px] flex-none rounded-full border-2",
-                      metodo === m.id ? "border-orange bg-orange shadow-[inset_0_0_0_3px_#fff]" : "border-line",
-                    )}
-                  />
-                </button>
-              ))}
-            </div>
-
-            {metodo && (
-              <div className="mx-5 mt-5">
-                <label htmlFor="cpf" className="mb-1.5 block text-[0.82rem] font-bold text-dark">
-                  CPF (obrigatório pro pagamento)
-                </label>
-                <input
-                  id="cpf"
-                  type="text"
-                  inputMode="numeric"
-                  placeholder="000.000.000-00"
-                  value={cpf}
-                  onChange={(e) => setCpf(formatarCpf(e.target.value))}
-                  className="w-full rounded-2xl border border-line/70 bg-bg px-3.5 py-3 font-body text-[0.95rem] text-dark placeholder:text-ink-soft focus:border-orange focus:bg-white focus:outline-none"
-                />
-              </div>
-            )}
-
-            {(metodo === "debito" || metodo === "credito") && (
-              <div className="border border-line bg-card mx-5 mt-4 flex flex-col gap-3 rounded-2xl p-4">
-                <div>
-                  <label htmlFor="numeroCartao" className="mb-1.5 block text-[0.82rem] font-bold text-dark">
-                    Número do cartão
-                  </label>
-                  <input
-                    id="numeroCartao"
-                    type="text"
-                    inputMode="numeric"
-                    placeholder="0000 0000 0000 0000"
-                    value={numeroCartao}
-                    onChange={(e) => setNumeroCartao(formatarNumeroCartao(e.target.value))}
-                    className="w-full rounded-xl border border-line/70 bg-bg px-3.5 py-3 font-body text-[0.95rem] text-dark placeholder:text-ink-soft focus:border-orange focus:bg-white focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="nomeCartao" className="mb-1.5 block text-[0.82rem] font-bold text-dark">
-                    Nome impresso no cartão
-                  </label>
-                  <input
-                    id="nomeCartao"
-                    type="text"
-                    placeholder="Como está no cartão"
-                    value={nomeCartao}
-                    onChange={(e) => setNomeCartao(e.target.value)}
-                    className="w-full rounded-xl border border-line/70 bg-bg px-3.5 py-3 font-body text-[0.95rem] text-dark placeholder:text-ink-soft focus:border-orange focus:bg-white focus:outline-none"
-                  />
-                </div>
-                <div className="flex gap-3">
-                  <div className="flex-1">
-                    <label htmlFor="validadeCartao" className="mb-1.5 block text-[0.82rem] font-bold text-dark">
-                      Validade
-                    </label>
-                    <input
-                      id="validadeCartao"
-                      type="text"
-                      inputMode="numeric"
-                      placeholder="MM/AA"
-                      value={validadeCartao}
-                      onChange={(e) => setValidadeCartao(formatarValidadeCartao(e.target.value))}
-                      className="w-full rounded-xl border border-line/70 bg-bg px-3.5 py-3 font-body text-[0.95rem] text-dark placeholder:text-ink-soft focus:border-orange focus:bg-white focus:outline-none"
-                    />
-                  </div>
-                  <div className="flex-1">
-                    <label htmlFor="cvvCartao" className="mb-1.5 block text-[0.82rem] font-bold text-dark">
-                      CVV
-                    </label>
-                    <input
-                      id="cvvCartao"
-                      type="text"
-                      inputMode="numeric"
-                      placeholder="000"
-                      value={cvvCartao}
-                      onChange={(e) => setCvvCartao(e.target.value.replace(/\D/g, "").slice(0, 4))}
-                      className="w-full rounded-xl border border-line/70 bg-bg px-3.5 py-3 font-body text-[0.95rem] text-dark placeholder:text-ink-soft focus:border-orange focus:bg-white focus:outline-none"
-                    />
-                  </div>
-                </div>
-                {metodo === "credito" && (
-                  <div>
-                    <label htmlFor="parcelas" className="mb-1.5 block text-[0.82rem] font-bold text-dark">
-                      Parcelas
-                    </label>
-                    <select
-                      id="parcelas"
-                      value={parcelas}
-                      onChange={(e) => setParcelas(Number(e.target.value))}
-                      className="w-full rounded-xl border border-line/70 bg-bg px-3.5 py-3 font-body text-[0.95rem] text-dark focus:border-orange focus:bg-white focus:outline-none"
-                    >
-                      {Array.from({ length: 12 }, (_, i) => i + 1).map((n) => (
-                        <option key={n} value={n}>
-                          {n}x de {formatMoney(totalFinal / n)}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {erro && <p className="mt-3.5 mx-5 text-center text-[0.8rem] text-red">{erro}</p>}
-          </>
-        )}
       </div>
 
       {mostrarBottomActionBar && (
         <BottomActionBar>
-          {etapa === "resumo" ? (
-            <button
-              type="button"
-              onClick={irParaPagamento}
-              disabled={itens.length === 0 || verificandoLogin || !selecao.pronta}
-              className="flex-1 h-14 rounded-xl bg-orange text-[1rem] font-extrabold text-white disabled:opacity-50"
-            >
-              {itens.length === 0
-                ? "Carrinho vazio"
-                : verificandoLogin
-                  ? "Verificando..."
-                  : !selecao.pronta
-                    ? "Complete a entrega pra continuar"
-                    : `Continuar para pagamento — ${formatMoney(totalFinal)}`}
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={confirmarPagBank}
-              disabled={itens.length === 0 || enviando}
-              className="flex-1 h-14 rounded-xl bg-orange text-[1rem] font-extrabold text-white disabled:opacity-50"
-            >
-              {enviando ? "Confirmando..." : `Finalizar pedido — ${formatMoney(totalFinal)}`}
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={irParaPagamento}
+            disabled={itens.length === 0 || verificandoLogin || !selecao.pronta}
+            className="flex-1 h-14 rounded-xl bg-orange text-[1rem] font-extrabold text-white disabled:opacity-50"
+          >
+            {itens.length === 0
+              ? "Carrinho vazio"
+              : verificandoLogin
+                ? "Verificando..."
+                : !selecao.pronta
+                  ? "Complete a entrega pra continuar"
+                  : `Continuar para pagamento — ${formatMoney(totalFinal)}`}
+          </button>
         </BottomActionBar>
       )}
 

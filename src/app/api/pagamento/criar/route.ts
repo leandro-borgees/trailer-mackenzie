@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { criarCobranca, gatewayAtivo } from "@/lib/pagamento/gateway";
+import { criarCobranca } from "@/lib/pagamento/gateway";
 import { getConfiguracaoPagamentoSecreta, lojaRecebePagamento } from "@/lib/pagamento/configuracao";
 import { obterOuCriarClienteMercadoPago, salvarCartaoMercadoPago } from "@/lib/pagamento/mercadopago-clientes";
 import { ErroPagamento } from "@/lib/pagamento/tipos";
@@ -49,6 +49,9 @@ async function garantirCartaoSalvoMercadoPago(
 
   await salvarCartaoMercadoPago(secreta.mercadoPagoAccessToken, customerId, cardToken);
 }
+
+// valor gravado em pedidos.pagamento_gateway
+const GATEWAY = "mercado_pago";
 
 interface ItemPedidoInput {
   produto_id: string;
@@ -157,15 +160,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Esta loja ainda não está recebendo pagamentos pelo site." }, { status: 409 });
   }
 
-  const gateway = await gatewayAtivo(loja.id);
-
-  // o PagBank sempre pede CPF no nosso próprio formulário, então continua
-  // obrigatório. Já um pagamento com cartão salvo no Mercado Pago pode
-  // chegar sem CPF (o Brick não pede de novo) — nesse caso confiamos no CPF
-  // que já ficou registrado no customer lá na primeira vez.
+  // um pagamento com cartão salvo no Mercado Pago pode chegar sem CPF (o Brick
+  // não pede de novo) — nesse caso confiamos no CPF que já ficou registrado no
+  // customer lá na primeira vez.
   const cpfLimpo = corpo.cpf.replace(/\D/g, "");
-  const cpfObrigatorio = gateway !== "mercado_pago" || cpfLimpo.length > 0;
-  if (cpfObrigatorio && !cpfValido(corpo.cpf)) {
+  if (cpfLimpo.length > 0 && !cpfValido(corpo.cpf)) {
     return NextResponse.json({ error: "CPF inválido." }, { status: 400 });
   }
 
@@ -234,7 +233,7 @@ export async function POST(request: Request) {
       p_cliente_id: user.id,
       p_loja_id: loja.id,
       p_itens: itensRpc,
-      p_gateway: gateway,
+      p_gateway: GATEWAY,
       p_metodo: corpo.metodo,
       p_entrega: enderecoEntrega,
       p_taxa: cotacao.taxa,
@@ -252,7 +251,7 @@ export async function POST(request: Request) {
     pedidoId = r.data;
     erroPedido = r.error;
   } else {
-    const r = await supabase.rpc("criar_pedido", { p_loja_id: loja.id, p_itens: itensRpc, p_gateway: gateway, p_metodo: corpo.metodo });
+    const r = await supabase.rpc("criar_pedido", { p_loja_id: loja.id, p_itens: itensRpc, p_gateway: GATEWAY, p_metodo: corpo.metodo });
     pedidoId = r.data;
     erroPedido = r.error;
   }
@@ -268,43 +267,36 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Não foi possível carregar o pedido criado." }, { status: 500 });
   }
 
-  const origem = new URL(request.url).origin;
-  const urlNotificacao = `${origem}/api/webhooks/${gateway === "mercado_pago" ? "mercadopago" : "pagbank"}/${loja.id}`;
-
   try {
-    const resultado = await criarCobranca(
-      loja.id,
-      {
-        pedidoId,
-        nomeLoja: loja.nome,
-        valorCentavos: Math.round(Number(pedido.valor_total) * 100),
-        itens: [
-          ...itens.map((i) => ({
-            produtoId: i.produto_id,
-            nome: i.nome_produto_no_momento,
-            quantidade: i.quantidade,
-            precoCentavos: Math.round(Number(i.preco_no_momento) * 100),
-          })),
-          // a taxa entra como uma linha da cobrança, pra soma dos itens bater com o valor total
-          ...(taxaEntregaCentavos > 0
-            ? [{ produtoId: "taxa-entrega", nome: "Taxa de entrega", quantidade: 1, precoCentavos: taxaEntregaCentavos }]
-            : []),
-        ],
-        cliente: {
-          nome: `${perfil.nome} ${perfil.sobrenome}`,
-          email: user.email ?? "",
-          celular: perfil.celular,
-          cpf: corpo.cpf,
-        },
-        metodo: corpo.metodo,
-        cartao: corpo.cartao,
+    const resultado = await criarCobranca(loja.id, {
+      pedidoId,
+      nomeLoja: loja.nome,
+      valorCentavos: Math.round(Number(pedido.valor_total) * 100),
+      itens: [
+        ...itens.map((i) => ({
+          produtoId: i.produto_id,
+          nome: i.nome_produto_no_momento,
+          quantidade: i.quantidade,
+          precoCentavos: Math.round(Number(i.preco_no_momento) * 100),
+        })),
+        // a taxa entra como uma linha da cobrança, pra soma dos itens bater com o valor total
+        ...(taxaEntregaCentavos > 0
+          ? [{ produtoId: "taxa-entrega", nome: "Taxa de entrega", quantidade: 1, precoCentavos: taxaEntregaCentavos }]
+          : []),
+      ],
+      cliente: {
+        nome: `${perfil.nome} ${perfil.sobrenome}`,
+        email: user.email ?? "",
+        celular: perfil.celular,
+        cpf: corpo.cpf,
       },
-      urlNotificacao,
-    );
+      metodo: corpo.metodo,
+      cartao: corpo.cartao,
+    });
 
     // dispara sem esperar — nunca deve atrasar nem quebrar a resposta pro
     // cliente. Só vale a pena salvar um cartão que realmente funcionou.
-    if (gateway === "mercado_pago" && resultado.tipo === "cartao" && resultado.status !== "recusado" && corpo.cartao) {
+    if (resultado.tipo === "cartao" && resultado.status !== "recusado" && corpo.cartao) {
       garantirCartaoSalvoMercadoPago(supabase, user.id, loja.id, user.email ?? "", corpo.cpf, corpo.cartao.criptografado).catch((e) =>
         console.error("salvar cartão mercado pago:", e),
       );
@@ -317,7 +309,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ pedidoId, resultado });
   } catch (e) {
-    console.error("pagamento/criar: falha ao criar cobrança", { pedidoId, gateway, metodo: corpo.metodo }, e);
+    console.error("pagamento/criar: falha ao criar cobrança", { pedidoId, metodo: corpo.metodo }, e);
     // só com recusa explícita do gateway: num timeout a cobrança pode existir, e a reserva vence sozinha
     if (e instanceof ErroPagamento) await liberarReservaEstoque(pedidoId);
     const mensagem = e instanceof ErroPagamento ? e.message : "Não foi possível processar o pagamento.";
@@ -325,7 +317,7 @@ export async function POST(request: Request) {
       tipo: "cobranca",
       lojaId: loja.id,
       mensagem: e instanceof Error ? e.message : String(e),
-      detalhe: { pedidoId, gateway, metodo: corpo.metodo },
+      detalhe: { pedidoId, gateway: GATEWAY, metodo: corpo.metodo },
     });
     // pedido fica "aguardando_pagamento" — o cliente pode tentar de novo pelo /pedido/[id].
     return NextResponse.json({ pedidoId, error: mensagem }, { status: 502 });
