@@ -30,6 +30,21 @@
   --mv-info: #1d4fc4;
   --mv-info-suave: #e3ecff;
   --mv-raio: 14px;
+
+  /* Situações: a cor do texto acompanha o que está acontecendo. Todas passam
+     em AA sobre branco e sobre o cinza do fundo; sempre com rótulo junto. */
+  --mv-sit-pendente: #874f00; /* aguardando pagamento */
+  --mv-sit-pendente-suave: #ffefc7;
+  --mv-sit-preparo: #874f00;
+  --mv-sit-preparo-suave: #ffefc7;
+  --mv-sit-pronto: #146c2e; /* também: pago, loja aberta */
+  --mv-sit-pronto-suave: #ddf7e2;
+  --mv-sit-entrega: #1d549e;
+  --mv-sit-entrega-suave: #e1ecf8;
+  --mv-sit-erro: #c01b1b; /* atrasado, cancelado, erro, loja fechada */
+  --mv-sit-erro-suave: #ffe5e3;
+  --mv-sit-concluido: #52565e;
+  --mv-sit-concluido-suave: #ecedef;
 }
 
 /* utilitários novos (bg-acao, border-campo, bg-lilas, text-loja-texto...) */
@@ -42,6 +57,18 @@
   --color-campo: var(--mv-borda-campo);
   --color-lilas: var(--mv-lilas);
   --color-lilas-texto: var(--mv-lilas-texto);
+  --color-sit-pendente: var(--mv-sit-pendente);
+  --color-sit-pendente-suave: var(--mv-sit-pendente-suave);
+  --color-sit-preparo: var(--mv-sit-preparo);
+  --color-sit-preparo-suave: var(--mv-sit-preparo-suave);
+  --color-sit-pronto: var(--mv-sit-pronto);
+  --color-sit-pronto-suave: var(--mv-sit-pronto-suave);
+  --color-sit-entrega: var(--mv-sit-entrega);
+  --color-sit-entrega-suave: var(--mv-sit-entrega-suave);
+  --color-sit-erro: var(--mv-sit-erro);
+  --color-sit-erro-suave: var(--mv-sit-erro-suave);
+  --color-sit-concluido: var(--mv-sit-concluido);
+  --color-sit-concluido-suave: var(--mv-sit-concluido-suave);
   /* cor da loja: valores com contraste garantido vêm de src/lib/loja/cores.ts */
   --color-loja: var(--mv-grafite);
   --color-loja-on: #ffffff;

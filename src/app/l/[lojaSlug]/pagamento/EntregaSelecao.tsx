@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { formatMoney } from "@/lib/format";
 import { cn } from "@/lib/cn";
+import { campoTexto, cartao } from "@/components/cliente/botoes";
 
 export interface EntregaPayload {
   cep: string;
@@ -41,9 +42,6 @@ interface EnderecoSalvo {
   referencia: string | null;
 }
 
-const campo =
-  "w-full rounded-xl border border-line/70 bg-bg px-3.5 py-3 font-body text-[0.95rem] text-dark placeholder:text-ink-soft focus:border-orange focus:bg-white focus:outline-none";
-
 const formatarCep = (v: string) => {
   const d = v.replace(/\D/g, "").slice(0, 8);
   return d.length > 5 ? `${d.slice(0, 5)}-${d.slice(5)}` : d;
@@ -56,6 +54,8 @@ export function EntregaSelecao({
   acrescimoMin,
   onChange,
   versao = 0,
+  retirada,
+  className,
 }: {
   lojaSlug: string;
   subtotal: number;
@@ -64,6 +64,9 @@ export function EntregaSelecao({
   onChange: (s: SelecaoEntrega) => void;
   /** muda quando a loja publicou outra regra com o checkout aberto: força cotar de novo */
   versao?: number;
+  /** endereço de retirada da loja */
+  retirada?: string | null;
+  className?: string;
 }) {
   const [modo, setModo] = useState<"retirada" | "entrega">("retirada");
   const [cep, setCep] = useState("");
@@ -112,6 +115,16 @@ export function EntregaSelecao({
     setBairro(e.bairro);
     setComplemento(e.complemento ?? "");
     setReferencia(e.referencia ?? "");
+  }
+
+  function novoEndereco() {
+    setCep("");
+    setNumero("");
+    setLogradouro("");
+    setBairro("");
+    setComplemento("");
+    setReferencia("");
+    document.getElementById("ent-cep")?.focus();
   }
 
   // CEP completo: preenche rua e bairro (ViaCEP; só o CEP sai do aparelho). O cliente pode corrigir.
@@ -196,9 +209,17 @@ export function EntregaSelecao({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modo, cotacaoOk, taxaCot, kmCot, abaixoDoMinimo, cepLimpo, numero, logradouro, bairro, complemento, referencia]);
 
+  const rotulo = "mb-1.5 block text-[0.85rem] font-bold text-dark";
+  const opcao = (ativo: boolean) =>
+    cn("flex min-h-14 w-full items-center gap-3 rounded-mv border bg-card px-3.5 py-2.5 text-left", ativo ? "border-acao ring-1 ring-acao" : "border-line");
+  const bolinha = (ativo: boolean) => (
+    <span aria-hidden className={cn("h-5 w-5 flex-none rounded-full border bg-card", ativo ? "border-[6px] border-acao" : "border-campo")} />
+  );
+  const salvoEscolhido = salvos?.find((e) => formatarCep(e.cep) === cep && e.numero === numero && e.logradouro === logradouro)?.id;
+
   return (
-    <div className="border border-line bg-card mx-5 mt-4 rounded-2xl p-4 lg:mt-0">
-      <p className="mb-3 text-[0.82rem] font-bold text-dark">Como você quer receber?</p>
+    <div className={cn(cartao, "p-4", className)}>
+      <h2 className="mb-3 font-display text-[1.1rem]">Como você quer receber?</h2>
       <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Como receber o pedido">
         {(
           [
@@ -206,90 +227,82 @@ export function EntregaSelecao({
             { id: "entrega", titulo: "Entrega", sub: "no seu endereço" },
           ] as const
         ).map((o) => (
-          <button
-            key={o.id}
-            type="button"
-            role="radio"
-            aria-checked={modo === o.id}
-            onClick={() => setModo(o.id)}
-            className={cn(
-              "rounded-xl border px-3 py-3 text-left",
-              modo === o.id ? "border-orange bg-[#FFF6EC]" : "border-line/70 bg-bg",
-            )}
-          >
-            <span className="block text-[0.95rem] font-extrabold text-dark">{o.titulo}</span>
-            <span className="block text-[0.78rem] text-ink-soft">{o.sub}</span>
+          <button key={o.id} type="button" role="radio" aria-checked={modo === o.id} onClick={() => setModo(o.id)} className={opcao(modo === o.id)}>
+            {bolinha(modo === o.id)}
+            <span>
+              <span className="block text-[0.95rem] font-extrabold">{o.titulo}</span>
+              <span className="block text-[0.78rem] text-ink-soft">{o.sub}</span>
+            </span>
           </button>
         ))}
       </div>
 
+      {modo === "retirada" && retirada && <p className="mt-3 text-[0.85rem] text-ink-soft">{retirada}</p>}
+
       {modo === "entrega" && (
         <div className="mt-4 flex flex-col gap-3">
           {salvos && salvos.length > 0 && (
-            <div>
-              <p className="mb-1.5 text-[0.82rem] font-bold text-dark">Seus endereços</p>
-              <div className="flex flex-col gap-2">
-                {salvos.map((e) => (
-                  <button
-                    key={e.id}
-                    type="button"
-                    onClick={() => usarSalvo(e)}
-                    className="rounded-xl border border-line/70 bg-bg px-3.5 py-2.5 text-left text-[0.85rem] text-dark hover:border-orange"
-                  >
+            <div role="radiogroup" aria-label="Seus endereços" className="flex flex-col gap-2">
+              {salvos.map((e) => (
+                <button key={e.id} type="button" role="radio" aria-checked={salvoEscolhido === e.id} onClick={() => usarSalvo(e)} className={opcao(salvoEscolhido === e.id)}>
+                  {bolinha(salvoEscolhido === e.id)}
+                  <span className="text-[0.85rem]">
                     {e.logradouro}, {e.numero}
                     {e.complemento ? ` · ${e.complemento}` : ""} · {e.bairro}
-                  </button>
-                ))}
-              </div>
+                  </span>
+                </button>
+              ))}
+              <button type="button" role="radio" aria-checked={!salvoEscolhido} onClick={novoEndereco} className={opcao(!salvoEscolhido)}>
+                {bolinha(!salvoEscolhido)}
+                <span className="text-[0.85rem] font-bold">Novo endereço</span>
+              </button>
             </div>
           )}
-          <div className="flex gap-3">
-            <div className="flex-[1.4]">
-              <label htmlFor="ent-cep" className="mb-1.5 block text-[0.82rem] font-bold text-dark">
-                CEP
-              </label>
-              <input id="ent-cep" inputMode="numeric" placeholder="00000-000" value={cep} onChange={(e) => setCep(formatarCep(e.target.value))} className={campo} />
+          <div className="max-w-44">
+            <label htmlFor="ent-cep" className={rotulo}>CEP</label>
+            <input
+              id="ent-cep"
+              inputMode="numeric"
+              autoComplete="postal-code"
+              placeholder="00000-000"
+              value={cep}
+              onChange={(e) => {
+                const v = formatarCep(e.target.value);
+                setCep(v);
+                if (v.length === 9 && !numero) document.getElementById("ent-numero")?.focus();
+              }}
+              className={campoTexto}
+            />
+          </div>
+          <div>
+            <label htmlFor="ent-rua" className={rotulo}>Rua / Avenida</label>
+            <input id="ent-rua" autoComplete="address-line1" value={logradouro} onChange={(e) => setLogradouro(e.target.value)} className={campoTexto} />
+          </div>
+          <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] gap-3">
+            <div>
+              <label htmlFor="ent-numero" className={rotulo}>Número</label>
+              <input id="ent-numero" placeholder="123" value={numero} onChange={(e) => setNumero(e.target.value)} className={campoTexto} />
             </div>
-            <div className="flex-1">
-              <label htmlFor="ent-numero" className="mb-1.5 block text-[0.82rem] font-bold text-dark">
-                Número
-              </label>
-              <input id="ent-numero" placeholder="123" value={numero} onChange={(e) => setNumero(e.target.value)} className={campo} />
+            <div>
+              <label htmlFor="ent-comp" className={rotulo}>Complemento</label>
+              <input id="ent-comp" autoComplete="address-line2" placeholder="Apto, bloco" value={complemento} onChange={(e) => setComplemento(e.target.value)} className={campoTexto} />
             </div>
           </div>
           <div>
-            <label htmlFor="ent-rua" className="mb-1.5 block text-[0.82rem] font-bold text-dark">
-              Rua / Avenida
-            </label>
-            <input id="ent-rua" value={logradouro} onChange={(e) => setLogradouro(e.target.value)} className={campo} />
-          </div>
-          <div className="flex gap-3">
-            <div className="flex-1">
-              <label htmlFor="ent-bairro" className="mb-1.5 block text-[0.82rem] font-bold text-dark">
-                Bairro
-              </label>
-              <input id="ent-bairro" value={bairro} onChange={(e) => setBairro(e.target.value)} className={campo} />
-            </div>
-            <div className="flex-1">
-              <label htmlFor="ent-comp" className="mb-1.5 block text-[0.82rem] font-bold text-dark">
-                Complemento
-              </label>
-              <input id="ent-comp" placeholder="Apto, bloco..." value={complemento} onChange={(e) => setComplemento(e.target.value)} className={campo} />
-            </div>
+            <label htmlFor="ent-bairro" className={rotulo}>Bairro</label>
+            <input id="ent-bairro" autoComplete="address-level3" value={bairro} onChange={(e) => setBairro(e.target.value)} className={campoTexto} />
           </div>
           <div>
-            <label htmlFor="ent-ref" className="mb-1.5 block text-[0.82rem] font-bold text-dark">
-              Ponto de referência (opcional)
-            </label>
-            <input id="ent-ref" placeholder="Ex.: portão azul" value={referencia} onChange={(e) => setReferencia(e.target.value)} className={campo} />
+            <label htmlFor="ent-ref" className={rotulo}>Ponto de referência (opcional)</label>
+            <input id="ent-ref" placeholder="Ex.: portão azul" value={referencia} onChange={(e) => setReferencia(e.target.value)} className={campoTexto} />
           </div>
 
           <div aria-live="polite" className="text-[0.85rem]">
             {cotacao.estado === "vazio" && <p className="text-ink-soft">Digite o CEP e o número para ver a taxa de entrega.</p>}
             {cotacao.estado === "carregando" && <p className="text-ink-soft">Calculando a entrega...</p>}
-            {cotacao.estado === "erro" && <p className="font-bold text-red">{cotacao.mensagem}</p>}
+            {cotacao.estado === "erro" && <p className="font-bold text-sit-erro">{cotacao.mensagem}</p>}
             {cotacao.estado === "ok" && (
-              <div className="rounded-xl bg-[#F3FBF6] px-3.5 py-3">
+              <div className="rounded-mv bg-sit-pronto-suave px-3.5 py-3">
                 <p className="font-extrabold text-dark">
                   Entrega: {cotacao.taxa > 0 ? formatMoney(cotacao.taxa) : "grátis"} · {cotacao.km.toFixed(1).replace(".", ",")} km
                 </p>
@@ -304,7 +317,7 @@ export function EntregaSelecao({
               </div>
             )}
             {abaixoDoMinimo && (
-              <p className="mt-2 font-bold text-red">O pedido mínimo para entrega é {formatMoney(minimo)} (sem a taxa). Adicione mais itens.</p>
+              <p className="mt-2 font-bold text-sit-erro">O pedido mínimo para entrega é {formatMoney(minimo)} (sem a taxa). Adicione mais itens.</p>
             )}
           </div>
         </div>

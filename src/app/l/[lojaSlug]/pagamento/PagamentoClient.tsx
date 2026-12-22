@@ -5,10 +5,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { initMercadoPago, type Payment } from "@mercadopago/sdk-react";
 import { LojaShell } from "@/components/ui/LojaShell";
-import { TopBackButton } from "@/components/ui/TopBackButton";
-import { BottomActionBar } from "@/components/ui/BottomActionBar";
-import { IconBack, IconSearch, IconTrash, IconUser } from "@/components/icons";
-import { precoUnitarioItem, useCarrinho } from "@/lib/cart/cart-context";
+import { BottomNav } from "@/components/ui/BottomNav";
+import { Topo } from "@/components/cliente/Topo";
+import { LinhaItem, chaveDaLinha } from "@/components/cliente/LinhaItem";
+import { botaoPrincipal, botaoSecundario, cartao } from "@/components/cliente/botoes";
+import { IconCart, IconUser } from "@/components/icons";
+import { useCarrinho } from "@/lib/cart/cart-context";
 import { usePedidos } from "@/lib/pedidos/pedidos-store";
 import { useLoja } from "@/lib/loja/loja-context";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
@@ -33,12 +35,15 @@ interface PagamentoClientProps {
   mercadoPagoPublicKey: string | null;
   // presente só quando a loja oferece entrega
   entrega: { pedidoMinimo: number; acrescimoMin: number } | null;
+  aberta: boolean;
+  enderecoRetirada: string | null;
+  tempoPreparo: number;
 }
 
-export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entrega }: PagamentoClientProps) {
+export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entrega, aberta, enderecoRetirada, tempoPreparo }: PagamentoClientProps) {
   const router = useRouter();
   const { href } = useLoja();
-  const { itens, total, limpar, removerItem } = useCarrinho();
+  const { itens, total, quantidadeTotal, limpar } = useCarrinho();
   const { criarPedido } = usePedidos();
   const { mostrarToast } = useToast();
 
@@ -55,6 +60,10 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
   const [enviando, setEnviando] = useState(false);
   const [pix, setPix] = useState<PixEmAndamento | null>(null);
   const [copiado, setCopiado] = useState(false);
+  const [confirmarLimpar, setConfirmarLimpar] = useState(false);
+  const [metodo, setMetodo] = useState<"pix" | "cartao">("pix");
+  // o formulário do cartão só é criado quando pedido, e depois só fica escondido
+  const [cartaoAberto, setCartaoAberto] = useState(false);
   // undefined = ainda buscando; o formulário só monta depois (ver BrickPagamento)
   const [clienteMercadoPago, setClienteMercadoPago] = useState<ClienteMercadoPago | null | undefined>(
     isSupabaseConfigured ? undefined : null,
@@ -102,14 +111,14 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
   const brickProntoRef = useRef(false);
   useEffect(() => {
     brickProntoRef.current = false;
-    if (!(etapa === "pagamento" && mercadoPagoPublicKey && !buscandoCliente)) return;
+    if (!(etapa === "pagamento" && cartaoAberto && mercadoPagoPublicKey && !buscandoCliente)) return;
     const timer = setTimeout(() => {
       if (!brickProntoRef.current) {
         setErro("O pagamento está demorando pra carregar. Recarregue a página e tente de novo.");
       }
     }, 8000);
     return () => clearTimeout(timer);
-  }, [etapa, mercadoPagoPublicKey, buscandoCliente]);
+  }, [etapa, cartaoAberto, mercadoPagoPublicKey, buscandoCliente]);
 
   // enquanto aguarda o pix, escuta o pedido e navega assim que confirmar —
   // mesmo padrão de tempo real usado em /pedido/[id]. Espera a sessão
@@ -155,7 +164,10 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
   // carrinho (que já está salvo no localStorage).
   async function irParaPagamento() {
     if (itens.length === 0) return;
-    if (!selecao.pronta) return;
+    if (!selecao.pronta || !aberta) return;
+    setErro(null);
+    setCartaoAberto(false);
+    setMetodo("pix");
     if (!isSupabaseConfigured) {
       setEtapa("pagamento");
       return;
@@ -178,6 +190,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
 
   function esvaziarCarrinho() {
     limpar();
+    setConfirmarLimpar(false);
     mostrarToast("Carrinho esvaziado");
   }
 
@@ -300,214 +313,257 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
   if (pix) {
     return (
       <LojaShell>
-        <div className="mx-auto flex max-w-[480px] flex-col items-center px-5 pt-8 pb-10 text-center">
-          <h1 className="font-display text-xl font-bold">Escaneie pra pagar com Pix</h1>
-          <p className="mt-1.5 text-[0.85rem] text-ink-soft">Confirmamos automaticamente assim que cair o pagamento.</p>
+        <div className="mx-auto max-w-[480px] px-4 pt-6 pb-10 text-center lg:max-w-[880px]">
+          <p className="text-[0.85rem] font-bold text-ink-soft">Total a pagar</p>
+          <p className="font-display text-[2.2rem] leading-tight">{formatMoney(totalFinal)}</p>
+          <p role="status" className="mt-2 inline-flex items-center gap-2 rounded-full bg-sit-pendente-suave px-4 py-2 text-[0.85rem] font-extrabold text-sit-pendente">
+            <span aria-hidden className="h-2 w-2 animate-pulse rounded-full bg-sit-pendente motion-reduce:animate-none" />
+            Aguardando pagamento
+          </p>
 
-          {pix.qrCodeImagemUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element -- vem como data URL do gateway, não é asset local.
-            <img src={pix.qrCodeImagemUrl} alt="QR code do Pix" className="border border-line bg-card mt-6 h-56 w-56 rounded-2xl p-2" />
-          ) : (
-            <div className="border border-line bg-card mt-6 flex h-56 w-56 items-center justify-center rounded-2xl text-sm text-ink-soft">
-              Gerando QR code...
+          <div className="mt-5 lg:grid lg:grid-cols-2 lg:items-center lg:gap-8 lg:text-left">
+            <div className={cn(cartao, "mx-auto flex h-64 w-64 items-center justify-center p-3")}>
+              {pix.qrCodeImagemUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element -- vem como data URL do gateway, não é asset local.
+                <img src={pix.qrCodeImagemUrl} alt="QR code do Pix" className="h-full w-full object-contain" />
+              ) : (
+                <span className="text-sm text-ink-soft">Gerando QR code...</span>
+              )}
             </div>
-          )}
-
-          <button
-            type="button"
-            onClick={copiarCodigoPix}
-            className="border border-line bg-card mt-6 w-full rounded-2xl px-4 py-3.5 text-[0.82rem] font-bold break-all text-ink-soft transition-transform active:scale-[0.985]"
-          >
-            {copiado ? "Copiado!" : pix.qrCodeTexto || "Carregando código..."}
-          </button>
-
-          <div className="mt-6 flex items-center gap-2 text-[0.82rem] font-bold text-ink-soft">
-            <span className="h-2 w-2 animate-pulse rounded-full bg-orange" />
-            Aguardando confirmação do pagamento...
+            <div>
+              <button type="button" onClick={copiarCodigoPix} className={cn(botaoPrincipal, "mt-5 w-full lg:mt-0")}>
+                {copiado ? "Código copiado" : "Copiar código Pix"}
+              </button>
+              <p className="mt-2 text-[0.75rem] break-all text-ink-soft select-all">{pix.qrCodeTexto}</p>
+              <ol className="mt-4 list-decimal space-y-1 pl-5 text-left text-[0.9rem]">
+                <li>Abra o app do seu banco e escolha Pix.</li>
+                <li>Escaneie o QR code ou cole o código copiado.</li>
+                <li>Deixe esta tela aberta: o pedido é confirmado sozinho.</li>
+              </ol>
+              <Link href={href(`/pedido/${pix.pedidoId}`)} className={cn(botaoSecundario, "mt-5 w-full")}>
+                Já paguei, ver meu pedido
+              </Link>
+              <p className="mt-2 text-[0.78rem] text-ink-soft">Copie o código antes de sair: ele só aparece nesta tela.</p>
+            </div>
           </div>
         </div>
       </LojaShell>
     );
   }
 
-  // na etapa de pagamento os botões são o do Pix e o do próprio Brick
-  const mostrarBottomActionBar = etapa === "resumo";
-  // no computador: itens ao lado da entrega, e pagamento ao lado do total
-  const duasColunas = itens.length > 0 && (etapa === "pagamento" || !!entrega);
+  const vazio = itens.length === 0;
+  const resumo = etapa === "resumo";
+  const opcaoMetodo = (ativo: boolean) =>
+    cn("flex min-h-16 items-center gap-3 rounded-mv border bg-card px-3.5 py-3 text-left", ativo ? "border-acao ring-1 ring-acao" : "border-line");
+
+  const totais = (
+    <div className={cn(cartao, "p-4")}>
+      {selecao.modo === "entrega" && (
+        <>
+          <p className="flex justify-between pb-1.5 text-[0.9rem] text-ink-soft">
+            <span>Subtotal</span>
+            <span>{formatMoney(total)}</span>
+          </p>
+          <p className="flex justify-between pb-2 text-[0.9rem] text-ink-soft">
+            <span>Entrega{selecao.distanciaKm != null ? ` (${selecao.distanciaKm.toFixed(1).replace(".", ",")} km)` : ""}</span>
+            <span>{selecao.pronta || selecao.distanciaKm != null ? formatMoney(selecao.taxa) : "a calcular"}</span>
+          </p>
+        </>
+      )}
+      <p className="flex justify-between text-[1.15rem] font-extrabold">
+        <span>Total</span>
+        <span>{formatMoney(totalFinal)}</span>
+      </p>
+      {!resumo && (
+        <p className="mt-1 text-[0.82rem] text-ink-soft">
+          {quantidadeTotal} {quantidadeTotal === 1 ? "item" : "itens"}, {selecao.modo === "entrega" ? "entrega" : "retirada no local"}
+        </p>
+      )}
+    </div>
+  );
 
   return (
     <LojaShell>
-      <div className={cn("mx-auto max-w-[640px] pb-10", duasColunas && "lg:max-w-[1100px]", mostrarBottomActionBar && "pb-28")}>
-        <div className="flex items-center justify-between px-5 pt-4.5 pb-1">
-          {etapa === "pagamento" ? (
-            <button
-              type="button"
-              aria-label="Voltar"
-              onClick={() => setEtapa("resumo")}
-              className="flex h-[38px] w-[38px] items-center justify-center rounded-full bg-bege"
-            >
-              <IconBack className="h-[18px] w-[18px] text-dark" />
-            </button>
-          ) : (
-            <TopBackButton href={href("/cardapio")} variant="inline" />
-          )}
-          {etapa === "resumo" && itens.length > 0 ? (
-            <button
-              type="button"
-              aria-label="Esvaziar carrinho"
-              onClick={esvaziarCarrinho}
-              className="border border-line bg-card flex h-[38px] w-[38px] items-center justify-center rounded-full text-red"
-            >
-              <IconTrash className="h-[18px] w-[18px]" />
-            </button>
-          ) : (
-            <div className="border border-line bg-card flex h-[38px] w-[38px] items-center justify-center rounded-full text-dark">
-              <IconSearch className="h-[18px] w-[18px]" />
-            </div>
-          )}
-        </div>
-        <h1 className="mt-3 mb-6 px-5 font-display text-[2rem] leading-tight font-bold">
-          {etapa === "resumo" ? "Resumo do pedido" : "Pagamento"}
-        </h1>
+      <div className={cn("mx-auto max-w-[640px]", vazio ? "pb-24" : "pb-28 lg:max-w-[1040px] lg:pb-10")}>
+        <Topo
+          titulo={resumo ? "Seu carrinho" : "Pagamento"}
+          voltar={resumo ? href("/cardapio") : () => setEtapa("resumo")}
+          acao={
+            resumo && !vazio ? (
+              <button type="button" onClick={() => setConfirmarLimpar(true)} className="min-h-11 px-2 text-[0.9rem] font-extrabold text-sit-erro">
+                Limpar
+              </button>
+            ) : undefined
+          }
+        />
 
-        <div className={cn(duasColunas && "lg:grid lg:grid-cols-2 lg:items-start lg:gap-2")}>
-        {itens.length === 0 ? (
-          <p className="border border-line bg-card mx-5 rounded-2xl px-4 py-8 text-center text-sm text-ink-soft">
-            Seu carrinho está vazio. Volte pro cardápio e escolha algo gostoso.
-          </p>
-        ) : etapa === "resumo" ? (
-          <div className="border border-line bg-card mx-5 rounded-2xl px-4.5 pt-4.5 pb-1.5">
-            {itens.map((i) => (
-              <div
-                key={`${i.produto.id}-${i.tamanho?.nome ?? ""}-${i.observacoes}-${(i.opcoes ?? []).map((o) => `${o.id}x${o.quantidade}`).join(",")}`}
-                className="group flex items-center justify-between gap-2 py-1.5 text-[0.95rem]"
-              >
-                <span className="min-w-0">
-                  <span className="mr-1.5 text-ink-soft">{i.quantidade}x</span>
-                  {i.produto.nome}
-                  {i.tamanho && <span className="text-ink-soft"> ({i.tamanho.nome})</span>}
-                  {(i.opcoes ?? []).map((o) => (
-                    <span key={o.id} className="block text-[0.8rem] text-ink-soft">
-                      + {o.quantidade > 1 ? `${o.quantidade}x ` : ""}
-                      {o.nome}
-                    </span>
-                  ))}
-                </span>
-                <span className="flex flex-none items-center gap-2">
-                  {formatMoney(precoUnitarioItem(i) * i.quantidade)}
-                  <button
-                    type="button"
-                    aria-label={`Remover ${i.produto.nome} do carrinho`}
-                    onClick={() => removerItem(i.produto.id, i.tamanho?.nome ?? null, i.observacoes, i.opcoes)}
-                    className="flex h-6 w-6 flex-none items-center justify-center rounded-full text-ink-soft/70 active:bg-red-tint active:text-red"
-                  >
-                    <IconTrash className="h-3.5 w-3.5" />
-                  </button>
-                </span>
-              </div>
-            ))}
-            <div className="my-3 h-px bg-line" />
-            {selecao.modo === "entrega" && (
-              <>
-                <div className="flex justify-between pb-1.5 text-[0.9rem] text-ink-soft">
-                  <span>Subtotal</span>
-                  <span>{formatMoney(total)}</span>
-                </div>
-                <div className="flex justify-between pb-2.5 text-[0.9rem] text-ink-soft">
-                  <span>Entrega{selecao.distanciaKm != null ? ` (${selecao.distanciaKm.toFixed(1).replace(".", ",")} km)` : ""}</span>
-                  <span>{selecao.pronta || selecao.distanciaKm != null ? formatMoney(selecao.taxa) : "—"}</span>
-                </div>
-              </>
-            )}
-            <div className="flex justify-between pb-3.5 text-[1rem] font-extrabold">
-              <span>Total:</span>
-              <span>{formatMoney(totalFinal)}</span>
-            </div>
+        {confirmarLimpar && !vazio && (
+          <div role="alertdialog" aria-label="Esvaziar carrinho" className={cn(cartao, "mx-4 mb-3 flex flex-wrap items-center gap-2 p-3 lg:mx-6")}>
+            <span className="mr-auto text-[0.9rem] font-bold">Remover todos os itens?</span>
+            <button type="button" onClick={() => setConfirmarLimpar(false)} className={cn(botaoSecundario, "min-h-11 px-4")}>
+              Manter
+            </button>
+            <button type="button" onClick={esvaziarCarrinho} className="min-h-11 rounded-full bg-sit-erro px-4 text-[0.95rem] font-extrabold text-white">
+              Esvaziar
+            </button>
           </div>
-        ) : (
-          <div className="border border-line bg-card mx-5 flex items-center justify-between rounded-2xl px-4.5 py-3.5 text-[0.9rem] lg:order-2">
-            <span className="text-ink-soft">
-              {itens.reduce((n, i) => n + i.quantidade, 0)} {itens.reduce((n, i) => n + i.quantidade, 0) === 1 ? "item" : "itens"}
+        )}
+
+        {vazio && (
+          <div className={cn(cartao, "mx-4 flex flex-col items-center px-6 py-10 text-center")}>
+            <span className="flex h-16 w-16 items-center justify-center rounded-full bg-bege">
+              <IconCart className="h-7 w-7" />
             </span>
-            <span className="font-extrabold">{formatMoney(totalFinal)}</span>
+            <p className="mt-4 font-display text-[1.2rem]">Seu carrinho está vazio</p>
+            <p className="mt-1 text-[0.9rem] text-ink-soft">Escolha algo no cardápio para continuar.</p>
+            <Link href={href("/cardapio")} className={cn(botaoPrincipal, "mt-5")}>
+              Ver cardápio
+            </Link>
           </div>
         )}
 
-        {etapa === "resumo" && itens.length > 0 && entrega && (
-          <EntregaSelecao
-            lojaSlug={lojaSlug}
-            subtotal={total}
-            pedidoMinimo={entrega.pedidoMinimo}
-            acrescimoMin={entrega.acrescimoMin}
-            onChange={setSelecao}
-            versao={versaoCotacao}
-          />
-        )}
-
-        {etapa === "pagamento" && (
-          <div className="mt-6 lg:order-1 lg:mt-0">
-            <button
-              type="button"
-              onClick={pagarPixMercadoPago}
-              disabled={itens.length === 0 || enviando}
-              className="mx-5 mb-5 w-[calc(100%-2.5rem)] h-14 rounded-xl bg-orange text-[1rem] font-extrabold text-white disabled:opacity-50"
-            >
-              {enviando ? "Gerando Pix..." : `Pagar com Pix — ${formatMoney(totalFinal)}`}
-            </button>
-            {mercadoPagoPublicKey && buscandoCliente ? (
-              <div className="flex justify-center py-8"><LoadingDots /></div>
-            ) : mercadoPagoPublicKey ? (
-              <BrickPagamento
-                key={totalFinal}
-                valor={totalFinal}
-                cliente={clienteMercadoPago ?? null}
-                onReady={() => {
-                  brickProntoRef.current = true;
-                  setErro(null);
-                }}
-                onSubmit={confirmarMercadoPago}
-                onError={(erroBrick) => {
-                  console.error(erroBrick);
-                  // qualquer erro no carregamento deixa o widget em branco pro
-                  // cliente — melhor sempre avisar (com um jeito de tentar de
-                  // novo) do que deixar a tela vazia sem explicação nenhuma.
-                  setErro("Não foi possível carregar o pagamento agora. Recarregue a página e tente de novo.");
-                }}
-              />
-            ) : (
-              <p className="border border-line bg-card mx-5 rounded-2xl px-4 py-8 text-center text-sm text-ink-soft">
-                Pagamento com Mercado Pago ainda não está configurado. Avise o administrador.
-              </p>
+        <div className={cn("flex flex-col gap-3 px-4 lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-5 lg:px-6", vazio && "!hidden")}>
+          <div className="flex min-w-0 flex-col gap-3">
+            {resumo && !vazio && (
+              <div className={cn(cartao, "px-4")}>
+                <ul className="divide-y divide-line">
+                  {itens.map((i) => (
+                    <LinhaItem key={chaveDaLinha(i)} item={i} />
+                  ))}
+                </ul>
+                <Link href={href("/cardapio")} className="flex min-h-12 items-center border-t border-line text-[0.9rem] font-extrabold text-acao no-underline">
+                  + Adicionar mais itens
+                </Link>
+              </div>
             )}
-            {erro && <p className="mt-3.5 mx-5 text-center text-[0.8rem] text-red">{erro}</p>}
+
+            {/* fica montado também no pagamento: se o frete mudar, é ele que cota de novo */}
+            {!vazio && entrega && (
+              <EntregaSelecao
+                className={cn(!resumo && "hidden")}
+                lojaSlug={lojaSlug}
+                subtotal={total}
+                pedidoMinimo={entrega.pedidoMinimo}
+                acrescimoMin={entrega.acrescimoMin}
+                onChange={setSelecao}
+                versao={versaoCotacao}
+                retirada={enderecoRetirada}
+              />
+            )}
+            {resumo && !entrega && (
+              <div className={cn(cartao, "p-4")}>
+                <h2 className="font-display text-[1.1rem]">Retirada no local</h2>
+                <p className="mt-1 text-[0.85rem] text-ink-soft">
+                  {enderecoRetirada ? `${enderecoRetirada}. ` : ""}Pronto em cerca de {tempoPreparo} min.
+                </p>
+              </div>
+            )}
+
+            {!resumo && (
+              <div>
+                <div role="radiogroup" aria-label="Forma de pagamento" className="grid grid-cols-2 gap-2">
+                  {(
+                    [
+                      { id: "pix", titulo: "Pix", sub: "confirma na hora" },
+                      { id: "cartao", titulo: "Cartão", sub: "de crédito" },
+                    ] as const
+                  ).map((o) => (
+                    <button
+                      key={o.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={metodo === o.id}
+                      onClick={() => {
+                        setMetodo(o.id);
+                        setErro(null);
+                        if (o.id === "cartao") setCartaoAberto(true);
+                      }}
+                      className={opcaoMetodo(metodo === o.id)}
+                    >
+                      <span aria-hidden className={cn("h-5 w-5 flex-none rounded-full border bg-card", metodo === o.id ? "border-[6px] border-acao" : "border-campo")} />
+                      <span>
+                        <span className="block text-[0.95rem] font-extrabold">{o.titulo}</span>
+                        <span className="block text-[0.78rem] text-ink-soft">{o.sub}</span>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+
+                {erro && (
+                  <p role="alert" className="mt-3 rounded-mv bg-sit-erro-suave px-3 py-2.5 text-[0.85rem] font-bold text-sit-erro">
+                    {erro}
+                  </p>
+                )}
+
+                {cartaoAberto && (
+                  <div className={cn("mt-3", metodo !== "cartao" && "hidden")}>
+                    {!mercadoPagoPublicKey ? (
+                      <p className={cn(cartao, "px-4 py-8 text-center text-sm text-ink-soft")}>
+                        Pagamento com cartão ainda não está configurado nesta loja. Use o Pix.
+                      </p>
+                    ) : buscandoCliente || !selecao.pronta ? (
+                      <div className="flex justify-center py-8"><LoadingDots /></div>
+                    ) : (
+                      <BrickPagamento
+                        key={totalFinal}
+                        valor={totalFinal}
+                        cliente={clienteMercadoPago ?? null}
+                        onReady={() => {
+                          brickProntoRef.current = true;
+                          setErro(null);
+                        }}
+                        onSubmit={confirmarMercadoPago}
+                        onError={(erroBrick) => {
+                          console.error(erroBrick);
+                          // qualquer erro no carregamento deixa o widget em branco pro
+                          // cliente — melhor sempre avisar (com um jeito de tentar de
+                          // novo) do que deixar a tela vazia sem explicação nenhuma.
+                          setErro("Não foi possível carregar o pagamento agora. Recarregue a página e tente de novo.");
+                        }}
+                      />
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
-        )}
+
+          {!vazio && (
+            <div className="flex flex-col gap-3 lg:sticky lg:top-20">
+              {totais}
+              {(resumo || metodo === "pix") && (
+                <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-card px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))] lg:static lg:border-0 lg:bg-transparent lg:p-0">
+                  {resumo ? (
+                    <button
+                      type="button"
+                      onClick={irParaPagamento}
+                      disabled={verificandoLogin || !selecao.pronta || !aberta}
+                      className={cn(botaoPrincipal, "w-full")}
+                    >
+                      {!aberta
+                        ? "Loja fechada agora"
+                        : verificandoLogin
+                          ? "Verificando..."
+                          : !selecao.pronta
+                            ? "Complete o endereço de entrega"
+                            : `Continuar · ${formatMoney(totalFinal)}`}
+                    </button>
+                  ) : (
+                    <button type="button" onClick={pagarPixMercadoPago} disabled={enviando || !selecao.pronta || !aberta} className={cn(botaoPrincipal, "w-full")}>
+                      {enviando ? "Gerando Pix..." : `Gerar Pix · ${formatMoney(totalFinal)}`}
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
         </div>
-
       </div>
-
-      {mostrarBottomActionBar && (
-        <BottomActionBar>
-          <button
-            type="button"
-            onClick={irParaPagamento}
-            disabled={itens.length === 0 || verificandoLogin || !selecao.pronta}
-            className="flex-1 h-14 rounded-xl bg-orange text-[1rem] font-extrabold text-white disabled:opacity-50"
-          >
-            {itens.length === 0
-              ? "Carrinho vazio"
-              : verificandoLogin
-                ? "Verificando..."
-                : !selecao.pronta
-                  ? "Complete a entrega pra continuar"
-                  : `Continuar para pagamento — ${formatMoney(totalFinal)}`}
-          </button>
-        </BottomActionBar>
-      )}
+      {vazio && <BottomNav />}
 
       {taxaNova !== null && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-dark/50 lg:items-center">
-          <div role="alertdialog" aria-labelledby="frete-mudou" className="w-full max-w-[480px] rounded-t-[28px] lg:rounded-[28px] bg-white px-6.5 pt-7 pb-[calc(28px+env(safe-area-inset-bottom))] text-center">
+          <div role="alertdialog" aria-labelledby="frete-mudou" className="w-full max-w-[480px] rounded-t-[22px] bg-card px-6 lg:rounded-[22px] pt-7 pb-[calc(28px+env(safe-area-inset-bottom))] text-center">
             <h2 id="frete-mudou" className="font-display text-xl font-bold">O valor da entrega mudou</h2>
             <p className="mt-2 text-[0.9rem] text-ink-soft">
               A loja atualizou o frete: de {formatMoney(selecao.taxa)} para {formatMoney(taxaNova)}. Nada foi cobrado.
@@ -521,11 +577,11 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
                   setTaxaNova(null);
                   setErro(null);
                 }}
-                className="h-14 w-full rounded-xl bg-orange text-[1rem] font-extrabold text-white"
+                className={cn(botaoPrincipal, "w-full")}
               >
                 Aceitar o novo total
               </button>
-              <Link href={href("/cardapio")} className="border border-line bg-card flex h-14 w-full items-center justify-center rounded-xl text-[0.95rem] font-extrabold text-dark no-underline">
+              <Link href={href("/cardapio")} className={cn(botaoSecundario, "w-full")}>
                 Voltar ao cardápio
               </Link>
             </div>
@@ -539,11 +595,11 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
           onClick={() => setAvisoLoginVisivel(false)}
         >
           <div
-            className="animate-rise w-full max-w-[480px] rounded-t-[28px] lg:rounded-[28px] bg-white px-6.5 pt-7 pb-[calc(28px+env(safe-area-inset-bottom))] text-center"
+            className="animate-rise w-full max-w-[480px] rounded-t-[22px] bg-card px-6 lg:rounded-[22px] pt-7 pb-[calc(28px+env(safe-area-inset-bottom))] text-center"
             style={{ animationDuration: "0.25s" }}
             onClick={(e) => e.stopPropagation()}
           >
-            <span className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-[#FFF6EC] text-orange">
+            <span className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-bege text-dark">
               <IconUser className="h-6 w-6" />
             </span>
             <h2 className="font-display text-xl font-bold">Falta só entrar</h2>
@@ -555,20 +611,20 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
               <button
                 type="button"
                 onClick={() => router.push(`/login?next=${encodeURIComponent(href("/pagamento"))}`)}
-                className="w-full h-14 rounded-xl bg-orange text-[1rem] font-extrabold text-white disabled:opacity-50"
+                className={cn(botaoPrincipal, "w-full")}
               >
                 Entrar
               </button>
               <Link
                 href={`/cadastro?next=${encodeURIComponent(href("/pagamento"))}`}
-                className="border border-line bg-card flex h-14 w-full items-center justify-center rounded-xl text-center text-[0.95rem] font-extrabold text-dark no-underline"
+                className={cn(botaoSecundario, "w-full")}
               >
                 Criar conta
               </Link>
               <button
                 type="button"
                 onClick={() => setAvisoLoginVisivel(false)}
-                className="mt-1 text-[0.82rem] font-bold text-ink-soft underline"
+                className="min-h-11 text-[0.85rem] font-bold text-ink-soft underline"
               >
                 Agora não
               </button>

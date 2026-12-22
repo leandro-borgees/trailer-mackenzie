@@ -103,7 +103,7 @@ export function CardapioClient({
 
   const situacao = (
     <p className="flex flex-wrap items-center gap-x-2 text-[0.8rem] text-ink-soft">
-      <span className={cn("font-extrabold", aberta ? "text-green" : "text-red")}>
+      <span className={cn("font-extrabold", aberta ? "text-sit-pronto" : "text-sit-erro")}>
         <span aria-hidden>● </span>
         {aberta ? "Aberto" : "Fechado"}
       </span>
@@ -157,7 +157,7 @@ export function CardapioClient({
       </header>
 
       {!aberta && (
-        <p role="status" className="bg-amber-tint px-4 py-3 text-center text-[0.85rem] font-bold text-amber">
+        <p role="status" className="bg-sit-erro-suave px-4 py-3 text-center text-[0.85rem] font-bold text-sit-erro">
           Estamos fechados agora. Dá pra ver o cardápio. {proximoHorario}
         </p>
       )}
@@ -280,7 +280,7 @@ function CarrinhoLateral({ aberta }: { aberta: boolean }) {
                 Ir para pagamento
               </Link>
             ) : (
-              <p className="text-center text-[0.85rem] font-bold text-amber">A loja está fechada agora.</p>
+              <p className="text-center text-[0.85rem] font-bold text-sit-erro">A loja está fechada agora.</p>
             )}
           </div>
         </>

@@ -5,7 +5,12 @@ import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 import { getConfiguracaoPagamentoPublica, lojaRecebePagamento } from "@/lib/pagamento/configuracao";
 import { getLojaPorSlug } from "@/lib/data/lojas";
 import { lerConfigEntrega } from "@/lib/entrega/cotar";
+import { getLojaAberta, getLojaDados, getTempoPreparoMinutos } from "@/lib/data/loja-config";
+import { viewportCliente } from "@/components/cliente/viewport";
+import { botaoPrincipal } from "@/components/cliente/botoes";
 import { PagamentoClient } from "./PagamentoClient";
+
+export const viewport = viewportCliente;
 
 export default async function Pagamento({ params }: { params: Promise<{ lojaSlug: string }> }) {
   const { lojaSlug } = await params;
@@ -20,7 +25,7 @@ export default async function Pagamento({ params }: { params: Promise<{ lojaSlug
           <p className="mt-2 text-[0.9rem] text-ink-soft">
             {loja.nome} ainda não está recebendo pagamentos pelo site. Nada foi cobrado.
           </p>
-          <Link href={`/l/${loja.slug}/cardapio`} className="mt-6 rounded-full bg-orange px-6 py-3 text-sm font-extrabold text-white">
+          <Link href={`/l/${loja.slug}/cardapio`} className={`${botaoPrincipal} mt-6`}>
             Voltar ao cardápio
           </Link>
         </div>
@@ -39,8 +44,17 @@ export default async function Pagamento({ params }: { params: Promise<{ lojaSlug
       ? { pedidoMinimo: cfgEntrega.pedido_minimo_entrega, acrescimoMin: cfgEntrega.entrega_acrescimo_min }
       : null;
 
+  const [aberta, dados, tempoPreparo] = isSupabaseConfigured
+    ? await Promise.all([getLojaAberta(loja.id), getLojaDados(loja.id), getTempoPreparoMinutos(loja.id)])
+    : [true, null, 20];
+  const e = dados?.endereco;
+  const retirada = e?.logradouro ? [[e.logradouro, e.numero].filter(Boolean).join(", "), e.bairro, e.cidade].filter(Boolean).join(" · ") : null;
+
   return (
     <PagamentoClient
+      aberta={aberta}
+      enderecoRetirada={retirada}
+      tempoPreparo={tempoPreparo}
       lojaId={loja.id}
       lojaSlug={loja.slug}
       mercadoPagoPublicKey={config.mercadoPagoPublicKey}

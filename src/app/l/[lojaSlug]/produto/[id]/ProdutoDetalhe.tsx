@@ -150,7 +150,7 @@ export function ProdutoDetalhe({
         <p className="mt-4 rounded-mv bg-red-tint px-3 py-2 text-[0.85rem] font-bold text-red">Esse item não está disponível hoje.</p>
       )}
       {!aberta && (
-        <p className="mt-4 rounded-mv bg-amber-tint px-3 py-2 text-[0.85rem] font-bold text-amber">A loja está fechada agora. Dá pra ver, mas não pra pedir.</p>
+        <p className="mt-4 rounded-mv bg-sit-erro-suave px-3 py-2 text-[0.85rem] font-bold text-sit-erro">A loja está fechada agora. Dá pra ver, mas não pra pedir.</p>
       )}
 
       {temTamanhos && (
