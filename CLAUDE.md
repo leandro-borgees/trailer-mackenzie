@@ -736,4 +736,4 @@ Pra testar: chaves do app de teste na Vercel + `merchant` nos módulos + reconec
 ## Pagamento: só Mercado Pago + "Conectar Mercado Pago" (2026-12-22)
 Vale sobre o que este arquivo diz antes sobre PagBank: o PagBank saiu do código (colunas continuam no banco; remover só numa migration posterior).
 Cada loja pode conectar a conta por OAuth (app "MesaViva", envs `MERCADOPAGO_CLIENT_ID/SECRET/WEBHOOK_SECRET` na Vercel; webhook `/api/webhooks/mercadopago`; tabelas `mercadopago_conexoes` e `mercadopago_oauth_estados`, só service_role; migration `2026-12-22_mercadopago_oauth.sql`, aplicada). Quem não conectou segue com o token colado.
-NÃO testado: autorização, Pix, cartão e webhook pelo OAuth (testar na `loja-teste` com conta vendedora de teste). Mercado Pago não aceita vale online; Pagar.me/Stone em avaliação.
+TESTADO em 22/12 na `loja-teste`, com dinheiro real (R$ 1): conectar, Pix (taxa 0,01) e crédito (taxa 0,03) entraram sozinhos em preparo. NÃO testado: renovação do token, desconectar e revogação. Mercado Pago não aceita vale online; Pagar.me/Stone em avaliação.
