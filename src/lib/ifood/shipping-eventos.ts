@@ -40,3 +40,16 @@ export async function aplicarEventoEntrega(lojaId: string, shipId: string, e: Ev
   if (error) throw error;
   return data !== null;
 }
+
+/** Algum pedido do site tem esta entrega do iFood? O iFood também publica a entrega como pedido comum (PLACED, CONFIRMED... com
+ * `salesChannel: POS` e o MESMO id): sem esta checagem o fluxo de pedidos importaria a entrega como um pedido duplicado do iFood. */
+export async function entregaIfoodEhNossa(lojaId: string, shipId: string): Promise<boolean> {
+  const { data, error } = await createServiceRoleClient()
+    .from("pedidos")
+    .select("id")
+    .eq("loja_id", lojaId)
+    .eq("entrega_dados->ifood->>id", shipId)
+    .limit(1);
+  if (error) throw error;
+  return (data?.length ?? 0) > 0;
+}

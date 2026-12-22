@@ -8,7 +8,7 @@ import { mapearDisputa, mapearFechamento } from "./disputa-mapper";
 import { reconciliarAberto } from "./loja-aberta";
 import { moduloIfoodAtivo } from "./modulos";
 import { classificarEventoEntrega } from "./shipping-corpo";
-import { aplicarEventoEntrega } from "./shipping-eventos";
+import { aplicarEventoEntrega, entregaIfoodEhNossa } from "./shipping-eventos";
 
 interface EventoIfood {
   id: string;
@@ -283,6 +283,8 @@ async function processarEvento(conta: ContaParaPolling, evento: EventoIfood) {
   if (evento.orderId && moduloIfoodAtivo("shipping")) {
     const entrega = classificarEventoEntrega(evento);
     if (entrega && (await aplicarEventoEntrega(lojaId, evento.orderId, entrega, evento.createdAt ?? null))) return;
+    // eco do pedido de entrega (PLACED, CONFIRMED...): é a nossa própria entrega, nunca um pedido novo do iFood
+    if (!entrega && (await entregaIfoodEhNossa(lojaId, evento.orderId))) return;
   }
   const acao = acaoDoEvento(evento.code);
   if (acao.tipo === "ignorar") return;
