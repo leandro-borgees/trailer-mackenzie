@@ -43,3 +43,35 @@ export const enderecoPendenteIfood = (d: DadosIfoodEntrega | undefined | null, a
   const restante = 15 - (agora - new Date(d.enderecoPedidoEm).getTime()) / 60000;
   return restante > 0 ? { restanteMin: Math.max(1, Math.ceil(restante)) } : null;
 };
+
+/** Entregador do iFood pedido para um pedido que NASCEU no iFood (Shipping "na plataforma"). Fica em
+ * `pedidos.entrega_dados.ifood_plataforma`, à parte de `ifood` (que é do pedido do site: o id ali é o da entrega, não o do pedido). */
+export interface DadosIfoodPlataforma {
+  estado?: string;
+  conexaoId?: string;
+  quoteId?: string;
+  valorFrete?: number;
+  codigo?: string;
+  erro?: string;
+  atualizado_em?: string;
+}
+
+const ROTULOS_PLATAFORMA: Record<string, string> = {
+  solicitando: "Pedindo o entregador…",
+  solicitada: "Procurando entregador",
+  motorista_atribuido: "Entregador a caminho da loja",
+  em_transito: "Entregador a caminho do cliente",
+  concluida: "Entregue",
+  falhou: "O iFood não achou entregador",
+  cancelando: "Cancelando a solicitação…",
+  cancelada: "Solicitação cancelada",
+  cancelamento_recusado: "Não deu para cancelar: o entregador já aceitou",
+};
+
+export const rotuloPlataformaIfood = (estado: string | undefined): string => (estado ? (ROTULOS_PLATAFORMA[estado] ?? "Entrega do iFood") : "Entrega do iFood");
+
+/** Solicitação em andamento: ocupa o pedido e bloqueia pedir outro entregador. */
+export const plataformaAtiva = (d: DadosIfoodPlataforma | undefined | null): boolean => !!d?.estado && !["cancelada", "falhou"].includes(d.estado);
+
+/** O cancelamento só vale ANTES de o entregador aceitar; o iFood responde se aceitou (evento). Aqui só a dica de tela. */
+export const plataformaPodeCancelar = (d: DadosIfoodPlataforma | undefined | null): boolean => !!d?.estado && ["solicitada", "cancelamento_recusado"].includes(d.estado);

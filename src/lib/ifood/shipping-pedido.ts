@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { conexoesDaLoja, exigirConexaoDaLoja, ErroConexao, type Conexao } from "@/lib/integracoes/conexoes";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import type { EntradaPedidoExterno } from "./shipping-corpo";
-import type { DadosIfoodEntrega } from "./shipping-tipos";
+import type { DadosIfoodEntrega, DadosIfoodPlataforma } from "./shipping-tipos";
 
 export interface PedidoParaEntrega {
   id: string;
@@ -16,14 +16,17 @@ export interface PedidoParaEntrega {
   endereco_entrega: { cep?: string; logradouro?: string; numero?: string; complemento?: string | null; bairro?: string | null; cidade?: string; uf?: string; referencia?: string | null; lat?: number; lng?: number } | null;
   taxa_entrega: number | null;
   pronto_estimado_em: string | null;
-  entrega_dados: { ifood?: DadosIfoodEntrega } | null;
+  entrega_dados: { ifood?: DadosIfoodEntrega; ifood_plataforma?: DadosIfoodPlataforma } | null;
+  origem_pedido_id: string | null;
+  integracao_id: string | null;
+  origem_dados: { tipo?: string; entregue_por?: string } | null;
 }
 
 /** Lê o pedido com a SESSÃO do usuário (a RLS só devolve pedido de loja que ele administra). */
 export async function lerPedidoParaEntrega(supabase: SupabaseClient, pedidoId: string): Promise<PedidoParaEntrega | null> {
   const { data } = await supabase
     .from("pedidos")
-    .select("id, loja_id, cliente_id, origem, tipo_entrega, status, entrega_status, endereco_entrega, taxa_entrega, pronto_estimado_em, entrega_dados")
+    .select("id, loja_id, cliente_id, origem, tipo_entrega, status, entrega_status, endereco_entrega, taxa_entrega, pronto_estimado_em, entrega_dados, origem_pedido_id, integracao_id, origem_dados")
     .eq("id", pedidoId)
     .maybeSingle();
   return (data as PedidoParaEntrega | null) ?? null;

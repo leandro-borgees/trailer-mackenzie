@@ -19,15 +19,11 @@ function post<T>(conexao: ConexaoId, caminho: string, chave: string, corpo?: unk
 
 const get = <T>(conexao: ConexaoId, caminho: string) => repetirSeTemporario(() => ifoodFetch<T>(conexao, `${BASE}${caminho}`));
 
-/** Cotação (valor, distância, prazo). Válida ~24 h. */
-export async function cotarEntregaIfood(conexao: ConexaoId, merchantId: string, lat: number, lng: number): Promise<CotacaoResumida> {
-  // HighDemand (frota saturada) vem como 400 e a doc manda repetir com espera crescente (1, 2, 4 s): 3 tentativas aqui
-  // (o lojista está esperando na tela); passou disso, a mensagem "tente em alguns minutos" aparece.
-  let bruto: unknown;
+/** GET com repetição para `HighDemand` (frota saturada, vem como 400): a doc manda esperar 1, 2, 4 s; 3 tentativas (o lojista está esperando na tela). */
+async function getComDemanda(conexao: ConexaoId, caminho: string): Promise<unknown> {
   for (let tentativa = 0; ; tentativa++) {
     try {
-      bruto = await get<unknown>(conexao, `/merchants/${merchantId}/deliveryAvailabilities?latitude=${lat}&longitude=${lng}`);
-      break;
+      return await get<unknown>(conexao, caminho);
     } catch (e) {
       const demanda = e instanceof ErroIfood && e.statusOrigem === 400 && e.detalhe?.code === "HighDemand";
       if (!demanda || tentativa >= 2) throw e;
@@ -35,10 +31,29 @@ export async function cotarEntregaIfood(conexao: ConexaoId, merchantId: string, 
       await new Promise((r) => setTimeout(r, 1000 * 2 ** tentativa));
     }
   }
-  const c = resumirCotacao(bruto);
+}
+
+/** Cotação (valor, distância, prazo). Válida ~24 h. */
+export async function cotarEntregaIfood(conexao: ConexaoId, merchantId: string, lat: number, lng: number): Promise<CotacaoResumida> {
+  const c = resumirCotacao(await getComDemanda(conexao, `/merchants/${merchantId}/deliveryAvailabilities?latitude=${lat}&longitude=${lng}`));
   if (!c) throw new ErroIfood("Resposta de cotação do iFood em formato inesperado.", 502);
   return c;
 }
+
+/** Cotação de pedido que já existe no iFood (na plataforma): o iFood sabe o endereço, só precisa do id do pedido. */
+export async function cotarPedidoNaPlataforma(conexao: ConexaoId, orderId: string): Promise<CotacaoResumida> {
+  const c = resumirCotacao(await getComDemanda(conexao, `/orders/${orderId}/deliveryAvailabilities`));
+  if (!c) throw new ErroIfood("Resposta de cotação do iFood em formato inesperado.", 502);
+  return c;
+}
+
+/** Pede o entregador (assíncrono: 202 e depois o evento REQUEST_DRIVER_SUCCESS/FAILED). A chave inclui a cotação: repetir não pede duas vezes. */
+export const solicitarEntregadorNaPlataforma = (conexao: ConexaoId, orderId: string, quoteId: string) =>
+  post<void>(conexao, `/orders/${orderId}/requestDriver`, `${orderId}:${quoteId}:solicitar`, { quoteId });
+
+/** Cancela o pedido de entregador sem cancelar o pedido. Só vale antes de o entregador aceitar (sem taxa). */
+export const cancelarSolicitacaoNaPlataforma = (conexao: ConexaoId, orderId: string, chave: string) =>
+  post<void>(conexao, `/orders/${orderId}/cancelRequestDriver`, `${orderId}:cancelar-solicitacao:${chave}`);
 
 export interface PedidoExternoCriado {
   id: string;

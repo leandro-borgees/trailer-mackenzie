@@ -1,7 +1,7 @@
 import { after, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
-import { ErroConexao } from "@/lib/integracoes/conexoes";
+import { conexaoDoPedido, ErroConexao } from "@/lib/integracoes/conexoes";
 import { MENSAGEM_MODULO_INDISPONIVEL, moduloIfoodAtivo } from "@/lib/ifood/modulos";
 import { pollExtraDepoisDeAcao } from "@/lib/ifood/eventos";
 import { ErroIfood } from "@/lib/ifood/config";
@@ -9,9 +9,14 @@ import { registrarFalha } from "@/lib/saude/registrar";
 import { registrarOperacaoShipping } from "@/lib/ifood/shipping-log";
 import { contaDaEntrega, entradaDoPedidoExterno, lerPedidoParaEntrega, podeChamarEntregador } from "@/lib/ifood/shipping-pedido";
 import { montarPedidoExterno, traduzirErroShipping } from "@/lib/ifood/shipping-corpo";
+import { gravarPlataforma } from "@/lib/ifood/shipping-plataforma";
+import { podeSolicitarNaPlataforma } from "@/lib/ifood/shipping-plataforma-regras";
 import {
   aceitarMudancaEndereco,
   cancelarEntregaIfood,
+  cancelarSolicitacaoNaPlataforma,
+  cotarPedidoNaPlataforma,
+  solicitarEntregadorNaPlataforma,
   confirmarEnderecoEntrega,
   cotarEntregaIfood,
   motivosCancelamentoEntrega,
@@ -21,7 +26,7 @@ import {
   registrarPedidoExterno,
 } from "@/lib/ifood/shipping";
 
-const ACOES = ["cotar", "registrar", "motivos", "cancelar", "endereco", "atualizar"] as const;
+const ACOES = ["cotar", "registrar", "motivos", "cancelar", "endereco", "atualizar", "cotarPlataforma", "solicitarPlataforma", "cancelarPlataforma"] as const;
 type Acao = (typeof ACOES)[number];
 
 /** Entregador do iFood para pedido do SITE (Shipping, Sob Demanda). Tudo parte do servidor: o navegador só diz o pedido e a ação;
@@ -45,9 +50,50 @@ export async function POST(request: Request) {
   const inicio = Date.now();
   const resposta = await (async () => {
   try {
-    const conta = await contaDaEntrega(pedido, typeof corpo.conexaoId === "string" ? corpo.conexaoId : undefined);
+    const naPlataforma = acao === "cotarPlataforma" || acao === "solicitarPlataforma" || acao === "cancelarPlataforma";
+    // pedido do iFood: a conta é a gravada NO PEDIDO (nunca "a da loja"); pedido do site: a gravada na entrega ou a escolhida
+    const conta = naPlataforma ? await conexaoDoPedido(pedido) : await contaDaEntrega(pedido, typeof corpo.conexaoId === "string" ? corpo.conexaoId : undefined);
+    if (conta.status !== "conectada" || !conta.merchant_id) return NextResponse.json({ error: "A conta do iFood está desconectada. Reconecte em Integrações." }, { status: 409 });
     const merchantId = conta.merchant_id as string;
     const sr = createServiceRoleClient();
+
+    if (naPlataforma) {
+      const orderId = pedido.origem_pedido_id as string;
+      const atual = pedido.entrega_dados?.ifood_plataforma;
+      if (acao === "cotarPlataforma") {
+        const motivo = podeSolicitarNaPlataforma(pedido);
+        if (motivo) return NextResponse.json({ error: motivo }, { status: 409 });
+        return NextResponse.json({ cotacao: await cotarPedidoNaPlataforma(conta.id, orderId), conexaoId: conta.id });
+      }
+      if (acao === "solicitarPlataforma") {
+        const motivo = podeSolicitarNaPlataforma(pedido);
+        if (motivo) return NextResponse.json({ error: motivo }, { status: 409 });
+        if (typeof corpo.valorFrete !== "number") return NextResponse.json({ error: "Cotação inválida." }, { status: 400 });
+        // o valor do frete NUNCA vem do navegador: cota de novo; se mudou, pede nova confirmação
+        const nova = await cotarPedidoNaPlataforma(conta.id, orderId);
+        if (Math.abs(nova.valorFrete - corpo.valorFrete) > 0.005) {
+          return NextResponse.json({ error: "O valor do frete mudou. Confira e confirme de novo.", cotacao: nova, conexaoId: conta.id }, { status: 409 });
+        }
+        await gravarPlataforma(pedido.loja_id, pedido.id, { estado: "solicitando", conexaoId: conta.id, quoteId: nova.quoteId, valorFrete: nova.valorFrete, erro: undefined });
+        try {
+          await solicitarEntregadorNaPlataforma(conta.id, orderId, nova.quoteId);
+        } catch (e) {
+          const t = traduzirErroShipping(e, "o pedido de entrega");
+          await gravarPlataforma(pedido.loja_id, pedido.id, { estado: "falhou", erro: (t?.mensagem ?? "Falha ao pedir o entregador.").slice(0, 300) });
+          throw e;
+        }
+        await gravarPlataforma(pedido.loja_id, pedido.id, { estado: "solicitada" });
+        after(() => pollExtraDepoisDeAcao(conta.id));
+        return NextResponse.json({ ok: true });
+      }
+      // cancelarPlataforma
+      if (!atual?.estado || !["solicitada", "cancelamento_recusado"].includes(atual.estado)) return NextResponse.json({ error: "Não há solicitação de entregador que possa ser cancelada." }, { status: 409 });
+      await cancelarSolicitacaoNaPlataforma(conta.id, orderId, atual.atualizado_em ?? atual.quoteId ?? "1");
+      await gravarPlataforma(pedido.loja_id, pedido.id, { estado: "cancelando" });
+      after(() => pollExtraDepoisDeAcao(conta.id));
+      return NextResponse.json({ ok: true });
+    }
+
     const shipId = pedido.entrega_dados?.ifood?.id;
     const semEntrega = () => NextResponse.json({ error: "Este pedido ainda não tem entregador do iFood." }, { status: 409 });
 
@@ -148,6 +194,6 @@ export async function POST(request: Request) {
   // log estruturado de TODA operação (sucesso ou falha): orderId, entrega, status, duração
   const status = resposta.status;
   const erro = status >= 400 ? ((await resposta.clone().json().catch(() => ({}))) as { error?: string }).error : null;
-  await registrarOperacaoShipping({ lojaId: pedido.loja_id, pedidoId: pedido.id, shipId: pedido.entrega_dados?.ifood?.id ?? null, operacao: acao, statusHttp: status, duracaoMs: Date.now() - inicio, erro });
+  await registrarOperacaoShipping({ lojaId: pedido.loja_id, pedidoId: pedido.id, shipId: pedido.entrega_dados?.ifood?.id ?? pedido.origem_pedido_id ?? null, operacao: acao, statusHttp: status, duracaoMs: Date.now() - inicio, erro });
   return resposta;
 }

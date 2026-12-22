@@ -25,6 +25,7 @@ import type { Disputa, PedidoAdmin, StatusPedido } from "@/lib/types";
 import { EstadoRastreioLinha, RastreioBotoes, usePosicoes } from "./RastreioBotoes";
 import { DetalheExpedicao, type DefinirResponsavel } from "./Expedicao";
 import { EntregaIfood } from "./EntregaIfood";
+import { EntregaIfoodPlataforma } from "./EntregaIfoodPlataforma";
 import { modalidade, responsavelDoPedido, rotuloModalidade, situacaoPronto } from "@/lib/pedidos/expedicao";
 import { DetalhePedidoCorpo, formatarDecorrido, painelLateral } from "./pedido-comum";
 import { ehEntregaPropria, rotuloStatusPedido, temEtapaDeEntrega } from "@/lib/entrega/pedido";
@@ -944,6 +945,7 @@ export function AdminPedidosView({
             )}
 
             {entregaIfood && <EntregaIfood key={`ifood-${aberto.id}`} pedido={aberto} />}
+            {entregaIfood && <EntregaIfoodPlataforma key={`ifood-plat-${aberto.id}`} pedido={aberto} />}
             <DetalheExpedicao key={aberto.id} pedido={aberto} onDefinir={"pronto_em" in aberto ? onDefinirResponsavel : undefined} />
             {etapaDoPedido(aberto) === "pronto" && lembreteEmbalagem(aberto) && (
               <p className="flex items-center gap-2 rounded-lg bg-admin-warning-soft px-3 py-2 text-sm font-extrabold text-admin-warning-foreground">

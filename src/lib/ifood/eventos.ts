@@ -9,6 +9,8 @@ import { reconciliarAberto } from "./loja-aberta";
 import { moduloIfoodAtivo } from "./modulos";
 import { classificarEventoEntrega } from "./shipping-corpo";
 import { aplicarEventoEntrega, entregaIfoodEhNossa } from "./shipping-eventos";
+import { aplicarEventoPlataforma } from "./shipping-plataforma";
+import { classificarEventoPlataforma } from "./shipping-plataforma-regras";
 
 interface EventoIfood {
   id: string;
@@ -283,6 +285,9 @@ async function processarEvento(conta: ContaParaPolling, evento: EventoIfood) {
   if (evento.orderId && moduloIfoodAtivo("shipping")) {
     const entrega = classificarEventoEntrega(evento);
     if (entrega && (await aplicarEventoEntrega(lojaId, evento.orderId, entrega, evento.createdAt ?? null))) return;
+    // entregador do iFood pedido para um pedido que nasceu no iFood (só vale se pedimos por aqui)
+    const plataforma = classificarEventoPlataforma(evento);
+    if (plataforma && (await aplicarEventoPlataforma(lojaId, evento.orderId, plataforma, evento.createdAt ?? null))) return;
     // eco do pedido de entrega (PLACED, CONFIRMED...): é a nossa própria entrega, nunca um pedido novo do iFood
     if (!entrega && (await entregaIfoodEhNossa(lojaId, evento.orderId))) return;
   }

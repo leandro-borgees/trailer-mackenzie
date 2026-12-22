@@ -167,3 +167,9 @@ export const motivosCancelarEntregaIfood = (pedidoId: string) => shipping<{ moti
 export const cancelarEntregaDoIfood = (pedidoId: string, codigo: string) => shipping<{ ok: true }>(pedidoId, "cancelar", { codigo });
 export const responderEnderecoEntregaIfood = (pedidoId: string, op: "aceitar" | "negar" | "confirmar") => shipping<{ ok: true }>(pedidoId, "endereco", { op });
 export const atualizarEntregaIfood = (pedidoId: string) => shipping<{ ok: true; localizacao: { lat: number; lng: number; previstoEm: string | null } | null; confianca: string | null }>(pedidoId, "atualizar");
+
+// Pedido que nasceu no iFood (entrega da loja) pedindo entregador do iFood (Shipping "na plataforma").
+export const cotarEntregadorPlataformaIfood = (pedidoId: string) => shipping<{ cotacao: CotacaoEntregaIfood; conexaoId: string }>(pedidoId, "cotarPlataforma");
+/** O servidor cota de novo: se o valor mudou, recusa com 409 e devolve a cotação nova em `error.dados.cotacao`. */
+export const pedirEntregadorPlataformaIfood = (pedidoId: string, valorFrete: number) => shipping<{ ok: true }>(pedidoId, "solicitarPlataforma", { valorFrete });
+export const cancelarPedidoDeEntregadorPlataformaIfood = (pedidoId: string) => shipping<{ ok: true }>(pedidoId, "cancelarPlataforma");
