@@ -29,9 +29,9 @@ export const metodoLabel: Record<string, string> = {
   credito: "Crédito",
 };
 
-const origemCancelamento: Record<string, string> = { CONSUMER: "o cliente", RESTAURANT: "a loja", IFOOD: "o iFood", "99FOOD": "a 99Food", COURIER: "o entregador", AUTO: "o sistema" };
+const origemCancelamento: Record<string, string> = { CONSUMER: "pelo cliente", RESTAURANT: "pela loja", IFOOD: "pelo iFood", "99FOOD": "pela 99Food", COURIER: "pelo entregador", AUTO: "pelo sistema" };
 function rotuloOrigemCancelamento(origem: string): string {
-  return origemCancelamento[origem.toUpperCase()] ?? origem.toLowerCase();
+  return origemCancelamento[origem.toUpperCase()] ?? `por ${origem.toLowerCase()}`;
 }
 
 export function resumoItens(p: PedidoAdmin) {
@@ -138,7 +138,7 @@ export function DetalhePedidoCorpo({
         <p className="flex items-start gap-2 rounded-lg bg-admin-destructive-soft px-4 py-3 text-sm text-admin-destructive">
           <AlertTriangle className="mt-0.5 size-4 shrink-0" />
           <span>
-            Cancelado{dados.cancelamento?.origem ? ` por ${rotuloOrigemCancelamento(dados.cancelamento.origem)}` : ""}
+            Cancelado{dados.cancelamento?.origem ? ` ${rotuloOrigemCancelamento(dados.cancelamento.origem)}` : ""}
             {dados.cancelamento?.motivo ? `: ${dados.cancelamento.motivo}` : ""}
           </span>
         </p>
