@@ -12,7 +12,7 @@ import {
   atualizarTamanhosSupabase,
 } from "@/lib/data/produtos-admin";
 import { useToast } from "@/components/ui/toast/toast-context";
-import { sincronizarDisponibilidadeIfood, sincronizarPrecoIfood } from "@/lib/data/integracoes-actions";
+import { sincronizarDisponibilidadeIfood, sincronizarPrecoIfood, sincronizarComplementosIfood } from "@/lib/data/integracoes-actions";
 import { AdminCardapioView, type EdicaoProdutoInput, type NovoProdutoInput } from "./AdminCardapioView";
 import type { InfoIfoodCardapio } from "@/lib/data/ifood-cardapio";
 import type { Produto } from "@/lib/types";
@@ -59,7 +59,7 @@ export function AdminCardapioSupabase({
       let complementosOk = true;
       if (input.grupos && input.grupos.length > 0) {
         try {
-          produtoFinal = { ...novo, grupos: await salvarComplementosSupabase(novo.id, input.grupos) };
+          produtoFinal = { ...novo, grupos: await salvarComplementosSupabase(lojaId, novo.id, input.grupos) };
         } catch (e) {
           // o produto já existe; só os complementos falharam — dá pra refazer em Editar
           console.error(e);
@@ -116,7 +116,7 @@ export function AdminCardapioSupabase({
       };
       await atualizarProdutoSupabase(id, campos);
       const tamanhos = input.tamanhos ? await atualizarTamanhosSupabase(id, input.tamanhos) : undefined;
-      const grupos = input.grupos ? await salvarComplementosSupabase(id, input.grupos) : undefined;
+      const grupos = input.grupos ? await salvarComplementosSupabase(lojaId, id, input.grupos) : undefined;
       // o preço salvo é o BASE: some a marca de promoção (preco_original) até a página recarregar.
       const mudouPreco = input.preco !== undefined || !!tamanhos;
       setProdutos((atual) =>
@@ -133,6 +133,17 @@ export function AdminCardapioSupabase({
         ),
       );
       mostrarToast("Produto atualizado");
+      // complementos com preço ou pausa alterados: o iFood recebe por PATCH (nome e foto pedem "Reenviar item")
+      if (grupos) {
+        const antes = new Map((anterior.find((p) => p.id === id)?.grupos ?? []).flatMap((g) => g.opcoes).map((o) => [o.id, o]));
+        const agora = grupos.flatMap((g) => g.opcoes).filter((o) => antes.has(o.id));
+        const precos = agora.filter((o) => Number(antes.get(o.id)!.preco) !== Number(o.preco)).map((o) => o.id);
+        const pausas = agora.filter((o) => antes.get(o.id)!.disponivel !== o.disponivel).map((o) => o.id);
+        if (precos.length || pausas.length) {
+          const falhas = await sincronizarComplementosIfood(id, precos, pausas).catch((e: Error) => [e.message]);
+          if (falhas.length) mostrarToast(falhas.join(" · "), "erro");
+        }
+      }
       // marketplaces: leva o preço novo ao iFood depois de gravar aqui; falha avisa, nunca desfaz a edição
       if (mudouPreco) {
         const contas = await sincronizarPrecoIfood(id).catch(() => []);

@@ -9,6 +9,9 @@ export interface OpcaoRascunho {
   preco: string;
   disponivel: boolean;
   ifood_opcao_id?: string | null;
+  imagem_url?: string | null;
+  /** foto escolhida e ainda não enviada */
+  imagemArquivo?: File | null;
 }
 
 export interface GrupoRascunho {
@@ -33,6 +36,7 @@ export function paraRascunho(grupos: ProdutoGrupo[]): GrupoRascunho[] {
       preco: String(o.preco),
       disponivel: o.disponivel,
       ifood_opcao_id: o.ifood_opcao_id ?? null,
+      imagem_url: o.imagem_url ?? null,
     })),
   }));
 }

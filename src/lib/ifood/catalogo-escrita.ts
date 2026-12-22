@@ -8,6 +8,9 @@ export interface OpcaoParaIfood {
   nome: string;
   preco: number;
   disponivel: boolean;
+  imagem_url?: string | null;
+  /** preenchido depois do upload no iFood */
+  imagePath?: string;
 }
 export interface GrupoParaIfood {
   id: string;
@@ -46,6 +49,8 @@ export interface ProdutoParaIfood {
   categoria: string | null;
   preco: number;
   disponivel: boolean;
+  imagem_url?: string | null;
+  imagePath?: string;
   tamanhos: { nome: string; preco: number }[];
   grupos: GrupoParaIfood[];
   /** vazio = o item vale igual em todos os canais */
@@ -57,7 +62,7 @@ export interface ProdutoParaIfood {
 export type StatusIfood = "AVAILABLE" | "UNAVAILABLE";
 export interface CorpoItemIfood {
   item: { id: string; type: "DEFAULT"; categoryId: string; productId: string; status: StatusIfood; price: { value: number }; externalCode: string; shifts?: { startTime: string; endTime: string; monday: boolean; tuesday: boolean; wednesday: boolean; thursday: boolean; friday: boolean; saturday: boolean; sunday: boolean }[]; contextModifiers?: { catalogContext: ContextoIfood; price?: { value: number }; status: StatusIfood }[] };
-  products: { id: string; name: string; description?: string; optionGroups?: { id: string; min: number; max: number }[] }[];
+  products: { id: string; name: string; description?: string; imagePath?: string; optionGroups?: { id: string; min: number; max: number }[] }[];
   optionGroups: { id: string; name: string; status: StatusIfood; optionGroupType: string; optionIds: string[] }[];
   options: { id: string; productId: string; status: StatusIfood; price: { value: number } }[];
 }
@@ -135,6 +140,7 @@ export function corpoDoItem(p: ProdutoParaIfood, categoriaId: string, itemIdExis
   const idProduto = idEstavel(`produto:${p.id}`);
   const products: CorpoItemIfood["products"] = [{ id: idProduto, name: p.nome.trim() }];
   if (p.descricao?.trim()) products[0].description = p.descricao.trim();
+  if (p.imagePath) products[0].imagePath = p.imagePath;
   const optionGroups: CorpoItemIfood["optionGroups"] = [];
   const options: CorpoItemIfood["options"] = [];
   const refs: { id: string; min: number; max: number }[] = [];
@@ -145,7 +151,7 @@ export function corpoDoItem(p: ProdutoParaIfood, categoriaId: string, itemIdExis
     for (const o of g.opcoes) {
       const oid = o.ifood_opcao_id || idEstavel(`opcao:${o.id}`);
       const pid = idEstavel(`produto-opcao:${o.id}`);
-      products.push({ id: pid, name: o.nome.trim() });
+      products.push({ id: pid, name: o.nome.trim(), ...(o.imagePath ? { imagePath: o.imagePath } : {}) });
       options.push({ id: oid, productId: pid, status: status(o.disponivel), price: { value: dinheiro(o.preco) } });
       ids.push(oid);
     }

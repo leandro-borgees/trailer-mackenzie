@@ -22,3 +22,13 @@ export function corpoStatusItem(itemId: string, disponivel: boolean, porCanal: {
     ...(porCanal.length ? { statusByCatalog: porCanal.map((c) => ({ status: s(c.disponivel), catalogContext: c.contexto })) } : {}),
   };
 }
+
+/** Corpos de PATCH /options/price e /options/status (complemento). Preço 0 vale: complemento pode ser grátis. */
+export function corpoPrecoOpcao(optionId: string, preco: number) {
+  if (!(preco >= 0)) throw new Error("O preço do complemento é inválido.");
+  return { optionId, price: { value: dinheiro(preco) } };
+}
+export function corpoStatusOpcao(optionId: string, disponivel: boolean) {
+  const status: StatusIfood = disponivel ? "AVAILABLE" : "UNAVAILABLE";
+  return { optionId, status };
+}

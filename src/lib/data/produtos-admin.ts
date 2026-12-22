@@ -101,7 +101,7 @@ export async function publicarProdutoSupabase(id: string): Promise<void> {
 // (atualiza os que têm id, cria os novos, apaga os que saíram) — assim os
 // vínculos com o iFood e os ids dos que ficaram são preservados. A RLS deixa
 // só o admin da loja dona do produto escrever.
-export async function salvarComplementosSupabase(produtoId: string, rascunho: GrupoRascunho[]): Promise<ProdutoGrupo[]> {
+export async function salvarComplementosSupabase(lojaId: string, produtoId: string, rascunho: GrupoRascunho[]): Promise<ProdutoGrupo[]> {
   const { createClient } = await import("@/lib/supabase/client");
   const supabase = createClient();
   const grupos = limparRascunho(rascunho);
@@ -140,7 +140,9 @@ export async function salvarComplementosSupabase(produtoId: string, rascunho: Gr
     }
 
     for (const [i, o] of g.opcoes.entries()) {
-      const camposOpcao = { nome: o.nome, preco: Number(o.preco), disponivel: o.disponivel, ordem: i };
+      // `imagem_url` só entra quando há foto nova: sem foto a gravação fica como antes
+      const foto = o.imagemArquivo ? { imagem_url: await uploadImagemProdutoSupabase(lojaId, o.imagemArquivo) } : {};
+      const camposOpcao = { nome: o.nome, preco: Number(o.preco), disponivel: o.disponivel, ordem: i, ...foto };
       const { error } = o.id
         ? await supabase.from("produto_opcoes").update(camposOpcao).eq("id", o.id)
         : await supabase.from("produto_opcoes").insert({ ...camposOpcao, grupo_id: grupoId });

@@ -3,7 +3,7 @@
 // Editor de grupos de complementos de um produto (ex.: "Adicionais", "Escolha
 // o molho"), usado dentro do diálogo de edição do cardápio. Controlado: quem
 // usa guarda o rascunho e só grava ao salvar o produto.
-import { Plus, Trash2 } from "lucide-react";
+import { ImagePlus, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/shadcn/button";
 import { Input } from "@/components/ui/shadcn/input";
 import { Switch } from "@/components/ui/shadcn/switch";
@@ -74,6 +74,10 @@ export function ComplementosEditor({ grupos, onChange }: { grupos: GrupoRascunho
                   placeholder="R$"
                   className="w-24 flex-none"
                 />
+                <label className="flex size-9 flex-none cursor-pointer items-center justify-center overflow-hidden rounded-md border border-admin-border" title={o.imagemArquivo ? o.imagemArquivo.name : "Foto do complemento (JPG ou PNG)"}>
+                  {o.imagemArquivo || o.imagem_url ? <span className={`text-[10px] font-bold ${o.imagemArquivo ? "text-admin-primary" : "text-admin-muted-foreground"}`}>{o.imagemArquivo ? "Nova" : "Foto ✓"}</span> : <ImagePlus className="size-4" />}
+                  <input type="file" accept="image/jpeg,image/png" aria-label={`Foto da opção ${o.nome || oi + 1}`} className="hidden" onChange={(e) => atualizarOpcao(gi, oi, { imagemArquivo: e.target.files?.[0] ?? null })} />
+                </label>
                 <Switch
                   aria-label={`Opção ${o.nome || oi + 1} disponível`}
                   checked={o.disponivel}

@@ -46,6 +46,7 @@ export interface ProdutoOpcao {
   disponivel: boolean;
   ordem: number;
   ifood_opcao_id?: string | null;
+  imagem_url?: string | null;
 }
 
 /** Grupo de complementos de um produto (ex.: "Adicionais", "Escolha o molho"). */

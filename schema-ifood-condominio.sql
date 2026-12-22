@@ -1300,6 +1300,7 @@ create table produto_opcoes (
   disponivel boolean not null default true,
   ordem int not null default 0,
   ifood_opcao_id text,
+  imagem_url text,
   criado_em timestamptz not null default now()
 );
 

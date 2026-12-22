@@ -16,6 +16,7 @@ function io(sobrepor: Partial<IoPublicacao> = {}) {
   const base: IoPublicacao = {
     listarCategorias: async () => (chamadas.push("listar"), [{ id: "c1", name: "Lanches" }]),
     criarCategoria: async () => (chamadas.push("criarCategoria"), { id: "novo" }),
+    enviarImagem: async (url) => (chamadas.push("foto"), `ifood/${url}`),
     enviarItem: async () => void chamadas.push("enviar"),
     gravarVinculo: async () => void chamadas.push("vinculo"),
   };
@@ -63,6 +64,20 @@ describe("executarPublicacao", () => {
     const t = io({ enviarItem: async () => { throw new ErroIfood("x", 502, 400); } });
     await expect(executarPublicacao(produto, undefined, t.io)).rejects.toMatchObject({ statusOrigem: 400 });
     expect(t.chamadas).not.toContain("vinculo");
+  });
+
+  it("fotos do produto e dos complementos sobem antes do envio e vão no corpo", async () => {
+    let corpo: { products: { name: string; imagePath?: string }[] } | undefined;
+    const t = io({ enviarItem: async (c) => void (corpo = c) });
+    const opcao = { id: "o1", ifood_opcao_id: null, nome: "Bacon", preco: 2, disponivel: true, imagem_url: "b.png" };
+    await executarPublicacao({ ...produto, imagem_url: "x.jpg", grupos: [{ id: "g1", ifood_grupo_id: null, nome: "Extras", minimo: 0, maximo: 1, opcoes: [opcao] }] }, undefined, t.io);
+    expect(corpo?.products.map((p) => p.imagePath)).toEqual(["ifood/x.jpg", "ifood/b.png"]);
+  });
+
+  it("foto recusada: nada é enviado", async () => {
+    const t = io({ enviarImagem: async () => { throw new ErroIfood("foto", 422); } });
+    await expect(executarPublicacao({ ...produto, imagem_url: "x.webp" }, undefined, t.io)).rejects.toThrow("foto");
+    expect(t.chamadas).toEqual([]);
   });
 
   it("produto inválido: nenhuma chamada ao iFood", async () => {

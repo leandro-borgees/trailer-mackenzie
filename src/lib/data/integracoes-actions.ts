@@ -113,6 +113,12 @@ export async function sincronizarPrecoIfood(produtoId: string): Promise<Resultad
   return dados.contas ?? [];
 }
 
+/** Depois de salvar complementos: leva preço/status das opções alteradas ao iFood. Devolve o que falhou. */
+export async function sincronizarComplementosIfood(produtoId: string, precos: string[], status: string[]): Promise<string[]> {
+  const dados = await chamar<{ falhas?: string[] }>("cardapio/complementos", { produtoId, precos, status });
+  return dados.falhas ?? [];
+}
+
 export type CanalIfood = { contexto: "DEFAULT" | "WHITELABEL" | "INDOOR"; preco?: number; disponivel?: boolean };
 
 /** "Enviar ao iFood": cria ou atualiza o produto no catálogo (com preço/status por canal, se informados). */

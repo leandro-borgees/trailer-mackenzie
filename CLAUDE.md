@@ -743,3 +743,6 @@ TESTADO em 22/12 na `loja-teste`, com dinheiro real (R$ 1): conectar, Pix (taxa 
 Desenho: `docs/superpowers/specs/2026-12-22-whatsapp-pedidos-design.md`; código em `src/lib/whatsapp`; tela Gestão > WhatsApp; cartão por `/pagar/[token]`.
 Migrations `whatsapp_pedidos` e `whatsapp_fase2` APLICADAS; a do cron segue em `migrations-pendentes`. Desligado até existirem `WHATSAPP_APP_SECRET` e `WHATSAPP_VERIFY_TOKEN` (lista de lojas em `WHATSAPP_LOJAS`, padrão `loja-teste`).
 Reaproveita o app Meta já aprovado (o do Depox) com override de webhook por número: NÃO conectar número que já funciona no Depox/Pulso. NADA testado contra Meta/OpenAI reais.
+
+## iFood Catalog: itens do checklist de homologação (22/12, só local)
+Checklist recebido no chamado 38307465. Feito: foto de produto e de complemento sobe ao iFood (`/image/upload`, só JPG/PNG até 5 MB) no "Enviar ao iFood"; preço e pausa de complemento salvos no Cardápio vão por `PATCH /options/price|status`; nome e foto pedem "Reenviar item". Falta: aplicar `2026-12-30_opcoes_imagem.sql` ANTES de publicar, testar na `loja-teste` e gravar os 3 vídeos.

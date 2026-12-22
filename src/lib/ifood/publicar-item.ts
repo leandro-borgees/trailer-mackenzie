@@ -6,6 +6,7 @@ import { ErroIfood } from "./config";
 import { acharCategoria, corpoDaCategoria, corpoDoItem, nomeDaCategoria, validarItem, type CanalParaIfood, type HorarioParaIfood, type CorpoItemIfood, type ProdutoParaIfood } from "./catalogo-escrita";
 import { contasCatalogo, resolverFonte } from "./importar-cardapio";
 import { repetirSeTemporario } from "./repetir";
+import { paraDataUri, urlDeImagemPermitida } from "./imagem";
 
 export interface ResultadoPublicacao {
   itemId: string;
@@ -18,6 +19,8 @@ export interface ResultadoPublicacao {
 export interface IoPublicacao {
   listarCategorias(): Promise<{ id: string; name: string }[]>;
   criarCategoria(corpo: ReturnType<typeof corpoDaCategoria>): Promise<{ id: string }>;
+  /** sobe a foto e devolve o `imagePath` do iFood */
+  enviarImagem(url: string, nome: string): Promise<string>;
   enviarItem(corpo: CorpoItemIfood): Promise<void>;
   /** só é chamado DEPOIS de o iFood aceitar o item */
   gravarVinculo(itemId: string, corpo: CorpoItemIfood): Promise<void>;
@@ -27,24 +30,37 @@ export async function executarPublicacao(produto: ProdutoParaIfood, itemIdExiste
   // valida ANTES de qualquer chamada: produto recusado não cria categoria nem mexe no iFood
   const problemas = validarItem(produto);
   if (problemas.length) throw new Error(problemas.join(" "));
+  // fotos ANTES de categoria e item: o PUT apaga o que for omitido, então sem a foto pronta nada é enviado
+  const caminhos = new Map<string, string>();
+  const foto = async (url: string | null | undefined, nome: string) => {
+    if (!url) return undefined;
+    if (!caminhos.has(url)) caminhos.set(url, await io.enviarImagem(url, nome));
+    return caminhos.get(url);
+  };
+  const comFotos: ProdutoParaIfood = { ...produto, imagePath: await foto(produto.imagem_url, produto.nome), grupos: [] };
+  for (const g of produto.grupos) {
+    const opcoes = [];
+    for (const o of g.opcoes) opcoes.push({ ...o, imagePath: await foto(o.imagem_url, o.nome) });
+    comFotos.grupos.push({ ...g, opcoes });
+  }
   const nomeCategoria = nomeDaCategoria(produto);
   const categorias = await repetirSeTemporario(() => io.listarCategorias());
   const existente = acharCategoria(categorias, nomeCategoria);
   // criar categoria NÃO repete sozinho: se o tempo esgotar depois de criada, repetir duplicaria
   const categoria = existente ?? (await io.criarCategoria(corpoDaCategoria(nomeCategoria)));
 
-  const corpo = corpoDoItem(produto, categoria.id, itemIdExistente);
+  const corpo = corpoDoItem(comFotos, categoria.id, itemIdExistente);
   await repetirSeTemporario(() => io.enviarItem(corpo));
   await io.gravarVinculo(corpo.item.id, corpo);
   return { itemId: corpo.item.id, categoriaId: categoria.id, criado: !itemIdExistente };
 }
 
-const SELECAO = "id, loja_id, nome, descricao, categoria, preco, disponivel_hoje, ativo, ifood_item_id, produto_tamanhos(nome, preco, ordem), produto_grupos(id, ifood_grupo_id, nome, minimo, maximo, ordem, produto_opcoes(id, ifood_opcao_id, nome, preco, disponivel, ordem))";
+const SELECAO = "id, loja_id, nome, descricao, categoria, preco, disponivel_hoje, ativo, imagem_url, ifood_item_id, produto_tamanhos(nome, preco, ordem), produto_grupos(id, ifood_grupo_id, nome, minimo, maximo, ordem, produto_opcoes(id, ifood_opcao_id, nome, preco, disponivel, ordem, imagem_url))";
 
 type Linha = {
-  id: string; nome: string; descricao: string | null; categoria: string | null; preco: number; disponivel_hoje: boolean; ativo: boolean; ifood_item_id: string | null;
+  id: string; nome: string; descricao: string | null; categoria: string | null; preco: number; disponivel_hoje: boolean; ativo: boolean; imagem_url: string | null; ifood_item_id: string | null;
   produto_tamanhos: { nome: string; preco: number; ordem: number }[];
-  produto_grupos: { id: string; ifood_grupo_id: string | null; nome: string; minimo: number; maximo: number; ordem: number; produto_opcoes: { id: string; ifood_opcao_id: string | null; nome: string; preco: number; disponivel: boolean; ordem: number }[] }[];
+  produto_grupos: { id: string; ifood_grupo_id: string | null; nome: string; minimo: number; maximo: number; ordem: number; produto_opcoes: { id: string; ifood_opcao_id: string | null; nome: string; preco: number; disponivel: boolean; ordem: number; imagem_url: string | null }[] }[];
 };
 
 const porOrdem = <T extends { ordem: number }>(a: T[]) => [...a].sort((x, y) => x.ordem - y.ordem);
@@ -57,6 +73,7 @@ function paraProduto(l: Linha): ProdutoParaIfood {
     categoria: l.categoria,
     preco: Number(l.preco),
     disponivel: l.disponivel_hoje,
+    imagem_url: l.imagem_url,
     tamanhos: porOrdem(l.produto_tamanhos).map((t) => ({ nome: t.nome, preco: Number(t.preco) })),
     grupos: porOrdem(l.produto_grupos).map((g) => ({
       id: g.id,
@@ -64,7 +81,7 @@ function paraProduto(l: Linha): ProdutoParaIfood {
       nome: g.nome,
       minimo: g.minimo,
       maximo: g.maximo,
-      opcoes: porOrdem(g.produto_opcoes).map((o) => ({ id: o.id, ifood_opcao_id: o.ifood_opcao_id, nome: o.nome, preco: Number(o.preco), disponivel: o.disponivel })),
+      opcoes: porOrdem(g.produto_opcoes).map((o) => ({ id: o.id, ifood_opcao_id: o.ifood_opcao_id, nome: o.nome, preco: Number(o.preco), disponivel: o.disponivel, imagem_url: o.imagem_url })),
     })),
   };
 }
@@ -109,6 +126,15 @@ export async function publicarProduto(lojaId: string, produtoId: string, canais:
         if (e instanceof ErroIfood && (e.statusOrigem === 404 || e.statusOrigem === 405)) return ifoodPost<{ id: string }>(conexao, `${m}/categories`, corpo);
         throw e;
       }
+    },
+    async enviarImagem(url, nome) {
+      if (!urlDeImagemPermitida(url, process.env.NEXT_PUBLIC_SUPABASE_URL ?? "")) throw new ErroIfood(`A foto de "${nome}" não pode ser enviada: cadastre a foto de novo.`, 422);
+      const resposta = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(15_000) });
+      if (!resposta.ok) throw new ErroIfood(`Não foi possível ler a foto de "${nome}".`, 422);
+      const image = paraDataUri(new Uint8Array(await resposta.arrayBuffer()), nome);
+      const r = await ifoodPost<{ imagePath?: string }>(conexao, `${m}/image/upload`, { image });
+      if (!r?.imagePath) throw new ErroIfood(`O iFood não devolveu o endereço da foto de "${nome}".`, 502);
+      return r.imagePath;
     },
     async enviarItem(corpo) {
       await ifoodPut(conexao, `${m}/items`, corpo);
