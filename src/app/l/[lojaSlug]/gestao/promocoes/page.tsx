@@ -1,3 +1,4 @@
+import { modoDemo } from "@/lib/mock/demo/modo";
 import { notFound } from "next/navigation";
 import { getLojaPorSlug } from "@/lib/data/lojas";
 import { getProdutos } from "@/lib/data/produtos";
@@ -14,7 +15,7 @@ export default async function GestaoPromocoes({ params }: { params: Promise<{ lo
   if (!loja) notFound();
 
   const [promocoes, produtos, estoque, insumos] = await Promise.all([
-    isSupabaseConfigured ? getPromocoesAdmin(loja.id) : [],
+    isSupabaseConfigured || modoDemo ? getPromocoesAdmin(loja.id) : [],
     getProdutos(loja.id),
     isSupabaseConfigured ? getDadosEstoque(loja.id) : null,
     isSupabaseConfigured ? getDadosInsumos(loja.id) : null,

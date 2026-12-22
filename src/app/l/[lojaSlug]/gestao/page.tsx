@@ -1,3 +1,4 @@
+import { modoDemo } from "@/lib/mock/demo/modo";
 import { notFound } from "next/navigation";
 import { getLojaPorSlug } from "@/lib/data/lojas";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
@@ -33,5 +34,6 @@ export default async function AdminDashboard({ params }: { params: Promise<{ loj
     );
   }
 
-  return <AdminDashboardMock nomeLoja={loja.nome} />;
+  const [pedidos, disputas] = modoDemo ? await Promise.all([getPedidosAdmin(loja.id), getDisputasPendentes(loja.id)]) : [undefined, []];
+  return <AdminDashboardMock nomeLoja={loja.nome} pedidosDemo={pedidos} disputasDemo={disputas} />;
 }

@@ -1,3 +1,4 @@
+import { modoDemo, vazia } from "@/lib/mock/demo/modo";
 export interface LojaWhatsapp {
   numero: string | null;
   chatbot_ativo: boolean;
@@ -11,6 +12,7 @@ export interface LojaWhatsapp {
 
 // Sem a tabela (migration ainda não aplicada) devolve null em vez de derrubar a tela.
 export async function getLojaWhatsapp(lojaId: string): Promise<LojaWhatsapp | null> {
+  if (modoDemo) return vazia(lojaId) ? null : (await import("@/lib/mock/demo/gestao")).demoWhatsapp;
   const { createClient } = await import("@/lib/supabase/server");
   const supabase = await createClient();
   const { data, error } = await supabase

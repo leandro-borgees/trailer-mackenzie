@@ -1,3 +1,4 @@
+import { modoDemo } from "@/lib/mock/demo/modo";
 import { notFound } from "next/navigation";
 import { getLojaPorSlug } from "@/lib/data/lojas";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
@@ -14,9 +15,10 @@ export default async function PedidoPage({ params }: { params: Promise<{ lojaSlu
   const loja = await getLojaPorSlug(lojaSlug);
   if (!loja) notFound();
 
-  if (isSupabaseConfigured) {
+  // demonstração: pedido fictício usa a tela real; o criado no checkout cai na do store
+  if (isSupabaseConfigured || (modoDemo && (await getPedidoComItens(id)))) {
     const pedido = await getPedidoComItens(id);
-    if (!pedido || pedido.loja_id !== loja.id) notFound();
+    if (!pedido || (!modoDemo && pedido.loja_id !== loja.id)) notFound();
     const dados = await getLojaDados(loja.id);
     const e = dados.endereco;
     const endereco = e.logradouro ? [[e.logradouro, e.numero].filter(Boolean).join(", "), e.bairro, e.cidade].filter(Boolean).join(", ") : null;

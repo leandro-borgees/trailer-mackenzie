@@ -1,3 +1,4 @@
+import { modoDemo, ID_VAZIO } from "@/lib/mock/demo/modo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { LojaShell } from "@/components/ui/LojaShell";
@@ -42,9 +43,11 @@ export default async function Pagamento({ params }: { params: Promise<{ lojaSlug
   const entrega =
     cfgEntrega && cfgEntrega.entrega_ativa && cfgEntrega.entrega_modo === "propria" && cfgEntrega.loja_lat != null
       ? { pedidoMinimo: cfgEntrega.pedido_minimo_entrega, acrescimoMin: cfgEntrega.entrega_acrescimo_min }
-      : null;
+      : modoDemo && loja.id !== ID_VAZIO
+        ? { pedidoMinimo: 20, acrescimoMin: 20 }
+        : null;
 
-  const [aberta, dados, tempoPreparo] = isSupabaseConfigured
+  const [aberta, dados, tempoPreparo] = isSupabaseConfigured || modoDemo
     ? await Promise.all([getLojaAberta(loja.id), getLojaDados(loja.id), getTempoPreparoMinutos(loja.id)])
     : [true, null, 20];
   const e = dados?.endereco;

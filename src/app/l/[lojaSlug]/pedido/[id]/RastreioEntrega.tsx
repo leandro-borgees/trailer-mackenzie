@@ -1,5 +1,7 @@
 "use client";
 
+import { modoDemo } from "@/lib/mock/demo/modo";
+import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { createClient } from "@/lib/supabase/client";
@@ -31,6 +33,11 @@ export function RastreioEntrega({ pedidoId, endereco }: { pedidoId: string; ende
   const [agora, setAgora] = useState(() => Date.now());
 
   useEffect(() => {
+    if (!isSupabaseConfigured) {
+      // demonstração: uma posição parada perto da loja
+      if (modoDemo) queueMicrotask(() => setPos({ lat: -23.536, lng: -46.744, atualizado_em: new Date().toISOString() }));
+      return;
+    }
     let desmontado = false;
     const supabase = createClient();
     async function consultar() {

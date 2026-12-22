@@ -1,3 +1,4 @@
+import { modoDemo, vazia } from "@/lib/mock/demo/modo";
 export interface ClienteAdmin {
   cliente_id: string;
   pedidos: number;
@@ -12,6 +13,7 @@ export interface ClienteAdmin {
 export async function getClientesAdmin(
   lojaId: string,
 ): Promise<(ClienteAdmin & { nome: string; celular: string; email: string | null })[]> {
+  if (modoDemo) return vazia(lojaId) ? [] : (await import("@/lib/mock/demo/gestao")).demoClientes;
   const { createClient } = await import("@/lib/supabase/server");
   const supabase = await createClient();
 

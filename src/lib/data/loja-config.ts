@@ -1,3 +1,4 @@
+import { modoDemo, vazia } from "@/lib/mock/demo/modo";
 import { lojaEstaAberta, normalizarHorario, type DiaHorario, type ConfigAbertura } from "@/lib/loja/horario";
 import { normalizarFaixas, type FaixaEntrega } from "@/lib/entrega/faixas";
 
@@ -24,6 +25,7 @@ const COLUNAS_DADOS =
 
 /** Loja aberta agora = chave manual + (se automática) horário de funcionamento. */
 export async function getLojaAberta(lojaId: string): Promise<boolean> {
+  if (modoDemo) return !vazia(lojaId);
   const { createClient } = await import("@/lib/supabase/server");
   const supabase = await createClient();
   const { data, error } = await supabase
@@ -38,6 +40,7 @@ export async function getLojaAberta(lojaId: string): Promise<boolean> {
 
 /** O que o painel precisa pra saber, no aparelho, se a loja está aberta agora. */
 export async function getConfigAbertura(lojaId: string): Promise<ConfigAbertura> {
+  if (modoDemo) return { aberto: !vazia(lojaId), abertura_automatica: false, horario_funcionamento: null, endereco_uf: "SP" };
   const { createClient } = await import("@/lib/supabase/server");
   const supabase = await createClient();
   const { data, error } = await supabase
@@ -51,6 +54,7 @@ export async function getConfigAbertura(lojaId: string): Promise<ConfigAbertura>
 
 /** Estado da chave manual (o botão Abrir/Fechar do Dashboard), sem olhar o horário. */
 export async function getChaveAberto(lojaId: string): Promise<boolean> {
+  if (modoDemo) return !vazia(lojaId);
   const { createClient } = await import("@/lib/supabase/server");
   const supabase = await createClient();
   const { data, error } = await supabase.from("loja_config").select("aberto").eq("loja_id", lojaId).maybeSingle();
@@ -59,6 +63,7 @@ export async function getChaveAberto(lojaId: string): Promise<boolean> {
 }
 
 export async function getLojaDados(lojaId: string): Promise<LojaDadosPublicos> {
+  if (modoDemo) return vazia(lojaId) ? { ...(await import("@/lib/mock/demo/gestao")).demoLojaDados, telefone: "", endereco: { cep: "", logradouro: "", numero: "", complemento: "", bairro: "", cidade: "", uf: "", referencia: "" } } : (await import("@/lib/mock/demo/gestao")).demoLojaDados;
   const { createClient } = await import("@/lib/supabase/server");
   const supabase = await createClient();
   const { data, error } = await supabase.from("loja_config").select(COLUNAS_DADOS).eq("loja_id", lojaId).maybeSingle();
@@ -81,6 +86,7 @@ export async function getLojaDados(lojaId: string): Promise<LojaDadosPublicos> {
 }
 
 export async function getTempoPreparoMinutos(lojaId: string): Promise<number> {
+  if (modoDemo) return 20;
   const { createClient } = await import("@/lib/supabase/server");
   const supabase = await createClient();
   const { data, error } = await supabase
@@ -102,6 +108,7 @@ export interface ConfigEntregaAdmin {
 }
 
 export async function getConfigEntregaAdmin(lojaId: string): Promise<ConfigEntregaAdmin> {
+  if (modoDemo) return vazia(lojaId) ? { ativa: false, raioMaxKm: null, faixas: [], pedidoMinimo: 0, acrescimoMin: 20, localizada: false } : (await import("@/lib/mock/demo/gestao")).demoEntrega;
   const { createClient } = await import("@/lib/supabase/server");
   const supabase = await createClient();
   const { data, error } = await supabase

@@ -1,3 +1,4 @@
+import { modoDemo } from "@/lib/mock/demo/modo";
 import { notFound } from "next/navigation";
 import { getLojaPorSlug } from "@/lib/data/lojas";
 import { getTransacoesAdmin } from "@/lib/data/financas-admin";
@@ -35,7 +36,7 @@ export default async function GestaoFinancas({ params, searchParams }: { params:
         </div>
       </AppShell>
     ) : (
-      <FinancasView nomeLoja={loja.nome} transacoes={[]} aba={abaVendas} de={ini} ate={fim} fuso={fusoDaLoja(null)} resumo={mockResumo()} demonstracao />
+      <FinancasView nomeLoja={loja.nome} transacoes={modoDemo ? await getTransacoesAdmin(loja.id) : []} temIfood={modoDemo} aba={abaVendas} de={ini} ate={fim} fuso={fusoDaLoja(null)} resumo={mockResumo()} demonstracao />
     );
   }
 

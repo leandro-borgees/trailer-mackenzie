@@ -1,3 +1,4 @@
+import { modoDemo } from "@/lib/mock/demo/modo";
 import { notFound } from "next/navigation";
 import { getLojaPorSlug } from "@/lib/data/lojas";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
@@ -27,5 +28,12 @@ export default async function AdminPedidos({
     return <AdminPedidosSupabase lojaId={loja.id} nomeLoja={loja.nome} pedidosIniciais={pedidos} disputasIniciais={disputas} atalho={atalho} contas={contasParaNome(integracoes)} entregaIfood={moduloIfoodAtivo("shipping") && integracoes.some((c) => c.provedor === "ifood" && c.status === "conectada")} />;
   }
 
-  return <AdminPedidosMock nomeLoja={loja.nome} atalho={atalho} />;
+  const demo = modoDemo
+    ? {
+        pedidos: await getPedidosAdmin(loja.id),
+        disputas: await getDisputasPendentes(loja.id),
+        contas: (await import("@/lib/mock/demo/pedidos")).demoContas,
+      }
+    : undefined;
+  return <AdminPedidosMock nomeLoja={loja.nome} atalho={atalho} demo={demo} />;
 }

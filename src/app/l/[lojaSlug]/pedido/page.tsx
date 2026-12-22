@@ -1,3 +1,4 @@
+import { modoDemo } from "@/lib/mock/demo/modo";
 import { notFound } from "next/navigation";
 import { requireCliente } from "@/lib/data/perfil";
 import { getLojaPorSlug } from "@/lib/data/lojas";
@@ -16,7 +17,7 @@ export default async function MeusPedidos({ params }: { params: Promise<{ lojaSl
 
   const perfil = await requireCliente(lojaSlug);
 
-  if (isSupabaseConfigured) {
+  if (isSupabaseConfigured || modoDemo) {
     const pedidos = await getPedidosDoCliente(perfil.id, loja.id);
     return <MeusPedidosView pedidos={pedidos} nomeLoja={loja.nome} />;
   }

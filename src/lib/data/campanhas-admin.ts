@@ -1,3 +1,4 @@
+import { modoDemo, vazia } from "@/lib/mock/demo/modo";
 export type TipoCampanha = "promocao" | "recuperacao" | "novidade" | "relacionamento";
 export type PublicoCampanha = "todos" | "inativos_30_dias" | "recorrentes" | "aniversariantes";
 export type CanalCampanha = "whatsapp" | "push" | "notificacao";
@@ -16,6 +17,7 @@ export interface Campanha {
 }
 
 export async function getCampanhasAdmin(lojaId: string): Promise<Campanha[]> {
+  if (modoDemo) return vazia(lojaId) ? [] : (await import("@/lib/mock/demo/gestao")).demoCampanhas;
   const { createClient } = await import("@/lib/supabase/server");
   const supabase = await createClient();
 
@@ -36,6 +38,7 @@ export interface EnvioCampanha {
 }
 
 export async function getEnviosAdmin(lojaId: string): Promise<EnvioCampanha[]> {
+  if (modoDemo) return vazia(lojaId) ? [] : (await import("@/lib/mock/demo/gestao")).demoEnvios;
   const { createClient } = await import("@/lib/supabase/server");
   const supabase = await createClient();
 
@@ -46,6 +49,7 @@ export async function getEnviosAdmin(lojaId: string): Promise<EnvioCampanha[]> {
 
 /** Clientes que dá pra alcançar por push: têm inscrição na loja E ativaram o aviso de novidades. */
 export async function getClientesComPush(lojaId: string): Promise<string[]> {
+  if (modoDemo) return vazia(lojaId) ? [] : (await import("@/lib/mock/demo/gestao")).demoComPush;
   const { createClient } = await import("@/lib/supabase/server");
   const supabase = await createClient();
 

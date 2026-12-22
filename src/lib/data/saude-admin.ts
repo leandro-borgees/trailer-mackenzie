@@ -1,3 +1,4 @@
+import { modoDemo } from "@/lib/mock/demo/modo";
 import { createClient } from "@/lib/supabase/server";
 import { resumirOperacoes } from "@/lib/ifood/shipping-log";
 
@@ -24,6 +25,7 @@ export interface PollingLoja {
 
 /** Visão de saúde do sistema (só leitura, RLS: super-admin). */
 export async function getSaude(): Promise<{ eventos: EventoSaude[]; polling: PollingLoja[] }> {
+  if (modoDemo) return (await import("@/lib/mock/demo/gestao")).demoSaude();
   const supabase = await createClient();
   const [{ data: eventos, error: e1 }, { data: integ, error: e2 }, { data: lojas, error: e3 }] = await Promise.all([
     supabase.from("eventos_saude").select("id, loja_id, tipo, mensagem, criado_em").order("criado_em", { ascending: false }).limit(50),
@@ -53,6 +55,7 @@ export async function getSaude(): Promise<{ eventos: EventoSaude[]; polling: Pol
 
 /** Métricas do Shipping do iFood nas últimas 24 h (critério de homologação: taxa de sucesso e latência). RLS: super-admin. */
 export async function getMetricasShipping() {
+  if (modoDemo) return (await import("@/lib/mock/demo/gestao")).demoMetricasShipping;
   const supabase = await createClient();
   const desde = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
   const { data, error } = await supabase.from("ifood_shipping_operacoes").select("operacao, ok, duracao_ms").gte("criado_em", desde).limit(5000);

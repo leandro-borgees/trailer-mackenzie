@@ -1,3 +1,4 @@
+import { modoDemo, vazia } from "@/lib/mock/demo/modo";
 import type { PedidoRelatorio } from "@/lib/relatorios";
 import { addDias, dataSP, inicioDoDiaSPemUTC } from "@/lib/fuso";
 
@@ -18,6 +19,7 @@ interface LinhaPedido {
 
 /** Pedidos pagos dos últimos 90 dias (com itens), pro filtro de período ser feito na tela. */
 export async function getPedidosParaRelatorio(lojaId: string): Promise<PedidoRelatorio[]> {
+  if (modoDemo) return vazia(lojaId) ? [] : (await import("@/lib/mock/demo/gestao")).demoRelatorio();
   const { createClient } = await import("@/lib/supabase/server");
   const supabase = await createClient();
   const inicio = addDias(inicioDoDiaSPemUTC(dataSP(new Date())), -(DIAS_RELATORIO - 1));

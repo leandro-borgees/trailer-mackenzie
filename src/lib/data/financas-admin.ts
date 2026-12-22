@@ -1,3 +1,4 @@
+import { modoDemo, vazia } from "@/lib/mock/demo/modo";
 export interface Transacao {
   id: string;
   pedido_id: string;
@@ -19,6 +20,7 @@ export interface Transacao {
 // transacoes é mantida por trigger em pedidos (trg_sincroniza_cliente_e_transacao)
 // — um registro por pedido pago, nunca escrita direto pela aplicação.
 export async function getTransacoesAdmin(lojaId: string, limite = 5000): Promise<Transacao[]> {
+  if (modoDemo) return vazia(lojaId) ? [] : (await import("@/lib/mock/demo/gestao")).demoTransacoes();
   const { createClient } = await import("@/lib/supabase/server");
   const supabase = await createClient();
 

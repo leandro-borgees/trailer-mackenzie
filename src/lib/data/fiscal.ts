@@ -1,3 +1,4 @@
+import { modoDemo, vazia } from "@/lib/mock/demo/modo";
 export type RegimeTributario = "mei" | "simples_nacional" | "simples_nacional_excesso" | "regime_normal";
 
 export interface LojaFiscal {
@@ -33,6 +34,7 @@ export interface ProdutoFiscal {
 // Sem as tabelas/colunas (migration ainda não aplicada) devolve vazio em vez
 // de derrubar a tela.
 export async function getLojaFiscal(lojaId: string): Promise<LojaFiscal | null> {
+  if (modoDemo) return vazia(lojaId) ? null : (await import("@/lib/mock/demo/gestao")).demoFiscal;
   const { createClient } = await import("@/lib/supabase/server");
   const supabase = await createClient();
   const { data, error } = await supabase
@@ -50,6 +52,7 @@ export async function getLojaFiscal(lojaId: string): Promise<LojaFiscal | null> 
 }
 
 export async function getProdutosFiscal(lojaId: string): Promise<{ produtos: ProdutoFiscal[]; pronto: boolean }> {
+  if (modoDemo) return { produtos: [], pronto: true };
   const { createClient } = await import("@/lib/supabase/server");
   const supabase = await createClient();
   const { data, error } = await supabase

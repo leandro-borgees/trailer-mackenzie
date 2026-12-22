@@ -1,3 +1,4 @@
+import { modoDemo, vazia } from "@/lib/mock/demo/modo";
 import { lerSemCobertura } from "@/lib/pedidos/sem-cobertura";
 import type { PedidoComItens, PedidoAdmin, PedidoItem, StatusPedido } from "@/lib/types";
 import { idsDeClientes, montarPedidosAdmin } from "@/lib/pedidos/montar-admin";
@@ -16,6 +17,7 @@ interface PedidoRow {
 }
 
 export async function getPedidoComItens(id: string): Promise<PedidoComItens | null> {
+  if (modoDemo) return (await import("@/lib/mock/demo/pedidos")).demoPedidosDoCliente().find((p) => p.id === id) ?? null;
   const { createClient } = await import("@/lib/supabase/server");
   const supabase = await createClient();
 
@@ -31,6 +33,7 @@ export async function getPedidoComItens(id: string): Promise<PedidoComItens | nu
 }
 
 export async function getPedidosDoCliente(clienteId: string, lojaId: string): Promise<PedidoComItens[]> {
+  if (modoDemo) return vazia(lojaId) ? [] : (await import("@/lib/mock/demo/pedidos")).demoPedidosDoCliente();
   const { createClient } = await import("@/lib/supabase/server");
   const supabase = await createClient();
 
@@ -46,6 +49,7 @@ export async function getPedidosDoCliente(clienteId: string, lojaId: string): Pr
 }
 
 export async function getPedidosAdmin(lojaId: string): Promise<PedidoAdmin[]> {
+  if (modoDemo) return vazia(lojaId) ? [] : (await import("@/lib/mock/demo/pedidos")).demoPedidos();
   const { createClient } = await import("@/lib/supabase/server");
   const supabase = await createClient();
 

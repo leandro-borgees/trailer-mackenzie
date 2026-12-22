@@ -1,6 +1,7 @@
 // Clientes que vieram de integrações (iFood, 99Food…): não têm conta aqui, então são
 // reconhecidos pelo id que a plataforma manda (ou pelo nome). Ver migration
 // 2026-09-30_clientes_externos.sql.
+import { modoDemo, vazia } from "@/lib/mock/demo/modo";
 export interface ClienteExterno {
   origem: string;
   chave: string;
@@ -13,6 +14,7 @@ export interface ClienteExterno {
 }
 
 export async function getClientesExternos(lojaId: string): Promise<ClienteExterno[]> {
+  if (modoDemo) return vazia(lojaId) ? [] : (await import("@/lib/mock/demo/gestao")).demoClientesExternos;
   const { createClient } = await import("@/lib/supabase/server");
   const supabase = await createClient();
 

@@ -7,7 +7,7 @@ import { AdminDashboardView } from "./AdminDashboardView";
 import { VisaoDoTurno } from "@/components/admin/dashboard/VisaoDoTurno";
 import { demonstracaoDoTurno } from "@/lib/mock/pico";
 import type { DashboardStats, PeriodoStats, VendaDoDia } from "@/lib/data/dashboard";
-import type { PedidoAdmin } from "@/lib/types";
+import type { Disputa, PedidoAdmin } from "@/lib/types";
 
 const FUSO = "America/Sao_Paulo";
 const diasSemana = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
@@ -40,8 +40,9 @@ function statsParaFaixa(pedidos: PedidoAdmin[], inicio: Date, fim: Date): Period
   return { pedidos: pedidosCount, faturamento, ticketMedio, produtoMaisVendido };
 }
 
-export function AdminDashboardMock({ nomeLoja }: { nomeLoja: string }) {
-  const { pedidos, pedidosAdmin } = usePedidos();
+export function AdminDashboardMock({ nomeLoja, pedidosDemo, disputasDemo = [] }: { nomeLoja: string; pedidosDemo?: PedidoAdmin[]; disputasDemo?: Disputa[] }) {
+  const store = usePedidos();
+  const pedidos = pedidosDemo ?? store.pedidos;
   const { lojaSlug } = useParams<{ lojaSlug: string }>();
   const [demo] = useState(() => demonstracaoDoTurno(Date.now()));
   // capturado uma vez (não Date.now() direto no cálculo memoizado, que o
@@ -110,7 +111,7 @@ export function AdminDashboardMock({ nomeLoja }: { nomeLoja: string }) {
       nomeLoja={nomeLoja}
       stats={stats}
       turno={(encaixes) => (
-        <VisaoDoTurno {...encaixes} demonstracao lojaSlug={lojaSlug} pedidosIniciais={pedidosAdmin()} disputasIniciais={[]} dados={demo.dados} agoraInicial={demo.agora} contagem={demo.contagem} />
+        <VisaoDoTurno {...encaixes} demonstracao lojaSlug={lojaSlug} pedidosIniciais={pedidosDemo ?? store.pedidosAdmin()} disputasIniciais={disputasDemo} dados={demo.dados} agoraInicial={demo.agora} contagem={demo.contagem} />
       )}
     />
   );

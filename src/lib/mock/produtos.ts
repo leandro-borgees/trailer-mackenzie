@@ -112,8 +112,33 @@ const produtosMockBase: Omit<Produto, "gerenciar_estoque" | "estoque_quantidade"
   },
 ];
 
+// Variações pra cobrir tamanhos, complementos, promoção, estoque e rascunho.
+const extras: Record<string, Partial<Produto>> = {
+  "burger-classico": {
+    grupos: [
+      { id: "g-ad", produto_id: "burger-classico", nome: "Adicionais", minimo: 0, maximo: 3, ordem: 0, opcoes: [
+        { id: "o-bacon", grupo_id: "g-ad", nome: "Bacon", preco: 4, disponivel: true, ordem: 0 },
+        { id: "o-queijo", grupo_id: "g-ad", nome: "Queijo extra", preco: 3, disponivel: true, ordem: 1 },
+      ] },
+      { id: "g-mo", produto_id: "burger-classico", nome: "Escolha o molho", minimo: 1, maximo: 1, ordem: 1, opcoes: [
+        { id: "o-casa", grupo_id: "g-mo", nome: "Da casa", preco: 0, disponivel: true, ordem: 0 },
+        { id: "o-barbecue", grupo_id: "g-mo", nome: "Barbecue", preco: 0, disponivel: true, ordem: 1 },
+      ] },
+    ],
+  },
+  "suco-natural": {
+    tamanhos: [
+      { id: "s-300", produto_id: "suco-natural", nome: "300 ml", preco: 9.9, ordem: 0 },
+      { id: "s-500", produto_id: "suco-natural", nome: "500 ml", preco: 13.9, ordem: 1 },
+    ],
+  },
+  "frango-crocante": { preco: 21.9, preco_original: 25.9, desconto_percentual: 15.44 },
+  "refrigerante-lata": { gerenciar_estoque: true, estoque_quantidade: 3 },
+};
+
 export const produtosMock: Produto[] = produtosMockBase.map((p) => ({
   ...p,
   gerenciar_estoque: false,
   estoque_quantidade: null,
+  ...extras[p.id],
 }));

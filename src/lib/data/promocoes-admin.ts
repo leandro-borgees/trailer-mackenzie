@@ -1,3 +1,4 @@
+import { modoDemo, vazia } from "@/lib/mock/demo/modo";
 export type EscopoPromocao = "produto" | "categoria";
 
 export interface PromocaoAdmin {
@@ -18,6 +19,7 @@ const COLUNAS = "id, nome, percentual, escopo, produto_id, categoria, inicio, fi
 // Leitura server-side, todas as promoções da loja (admin). Sem a tabela
 // (migration ainda não aplicada) devolve lista vazia.
 export async function getPromocoesAdmin(lojaId: string): Promise<PromocaoAdmin[]> {
+  if (modoDemo) return vazia(lojaId) ? [] : (await import("@/lib/mock/demo/gestao")).demoPromocoes;
   const { createClient } = await import("@/lib/supabase/server");
   const supabase = await createClient();
 

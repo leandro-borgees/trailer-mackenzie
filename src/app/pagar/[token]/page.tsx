@@ -1,3 +1,4 @@
+import { modoDemo } from "@/lib/mock/demo/modo";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { formatMoney } from "@/lib/format";
@@ -12,9 +13,11 @@ export const viewport = viewportCliente;
 
 export default async function Pagar({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
-  const pedido = await pedidoDoLink(token);
+  // demonstração: /pagar/demo (aberto), demo-pago e demo-cancelado
+  const demo = modoDemo && token.startsWith("demo") ? ({ loja: "Lanches Demonstração", total: 57.9, lojaId: "mock-loja", pedidoId: "a9999999", situacao: token === "demo-pago" ? "pago" : token === "demo-cancelado" ? "cancelado" : "aberto" } as const) : null;
+  const pedido = demo ?? (await pedidoDoLink(token));
   if (!pedido) notFound();
-  const chave = pedido.situacao === "aberto" ? await chavePublica(pedido.lojaId) : null;
+  const chave = !demo && pedido.situacao === "aberto" ? await chavePublica(pedido.lojaId) : null;
 
   const situacao =
     pedido.situacao === "pago"

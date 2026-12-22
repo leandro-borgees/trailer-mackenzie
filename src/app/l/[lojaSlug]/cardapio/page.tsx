@@ -1,3 +1,4 @@
+import { modoDemo, ID_VAZIO } from "@/lib/mock/demo/modo";
 import { notFound } from "next/navigation";
 import { getProdutos } from "@/lib/data/produtos";
 import { getPerfilAtual } from "@/lib/data/perfil";
@@ -22,15 +23,15 @@ export default async function Cardapio({ params }: { params: Promise<{ lojaSlug:
   const [produtos, perfil, lojaAberta, tempoPreparo, dados, cfgEntrega, recebePagamento] = await Promise.all([
     getProdutos(loja.id, { paraCliente: true }),
     getPerfilAtual(),
-    isSupabaseConfigured ? getLojaAberta(loja.id) : Promise.resolve(true),
-    isSupabaseConfigured ? getTempoPreparoMinutos(loja.id) : Promise.resolve(20),
-    isSupabaseConfigured ? getLojaDados(loja.id) : Promise.resolve(null),
+    isSupabaseConfigured || modoDemo ? getLojaAberta(loja.id) : Promise.resolve(true),
+    isSupabaseConfigured || modoDemo ? getTempoPreparoMinutos(loja.id) : Promise.resolve(20),
+    isSupabaseConfigured || modoDemo ? getLojaDados(loja.id) : Promise.resolve(null),
     isSupabaseConfigured ? lerConfigEntrega(loja.id) : Promise.resolve(null),
-    isSupabaseConfigured ? lojaRecebePagamento(loja.id) : Promise.resolve(true),
+    isSupabaseConfigured ? lojaRecebePagamento(loja.id) : Promise.resolve(loja.id !== ID_VAZIO),
   ]);
 
   // mesma regra da tela de pagamento: entrega só aparece se a loja ligou, é própria e tem localização
-  const comEntrega = !!cfgEntrega && cfgEntrega.entrega_ativa && cfgEntrega.entrega_modo === "propria" && cfgEntrega.loja_lat != null;
+  const comEntrega = (modoDemo && loja.id !== ID_VAZIO) || !!cfgEntrega && cfgEntrega.entrega_ativa && cfgEntrega.entrega_modo === "propria" && cfgEntrega.loja_lat != null;
 
   const e = dados?.endereco;
   const enderecoResumo = e?.logradouro

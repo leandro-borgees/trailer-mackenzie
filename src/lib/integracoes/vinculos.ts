@@ -1,5 +1,6 @@
 // Vínculo de itens externos (por conta) a produtos locais. Servidor apenas (service role).
 // Regras: o item é identificado por (conexão, tipo, id do provedor); nome igual só vira SUGESTÃO e exige confirmação.
+import { modoDemo } from "@/lib/mock/demo/modo";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { exigirConexaoDaLoja } from "./conexoes";
 
@@ -45,6 +46,7 @@ export interface VinculosDaConta {
 }
 
 export async function listarVinculos(lojaId: string, conexaoId: string): Promise<VinculosDaConta> {
+  if (modoDemo) return (await import("@/lib/mock/demo/gestao")).demoVinculos;
   await exigirConexaoDaLoja(conexaoId, lojaId);
   const sb = createServiceRoleClient();
   const [{ data: vincs, error: e1 }, { data: pend, error: e2 }, { data: prods, error: e3 }] = await Promise.all([

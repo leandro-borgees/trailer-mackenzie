@@ -1,3 +1,4 @@
+import { modoDemo, vazia } from "@/lib/mock/demo/modo";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 import { produtosMock } from "@/lib/mock/produtos";
 import { aplicarPromocoes } from "@/lib/promocoes/aplicar";
@@ -43,6 +44,7 @@ async function semIngrediente(lojaId: string, produtos: Produto[]): Promise<Prod
 
 /** `paraCliente` marca como indisponível o que não tem ingrediente; o painel vê só a pausa do lojista. */
 export async function getProdutos(lojaId: string, opcoes: { incluirRascunhos?: boolean; paraCliente?: boolean } = {}): Promise<Produto[]> {
+  if (modoDemo && vazia(lojaId)) return [];
   if (!isSupabaseConfigured) return produtosMock;
 
   const { createClient } = await import("@/lib/supabase/server");

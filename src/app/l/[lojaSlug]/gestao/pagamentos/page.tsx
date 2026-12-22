@@ -1,3 +1,4 @@
+import { modoDemo, vazia } from "@/lib/mock/demo/modo";
 import { notFound } from "next/navigation";
 import { getLojaPorSlug } from "@/lib/data/lojas";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
@@ -22,6 +23,14 @@ export default async function GestaoPagamentos({
   const { mp } = await searchParams;
   const loja = await getLojaPorSlug(lojaSlug);
   if (!loja) notFound();
+
+  if (modoDemo) {
+    return vazia(loja.id) ? (
+      <PagamentosView lojaId={loja.id} nomeLoja={loja.nome} podeConectar />
+    ) : (
+      <PagamentosView lojaId={loja.id} nomeLoja={loja.nome} podeConectar contaConectada={{ nome: "Conta Demonstração", id: "000000", validade: "2027-06-01T00:00:00Z" }} mercadoPagoPublicKeyInicial="TEST-demonstracao" />
+    );
+  }
 
   if (!isSupabaseConfigured) {
     return <PagamentosView lojaId={loja.id} nomeLoja={loja.nome} indisponivel />;

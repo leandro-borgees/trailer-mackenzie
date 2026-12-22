@@ -1,3 +1,4 @@
+import { modoDemo } from "@/lib/mock/demo/modo";
 import { notFound } from "next/navigation";
 import { getProduto } from "@/lib/data/produtos";
 import { getLojaPorSlug } from "@/lib/data/lojas";
@@ -16,7 +17,7 @@ export default async function ProdutoPage({ params }: { params: Promise<{ lojaSl
   const produto = await getProduto(id, loja.id, { paraCliente: true });
   if (!produto) notFound();
 
-  const aberta = isSupabaseConfigured ? await getLojaAberta(loja.id) : true;
+  const aberta = isSupabaseConfigured || modoDemo ? await getLojaAberta(loja.id) : true;
 
   return <ProdutoClient produto={produto} aberta={aberta} />;
 }

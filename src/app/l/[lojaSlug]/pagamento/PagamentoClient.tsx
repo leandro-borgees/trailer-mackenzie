@@ -15,6 +15,7 @@ import { useCarrinhoPago } from "@/components/cliente/useCarrinhoPago";
 import { chaveDoItem, useCarrinho } from "@/lib/cart/cart-context";
 import { usePedidos } from "@/lib/pedidos/pedidos-store";
 import { useLoja } from "@/lib/loja/loja-context";
+import { modoDemo } from "@/lib/mock/demo/modo";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 import { createClient } from "@/lib/supabase/client";
 import { useToast } from "@/components/ui/toast/toast-context";
@@ -219,6 +220,11 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
     cpf: string;
     cartao?: { criptografado: string; parcelas: number; bandeira?: string; salvo?: boolean };
   }) {
+    // demonstração: a espera do Pix com um código que não é pagável
+    if (modoDemo && payload.metodo === "pix") {
+      setPix({ pedidoId: "a9999999", qrCodeTexto: "DEMONSTRACAO-CODIGO-PIX-NAO-PAGAVEL", qrCodeImagemUrl: "" });
+      return;
+    }
     if (!isSupabaseConfigured) {
       const pedido = criarPedido(itens);
       limpar();

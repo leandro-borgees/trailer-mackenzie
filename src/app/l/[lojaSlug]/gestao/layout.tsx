@@ -1,3 +1,4 @@
+import { modoDemo, vazia } from "@/lib/mock/demo/modo";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { getLojaPorSlug } from "@/lib/data/lojas";
@@ -24,14 +25,14 @@ export default async function GestaoLayout({
   if (!loja) notFound();
   await requireAdminDaLoja(loja.slug, loja.id);
 
-  const recebePagamento = !isSupabaseConfigured || (await lojaRecebePagamento(loja.id));
+  const recebePagamento = modoDemo ? !vazia(loja.id) : !isSupabaseConfigured || (await lojaRecebePagamento(loja.id));
 
   // o widget de chat do iFood aceita várias lojas: passa todas as contas conectadas
   const merchantsIfood = (await getIntegracoesDaLoja(loja.id))
     .filter((i) => i.provedor === "ifood" && i.status === "conectada" && i.merchant_id)
     .map((i) => i.merchant_id as string);
 
-  const abertura = isSupabaseConfigured
+  const abertura = isSupabaseConfigured || modoDemo
     ? await getConfigAbertura(loja.id)
     : { aberto: true, abertura_automatica: false, horario_funcionamento: null, endereco_uf: null };
   const temAssistente = assistenteLigado();

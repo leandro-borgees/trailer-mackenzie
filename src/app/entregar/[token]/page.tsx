@@ -1,3 +1,4 @@
+import { modoDemo } from "@/lib/mock/demo/modo";
 import type { Metadata } from "next";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { lerTokenRastreio } from "@/lib/entrega/rastreio-token";
@@ -12,7 +13,10 @@ export const metadata: Metadata = {
 
 export default async function EntregarPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
-  const pedidoId = lerTokenRastreio(token);
+  if (modoDemo && token === "demo") {
+    return <EntregadorView token={token} dados={{ loja: "Lanches Demonstração", endereco: "Av. das Flores, 120 - Apto 31 - Centro, São Paulo/SP - CEP 05322-000", referencia: "Portão azul" }} />;
+  }
+  const pedidoId = modoDemo ? null : lerTokenRastreio(token);
 
   let dados: { loja: string; endereco: string; referencia: string | null } | null = null;
   if (pedidoId) {

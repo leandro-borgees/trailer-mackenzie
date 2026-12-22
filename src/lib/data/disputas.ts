@@ -1,3 +1,4 @@
+import { modoDemo, vazia } from "@/lib/mock/demo/modo";
 import type { Disputa } from "@/lib/types";
 
 const COLUNAS = "id, pedido_id, pedido_origem_id, acao, mensagem, expira_em, acao_timeout, status";
@@ -5,6 +6,7 @@ const COLUNAS = "id, pedido_id, pedido_origem_id, acao, mensagem, expira_em, aca
 /** Disputas (pedidos de cancelamento do iFood) ainda sem resposta. A RLS deixa
  * só o admin da loja ler. Sem Supabase (modo mock) não há disputa. */
 export async function getDisputasPendentes(lojaId: string): Promise<Disputa[]> {
+  if (modoDemo) return vazia(lojaId) ? [] : (await import("@/lib/mock/demo/pedidos")).demoDisputas();
   const { isSupabaseConfigured } = await import("@/lib/supabase/is-configured");
   if (!isSupabaseConfigured) return [];
 
