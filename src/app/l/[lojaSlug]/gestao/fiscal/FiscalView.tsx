@@ -9,9 +9,9 @@
 // real com emissor fiscal (Focus NFe) — isso ainda não existe aqui.
 import { useState, type ReactNode } from "react";
 import { useParams } from "next/navigation";
-import { AlertTriangle, Building2, ChevronDown, FileCheck2, Landmark, ShieldCheck } from "lucide-react";
+import { AlertTriangle, Building2, Check, ChevronDown, FileCheck2, Landmark, ShieldCheck } from "lucide-react";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
-import { EmptyState, Indicadores, PageHeader, Panel, PanelHeader, StatusBadge } from "@/components/admin/mesaviva/shared";
+import { EmptyState, FUNDO_SITUACAO, PageHeader, Panel, PanelHeader, StatusBadge, type Situacao } from "@/components/admin/mesaviva/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
 import { Input } from "@/components/ui/shadcn/input";
@@ -26,7 +26,7 @@ import type { LojaFiscal, RegimeTributario } from "@/lib/data/fiscal";
 import type { PedidoAdmin } from "@/lib/types";
 
 const fieldClass =
-  "w-full rounded-md border border-admin-input bg-admin-card px-3 py-2 text-sm text-admin-foreground placeholder:text-admin-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-admin-ring";
+  "min-h-11 w-full rounded-md border border-admin-input bg-admin-card px-3 py-2 text-sm text-admin-foreground placeholder:text-admin-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-admin-ring";
 
 const regimeLabel: Record<RegimeTributario, string> = {
   mei: "MEI",
@@ -53,6 +53,23 @@ const vazia: LojaFiscal = {
   habilita_nfce: false,
   habilita_nfse: false,
 };
+
+function Selo({ situacao, children }: { situacao: Situacao; children: ReactNode }) {
+  return <span className={cn("inline-flex items-center rounded-[5px] px-2.5 py-1 text-xs font-bold", FUNDO_SITUACAO[situacao])}>{children}</span>;
+}
+
+/** Linha "rótulo à esquerda, valor à direita". */
+function Linha({ rotulo, detalhe, children }: { rotulo: string; detalhe?: ReactNode; children: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3">
+      <div className="min-w-0">
+        <p className="text-sm font-bold">{rotulo}</p>
+        {detalhe && <p className="mt-0.5 text-xs text-admin-muted-foreground">{detalhe}</p>}
+      </div>
+      <div className="min-w-0 break-words text-right text-sm tabular-nums">{children}</div>
+    </div>
+  );
+}
 
 // Seção em acordeão do modal "Conta" — mesma ideia visual do DepoX (ícone +
 // título + descrição, clica pra abrir), só com os tokens de cor do admin.
@@ -100,6 +117,8 @@ export function FiscalView({
   const { lojaSlug } = useParams<{ lojaSlug: string }>();
   const { mostrarToast } = useToast();
   const [fiscal, setFiscal] = useState<LojaFiscal>(fiscalInicial ?? vazia);
+  // o que está gravado: os resumos da página leem daqui, não do que se digita no modal
+  const [salvo, setSalvo] = useState<LojaFiscal>(fiscalInicial ?? vazia);
   const [modalConta, setModalConta] = useState(false);
   const [secaoAberta, setSecaoAberta] = useState("cadastro");
   const [salvandoEmpresa, setSalvandoEmpresa] = useState(false);
@@ -112,16 +131,15 @@ export function FiscalView({
 
   const cnpjDigitado = soDigitos(texto("cnpj"));
   const cnpjErro = cnpjDigitado.length > 0 && !cnpjValido(cnpjDigitado);
-  const empresaCompleta = !!(
-    cnpjValido(cnpjDigitado) && fiscal.razao_social && fiscal.inscricao_estadual && fiscal.regime_tributario && fiscal.cep && fiscal.logradouro && fiscal.numero && fiscal.bairro && fiscal.municipio && fiscal.uf
-  );
+  const cnpjSalvo = soDigitos(salvo.cnpj ?? "");
   const faltando = [
-    !fiscal.razao_social && "razão social",
-    !cnpjValido(cnpjDigitado) && "CNPJ",
-    !fiscal.inscricao_estadual && "inscrição estadual",
-    !fiscal.regime_tributario && "regime tributário",
-    !(fiscal.cep && fiscal.logradouro && fiscal.numero && fiscal.bairro && fiscal.municipio && fiscal.uf) && "endereço",
+    !salvo.razao_social && "razão social",
+    !cnpjValido(cnpjSalvo) && "CNPJ",
+    !salvo.inscricao_estadual && "inscrição estadual",
+    !salvo.regime_tributario && "regime tributário",
+    !(salvo.cep && salvo.logradouro && salvo.numero && salvo.bairro && salvo.municipio && salvo.uf) && "endereço",
   ].filter(Boolean) as string[];
+  const empresaCompleta = faltando.length === 0;
   // libera regime/tipos de nota só depois de salvar o cadastro de verdade
   const [cadastroSalvo, setCadastroSalvo] = useState(!!fiscalInicial?.razao_social);
   const cadastroIniciado = cadastroSalvo;
@@ -154,6 +172,7 @@ export function FiscalView({
     try {
       await salvarLojaFiscalSupabase(lojaId, fiscal);
       setCadastroSalvo(!!fiscal.razao_social);
+      setSalvo(fiscal);
       mostrarToast("Dados salvos");
     } catch (e) {
       console.error(e);
@@ -171,6 +190,7 @@ export function FiscalView({
         habilita_nfce: fiscal.habilita_nfce,
         habilita_nfse: fiscal.habilita_nfse,
       });
+      setSalvo((s) => ({ ...s, habilita_nfe: fiscal.habilita_nfe, habilita_nfce: fiscal.habilita_nfce, habilita_nfse: fiscal.habilita_nfse }));
       mostrarToast("Tipos de nota salvos");
     } catch (e) {
       console.error(e);
@@ -180,49 +200,103 @@ export function FiscalView({
     }
   }
 
+  const abrir = (secao: string) => {
+    setSecaoAberta(secao);
+    setModalConta(true);
+  };
+
   const rot = (id: string, label: string, props: React.InputHTMLAttributes<HTMLInputElement>) => (
     <div>
       <Label htmlFor={id}>{label}</Label>
-      <Input id={id} className="mt-2" {...props} />
+      <Input id={id} className="mt-2 h-11" {...props} />
     </div>
   );
 
   return (
     <AppShell lojaSlug={lojaSlug} nomeLoja={nomeLoja}>
-      <div className="space-y-6">
-        <PageHeader
-          title="Fiscal"
-          description="A emissão de notas ainda não está disponível. Por enquanto, dá para deixar o cadastro pronto."
-          action={
-            <Button className="h-11" onClick={() => setModalConta(true)}>
+      <div className="space-y-4">
+        <PageHeader title="Fiscal" description="A emissão de notas ainda não está disponível. Por enquanto, dá para deixar o cadastro pronto." />
+
+        <Panel>
+          <PanelHeader title="Conexão fiscal" />
+          <div className="divide-y divide-admin-border px-4">
+            <Linha rotulo="Provedor de emissão">
+              <Selo situacao="preparo">Não configurado</Selo>
+            </Linha>
+            <Linha rotulo="Certificado digital">
+              <Selo situacao="concluido">Indisponível</Selo>
+            </Linha>
+            <Linha rotulo="Ambiente" detalhe={salvo.ambiente === "producao" ? "valor fiscal real" : "sem valor fiscal"}>
+              {salvo.ambiente === "producao" ? "Produção" : "Teste"}
+            </Linha>
+            <Linha rotulo="Cadastro" detalhe={empresaCompleta ? "Pronto para conectar o emissor." : `Falta: ${faltando.join(", ")}.`}>
+              <Selo situacao={empresaCompleta ? "pronto" : "preparo"}>{empresaCompleta ? "Completo" : "Incompleto"}</Selo>
+            </Linha>
+          </div>
+          <div className="border-t border-admin-border p-4">
+            <Button className="h-11 w-full sm:w-auto" onClick={() => setModalConta(true)}>
               Dados da empresa
             </Button>
-          }
-        />
-
-        <div className="space-y-2">
-          <Indicadores
-            itens={[
-              { rotulo: "Cadastro", valor: empresaCompleta && cadastroIniciado ? "Completo" : "Incompleto", situacao: empresaCompleta && cadastroIniciado ? "pronto" : "pendente" },
-              { rotulo: "Ambiente", valor: fiscal.ambiente === "producao" ? "Produção" : "Teste", detalhe: fiscal.ambiente === "producao" ? "valor fiscal real" : "sem valor fiscal" },
-              { rotulo: "Certificado", valor: "Indisponível", situacao: "concluido" },
-            ]}
-          />
-          <p className="text-xs text-admin-muted-foreground">{empresaCompleta ? "Pronto para conectar o emissor." : `Falta: ${faltando.join(", ")}.`}</p>
-        </div>
+          </div>
+        </Panel>
 
         {!cadastroIniciado && (
-          <Panel className="p-5">
+          <Panel className="p-4">
             <p className="font-extrabold text-admin-foreground">Preencha os dados da empresa primeiro</p>
             <p className="mt-1 text-sm text-admin-muted-foreground">
-              Abra &quot;Dados da empresa&quot; acima: razão social, CNPJ e endereço vêm antes. Depois volte à mesma janela pra escolher o
+              Abra &quot;Dados da empresa&quot;: razão social, CNPJ e endereço vêm antes. Depois volte à mesma janela pra escolher o
               regime tributário e os tipos de nota.
             </p>
           </Panel>
         )}
 
+        <div className="grid items-start gap-4 lg:grid-cols-2">
+          <Panel>
+            <PanelHeader title="Dados fiscais" />
+            <div className="divide-y divide-admin-border px-4">
+              <Linha rotulo="CNPJ">{cnpjSalvo ? cnpjSalvo.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, "$1.$2.$3/$4-$5") : "Não informado"}</Linha>
+              <Linha rotulo="Razão social">{salvo.razao_social || "Não informada"}</Linha>
+              <Linha rotulo="Inscrição estadual">{salvo.inscricao_estadual || "Não informada"}</Linha>
+              <Linha rotulo="Regime tributário">{salvo.regime_tributario ? regimeLabel[salvo.regime_tributario] : "Não informado"}</Linha>
+            </div>
+            <div className="border-t border-admin-border p-4">
+              <Button variant="outline" className="h-11 w-full sm:w-auto" onClick={() => abrir("cadastro")}>
+                Editar dados
+              </Button>
+            </div>
+          </Panel>
+
+          <Panel>
+            <PanelHeader title="Documentos fiscais" />
+            <div className="divide-y divide-admin-border px-4">
+              {(
+                [
+                  ["NF-e", salvo.habilita_nfe],
+                  ["NFC-e", salvo.habilita_nfce],
+                  ["NFS-e", salvo.habilita_nfse],
+                ] as const
+              ).map(([nome, ligado]) => (
+                <Linha key={nome} rotulo={nome}>
+                  <Selo situacao={ligado ? "entrega" : "concluido"}>{ligado ? "Selecionada" : "Não selecionada"}</Selo>
+                </Linha>
+              ))}
+            </div>
+            <div className="space-y-2 border-t border-admin-border p-4">
+              <div className="flex flex-wrap gap-2">
+                <Button variant="outline" className="h-11 max-sm:w-full" onClick={() => abrir("tipo_nota")}>
+                  Escolher tipos
+                </Button>
+                <Button variant="outline" className="h-11 max-sm:w-full" disabled>
+                  Emitir nota
+                </Button>
+              </div>
+              <p className="text-xs text-admin-muted-foreground">A emissão de notas será liberada quando o emissor fiscal e o certificado digital estiverem conectados.</p>
+            </div>
+          </Panel>
+        </div>
+
         <Panel>
-          <PanelHeader eyebrow="Notas" title="Pedidos" description="Pedidos pagos que poderão receber nota fiscal" action={<Button variant="outline" size="sm" disabled title="Disponível quando o emissor fiscal estiver conectado">Emitir nota</Button>} />
+          <PanelHeader title="Pedidos" description="Pedidos pagos que poderão receber nota fiscal" />
           {pedidos.length === 0 ? (
             <EmptyState illustration="receipt" title="Nenhum pedido pago" description="Os pedidos aprovados aparecem aqui." />
           ) : (
@@ -253,9 +327,9 @@ export function FiscalView({
                   {pedidos.map((p) => (
                     <TableRow key={p.id}>
                       <TableCell className="pl-5 font-bold">#{p.id.slice(0, 8)}</TableCell>
-                      <TableCell className="text-admin-muted-foreground">{formatDataHora(p.criado_em)}</TableCell>
+                      <TableCell className="whitespace-nowrap text-admin-muted-foreground">{formatDataHora(p.criado_em)}</TableCell>
                       <TableCell>{p.cliente_nome}</TableCell>
-                      <TableCell className="font-semibold">{formatMoney(p.valor_total)}</TableCell>
+                      <TableCell className="whitespace-nowrap font-semibold">{formatMoney(p.valor_total)}</TableCell>
                       <TableCell className="pr-5">
                         <StatusBadge status="Não emitida" />
                       </TableCell>
@@ -266,7 +340,6 @@ export function FiscalView({
             </div>
             </>
           )}
-          <p className="border-t border-admin-border p-4 text-xs text-admin-muted-foreground">A emissão de notas será liberada quando o emissor fiscal e o certificado digital estiverem conectados.</p>
         </Panel>
       </div>
 
@@ -290,7 +363,7 @@ export function FiscalView({
                 {rot("fantasia", "Nome fantasia", { value: texto("nome_fantasia"), onChange: (e) => set("nome_fantasia", e.target.value) })}
                 <div>
                   <Label htmlFor="cnpj">CNPJ</Label>
-                  <Input id="cnpj" className="mt-2" inputMode="numeric" placeholder="Somente números" value={texto("cnpj")} onChange={(e) => set("cnpj", e.target.value)} />
+                  <Input id="cnpj" className="mt-2 h-11" inputMode="numeric" placeholder="Somente números" value={texto("cnpj")} onChange={(e) => set("cnpj", e.target.value)} />
                   {cnpjErro && <p className="mt-1.5 text-xs font-semibold text-admin-destructive">CNPJ inválido.</p>}
                 </div>
                 {rot("ie", "Inscrição estadual", { value: texto("inscricao_estadual"), onChange: (e) => set("inscricao_estadual", e.target.value) })}
@@ -362,6 +435,12 @@ export function FiscalView({
                         )}
                       >
                         <input type="checkbox" className="sr-only" checked={fiscal[op.campo]} onChange={(e) => set(op.campo, e.target.checked)} />
+                        <span
+                          aria-hidden
+                          className={cn("grid size-5 shrink-0 place-items-center rounded border", fiscal[op.campo] ? "border-acao bg-acao text-white" : "border-campo")}
+                        >
+                          {fiscal[op.campo] && <Check className="size-3.5" />}
+                        </span>
                         <span>
                           <span className="block text-sm font-bold text-admin-foreground">{op.titulo}</span>
                           <span className="mt-0.5 block text-xs leading-5 text-admin-muted-foreground">{op.descricao}</span>
@@ -392,7 +471,7 @@ export function FiscalView({
                     </div>
                     <div>
                       <Label htmlFor="senha_certificado">Senha do certificado</Label>
-                      <Input id="senha_certificado" className="mt-2" type="password" autoComplete="off" disabled placeholder="Indisponível por enquanto" />
+                      <Input id="senha_certificado" className="mt-2 h-11" type="password" autoComplete="off" disabled placeholder="Indisponível por enquanto" />
                     </div>
                   </div>
                   <Button className="h-11" disabled>
