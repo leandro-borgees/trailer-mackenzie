@@ -9,12 +9,9 @@ export function AvisoPagamento({ lojaSlug }: { lojaSlug: string }) {
   if (usePathname() === destino) return null;
 
   return (
-    <div
-      role="status"
-      className="fixed inset-x-3 bottom-24 z-40 mx-auto flex max-w-xl items-center justify-between gap-3 rounded-xl bg-[#7c1c1c] px-4 py-3 text-[0.82rem] text-white shadow-lg md:bottom-5"
-    >
+    <div role="status" className="flex flex-wrap items-center justify-between gap-2 bg-sit-pendente-suave px-3 py-2 text-sm font-semibold text-sit-pendente sm:px-5">
       <span>Sua loja ainda não recebe pedidos pelo site: falta configurar o pagamento.</span>
-      <Link href={destino} className="flex-none rounded-lg bg-white px-3 py-1.5 font-bold text-[#7c1c1c]">
+      <Link href={destino} className="flex min-h-9 flex-none items-center rounded-lg border border-current px-3 font-bold">
         Configurar
       </Link>
     </div>

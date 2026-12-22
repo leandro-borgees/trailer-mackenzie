@@ -4,50 +4,130 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { usePathname } from "next/navigation";
 import { AlertTriangle, ArrowDownRight, ArrowUpRight, RotateCw, Search } from "lucide-react";
 import { Button } from "@/components/ui/shadcn/button";
 import { Input } from "@/components/ui/shadcn/input";
 import { cn } from "@/lib/cn";
-import { gruposNav, localizarRota } from "./nav";
 
-/** Cabeçalho de página no padrão da landing: sobretítulo bordô (o grupo do menu,
- * derivado da rota) + título forte + frase de apoio. */
+/** Cabeçalho de página compacto: título e ação principal na mesma linha. */
 export function PageHeader({
   title,
   titleIcon,
   description,
   action,
-  eyebrow,
 }: {
   title: string;
   titleIcon?: ReactNode;
-  description: string;
+  description?: ReactNode;
   action?: ReactNode;
+  /** ignorado: o grupo já aparece no menu */
   eyebrow?: string;
 }) {
-  const pathname = usePathname();
-  const slug = pathname.split("/")[2] ?? "";
-  const sobretitulo = eyebrow ?? localizarRota(gruposNav(slug), pathname)?.grupo.label;
   return (
-    <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-      <div className="min-w-0 flex-1">
-        {sobretitulo && (
-          <p className="mb-2 text-xs font-extrabold uppercase tracking-[0.08em] text-admin-primary">{sobretitulo}</p>
-        )}
+    <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+      <div className="min-w-0">
         <div className="flex items-center gap-2">
-          <h1 className="text-3xl font-extrabold leading-tight text-admin-foreground sm:text-4xl">{title}</h1>
+          <h1 className="text-xl font-extrabold leading-tight tracking-tight sm:text-2xl">{title}</h1>
           {titleIcon}
         </div>
-        <p className="mt-2 text-sm text-admin-muted-foreground sm:text-base">{description}</p>
+        {description && <p className="mt-0.5 max-w-2xl text-sm text-admin-muted-foreground">{description}</p>}
       </div>
-      {action && <div className="shrink-0">{action}</div>}
+      {action && <div className="max-w-full">{action}</div>}
     </header>
   );
 }
 
+/** Situação do que está na tela: decide a cor do número e do texto. Sempre com rótulo junto. */
+export type Situacao = "pendente" | "preparo" | "pronto" | "entrega" | "erro" | "concluido";
+
+export const COR_SITUACAO: Record<Situacao, string> = {
+  pendente: "text-sit-pendente",
+  preparo: "text-sit-preparo",
+  pronto: "text-sit-pronto",
+  entrega: "text-sit-entrega",
+  erro: "text-sit-erro",
+  concluido: "text-sit-concluido",
+};
+
+export const FUNDO_SITUACAO: Record<Situacao, string> = {
+  pendente: "bg-sit-pendente-suave text-sit-pendente",
+  preparo: "bg-sit-preparo-suave text-sit-preparo",
+  pronto: "bg-sit-pronto-suave text-sit-pronto",
+  entrega: "bg-sit-entrega-suave text-sit-entrega",
+  erro: "bg-sit-erro-suave text-sit-erro",
+  concluido: "bg-sit-concluido-suave text-sit-concluido",
+};
+
+/** Faixa com até 3 números, antes da lista. Com onClick, o número filtra. */
+export function Indicadores({
+  itens,
+}: {
+  itens: { rotulo: string; valor: ReactNode; detalhe?: ReactNode; situacao?: Situacao; ativo?: boolean; onClick?: () => void }[];
+}) {
+  return (
+    <div
+      className="grid divide-x divide-admin-border overflow-hidden rounded-xl border border-admin-border bg-admin-card"
+      style={{ gridTemplateColumns: `repeat(${itens.length}, minmax(0, 1fr))` }}
+    >
+      {itens.map((i) => {
+        const Caixa = i.onClick ? "button" : "div";
+        return (
+          <Caixa
+            key={i.rotulo}
+            {...(i.onClick ? { type: "button" as const, onClick: i.onClick, "aria-pressed": !!i.ativo } : {})}
+            className={cn("min-w-0 px-3 py-2.5 text-left sm:px-4", i.onClick && "hover:bg-admin-muted", i.ativo && "bg-admin-muted")}
+          >
+            <span className="block truncate text-xs font-semibold text-admin-muted-foreground">{i.rotulo}</span>
+            <span className={cn("block text-lg font-extrabold tabular-nums sm:text-2xl", i.situacao && COR_SITUACAO[i.situacao])}>{i.valor}</span>
+            {i.detalhe && <span className="block truncate text-xs text-admin-muted-foreground">{i.detalhe}</span>}
+          </Caixa>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Abas dentro de uma tela (as abas entre telas vêm do menu, pelo AppShell). */
+export function Abas({
+  itens,
+  valor,
+  onChange,
+}: {
+  itens: { valor: string; rotulo: string; contador?: number }[];
+  valor: string;
+  onChange: (v: string) => void;
+}) {
+  return (
+    <div role="tablist" className="flex max-w-full gap-1 overflow-x-auto border-b border-admin-border">
+      {itens.map((i) => {
+        const ativo = i.valor === valor;
+        return (
+          <button
+            key={i.valor}
+            type="button"
+            role="tab"
+            aria-selected={ativo}
+            onClick={() => onChange(i.valor)}
+            className={cn(
+              "-mb-px flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-[3px] px-3 text-sm font-bold",
+              ativo ? "border-admin-foreground" : "border-transparent text-admin-muted-foreground hover:text-admin-foreground",
+            )}
+          >
+            {i.rotulo}
+            {!!i.contador && <span className="rounded-full bg-admin-ink px-1.5 text-xs text-white tabular-nums">{i.contador}</span>}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export function Esqueleto({ className }: { className?: string }) {
+  return <div aria-hidden className={cn("animate-pulse rounded-lg bg-admin-muted motion-reduce:animate-none", className)} />;
+}
+
 export function Panel({ children, className, id }: { children: ReactNode; className?: string; id?: string }) {
-  return <section id={id} className={cn("rounded-xl border border-admin-border bg-admin-card shadow-[0_1px_2px_oklch(0.22_0.018_25/6%)]", className)}>{children}</section>;
+  return <section id={id} className={cn("rounded-xl border border-admin-border bg-admin-card", className)}>{children}</section>;
 }
 
 export function PanelHeader({
@@ -62,9 +142,9 @@ export function PanelHeader({
   eyebrow?: string;
 }) {
   return (
-    <div className="flex items-start justify-between gap-3 border-b border-admin-border px-5 py-4">
+    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-admin-border px-4 py-3">
       <div className="min-w-0 flex-1">
-        {eyebrow && <p className="mb-1 text-[11px] font-extrabold uppercase tracking-[0.08em] text-admin-primary">{eyebrow}</p>}
+        {eyebrow && <p className="text-xs font-semibold text-admin-muted-foreground">{eyebrow}</p>}
         <h2 className="text-base font-extrabold text-admin-foreground">{title}</h2>
         {description && <p className="mt-0.5 text-xs text-admin-muted-foreground">{description}</p>}
       </div>
@@ -80,41 +160,30 @@ export function KpiCard({
   caption,
   icon,
   tone,
+  situacao,
 }: {
   label: string;
   value: string;
   change?: string;
   caption?: string;
-  icon: ReactNode;
-  // destaca o card: "primary" (ex: valor líquido a receber) ou "destructive"
-  // (ex: taxas/reembolsos — deixa claro visualmente que é um desconto)
+  icon?: ReactNode;
+  // "destructive" = desconto (taxas, reembolsos)
   tone?: "primary" | "destructive";
+  situacao?: Situacao;
 }) {
   const down = change?.startsWith("-");
+  const cor = situacao ?? (tone === "destructive" ? "erro" : undefined);
   return (
-    <Panel
-      className={cn(
-        "p-5 transition-shadow hover:shadow-md",
-        tone === "primary" && "border-admin-primary/40 bg-admin-primary-soft/40",
-        tone === "destructive" && "border-admin-destructive/40 bg-admin-destructive-soft/40",
-      )}
-    >
-      <div className="flex items-start justify-between gap-2">
-        <span className="min-w-0 truncate text-sm font-medium text-admin-muted-foreground">{label}</span>
-        <span
-          className={cn(
-            "grid size-9 shrink-0 place-items-center rounded-md",
-            tone === "destructive" ? "bg-admin-destructive-soft text-admin-destructive" : "bg-admin-primary-soft text-admin-primary",
-          )}
-        >
-          {icon}
-        </span>
+    <Panel className="p-4">
+      <div className="flex items-center gap-2 text-admin-muted-foreground [&_svg]:size-4 [&_svg]:shrink-0">
+        {icon}
+        <span className="min-w-0 truncate text-sm font-semibold">{label}</span>
       </div>
-      <p className={cn("mt-4 text-3xl font-extrabold tabular-nums", tone === "destructive" ? "text-admin-destructive" : "text-admin-foreground")}>{value}</p>
+      <p className={cn("mt-1 text-2xl font-extrabold tabular-nums", cor && COR_SITUACAO[cor])}>{value}</p>
       {(change || caption) && (
-        <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
+        <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
           {change && (
-            <span className={cn("inline-flex shrink-0 items-center gap-0.5 font-semibold", down ? "text-admin-destructive" : "text-admin-success")}>
+            <span className={cn("inline-flex shrink-0 items-center gap-0.5 font-bold", down ? "text-sit-erro" : "text-sit-pronto")}>
               {down ? <ArrowDownRight className="size-3.5" /> : <ArrowUpRight className="size-3.5" />}
               {change}
             </span>
@@ -129,12 +198,18 @@ export function KpiCard({
 // Labels visuais livres (o Lovable usava um enum PT longo que não existe no
 // banco) — mapeados a partir do status real (`StatusPedido`) por quem chama.
 export function StatusBadge({ status }: { status: string }) {
-  let tone = "bg-admin-muted text-admin-muted-foreground";
-  if (["Finalizado", "Retirado", "Aguardando retirada", "Disponível", "Ativo", "Aprovada", "Concluída", "Concluído"].includes(status)) tone = "bg-admin-success-soft text-admin-success";
-  else if (["Pendente", "Aguardando pagamento", "Agendada", "Novo", "Solicitado"].includes(status)) tone = "bg-admin-warning-soft text-admin-warning-foreground";
-  else if (["Em preparo", "Recebido", "Ativa", "Processando"].includes(status)) tone = "bg-admin-info-soft text-admin-info";
-  else if (["Cancelado", "Pausado", "Inativo", "Rejeitado"].includes(status)) tone = "bg-admin-destructive-soft text-admin-destructive";
-  return <span className={cn("inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap", tone)}>{status}</span>;
+  const situacao: Situacao = ["Finalizado", "Pronto", "Aguardando retirada", "Disponível", "Ativo", "Aprovada"].includes(status)
+    ? "pronto"
+    : ["Pendente", "Aguardando pagamento", "Agendada", "Novo", "Solicitado"].includes(status)
+      ? "pendente"
+      : ["Em preparo", "Recebido", "Processando"].includes(status)
+        ? "preparo"
+        : ["Em entrega", "A caminho", "Saiu para entrega", "Ativa"].includes(status)
+          ? "entrega"
+          : ["Cancelado", "Rejeitado", "Atrasado", "Pausado"].includes(status)
+            ? "erro"
+            : "concluido";
+  return <span className={cn("inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold", FUNDO_SITUACAO[situacao])}>{status}</span>;
 }
 
 export function SearchBox({
@@ -156,7 +231,7 @@ export function SearchBox({
         placeholder={placeholder}
         value={value}
         onChange={(e) => onChange?.(e.target.value)}
-        className="h-10 bg-admin-card pl-9 shadow-none"
+        className="bg-admin-card pl-9"
       />
     </div>
   );
@@ -164,14 +239,14 @@ export function SearchBox({
 
 export function Segmented({ items, value, onChange }: { items: string[]; value: string; onChange: (v: string) => void }) {
   return (
-    <div className="flex max-w-full gap-1 overflow-x-auto rounded-md border border-admin-border bg-admin-card p-1">
+    <div className="flex max-w-full gap-1 overflow-x-auto rounded-xl bg-admin-muted p-1">
       {items.map((item) => (
         <button
           key={item}
           onClick={() => onChange(item)}
           className={cn(
-            "min-h-8 whitespace-nowrap rounded-sm px-3 text-xs font-semibold transition-colors",
-            item === value ? "bg-admin-foreground text-admin-background" : "text-admin-muted-foreground hover:bg-admin-muted hover:text-admin-foreground",
+            "min-h-9 whitespace-nowrap rounded-lg px-3 text-sm font-bold",
+            item === value ? "bg-admin-foreground text-admin-card" : "text-admin-muted-foreground hover:text-admin-foreground",
           )}
         >
           {item}
@@ -195,7 +270,7 @@ export function AvatarName({ initials, name, detail }: { initials: string; name:
   );
 }
 
-/** Ilustrações de traço simples, em uma cor só (bordô a 30%), com objetos de cozinha. */
+/** Ilustrações de traço simples, em cinza, com objetos de cozinha. */
 export type IllustrationName = "grill" | "clipboard" | "chart" | "menu" | "printer" | "chat" | "plug" | "receipt";
 export function Illustration({ name, className }: { name: IllustrationName; className?: string }) {
   const c = { fill: "none", stroke: "currentColor", strokeWidth: 2.2, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
@@ -210,7 +285,7 @@ export function Illustration({ name, className }: { name: IllustrationName; clas
     receipt: <><path d="M24 12h48v70l-8-6-8 6-8-6-8 6-8-6-8 6zM34 32h28M34 44h28M34 56h16" {...c} /></>,
   };
   return (
-    <svg viewBox="0 0 96 90" className={cn("h-20 w-24 text-admin-primary/30", className)} aria-hidden>
+    <svg viewBox="0 0 96 90" className={cn("h-16 w-20 text-admin-muted-foreground/40", className)} aria-hidden>
       {shapes[name]}
     </svg>
   );
@@ -228,10 +303,10 @@ export function EmptyState({
   action?: ReactNode;
 }) {
   return (
-    <div className="grid min-h-48 place-items-center p-8 text-center">
+    <div className="grid min-h-40 place-items-center px-4 py-8 text-center">
       <div className="flex flex-col items-center">
         <Illustration name={illustration} />
-        <p className="mt-4 text-lg font-extrabold">{title}</p>
+        <p className="mt-3 text-base font-extrabold">{title}</p>
         <p className="mt-1 max-w-sm text-sm text-admin-muted-foreground">{description}</p>
         {action && <div className="mt-5">{action}</div>}
       </div>

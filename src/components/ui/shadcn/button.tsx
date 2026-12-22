@@ -4,19 +4,19 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/cn";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-semibold transition-colors disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-admin-ring",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[10px] text-sm font-bold transition-colors disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-admin-ring",
   {
     variants: {
       variant: {
-        default: "bg-admin-primary text-admin-primary-foreground shadow-sm hover:bg-admin-primary-hover",
-        outline: "border border-admin-border bg-admin-card text-admin-foreground hover:bg-admin-muted",
+        default: "bg-admin-primary text-admin-primary-foreground hover:bg-admin-primary-hover",
+        outline: "border border-admin-input/50 bg-admin-card text-admin-foreground hover:bg-admin-muted",
         ghost: "text-admin-foreground hover:bg-admin-muted",
         destructive: "bg-admin-destructive text-admin-destructive-foreground hover:opacity-90",
       },
       size: {
-        default: "h-10 px-4 py-2",
-        sm: "h-8 rounded-md px-3 text-xs",
-        icon: "size-9",
+        default: "h-10 px-4 py-2 max-sm:h-11",
+        sm: "h-9 rounded-lg px-3 text-xs",
+        icon: "size-10",
       },
     },
     defaultVariants: { variant: "default", size: "default" },

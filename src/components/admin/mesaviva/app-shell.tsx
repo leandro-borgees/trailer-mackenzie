@@ -1,11 +1,8 @@
 "use client";
 
-// Shell da Gestão — redesign "Balcão Vivo" (2026-10-01), portado do protótipo
-// Lovable "Restaurant Hub" (src/components/admin/app-shell.tsx). Adaptações pro
-// Next: next/link + usePathname, rotas em /l/{lojaSlug}/gestao, marca = nome real
-// da loja, abrir/fechar ligado à lógica real (props), sem mock.
-//  - lateral agrupada e recolhível (desktop), barra inferior + "Mais" (celular)
-//  - faixa de status da loja (verde aberta / cinza fechada) e banner de fechada
+// Casca da Gestão (identidade H3 Clara, redesenho de 22/12/2026). Uso: docs/redesign/base-painel.md.
+//  - lateral com 8 áreas (computador), barra inferior + "Mais" (celular)
+//  - topo: chave da loja em todas as telas, busca e assistente; abaixo, as abas da área
 //  - busca/atalhos Ctrl+K e G + tecla
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -20,8 +17,7 @@ import {
   MoreVertical,
   Power,
   Search,
-  Utensils,
-  X,
+  Sparkles,
 } from "lucide-react";
 import { Button } from "@/components/ui/shadcn/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/shadcn/dialog";
@@ -36,7 +32,9 @@ import {
 import { Switch } from "@/components/ui/shadcn/switch";
 import { cn } from "@/lib/cn";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
-import { gruposNav, itemAtivo, localizarRota, type AdminNavItem } from "./nav";
+import { AvisoPagamento } from "@/components/admin/AvisoPagamento";
+import { EVENTO_ABRIR_ASSISTENTE, useGestao } from "./gestao-context";
+import { abaAtiva, gruposNav, localizarRota, type AdminAba, type AdminNavItem } from "./nav";
 
 export type { AdminNavItem } from "./nav";
 
@@ -60,70 +58,42 @@ function normalizar(texto: string) {
   return texto.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 }
 
+function SeloMarca({ nomeLoja }: { nomeLoja: string }) {
+  return (
+    <span className="grid size-9 shrink-0 place-items-center rounded-[10px] rounded-br-none bg-lilas text-xs font-extrabold text-lilas-texto">
+      {iniciais(nomeLoja)}
+    </span>
+  );
+}
+
 function Marca({ nomeLoja, compacto }: { nomeLoja: string; compacto?: boolean }) {
   return (
-    <div className={cn("flex h-16 shrink-0 items-center gap-3", compacto ? "justify-center" : "px-5")}>
-      <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-admin-primary text-admin-primary-foreground">
-        <Utensils className="size-[18px]" />
-      </span>
-      {!compacto && (
-        <div className="min-w-0">
-          <p className="truncate text-base font-extrabold leading-none text-admin-sidebar-foreground">{nomeLoja}</p>
-          <p className="mt-1 text-[10px] font-bold uppercase tracking-[0.08em] text-admin-sidebar-muted">Gestão</p>
-        </div>
-      )}
+    <div className={cn("flex h-14 shrink-0 items-center gap-2.5 border-b border-admin-sidebar-border", compacto ? "justify-center" : "px-3")}>
+      <SeloMarca nomeLoja={nomeLoja} />
+      {!compacto && <p className="line-clamp-2 min-w-0 text-sm font-extrabold leading-tight">{nomeLoja}</p>}
     </div>
   );
 }
 
 function statusLoja(aberto: boolean | undefined, foraDoHorario: boolean | undefined) {
   if (aberto === undefined) return null;
-  if (foraDoHorario) return { texto: "Fora do horário", detalhe: "Aberta, mas fora do horário", aberta: false };
+  // a cor do texto acompanha a situação
+  if (foraDoHorario) return { texto: "Fora do horário", cor: "text-sit-pendente", ponto: "bg-sit-pendente", fundo: "bg-sit-pendente-suave" };
   return aberto
-    ? { texto: "Loja aberta", detalhe: "Recebendo pedidos", aberta: true }
-    : { texto: "Loja fechada", detalhe: "Cardápio mostra “fechado agora”", aberta: false };
+    ? { texto: "Loja aberta", cor: "text-sit-pronto", ponto: "bg-sit-pronto", fundo: "bg-sit-pronto-suave" }
+    : { texto: "Loja fechada", cor: "text-sit-erro", ponto: "bg-sit-erro", fundo: "bg-sit-erro-suave" };
 }
 
-function StatusLoja({
-  aberto,
-  foraDoHorario,
-  onToggle,
-  compacto,
-}: {
-  aberto?: boolean;
-  foraDoHorario?: boolean;
-  onToggle?: () => void;
-  compacto?: boolean;
-}) {
+/** A chave da loja: fica no topo de todas as telas. */
+function ChaveLoja({ aberto, foraDoHorario, onToggle }: { aberto?: boolean; foraDoHorario?: boolean; onToggle?: () => void }) {
   const st = statusLoja(aberto, foraDoHorario);
   if (!st) return null;
-  if (compacto) {
-    return (
-      <button
-        type="button"
-        onClick={onToggle}
-        aria-label={aberto ? "Fechar loja" : "Abrir loja"}
-        title={st.texto}
-        className="mx-auto grid size-11 place-items-center rounded-lg hover:bg-admin-sidebar-accent"
-      >
-        <span className={cn("size-2.5 rounded-full", st.aberta ? "animate-breathe bg-admin-success" : "bg-admin-muted-foreground")} />
-      </button>
-    );
-  }
   return (
-    <div
-      className={cn(
-        "flex items-center gap-3 rounded-xl border p-3",
-        st.aberta ? "border-admin-success/25 bg-admin-success-soft" : "border-admin-border bg-admin-muted",
-      )}
-    >
-      <span className={cn("size-2.5 shrink-0 rounded-full", st.aberta ? "animate-breathe bg-admin-success" : "bg-admin-muted-foreground")} />
-      <div className="min-w-0 flex-1">
-        <p className="text-sm font-extrabold text-admin-sidebar-foreground">{st.texto}</p>
-        <p className="truncate text-xs text-admin-sidebar-muted">{st.detalhe}</p>
-      </div>
+    <label className={cn("flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full pl-3 pr-2", st.fundo)}>
+      <span className={cn("size-2 rounded-full", st.ponto)} aria-hidden />
+      <span className={cn("whitespace-nowrap text-xs font-extrabold sm:text-sm", st.cor)}>{st.texto}</span>
       <Switch aria-label="Alterar status da loja" checked={!!aberto} onCheckedChange={() => onToggle?.()} />
-    </div>
+    </label>
   );
 }
 
@@ -131,71 +101,78 @@ function Menu({
   grupos,
   pathname,
   compacto,
-  fechar,
 }: {
   grupos: ReturnType<typeof gruposNav>;
   pathname: string;
   compacto?: boolean;
-  fechar?: () => void;
 }) {
   const atual = localizarRota(grupos, pathname)?.item.href;
   return (
-    <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-3" aria-label="Navegação principal">
+    <nav className="flex-1 space-y-4 overflow-y-auto px-2 py-3" aria-label="Navegação principal">
       {grupos.map((grupo) => (
         <div key={grupo.label}>
           {compacto ? (
-            <div className="mx-3 mb-2 h-px bg-admin-sidebar-border" />
+            <div className="mx-2 mb-2 h-px bg-admin-sidebar-border" />
           ) : (
-            <p className="mb-1.5 px-3 text-[11px] font-extrabold uppercase tracking-[0.08em] text-admin-sidebar-muted">
-              {grupo.label}
-            </p>
+            <p className="mb-1 px-3 text-xs font-semibold text-admin-sidebar-muted">{grupo.label}</p>
           )}
           <div className="space-y-0.5">
             {grupo.items.map((item) => {
               const ativo = item.href === atual;
               const Icon = item.icon;
-              const classe = cn(
-                "relative flex min-h-10 w-full items-center gap-3 rounded-lg px-3 text-sm font-bold transition-colors",
-                compacto && "justify-center px-0",
-                item.emBreve
-                  ? "cursor-default text-admin-sidebar-muted/60"
-                  : ativo
-                    ? "bg-admin-sidebar-accent text-admin-primary"
-                    : "text-admin-sidebar-muted hover:bg-admin-sidebar-accent/70 hover:text-admin-sidebar-foreground",
-              );
-              const conteudo = (
-                <>
-                  {ativo && <span className="absolute inset-y-2 left-0 w-[3px] rounded-full bg-admin-primary" />}
-                  <Icon className="size-[18px] shrink-0" strokeWidth={1.9} />
-                  {!compacto && <span className="flex-1 truncate text-left">{item.label}</span>}
-                  {!compacto && item.emBreve && (
-                    <span className="text-[10px] font-bold uppercase tracking-wide">em breve</span>
-                  )}
-                </>
-              );
-              if (item.emBreve) {
-                return (
-                  <button key={item.href} type="button" className={classe} aria-disabled="true" title={item.label} onClick={(e) => e.preventDefault()}>
-                    {conteudo}
-                  </button>
-                );
-              }
               return (
                 <Link
                   key={item.href}
                   href={item.href}
-                  onClick={fechar}
                   title={compacto ? item.label : undefined}
+                  aria-label={compacto ? item.label : undefined}
                   aria-current={ativo ? "page" : undefined}
-                  className={classe}
+                  className={cn(
+                    "flex min-h-10 w-full items-center gap-3 rounded-[10px] px-3 text-sm font-bold",
+                    compacto && "justify-center px-0",
+                    ativo ? "bg-admin-sidebar-accent text-admin-sidebar-accent-foreground" : "text-admin-sidebar-foreground hover:bg-admin-muted",
+                  )}
                 >
-                  {conteudo}
+                  <Icon className="size-[18px] shrink-0" strokeWidth={1.9} />
+                  {!compacto && <span className="truncate">{item.label}</span>}
                 </Link>
               );
             })}
           </div>
         </div>
       ))}
+    </nav>
+  );
+}
+
+/** Abas da área atual: fileira rolável; em "Ajustes" vira sub-menu à esquerda no computador. */
+function AbasArea({ abas, pathname, lateral }: { abas: AdminAba[]; pathname: string; lateral?: boolean }) {
+  return (
+    <nav
+      aria-label="Seções desta área"
+      className={cn(
+        "flex gap-1 overflow-x-auto border-b border-admin-border bg-admin-card px-3 sm:px-5",
+        lateral && "lg:sticky lg:top-[76px] lg:flex-col lg:gap-0.5 lg:self-start lg:overflow-visible lg:rounded-xl lg:border lg:p-2",
+      )}
+    >
+      {abas.map((aba) => {
+        const ativo = abaAtiva(aba, pathname);
+        const classe = cn(
+          "flex min-h-11 shrink-0 items-center whitespace-nowrap border-b-[3px] px-3 text-sm font-bold",
+          ativo ? "border-admin-foreground text-admin-foreground" : "border-transparent text-admin-muted-foreground hover:text-admin-foreground",
+          lateral && "lg:min-h-10 lg:rounded-lg lg:border-b-0",
+          lateral && ativo && "lg:bg-admin-muted",
+        );
+        return aba.emBreve ? (
+          <span key={aba.href} className={cn(classe, "opacity-50")} aria-disabled="true">
+            {aba.label} (em breve)
+          </span>
+        ) : (
+          <Link key={aba.href} href={aba.href} aria-current={ativo ? "page" : undefined} className={classe}>
+            {aba.label}
+          </Link>
+        );
+      })}
     </nav>
   );
 }
@@ -211,7 +188,7 @@ function MenuUsuario({ nomeAdmin, nomeLoja, compacto }: { nomeAdmin: string; nom
             compacto && "justify-center",
           )}
         >
-          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-admin-ink text-xs font-extrabold text-admin-ink-foreground">
+          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-admin-muted text-xs font-extrabold text-admin-foreground">
             {iniciais(nomeAdmin)}
           </span>
           {!compacto && (
@@ -311,7 +288,7 @@ function Busca({
           )}
           {grupos.map((g) => (
             <div key={g} className="mb-1">
-              <p className="px-3 pb-1 pt-2 text-[11px] font-extrabold uppercase tracking-[0.08em] text-admin-muted-foreground">{g}</p>
+              <p className="px-3 pb-1 pt-2 text-xs font-semibold text-admin-muted-foreground">{g}</p>
               {filtradas
                 .filter((a) => a.grupo === g)
                 .map((a) => {
@@ -325,7 +302,7 @@ function Busca({
                       onClick={() => rodar(a)}
                       className={cn(
                         "flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-sm font-semibold",
-                        i === indice ? "bg-admin-primary-soft text-admin-primary" : "text-admin-foreground",
+                        i === indice ? "bg-admin-muted text-admin-foreground" : "text-admin-foreground",
                       )}
                     >
                       <Icon className="size-4 shrink-0" />
@@ -351,9 +328,9 @@ export function AppShell({
   lojaSlug,
   nomeLoja,
   nomeAdmin = "Admin",
-  aberto,
-  foraDoHorario,
-  onToggleAberto,
+  aberto: abertoProp,
+  foraDoHorario: foraProp,
+  onToggleAberto: onToggleProp,
   children,
 }: {
   lojaSlug: string;
@@ -370,10 +347,15 @@ export function AppShell({
   const pathname = usePathname();
   const router = useRouter();
   const sair = useSair();
+  const gestao = useGestao();
+  const aberto = abertoProp ?? gestao?.aberto;
+  const foraDoHorario = foraProp ?? gestao?.foraDoHorario;
+  const onToggleAberto = onToggleProp ?? gestao?.alternarAberto;
   const grupos = useMemo(() => gruposNav(lojaSlug), [lojaSlug]);
   const todos = useMemo(() => grupos.flatMap((g) => g.items), [grupos]);
   const rota = localizarRota(grupos, pathname);
-  const st = statusLoja(aberto, foraDoHorario);
+  const abas = rota?.item.abas;
+  const lateral = rota?.item.lateral;
 
   // preferência do menu recolhido, por aparelho
   useEffect(() => {
@@ -396,7 +378,7 @@ export function AppShell({
   useEffect(() => {
     let pendente = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const porAtalho = new Map(todos.filter((i) => i.atalho && !i.emBreve).map((i) => [i.atalho!, i.href]));
+    const porAtalho = new Map(todos.filter((i) => i.atalho).map((i) => [i.atalho!, i.href]));
     function onKey(e: KeyboardEvent) {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
@@ -438,132 +420,126 @@ export function AppShell({
     lista.push({ id: "acao-sair", rotulo: "Sair da conta", grupo: "Ações rápidas", icon: LogOut, executar: sair });
     for (const g of grupos) {
       for (const item of g.items) {
-        if (item.emBreve) continue;
-        lista.push({
-          id: item.href,
-          rotulo: item.label,
-          grupo: "Ir para",
-          icon: item.icon,
-          atalho: item.atalho,
-          executar: () => router.push(item.href),
-        });
+        for (const destino of item.abas ?? [{ href: item.href, titulo: item.label, emBreve: false }]) {
+          if (destino.emBreve) continue;
+          lista.push({
+            id: destino.href,
+            rotulo: destino.titulo,
+            grupo: "Ir para",
+            icon: item.icon,
+            atalho: destino.href === item.href ? item.atalho : undefined,
+            executar: () => router.push(destino.href),
+          });
+        }
       }
     }
     return lista;
   }, [grupos, aberto, onToggleAberto, sair, router]);
 
-  const abas = [todos[0], todos[1], todos[3]]; // Início, Pedidos, Cardápio
-  const abaAtiva = abas.some((a) => a.href === rota?.item.href);
+  // Início, Pedidos, Cardápio
+  const barra = [todos[0], todos[1], todos[2]];
+  const naBarra = barra.some((a) => a.href === rota?.item.href);
 
   return (
     <div className="admin-theme min-h-screen bg-admin-background text-admin-foreground">
-      <div
-        aria-hidden
-        className={cn("fixed inset-x-0 top-0 z-40 h-[3px]", st?.aberta ? "bg-admin-success" : "bg-admin-muted-foreground/40")}
-      />
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-30 hidden flex-col border-r border-admin-sidebar-border bg-admin-sidebar transition-[width] duration-200 md:flex",
-          recolhido ? "w-[72px]" : "w-64",
+          "fixed inset-y-0 left-0 z-30 hidden flex-col border-r border-admin-sidebar-border bg-admin-sidebar md:flex",
+          recolhido ? "w-[68px]" : "w-[216px]",
         )}
       >
         <Marca nomeLoja={nomeLoja} compacto={recolhido} />
         <Menu grupos={grupos} pathname={pathname} compacto={recolhido} />
-        <div className="space-y-2 border-t border-admin-sidebar-border p-3">
-          <StatusLoja aberto={aberto} foraDoHorario={foraDoHorario} onToggle={onToggleAberto} compacto={recolhido} />
+        <div className="space-y-1 border-t border-admin-sidebar-border p-2">
           <MenuUsuario nomeAdmin={nomeAdmin} nomeLoja={nomeLoja} compacto={recolhido} />
           <button
             type="button"
             onClick={alternarRecolhido}
             aria-label={recolhido ? "Expandir menu" : "Recolher menu"}
-            className="flex min-h-10 w-full items-center justify-center gap-2 rounded-lg text-xs font-bold text-admin-sidebar-muted hover:bg-admin-sidebar-accent"
+            className="flex min-h-10 w-full items-center justify-center gap-2 rounded-lg text-xs font-bold text-admin-sidebar-muted hover:bg-admin-muted"
           >
             {recolhido ? <ChevronsRight className="size-4" /> : <><ChevronsLeft className="size-4" /> Recolher</>}
           </button>
         </div>
       </aside>
 
-      <div className={cn("transition-[padding] duration-200", recolhido ? "md:pl-[72px]" : "md:pl-64")}>
-        <header className="sticky top-0 z-20 border-b border-admin-border bg-admin-background/90 backdrop-blur">
-          {aberto === false && (
-            <div className="flex flex-wrap items-center justify-between gap-3 bg-admin-ink px-4 py-2.5 text-sm text-admin-ink-foreground sm:px-6 lg:px-8">
-              <p>
-                <b>Loja fechada.</b> <span className="text-admin-ink-muted">O cardápio mostra “fechado agora” e não aceita pedidos.</span>
-              </p>
-              {onToggleAberto && (
-                <Button size="sm" className="h-9" onClick={onToggleAberto}>Abrir agora</Button>
-              )}
-            </div>
-          )}
-          <div className="flex h-16 items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-            <div className="flex min-w-0 items-center gap-3">
-              <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-admin-primary text-admin-primary-foreground md:hidden">
-                <Utensils className="size-4" />
-              </span>
-              <div className="min-w-0">
-                <p className="truncate text-[11px] font-extrabold uppercase tracking-[0.08em] text-admin-muted-foreground">
-                  {rota?.grupo.label ?? "Painel"}
-                </p>
-                <p className="truncate text-sm font-extrabold">
-                  {nomeLoja} <span className="font-semibold text-admin-muted-foreground">· {rota?.item.label ?? "Início"}</span>
-                </p>
-              </div>
-            </div>
-            <div className="flex shrink-0 items-center gap-2">
+      <div className={recolhido ? "md:pl-[68px]" : "md:pl-[216px]"}>
+        <header className="sticky top-0 z-20 border-b border-admin-border bg-admin-card">
+          <div className="flex h-14 items-center gap-2 px-3 sm:px-5">
+            <span className="md:hidden">
+              <SeloMarca nomeLoja={nomeLoja} />
+            </span>
+            <ChaveLoja aberto={aberto} foraDoHorario={foraDoHorario} onToggle={onToggleAberto} />
+            <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
               <button
                 type="button"
                 onClick={() => setBusca(true)}
-                className="hidden h-10 w-60 items-center gap-2 rounded-lg border border-admin-border bg-admin-card px-3 text-sm text-admin-muted-foreground hover:border-admin-primary/40 lg:flex"
+                className="hidden h-10 w-64 items-center gap-2 rounded-[10px] bg-admin-muted px-3 text-sm text-admin-muted-foreground lg:flex"
               >
                 <Search className="size-4" />
                 <span className="flex-1 text-left">Buscar ou executar…</span>
-                <kbd className="flex items-center gap-0.5 rounded border border-admin-border bg-admin-muted px-1.5 text-[11px] font-bold">
+                <kbd className="flex items-center gap-0.5 rounded border border-admin-border bg-admin-card px-1.5 text-[11px] font-bold">
                   <CommandIcon className="size-3" />K
                 </kbd>
               </button>
-              <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Buscar" onClick={() => setBusca(true)}>
+              <Button variant="ghost" size="icon" className="size-11 lg:hidden" aria-label="Buscar" onClick={() => setBusca(true)}>
                 <Search />
               </Button>
-              {st && (
-                <div className="flex items-center gap-2 rounded-full border border-admin-border bg-admin-card py-1 pl-3 pr-2 md:hidden">
-                  <span className={cn("size-2 rounded-full", st.aberta ? "animate-breathe bg-admin-success" : "bg-admin-muted-foreground")} />
-                  <Switch aria-label="Alterar status da loja" checked={!!aberto} onCheckedChange={() => onToggleAberto?.()} />
-                </div>
-              )}
-              {st && (
-                <span
-                  className={cn(
-                    "hidden items-center gap-2 rounded-full px-3 py-1.5 text-xs font-extrabold md:flex",
-                    st.aberta ? "bg-admin-success-soft text-admin-success" : "bg-admin-muted text-admin-muted-foreground",
-                  )}
+              {gestao?.temAssistente && (
+                <Button
+                  variant="outline"
+                  className="h-11 min-w-11 px-3"
+                  aria-label="Assistente"
+                  onClick={() => window.dispatchEvent(new Event(EVENTO_ABRIR_ASSISTENTE))}
                 >
-                  <span className={cn("size-2 rounded-full", st.aberta ? "animate-breathe bg-admin-success" : "bg-admin-muted-foreground")} />
-                  {st.aberta ? "Aberta" : st.texto}
-                </span>
+                  <Sparkles />
+                  <span className="hidden sm:inline">Assistente</span>
+                </Button>
               )}
             </div>
           </div>
+          {aberto === false && (
+            <div className="flex flex-wrap items-center justify-between gap-2 bg-sit-erro-suave px-3 py-2 text-sm text-sit-erro sm:px-5">
+              <p>
+                <b>Loja fechada.</b> O cardápio mostra “fechado agora” e não aceita pedidos.
+              </p>
+              {onToggleAberto && (
+                <Button size="sm" onClick={onToggleAberto}>Abrir agora</Button>
+              )}
+            </div>
+          )}
+          {gestao && !gestao.recebePagamento && <AvisoPagamento lojaSlug={lojaSlug} />}
         </header>
-        <main className="mx-auto max-w-[1600px] p-4 pb-28 sm:p-6 md:pb-10 lg:p-8">{children}</main>
+        {abas && !lateral && <AbasArea abas={abas} pathname={pathname} />}
+        <div
+          className={cn(
+            "mx-auto max-w-[1248px]",
+            lateral && "max-w-[1440px] lg:grid lg:grid-cols-[180px_minmax(0,1fr)] lg:items-start lg:gap-2 lg:pl-5 lg:pt-5",
+          )}
+        >
+          {abas && lateral && <AbasArea abas={abas} pathname={pathname} lateral />}
+          {/* o espaço no fim deixa o botão de chat do iFood fora das últimas linhas */}
+          <main className={cn("min-w-0 p-3 pb-40 sm:p-5 sm:pb-40 md:pb-24", lateral && "lg:pt-0")}>{children}</main>
+        </div>
       </div>
 
       <nav
         aria-label="Navegação rápida"
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-admin-border bg-admin-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 gap-1 border-t border-admin-border bg-admin-card p-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] md:hidden"
       >
-        {abas.map((item) => {
+        {barra.map((item) => {
           const ativo = item.href === rota?.item.href;
           const Icon = item.icon;
           return (
             <Link
               key={item.href}
               href={item.href}
+              aria-current={ativo ? "page" : undefined}
               className={cn(
-                "relative flex min-h-16 flex-col items-center justify-center gap-1 text-[11px] font-extrabold",
-                ativo ? "text-admin-primary" : "text-admin-muted-foreground",
+                "flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-xs font-bold",
+                ativo ? "bg-admin-foreground text-admin-card" : "text-admin-muted-foreground",
               )}
             >
-              {ativo && <span className="absolute top-0 h-[3px] w-10 rounded-b-full bg-admin-primary" />}
               <Icon className="size-5" />
               {item.label}
             </Link>
@@ -573,8 +549,8 @@ export function AppShell({
           type="button"
           onClick={() => setMais(true)}
           className={cn(
-            "flex min-h-16 flex-col items-center justify-center gap-1 text-[11px] font-extrabold",
-            !abaAtiva ? "text-admin-primary" : "text-admin-muted-foreground",
+            "flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-xs font-bold",
+            !naBarra ? "bg-admin-foreground text-admin-card" : "text-admin-muted-foreground",
           )}
         >
           <LayoutGrid className="size-5" />
@@ -582,60 +558,39 @@ export function AppShell({
         </button>
       </nav>
 
-      {mais && (
-        <div className="fixed inset-0 z-50 md:hidden">
-          <button aria-label="Fechar" className="absolute inset-0 bg-admin-overlay" onClick={() => setMais(false)} />
-          <div className="absolute inset-x-0 bottom-0 max-h-[88vh] overflow-y-auto rounded-t-2xl border-t border-admin-border bg-admin-card pb-[env(safe-area-inset-bottom)] shadow-[0_-12px_32px_oklch(0.22_0.018_25/18%)]">
-            <div className="sticky top-0 flex items-center justify-between bg-admin-card px-4 py-4">
-              <p className="text-xl font-extrabold">Todas as áreas</p>
-              <Button variant="ghost" size="icon" aria-label="Fechar" onClick={() => setMais(false)}>
-                <X />
-              </Button>
+      <Dialog open={mais} onOpenChange={setMais}>
+        <DialogContent className="max-h-[88dvh] gap-4 overflow-y-auto p-4 md:hidden">
+          <DialogTitle>Todas as áreas</DialogTitle>
+          {grupos.map((g) => (
+            <div key={g.label}>
+              <p className="mb-1 text-xs font-semibold text-admin-muted-foreground">{g.label}</p>
+              <div className="divide-y divide-admin-border rounded-xl border border-admin-border">
+                {g.items.flatMap((item) =>
+                  (item.abas ?? [{ href: item.href, titulo: item.label, exact: item.exact, emBreve: false }]).map((destino) => {
+                    const Icon = item.icon;
+                    const ativo = abaAtiva(destino, pathname);
+                    const classe = cn("flex min-h-12 items-center gap-3 px-3 text-sm font-bold", ativo && "bg-admin-muted");
+                    return destino.emBreve ? (
+                      <div key={destino.href} className={cn(classe, "opacity-50")} aria-disabled="true">
+                        <Icon className="size-5" />
+                        {destino.titulo} (em breve)
+                      </div>
+                    ) : (
+                      <Link key={destino.href} href={destino.href} onClick={() => setMais(false)} className={classe}>
+                        <Icon className="size-5" />
+                        {destino.titulo}
+                      </Link>
+                    );
+                  }),
+                )}
+              </div>
             </div>
-            <div className="space-y-5 px-4 pb-8">
-              <StatusLoja aberto={aberto} foraDoHorario={foraDoHorario} onToggle={onToggleAberto} />
-              {grupos.map((g) => (
-                <div key={g.label}>
-                  <p className="mb-2 text-[11px] font-extrabold uppercase tracking-[0.08em] text-admin-muted-foreground">{g.label}</p>
-                  <div className="grid grid-cols-3 gap-2">
-                    {g.items.map((item) => {
-                      const Icon = item.icon;
-                      const ativo = itemAtivo(item, pathname) && item.href === rota?.item.href;
-                      const classe = cn(
-                        "flex min-h-20 flex-col items-center justify-center gap-2 rounded-xl border px-1 text-center text-xs font-bold",
-                        item.emBreve
-                          ? "border-admin-border text-admin-muted-foreground/60"
-                          : ativo
-                            ? "border-admin-primary bg-admin-primary-soft text-admin-primary"
-                            : "border-admin-border bg-admin-card",
-                      );
-                      return item.emBreve ? (
-                        <div key={item.href} className={classe} aria-disabled="true">
-                          <Icon className="size-5" />
-                          {item.label}
-                          <span className="-mt-1 text-[9px] uppercase">em breve</span>
-                        </div>
-                      ) : (
-                        <Link key={item.href} href={item.href} onClick={() => setMais(false)} className={classe}>
-                          <Icon className="size-5" />
-                          {item.label}
-                        </Link>
-                      );
-                    })}
-                  </div>
-                </div>
-              ))}
-              <button
-                type="button"
-                onClick={sair}
-                className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-admin-border text-sm font-bold text-admin-destructive"
-              >
-                <LogOut className="size-4" /> Sair
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+          ))}
+          <Button variant="outline" className="h-12 text-admin-destructive" onClick={sair}>
+            <LogOut /> Sair
+          </Button>
+        </DialogContent>
+      </Dialog>
 
       <Busca aberta={busca} onOpenChange={setBusca} acoes={acoes} />
     </div>

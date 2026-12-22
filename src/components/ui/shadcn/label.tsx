@@ -3,7 +3,7 @@ import { cn } from "@/lib/cn";
 
 export const Label = React.forwardRef<HTMLLabelElement, React.LabelHTMLAttributes<HTMLLabelElement>>(
   ({ className, ...props }, ref) => (
-    <label ref={ref} className={cn("text-xs font-bold text-admin-muted-foreground", className)} {...props} />
+    <label ref={ref} className={cn("text-sm font-bold text-admin-foreground", className)} {...props} />
   ),
 );
 Label.displayName = "Label";

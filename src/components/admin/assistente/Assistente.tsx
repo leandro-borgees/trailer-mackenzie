@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, Loader2, Mic, Send, Sparkles, Square, Trash2, X } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { EVENTO_ABRIR_ASSISTENTE } from "@/components/admin/mesaviva/gestao-context";
 
 interface Cartao {
   token: string;
@@ -36,7 +37,7 @@ function paraHistorico(item: Item) {
   return { de: item.de, texto: [item.texto, ...notas].join("\n") };
 }
 
-export function Assistente({ lojaSlug, comAudio, acimaDoAviso }: { lojaSlug: string; comAudio: boolean; acimaDoAviso: boolean }) {
+export function Assistente({ lojaSlug, comAudio }: { lojaSlug: string; comAudio: boolean }) {
   const [aberto, setAberto] = useState(false);
   const [itens, setItens] = useState<Item[]>([]);
   const [rascunho, setRascunho] = useState("");
@@ -75,6 +76,12 @@ export function Assistente({ lojaSlug, comAudio, acimaDoAviso }: { lojaSlug: str
       delete document.body.dataset.assistente;
     };
   }, [aberto]);
+
+  useEffect(() => {
+    const abrir = () => setAberto(true);
+    window.addEventListener(EVENTO_ABRIR_ASSISTENTE, abrir);
+    return () => window.removeEventListener(EVENTO_ABRIR_ASSISTENTE, abrir);
+  }, []);
 
   const fechar = () => {
     if (gravador.current?.state === "recording") {
@@ -190,24 +197,8 @@ export function Assistente({ lojaSlug, comAudio, acimaDoAviso }: { lojaSlug: str
     void enviar(texto);
   };
 
-  if (!aberto) {
-    return (
-      // `admin-theme` dá altura de página inteira: fica num invólucro sem caixa, só pelas variáveis
-      <div className="admin-theme contents">
-        <button
-          type="button"
-          onClick={() => setAberto(true)}
-          className={cn(
-            "fixed right-4 z-40 flex h-12 items-center gap-2 rounded-full bg-admin-primary px-4 text-sm font-extrabold text-admin-primary-foreground shadow-lg md:right-24",
-            acimaDoAviso ? "bottom-48 md:bottom-24" : "bottom-36 md:bottom-6",
-          )}
-        >
-          <Sparkles className="size-[18px]" />
-          Assistente
-        </button>
-      </div>
-    );
-  }
+  // quem abre é o botão do topo do painel (evento do window)
+  if (!aberto) return null;
 
   return (
     <div

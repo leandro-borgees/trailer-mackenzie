@@ -5,7 +5,8 @@ import { requireAdminDaLoja } from "@/lib/data/perfil";
 import { AdminRealtimeAlerta } from "@/components/admin/AdminRealtimeAlerta";
 import { IfoodWidget } from "@/components/admin/IfoodWidget";
 import { getIntegracoesDaLoja } from "@/lib/data/integracoes";
-import { AvisoPagamento } from "@/components/admin/AvisoPagamento";
+import { GestaoProvider } from "@/components/admin/mesaviva/gestao-context";
+import { getChaveAberto, getLojaAberta } from "@/lib/data/loja-config";
 import { lojaRecebePagamento } from "@/lib/pagamento/configuracao";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 import { Assistente } from "@/components/admin/assistente/Assistente";
@@ -30,13 +31,23 @@ export default async function GestaoLayout({
     .filter((i) => i.provedor === "ifood" && i.status === "conectada" && i.merchant_id)
     .map((i) => i.merchant_id as string);
 
+  const [chaveAberto, abertaAgora] = isSupabaseConfigured
+    ? await Promise.all([getChaveAberto(loja.id), getLojaAberta(loja.id)])
+    : [true, true];
+  const temAssistente = assistenteLigado();
+
   return (
-    <>
+    <GestaoProvider
+      lojaId={isSupabaseConfigured ? loja.id : null}
+      abertoInicial={chaveAberto}
+      foraDoHorario={chaveAberto && !abertaAgora}
+      recebePagamento={recebePagamento}
+      temAssistente={temAssistente}
+    >
       <AdminRealtimeAlerta lojaId={loja.id} />
       <IfoodWidget merchantIds={merchantsIfood} />
       {children}
-      {!recebePagamento && <AvisoPagamento lojaSlug={loja.slug} />}
-      {assistenteLigado() && <Assistente lojaSlug={loja.slug} comAudio={Boolean(process.env.OPENAI_API_KEY)} acimaDoAviso={!recebePagamento} />}
-    </>
+      {temAssistente && <Assistente lojaSlug={loja.slug} comAudio={Boolean(process.env.OPENAI_API_KEY)} />}
+    </GestaoProvider>
   );
 }

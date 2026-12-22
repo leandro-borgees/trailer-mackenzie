@@ -25,7 +25,7 @@ export function ConfirmarExclusao({
           <DialogTitle>{titulo}</DialogTitle>
           <DialogDescription>{descricao}</DialogDescription>
         </DialogHeader>
-        <DialogFooter className="gap-2">
+        <DialogFooter className="justify-between gap-6">
           <Button variant="outline" className="h-11" onClick={onCancelar}>
             Cancelar
           </Button>

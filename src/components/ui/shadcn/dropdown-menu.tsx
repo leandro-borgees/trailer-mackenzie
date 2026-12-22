@@ -10,14 +10,17 @@ export const DropdownMenuTrigger = DropdownMenuPrimitive.Trigger;
 export function DropdownMenuContent({ className, sideOffset = 4, ...props }: React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Content>) {
   return (
     <DropdownMenuPrimitive.Portal>
-      <DropdownMenuPrimitive.Content
-        sideOffset={sideOffset}
-        className={cn(
-          "z-50 min-w-[8rem] overflow-hidden rounded-md border border-admin-border bg-admin-popover p-1 text-admin-popover-foreground shadow-md",
-          className,
-        )}
-        {...props}
-      />
+      {/* fora do .admin-theme: o invólucro devolve as variáveis --admin-* */}
+      <div className="admin-theme contents">
+        <DropdownMenuPrimitive.Content
+          sideOffset={sideOffset}
+          className={cn(
+            "z-50 min-w-[8rem] overflow-hidden rounded-xl border border-admin-border bg-admin-popover p-1 text-admin-popover-foreground shadow-md",
+            className,
+          )}
+          {...props}
+        />
+      </div>
     </DropdownMenuPrimitive.Portal>
   );
 }
@@ -29,7 +32,7 @@ export const DropdownMenuItem = React.forwardRef<
   <DropdownMenuPrimitive.Item
     ref={ref}
     className={cn(
-      "relative flex cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none hover:bg-admin-muted focus:bg-admin-muted [&_svg]:size-4",
+      "relative flex cursor-pointer select-none items-center gap-2 rounded-lg px-2.5 py-2 text-sm font-semibold max-sm:min-h-11 outline-none hover:bg-admin-muted focus:bg-admin-muted [&_svg]:size-4",
       className,
     )}
     {...props}

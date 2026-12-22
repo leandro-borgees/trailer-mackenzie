@@ -2,7 +2,6 @@ import { notFound } from "next/navigation";
 import { getLojaPorSlug } from "@/lib/data/lojas";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 import { getDashboardStats } from "@/lib/data/dashboard";
-import { getChaveAberto, getLojaAberta } from "@/lib/data/loja-config";
 import { AdminDashboardSupabase } from "./AdminDashboardSupabase";
 import { AdminDashboardMock } from "./AdminDashboardMock";
 import { getPedidosAdmin } from "@/lib/data/pedidos";
@@ -15,10 +14,8 @@ export default async function AdminDashboard({ params }: { params: Promise<{ loj
   if (!loja) notFound();
 
   if (isSupabaseConfigured) {
-    const [stats, chaveAberto, abertaAgora, pedidos, disputas, dadosPico] = await Promise.all([
+    const [stats, pedidos, disputas, dadosPico] = await Promise.all([
       getDashboardStats(loja.id),
-      getChaveAberto(loja.id),
-      getLojaAberta(loja.id),
       // a mesma leitura da tela de Pedidos, pros indicadores baterem com o quadro
       getPedidosAdmin(loja.id),
       getDisputasPendentes(loja.id),
@@ -28,8 +25,6 @@ export default async function AdminDashboard({ params }: { params: Promise<{ loj
       <AdminDashboardSupabase
         lojaId={loja.id}
         nomeLoja={loja.nome}
-        abertoInicial={chaveAberto}
-        foraDoHorario={chaveAberto && !abertaAgora}
         stats={stats}
         pedidos={pedidos}
         disputas={disputas}

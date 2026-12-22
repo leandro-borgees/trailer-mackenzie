@@ -1,36 +1,40 @@
-// Navegação da Gestão, agrupada (redesign "Balcão Vivo", 2026-10-01 — plano do
-// Lovable em .lovable/plan.md do projeto Restaurant Hub). Usada pela lateral,
-// pela barra inferior do celular, pela busca Ctrl+K e pelo eyebrow do PageHeader.
+// Navegação da Gestão: 8 áreas em 4 grupos (auditoria de 22/12/2026). As telas que
+// antes eram itens de menu viraram abas da área; nenhuma rota mudou. Usada pela
+// lateral, pela barra inferior do celular, pela busca Ctrl+K e pelas abas do topo.
 import {
   BarChart3,
   BookOpen,
-  Boxes,
   CircleDollarSign,
-  CreditCard,
-  FileText,
-  History,
-  Megaphone,
-  MessageCircle,
   PackageOpen,
   Percent,
-  Plug,
-  Printer,
   Settings,
   TrendingUp,
   Users,
   type LucideIcon,
 } from "lucide-react";
 
+export interface AdminAba {
+  href: string;
+  /** rótulo curto, na barra de abas */
+  label: string;
+  /** rótulo completo, na busca e no "Mais" do celular */
+  titulo: string;
+  exact?: boolean;
+  /** tela ainda não liberada: sem navegação */
+  emBreve?: boolean;
+}
+
 export interface AdminNavItem {
   href: string;
   label: string;
   icon: LucideIcon;
-  /** só casa com o caminho exato (ex.: Início e Pedidos, que têm sub-rotas) */
+  /** só casa com o caminho exato (Início) */
   exact?: boolean;
-  /** tela ainda não existe de verdade: sem navegação, só o rótulo */
-  emBreve?: boolean;
   /** atalho de teclado (G + tecla) */
   atalho?: string;
+  abas?: AdminAba[];
+  /** no computador, as abas viram um sub-menu à esquerda do conteúdo */
+  lateral?: boolean;
 }
 
 export interface AdminNavGroup {
@@ -42,56 +46,87 @@ export function gruposNav(lojaSlug: string): AdminNavGroup[] {
   const base = `/l/${lojaSlug}/gestao`;
   return [
     {
-      label: "Operação do dia",
+      label: "Hoje",
       items: [
         { href: base, label: "Início", icon: BarChart3, exact: true, atalho: "i" },
-        { href: `${base}/pedidos`, label: "Pedidos", icon: PackageOpen, exact: true, atalho: "p" },
-        { href: `${base}/pedidos/historico`, label: "Histórico de pedidos", icon: History },
-        { href: `${base}/cardapio`, label: "Cardápio", icon: BookOpen, atalho: "c" },
-        { href: `${base}/estoque`, label: "Estoque", icon: Boxes },
+        {
+          href: `${base}/pedidos`,
+          label: "Pedidos",
+          icon: PackageOpen,
+          atalho: "p",
+          abas: [
+            { href: `${base}/pedidos`, label: "Fila", titulo: "Pedidos", exact: true },
+            { href: `${base}/pedidos/historico`, label: "Histórico", titulo: "Histórico de pedidos" },
+          ],
+        },
       ],
     },
     {
-      label: "Vendas",
+      label: "Cardápio",
       items: [
-        { href: `${base}/financas`, label: "Receita", icon: CircleDollarSign },
-        { href: `${base}/relatorios`, label: "Relatórios", icon: TrendingUp, atalho: "r" },
-        { href: `${base}/clientes`, label: "Clientes", icon: Users },
-      ],
-    },
-    {
-      label: "Crescimento",
-      items: [
+        {
+          href: `${base}/cardapio`,
+          label: "Cardápio",
+          icon: BookOpen,
+          atalho: "c",
+          abas: [
+            { href: `${base}/cardapio`, label: "Produtos", titulo: "Cardápio" },
+            { href: `${base}/estoque`, label: "Estoque", titulo: "Estoque e ingredientes" },
+          ],
+        },
         { href: `${base}/promocoes`, label: "Promoções", icon: Percent },
-        { href: `${base}/marketing`, label: "Marketing", icon: Megaphone },
-        { href: `${base}/whatsapp`, label: "WhatsApp", icon: MessageCircle, emBreve: lojaSlug !== "loja-teste" },
       ],
     },
     {
-      label: "Loja e ajustes",
+      label: "Negócio",
       items: [
-        { href: `${base}/loja`, label: "Configurações", icon: Settings },
-        { href: `${base}/pagamentos`, label: "Pagamentos", icon: CreditCard },
-        { href: `${base}/integracoes`, label: "Integrações", icon: Plug },
-        { href: `${base}/impressao`, label: "Impressão", icon: Printer },
-        { href: `${base}/fiscal`, label: "Fiscal", icon: FileText },
+        {
+          href: `${base}/clientes`,
+          label: "Clientes",
+          icon: Users,
+          abas: [
+            { href: `${base}/clientes`, label: "Lista", titulo: "Clientes" },
+            { href: `${base}/marketing`, label: "Campanhas", titulo: "Campanhas de marketing" },
+          ],
+        },
+        { href: `${base}/financas`, label: "Dinheiro", icon: CircleDollarSign },
+        { href: `${base}/relatorios`, label: "Relatórios", icon: TrendingUp, atalho: "r" },
+      ],
+    },
+    {
+      label: "Loja",
+      items: [
+        {
+          href: `${base}/loja`,
+          label: "Ajustes",
+          icon: Settings,
+          lateral: true,
+          abas: [
+            { href: `${base}/loja`, label: "Loja", titulo: "Configurações da loja", exact: true },
+            { href: `${base}/loja/frete`, label: "Frete e margem", titulo: "Frete e margem por região" },
+            { href: `${base}/pagamentos`, label: "Pagamentos", titulo: "Pagamentos" },
+            { href: `${base}/integracoes`, label: "Canais", titulo: "Integrações (iFood, 99Food)" },
+            { href: `${base}/whatsapp`, label: "WhatsApp", titulo: "WhatsApp", emBreve: lojaSlug !== "loja-teste" },
+            { href: `${base}/impressao`, label: "Este aparelho", titulo: "Impressão" },
+            { href: `${base}/fiscal`, label: "Fiscal", titulo: "Fiscal" },
+          ],
+        },
       ],
     },
   ];
 }
 
-export function itemAtivo(item: AdminNavItem, pathname: string) {
-  return item.exact ? pathname === item.href : pathname.startsWith(item.href);
+export function abaAtiva(aba: { href: string; exact?: boolean }, pathname: string) {
+  return aba.exact ? pathname === aba.href : pathname === aba.href || pathname.startsWith(`${aba.href}/`);
 }
 
-/** Item e grupo da rota atual (o mais específico vence: histórico > pedidos). */
+/** Área, grupo e aba da rota atual. */
 export function localizarRota(grupos: AdminNavGroup[], pathname: string) {
-  let melhor: { item: AdminNavItem; grupo: AdminNavGroup } | null = null;
   for (const grupo of grupos) {
     for (const item of grupo.items) {
-      if (!itemAtivo(item, pathname)) continue;
-      if (!melhor || item.href.length > melhor.item.href.length) melhor = { item, grupo };
+      const aba = item.abas?.find((a) => abaAtiva(a, pathname));
+      if (aba || (!item.abas && abaAtiva(item, pathname))) return { item, grupo, aba };
     }
   }
-  return melhor;
+  return null;
 }

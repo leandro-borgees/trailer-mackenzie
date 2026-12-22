@@ -182,57 +182,58 @@ html, body {
 }
 
 .admin-theme {
-  --admin-background: oklch(0.978 0.003 25);
-  --admin-foreground: oklch(0.22 0.018 25);
-  --admin-card: oklch(1 0 0);
-  --admin-card-foreground: oklch(0.22 0.018 25);
-  --admin-popover: oklch(1 0 0);
-  --admin-popover-foreground: oklch(0.129 0.042 264.695);
-  /* Bordô da landing MesaViva (#7c1c1c) — redesign de 2026-10-01, saiu do
-     laranja. --admin-destructive é um vermelho mais vivo e separado, pra
-     "cancelar" não se confundir com a ação primária. */
-  --admin-primary: oklch(0.4 0.12 28);
-  --admin-primary-foreground: oklch(0.99 0 0);
-  --admin-primary-soft: oklch(0.94 0.025 28);
-  --admin-primary-hover: oklch(0.34 0.11 28);
-  --admin-primary-tint: oklch(0.4 0.12 28 / 25%);
-  --admin-ink: oklch(0.22 0.018 25);
-  --admin-ink-foreground: oklch(0.98 0.003 25);
-  --admin-ink-muted: oklch(0.72 0.012 25);
-  --admin-secondary: oklch(0.945 0.006 30);
-  --admin-secondary-foreground: oklch(0.28 0.02 25);
-  --admin-muted: oklch(0.955 0.004 30);
-  --admin-muted-foreground: oklch(0.5 0.018 25);
-  --admin-accent: oklch(0.94 0.025 28);
-  --admin-accent-foreground: oklch(0.4 0.12 28);
-  --admin-destructive: oklch(0.58 0.21 25);
-  --admin-destructive-foreground: oklch(0.984 0.003 247.858);
-  --admin-destructive-soft: oklch(0.95 0.025 25);
-  --admin-border: oklch(0.9 0.008 25);
-  --admin-input: oklch(0.87 0.01 25);
-  --admin-ring: oklch(0.4 0.12 28);
-  --admin-success: oklch(0.49 0.14 150);
-  --admin-success-soft: oklch(0.95 0.04 150);
-  --admin-warning: oklch(0.7 0.15 70);
-  --admin-warning-soft: oklch(0.96 0.055 80);
-  --admin-warning-foreground: oklch(0.45 0.1 65);
-  --admin-info: oklch(0.5 0.13 250);
-  --admin-info-soft: oklch(0.95 0.035 250);
-  --admin-logo: oklch(0.96 0.02 28);
-  --admin-overlay: oklch(0.16 0.015 25 / 55%);
-  --admin-sidebar: oklch(0.985 0.002 25);
-  --admin-sidebar-foreground: oklch(0.23 0.018 25);
-  --admin-sidebar-accent: oklch(0.94 0.025 28);
-  --admin-sidebar-accent-foreground: oklch(0.4 0.12 28);
-  --admin-sidebar-border: oklch(0.91 0.008 25);
-  --admin-sidebar-muted: oklch(0.52 0.015 25);
+  /* H3 Clara (valores em tokens.css): branco, cinza e preto; cobalto só na ação
+     principal; lilás raro (utilitários bg-lilas). Situações usam --mv-sit-*. */
+  --admin-background: var(--mv-fundo);
+  --admin-foreground: var(--mv-texto);
+  --admin-card: var(--mv-superficie);
+  --admin-card-foreground: var(--mv-texto);
+  --admin-popover: var(--mv-superficie);
+  --admin-popover-foreground: var(--mv-texto);
+  --admin-primary: var(--mv-cobalto);
+  --admin-primary-foreground: #ffffff;
+  --admin-primary-soft: var(--mv-cobalto-suave);
+  --admin-primary-hover: var(--mv-cobalto-hover);
+  --admin-primary-tint: rgb(31 90 168 / 25%);
+  --admin-ink: var(--mv-grafite);
+  --admin-ink-foreground: #ffffff;
+  --admin-ink-muted: #c6c8ce;
+  --admin-secondary: var(--mv-superficie-2);
+  --admin-secondary-foreground: var(--mv-texto);
+  --admin-muted: var(--mv-superficie-2);
+  --admin-muted-foreground: var(--mv-texto-2);
+  --admin-accent: var(--mv-cobalto-suave);
+  --admin-accent-foreground: var(--mv-cobalto);
+  --admin-destructive: var(--mv-erro);
+  --admin-destructive-foreground: #ffffff;
+  --admin-destructive-soft: var(--mv-erro-suave);
+  --admin-border: var(--mv-borda);
+  --admin-input: var(--mv-borda-campo);
+  --admin-ring: var(--mv-foco);
+  --admin-success: var(--mv-sucesso);
+  --admin-success-soft: var(--mv-sucesso-suave);
+  --admin-warning: #b26a00;
+  --admin-warning-soft: var(--mv-alerta-suave);
+  --admin-warning-foreground: var(--mv-alerta);
+  --admin-info: var(--mv-info);
+  --admin-info-soft: var(--mv-info-suave);
+  --admin-logo: var(--mv-lilas-claro);
+  --admin-overlay: rgb(17 18 22 / 55%);
+  --admin-sidebar: var(--mv-superficie);
+  --admin-sidebar-foreground: var(--mv-texto);
+  --admin-sidebar-accent: var(--mv-texto);
+  --admin-sidebar-accent-foreground: #ffffff;
+  --admin-sidebar-border: var(--mv-borda);
+  --admin-sidebar-muted: var(--mv-texto-2);
 
   background-color: var(--admin-background);
   color: var(--admin-foreground);
   min-height: 100%;
-  /* Dashboard usa uma sans mais neutra que o Nunito (lúdico, do site do
-     cliente) — pedido explícito pra deixar a Gestão com cara mais premium. */
-  font-family: var(--font-manrope), sans-serif;
+  font-family: var(--font-jakarta), sans-serif;
+}
+.admin-theme :focus-visible {
+  outline: 2px solid var(--mv-foco);
+  outline-offset: 2px;
 }
 
 @keyframes admin-breathe {
