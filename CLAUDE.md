@@ -744,5 +744,5 @@ Desenho: `docs/superpowers/specs/2026-12-22-whatsapp-pedidos-design.md`; código
 Migrations `whatsapp_pedidos` e `whatsapp_fase2` APLICADAS; a do cron segue em `migrations-pendentes`. Desligado até existirem `WHATSAPP_APP_SECRET` e `WHATSAPP_VERIFY_TOKEN` (lista de lojas em `WHATSAPP_LOJAS`, padrão `loja-teste`).
 Reaproveita o app Meta já aprovado (o do Depox) com override de webhook por número: NÃO conectar número que já funciona no Depox/Pulso. NADA testado contra Meta/OpenAI reais.
 
-## iFood Catalog: itens do checklist de homologação (22/12, só local)
-Checklist recebido no chamado 38307465. Feito: foto de produto e de complemento sobe ao iFood (`/image/upload`, só JPG/PNG até 5 MB) no "Enviar ao iFood"; preço e pausa de complemento salvos no Cardápio vão por `PATCH /options/price|status`; nome e foto pedem "Reenviar item". Falta: aplicar `2026-12-30_opcoes_imagem.sql` ANTES de publicar, testar na `loja-teste` e gravar os 3 vídeos.
+## iFood Catalog: itens do checklist de homologação (22/12, publicado e testado na loja-teste)
+Checklist recebido no chamado 38307465. Feito: foto de produto e de complemento sobe ao iFood (`/image/upload`, só JPG/PNG até 5 MB) no "Enviar ao iFood"; preço e pausa de complemento salvos no Cardápio vão por `PATCH /options/price|status`; nome e foto pedem "Reenviar item". Coluna `produto_opcoes.imagem_url` aplicada; envio com fotos, PATCH de opção e de item e reenvio responderam ok na `loja-teste`. Falta gravar os 3 vídeos e juntar os logs. Sobrou o "Produto Ensaio 2" na loja-teste e no iFood de teste.
