@@ -8,7 +8,7 @@ Gravação: https://drive.google.com/file/d/1-bk9XDvR9TNCI5M-0-jvggCW7mf6EIYi/vi
 
 **Recusar a alteração** (entrega 1431e385-b78b-4ee1-a867-96e328f2eed2)
 - 15:17:48: evento DELIVERY_ADDRESS_CHANGE_REQUESTED recebido.
-- Recusa enviada pelo nosso painel (denyDeliveryAddressChange).
+- 15:17:55: recusa enviada pelo nosso painel (denyDeliveryAddressChange).
 - 15:17:58: evento DELIVERY_ADDRESS_CHANGE_DENIED recebido.
 Gravação: https://drive.google.com/file/d/1qCl3xxPbWgkZXG3l0r8aMncvpxjJOgTe/view?usp=sharing
 
