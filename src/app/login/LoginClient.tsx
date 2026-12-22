@@ -1,13 +1,12 @@
 "use client";
 
-import { useState, type CSSProperties, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { BackendNotice } from "@/components/auth/BackendNotice";
-import { LojaFechadaAviso } from "@/components/ui/LojaFechadaAviso";
-import { LojaHero } from "@/components/auth/LojaHero";
+import { CampoConta, TelaConta } from "@/components/cliente/TelaConta";
+import { botaoPrincipal, botaoSecundario } from "@/components/cliente/botoes";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
-import { derivarTema, temaCssVars } from "@/lib/loja/cores";
 import { comLojaENext } from "@/lib/loja/slug-do-next";
 import type { Loja } from "@/lib/types";
 
@@ -18,12 +17,10 @@ export function LoginClient({ lojaAberta, loja }: { lojaAberta: boolean; loja: L
   // do site com um ?next= forjado.
   const proximo = searchParams.get("next");
   const destinoAposLogin = proximo?.startsWith("/") ? proximo : loja ? `/l/${loja.slug}/cardapio` : "/";
-  const estiloTema: CSSProperties = temaCssVars(derivarTema(loja?.cor_primaria ?? "#ff7a00"));
   const [identificador, setIdentificador] = useState("");
   const [senha, setSenha] = useState("");
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
-  const [mostrarLogin, setMostrarLogin] = useState(lojaAberta);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -69,77 +66,28 @@ export function LoginClient({ lojaAberta, loja }: { lojaAberta: boolean; loja: L
   }
 
   return (
-      <div className="flex min-h-dvh flex-col bg-hero lg:justify-center lg:py-10" style={estiloTema}>
-        <div className="flex flex-1 flex-col justify-center px-7 py-12 text-center lg:flex-none lg:py-0 lg:pb-7">
-          <LojaHero nome={loja?.nome ?? "Entrar"} />
-        </div>
-
-        <div className="mx-auto w-full max-w-[520px] rounded-t-[26px] bg-white lg:max-w-[420px] lg:rounded-[26px] px-6.5 pt-8 pb-[calc(28px+env(safe-area-inset-bottom))] shadow-[0_-20px_40px_rgba(0,0,0,.18)]">
-          {!mostrarLogin ? (
-            <LojaFechadaAviso>
-              <button
-                type="button"
-                onClick={() => setMostrarLogin(true)}
-                className="mt-5 text-[0.8rem] font-bold text-ink-soft underline"
-              >
-                Sou administrador
-              </button>
-            </LojaFechadaAviso>
-          ) : (
-            <>
-              <form onSubmit={handleSubmit} noValidate>
-                <BackendNotice />
-                <div className="mb-5">
-                  <label htmlFor="ident" className="mb-1.5 block text-[0.82rem] font-bold text-dark">
-                    E-mail ou Celular
-                  </label>
-                  <input
-                    id="ident"
-                    type="text"
-                    autoComplete="username"
-                    placeholder="seu@email.com ou (11) 99999-9999"
-                    value={identificador}
-                    onChange={(e) => setIdentificador(e.target.value)}
-                    className="w-full border-0 border-b-[1.5px] border-line bg-transparent px-0.5 py-2 font-body text-base text-dark outline-none focus:border-orange"
-                  />
-                </div>
-                <div className="mb-5">
-                  <label htmlFor="senha" className="mb-1.5 block text-[0.82rem] font-bold text-dark">
-                    Senha
-                  </label>
-                  <input
-                    id="senha"
-                    type="password"
-                    autoComplete="current-password"
-                    placeholder="••••••••"
-                    value={senha}
-                    onChange={(e) => setSenha(e.target.value)}
-                    className="w-full border-0 border-b-[1.5px] border-line bg-transparent px-0.5 py-2 font-body text-base text-dark outline-none focus:border-orange"
-                  />
-                </div>
-                {erro && <p className="mt-1.5 text-[0.78rem] text-red">{erro}</p>}
-                <button
-                  type="submit"
-                  disabled={enviando}
-                  className="mt-5.5 w-full rounded-full bg-orange py-4 font-body text-[1.05rem] font-extrabold text-white shadow-[0_10px_22px_rgba(242,129,30,.35)] active:bg-orange-deep disabled:opacity-70"
-                >
-                  {enviando ? "Entrando..." : "Entrar"}
-                </button>
-              </form>
-              <div className="mt-5.5 flex flex-col items-center gap-3 text-center">
-                <Link href="/esqueci-senha" className="text-[0.86rem] font-bold text-dark underline">
-                  Esqueceu a senha?
-                </Link>
-                <Link
-                  href={`/cadastro${comLojaENext(loja?.slug, proximo)}`}
-                  className="text-[0.86rem] font-bold text-dark underline"
-                >
-                  Primeiro acesso
-                </Link>
-              </div>
-            </>
-          )}
-        </div>
-      </div>
+    <TelaConta loja={loja} titulo="Entrar" voltar={loja ? `/l/${loja.slug}/cardapio` : "/"}>
+      {!lojaAberta && (
+        <p role="status" className="mb-4 rounded-mv bg-sit-erro-suave px-3 py-2.5 text-[0.85rem] font-bold text-sit-erro">
+          A loja está fechada agora. Você ainda pode entrar e ver seus pedidos.
+        </p>
+      )}
+      <form onSubmit={handleSubmit} noValidate>
+        <BackendNotice />
+        <CampoConta label="E-mail ou celular" id="ident" autoComplete="username" value={identificador} onChange={setIdentificador} />
+        <CampoConta label="Senha" id="senha" type="password" autoComplete="current-password" value={senha} onChange={setSenha} />
+        {erro && <p role="alert" className="mb-3 text-[0.85rem] font-bold text-sit-erro">{erro}</p>}
+        <button type="submit" disabled={enviando} className={`${botaoPrincipal} w-full`}>
+          {enviando ? "Entrando..." : "Entrar"}
+        </button>
+      </form>
+      <Link href="/esqueci-senha" className="mt-2 flex min-h-11 items-center justify-center text-[0.86rem] font-bold text-dark underline">
+        Esqueceu a senha?
+      </Link>
+      <p className="mt-3 mb-2 border-t border-line pt-4 text-center text-[0.86rem] text-ink-soft">Não tem conta?</p>
+      <Link href={`/cadastro${comLojaENext(loja?.slug, proximo)}`} className={`${botaoSecundario} w-full`}>
+        Criar conta
+      </Link>
+    </TelaConta>
   );
 }

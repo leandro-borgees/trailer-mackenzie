@@ -2,8 +2,11 @@ import { redirect } from "next/navigation";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 import { getLojaAberta } from "@/lib/data/loja-config";
 import { getLojaPorSlug } from "@/lib/data/lojas";
+import { viewportCliente } from "@/components/cliente/viewport";
 import { slugDoNext } from "@/lib/loja/slug-do-next";
 import { LoginClient } from "./LoginClient";
+
+export const viewport = viewportCliente;
 
 export default async function Login({ searchParams }: { searchParams: Promise<{ loja?: string; next?: string }> }) {
   const { loja: lojaSlug, next } = await searchParams;

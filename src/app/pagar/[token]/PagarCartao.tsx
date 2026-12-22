@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState, type ComponentProps } from "react";
-import { initMercadoPago, Payment } from "@mercadopago/sdk-react";
+import { initMercadoPago, type Payment } from "@mercadopago/sdk-react";
+import { BrickPagamento } from "@/app/l/[lojaSlug]/pagamento/BrickPagamento";
 
 export function PagarCartao({ token, chave, total }: { token: string; chave: string; total: number }) {
   const [erro, setErro] = useState<string | null>(null);
@@ -31,20 +32,21 @@ export function PagarCartao({ token, chave, total }: { token: string; chave: str
     setFeito(d.status === "aprovado" ? "Pagamento aprovado! A confirmação chega no seu WhatsApp." : "Pagamento em análise. Avisamos no WhatsApp quando confirmar.");
   };
 
-  if (feito) return <p className="border border-line bg-card mt-6 rounded-2xl px-4 py-6 text-center text-sm font-bold">{feito}</p>;
+  if (feito) return <p className="mt-6 rounded-mv bg-sit-pronto-suave px-4 py-6 text-center text-sm font-bold text-sit-pronto">{feito}</p>;
 
   return (
     <div className="mt-5">
-      <Payment
-        initialization={{ amount: total }}
-        customization={{ paymentMethods: { creditCard: "all", maxInstallments: 12 } }}
+      <BrickPagamento
+        valor={total}
+        cliente={null}
+        onReady={() => setErro(null)}
         onSubmit={pagar}
         onError={(e) => {
           console.error(e);
           setErro("Não foi possível carregar o pagamento. Recarregue a página.");
         }}
       />
-      {erro && <p className="mt-3 text-center text-[0.85rem] text-red">{erro}</p>}
+      {erro && <p className="mt-3 text-center text-[0.85rem] font-bold text-sit-erro">{erro}</p>}
     </div>
   );
 }

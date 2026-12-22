@@ -1,8 +1,11 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { getLojaPorSlug } from "@/lib/data/lojas";
+import { viewportCliente } from "@/components/cliente/viewport";
 import { slugDoNext } from "@/lib/loja/slug-do-next";
 import { CadastroForm } from "./CadastroForm";
+
+export const viewport = viewportCliente;
 
 export default async function Cadastro({ searchParams }: { searchParams: Promise<{ loja?: string; next?: string }> }) {
   const { loja: lojaSlug, next } = await searchParams;
