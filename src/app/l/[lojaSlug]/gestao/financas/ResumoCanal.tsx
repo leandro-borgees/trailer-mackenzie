@@ -31,6 +31,10 @@ function Liquido({ g }: { g: GrupoResumo }) {
 /** Taxa do gateway mais a da MesaViva, o que de fato sai do líquido. */
 function Taxas({ g }: { g: GrupoResumo }) {
   const comissao = g.comissaoCentavos ?? 0;
+  // nenhuma taxa conhecida (iFood, 99Food, gateway que ainda não informou): não é zero
+  if (!comissao && !g.taxasCentavos && (g.canal === "ifood" || g.canal === "99food" || (g.pedidos > 0 && g.taxasPendentes >= g.pedidos))) {
+    return <span className="text-sit-pendente">— sem dado</span>;
+  }
   return (
     <>
       <span className={g.taxasCentavos + comissao > 0 ? "text-sit-erro" : ""}>{brl(g.taxasCentavos + comissao)}</span>
@@ -56,7 +60,7 @@ export function ResumoCanal({ resumo }: { resumo: ResumoCanais }) {
         {(resumo.contas?.length ?? 0) > 1 && (
           <label className="flex items-center gap-2 text-sm">
             Conta
-            <select className="rounded-md border border-admin-border bg-admin-card px-2 py-1" value={resumo.conta ?? ""} onChange={(e) => {
+            <select className="min-h-11 rounded-md border border-admin-input bg-admin-card px-2 py-1 sm:min-h-9" value={resumo.conta ?? ""} onChange={(e) => {
               const p = new URLSearchParams(sp.toString());
               if (e.target.value) p.set("conta", e.target.value); else p.delete("conta");
               router.replace(`${pathname}?${p.toString()}`, { scroll: false });
@@ -69,7 +73,7 @@ export function ResumoCanal({ resumo }: { resumo: ResumoCanais }) {
         {gateways.length > 0 && (
           <label className="flex items-center gap-2 text-sm">
             Filtrar
-            <select className="rounded-md border border-admin-border bg-admin-card px-2 py-1" value={filtro} onChange={(e) => setFiltro(e.target.value)}>
+            <select className="min-h-11 rounded-md border border-admin-input bg-admin-card px-2 py-1 sm:min-h-9" value={filtro} onChange={(e) => setFiltro(e.target.value)}>
               <option value="todos">Todos</option>
               <option value="ifood">iFood</option>
               <option value="99food">99Food</option>
@@ -89,7 +93,9 @@ export function ResumoCanal({ resumo }: { resumo: ResumoCanais }) {
                 <tbody>
                   {grupos.map((g) => (
                     <tr key={g.chave} className="cursor-pointer border-t border-admin-border hover:bg-admin-muted/40" onClick={() => setAberto(g)}>
-                      <td className="py-2"><Nome g={g} /></td>
+                      <td className="py-1">
+                        <button type="button" className="min-h-9 text-left underline-offset-4 hover:underline" aria-label={`Ver detalhe de ${nomeCanal(g.canal)}`} onClick={(e) => { e.stopPropagation(); setAberto(g); }}><Nome g={g} /></button>
+                      </td>
                       <td className="text-right">{g.pedidos}</td>
                       <td className="text-right tabular-nums">{brl(g.brutoCentavos)}</td>
                       <td className="text-right tabular-nums"><Taxas g={g} /></td>
@@ -116,7 +122,7 @@ export function ResumoCanal({ resumo }: { resumo: ResumoCanais }) {
             </ul>
           </>
         )}
-        <p className="text-xs text-admin-muted-foreground">Líquido = vendido (com o frete, já com os descontos) − taxa do gateway − taxa MesaViva. Ajustes do extrato não entram nesta coluna. Sem a taxa informada, o líquido não é calculado.</p>
+        <p className="text-xs text-admin-muted-foreground">Líquido = vendido (com o frete, já com os descontos) − taxa do gateway{grupos.some((g) => !!g.comissaoCentavos) ? " − taxa MesaViva" : ""}. Ajustes do extrato não entram nesta coluna. Sem a taxa informada, o líquido não é calculado.</p>
       </div>
 
       <Dialog open={!!aberto} onOpenChange={(v) => !v && setAberto(null)}>

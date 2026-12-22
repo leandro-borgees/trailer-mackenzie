@@ -15,6 +15,13 @@ export function Periodo({ de, ate, hoje }: { de: string; ate: string; hoje: stri
   const pathname = usePathname();
   const sp = useSearchParams();
   const [outro, setOutro] = useState(false);
+  // o que está sendo digitado só vale ao sair do campo ou no Enter (senão a navegação desfaz a cada tecla)
+  const [rascunho, setRascunho] = useState({ de, ate });
+  const [visto, setVisto] = useState(`${de}|${ate}`);
+  if (visto !== `${de}|${ate}`) {
+    setVisto(`${de}|${ate}`);
+    setRascunho({ de, ate });
+  }
   const atalhos: [string, string][] = [
     ["Hoje", hoje],
     ["7 dias", somarDias(hoje, -6)],
@@ -32,6 +39,22 @@ export function Periodo({ de, ate, hoje }: { de: string; ate: string; hoje: stri
     p.set("ate", novoAte);
     router.replace(`${pathname}?${p.toString()}`, { scroll: false });
   };
+  const aplicar = () => {
+    const { de: a, ate: b } = rascunho;
+    if (a && b && a <= b && (a !== de || b !== ate)) mudar(a, b);
+  };
+  const campo = (rotulo: string, chave: "de" | "ate") => (
+    <label className="grid flex-1 gap-0.5 text-xs font-semibold text-admin-muted-foreground">
+      {rotulo}
+      <Input
+        type="date"
+        value={rascunho[chave]}
+        onChange={(e) => setRascunho((r) => ({ ...r, [chave]: e.target.value }))}
+        onBlur={aplicar}
+        onKeyDown={(e) => e.key === "Enter" && aplicar()}
+      />
+    </label>
+  );
   return (
     <div className="flex flex-wrap items-center gap-2">
       {/* quebra em linhas no celular, pra "Tudo" e "Outro" não ficarem escondidos */}
@@ -47,7 +70,7 @@ export function Periodo({ de, ate, hoje }: { de: string; ate: string; hoje: stri
               if (atalho) mudar(atalho[1], hoje);
             }}
             className={cn(
-              "min-h-9 whitespace-nowrap rounded-lg px-3 text-sm font-bold",
+              "min-h-11 whitespace-nowrap sm:min-h-9 rounded-lg px-3 text-sm font-bold",
               r === (outro ? "Outro" : atual) ? "bg-admin-foreground text-admin-card" : "text-admin-muted-foreground hover:text-admin-foreground",
             )}
           >
@@ -57,8 +80,8 @@ export function Periodo({ de, ate, hoje }: { de: string; ate: string; hoje: stri
       </div>
       {(outro || atual === "Outro") && (
         <div className="flex w-full gap-2 sm:w-auto">
-          <label className="grid flex-1 gap-0.5 text-xs font-semibold text-admin-muted-foreground">De<Input type="date" value={de} max={ate} onChange={(e) => e.target.value && mudar(e.target.value, ate)} /></label>
-          <label className="grid flex-1 gap-0.5 text-xs font-semibold text-admin-muted-foreground">Até<Input type="date" value={ate} min={de} onChange={(e) => e.target.value && mudar(de, e.target.value)} /></label>
+          {campo("De", "de")}
+          {campo("Até", "ate")}
         </div>
       )}
     </div>

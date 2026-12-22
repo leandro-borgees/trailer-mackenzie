@@ -205,7 +205,7 @@ export function FiscalView({
             itens={[
               { rotulo: "Cadastro", valor: empresaCompleta && cadastroIniciado ? "Completo" : "Incompleto", situacao: empresaCompleta && cadastroIniciado ? "pronto" : "pendente" },
               { rotulo: "Ambiente", valor: fiscal.ambiente === "producao" ? "Produção" : "Teste", detalhe: fiscal.ambiente === "producao" ? "valor fiscal real" : "sem valor fiscal" },
-              { rotulo: "Certificado", valor: "Não enviado", situacao: "concluido" },
+              { rotulo: "Certificado", valor: "Indisponível", situacao: "concluido" },
             ]}
           />
           <p className="text-xs text-admin-muted-foreground">{empresaCompleta ? "Pronto para conectar o emissor." : `Falta: ${faltando.join(", ")}.`}</p>
@@ -357,7 +357,7 @@ export function FiscalView({
                       <label
                         key={op.campo}
                         className={cn(
-                          "flex cursor-pointer items-start gap-3 rounded-md border p-4 transition-colors",
+                          "flex cursor-pointer items-start gap-3 rounded-md border p-4 transition-colors focus-within:ring-2 focus-within:ring-admin-ring",
                           fiscal[op.campo] ? "border-admin-primary bg-admin-primary-soft/40" : "border-admin-border hover:bg-admin-muted/50",
                         )}
                       >
