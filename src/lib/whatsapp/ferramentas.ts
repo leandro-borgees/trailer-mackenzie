@@ -9,6 +9,8 @@ export interface Turno {
   /** o modelo pediu o resumo: o motor o escreve e envia */
   pedirResumo: boolean;
   chamarAtendente: string | null;
+  /** reenviar ou trocar o pagamento de um pedido já registrado: o motor cobra e envia */
+  pedirPagamento: { pedidoId: string; metodo: "pix" | "cartao" } | null;
 }
 
 export interface Ferramenta {
@@ -46,6 +48,11 @@ export const FERRAMENTAS: Ferramenta[] = [
   },
   { name: "definir_pagamento", description: "Forma de pagamento online.", parameters: obj({ metodo: { type: "string", enum: ["pix", "cartao"] } }, ["metodo"]) },
   { name: "resumo_pedido", description: "Manda ao cliente o resumo com o total para ele confirmar.", parameters: obj() },
+  {
+    name: "enviar_pagamento",
+    description: "Reenvia o pagamento (ou troca a forma) de um pedido JÁ registrado que aguarda pagamento.",
+    parameters: obj({ metodo: { type: "string", enum: ["pix", "cartao"] } }, ["metodo"]),
+  },
   { name: "status_pedido", description: "Situação real do último pedido deste cliente.", parameters: obj() },
   { name: "chamar_atendente", description: "Passa a conversa para uma pessoa da loja.", parameters: obj({ motivo: texto }, ["motivo"]) },
 ];
@@ -126,6 +133,13 @@ export async function executarFerramenta(t: Turno, nome: string, args: Record<st
       if (!r.metodo) return { erro: "Antes pergunte: Pix ou cartão?" };
       t.pedirResumo = true;
       return { ok: true, aviso: "O sistema vai enviar o resumo agora. Não escreva o resumo nem o total." };
+    }
+    case "enviar_pagamento": {
+      if (args.metodo !== "pix" && args.metodo !== "cartao") return { erro: "Só pix ou cartão (online)." };
+      const p = await banco.ultimoPedido(conversa.id);
+      if (p?.status !== "aguardando_pagamento") return { erro: "Não há pedido aguardando pagamento." };
+      t.pedirPagamento = { pedidoId: p.pedidoId, metodo: args.metodo };
+      return { ok: true, aviso: "O sistema vai enviar o pagamento agora. Não escreva código nem link." };
     }
     case "status_pedido": {
       const p = await banco.ultimoPedido(conversa.id);

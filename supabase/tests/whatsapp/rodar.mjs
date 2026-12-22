@@ -282,6 +282,110 @@ ok("desfaz sem erro", eR === null, eR);
 ok("núcleo igual e coluna canal removida", (await md5Nucleo()) === antes && (await um(`select count(*)::int from information_schema.columns where table_name='pedidos' and column_name='canal'`)) === 0);
 ok("reaplica", (await erro(() => db.exec(P("2026-12-22_whatsapp_pedidos.sql")))) === null);
 
+grupo("13. fase 2: aplica por cima da fase 1");
+const F2 = "2026-12-23_whatsapp_fase2.sql";
+const e2 = await erro(() => db.exec(P(F2)));
+ok("migration da fase 2 aplica", e2 === null, e2);
+if (e2) process.exit(1);
+await db.exec(`delete from pedidos; update loja_config set aberto = true, entrega_ativa = false where loja_id = '${L}'`);
+const novoPedido = async (tel) => {
+  const e = await receber("quero", { tel });
+  await q(`update whatsapp_conversas set cliente_id = $2, estado = 'bot' where id = $1`, [e.conversa_id, BOT]);
+  const rs = await rascunho(e.conversa_id);
+  const ps = await apresentar(e.conversa_id, rs);
+  const s = await receber("sim", { tel });
+  const a = await criar(rs, ps.versao, ps.total, s.msg);
+  return { pedido: a.pedido_id, conversa: e.conversa_id };
+};
+const reservar = (p, t, cli = principal) => cli.query(`select whatsapp_reservar_cobranca($1,$2) as r`, [p, t]).then((x) => x.rows[0].r);
+await db.exec(`update estoque_produtos set saldo = 50 where produto_id = '${BURGER}'`);
+
+grupo("14. uma cobrança viva por pedido");
+let np = await novoPedido("5511977770001");
+const c2 = await conectar();
+const par = await Promise.all([reservar(np.pedido, "pix"), reservar(np.pedido, "cartao", c2)]);
+ok("duas ao mesmo tempo: uma nasce", par.filter((x) => x.acao === "nova").length === 1 && par.some((x) => x.acao === "ocupada"), par);
+await c2.end();
+await q(`delete from whatsapp_cobrancas`);
+const n1 = await reservar(np.pedido, "pix");
+await q(`update whatsapp_cobrancas set status = 'aberta', referencia = 'ORD1', qr_code = 'QR1', expira_em = now() + interval '10 minutes' where id = $1`, [n1.id]);
+const re = await reservar(np.pedido, "pix");
+ok("Pix aberto: mesmo código", re.acao === "reusar" && re.qr_code === "QR1", re);
+const tc = await reservar(np.pedido, "cartao");
+ok("cartão com Pix aberto: cancelar o Pix primeiro", tc.acao === "cancelar_pix" && tc.referencia === "ORD1", tc);
+await q(`update whatsapp_cobrancas set expira_em = now() - interval '1 minute' where id = $1`, [n1.id]);
+ok("Pix vencido também passa pela conferência", (await reservar(np.pedido, "pix")).acao === "cancelar_pix");
+await q(`update whatsapp_cobrancas set status = 'cancelada' where id = $1`, [n1.id]);
+const n2 = await reservar(np.pedido, "cartao");
+ok("depois de cancelado, cartão", n2.acao === "nova" && (await um(`select pagamento_metodo from pedidos where id = $1`, [np.pedido])) === "credito", n2);
+await q(`update whatsapp_cobrancas set atualizado_em = now() - interval '5 minutes' where id = $1`, [n2.id]);
+ok("cartão sem resposta vira incerto e bloqueia", (await reservar(np.pedido, "pix")).acao === "ocupada" && (await um(`select status from whatsapp_cobrancas where id = $1`, [n2.id])) === "incerta");
+await q(`update whatsapp_cobrancas set status = 'recusada' where id = $1`, [n2.id]);
+ok("recusado libera outra tentativa", (await reservar(np.pedido, "cartao")).acao === "nova");
+await q(`delete from whatsapp_cobrancas`);
+await q(`update pedidos set estoque_pendente_em = now() where id = $1`, [np.pedido]);
+ok("pago sem estoque não se cobra de novo", (await reservar(np.pedido, "pix")).acao === "paga");
+await q(`update pedidos set estoque_pendente_em = null, criado_em = now() - interval '2 hours' where id = $1`, [np.pedido]);
+ok("pedido velho não se cobra", (await reservar(np.pedido, "pix")).acao === "indisponivel");
+await q(`update pedidos set criado_em = now() where id = $1`, [np.pedido]);
+
+grupo("15. aviso de pagamento");
+ok("sem aviso antes de pagar", (await um(`select count(*)::int from whatsapp_avisos`)) === 0);
+await db.exec(`set role service_role`);
+const eConf = await erro(() => q(`select confirmar_pagamento_pedido($1,'ORD1')`, [np.pedido]));
+await db.exec(`reset role`);
+ok("confirmar enfileira o aviso", eConf === null && (await um(`select status from pedidos where id = $1`, [np.pedido])) === "em_preparo" && (await um(`select count(*)::int from whatsapp_avisos`)) === 1, eConf);
+ok("pago não se cobra", (await reservar(np.pedido, "cartao")).acao === "paga");
+await q(`select confirmar_pagamento_pedido($1,'ORD1')`, [np.pedido]);
+ok("webhook repetido não duplica", (await um(`select count(*)::int from whatsapp_avisos`)) === 1);
+const lote = await um(`select whatsapp_reivindicar_avisos(10)`);
+ok("reivindica com telefone e conversa", lote.length === 1 && lote[0].telefone === "5511977770001" && lote[0].conversa_id === np.conversa, lote);
+ok("não entrega o mesmo duas vezes", (await um(`select whatsapp_reivindicar_avisos(10)`)).length === 0);
+await q(`update whatsapp_avisos set atualizado_em = now() - interval '10 minutes'`);
+ok("enviando abandonado vira incerto, sem reenvio", (await um(`select whatsapp_reivindicar_avisos(10)`)).length === 0 && (await um(`select status from whatsapp_avisos`)) === "incerto");
+
+grupo("16. gatilho: lojista autenticado e falha não bloqueia");
+np = await novoPedido("5511977770002");
+await db.exec(`grant select, update on pedidos to authenticated; set test.uid = '${ADM}'; set role authenticated`);
+const eAut = await erro(() => q(`update pedidos set status = 'em_preparo' where id = $1`, [np.pedido]));
+await db.exec(`reset role; set test.uid = ''`);
+ok("update de authenticated enfileira", eAut === null && (await um(`select count(*)::int from whatsapp_avisos where pedido_id = $1`, [np.pedido])) === 1, eAut);
+np = await novoPedido("5511977770003");
+await db.exec(`alter table whatsapp_avisos add constraint quebra check (false) not valid`);
+await q(`select confirmar_pagamento_pedido($1,'X')`, [np.pedido]);
+ok("fila quebrada não impede a confirmação", (await um(`select status from pedidos where id = $1`, [np.pedido])) === "em_preparo");
+await db.exec(`alter table whatsapp_avisos drop constraint quebra`);
+
+grupo("17. eco, assumir e devolver");
+await q(`select whatsapp_registrar_eco($1,'5511966660000','eco-1','text','oi da loja')`, [L]);
+await q(`select whatsapp_registrar_eco($1,'5511966660000','eco-1','text','oi da loja')`, [L]);
+const conv = (await q(`select * from whatsapp_conversas where telefone = '5511966660000'`))[0];
+ok("eco passa pra humano sem duplicar", conv.estado === "humano" && (await um(`select count(*)::int from whatsapp_mensagens where conversa_id = $1`, [conv.id])) === 1);
+await receber("e aí", { tel: "5511966660000" });
+ok("outra loja não mexe", (await um(`select whatsapp_definir_atendimento($1,$2,false)`, [L2, conv.id])) === false);
+await q(`select whatsapp_definir_atendimento($1,$2,false)`, [L, conv.id]);
+ok("devolver limpa as pendentes", (await um(`select estado from whatsapp_conversas where id = $1`, [conv.id])) === "bot" && (await um(`select count(*)::int from whatsapp_mensagens where conversa_id = $1 and direcao = 'entrada' and processada_em is null`, [conv.id])) === 0);
+
+grupo("18. permissões da fase 2");
+for (const role of ["anon", "authenticated"]) {
+  const tenta = async (sql) => {
+    await db.exec(`set role ${role}`);
+    try { return await erro(() => q(sql)); } finally { await db.exec(`reset role`); }
+  };
+  for (const t of ["whatsapp_numeros", "whatsapp_numeros_secretos", "whatsapp_cobrancas", "whatsapp_avisos"]) {
+    ok(`${role} não lê ${t}`, (await tenta(`select * from ${t}`))?.includes("permission denied"));
+  }
+  for (const f of [`whatsapp_reservar_cobranca('${L}','pix')`, `whatsapp_reivindicar_avisos(1)`, `whatsapp_registrar_eco('${L}','1','2','text','x')`, `whatsapp_definir_atendimento('${L}','${L}',true)`]) {
+    ok(`${role} não executa ${f.split("(")[0]}`, (await tenta(`select ${f}`))?.includes("permission denied"));
+  }
+}
+
+grupo("19. rollback da fase 2");
+const eR2 = await erro(() => db.exec(P("_rollback_" + F2)));
+ok("desfaz sem erro", eR2 === null && (await um(`select to_regclass('whatsapp_cobrancas')`)) === null, eR2);
+ok("reaplica", (await erro(() => db.exec(P(F2)))) === null);
+ok("checkout do site segue idêntico", (await md5Nucleo()) === antes);
+
 console.log(`\n${passou} passaram, ${falhas.length} falharam`);
 await principal.end();
 process.exit(falhas.length ? 1 : 0);

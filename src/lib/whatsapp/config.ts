@@ -17,3 +17,9 @@ export const DEBOUNCE_MS = 4_000;
 /** Tempo máximo de um turno (função de 60 s). A trava dura bem mais que orçamento + última chamada de 30 s. */
 export const ORCAMENTO_TURNO_MS = 42_000;
 export const TRAVA_SEGUNDOS = 180;
+
+/** Sem os segredos do app da Meta nada do WhatsApp liga (webhook, conexão, fila e painel). */
+export const whatsappAtivo = () => Boolean(process.env.WHATSAPP_APP_SECRET && process.env.WHATSAPP_VERIFY_TOKEN);
+/** Endereço público do sistema (link do cartão e webhook). "" = não configurado. */
+export const urlBase = () => (process.env.WHATSAPP_URL_BASE || "").replace(/\/+$/, "");
+export const URL_WEBHOOK = () => `${urlBase()}/api/webhooks/whatsapp`;

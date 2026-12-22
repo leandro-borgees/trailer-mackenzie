@@ -97,7 +97,7 @@ describe("motor do WhatsApp", () => {
   afterEach(() => vi.unstubAllEnvs());
 
   it("pede, recebe o resumo do servidor e o 'sim' cria o pedido sem chamar o modelo", async () => {
-    const cobrar = vi.fn(async () => "PIX-COPIA-E-COLA");
+    const cobrar = vi.fn(async () => ["PIX-COPIA-E-COLA"]);
     const t = montar([...PEDIR], { cobrar });
     await t.cliente("quero 2 burger no pix");
     expect(t.enviados[0]).toContain("*Total: R$ 40,00*");
@@ -107,8 +107,9 @@ describe("motor do WhatsApp", () => {
     expect(t.entradasModelo).toHaveLength(2);
     await t.cliente("sim");
     expect(t.estado.pedidos).toBe(1);
-    expect(cobrar).toHaveBeenCalledTimes(1);
-    expect(t.enviados.at(-1)).toContain("já tá registrado");
+    // o "sim" repetido reenvia a mesma cobrança (quem garante uma só é o banco)
+    expect(cobrar).toHaveBeenCalledTimes(2);
+    expect(t.enviados.at(-2)).toContain("já tá registrado");
   });
 
   it("sem cobrança ligada não finge que mandou Pix: chama a loja", async () => {
@@ -213,6 +214,25 @@ describe("motor do WhatsApp", () => {
     await t.cliente("oi");
     expect(t.entradasModelo.length).toBeLessThan(2);
     expect(t.estado.estado).toBe("humano");
+  });
+
+  it("se a loja assume no meio do turno, o robô não fala", async () => {
+    const t = montar([[chamada("ver_cardapio")], [fala("Opa!")]]);
+    const modelo = t.deps.modelo;
+    t.deps.modelo = async (p) => ((t.estado.estado = "humano"), modelo(p));
+    await t.cliente("oi");
+    expect(t.enviados).toHaveLength(0);
+    expect(t.msgs[0]).toMatchObject({ processada: true });
+  });
+
+  it("trocar a forma de pagamento é o servidor que cobra", async () => {
+    const cobrar = vi.fn(async (_: string, metodo?: string) => [`cobrança ${metodo ?? "do pedido"}`]);
+    const t = montar([...PEDIR, [chamada("enviar_pagamento", { metodo: "cartao", pedido_id: "outro" })]], { cobrar });
+    await t.cliente("2 burger pix");
+    await t.cliente("sim");
+    await t.cliente("quero no cartão");
+    expect(cobrar).toHaveBeenLastCalledWith("p1", "cartao");
+    expect(t.enviados.at(-1)).toBe("cobrança cartao");
   });
 
   it("só atende loja liberada na env (padrão loja-teste)", async () => {

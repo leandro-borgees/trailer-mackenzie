@@ -15,8 +15,8 @@ export interface Deps {
   transcrever: (bytes: ArrayBuffer, mime: string) => Promise<string | null>;
   baixarMidia: (midiaId: string) => Promise<{ bytes: ArrayBuffer; mime: string }>;
   enviar: (telefone: string, texto: string) => Promise<void>;
-  /** Gera o Pix (ou o link do cartão) de um pedido NOVO e devolve o texto. Ainda não implementado. */
-  cobrar?: (pedidoId: string) => Promise<string>;
+  /** Mensagens de pagamento de um pedido (Pix ou link do cartão). Repetir reenvia a mesma cobrança. */
+  cobrar?: (pedidoId: string, metodo?: "pix" | "cartao") => Promise<string[]>;
   dormir?: (ms: number) => Promise<void>;
   agora?: () => number;
 }
@@ -75,6 +75,8 @@ async function turno(conversaId: string, pendentes: Mensagem[], deps: Deps): Pro
     await responder(conversa, pendentes, deps);
   } catch (e) {
     console.error("[whatsapp] falha no turno", { conversaId, erro: e instanceof Error ? e.message : e });
+    // alguém da loja assumiu no meio: nada de mensagem do robô por cima
+    if (await assumida(conversa, deps)) return banco.marcarProcessadas(ids);
     await banco.passarParaHumano(conversaId, "Falha do atendimento automático");
     await dizer(conversa, MSG_FALHA, deps).catch(() => {});
   }
@@ -86,6 +88,24 @@ async function dizer(conversa: Conversa, texto: string, deps: Deps): Promise<str
   const id = await deps.banco.registrarSaida(conversa.id, texto);
   await deps.enviar(conversa.telefone, texto);
   return id;
+}
+
+/** O turno demora: conferir de novo antes de falar, pra não passar por cima de quem assumiu. */
+async function assumida(conversa: Conversa, deps: Deps): Promise<boolean> {
+  return (await deps.banco.conversa(conversa.id))?.estado !== "bot";
+}
+
+/** true = mandou. Falhou ou não tem cobrança ligada: quem chama decide. */
+async function enviarCobranca(conversa: Conversa, pedidoId: string, deps: Deps, metodo?: "pix" | "cartao", antes?: string): Promise<boolean> {
+  let mensagens: string[] = [];
+  try {
+    mensagens = deps.cobrar ? await deps.cobrar(pedidoId, metodo) : [];
+  } catch (e) {
+    console.error("[whatsapp] falha ao cobrar", { pedidoId, erro: e instanceof Error ? e.message : e });
+  }
+  if (!mensagens.length) return false;
+  for (const texto of antes ? [antes, ...mensagens] : mensagens) await dizer(conversa, texto, deps);
+  return true;
 }
 
 async function passar(conversa: Conversa, motivo: string, aviso: string, deps: Deps) {
@@ -155,7 +175,7 @@ async function responder(conversa: Conversa, pendentes: Mensagem[], deps: Deps):
   const usoId = await banco.reservarUso(conversa.id, "llm");
   if (usoId === null) return passar(conversa, "Limite de uso do atendimento automático", MSG_LIMITE, deps);
 
-  const t: Turno = { banco, conversa, pedirResumo: false, chamarAtendente: null };
+  const t: Turno = { banco, conversa, pedirResumo: false, pedirPagamento: null, chamarAtendente: null };
   const idsPendentes = new Set(pendentes.map((m) => m.id));
   const input: Item[] = (await banco.historico(conversa.id, HISTORICO))
     .filter((m) => !idsPendentes.has(m.id))
@@ -168,6 +188,12 @@ async function responder(conversa: Conversa, pendentes: Mensagem[], deps: Deps):
 
   const resposta = await rodar(t, input, usoId, deps, prazo);
 
+  if (await assumida(conversa, deps)) return;
+  if (t.pedirPagamento) {
+    const { pedidoId, metodo } = t.pedirPagamento;
+    if (await enviarCobranca(conversa, pedidoId, deps, metodo)) return;
+    return passar(conversa, "Pagamento não saiu", "Não consegui gerar o pagamento. Vou chamar alguém da loja, tá?", deps);
+  }
   if (t.chamarAtendente) return passar(conversa, t.chamarAtendente, resposta || MSG_LIMITE, deps);
   if (t.pedirResumo) return apresentar(conversa, deps);
   if (!resposta) throw new Error("modelo sem resposta");
@@ -208,8 +234,8 @@ async function rodar(t: Turno, input: Item[], usoId: number, deps: Deps, prazo: 
         }
         input.push({ type: "function_call_output", call_id: c.call_id, output: JSON.stringify(resultado) });
       }
-      // resumo pedido: o texto é do servidor, não precisa de outra volta
-      if (t.pedirResumo) return "";
+      // resumo ou pagamento pedido: o texto é do servidor, não precisa de outra volta
+      if (t.pedirResumo || t.pedirPagamento) return "";
     }
     throw new Error("modelo passou do limite de voltas");
   } finally {
@@ -225,6 +251,7 @@ async function apresentar(conversa: Conversa, deps: Deps, prefixo = ""): Promise
   try {
     await banco.garantirCliente(conversa.id);
     const cotacao = await banco.cotarPedido(rascunho.id);
+    if (await assumida(conversa, deps)) return;
     const mensagemId = await dizer(conversa, prefixo + textoResumo(rascunho, cotacao), deps);
     await banco.registrarResumo(rascunho.id, rascunho.versao, cotacao.total, mensagemId);
   } catch (e) {
@@ -256,7 +283,9 @@ async function confirmar(conversa: Conversa, pendentes: Mensagem[], deps: Deps):
     // "sim" repetido depois de fechado
     const p = await banco.ultimoPedido(conversa.id);
     if (!p || p.status !== "aguardando_pagamento" || agora() - p.criadoEm > 30 * 60_000) return false;
-    await dizer(conversa, "Teu pedido já tá registrado, não precisa confirmar de novo 😉 Só falta o pagamento.", deps);
+    // recupera o caso de o processo ter caído entre criar o pedido e cobrar: a mesma cobrança é reenviada
+    const jaFeito = "Teu pedido já tá registrado, não precisa confirmar de novo 😉";
+    if (!(await enviarCobranca(conversa, p.pedidoId, deps, undefined, jaFeito))) await dizer(conversa, `${jaFeito} Só falta o pagamento.`, deps);
     return true;
   }
   const respondeAoResumo =
@@ -268,6 +297,7 @@ async function confirmar(conversa: Conversa, pendentes: Mensagem[], deps: Deps):
     return true;
   }
 
+  if (await assumida(conversa, deps)) return true;
   let pedido;
   try {
     pedido = await banco.criarPedido(r.id, r.versao, r.resumoTotal!, pendentes.at(-1)!.id);
@@ -282,22 +312,15 @@ async function confirmar(conversa: Conversa, pendentes: Mensagem[], deps: Deps):
     return true;
   }
   if (!pedido.novo) {
-    await dizer(conversa, "Teu pedido já tá registrado 😉", deps);
+    if (!(await enviarCobranca(conversa, pedido.pedidoId, deps, undefined, "Teu pedido já tá registrado 😉"))) {
+      await dizer(conversa, "Teu pedido já tá registrado 😉", deps);
+    }
     return true;
   }
   const feito = `Fechou! Pedido registrado, ${reais(pedido.total)}. Ele vai pra cozinha assim que o pagamento for confirmado.`;
   // sem cobrança ligada, ou se ela falhar, o bot não finge que mandou o Pix: chama uma pessoa
-  let cobranca: string | null = null;
-  try {
-    cobranca = deps.cobrar ? await deps.cobrar(pedido.pedidoId) : null;
-  } catch (e) {
-    console.error("[whatsapp] falha ao cobrar", { pedidoId: pedido.pedidoId, erro: e instanceof Error ? e.message : e });
-  }
-  if (!cobranca) {
+  if (!(await enviarCobranca(conversa, pedido.pedidoId, deps, undefined, feito))) {
     await passar(conversa, "Pedido criado sem cobrança", `${feito}\nVou chamar alguém da loja pra te mandar o pagamento.`, deps);
-    return true;
   }
-  await dizer(conversa, feito, deps);
-  await dizer(conversa, cobranca, deps);
   return true;
 }

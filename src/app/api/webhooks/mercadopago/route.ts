@@ -5,6 +5,7 @@ import { avisoDeOrder, ehUuid, lerOrderAprovada, valorConfere } from "@/lib/paga
 import { gravarTaxaMercadoPago } from "@/lib/pagamento/taxa";
 import { registrarFalha } from "@/lib/saude/registrar";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
+import { avisarDepoisDoPagamento } from "@/lib/whatsapp/depois-do-pagamento";
 
 interface Aviso {
   type?: string;
@@ -127,5 +128,6 @@ async function confirmar(conexoes: ConexaoMercadoPago[], orderId: string, dizPag
     return tentarDeNovo();
   }
   await gravarTaxaMercadoPago(dona.access_token, orderId, aprovada.pedidoId, pedido.loja_id);
+  avisarDepoisDoPagamento();
   return NextResponse.json({ ok: true });
 }

@@ -1,13 +1,11 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { criarCobranca } from "@/lib/pagamento/gateway";
+import { cobrarPedido } from "@/lib/pagamento/cobrar-pedido";
 import { getConfiguracaoPagamentoSecreta, lojaRecebePagamento } from "@/lib/pagamento/configuracao";
 import { obterOuCriarClienteMercadoPago, salvarCartaoMercadoPago } from "@/lib/pagamento/mercadopago-clientes";
-import { ErroPagamento } from "@/lib/pagamento/tipos";
 import { celularValido } from "@/lib/validacao";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { cotarEntrega, lerConfigEntrega } from "@/lib/entrega/cotar";
-import { registrarFalha } from "@/lib/saude/registrar";
 import { taxaMudou } from "@/lib/entrega/margem";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { MetodoPagamento } from "@/lib/pagamento/tipos";
@@ -86,15 +84,6 @@ interface CorpoRequisicao {
 }
 
 const limpar = (s: string | undefined, max: number) => (s ?? "").replace(/\s+/g, " ").trim().slice(0, max);
-
-/** Melhor esforço: cobrança que não vai acontecer solta a reserva de estoque sem esperar os 20 min. */
-async function liberarReservaEstoque(pedidoId: string) {
-  try {
-    await createServiceRoleClient().rpc("estoque_liberar_reserva", { p_pedido_id: pedidoId });
-  } catch (e) {
-    console.error("liberar reserva de estoque:", e);
-  }
-}
 
 function cpfValido(cpf: string): boolean {
   return cpf.replace(/\D/g, "").length === 11;
@@ -259,67 +248,39 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: erroPedido?.message ?? "Não foi possível criar o pedido." }, { status: 400 });
   }
 
-  const [{ data: pedido, error: erroBuscaPedido }, { data: itens, error: erroItens }] = await Promise.all([
-    supabase.from("pedidos").select("valor_total").eq("id", pedidoId).single(),
-    supabase.from("pedido_itens").select("produto_id, nome_produto_no_momento, quantidade, preco_no_momento").eq("pedido_id", pedidoId),
-  ]);
-  if (erroBuscaPedido || erroItens || !pedido) {
-    return NextResponse.json({ error: "Não foi possível carregar o pedido criado." }, { status: 500 });
-  }
-
-  try {
-    const resultado = await criarCobranca(loja.id, {
-      pedidoId,
-      nomeLoja: loja.nome,
-      valorCentavos: Math.round(Number(pedido.valor_total) * 100),
-      itens: [
-        ...itens.map((i) => ({
-          produtoId: i.produto_id,
-          nome: i.nome_produto_no_momento,
-          quantidade: i.quantidade,
-          precoCentavos: Math.round(Number(i.preco_no_momento) * 100),
-        })),
-        // a taxa entra como uma linha da cobrança, pra soma dos itens bater com o valor total
-        ...(taxaEntregaCentavos > 0
-          ? [{ produtoId: "taxa-entrega", nome: "Taxa de entrega", quantidade: 1, precoCentavos: taxaEntregaCentavos }]
-          : []),
-      ],
-      cliente: {
-        nome: `${perfil.nome} ${perfil.sobrenome}`,
-        email: user.email ?? "",
-        celular: perfil.celular,
-        cpf: corpo.cpf,
-      },
-      metodo: corpo.metodo,
-      cartao: corpo.cartao,
-    });
-
-    // dispara sem esperar — nunca deve atrasar nem quebrar a resposta pro
-    // cliente. Só vale a pena salvar um cartão que realmente funcionou.
-    if (resultado.tipo === "cartao" && resultado.status !== "recusado" && corpo.cartao) {
-      garantirCartaoSalvoMercadoPago(supabase, user.id, loja.id, user.email ?? "", corpo.cpf, corpo.cartao.criptografado).catch((e) =>
-        console.error("salvar cartão mercado pago:", e),
-      );
-    }
-
-    // guarda o endereço nos "endereços salvos" do cliente (melhor esforço, nunca atrasa a resposta)
-    if (enderecoEntrega) salvarEndereco(supabase, user.id, enderecoEntrega).catch((e) => console.error("salvar endereço:", e));
-
-    if (resultado.tipo === "cartao" && resultado.status === "recusado") await liberarReservaEstoque(pedidoId);
-
-    return NextResponse.json({ pedidoId, resultado });
-  } catch (e) {
-    console.error("pagamento/criar: falha ao criar cobrança", { pedidoId, metodo: corpo.metodo }, e);
-    // só com recusa explícita do gateway: num timeout a cobrança pode existir, e a reserva vence sozinha
-    if (e instanceof ErroPagamento) await liberarReservaEstoque(pedidoId);
-    const mensagem = e instanceof ErroPagamento ? e.message : "Não foi possível processar o pagamento.";
-    await registrarFalha({
-      tipo: "cobranca",
-      lojaId: loja.id,
-      mensagem: e instanceof Error ? e.message : String(e),
-      detalhe: { pedidoId, gateway: GATEWAY, metodo: corpo.metodo },
-    });
+  const cobranca = await cobrarPedido({
+    db: supabase,
+    lojaId: loja.id,
+    nomeLoja: loja.nome,
+    pedidoId,
+    taxaEntregaCentavos,
+    cliente: {
+      nome: `${perfil.nome} ${perfil.sobrenome}`,
+      email: user.email ?? "",
+      celular: perfil.celular,
+      cpf: corpo.cpf,
+    },
+    metodo: corpo.metodo,
+    cartao: corpo.cartao,
+    // o site cria um pedido novo a cada tentativa: a reserva deste pode ser solta
+    liberarReservaNaFalha: true,
+  });
+  if (!cobranca.ok) {
     // pedido fica "aguardando_pagamento" — o cliente pode tentar de novo pelo /pedido/[id].
-    return NextResponse.json({ pedidoId, error: mensagem }, { status: 502 });
+    return NextResponse.json(cobranca.status === 500 ? { error: cobranca.erro } : { pedidoId, error: cobranca.erro }, { status: cobranca.status });
   }
+  const { resultado } = cobranca;
+
+  // dispara sem esperar — nunca deve atrasar nem quebrar a resposta pro
+  // cliente. Só vale a pena salvar um cartão que realmente funcionou.
+  if (resultado.tipo === "cartao" && resultado.status !== "recusado" && corpo.cartao) {
+    garantirCartaoSalvoMercadoPago(supabase, user.id, loja.id, user.email ?? "", corpo.cpf, corpo.cartao.criptografado).catch((e) =>
+      console.error("salvar cartão mercado pago:", e),
+    );
+  }
+
+  // guarda o endereço nos "endereços salvos" do cliente (melhor esforço, nunca atrasa a resposta)
+  if (enderecoEntrega) salvarEndereco(supabase, user.id, enderecoEntrega).catch((e) => console.error("salvar endereço:", e));
+
+  return NextResponse.json({ pedidoId, resultado });
 }

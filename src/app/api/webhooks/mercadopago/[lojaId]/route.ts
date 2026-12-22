@@ -4,6 +4,7 @@ import { getConfiguracaoPagamentoSecreta } from "@/lib/pagamento/configuracao";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { gravarTaxaMercadoPago } from "@/lib/pagamento/taxa";
 import { registrarFalha } from "@/lib/saude/registrar";
+import { avisarDepoisDoPagamento } from "@/lib/whatsapp/depois-do-pagamento";
 
 interface PayloadWebhookMercadoPago {
   data?: { id?: string; external_reference?: string; status?: string };
@@ -72,6 +73,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ loj
 
     // melhor esforço: lê a taxa do MP e grava em transacoes (a RPC acima já criou a linha)
     await gravarTaxaMercadoPago(secreta.mercadoPagoAccessToken, payload.data?.id ?? "", pedidoId, lojaId);
+    avisarDepoisDoPagamento();
   }
 
   return NextResponse.json({ ok: true });

@@ -16,6 +16,8 @@ import { Textarea } from "@/components/ui/shadcn/textarea";
 import { useToast } from "@/components/ui/toast/toast-context";
 import { salvarLojaWhatsappSupabase } from "@/lib/data/whatsapp-client";
 import type { LojaWhatsapp } from "@/lib/data/whatsapp";
+import { Atendimento } from "./Atendimento";
+import { ConectarNumero, type Conexao } from "./ConectarNumero";
 
 const padrao: LojaWhatsapp = {
   numero: null,
@@ -42,7 +44,7 @@ function Bolha({ texto, vazio }: { texto: string; vazio: string }) {
   );
 }
 
-export function WhatsappView({ lojaId, nomeLoja, configInicial }: { lojaId: string; nomeLoja: string; configInicial: LojaWhatsapp | null }) {
+export function WhatsappView({ lojaId, nomeLoja, configInicial, conexao }: { lojaId: string; nomeLoja: string; configInicial: LojaWhatsapp | null; conexao: Conexao | null }) {
   const { lojaSlug } = useParams<{ lojaSlug: string }>();
   const { mostrarToast } = useToast();
   const [cfg, setCfg] = useState<LojaWhatsapp>(configInicial ?? padrao);
@@ -75,15 +77,27 @@ export function WhatsappView({ lojaId, nomeLoja, configInicial }: { lojaId: stri
       <div className="space-y-6">
         <PageHeader title="WhatsApp Business" description="Configure o chatbot de atendimento e o aviso de pedido pronto." />
 
-        <Panel className="flex items-start gap-3 border-admin-warning/40 bg-admin-warning-soft p-4">
+        {conexao && (
+          <>
+            <Panel>
+              <PanelHeader eyebrow="Meta" title="Número que atende" description="Conexão oficial do WhatsApp Business" />
+              <div className="p-5">
+                <ConectarNumero lojaId={lojaId} conexao={conexao} />
+              </div>
+            </Panel>
+            <Atendimento lojaId={lojaId} />
+          </>
+        )}
+
+        {!conexao && <Panel className="flex items-start gap-3 border-admin-warning/40 bg-admin-warning-soft p-4">
           <AlertTriangle className="mt-0.5 size-5 shrink-0 text-admin-warning-foreground" />
           <div className="text-sm text-admin-warning-foreground">
             <p className="font-bold">Envio ainda não conectado</p>
             <p className="mt-1">As preferências ficam salvas, mas nenhuma mensagem é enviada até o WhatsApp Business ser conectado ao sistema.</p>
           </div>
-        </Panel>
+        </Panel>}
 
-        <Panel>
+        {!conexao && <Panel>
           <PanelHeader eyebrow="Número" title="Conexão" description="Número que vai atender os clientes" />
           <div className="space-y-4 p-5">
             <div className="flex items-center gap-2">
@@ -96,7 +110,7 @@ export function WhatsappView({ lojaId, nomeLoja, configInicial }: { lojaId: stri
               {numeroErro && <p className="mt-1.5 text-xs font-semibold text-admin-destructive">Número incompleto.</p>}
             </div>
           </div>
-        </Panel>
+        </Panel>}
 
         <Panel>
           <PanelHeader eyebrow="Atendimento" title="Chatbot de atendimento" description="Responde o cliente automaticamente" />

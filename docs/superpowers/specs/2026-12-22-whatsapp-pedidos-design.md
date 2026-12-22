@@ -5,8 +5,7 @@ grava como pedido próprio. Inspirado no robô do Pulso (app-agendamentos).
 
 ## Situação
 
-Fase 1: banco (migration **pendente**, não aplicada) e motor da conversa, testados sem Meta. **Nada atende cliente ainda**:
-não há webhook, envio, download de mídia nem cobrança.
+Fases 1 e 2 em código, com migrations **pendentes** (não aplicadas), testadas sem Meta. **Nada atende cliente ainda**.
 
 ## Decisões
 
@@ -57,18 +56,26 @@ Mensagens expiram em 90 dias (`whatsapp_limpar_expirados`; agendar no `pg_cron` 
 `WHATSAPP_BOT_MODELO` (cai em `ASSISTENTE_MODELO`, padrão `gpt-6.2-sol`, que aceita imagem:
 developers.openai.com/api/docs/models/gpt-6.2-sol e /guides/images-vision). Áudio: `ASSISTENTE_MODELO_AUDIO`.
 
-## Fases seguintes (previstas em `Deps`, não implementadas)
+## Fase 2 (feita em código; nada ligado nem testado contra Meta ou Mercado Pago)
 
-1. Extrair a cobrança de `/api/pagamento/criar` para uma função usada pelo site e pelo bot (`Deps.cobrar`). Hoje, sem ela,
-   o bot registra o pedido, diz que falta o pagamento e chama a loja.
-2. Página assinada de cartão para pedido já existente.
-3. Evitar pagamento duplo (uma cobrança ativa por pedido; reenviar o mesmo Pix). Se o processo cair entre criar o pedido e
-   cobrar, o "sim" repetido não recobra: é preciso esse passo para recuperar.
-4. Aviso "pago" disparado pela mudança real para `em_preparo`, nunca pela conversa.
-5. Webhook (assinatura, 200 rápido, processar em `after()`), envio, download de mídia, janela de 24 h.
-6. Atendimento humano: tela da loja, devolver a conversa ao bot (hoje `estado='humano'` é definitivo, só muda no banco).
-7. `vw_pedidos_admin` lista colunas à mão: incluir `canal` para o painel mostrar o selo "WhatsApp".
-8. Atualizar `schema-ifood-condominio.sql` ao aplicar a migration.
+- **Ligar:** envs `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` (sem as duas, tudo responde 404/inerte), `WHATSAPP_URL_BASE`,
+  `NEXT_PUBLIC_META_APP_ID` (ou `META_APP_ID` no servidor), `NEXT_PUBLIC_META_WHATSAPP_CONFIG_ID`, `WHATSAPP_EMAIL_DOMINIO`,
+  `OPENAI_API_KEY`, `CRON_SECRET`; opcionais `WHATSAPP_LOJAS`, `WHATSAPP_BOT_PAUSADO`, `WHATSAPP_GRAPH_VERSION`.
+  Migrations pendentes, nesta ordem: `2026-12-22_whatsapp_pedidos`, `2026-12-23_whatsapp_fase2`, e `2026-12-23_whatsapp_cron` depois do deploy.
+  O robô só responde com o número conectado e "Chatbot ligado" salvo na tela.
+- **Cobrança:** `src/lib/pagamento/cobrar-pedido.ts` é usada pelo site e pelo bot. No WhatsApp há no máximo uma cobrança viva por
+  pedido (`whatsapp_cobrancas`). Cartão com Pix aberto: cancela a order no Mercado Pago e só cobra se a consulta confirmar o
+  cancelamento (a documentação não diz expressamente que um Pix esperando pode ser cancelado: conferir com Pix real; se não puder,
+  o cartão fica bloqueado até o Pix expirar). Cartão sem resposta vira `incerta` e bloqueia nova cobrança. Link: 1 h.
+- **Aviso de pago:** gatilho `aguardando_pagamento -> em_preparo` enfileira; envio pelo webhook do Mercado Pago (`after`) e pelo cron.
+  Fora da janela de 24 h não envia (não há template).
+- **Meta:** Embedded Signup v4 (a documentação já lista a v5; v2/v3 saíram em 15/10/2026). Override de webhook **por número**
+  (developers.facebook.com/documentation/business-messaging/whatsapp/webhooks/override). O app só é assinado na WABA se ainda não
+  estiver (POST sem corpo apaga override de WABA). Desconectar tira só o override do número.
+- **Atendimento:** Gestão > WhatsApp: assumir, responder (janela de 24 h) e devolver. Resposta pelo celular (coexistência,
+  `smb_message_echoes`) também assume. Não há devolução automática.
+- **Sem cobertura:** recusa de cartão em análise só se resolve sozinha se aprovada; recusada depois, o pedido fica bloqueado até a
+  loja cancelar. `vw_pedidos_admin` ainda não traz `canal` (sem selo "WhatsApp") e o `schema-ifood-condominio.sql` não foi atualizado.
 
 ## Cuidados para as próximas fases
 

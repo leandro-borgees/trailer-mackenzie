@@ -7,7 +7,7 @@ const BASE_URL = "https://api.mercadopago.com";
 // Mercado Pago não tem sandbox separado: usa o mesmo endpoint com um
 // access token de teste (gerado no painel), que simula pagamentos sem
 // mexer com dinheiro de verdade.
-async function chamarMercadoPago<T>(accessToken: string, caminho: string, corpo: unknown): Promise<T> {
+async function chamarMercadoPago<T>(accessToken: string, caminho: string, corpo: unknown, chave?: string): Promise<T> {
   if (!accessToken) throw new ErroPagamento("Mercado Pago não configurado — cadastre o token em Gestão > Pagamentos.");
 
   const resposta = await fetch(`${BASE_URL}${caminho}`, {
@@ -16,7 +16,7 @@ async function chamarMercadoPago<T>(accessToken: string, caminho: string, corpo:
       Authorization: `Bearer ${accessToken}`,
       "Content-Type": "application/json",
       // evita reprocessar a mesma cobrança em caso de retry de rede.
-      "X-Idempotency-Key": crypto.randomUUID(),
+      "X-Idempotency-Key": chave ?? crypto.randomUUID(),
     },
     body: JSON.stringify(corpo),
   });
@@ -30,7 +30,7 @@ async function chamarMercadoPago<T>(accessToken: string, caminho: string, corpo:
     const mensagem =
       [erroOrder?.code, erroOrder?.message, detalhes].filter(Boolean).join(" — ") || dados?.message || dados?.error;
     console.error(`mercadopago ${caminho}: status ${resposta.status}`, JSON.stringify(dados));
-    throw new ErroPagamento(mensagem || `Mercado Pago recusou a requisição (status ${resposta.status}).`);
+    throw new ErroPagamento(mensagem || `Mercado Pago recusou a requisição (status ${resposta.status}).`, resposta.status);
   }
   return dados as T;
 }
@@ -91,7 +91,7 @@ export async function criarCobrancaPixMercadoPago(
         },
       ],
     },
-  });
+  }, input.chaveIdempotencia);
 
   const pagamento = resposta.transactions?.payments?.[0];
   const dadosPix = pagamento?.payment_method;
@@ -134,7 +134,7 @@ export async function criarCobrancaCartaoMercadoPago(
         },
       ],
     },
-  });
+  }, input.chaveIdempotencia);
 
   const pagamento = resposta.transactions?.payments?.[0];
   const statusPagamento = pagamento?.status ?? resposta.status;
@@ -181,4 +181,13 @@ export function validarAutenticidadeWebhookMercadoPago(
 
   const v1Esperado = crypto.createHmac("sha256", secret).update(manifest).digest("hex");
   return v1Esperado === v1Recebido;
+}
+
+/** Cancela uma order ainda não paga (Pix esperando). Não lança: quem decide é a consulta feita depois. */
+export async function cancelarOrderMercadoPago(accessToken: string, orderId: string): Promise<void> {
+  try {
+    await chamarMercadoPago(accessToken, `/v1/orders/${encodeURIComponent(orderId)}/cancel`, undefined);
+  } catch (e) {
+    console.error("mercadopago: não cancelei a order", orderId, e instanceof Error ? e.message : e);
+  }
 }

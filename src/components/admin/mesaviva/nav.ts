@@ -64,7 +64,7 @@ export function gruposNav(lojaSlug: string): AdminNavGroup[] {
       items: [
         { href: `${base}/promocoes`, label: "Promoções", icon: Percent },
         { href: `${base}/marketing`, label: "Marketing", icon: Megaphone },
-        { href: `${base}/whatsapp`, label: "WhatsApp", icon: MessageCircle, emBreve: true },
+        { href: `${base}/whatsapp`, label: "WhatsApp", icon: MessageCircle, emBreve: lojaSlug !== "loja-teste" },
       ],
     },
     {

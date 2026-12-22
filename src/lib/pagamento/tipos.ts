@@ -31,6 +31,8 @@ export interface CriarCobrancaInput {
   cliente: ClientePagamento;
   metodo: MetodoPagamento;
   cartao?: DadosCartao;
+  /** X-Idempotency-Key fixa; sem ela cada chamada usa uma nova. */
+  chaveIdempotencia?: string;
 }
 
 export interface CobrancaPixResultado {
@@ -50,8 +52,11 @@ export interface CobrancaCartaoResultado {
 export type ResultadoCobranca = CobrancaPixResultado | CobrancaCartaoResultado;
 
 export class ErroPagamento extends Error {
-  constructor(message: string) {
+  /** status HTTP do gateway, quando a recusa veio dele */
+  status?: number;
+  constructor(message: string, status?: number) {
     super(message);
+    this.status = status;
     this.name = "ErroPagamento";
   }
 }
