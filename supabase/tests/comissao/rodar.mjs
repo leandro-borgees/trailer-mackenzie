@@ -56,7 +56,7 @@ const ok = (nome, cond, obtido) => {
 
 await transacao(P0);
 await db.query(`select registrar_taxa_gateway($1, 0.20)`, [P0]);
-await db.query(ler("migrations-pendentes", "2026-12-30_comissao_plataforma.sql"));
+await db.query(ler("migrations-aplicadas", "2026-12-30_comissao_plataforma.sql"));
 let t = await ler1(P0);
 ok("venda antiga: líquido igual ao de antes, comissão zero", t.valor_liquido === "19.80" && t.comissao_plataforma === "0.00", t);
 
@@ -74,10 +74,10 @@ ok("taxa antes da transação (gatilho)", t.valor_liquido === "18.95" && t.comis
 const [{ anon }] = await q(`select has_function_privilege('authenticated', 'registrar_taxa_e_comissao(uuid,numeric,numeric)', 'execute') as anon`);
 ok("cliente logado não grava comissão", anon === false, anon);
 
-await db.query(ler("migrations-pendentes", "_rollback_2026-12-30_comissao_plataforma.sql"));
+await db.query(ler("migrations-aplicadas", "_rollback_2026-12-30_comissao_plataforma.sql"));
 const [v] = await q(`select valor_liquido from transacoes where pedido_id = $1`, [P1]);
 ok("rollback: líquido volta a valor - taxa", v.valor_liquido === "19.80", v);
-await db.query(ler("migrations-pendentes", "2026-12-30_comissao_plataforma.sql"));
+await db.query(ler("migrations-aplicadas", "2026-12-30_comissao_plataforma.sql"));
 ok("reaplica depois do rollback", true);
 
 await db.end();
