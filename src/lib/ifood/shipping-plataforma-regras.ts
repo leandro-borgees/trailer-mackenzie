@@ -18,7 +18,10 @@ export function podeSolicitarNaPlataforma(p: PedidoParaPlataforma): string | nul
   if (p.origem_dados?.tipo !== "entrega" || p.origem_dados?.entregue_por !== "MERCHANT") return "Este pedido não é de entrega da loja.";
   if (!["em_preparo", "recebido", "finalizado"].includes(p.status)) return "O pedido precisa estar em andamento.";
   if ((p.entrega_status ?? "aguardando_despacho") !== "aguardando_despacho") return "Este pedido já saiu para entrega.";
-  if (plataformaAtiva(p.entrega_dados?.ifood_plataforma)) return "Já existe um entregador do iFood pedido para este pedido.";
+  const atual = p.entrega_dados?.ifood_plataforma;
+  if (plataformaAtiva(atual)) return "Já existe um entregador do iFood pedido para este pedido.";
+  // o iFood aceita UM pedido de entregador por pedido, mesmo depois de cancelado (recusa com "a driver request has already been made")
+  if (atual?.estado === "cancelada") return "O iFood só aceita um pedido de entregador por pedido, e este já foi cancelado.";
   return null;
 }
 

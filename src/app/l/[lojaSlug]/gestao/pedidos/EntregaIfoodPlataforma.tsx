@@ -98,6 +98,8 @@ export function EntregaIfoodPlataforma({ pedido }: { pedido: PedidoAdmin }) {
         <Button variant="outline" size="sm" disabled={ocupado} onClick={cancelar}>Cancelar a solicitação do entregador</Button>
       )}
 
+      {dados?.estado === "cancelada" && <p className="text-xs text-admin-muted-foreground">O iFood aceita um pedido de entregador por pedido, então não dá para chamar de novo neste.</p>}
+
       {podePedir && (
         <>
           <p className="text-xs text-admin-muted-foreground">O iFood cobra o frete da loja. Você vê o valor antes de confirmar. Serve de reforço quando a sua frota não dá conta.</p>

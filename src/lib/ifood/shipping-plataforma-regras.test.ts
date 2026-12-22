@@ -17,10 +17,10 @@ describe("podeSolicitarNaPlataforma", () => {
     expect(podeSolicitarNaPlataforma({ ...base, status: "retirado" })).not.toBeNull();
     expect(podeSolicitarNaPlataforma({ ...base, origem_pedido_id: null })).not.toBeNull();
   });
-  it("recusa pedir de novo com solicitação ativa e libera depois de falha ou cancelamento", () => {
+  it("recusa pedir de novo com solicitação ativa ou já cancelada (o iFood só aceita um pedido por pedido) e libera depois de falha", () => {
     expect(podeSolicitarNaPlataforma({ ...base, entrega_dados: { ifood_plataforma: { estado: "solicitada" } } })).not.toBeNull();
     expect(podeSolicitarNaPlataforma({ ...base, entrega_dados: { ifood_plataforma: { estado: "falhou" } } })).toBeNull();
-    expect(podeSolicitarNaPlataforma({ ...base, entrega_dados: { ifood_plataforma: { estado: "cancelada" } } })).toBeNull();
+    expect(podeSolicitarNaPlataforma({ ...base, entrega_dados: { ifood_plataforma: { estado: "cancelada" } } })).not.toBeNull();
   });
 });
 
