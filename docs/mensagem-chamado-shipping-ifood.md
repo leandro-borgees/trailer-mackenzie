@@ -14,7 +14,7 @@ Pedido de teste #3925 (orderId b7fad7ed-63b4-41bd-ad76-35523f59978c), loja de te
 - 11:36:01: POST /shipping/v1.0/orders/{orderId}/requestDriver, 202. Eventos REQUEST_DRIVER e REQUEST_DRIVER_SUCCESS recebidos às 11:36:04 e confirmados.
 - 11:36:11: POST /shipping/v1.0/orders/{orderId}/cancelRequestDriver, 202. Eventos DELIVERY_CANCELLATION_REQUESTED e DELIVERY_CANCELLATION_REQUEST_ACCEPTED recebidos às 11:36:12 e confirmados.
 Observação: pedidos de teste gerados pelo Portal do Desenvolvedor não aparecem no Gestor de Pedidos do Portal do Parceiro. Por isso o vídeo mostra o nosso painel, e os eventos recebidos e os logs da API comprovam o reflexo no iFood.
-Vídeo: https://drive.google.com/file/d/1HpAOAI8yceSAqJvG03XJ7zraESHituu1/view?usp=sharing
+Vídeo: (link enviado no chamado)
 
 **Cenário 4: aceitar ou negar a solicitação de alteração de endereço**
 Está implementado: ao receber DELIVERY_ADDRESS_CHANGE_REQUESTED, o painel mostra a solicitação do cliente com a contagem de 15 minutos e os botões Aceitar (acceptDeliveryAddressChange) e Recusar (denyDeliveryAddressChange). O tratamento dos eventos de endereço tem teste automatizado.
