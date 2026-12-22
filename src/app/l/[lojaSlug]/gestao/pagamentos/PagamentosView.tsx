@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
+import { useGestao } from "@/components/admin/mesaviva/gestao-context";
 import { PageHeader, Panel, PanelHeader } from "@/components/admin/mesaviva/shared";
 import { Check, Copy } from "lucide-react";
 import { Button } from "@/components/ui/shadcn/button";
@@ -87,6 +88,8 @@ export function PagamentosView({
   const [mensagem, setMensagem] = useState<{ tipo: "sucesso" | "erro"; texto: string } | null>(null);
 
   const router = useRouter();
+  // o mesmo "recebe ou não" do aviso no topo do painel (calculado no servidor)
+  const gestao = useGestao();
   const [conectando, setConectando] = useState(false);
 
   async function chamarConexao(acao: "conectar" | "desconectar") {
@@ -130,6 +133,7 @@ export function PagamentosView({
       setMercadoPagoAccessToken("");
       setMercadoPagoWebhookSecret("");
       setMensagem({ tipo: "sucesso", texto: "Configuração salva!" });
+      router.refresh();
     } catch (e) {
       console.error(e);
       setMensagem({ tipo: "erro", texto: "Não deu pra salvar agora. Tente de novo." });
@@ -157,35 +161,38 @@ export function PagamentosView({
           </p>
         )}
 
-        {comissaoCentavos > 0 && (
-          <Panel>
-            <PanelHeader eyebrow="Taxa" title="Taxa da MesaViva" />
-            <p className="p-5 text-sm">
-              A cada venda paga online (Pix ou cartão) são retidos <b>{(comissaoCentavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</b> para a MesaViva,
-              além da taxa do próprio Mercado Pago. O valor é descontado na hora, e o restante fica na sua conta. Aparece separado em Finanças.
-            </p>
-          </Panel>
+        {gestao && (
+          <p role="status" className={cn("rounded-xl px-4 py-3 text-base font-extrabold", gestao.recebePagamento ? "bg-sit-pronto-suave text-sit-pronto" : "bg-sit-erro-suave text-sit-erro")}>
+            {gestao.recebePagamento ? "Recebendo pagamentos online" : "Não recebe pagamentos online ainda"}
+          </p>
         )}
 
+        {mensagem && (
+          <p className={cn("text-sm font-bold", mensagem.tipo === "sucesso" ? "text-admin-success" : "text-admin-destructive")}>{mensagem.texto}</p>
+        )}
+
+        <div className="grid items-start gap-4 lg:grid-cols-2">
+          <div className="space-y-4">
         {(contaConectada || podeConectar) && (
           <Panel>
             <PanelHeader eyebrow="Conta" title="Mercado Pago" />
             <div className="space-y-3 p-5">
               {contaConectada ? (
                 <>
-                  <p className="text-sm font-bold">
+                  <p className="text-sm font-bold break-words">
                     Conectado: {contaConectada.nome ?? "conta"} (ID {contaConectada.id})
                   </p>
                   {new Date(contaConectada.validade) <= new Date() && (
                     <p className="text-sm font-bold text-admin-destructive">O acesso venceu. Conecte de novo pra voltar a receber.</p>
                   )}
+                  <p className="text-xs text-admin-muted-foreground">Acesso válido até {new Date(contaConectada.validade).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}.</p>
                   <div className="flex flex-wrap gap-2">
                     {podeConectar && (
                       <Button variant="outline" onClick={() => chamarConexao("conectar")} disabled={conectando}>
                         Conectar de novo
                       </Button>
                     )}
-                    <Button variant="outline" onClick={() => chamarConexao("desconectar")} disabled={conectando}>
+                    <Button variant="ghost" onClick={() => chamarConexao("desconectar")} disabled={conectando}>
                       Desconectar
                     </Button>
                   </div>
@@ -193,7 +200,7 @@ export function PagamentosView({
               ) : (
                 <>
                   <p className="text-sm text-admin-muted-foreground">Entre na sua conta e autorize. Não precisa copiar token.</p>
-                  <Button onClick={() => chamarConexao("conectar")} disabled={conectando}>
+                  <Button className="w-full sm:w-auto" onClick={() => chamarConexao("conectar")} disabled={conectando}>
                     Conectar Mercado Pago
                   </Button>
                 </>
@@ -202,10 +209,22 @@ export function PagamentosView({
           </Panel>
         )}
 
+        {comissaoCentavos > 0 && (
+          <Panel>
+            <PanelHeader eyebrow="Taxa" title="Taxa da MesaViva" />
+            <p className="p-5 text-sm">
+              A cada venda paga online (Pix ou cartão) são retidos <b>{(comissaoCentavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</b> para a MesaViva,
+              além da taxa do próprio Mercado Pago. O valor é descontado na hora, e o restante fica na sua conta. Aparece separado em Dinheiro.
+            </p>
+          </Panel>
+        )}
+
+          </div>
         {!contaConectada && (
         <Panel>
-          <PanelHeader eyebrow="Credenciais" title="Configuração do Mercado Pago" />
-          <div className="space-y-4 p-5">
+          <details open={!podeConectar || !!mercadoPagoAccessTokenMascaradoInicial}>
+          <summary className="cursor-pointer px-4 py-3 text-base font-extrabold">{podeConectar ? "Avançado: colar credenciais na mão" : "Credenciais do Mercado Pago"}</summary>
+                    <div className="space-y-4 border-t border-admin-border p-5">
             <div>
               <label htmlFor="mpToken" className="mb-1.5 block text-xs font-bold text-admin-muted-foreground">
                 Access Token
@@ -241,18 +260,16 @@ export function PagamentosView({
             <WebhookUrl caminho={`/api/webhooks/mercadopago/${lojaId}`} />
             <p className="text-xs text-admin-muted-foreground">No painel do Mercado Pago, ative o evento Orders para esta URL.</p>
           </div>
+          <div className="px-5 pb-5">
+            <Button variant={podeConectar ? "outline" : "default"} className="w-full sm:w-auto" onClick={salvar} disabled={salvando}>
+              {salvando ? "Salvando..." : "Salvar"}
+            </Button>
+          </div>
+          </details>
         </Panel>
         )}
 
-        {mensagem && (
-          <p className={cn("text-sm font-bold", mensagem.tipo === "sucesso" ? "text-admin-success" : "text-admin-destructive")}>{mensagem.texto}</p>
-        )}
-
-        {!contaConectada && (
-          <Button onClick={salvar} disabled={salvando}>
-            {salvando ? "Salvando..." : "Salvar"}
-          </Button>
-        )}
+        </div>
       </div>
     </AppShell>
   );

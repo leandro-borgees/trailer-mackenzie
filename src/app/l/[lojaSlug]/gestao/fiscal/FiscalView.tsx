@@ -11,7 +11,7 @@ import { useState, type ReactNode } from "react";
 import { useParams } from "next/navigation";
 import { AlertTriangle, Building2, ChevronDown, FileCheck2, Landmark, ShieldCheck } from "lucide-react";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
-import { EmptyState, KpiCard, PageHeader, Panel, PanelHeader, StatusBadge } from "@/components/admin/mesaviva/shared";
+import { EmptyState, Indicadores, PageHeader, Panel, PanelHeader, StatusBadge } from "@/components/admin/mesaviva/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
 import { Input } from "@/components/ui/shadcn/input";
@@ -74,7 +74,7 @@ function SecaoConta({
   return (
     <div className="overflow-hidden rounded-lg border border-admin-border">
       <button type="button" onClick={onToggle} aria-expanded={aberto} className="flex w-full items-center gap-3 bg-admin-card px-4 py-3.5 text-left">
-        <span className="grid size-9 shrink-0 place-items-center rounded-md bg-admin-primary-soft text-admin-primary">{icon}</span>
+        <span className="grid size-9 shrink-0 place-items-center rounded-md bg-admin-muted text-admin-foreground">{icon}</span>
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-bold text-admin-foreground">{titulo}</span>
           {descricao && <span className="block text-xs text-admin-muted-foreground">{descricao}</span>}
@@ -187,48 +187,58 @@ export function FiscalView({
     </div>
   );
 
-  const situacao = !cadastroIniciado ? "Incompleto" : empresaCompleta ? "Cadastro completo" : "Incompleto";
-
   return (
     <AppShell lojaSlug={lojaSlug} nomeLoja={nomeLoja}>
       <div className="space-y-6">
         <PageHeader
           title="Fiscal"
-          description="Regime tributário, tipos de nota e cadastro para emissão."
+          description="A emissão de notas ainda não está disponível. Por enquanto, dá para deixar o cadastro pronto."
           action={
-            <div className="flex flex-wrap gap-2">
-              <Button variant="outline" className="h-11" disabled title="Disponível quando o emissor fiscal estiver conectado">
-                Emitir nota
-              </Button>
-              <Button className="h-11" onClick={() => setModalConta(true)}>
-                Conta
-              </Button>
-            </div>
+            <Button className="h-11" onClick={() => setModalConta(true)}>
+              Dados da empresa
+            </Button>
           }
         />
 
-        <div className="grid gap-4 sm:grid-cols-3">
-          <KpiCard label="Situação" value={situacao} caption={empresaCompleta ? "pronto pra conectar o emissor" : `falta: ${faltando.join(", ")}`} icon={<Building2 />} />
-          <KpiCard label="Ambiente" value={fiscal.ambiente === "producao" ? "Produção" : "Homologação"} caption={fiscal.ambiente === "producao" ? "valor fiscal real" : "testes, sem valor fiscal"} icon={<Landmark />} />
-          <KpiCard label="Certificado válido até" value="Não enviado" caption="emissor fiscal ainda não conectado" icon={<ShieldCheck />} />
+        <div className="space-y-2">
+          <Indicadores
+            itens={[
+              { rotulo: "Cadastro", valor: empresaCompleta && cadastroIniciado ? "Completo" : "Incompleto", situacao: empresaCompleta && cadastroIniciado ? "pronto" : "pendente" },
+              { rotulo: "Ambiente", valor: fiscal.ambiente === "producao" ? "Produção" : "Teste", detalhe: fiscal.ambiente === "producao" ? "valor fiscal real" : "sem valor fiscal" },
+              { rotulo: "Certificado", valor: "Não enviado", situacao: "concluido" },
+            ]}
+          />
+          <p className="text-xs text-admin-muted-foreground">{empresaCompleta ? "Pronto para conectar o emissor." : `Falta: ${faltando.join(", ")}.`}</p>
         </div>
 
         {!cadastroIniciado && (
           <Panel className="p-5">
             <p className="font-extrabold text-admin-foreground">Preencha os dados da empresa primeiro</p>
             <p className="mt-1 text-sm text-admin-muted-foreground">
-              Abra &quot;Conta&quot; acima: razão social, CNPJ e endereço vêm antes. Depois volte à mesma janela pra escolher o
+              Abra &quot;Dados da empresa&quot; acima: razão social, CNPJ e endereço vêm antes. Depois volte à mesma janela pra escolher o
               regime tributário e os tipos de nota.
             </p>
           </Panel>
         )}
 
         <Panel>
-          <PanelHeader eyebrow="Notas" title="Pedidos" description="Pedidos pagos que poderão receber nota fiscal" />
+          <PanelHeader eyebrow="Notas" title="Pedidos" description="Pedidos pagos que poderão receber nota fiscal" action={<Button variant="outline" size="sm" disabled title="Disponível quando o emissor fiscal estiver conectado">Emitir nota</Button>} />
           {pedidos.length === 0 ? (
             <EmptyState illustration="receipt" title="Nenhum pedido pago" description="Os pedidos aprovados aparecem aqui." />
           ) : (
-            <div className="overflow-x-auto">
+            <>
+            <ul className="divide-y divide-admin-border md:hidden">
+              {pedidos.map((p) => (
+                <li key={p.id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
+                  <div className="min-w-0">
+                    <p className="truncate font-bold">{formatMoney(p.valor_total)} · {p.cliente_nome}</p>
+                    <p className="text-xs text-admin-muted-foreground">#{p.id.slice(0, 8)} · {formatDataHora(p.criado_em)}</p>
+                  </div>
+                  <StatusBadge status="Não emitida" />
+                </li>
+              ))}
+            </ul>
+            <div className="hidden overflow-x-auto md:block">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -254,6 +264,7 @@ export function FiscalView({
                 </TableBody>
               </Table>
             </div>
+            </>
           )}
           <p className="border-t border-admin-border p-4 text-xs text-admin-muted-foreground">A emissão de notas será liberada quando o emissor fiscal e o certificado digital estiverem conectados.</p>
         </Panel>
@@ -263,14 +274,14 @@ export function FiscalView({
       <Dialog open={modalConta} onOpenChange={setModalConta}>
         <DialogContent className="max-h-[92vh] max-w-3xl overflow-y-auto">
           <DialogHeader className="text-left">
-            <DialogTitle>Conta</DialogTitle>
+            <DialogTitle>Dados da empresa</DialogTitle>
             <DialogDescription>Dados da empresa, regime tributário, tipos de nota e certificado.</DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
             <SecaoConta
               icon={<Building2 className="size-4.5" />}
-              titulo="Dados da empresa"
-              descricao="Identificação e endereço, como constam no CNPJ"
+              titulo="Identificação e endereço"
+              descricao="Como constam no CNPJ"
               aberto={secaoAberta === "cadastro"}
               onToggle={() => alternarSecao("cadastro")}
             >
@@ -322,7 +333,7 @@ export function FiscalView({
                   </Button>
                 </>
               ) : (
-                <p className="text-sm text-admin-muted-foreground">Salve a seção &ldquo;Dados da empresa&rdquo; primeiro.</p>
+                <p className="text-sm text-admin-muted-foreground">Salve a seção &ldquo;Identificação e endereço&rdquo; primeiro.</p>
               )}
             </SecaoConta>
 
@@ -363,7 +374,7 @@ export function FiscalView({
                   </Button>
                 </>
               ) : (
-                <p className="text-sm text-admin-muted-foreground">Salve a seção &ldquo;Dados da empresa&rdquo; primeiro.</p>
+                <p className="text-sm text-admin-muted-foreground">Salve a seção &ldquo;Identificação e endereço&rdquo; primeiro.</p>
               )}
             </SecaoConta>
 
@@ -389,7 +400,7 @@ export function FiscalView({
                   </Button>
                 </>
               ) : (
-                <p className="text-sm text-admin-muted-foreground">Salve a seção &ldquo;Dados da empresa&rdquo; primeiro.</p>
+                <p className="text-sm text-admin-muted-foreground">Salve a seção &ldquo;Identificação e endereço&rdquo; primeiro.</p>
               )}
             </SecaoConta>
           </div>

@@ -7,7 +7,6 @@ import { Panel, PanelHeader } from "@/components/admin/mesaviva/shared";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
 import type { GrupoResumo, ResumoCanais } from "@/lib/data/conciliacao";
 import { formatMoney } from "@/lib/format";
-import { somarDias } from "@/lib/financas/periodo";
 
 const brl = (c: number) => formatMoney(c / 100);
 const NOME_GATEWAY: Record<string, string> = { mercado_pago: "Mercado Pago", pagbank: "PagBank" };
@@ -25,37 +24,35 @@ function Nome({ g }: { g: GrupoResumo }) {
 }
 
 function Liquido({ g }: { g: GrupoResumo }) {
-  if (g.liquidoEsperadoCentavos === null) return <span className="text-xs text-admin-muted-foreground">Dados insuficientes</span>;
-  return <span className="font-semibold">{brl(g.liquidoEsperadoCentavos)} <span className="text-xs font-normal text-admin-muted-foreground">(esperado)</span></span>;
+  if (g.liquidoEsperadoCentavos === null) return <span className="text-xs text-sit-pendente">— dados insuficientes</span>;
+  return <span className="font-semibold text-sit-pronto">{brl(g.liquidoEsperadoCentavos)} <span className="text-xs font-normal text-admin-muted-foreground">(esperado)</span></span>;
+}
+
+/** Taxa do gateway mais a da MesaViva, o que de fato sai do líquido. */
+function Taxas({ g }: { g: GrupoResumo }) {
+  const comissao = g.comissaoCentavos ?? 0;
+  return (
+    <>
+      <span className={g.taxasCentavos + comissao > 0 ? "text-sit-erro" : ""}>{brl(g.taxasCentavos + comissao)}</span>
+      {!!comissao && <span className="block text-xs text-admin-muted-foreground">gateway {brl(g.taxasCentavos)} + MesaViva {brl(comissao)}</span>}
+      {g.taxasPendentes > 0 && <span className="block text-xs text-sit-pendente">{g.taxasPendentes} pendente(s)</span>}
+    </>
+  );
 }
 
 /** Resumo por canal: venda bruta, desconto da loja, taxas, frete e líquido esperado, com a data da venda no fuso da loja. */
-export function ResumoCanal({ resumo, demonstracao }: { resumo: ResumoCanais; demonstracao?: boolean }) {
+export function ResumoCanal({ resumo }: { resumo: ResumoCanais }) {
   const router = useRouter();
   const pathname = usePathname();
   const sp = useSearchParams();
-  const periodo = (de: string, ate: string) => {
-    const p = new URLSearchParams(sp.toString());
-    p.set("de", de);
-    p.set("ate", ate);
-    router.replace(`${pathname}?${p.toString()}`, { scroll: false });
-  };
-  const atalhos: [string, number][] = [["7 dias", 6], ["30 dias", 29], ["90 dias", 89]];
   const [aberto, setAberto] = useState<GrupoResumo | null>(null);
   const [filtro, setFiltro] = useState("todos");
   const grupos = resumo.grupos.filter((g) => filtro === "todos" || g.gateway === filtro || g.canal === filtro);
   const gateways = [...new Set(resumo.grupos.map((g) => g.gateway).filter((x): x is string => !!x))];
   return (
     <Panel>
-      <PanelHeader title="Resumo por canal" description={`Vendas de ${dataBR(resumo.de)} a ${dataBR(resumo.ate)} · pela data da venda · fuso ${resumo.fuso}`} />
+      <PanelHeader title="Resumo por canal" description={`Todos os canais, de ${dataBR(resumo.de)} a ${dataBR(resumo.ate)}, pela data da venda (fuso ${resumo.fuso}). Toque num canal para ver desconto, frete e ajustes.`} />
       <div className="space-y-3 p-4 pt-3">
-        <div className="flex flex-wrap items-end gap-2 text-sm">
-          {atalhos.map(([rotulo, dias]) => (
-            <button key={rotulo} type="button" className="rounded-md bg-admin-muted px-2.5 py-1.5 font-semibold" onClick={() => periodo(somarDias(resumo.ate, -dias), resumo.ate)}>Últimos {rotulo}</button>
-          ))}
-          <label className="grid gap-0.5 text-xs">De<input type="date" className="rounded-md border border-admin-border bg-admin-card px-2 py-1 text-sm" value={resumo.de} max={resumo.ate} onChange={(e) => e.target.value && periodo(e.target.value, resumo.ate)} /></label>
-          <label className="grid gap-0.5 text-xs">Até<input type="date" className="rounded-md border border-admin-border bg-admin-card px-2 py-1 text-sm" value={resumo.ate} min={resumo.de} onChange={(e) => e.target.value && periodo(resumo.de, e.target.value)} /></label>
-        </div>
         {(resumo.contas?.length ?? 0) > 1 && (
           <label className="flex items-center gap-2 text-sm">
             Conta
@@ -69,7 +66,6 @@ export function ResumoCanal({ resumo, demonstracao }: { resumo: ResumoCanais; de
             </select>
           </label>
         )}
-        {demonstracao && <p className="w-fit rounded-md bg-admin-muted px-3 py-1 text-xs font-semibold">Demonstração</p>}
         {gateways.length > 0 && (
           <label className="flex items-center gap-2 text-sm">
             Filtrar
@@ -88,17 +84,15 @@ export function ResumoCanal({ resumo, demonstracao }: { resumo: ResumoCanais; de
             <div className="hidden overflow-x-auto md:block">
               <table className="w-full text-sm">
                 <thead className="text-left text-xs text-admin-muted-foreground">
-                  <tr><th className="py-2">Canal</th><th className="text-right">Pedidos</th><th className="text-right">Bruto</th><th className="text-right">Desconto da loja</th><th className="text-right">Taxas</th><th className="text-right">Frete</th><th className="text-right">Ajustes (extrato)</th><th className="text-right">Líquido</th></tr>
+                  <tr><th className="py-2">Canal</th><th className="text-right">Pedidos</th><th className="text-right">Vendido</th><th className="text-right">Taxas</th><th className="text-right">Líquido</th></tr>
                 </thead>
                 <tbody>
                   {grupos.map((g) => (
                     <tr key={g.chave} className="cursor-pointer border-t border-admin-border hover:bg-admin-muted/40" onClick={() => setAberto(g)}>
                       <td className="py-2"><Nome g={g} /></td>
                       <td className="text-right">{g.pedidos}</td>
-                      <td className="text-right">{brl(g.brutoCentavos)}</td>
-                      <td className="text-right">{brl(g.descontoCentavos)}{g.descontoDesconhecido > 0 && <span className="block text-xs text-admin-muted-foreground">+{g.descontoDesconhecido} sem dado</span>}</td>
-                      <td className="text-right">{brl(g.taxasCentavos)}{g.taxasPendentes > 0 && <span className="block text-xs text-amber-700">{g.taxasPendentes} pendente(s)</span>}{!!g.comissaoCentavos && <span className="block text-xs text-admin-muted-foreground">+ MesaViva {brl(g.comissaoCentavos)}</span>}</td>
-                      <td className="text-right">{g.ajustesLinhas > 0 ? brl(g.ajustesCentavos) : "—"}</td>
+                      <td className="text-right tabular-nums">{brl(g.brutoCentavos)}</td>
+                      <td className="text-right tabular-nums"><Taxas g={g} /></td>
                       <td className="text-right"><Liquido g={g} /></td>
                     </tr>
                   ))}
@@ -111,11 +105,9 @@ export function ResumoCanal({ resumo, demonstracao }: { resumo: ResumoCanais; de
                   <button className="w-full rounded-lg border border-admin-border p-3 text-left" onClick={() => setAberto(g)}>
                     <Nome g={g} />
                     <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-sm">
-                      <dt className="text-admin-muted-foreground">Bruto</dt><dd className="text-right">{brl(g.brutoCentavos)}</dd>
-                      <dt className="text-admin-muted-foreground">Taxas</dt><dd className="text-right">{brl(g.taxasCentavos)}{g.taxasPendentes > 0 ? ` (+${g.taxasPendentes} pend.)` : ""}</dd>
-                      {!!g.comissaoCentavos && (<><dt className="text-admin-muted-foreground">Taxa MesaViva</dt><dd className="text-right">{brl(g.comissaoCentavos)}</dd></>)}
-                      <dt className="text-admin-muted-foreground">Frete</dt><dd className="text-right">{brl(g.freteCentavos)}</dd>
-                      {g.ajustesLinhas > 0 && (<><dt className="text-admin-muted-foreground">Ajustes</dt><dd className="text-right">{brl(g.ajustesCentavos)}</dd></>)}
+                      <dt className="text-admin-muted-foreground">Pedidos</dt><dd className="text-right">{g.pedidos}</dd>
+                      <dt className="text-admin-muted-foreground">Vendido</dt><dd className="text-right tabular-nums">{brl(g.brutoCentavos)}</dd>
+                      <dt className="text-admin-muted-foreground">Taxas</dt><dd className="text-right tabular-nums"><Taxas g={g} /></dd>
                       <dt className="text-admin-muted-foreground">Líquido</dt><dd className="text-right"><Liquido g={g} /></dd>
                     </dl>
                   </button>
@@ -124,6 +116,7 @@ export function ResumoCanal({ resumo, demonstracao }: { resumo: ResumoCanais; de
             </ul>
           </>
         )}
+        <p className="text-xs text-admin-muted-foreground">Líquido = vendido (com o frete, já com os descontos) − taxa do gateway − taxa MesaViva. Ajustes do extrato não entram nesta coluna. Sem a taxa informada, o líquido não é calculado.</p>
       </div>
 
       <Dialog open={!!aberto} onOpenChange={(v) => !v && setAberto(null)}>

@@ -1,14 +1,32 @@
-import Link from "next/link";
+"use client";
 
-/** Abas da tela de Finanças: ficam na URL (?aba=). */
-export function AbasFinancas({ lojaSlug, ativa }: { lojaSlug: string; ativa: "resumo" | "conciliacao" }) {
-  const item = (aba: "resumo" | "conciliacao", rotulo: string) => (
-    <Link
-      href={`/l/${lojaSlug}/gestao/financas${aba === "resumo" ? "" : "?aba=conciliacao"}`}
-      className={`rounded-md px-3 py-1.5 text-sm font-semibold ${ativa === aba ? "bg-admin-primary text-admin-primary-foreground" : "bg-admin-muted text-admin-foreground"}`}
-    >
-      {rotulo}
-    </Link>
+import { useRouter, useSearchParams } from "next/navigation";
+import { Abas } from "@/components/admin/mesaviva/shared";
+
+export type AbaFinancas = "resumo" | "transacoes" | "conciliacao";
+
+/** Abas da tela de Dinheiro: ficam na URL (?aba=) e levam o período junto. */
+export function AbasFinancas({ lojaSlug, ativa }: { lojaSlug: string; ativa: AbaFinancas }) {
+  const router = useRouter();
+  const sp = useSearchParams();
+  const ir = (aba: string) => {
+    const p = new URLSearchParams();
+    for (const k of ["de", "ate", "conta"]) {
+      const v = sp.get(k);
+      if (v) p.set(k, v);
+    }
+    if (aba !== "resumo") p.set("aba", aba);
+    router.push(`/l/${lojaSlug}/gestao/financas${p.size ? `?${p.toString()}` : ""}`);
+  };
+  return (
+    <Abas
+      valor={ativa}
+      onChange={ir}
+      itens={[
+        { valor: "resumo", rotulo: "Resumo" },
+        { valor: "transacoes", rotulo: "Transações" },
+        { valor: "conciliacao", rotulo: "Conciliação" },
+      ]}
+    />
   );
-  return <div className="flex gap-2">{item("resumo", "Resumo por canal")}{item("conciliacao", "Conciliação")}</div>;
 }

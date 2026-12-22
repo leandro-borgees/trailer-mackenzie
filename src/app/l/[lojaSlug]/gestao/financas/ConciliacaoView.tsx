@@ -2,29 +2,32 @@
 
 import { useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { AlertTriangle, CheckCircle2, Clock, FileUp, Scale } from "lucide-react";
+import { FileUp } from "lucide-react";
 import { OrigemBadge } from "@/components/admin/mesaviva/origem-badge";
-import { EmptyState, KpiCard, Panel, PanelHeader } from "@/components/admin/mesaviva/shared";
+import { EmptyState, FUNDO_SITUACAO, Indicadores, Panel, PanelHeader } from "@/components/admin/mesaviva/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
 import { Input } from "@/components/ui/shadcn/input";
-import { addDias, dataSP } from "@/lib/fuso";
+import { dataSP } from "@/lib/fuso";
+import { somarDias } from "@/lib/financas/periodo";
+import { Periodo } from "./Periodo";
 import { formatMoney } from "@/lib/format";
 import { baixarCSV } from "@/lib/csv";
 import { indicadores, ROTULO_STATUS, type Repasse, type StatusRepasse } from "@/lib/financas/conciliacao";
 import { MODELO_CSV, ORIGENS, ROTULO_ORIGEM, type OrigemExtrato } from "@/lib/financas/extrato";
 import type { DadosConciliacao } from "@/lib/data/conciliacao";
 
+const CAMPO = "min-h-11 w-full max-w-full rounded-md border border-admin-input bg-admin-card px-2 py-1.5 sm:min-h-9";
 const brl = (c: number) => formatMoney(c / 100);
 const sinal = (c: number) => (c > 0 ? "+" : c < 0 ? "−" : "") + brl(Math.abs(c));
 const dataBR = (d: string | null) => (d ? d.split("-").reverse().join("/") : "—");
 const COR: Record<StatusRepasse, string> = {
-  conciliado: "bg-emerald-100 text-emerald-800",
-  a_receber: "bg-sky-100 text-sky-800",
-  vencido: "bg-red-100 text-red-800",
-  diferenca: "bg-amber-100 text-amber-900",
-  sem_vinculo: "bg-slate-200 text-slate-800",
-  dados_insuficientes: "bg-slate-100 text-slate-700",
+  conciliado: FUNDO_SITUACAO.pronto,
+  a_receber: FUNDO_SITUACAO.pendente,
+  vencido: FUNDO_SITUACAO.erro,
+  diferenca: FUNDO_SITUACAO.erro,
+  sem_vinculo: FUNDO_SITUACAO.preparo,
+  dados_insuficientes: FUNDO_SITUACAO.concluido,
 };
 const brutoOrigem = (o: string) => (o === "ifood" || o === "99food" ? o : "proprio");
 
@@ -42,7 +45,7 @@ export function ConciliacaoView({ lojaSlug, dados, demonstracao }: { lojaSlug: s
   const contaF = sp.get("conta") ?? "todas";
   const nomeConta = (id?: string | null) => ((dados.contas?.length ?? 0) > 1 ? dados.contas!.find((c) => c.id === id)?.nome : undefined);
   const base = sp.get("base") === "repasse" ? "repasse" : "previsto";
-  const de = sp.get("de") ?? dataSP(addDias(new Date(), -30));
+  const de = sp.get("de") ?? somarDias(hoje, -29);
   const ate = sp.get("ate") ?? hoje;
   const abertoId = sp.get("repasse");
   const [importar, setImportar] = useState(false);
@@ -74,7 +77,7 @@ export function ConciliacaoView({ lojaSlug, dados, demonstracao }: { lojaSlug: s
     return (
       <Panel>
         <div className="p-6">
-          <EmptyState title="Conciliação indisponível neste ambiente" description="As tabelas de extrato ainda não foram criadas no banco. O Resumo por canal continua funcionando." />
+          <EmptyState title="Conciliação indisponível agora" description="Fale com o suporte. O Resumo continua funcionando." />
         </div>
       </Panel>
     );
@@ -83,51 +86,64 @@ export function ConciliacaoView({ lojaSlug, dados, demonstracao }: { lojaSlug: s
   return (
     <div className="space-y-5">
       {demonstracao && <p className="w-fit rounded-md bg-admin-muted px-3 py-1 text-xs font-semibold">Demonstração</p>}
+      <Periodo de={de} ate={ate} hoje={hoje} />
+
       <div className="flex flex-wrap items-end gap-3 text-sm">
-        <label className="grid gap-1">Origem
-          <select className="rounded-md border border-admin-border bg-admin-card px-2 py-1.5" value={origemF} onChange={(e) => mudar("origem", e.target.value === "todas" ? null : e.target.value)}>
+        <label className="grid flex-1 gap-1 sm:flex-none">Origem
+          <select className={CAMPO} value={origemF} onChange={(e) => mudar("origem", e.target.value === "todas" ? null : e.target.value)}>
             <option value="todas">Todas</option>
             {ORIGENS.map((o) => <option key={o} value={o}>{ROTULO_ORIGEM[o]}</option>)}
           </select>
         </label>
-        {(dados.contas?.length ?? 0) > 1 && (
-          <label className="grid gap-1">Conta
-            <select className="rounded-md border border-admin-border bg-admin-card px-2 py-1.5" value={contaF} onChange={(e) => mudar("conta", e.target.value === "todas" ? null : e.target.value)}>
-              <option value="todas">Todas</option>
-              {dados.contas!.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
-            </select>
-          </label>
-        )}
-        <label className="grid gap-1">Status
-          <select className="rounded-md border border-admin-border bg-admin-card px-2 py-1.5" value={statusF} onChange={(e) => mudar("status", e.target.value === "todos" ? null : e.target.value)}>
-            <option value="todos">Todos</option>
+        <label className="grid flex-1 gap-1 sm:flex-none">Situação
+          <select className={CAMPO} value={statusF} onChange={(e) => mudar("status", e.target.value === "todos" ? null : e.target.value)}>
+            <option value="todos">Todas</option>
             {(Object.keys(ROTULO_STATUS) as StatusRepasse[]).map((s) => <option key={s} value={s}>{ROTULO_STATUS[s]}</option>)}
           </select>
         </label>
-        <label className="grid gap-1">Data usada
-          <select className="rounded-md border border-admin-border bg-admin-card px-2 py-1.5" value={base} onChange={(e) => mudar("base", e.target.value === "previsto" ? null : e.target.value)}>
-            <option value="previsto">Data prevista do repasse</option>
-            <option value="repasse">Data em que o dinheiro entrou</option>
-          </select>
-        </label>
-        <label className="grid gap-1">De<Input type="date" value={de} onChange={(e) => mudar("de", e.target.value)} /></label>
-        <label className="grid gap-1">Até<Input type="date" value={ate} onChange={(e) => mudar("ate", e.target.value)} /></label>
-        <Button onClick={() => setImportar(true)} className="ml-auto"><FileUp className="mr-1 h-4 w-4" />Importar extrato</Button>
+        <Button onClick={() => setImportar(true)} className="w-full sm:ml-auto sm:w-auto"><FileUp className="mr-1 h-4 w-4" />Importar extrato</Button>
+        <details className="w-full" open={contaF !== "todas" || base !== "previsto"}>
+          <summary className="cursor-pointer py-1 font-semibold">Mais filtros</summary>
+          <div className="mt-2 flex flex-wrap items-end gap-3">
+            {(dados.contas?.length ?? 0) > 1 && (
+              <label className="grid gap-1">Conta
+                <select className={CAMPO} value={contaF} onChange={(e) => mudar("conta", e.target.value === "todas" ? null : e.target.value)}>
+                  <option value="todas">Todas</option>
+                  {dados.contas!.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
+                </select>
+              </label>
+            )}
+            <label className="grid max-w-full gap-1">Data usada
+              <select className={CAMPO} value={base} onChange={(e) => mudar("base", e.target.value === "previsto" ? null : e.target.value)}>
+                <option value="previsto">Data prevista do repasse</option>
+                <option value="repasse">Data em que o dinheiro entrou</option>
+              </select>
+            </label>
+          </div>
+        </details>
       </div>
       <p className="text-xs text-admin-muted-foreground">
         Datas no fuso {dados.fuso}. {base === "previsto" ? "Repasses filtrados pela data prevista (ou, sem ela, pela data do lançamento)." : "Repasses filtrados pela data em que o dinheiro entrou no extrato."}
       </p>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <KpiCard label="Líquido esperado" value={brl(ind.esperado)} caption="só repasses com valor esperado conhecido" icon={<Scale />} />
-        <KpiCard label="Repasses confirmados" value={brl(ind.confirmado)} caption="dinheiro que consta no extrato" icon={<CheckCircle2 />} />
-        <KpiCard label="A receber" value={brl(ind.aReceber)} caption="ainda sem lançamento no extrato" icon={<Clock />} />
-        <KpiCard label="Divergência" value={brl(ind.divergencia)} caption="diferenças a conferir" icon={<AlertTriangle />} tone={ind.divergencia > 0 ? "destructive" : undefined} />
-      </div>
-
       {dados.lancamentos.length === 0 && (
         <Panel><div className="p-5 text-sm">Nenhum extrato importado ainda. Use <b>Importar extrato</b> para começar; sem extrato, nada aqui é marcado como recebido.</div></Panel>
       )}
+
+      {(dados.lancamentos.length > 0 || dados.repasses.length > 0) && (<>
+      <div className="space-y-2">
+        <Indicadores
+          itens={[
+            { rotulo: "Esperado", valor: brl(ind.esperado) },
+            { rotulo: "Confirmado", valor: brl(ind.confirmado), situacao: "pronto" },
+            { rotulo: "A receber", valor: brl(ind.aReceber), situacao: ind.aReceber > 0 ? "pendente" : undefined },
+          ]}
+        />
+        <p className="text-xs text-admin-muted-foreground">
+          Esperado conta só repasses com valor conhecido; confirmado é o dinheiro que consta no extrato.{" "}
+          <span className={ind.divergencia > 0 ? "font-bold text-sit-erro" : ""}>Diferenças a conferir: {brl(ind.divergencia)}.</span>
+        </p>
+      </div>
 
       <Panel>
         <PanelHeader title="Repasses por canal" />
@@ -171,6 +187,7 @@ export function ConciliacaoView({ lojaSlug, dados, demonstracao }: { lojaSlug: s
           ))}
         </ul>
       </Panel>
+      </>)}
 
       <Panel>
         <PanelHeader title="Extratos importados" />
@@ -204,7 +221,7 @@ function LoteLinha({ lojaSlug, lote }: { lojaSlug: string; lote: DadosConciliaca
     <li className="flex flex-wrap items-center justify-between gap-2 px-5 py-3">
       <span className={lote.desfeito ? "text-admin-muted-foreground line-through" : ""}>{ROTULO_ORIGEM[lote.origem as OrigemExtrato] ?? lote.origem} · {lote.nome} · {dataBR(lote.ini)} a {dataBR(lote.fim)} · {lote.novas} novas, {lote.duplicadas} já existentes</span>
       {!lote.desfeito && <Button variant="outline" size="sm" onClick={desfazer}>Desfazer</Button>}
-      {erro && <span className="w-full text-xs text-red-700">{erro}</span>}
+      {erro && <span className="w-full text-xs text-sit-erro">{erro}</span>}
     </li>
   );
 }
@@ -274,7 +291,7 @@ function DetalheRepasse({ lojaSlug, repasse, dados, fechar }: { lojaSlug: string
           <Input placeholder="Escreva uma anotação" value={nota} onChange={(e) => setNota(e.target.value)} />
           <Button disabled={ocupado} onClick={() => void rodar({ acao: "revisar", repasseId: repasse.id, nota })}>Anotar</Button>
         </div>
-        {erro && <p className="text-sm text-red-700">{erro}</p>}
+        {erro && <p className="text-sm text-sit-erro">{erro}</p>}
       </DialogContent>
     </Dialog>
   );
@@ -340,14 +357,14 @@ function ImportarExtrato({ lojaSlug, contas, aberto, fechar }: { lojaSlug: strin
               <Button variant="outline" size="sm" className="mt-2" onClick={() => baixarCSV("modelo-extrato-mesaviva.csv", MODELO_CSV.split("\r\n").map((l) => l.split(";")))}>Baixar modelo</Button>
             </details>
             <Button disabled={ocupado || !origem || !arquivo} onClick={() => void enviar(false)}>3. Ver prévia</Button>
-            {erro && <p className="text-red-700">{erro}</p>}
+            {erro && <p className="text-sit-erro">{erro}</p>}
             {previa && (
               <div className="space-y-2 rounded-md border border-admin-border p-3">
                 <p>Período: {dataBR(previa.periodo_ini)} a {dataBR(previa.periodo_fim)} · <b>{previa.validas}</b> linhas válidas</p>
                 <p><b>{previa.novas}</b> novas · <b>{previa.duplicadas}</b> já importadas (ignoradas){previa.possiveis_duplicidades > 0 ? ` · ${previa.possiveis_duplicidades} possível(is) duplicidade (linhas iguais sem id)` : ""}</p>
-                {previa.arquivo_ja_importado && <p className="text-amber-800">Este mesmo arquivo já foi importado: nada será gravado de novo.</p>}
+                {previa.arquivo_ja_importado && <p className="text-sit-pendente">Este mesmo arquivo já foi importado: nada será gravado de novo.</p>}
                 {previa.erros.length > 0 && (
-                  <div><p className="font-semibold text-red-700">{previa.erros.length} linha(s) com erro (não serão importadas)</p>
+                  <div><p className="font-semibold text-sit-erro">{previa.erros.length} linha(s) com erro (não serão importadas)</p>
                     <ul className="max-h-40 overflow-y-auto text-xs">{previa.erros.slice(0, 100).map((e, i) => <li key={i}>Linha {e.linha}: {e.motivo}</li>)}</ul></div>
                 )}
                 <Button disabled={ocupado || previa.novas === 0 || previa.arquivo_ja_importado} onClick={() => void enviar(true)}>4. Confirmar importação de {previa.novas} linhas</Button>
@@ -356,7 +373,7 @@ function ImportarExtrato({ lojaSlug, contas, aberto, fechar }: { lojaSlug: strin
           </div>
         ) : (
           <div className="space-y-3 text-sm">
-            <p className="font-semibold text-emerald-800">Extrato importado: {previa.novas} linhas novas, {previa.duplicadas} já existiam.</p>
+            <p className="font-semibold text-sit-pronto">Extrato importado: {previa.novas} linhas novas, {previa.duplicadas} já existiam.</p>
             <Button onClick={reiniciar}>Fechar</Button>
           </div>
         )}

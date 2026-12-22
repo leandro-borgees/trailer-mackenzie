@@ -7,12 +7,13 @@ import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 import { createClient } from "@/lib/supabase/server";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { PageHeader } from "@/components/admin/mesaviva/shared";
-import { addDias, dataSP } from "@/lib/fuso";
+import { dataSP } from "@/lib/fuso";
+import { somarDias } from "@/lib/financas/periodo";
+import { fusoDaLoja } from "@/lib/loja/horario";
 import { mockConciliacao, mockResumo } from "@/lib/mock/financas";
 import { AbasFinancas } from "./AbasFinancas";
 import { ConciliacaoView } from "./ConciliacaoView";
 import { FinancasView } from "./FinancasView";
-import { ResumoCanal } from "./ResumoCanal";
 
 export default async function GestaoFinancas({ params, searchParams }: { params: Promise<{ lojaSlug: string }>; searchParams: Promise<{ aba?: string; de?: string; ate?: string; conta?: string }> }) {
   const { lojaSlug } = await params;
@@ -20,18 +21,21 @@ export default async function GestaoFinancas({ params, searchParams }: { params:
   const loja = await getLojaPorSlug(lojaSlug);
   if (!loja) notFound();
   const conciliacao = aba === "conciliacao";
+  const abaVendas = aba === "transacoes" ? "transacoes" : "resumo";
+  const fim = ate && /^\d{4}-\d{2}-\d{2}$/.test(ate) ? ate : dataSP(new Date());
+  const ini = de && /^\d{4}-\d{2}-\d{2}$/.test(de) ? de : somarDias(dataSP(new Date()), -29);
 
   if (!isSupabaseConfigured) {
     return conciliacao ? (
       <AppShell lojaSlug={lojaSlug} nomeLoja={loja.nome}>
         <div className="space-y-6">
-          <PageHeader title="Finanças" description="Resumo por canal e conciliação de repasses." />
+          <PageHeader title="Dinheiro" />
           <AbasFinancas lojaSlug={lojaSlug} ativa="conciliacao" />
           <ConciliacaoView lojaSlug={lojaSlug} dados={mockConciliacao()} demonstracao />
         </div>
       </AppShell>
     ) : (
-      <FinancasView nomeLoja={loja.nome} transacoes={[]} topo={<><AbasFinancas lojaSlug={lojaSlug} ativa="resumo" /><ResumoCanal resumo={mockResumo()} demonstracao /></>} />
+      <FinancasView nomeLoja={loja.nome} transacoes={[]} aba={abaVendas} de={ini} ate={fim} fuso={fusoDaLoja(null)} resumo={mockResumo()} demonstracao />
     );
   }
 
@@ -45,7 +49,7 @@ export default async function GestaoFinancas({ params, searchParams }: { params:
     return (
       <AppShell lojaSlug={lojaSlug} nomeLoja={loja.nome}>
         <div className="space-y-6">
-          <PageHeader title="Finanças" description="Repasses esperados e confirmados por canal, conferidos com os extratos importados." />
+          <PageHeader title="Dinheiro" />
           <AbasFinancas lojaSlug={lojaSlug} ativa="conciliacao" />
           <ConciliacaoView lojaSlug={lojaSlug} dados={dados} />
         </div>
@@ -53,8 +57,6 @@ export default async function GestaoFinancas({ params, searchParams }: { params:
     );
   }
 
-  const fim = ate && /^\d{4}-\d{2}-\d{2}$/.test(ate) ? ate : dataSP(new Date());
-  const ini = de && /^\d{4}-\d{2}-\d{2}$/.test(de) ? de : dataSP(addDias(new Date(), -30));
   const [transacoes, integracoes, resumo] = await Promise.all([getTransacoesAdmin(loja.id), getIntegracoesDaLoja(loja.id), getResumoCanais(loja.id, uf, ini, fim, conta && /^[0-9a-f-]{36}$/.test(conta) ? conta : null)]);
   const temIfood = integracoes.some((i) => i.provedor === "ifood" && i.status === "conectada");
   return (
@@ -62,7 +64,11 @@ export default async function GestaoFinancas({ params, searchParams }: { params:
       nomeLoja={loja.nome}
       transacoes={transacoes}
       temIfood={temIfood}
-      topo={<><AbasFinancas lojaSlug={lojaSlug} ativa="resumo" />{resumo && <ResumoCanal resumo={resumo} />}</>}
+      aba={abaVendas}
+      de={ini}
+      ate={fim}
+      fuso={fusoDaLoja(uf)}
+      resumo={resumo}
     />
   );
 }

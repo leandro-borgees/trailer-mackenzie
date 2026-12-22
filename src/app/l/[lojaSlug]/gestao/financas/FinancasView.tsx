@@ -1,43 +1,28 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { Ban, Banknote, Download, Receipt, Wallet } from "lucide-react";
+import { Download } from "lucide-react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
-import { EmptyState, KpiCard, PageHeader, Panel, PanelHeader, Segmented, StatusBadge } from "@/components/admin/mesaviva/shared";
+import { EmptyState, Indicadores, PageHeader, Panel, PanelHeader, Segmented, StatusBadge } from "@/components/admin/mesaviva/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/shadcn/table";
-import { addDias, dataSP, inicioDoDiaSPemUTC } from "@/lib/fuso";
+import { dataSP } from "@/lib/fuso";
+import { diaNoFuso, somarDias } from "@/lib/financas/periodo";
 import { formatDataHora, formatMoney } from "@/lib/format";
 import { baixarCSV } from "@/lib/csv";
 import type { Transacao } from "@/lib/data/financas-admin";
+import type { ResumoCanais } from "@/lib/data/conciliacao";
+import { AbasFinancas } from "./AbasFinancas";
+import { INICIO_DE_TUDO, Periodo } from "./Periodo";
+import { ResumoCanal } from "./ResumoCanal";
 
 const MESES_ABREV = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 const metodoLabel: Record<string, string> = { pix: "Pix", debito: "Débito", credito: "Crédito" };
-const statusLabel: Record<string, string> = { recebido: "Aprovada", em_preparo: "Aprovada", finalizado: "Aprovada", cancelado: "Cancelada" };
+const statusLabel: Record<string, string> = { recebido: "Aprovada", em_preparo: "Aprovada", finalizado: "Aprovada", retirado: "Aprovada", cancelado: "Cancelada" };
 
-type Periodo = "Hoje" | "7 dias" | "30 dias" | "Este mês" | "Tudo";
-const periodos: Periodo[] = ["Hoje", "7 dias", "30 dias", "Este mês", "Tudo"];
 const POR_PAGINA = 20;
-
-/** Intervalo [inicio, fim) do período e do período anterior de mesmo tamanho. */
-function faixas(periodo: Periodo, agora: Date) {
-  const hoje = dataSP(agora);
-  const inicioHoje = inicioDoDiaSPemUTC(hoje);
-  const fim = addDias(inicioHoje, 1);
-  if (periodo === "Tudo") return { inicio: new Date(0), fim, anteriorInicio: null as Date | null, anteriorFim: null as Date | null };
-  const inicio =
-    periodo === "Hoje"
-      ? inicioHoje
-      : periodo === "7 dias"
-        ? addDias(inicioHoje, -6)
-        : periodo === "30 dias"
-          ? addDias(inicioHoje, -29)
-          : inicioDoDiaSPemUTC(`${hoje.slice(0, 8)}01`);
-  const tamanho = fim.getTime() - inicio.getTime();
-  return { inicio, fim, anteriorInicio: new Date(inicio.getTime() - tamanho), anteriorFim: inicio };
-}
 
 const variacao = (atual: number, anterior: number) => {
   if (anterior === 0) return atual > 0 ? "+100%" : undefined;
@@ -45,24 +30,49 @@ const variacao = (atual: number, anterior: number) => {
   return `${pct >= 0 ? "+" : ""}${pct.toFixed(1).replace(".", ",")}%`;
 };
 
-export function FinancasView({ nomeLoja, transacoes, temIfood = false, topo }: { nomeLoja: string; transacoes: Transacao[]; temIfood?: boolean; topo?: ReactNode }) {
+export function FinancasView({
+  nomeLoja,
+  transacoes,
+  temIfood = false,
+  aba,
+  de,
+  ate,
+  fuso,
+  resumo,
+  demonstracao,
+}: {
+  nomeLoja: string;
+  transacoes: Transacao[];
+  temIfood?: boolean;
+  aba: "resumo" | "transacoes";
+  de: string;
+  ate: string;
+  fuso: string;
+  resumo: ResumoCanais | null;
+  demonstracao?: boolean;
+}) {
   const router = useRouter();
   const { lojaSlug } = useParams<{ lojaSlug: string }>();
-  const [periodo, setPeriodo] = useState<Periodo>("30 dias");
   const [visiveis, setVisiveis] = useState(POR_PAGINA);
-  const [agora] = useState(() => new Date());
+  const [hoje] = useState(() => dataSP(new Date()));
+  // trocou o período: a lista volta pro começo
+  const [periodoVisto, setPeriodoVisto] = useState(`${de}|${ate}`);
+  if (periodoVisto !== `${de}|${ate}`) {
+    setPeriodoVisto(`${de}|${ate}`);
+    setVisiveis(POR_PAGINA);
+  }
+  const tudo = de === INICIO_DE_TUDO;
+  const dias = Math.round((Date.parse(ate) - Date.parse(de)) / 86_400_000) + 1;
 
+  // um período só: os mesmos dias do resumo por canal, no fuso da loja
   const { noPeriodo, doAnterior } = useMemo(() => {
-    const f = faixas(periodo, agora);
-    const dentro = (t: Transacao, a: Date, b: Date) => {
-      const d = new Date(t.criado_em);
-      return d >= a && d < b;
-    };
-    return {
-      noPeriodo: transacoes.filter((t) => dentro(t, f.inicio, f.fim)),
-      doAnterior: f.anteriorInicio && f.anteriorFim ? transacoes.filter((t) => dentro(t, f.anteriorInicio!, f.anteriorFim!)) : null,
-    };
-  }, [transacoes, periodo, agora]);
+    const entre = (a: string, b: string) =>
+      transacoes.filter((t) => {
+        const d = diaNoFuso(t.criado_em, fuso);
+        return d >= a && d <= b;
+      });
+    return { noPeriodo: entre(de, ate), doAnterior: tudo ? null : entre(somarDias(de, -dias), somarDias(de, -1)) };
+  }, [transacoes, de, ate, fuso, tudo, dias]);
 
   // faturamento só conta pedido aprovado; cancelado aparece à parte
   const aprovadas = useMemo(() => noPeriodo.filter((t) => t.status !== "cancelado"), [noPeriodo]);
@@ -98,30 +108,27 @@ export function FinancasView({ nomeLoja, transacoes, temIfood = false, topo }: {
 
   const [visao, setVisao] = useState<"Por dia" | "Por mês">("Por dia");
 
-  // por dia: dentro do período escolhido acima (com dias vazios preenchidos).
-  // por mês: agrupa todas as vendas aprovadas do período por mês (não só o
-  // período em si), pra dar visão de tendência mesmo com filtro curto.
+  // por dia: dentro do período escolhido (com dias vazios preenchidos, até um ano).
+  // por mês: as mesmas vendas agrupadas por mês.
   const evolucaoDiaria = useMemo(() => {
     const porDia = new Map<string, number>();
     aprovadas.forEach((t) => {
-      const dia = dataSP(new Date(t.criado_em));
+      const dia = diaNoFuso(t.criado_em, fuso);
       porDia.set(dia, (porDia.get(dia) ?? 0) + t.valor);
     });
-    let dias: string[];
-    if (periodo === "Tudo") {
-      dias = [...porDia.keys()].sort();
+    let lista: string[];
+    if (tudo || dias > 366) {
+      lista = [...porDia.keys()].sort();
     } else {
-      const f = faixas(periodo, agora);
-      dias = [];
-      for (let d = f.inicio; d < f.fim; d = addDias(d, 1)) dias.push(dataSP(d));
+      lista = Array.from({ length: Math.max(0, dias) }, (_, i) => somarDias(de, i));
     }
-    return dias.map((d) => ({ label: `${d.slice(8)}/${d.slice(5, 7)}`, valor: porDia.get(d) ?? 0 }));
-  }, [aprovadas, periodo, agora]);
+    return lista.map((d) => ({ label: `${d.slice(8)}/${d.slice(5, 7)}`, valor: porDia.get(d) ?? 0 }));
+  }, [aprovadas, de, fuso, tudo, dias]);
 
   const evolucaoMensal = useMemo(() => {
     const porMes = new Map<string, number>();
     aprovadas.forEach((t) => {
-      const mes = dataSP(new Date(t.criado_em)).slice(0, 7);
+      const mes = diaNoFuso(t.criado_em, fuso).slice(0, 7);
       porMes.set(mes, (porMes.get(mes) ?? 0) + t.valor);
     });
     const meses = [...porMes.keys()].sort();
@@ -129,7 +136,7 @@ export function FinancasView({ nomeLoja, transacoes, temIfood = false, topo }: {
       const [ano, mes] = m.split("-");
       return { label: `${MESES_ABREV[Number(mes) - 1]}/${ano.slice(2)}`, valor: porMes.get(m)! };
     });
-  }, [aprovadas]);
+  }, [aprovadas, fuso]);
 
   const evolucao = visao === "Por dia" ? evolucaoDiaria : evolucaoMensal;
 
@@ -164,47 +171,44 @@ export function FinancasView({ nomeLoja, transacoes, temIfood = false, topo }: {
   return (
     <AppShell lojaSlug={lojaSlug} nomeLoja={nomeLoja}>
       <div className="space-y-6">
-        <PageHeader
-          title="Receita"
-          description={
-            temIfood
-              ? "Receita dos pedidos pagos no site. Vendas do iFood não entram aqui: o iFood repassa direto à sua conta (veja o recorte no Dashboard)."
-              : "Visão completa da receita, recebíveis e formas de pagamento."
-          }
-          action={<Segmented items={periodos} value={periodo} onChange={(v) => { setPeriodo(v as Periodo); setVisiveis(POR_PAGINA); }} />}
-        />
+        <PageHeader title="Dinheiro" />
+        <AbasFinancas lojaSlug={lojaSlug} ativa={aba} />
+        <Periodo de={de} ate={ate} hoje={hoje} />
 
-        {topo}
-
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <KpiCard
-            label="Vendas brutas"
-            value={formatMoney(faturamento)}
-            change={faturamentoAnterior === null ? undefined : variacao(faturamento, faturamentoAnterior)}
-            caption={faturamentoAnterior === null ? "pedidos aprovados" : "vs. período anterior"}
-            icon={<Banknote />}
+        <section className="space-y-2">
+          <h2 className="text-sm font-extrabold">
+            Pedidos pagos no site
+            {temIfood && <span className="font-medium text-admin-muted-foreground"> · iFood fica fora destes três números (o iFood repassa direto à sua conta)</span>}
+          </h2>
+          <Indicadores
+            itens={[
+              {
+                rotulo: "Vendido",
+                valor: formatMoney(faturamento),
+                detalhe: `${aprovadas.length} ${aprovadas.length === 1 ? "pedido" : "pedidos"}`,
+              },
+              { rotulo: "Taxas", valor: taxas + comissoes > 0 ? `- ${formatMoney(taxas + comissoes)}` : formatMoney(0), situacao: taxas + comissoes > 0 ? "erro" : undefined },
+              { rotulo: "Líquido", valor: formatMoney(receitaLiquida), situacao: semTaxa > 0 ? "pendente" : "pronto", detalhe: semTaxa > 0 ? "parcial" : undefined },
+            ]}
           />
-          <KpiCard
-            label="Taxas e reembolsos"
-            value={taxas + comissoes + valorReembolsado > 0 ? `- ${formatMoney(taxas + comissoes + valorReembolsado)}` : formatMoney(0)}
-            caption={
-              comissoes > 0
-                ? `${formatMoney(taxas)} do gateway + ${formatMoney(comissoes)} MesaViva + ${formatMoney(valorReembolsado)} reembolsados`
-                : valorReembolsado > 0
-                ? `${formatMoney(taxas)} de taxas + ${formatMoney(valorReembolsado)} reembolsados`
-                : taxas > 0
-                  ? `${formatMoney(taxas)} de taxas do gateway`
-                  : "nenhum no período"
-            }
-            icon={<Ban />}
-            tone="destructive"
-          />
-          <KpiCard label="Ticket médio" value={formatMoney(ticketMedio)} caption={`${aprovadas.length} ${aprovadas.length === 1 ? "pedido aprovado" : "pedidos aprovados"}`} icon={<Receipt />} />
-          <KpiCard label="Valor líquido a receber" value={formatMoney(receitaLiquida)} caption="vendas − taxas − reembolsos" icon={<Wallet />} tone="primary" />
-        </div>
+          <ul className="space-y-0.5 text-xs text-admin-muted-foreground">
+            <li>
+              <b>Líquido = vendido − taxa do gateway{comissoes > 0 ? " − taxa MesaViva" : ""}.</b>
+              {comissoes > 0 && ` Taxa do gateway ${formatMoney(taxas)} e taxa MesaViva ${formatMoney(comissoes)}.`}
+              {semTaxa > 0 && " Venda ainda sem taxa informada entra pelo valor sem essa taxa."}
+            </li>
+            <li>
+              Reembolsados: <span className={valorReembolsado > 0 ? "font-bold text-sit-erro" : "font-bold"}>{formatMoney(valorReembolsado)}</span>. Não saem do líquido: pedido cancelado já fica fora do vendido.
+            </li>
+            <li>
+              Ticket médio {formatMoney(ticketMedio)}
+              {faturamentoAnterior !== null && variacao(faturamento, faturamentoAnterior) ? ` · vendido ${variacao(faturamento, faturamentoAnterior)} em relação ao período anterior` : ""}
+            </li>
+          </ul>
+        </section>
 
         {(semTaxa > 0 || valorAEstornar > 0) && (
-          <div role="status" className="space-y-2 rounded-xl border border-admin-border bg-admin-card px-4 py-3 text-sm">
+          <div role="status" className="space-y-2 rounded-xl border border-admin-border bg-sit-pendente-suave px-4 py-3 text-sm">
             {semTaxa > 0 && (
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span>
@@ -216,7 +220,7 @@ export function FinancasView({ nomeLoja, transacoes, temIfood = false, topo }: {
               </div>
             )}
             {valorAEstornar > 0 && (
-              <p className="text-admin-destructive">
+              <p className="text-sit-erro">
                 <b>Estorno pendente: {formatMoney(valorAEstornar)}.</b> São pedidos pagos e cancelados por falta de estoque. O valor só conta como reembolsado depois que você confirmar a devolução em Estoque.
               </p>
             )}
@@ -224,14 +228,18 @@ export function FinancasView({ nomeLoja, transacoes, temIfood = false, topo }: {
           </div>
         )}
 
+        {aba === "resumo" && (<>
+        {demonstracao && <p className="w-fit rounded-md bg-admin-muted px-3 py-1 text-xs font-semibold">Demonstração</p>}
+        {resumo && <ResumoCanal resumo={resumo} />}
+
         <Panel>
           <PanelHeader
             eyebrow="Ritmo"
             title="Evolução das vendas"
-            description={visao === "Por dia" ? `Vendas aprovadas por dia (${periodo.toLowerCase()})` : "Vendas aprovadas por mês"}
+            description={visao === "Por dia" ? "Vendas pagas no site, por dia" : "Vendas pagas no site, por mês"}
             action={<Segmented items={["Por dia", "Por mês"]} value={visao} onChange={(v) => setVisao(v as "Por dia" | "Por mês")} />}
           />
-          <div className="h-72 p-5">
+          <div className="h-64 p-3 sm:h-72 sm:p-5">
             <ResponsiveContainer>
               <AreaChart data={evolucao} margin={{ left: -20, right: 5 }}>
                 <defs>
@@ -255,19 +263,21 @@ export function FinancasView({ nomeLoja, transacoes, temIfood = false, topo }: {
             </ResponsiveContainer>
           </div>
         </Panel>
+        </>)}
 
-        {porMetodo.length > 0 && (
+        {aba === "transacoes" && (<>
+        {porMetodo.length === 0 ? null : (
           <Panel>
             <PanelHeader eyebrow="Como pagam" title="Formas de pagamento" description="Vendas aprovadas no período" />
             <div className="divide-y divide-admin-border">
               {porMetodo.map((m) => (
-                <div key={m.nome} className="flex items-center gap-4 px-5 py-3 text-sm">
-                  <span className="w-24 font-medium">{m.nome}</span>
+                <div key={m.nome} className="flex items-center gap-2 px-4 py-3 text-sm sm:gap-4 sm:px-5">
+                  <span className="w-16 font-medium sm:w-24">{m.nome}</span>
                   <div className="h-2 flex-1 overflow-hidden rounded-full bg-admin-muted">
                     <div className="h-full rounded-full bg-admin-primary" style={{ width: `${faturamento > 0 ? (m.valor / faturamento) * 100 : 0}%` }} />
                   </div>
                   <span className="w-12 text-right text-admin-muted-foreground">{faturamento > 0 ? Math.round((m.valor / faturamento) * 100) : 0}%</span>
-                  <span className="w-28 text-right font-semibold">{formatMoney(m.valor)}</span>
+                  <span className="w-24 text-right font-semibold tabular-nums sm:w-28">{formatMoney(m.valor)}</span>
                   <span className="hidden w-20 text-right text-admin-muted-foreground sm:block">{m.qtd} {m.qtd === 1 ? "pedido" : "pedidos"}</span>
                 </div>
               ))}
@@ -347,6 +357,7 @@ export function FinancasView({ nomeLoja, transacoes, temIfood = false, topo }: {
             </>
           )}
         </Panel>
+        </>)}
       </div>
     </AppShell>
   );
