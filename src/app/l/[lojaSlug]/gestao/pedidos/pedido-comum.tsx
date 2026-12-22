@@ -70,7 +70,11 @@ export function DetalhePedidoCorpo({
   const taxaEntrega = entregaPropria ? (pedido.taxa_entrega ?? 0) : (dados?.taxa_entrega ?? 0);
   // desconto/ajuste (cupom, benefício do iFood): o que sobra entre total e itens + entrega.
   const taxaServico = dados?.taxa_servico ?? 0;
-  const ajuste = externo ? pedido.valor_total - subtotal - taxaEntrega - taxaServico : 0;
+  const outrasTaxas = [
+    ["Taxa de pedido mínimo", dados?.taxa_pedido_minimo ?? 0],
+    ["Gorjeta", dados?.gorjeta ?? 0],
+  ] as const;
+  const ajuste = externo ? pedido.valor_total - subtotal - taxaEntrega - taxaServico - outrasTaxas.reduce((s, [, v]) => s + v, 0) : 0;
   const chip = "flex items-center gap-2 rounded-full border border-admin-border bg-admin-card px-4 py-2 text-sm font-semibold";
   return (
     <div className="space-y-4">
@@ -217,6 +221,15 @@ export function DetalhePedidoCorpo({
               <span>{formatMoney(taxaServico)}</span>
             </div>
           )}
+          {externo &&
+            outrasTaxas
+              .filter(([, v]) => v > 0)
+              .map(([rotulo, v]) => (
+                <div key={rotulo} className="flex justify-between text-sm text-admin-muted-foreground">
+                  <span>{rotulo}</span>
+                  <span>{formatMoney(v)}</span>
+                </div>
+              ))}
           {externo && dados?.cupom && <p className="text-sm font-semibold text-admin-foreground">{textoCupom(dados.cupom)}</p>}
           {Math.abs(ajuste) >= 0.01 && (
             <div className="flex justify-between text-sm text-admin-muted-foreground">

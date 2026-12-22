@@ -64,6 +64,8 @@ export function montarComandaHtml(pedido: PedidoAdmin, nomeLoja: string, config:
     externo && dados?.talheres != null ? `<div>${dados.talheres ? "Enviar talheres" : "Sem talheres"}</div>` : "",
     externo && pedido.origem === "99food" && (dados?.taxa_entrega ?? 0) > 0 ? `<div class="item"><span>Taxa de entrega</span><span>${formatMoney(dados?.taxa_entrega ?? 0)}</span></div>` : "",
     externo && pedido.origem === "99food" && (dados?.taxa_servico ?? 0) > 0 ? `<div class="item"><span>Taxa de serviço</span><span>${formatMoney(dados?.taxa_servico ?? 0)}</span></div>` : "",
+    externo && (dados?.taxa_pedido_minimo ?? 0) > 0 ? `<div class="item"><span>Taxa de pedido mínimo</span><span>${formatMoney(dados?.taxa_pedido_minimo ?? 0)}</span></div>` : "",
+    externo && (dados?.gorjeta ?? 0) > 0 ? `<div class="item"><span>Gorjeta</span><span>${formatMoney(dados?.gorjeta ?? 0)}</span></div>` : "",
     externo && dados?.documento ? `<div>CPF/CNPJ: ${escaparHtml(dados.documento)}</div>` : "",
     externo && dados?.cupom ? `<div>${escaparHtml(textoCupom(dados.cupom))}</div>` : "",
   ].join("");

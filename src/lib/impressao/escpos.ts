@@ -101,6 +101,8 @@ function montarUmaVia(pedido: PedidoAdmin, nomeLoja: string, config: ConfigImpre
     if (dados.talheres != null) e.line(dados.talheres ? "Enviar talheres" : "Sem talheres");
     if ((dados.taxa_entrega ?? 0) > 0) e.line(doisLados("Taxa de entrega", formatMoney(dados.taxa_entrega ?? 0), colunas));
     if ((dados.taxa_servico ?? 0) > 0) e.line(doisLados("Taxa de servico", formatMoney(dados.taxa_servico ?? 0), colunas));
+    if ((dados.taxa_pedido_minimo ?? 0) > 0) e.line(doisLados("Taxa pedido minimo", formatMoney(dados.taxa_pedido_minimo ?? 0), colunas));
+    if ((dados.gorjeta ?? 0) > 0) e.line(doisLados("Gorjeta", formatMoney(dados.gorjeta ?? 0), colunas));
   }
   if (externo && dados?.documento) e.line(`CPF/CNPJ: ${limpo(dados.documento)}`);
   if (externo && dados?.cupom) for (const l of quebrar(textoCupom(dados.cupom), colunas)) e.line(l);

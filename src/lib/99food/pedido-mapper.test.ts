@@ -84,6 +84,30 @@ describe("mapearPedido99", () => {
     expect(p.valor_total).toBe(34.5);
   });
 
+  it("maquininha na entrega da loja não aparece como pago", () => {
+    const p = mapearPedido99(base({ delivery_type: 2, pay_method: 2, pay_channel: 263, price: { customer_need_paying_money: 3000 } }))!;
+    expect(p.dados.pagamento).toBe("Maquininha: cobrar R$ 30,00 na entrega");
+  });
+
+  it("separa taxa de pedido mínimo e gorjeta, completa o CPF e lê observação em lista", () => {
+    const p = mapearPedido99(
+      base({
+        price: { others_fees: { small_order_price: 200, total_tip_money: 300 } },
+        receive_address: { cpf: 1234567890 },
+        order_items: [{ name: "Lanche", amount: 1, total_price: 1000, remark: [{ value: "sem sal" }, "bem passado"] }],
+      }),
+    )!;
+    expect(p.dados).toMatchObject({ taxa_pedido_minimo: 2, gorjeta: 3, documento: "01234567890" });
+    expect(p.itens[0].observacoes).toBe("sem sal | bem passado");
+  });
+
+  it("sem resumo de promoções, usa as dos itens", () => {
+    const p = mapearPedido99(
+      base({ order_items: [{ name: "Lanche", amount: 1, total_price: 1000, promotion_detail: { promo_discount: 500, shop_subside_price: 200 } }] }),
+    )!;
+    expect(p.dados.cupom).toMatchObject({ valor: 5, loja: 2, plataforma: 3 });
+  });
+
   it("sem id não vira pedido", () => {
     expect(mapearPedido99({ order_info: {} })).toBeNull();
   });

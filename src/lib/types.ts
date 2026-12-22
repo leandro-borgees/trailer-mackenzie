@@ -126,6 +126,9 @@ export interface OrigemDados {
   cliente_externo_id?: string | null;
   taxa_entrega?: number | null;
   taxa_servico?: number | null;
+  // 99Food: taxa de pedido abaixo do mínimo e gorjeta do entregador da loja
+  taxa_pedido_minimo?: number | null;
+  gorjeta?: number | null;
   // cupom/desconto do pedido e quem paga (iFood, loja ou outros); o iFood exige mostrar os dois
   cupom?: { valor: number; ifood: number; plataforma?: number; loja: number; outros: number } | null;
   // código que o entregador/cliente informa na coleta (iFood: delivery.pickupCode)

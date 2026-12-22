@@ -57,7 +57,7 @@ function endereco(a: Json): string | null {
 
 function observacaoDoItem(v: unknown): string | null {
   if (Array.isArray(v)) {
-    const partes = v.map((x) => txt(x) ?? txt(obj(x).remark) ?? txt(obj(x).content)).filter(Boolean);
+    const partes = v.map((x) => txt(x) ?? ["remark", "content", "value", "text", "name"].map((k) => txt(obj(x)[k])).find(Boolean)).filter(Boolean);
     return partes.length ? partes.join(" | ") : null;
   }
   return txt(v);
@@ -71,8 +71,12 @@ function opcoes(lista: unknown, nivel = 0): Pedido99["itens"][number]["opcoes"] 
 }
 
 function descreverPagamento(info: Json, entrega: number, aCobrar: number): string {
+  const canal = num(info.pay_channel);
+  // pago na entrega: dinheiro (153) ou maquininha (154, 262-264 ou pay_method 2).
+  const naEntrega = num(info.pay_method) === 2 || canal === 153 || canal === 154 || (canal >= 262 && canal <= 264);
   // entrega feita pela 99: pra loja o pedido está sempre pago.
-  if (entrega === 1 || num(info.pay_channel) !== 153) return "Pago online na 99Food";
+  if (entrega === 1 || !naEntrega) return "Pago online na 99Food";
+  if (canal !== 153) return `Maquininha: cobrar ${moeda(aCobrar)} na entrega`;
   const troco = reais(info.change_for);
   return `Dinheiro: cobrar ${moeda(aCobrar)} na entrega${troco > 0 ? ` (troco para ${moeda(troco)})` : ""}`;
 }
@@ -80,10 +84,13 @@ function descreverPagamento(info: Json, entrega: number, aCobrar: number): strin
 function cupom(info: Json): OrigemDados["cupom"] {
   let valor = 0;
   let loja = 0;
-  for (const p of arr(info.promotions)) {
+  // o resumo do pedido já inclui as promoções dos itens; sem ele, soma item a item.
+  const resumo = arr(info.promotions);
+  for (const p of resumo.length ? resumo : arr(info.order_items).map((i) => obj(i.promotion_detail))) {
     valor += num(p.promo_discount);
     loja += num(p.shop_subside_price);
   }
+  if (valor <= 0) valor = num(obj(obj(info.price).others_fees).coupon_discount);
   if (valor <= 0) return null;
   return { valor: reais(valor), ifood: 0, plataforma: reais(Math.max(0, valor - loja)), loja: reais(loja), outros: 0 };
 }
@@ -118,7 +125,7 @@ export function mapearPedido99(data: unknown): Pedido99 | null {
   const subtotal = num(preco.order_price) || totalItens;
   const calculado =
     subtotal - num(preco.items_discount) + num(preco.delivery_price) + // a entrega já vem líquida de desconto
-    num(taxas.service_price) + num(taxas.small_order_price) + num(taxas.total_tip_money) - num(taxas.coupon_discount);
+    num(taxas.service_price) + num(taxas.small_order_price) + num(taxas.meal_top_up_price) + num(taxas.total_tip_money) - num(taxas.coupon_discount);
 
   return {
     origem_pedido_id: id,
@@ -149,13 +156,16 @@ export function mapearPedido99(data: unknown): Pedido99 | null {
       cliente_externo_id: uid && uid !== "0" ? uid : null,
       taxa_entrega: reais(preco.delivery_price) || null,
       taxa_servico: reais(num(taxas.service_price) || num(preco.service_price)) || null,
+      taxa_pedido_minimo: reais(num(taxas.small_order_price) + num(taxas.meal_top_up_price)) || null,
+      gorjeta: reais(taxas.total_tip_money) || null,
       cupom: cupom(info),
       pedido_externo: id,
       talheres: typeof info.need_cutlery === "boolean" ? info.need_cutlery : null,
       // um código por tipo de pedido; na entrega da 99 nenhum aparece pra loja.
       localizador: entregaTipo === 2 ? txt(a.locator) : null,
       codigo_retirada: retirada ? txt(info.takeaway_code) : null,
-      documento: txt(a.cpf),
+      // o CPF vem como número e perde os zeros à esquerda.
+      documento: num(a.cpf) > 0 ? String(a.cpf).padStart(11, "0") : txt(a.cpf),
     },
   };
 }
@@ -171,7 +181,7 @@ const CANCELADO_POR: [number, number, string][] = [
 export function quemCancelou(data: unknown): string | null {
   const d = obj(data);
   const s = num((Object.keys(obj(d.order_info)).length ? obj(d.order_info) : d).status);
-  if (s === 902) return "AUTO";
-  if (s === 922) return "AUTO";
+  // cancelamentos automáticos por tempo esgotado.
+  if ([902, 903, 922, 942, 943].includes(s)) return "AUTO";
   return CANCELADO_POR.find(([de, ate]) => s >= de && s <= ate)?.[2] ?? null;
 }
