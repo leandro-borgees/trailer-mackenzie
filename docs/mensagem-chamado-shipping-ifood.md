@@ -6,7 +6,7 @@ Pedido de teste #3925 (id b7fad7ed-63b4-41bd-ad76-35523f59978c), loja de testes 
 - 11:36:01: POST /shipping/v1.0/orders/{orderId}/requestDriver, 202. Eventos REQUEST_DRIVER e REQUEST_DRIVER_SUCCESS recebidos às 11:36:04 e confirmados.
 - 11:36:11: POST /shipping/v1.0/orders/{orderId}/cancelRequestDriver, 202. Eventos DELIVERY_CANCELLATION_REQUESTED e DELIVERY_CANCELLATION_REQUEST_ACCEPTED recebidos às 11:36:12 e confirmados.
 Observação: pedidos de teste gerados pelo Portal do Desenvolvedor não aparecem no Gestor de Pedidos do Portal do Parceiro, por isso o vídeo mostra o nosso painel e os eventos/log da API comprovam o reflexo no iFood.
-Vídeo deste cenário: [LINK DO DRIVE].
+Vídeo deste cenário: https://drive.google.com/file/d/1HpAOAI8yceSAqJvG03XJ7zraESHituu1/view?usp=sharing.
 
 **Cenário 1 (polling e acknowledgment).**
 O polling roda a cada 30 s e o /acknowledgment é enviado logo após gravar os eventos. Enviamos agora o export dos logs com a janela completa, incluindo /events/polling e /acknowledgment junto com o Shipping: [ARQUIVO/LINK].
