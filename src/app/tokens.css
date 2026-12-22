@@ -109,6 +109,9 @@
   outline: 3px solid var(--mv-foco);
   outline-offset: 2px;
 }
+.tema-cliente button[aria-pressed="true"].rounded-full.relative {
+  background-color: var(--mv-cobalto);
+}
 body:has(.tema-cliente) {
   background-color: var(--mv-fundo);
 }

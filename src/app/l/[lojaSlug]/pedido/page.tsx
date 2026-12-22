@@ -3,8 +3,11 @@ import { requireCliente } from "@/lib/data/perfil";
 import { getLojaPorSlug } from "@/lib/data/lojas";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 import { getPedidosDoCliente } from "@/lib/data/pedidos";
+import { viewportCliente } from "@/components/cliente/viewport";
 import { MeusPedidosView } from "./MeusPedidosView";
 import { MeusPedidosMock } from "./MeusPedidosMock";
+
+export const viewport = viewportCliente;
 
 export default async function MeusPedidos({ params }: { params: Promise<{ lojaSlug: string }> }) {
   const { lojaSlug } = await params;

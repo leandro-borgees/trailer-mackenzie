@@ -61,18 +61,18 @@ export function RastreioEntrega({ pedidoId, endereco }: { pedidoId: string; ende
 
   if (!pos)
     return (
-      <p className="cartao-suave mx-5 mb-5 rounded-xl px-4 py-3 text-center text-[0.88rem] font-bold text-dark">
+      <p className="rounded-mv border border-line bg-card px-4 py-3 text-center text-[0.88rem] font-bold text-dark">
         Seu pedido saiu para entrega. A localização aparece aqui quando o entregador ligar o rastreio.
       </p>
     );
 
   const chegada = estimarChegada(pos, destino, agora);
   return (
-    <section aria-label="Acompanhe o entregador" className="mx-5 mb-5 overflow-hidden rounded-xl border border-line bg-card">
+    <section aria-label="Acompanhe o entregador" className="overflow-hidden rounded-mv border border-line bg-card">
       <div className="isolate h-56 w-full">
         <MapaRastreio entregador={{ lat: pos.lat, lng: pos.lng }} destino={destino} />
       </div>
-      <p aria-live="polite" className="px-4 py-3 text-center text-[1rem] font-extrabold text-dark">
+      <p aria-live="polite" className="px-4 py-3 text-center text-[1rem] font-extrabold text-sit-entrega">
         {chegada.tipo === "desatualizada"
           ? `Última posição às ${new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" }).format(new Date(pos.atualizado_em))}. O mapa pode não mostrar onde o entregador está agora.`
           : texto(chegada)}
@@ -107,9 +107,9 @@ export function AvisoDoPedido({ lojaId }: { lojaId: string }) {
   }
 
   return (
-    <div className="mx-5 mb-5">
+    <div>
       {estado === "ativo" ? (
-        <p className="rounded-xl bg-green-tint px-4 py-3 text-center text-[0.88rem] font-bold text-green">
+        <p className="rounded-mv bg-sit-pronto-suave px-4 py-3 text-center text-[0.88rem] font-bold text-sit-pronto">
           Pronto! Avisamos você quando o pedido sair para entrega.
         </p>
       ) : (
@@ -117,13 +117,13 @@ export function AvisoDoPedido({ lojaId }: { lojaId: string }) {
           type="button"
           onClick={ativar}
           disabled={estado === "ativando"}
-          className="cartao-suave w-full rounded-full py-3 text-[0.9rem] font-extrabold text-dark disabled:opacity-60"
+          className="w-full rounded-full border border-campo bg-card py-3 text-[0.9rem] font-extrabold text-dark disabled:opacity-60"
         >
           Me avise quando sair para entrega
         </button>
       )}
       {erro && (
-        <p role="alert" className="mt-2 text-center text-[0.8rem] text-red">
+        <p role="alert" className="mt-2 text-center text-[0.8rem] text-sit-erro">
           {erro}
         </p>
       )}

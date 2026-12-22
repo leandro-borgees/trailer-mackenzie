@@ -4,12 +4,14 @@ import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { LojaShell } from "@/components/ui/LojaShell";
-import { TopBackButton } from "@/components/ui/TopBackButton";
+import { Topo } from "@/components/cliente/Topo";
+import { botaoSecundario, cartao } from "@/components/cliente/botoes";
 import { BottomNav } from "@/components/ui/BottomNav";
 import { IconChart } from "@/components/icons";
 import { Toggle } from "@/components/ui/Toggle";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 import { ativarNotificacoesCardapio, desativarNotificacoesCardapio } from "@/lib/push/push-client";
+import { cn } from "@/lib/cn";
 import { useLoja } from "@/lib/loja/loja-context";
 import type { Perfil } from "@/lib/types";
 
@@ -66,89 +68,74 @@ export function PerfilClient({
 
   return (
     <LojaShell>
-      <div className="mx-auto max-w-[720px] pb-24 lg:pt-6">
-        <header className="relative overflow-hidden lg:mx-5 lg:rounded-2xl bg-dark px-5 pt-4 pb-8 text-white">
-          <span aria-hidden className="absolute inset-x-0 top-0 h-1 bg-linear-to-r from-orange to-grad-bottom" />
-          <TopBackButton href={href("/cardapio")} variant="inline" />
-          <p className="mt-5 text-[0.72rem] font-extrabold tracking-wide text-orange uppercase">
-            Sua conta em {loja.nome}
-          </p>
-          <div className="mt-4 flex items-center gap-4">
-            <span className="flex h-16 w-16 flex-none items-center justify-center rounded-full bg-orange font-display text-[1.35rem] font-bold text-white">
+      <div className="mx-auto max-w-[720px] pb-24 lg:pb-10">
+        <Topo titulo="Perfil" voltar={href("/cardapio")} />
+
+        <div className="px-4 lg:px-6">
+          <div className="flex items-center gap-3.5">
+            <span className="flex h-14 w-14 flex-none items-center justify-center rounded-full bg-grafite font-display text-[1.1rem] text-white">
               {`${perfil.nome[0] ?? ""}${perfil.sobrenome?.[0] ?? ""}`.toUpperCase()}
             </span>
             <div className="min-w-0">
-              <h1 className="truncate font-display text-[1.75rem] leading-tight font-bold">
+              <p className="truncate font-display text-[1.3rem] leading-tight">
                 {perfil.nome} {perfil.sobrenome}
-              </h1>
-              <p className="mt-0.5 truncate text-[0.85rem] text-white/65">{email}</p>
+              </p>
+              <p className="truncate text-[0.85rem] text-ink-soft">Sua conta em {loja.nome}</p>
             </div>
           </div>
-        </header>
 
-        <SecaoLabel>Minha conta</SecaoLabel>
-        <div className="mx-5 overflow-hidden rounded-xl border border-line bg-card">
-          <Linha label="Nome completo" valor={`${perfil.nome} ${perfil.sobrenome}`} />
-          <Linha label="E-mail" valor={email} />
-          <Linha label="Celular" valor={perfil.celular} borda={false} />
+          <Secao titulo="Meus dados">
+            <dl className={cn(cartao, "divide-y divide-line px-4")}>
+              <Linha label="Nome completo" valor={`${perfil.nome} ${perfil.sobrenome}`} />
+              <Linha label="E-mail" valor={email} />
+              <Linha label="Celular" valor={perfil.celular} />
+            </dl>
+          </Secao>
+
+          <Secao titulo="Avisos">
+            <div className={cn(cartao, "flex items-center justify-between gap-3 p-4")}>
+              <div>
+                <strong className="block text-[0.92rem]">Novidades do cardápio</strong>
+                <span className="mt-0.5 block text-[0.8rem] text-ink-soft">{notificacoes ? "Ligado" : "Desligado"}: avisar quando tiver item novo</span>
+              </div>
+              <Toggle on={notificacoes} onToggle={alternarNotificacoes} label="Ativar/desativar novidades" />
+            </div>
+            {erroNotificacoes && <p role="alert" className="mt-2 text-[0.8rem] text-sit-erro">{erroNotificacoes}</p>}
+          </Secao>
+
+          {isAdminDaLoja && (
+            <Secao titulo="Gestão">
+              <Link href={href("/gestao")} className={cn(botaoSecundario, "w-full")}>
+                <IconChart className="h-[18px] w-[18px]" />
+                Acessar gestão
+              </Link>
+            </Secao>
+          )}
+
+          <button type="button" onClick={sair} className="mx-auto mt-6 flex min-h-11 items-center px-6 text-[0.95rem] font-extrabold text-sit-erro">
+            Sair
+          </button>
         </div>
-
-        <SecaoLabel>Preferências</SecaoLabel>
-        <div className="mx-5 flex items-center justify-between rounded-xl border border-line bg-card px-4.5 py-4">
-          <div>
-            <strong className="block text-[0.92rem]">Novidades do cardápio</strong>
-            <span className="mt-0.5 block text-[0.78rem] text-ink-soft">
-              Avisar quando tiver item novo
-            </span>
-          </div>
-          <Toggle on={notificacoes} onToggle={alternarNotificacoes} label="Ativar/desativar novidades" />
-        </div>
-        {erroNotificacoes && (
-          <p className="mx-5 mt-2 text-[0.78rem] text-red">{erroNotificacoes}</p>
-        )}
-
-        {isAdminDaLoja && (
-          <>
-            <SecaoLabel>Gestão</SecaoLabel>
-            <Link
-              href={href("/gestao")}
-              className="mx-5 flex items-center justify-center gap-2 h-14 rounded-xl bg-dark text-center text-[0.95rem] font-extrabold text-white no-underline"
-            >
-              <IconChart className="h-[18px] w-[18px]" />
-              Acessar gestão
-            </Link>
-          </>
-        )}
-
-        <SecaoLabel>Conta</SecaoLabel>
-        <button
-          type="button"
-          onClick={sair}
-          className="mx-5 block w-[calc(100%-2.5rem)] h-14 rounded-xl border border-line bg-card text-center text-[0.95rem] font-extrabold text-red"
-        >
-          Sair
-        </button>
       </div>
       <BottomNav />
     </LojaShell>
   );
 }
 
-function SecaoLabel({ children }: { children: ReactNode }) {
+function Secao({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
-    <span className="mx-5 mt-6 mb-2.5 block text-[0.76rem] font-bold tracking-wide text-ink-soft uppercase">
+    <section className="mt-6">
+      <h2 className="mb-2.5 font-display text-[1.1rem]">{titulo}</h2>
       {children}
-    </span>
+    </section>
   );
 }
 
-function Linha({ label, valor, borda = true }: { label: string; valor: string; borda?: boolean }) {
+function Linha({ label, valor }: { label: string; valor: string }) {
   return (
-    <div
-      className={`flex items-center justify-between px-4.5 py-4 ${borda ? "border-b border-line" : ""}`}
-    >
-      <span className="text-[0.82rem] text-ink-soft">{label}</span>
-      <span className="text-[0.94rem] font-bold">{valor}</span>
+    <div className="flex flex-wrap items-center justify-between gap-x-4 py-3.5">
+      <dt className="text-[0.85rem] text-ink-soft">{label}</dt>
+      <dd className="min-w-0 text-[0.94rem] font-bold break-all">{valor}</dd>
     </div>
   );
 }

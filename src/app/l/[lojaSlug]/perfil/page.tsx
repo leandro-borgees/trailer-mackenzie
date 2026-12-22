@@ -1,7 +1,10 @@
 import { notFound } from "next/navigation";
 import { requireClienteComEmail, souAdminDaLoja } from "@/lib/data/perfil";
 import { getLojaPorSlug } from "@/lib/data/lojas";
+import { viewportCliente } from "@/components/cliente/viewport";
 import { PerfilClient } from "./PerfilClient";
+
+export const viewport = viewportCliente;
 
 export default async function Perfil({ params }: { params: Promise<{ lojaSlug: string }> }) {
   const { lojaSlug } = await params;

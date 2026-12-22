@@ -2,8 +2,12 @@ import { notFound } from "next/navigation";
 import { getLojaPorSlug } from "@/lib/data/lojas";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 import { getPedidoComItens } from "@/lib/data/pedidos";
+import { getLojaDados } from "@/lib/data/loja-config";
+import { viewportCliente } from "@/components/cliente/viewport";
 import { PedidoTrackingView } from "./PedidoTrackingView";
 import { PedidoMockView } from "./PedidoMockView";
+
+export const viewport = viewportCliente;
 
 export default async function PedidoPage({ params }: { params: Promise<{ lojaSlug: string; id: string }> }) {
   const { lojaSlug, id } = await params;
@@ -13,7 +17,10 @@ export default async function PedidoPage({ params }: { params: Promise<{ lojaSlu
   if (isSupabaseConfigured) {
     const pedido = await getPedidoComItens(id);
     if (!pedido || pedido.loja_id !== loja.id) notFound();
-    return <PedidoTrackingView pedido={pedido} nomeLoja={loja.nome} />;
+    const dados = await getLojaDados(loja.id);
+    const e = dados.endereco;
+    const endereco = e.logradouro ? [[e.logradouro, e.numero].filter(Boolean).join(", "), e.bairro, e.cidade].filter(Boolean).join(", ") : null;
+    return <PedidoTrackingView pedido={pedido} nomeLoja={loja.nome} retirada={{ endereco, telefone: dados.telefone || null }} />;
   }
 
   return <PedidoMockView id={id} nomeLoja={loja.nome} />;

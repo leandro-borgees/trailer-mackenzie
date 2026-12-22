@@ -1,29 +1,7 @@
 import { cn } from "@/lib/cn";
+import { COR_SITUACAO, type Situacao } from "@/components/cliente/situacao";
 import type { StatusPedido } from "@/lib/types";
 import type { EntregaStatus } from "@/lib/entrega/pedido";
-
-const etapas: Array<{ chave: StatusPedido; label: string; desc: string }> = [
-  { chave: "aguardando_pagamento", label: "Aguardando pagamento", desc: "Confirmando seu pagamento" },
-  { chave: "recebido", label: "Pedido recebido", desc: "A loja recebeu seu pedido" },
-  { chave: "em_preparo", label: "Em preparo", desc: "Seu pedido está sendo feito" },
-  { chave: "finalizado", label: "Pronto para retirada", desc: "Pode vir buscar!" },
-];
-
-// Entrega própria: pronto -> a caminho -> entregue (o status do pedido sozinho não distingue).
-const etapasEntrega: Array<{ chave: string; label: string; desc: string }> = [
-  { chave: "aguardando_pagamento", label: "Aguardando pagamento", desc: "Confirmando seu pagamento" },
-  { chave: "em_preparo", label: "Em preparo", desc: "Seu pedido está sendo feito" },
-  { chave: "pronto", label: "Pronto", desc: "Já vai sair para entrega" },
-  { chave: "a_caminho", label: "Saiu para entrega", desc: "Está a caminho do seu endereço" },
-  { chave: "entregue", label: "Entregue", desc: "Bom apetite!" },
-];
-
-function chaveEntrega(status: StatusPedido, entregaStatus?: EntregaStatus | null): string {
-  if (status === "retirado") return "entregue";
-  if (status === "finalizado") return entregaStatus === "a_caminho" ? "a_caminho" : "pronto";
-  if (status === "recebido") return "em_preparo";
-  return status;
-}
 
 // Janela de ±5min ao redor da previsão calculada no servidor (ver
 // atualizar_status_pedido) — uma janela transmite mais confiança que um
@@ -36,62 +14,53 @@ export function formatarJanelaHorario(prontoEstimadoEm: string): string {
   return `${fmt(inicio)} e ${fmt(fim)}`;
 }
 
-export function Timeline({
-  status,
-  prontoEstimadoEm,
-  entrega = false,
-  entregaStatus,
-}: {
-  status: StatusPedido;
-  prontoEstimadoEm?: string | null;
-  entrega?: boolean;
-  entregaStatus?: EntregaStatus | null;
-}) {
-  const etapas_ = entrega ? etapasEntrega : etapas;
-  const chaveAtual = entrega ? chaveEntrega(status, entregaStatus) : status === "retirado" ? "finalizado" : status;
-  // entrega concluída: todas as etapas (inclusive "Entregue") ficam marcadas como feitas
-  const atual = entrega && chaveAtual === "entregue" ? etapas_.length : etapas_.findIndex((e) => e.chave === chaveAtual);
+/** Três passos na horizontal. O passo atual usa a cor da situação dele. */
+export function Timeline({ status, entrega = false, entregaStatus }: { status: StatusPedido; entrega?: boolean; entregaStatus?: EntregaStatus | null }) {
+  const passos: Array<{ rotulo: string; situacao: Situacao }> = entrega
+    ? [
+        { rotulo: "Preparando", situacao: "preparo" },
+        { rotulo: "Saiu para entrega", situacao: "entrega" },
+        { rotulo: "Entregue", situacao: "pronto" },
+      ]
+    : [
+        { rotulo: "Preparando", situacao: "preparo" },
+        { rotulo: "Pronto", situacao: "pronto" },
+        { rotulo: "Retirado", situacao: "pronto" },
+      ];
+
+  // -1: ainda não pago. `feitos` = passos concluídos; `atual` = passo acontecendo agora.
+  let feitos = 0;
+  let atual = -1;
+  if (status === "retirado") feitos = 3;
+  else if (status === "recebido" || status === "em_preparo") atual = 0;
+  else if (status === "finalizado") {
+    feitos = 1;
+    if (!entrega || entregaStatus === "a_caminho") atual = 1;
+  }
 
   return (
-    <div className="mx-5 mb-7">
-      {etapas_.map((etapa, i) => {
-        const estado = i < atual ? "done" : i === atual ? "active" : "pendente";
-        const ultimo = i === etapas_.length - 1;
-        const mostrarPrevisao = etapa.chave === "em_preparo" && estado === "active" && prontoEstimadoEm;
+    <ol aria-label="Andamento do pedido" className="grid grid-cols-3">
+      {passos.map((passo, i) => {
+        const feito = i < feitos;
+        const agora = i === atual;
+        const cor = COR_SITUACAO[passo.situacao];
         return (
-          <div key={etapa.chave} className="flex gap-3.5">
-            <div className="flex flex-col items-center">
-              <div
-                className={cn(
-                  "flex h-[34px] w-[34px] flex-none items-center justify-center rounded-full border-2 text-sm font-extrabold",
-                  estado === "done" && "border-green bg-green text-white",
-                  estado === "active" &&
-                    "border-orange bg-orange text-white shadow-[0_0_0_5px_#FCE6D2]",
-                  estado === "pendente" && "border-line bg-white text-ink-soft",
-                )}
-              >
-                {estado === "done" ? "✓" : i + 1}
-              </div>
-              {!ultimo && (
-                <div className={cn("min-h-[34px] w-0.5 flex-1", estado === "done" ? "bg-green" : "bg-line")} />
+          <li key={passo.rotulo} aria-current={agora ? "step" : undefined} className="relative flex flex-col items-center gap-1.5 text-center">
+            {i > 0 && <span aria-hidden className={cn("absolute top-4 right-1/2 h-0.5 w-full", i <= feitos ? "bg-sit-pronto" : "bg-line")} />}
+            <span
+              className={cn(
+                "relative z-10 flex h-8 w-8 items-center justify-center rounded-full border-2 text-[0.85rem] font-extrabold",
+                agora ? cn(cor.cheio, cor.borda, "text-white") : feito ? "border-sit-pronto bg-sit-pronto text-white" : "border-line bg-card text-ink-soft",
               )}
-            </div>
-            <div className={cn("pb-8.5", ultimo && "pb-0")}>
-              <div className={cn("text-[0.95rem] font-extrabold", estado === "pendente" ? "text-ink-soft" : "text-dark")}>
-                {etapa.label}
-              </div>
-              <div className={cn("mt-0.5 text-[0.8rem]", estado === "active" ? "font-bold text-orange-deep" : "text-ink-soft")}>
-                {etapa.desc}
-              </div>
-              {mostrarPrevisao && (
-                <div className="mt-1.5 inline-flex items-center rounded-full bg-[#FFF6EC] px-3 py-1 text-[0.78rem] font-extrabold text-orange-deep">
-                  Previsão: entre {formatarJanelaHorario(prontoEstimadoEm)}
-                </div>
-              )}
-            </div>
-          </div>
+            >
+              {feito && !agora ? "✓" : i + 1}
+            </span>
+            <span className={cn("px-1 text-[0.78rem] leading-tight", agora ? cn("font-extrabold", cor.texto) : feito ? "font-bold" : "text-ink-soft")}>
+              {passo.rotulo}
+            </span>
+          </li>
         );
       })}
-    </div>
+    </ol>
   );
 }
