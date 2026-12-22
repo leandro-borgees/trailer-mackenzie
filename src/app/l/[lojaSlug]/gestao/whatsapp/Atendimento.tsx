@@ -1,9 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { ArrowLeft } from "lucide-react";
 import { Panel, PanelHeader } from "@/components/admin/mesaviva/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { Input } from "@/components/ui/shadcn/input";
+import { cn } from "@/lib/cn";
 
 interface Conversa {
   id: string;
@@ -64,45 +66,54 @@ export function Atendimento({ lojaId }: { lojaId: string }) {
 
   return (
     <Panel>
-      <PanelHeader eyebrow="Conversas" title="Atendimento humano" description="Assuma para responder; devolva para o robô voltar" />
-      <div className="space-y-4 p-5">
+      <PanelHeader title="Atendimento humano" description="Assuma para responder; devolva para o robô voltar" />
+      <div className="space-y-3 p-4">
         {erro && <p role="alert" className="text-sm font-semibold text-admin-destructive">{erro}</p>}
         {!conversas.length && <p className="text-sm text-admin-muted-foreground">Nenhuma conversa ainda.</p>}
-        <ul className="max-h-64 divide-y divide-admin-input overflow-y-auto">
-          {conversas.map((c) => (
-            <li key={c.id}>
-              <button type="button" onClick={() => (setMensagens([]), setAberta(c.id))} className={`flex w-full justify-between gap-3 px-2 py-2.5 text-left text-sm ${aberta === c.id ? "bg-admin-muted" : ""}`}>
-                <span className="min-w-0 truncate">
-                  <span className="font-bold">{c.nome_contato ?? c.telefone}</span> <span className="text-admin-muted-foreground">{c.telefone}</span>
-                </span>
-                <span className={c.estado === "humano" ? "font-bold text-admin-destructive" : "text-admin-muted-foreground"}>{c.estado === "humano" ? "Com a loja" : "Robô"}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-        {conversa && (
-          <div className="space-y-3">
-            {conversa.estado === "humano" && conversa.motivo_humano && <p className="text-xs text-admin-muted-foreground">{conversa.motivo_humano}</p>}
-            <div className="max-h-80 space-y-2 overflow-y-auto rounded-xl bg-admin-muted/60 p-3">
-              {mensagens.map((m) => (
-                <p key={m.id} className={`w-fit max-w-[85%] whitespace-pre-wrap break-words rounded-2xl bg-admin-card px-3 py-2 text-sm ${m.direcao === "saida" ? "ml-auto" : ""}`}>
-                  {m.texto ?? (m.tipo === "audio" ? "[áudio]" : m.tipo === "image" ? "[foto]" : "[mensagem]")}
-                </p>
-              ))}
-            </div>
-            <Button variant="outline" disabled={ocupado} onClick={() => agir(conversa.estado === "bot" ? "assumir" : "devolver")}>
-              {conversa.estado === "bot" ? "Assumir conversa" : "Devolver ao robô"}
-            </Button>
-            {conversa.estado === "humano" && (
-              <form className="flex gap-2" onSubmit={(e) => (e.preventDefault(), agir("responder"))}>
-                <Input value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Responder o cliente" aria-label="Resposta" />
-                <Button type="submit" disabled={ocupado || !texto.trim()}>
-                  Enviar
+        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,280px)_minmax(0,1fr)]">
+          <ul className={cn("divide-y divide-admin-border lg:max-h-[28rem] lg:overflow-y-auto", conversa && "hidden lg:block")}>
+            {conversas.map((c) => (
+              <li key={c.id}>
+                <button type="button" onClick={() => (setMensagens([]), setAberta(c.id))} className={cn("flex min-h-14 w-full items-center justify-between gap-3 px-2 py-2 text-left text-sm", aberta === c.id && "bg-admin-muted")}>
+                  <span className="min-w-0">
+                    <span className="block truncate font-bold">{c.nome_contato ?? c.telefone}</span>
+                    <span className="block truncate text-xs text-admin-muted-foreground">{c.telefone}</span>
+                  </span>
+                  <span className={cn("shrink-0 text-xs font-bold", c.estado === "humano" ? "text-sit-pendente" : "text-admin-muted-foreground")}>{c.estado === "humano" ? "Com a loja" : "Robô"}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          {conversa && (
+            <div className="min-w-0 space-y-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <Button variant="ghost" className="lg:hidden" onClick={() => setAberta(null)}>
+                  <ArrowLeft /> Conversas
                 </Button>
-              </form>
-            )}
-          </div>
-        )}
+                <p className="order-first w-full truncate text-sm font-extrabold sm:order-none sm:w-auto sm:min-w-0 sm:flex-1">{conversa.nome_contato ?? conversa.telefone}</p>
+                <Button variant="outline" disabled={ocupado} onClick={() => agir(conversa.estado === "bot" ? "assumir" : "devolver")}>
+                  {conversa.estado === "bot" ? "Assumir conversa" : "Devolver ao robô"}
+                </Button>
+              </div>
+              {conversa.estado === "humano" && conversa.motivo_humano && <p className="text-xs text-admin-muted-foreground">{conversa.motivo_humano}</p>}
+              <div className="max-h-80 space-y-2 overflow-y-auto rounded-xl bg-admin-muted p-3">
+                {mensagens.map((m) => (
+                  <p key={m.id} className={cn("w-fit max-w-[85%] whitespace-pre-wrap break-words rounded-2xl bg-admin-card px-3 py-2 text-sm", m.direcao === "saida" && "ml-auto")}>
+                    {m.texto ?? (m.tipo === "audio" ? "[áudio]" : m.tipo === "image" ? "[foto]" : "[mensagem]")}
+                  </p>
+                ))}
+              </div>
+              {conversa.estado === "humano" && (
+                <form className="sticky bottom-20 flex gap-2 bg-admin-card py-2 md:bottom-0" onSubmit={(e) => (e.preventDefault(), agir("responder"))}>
+                  <Input value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Responder o cliente" aria-label="Resposta" />
+                  <Button type="submit" disabled={ocupado || !texto.trim()}>
+                    Enviar
+                  </Button>
+                </form>
+              )}
+            </div>
+          )}
+        </div>
       </div>
     </Panel>
   );

@@ -4,8 +4,9 @@
 // consulta e é conectada/desconectada sozinha. Vários logins e várias lojas por login são aceitos.
 import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { ExternalLink } from "lucide-react";
-import { Panel, PanelHeader, StatusBadge } from "@/components/admin/mesaviva/shared";
+import { ExternalLink, MoreHorizontal } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/shadcn/dropdown-menu";
+import { Abas, Panel, PanelHeader, StatusBadge } from "@/components/admin/mesaviva/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { Switch } from "@/components/ui/shadcn/switch";
 import { Input } from "@/components/ui/shadcn/input";
@@ -76,6 +77,7 @@ export function PainelIfood({
   const [novaFonte, setNovaFonte] = useState<string>("");
   const [trocaPrevia, setTrocaPrevia] = useState<PreviaTrocaFonte | null>(null);
   const [nomes, setNomes] = useState<Record<string, string>>({});
+  const [aba, setAba] = useState("conexao");
 
   const ativas = contas.filter((c) => c.status !== "desconectada");
   const conectadas = contas.filter((c) => c.status === "conectada");
@@ -186,106 +188,239 @@ export function PainelIfood({
       mostrarToast(r.erros.length ? `Importado com falhas em: ${r.erros.join(", ")}` : `Cardápio importado: ${r.criados} novo(s), ${r.atualizados} atualizado(s).`);
     });
 
-  const resumo =
-    conectadas.length > 1 ? <StatusBadge status="Ativo" /> : conectadas.length === 1 ? <StatusBadge status="Ativo" /> : contas.some((c) => c.status === "erro") ? (
-      <span className="inline-flex items-center rounded-full bg-admin-destructive-soft px-2.5 py-1 text-xs font-semibold text-admin-destructive">Com erro</span>
-    ) : (
-      <StatusBadge status="Inativo" />
-    );
+  const abas = [
+    { valor: "conexao", rotulo: "Conexão" },
+    ...(conectadas.length && comMerchant ? [{ valor: "loja", rotulo: "Loja no canal" }] : []),
+    ...(conectadas.length && comCatalogo ? [{ valor: "cardapio", rotulo: "Cardápio" }] : []),
+    ...(conectadas.length ? [{ valor: "vinculos", rotulo: "Vínculos" }] : []),
+  ];
+  const abaAtual = abas.some((a) => a.valor === aba) ? aba : "conexao";
+
+  const campoNome = (c: IntegracaoLoja) => (
+    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+      <Input
+        aria-label={`Nome curto da conta ${nomeDaConta(c)}`}
+        value={nomes[c.id] ?? c.nome_curto ?? ""}
+        onChange={(e) => setNomes((n) => ({ ...n, [c.id]: e.target.value }))}
+        placeholder="Nome curto (ex.: Burgers)"
+        maxLength={24}
+        className="sm:max-w-xs"
+      />
+      <Button variant="outline" onClick={() => renomear(c)} disabled={ocupado || !(nomes[c.id] ?? "").trim() || (nomes[c.id] ?? "") === (c.nome_curto ?? "")}>
+        Salvar nome
+      </Button>
+    </div>
+  );
 
   return (
     <Panel>
-      <PanelHeader
-        eyebrow="Delivery"
-        title="iFood"
-        description={conectadas.length > 1 ? `${conectadas.length} lojas do iFood neste painel.` : "Traga sua loja do iFood para o painel."}
-        action={resumo}
-      />
-      <div className="space-y-4 p-5">
-        {ativas.map((c) => (
-          <div key={c.id} className="space-y-3 rounded-lg border border-admin-border p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-admin-foreground">{nomeDaConta(c)}</p>
-                <p className="truncate text-xs text-admin-muted-foreground">
-                  Loja no iFood: {c.merchant_nome ?? "—"} · última consulta {haQuanto(c.ultimo_polling_em)}
-                </p>
-              </div>
-              {c.status === "conectada" ? <StatusBadge status="Ativo" /> : c.status === "erro" ? (
-                <span className="inline-flex items-center rounded-full bg-admin-destructive-soft px-2.5 py-1 text-xs font-semibold text-admin-destructive">Com erro</span>
-              ) : (
-                <StatusBadge status="Pendente" />
-              )}
-            </div>
-            {c.ultimo_erro && <p className="text-xs text-admin-destructive">{c.ultimo_erro}</p>}
-
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-              <Input
-                aria-label={`Nome curto da conta ${nomeDaConta(c)}`}
-                value={nomes[c.id] ?? c.nome_curto ?? ""}
-                onChange={(e) => setNomes((n) => ({ ...n, [c.id]: e.target.value }))}
-                placeholder="Nome curto (ex.: Burgers)"
-                maxLength={24}
-                className="sm:max-w-xs"
-              />
-              <Button variant="outline" onClick={() => renomear(c)} disabled={ocupado || !(nomes[c.id] ?? "").trim() || (nomes[c.id] ?? "") === (c.nome_curto ?? "")}>
-                Salvar nome
-              </Button>
-            </div>
-            <p className="text-xs text-admin-muted-foreground">
-              Com duas ou mais contas do iFood, este nome aparece junto do selo em Pedidos (ex.: &ldquo;iFood · {nomeDaConta(c)}&rdquo;).
-            </p>
-
-            {c.status === "conectada" && comMerchant && (
-              <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-admin-border p-3">
-                <Switch
-                  checked={c.sincronizar_aberto}
-                  onCheckedChange={(v) => alternarSincAberto(c, v)}
-                  disabled={ocupado}
-                  aria-label={`Fechar no iFood (${nomeDaConta(c)}) quando a loja estiver fechada aqui`}
-                  className="mt-0.5"
-                />
-                <span className="text-sm">
-                  <span className="block font-semibold text-admin-foreground">Fechar esta conta no iFood quando a loja estiver fechada aqui</span>
-                  <span className="block text-xs text-admin-muted-foreground">
-                    Pausamos só esta conta (leva até 30 segundos); ao abrir, voltamos. Este interruptor não mexe nos horários do iFood.
-                  </span>
-                </span>
-              </label>
-            )}
-
-            {c.status === "conectada" && comMerchant && <LojaIfood lojaId={lojaId} conexaoId={c.id} />}
-
-            {c.status === "conectada" && (
-              <p className="text-xs text-admin-muted-foreground">
-                Recebe pedidos · {comCatalogo ? "pausa item pelo painel" : "pausa de item: só direto no iFood"} · {c.fonte_catalogo || (comCatalogo && conectadas.length === 1) ? "fornece o cardápio" : "não fornece o cardápio"}
-              </p>
-            )}
-            <div className="flex flex-wrap gap-2">
-              <Button variant="outline" onClick={() => conectar(c.id)} disabled={ocupado || emFluxo}>
-                Reautorizar
-              </Button>
-              {c.status === "conectada" && (
-                <Button variant="outline" asChild>
-                  <a href={`/l/${lojaSlug}/gestao/integracoes/vinculos?conta=${c.id}`}>Vincular produtos</a>
-                </Button>
-              )}
-              <Button variant="outline" onClick={() => desconectar(c)} disabled={ocupado}>
-                Desconectar
-              </Button>
-            </div>
-          </div>
-        ))}
-
-        {conectadas.length > 0 && (
-          <p className="text-xs text-admin-muted-foreground">
-            Os pedidos de cada conta aparecem na mesma fila de Pedidos, com alerta sonoro e impressão de comanda, e são confirmados automaticamente.
-            {comCatalogo
-              ? " Pausar um produto como indisponível em Cardápio também o pausa no iFood (em cada conta onde ele estiver vinculado)."
-              : " Importar o cardápio do iFood e pausar itens por aqui ainda não está liberado."}
+      <PanelHeader title="iFood" description={conectadas.length > 1 ? `${conectadas.length} lojas do iFood neste painel.` : "Traga sua loja do iFood para o painel."} />
+      <div className="space-y-4 p-4">
+        {abas.length > 1 && <Abas itens={abas} valor={abaAtual} onChange={setAba} />}
+        {erro && (
+          <p role="alert" className="text-sm font-medium text-admin-destructive">
+            {erro}
           </p>
         )}
 
+        <div hidden={abaAtual !== "conexao"} className="space-y-3">
+          {ativas.map((c) => (
+            <div key={c.id} className="space-y-3 rounded-lg border border-admin-border p-3">
+              <div className="flex items-start gap-2">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold">{nomeDaConta(c)}</p>
+                  <p className="text-xs text-admin-muted-foreground">
+                    Loja no iFood: {c.merchant_nome ?? "—"} · última consulta {haQuanto(c.ultimo_polling_em)}
+                  </p>
+                </div>
+                {c.status === "conectada" ? <StatusBadge status="Ativo" /> : c.status === "erro" ? (
+                  <span className="inline-flex items-center whitespace-nowrap rounded-full bg-admin-destructive-soft px-2.5 py-1 text-xs font-semibold text-admin-destructive">Com erro</span>
+                ) : (
+                  <StatusBadge status="Pendente" />
+                )}
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="icon" className="size-11 md:size-9" aria-label={`Mais ações da conta ${nomeDaConta(c)}`}>
+                      <MoreHorizontal />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem onSelect={() => conectar(c.id)} disabled={ocupado || emFluxo}>
+                      Reautorizar
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => desconectar(c)} disabled={ocupado} className="text-admin-destructive">
+                      Desconectar
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
+              {c.ultimo_erro && <p className="text-xs text-admin-destructive">{c.ultimo_erro}</p>}
+              {c.status !== "conectada" && (
+                <Button variant="outline" onClick={() => conectar(c.id)} disabled={ocupado || emFluxo}>
+                  Reautorizar
+                </Button>
+              )}
+
+              {ativas.length > 1 ? (
+                campoNome(c)
+              ) : (
+                <details>
+                  <summary className="min-h-11 cursor-pointer py-3 text-sm font-bold md:min-h-0 md:py-1">Nome curto da conta</summary>
+                  <div className="pt-1">{campoNome(c)}</div>
+                </details>
+              )}
+
+              {c.status === "conectada" && (
+                <p className="text-xs text-admin-muted-foreground">
+                  Recebe pedidos · {comCatalogo ? "pausa item pelo painel" : "pausa de item: só direto no iFood"} · {c.fonte_catalogo || (comCatalogo && conectadas.length === 1) ? "fornece o cardápio" : "não fornece o cardápio"}
+                </p>
+              )}
+            </div>
+          ))}
+
+        {/* Adicionar / conectar */}
+        {!emFluxo && (
+          <div className="space-y-2">
+            {conectadas.length === 0 ? (
+              <p className="text-sm text-admin-muted-foreground">Você vai autorizar o Trailler no Portal do Parceiro do iFood usando um código de vínculo.</p>
+            ) : (
+              <p className="text-xs text-admin-muted-foreground">
+                Tem outra loja no iFood (inclusive de outro CNPJ)? Ligue-a aqui: os pedidos dela entram na mesma fila. Se ela estiver em outro login do iFood, você
+                autoriza esse login no Portal do Parceiro.
+              </p>
+            )}
+            {podeAdicionar ? (
+              <Button onClick={() => conectar()} disabled={ocupado}>
+                {ocupado ? "Gerando código..." : conectadas.length === 0 ? "Conectar iFood" : "Adicionar outra loja do iFood"}
+              </Button>
+            ) : (
+              <p className="text-xs text-admin-muted-foreground">
+                Ligar uma segunda conta está indisponível agora. Fale com o suporte.
+              </p>
+            )}
+            {desfeitas.length > 0 && (
+              <p className="text-xs text-admin-muted-foreground">
+                Contas desconectadas (os pedidos antigos continuam no histórico): {desfeitas.map((d) => nomeDaConta(d)).join(", ")}. Para ligar de novo, use &ldquo;Adicionar
+                outra loja&rdquo; e escolha a mesma loja.
+              </p>
+            )}
+          </div>
+        )}
+
+        {fluxo && !escolher && !pedirMerchant && (
+          <div className="space-y-3 rounded-lg border border-admin-border p-4">
+            <ol className="list-decimal space-y-3 pl-5 text-sm text-admin-foreground">
+              <li>
+                Abra o Portal do Parceiro do iFood (no login da loja que quer ligar) e informe o código{" "}
+                <strong className="rounded bg-admin-muted px-2 py-0.5 font-mono tracking-widest">{fluxo.userCode}</strong>.{" "}
+                <a href={fluxo.verificationUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-semibold text-admin-primary underline">
+                  Abrir portal <ExternalLink className="size-3.5" />
+                </a>
+              </li>
+              <li>Autorize o acesso. O iFood vai mostrar um código de autorização.</li>
+              <li>
+                Cole esse código aqui:
+                <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+                  <Input aria-label="Código de autorização do iFood" value={autorizacao} onChange={(e) => setAutorizacao(e.target.value)} placeholder="Código de autorização" className="sm:max-w-sm" />
+                  <Button onClick={enviarAutorizacao} disabled={ocupado || !autorizacao.trim()}>
+                    {ocupado ? "Conectando..." : "Concluir conexão"}
+                  </Button>
+                </div>
+              </li>
+            </ol>
+            <Button variant="outline" onClick={reiniciar} disabled={ocupado}>Cancelar</Button>
+          </div>
+        )}
+
+        {pedirMerchant && (
+          <div className="space-y-2">
+            <p className="text-sm text-admin-foreground">O iFood autorizou, mas não deixou listar suas lojas. Informe o ID da loja (Portal do Parceiro, formato 8-4-4-4-12):</p>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <Input aria-label="ID da loja no iFood" value={merchantManual} onChange={(e) => setMerchantManual(e.target.value)} placeholder="00000000-0000-0000-0000-000000000000" className="sm:max-w-sm" />
+              <Button onClick={() => vincular([merchantManual], true)} disabled={ocupado || !merchantManual.trim()}>
+                {ocupado ? "Conectando..." : "Vincular loja"}
+              </Button>
+              <Button variant="outline" onClick={reiniciar} disabled={ocupado}>Cancelar</Button>
+            </div>
+          </div>
+        )}
+
+        {escolher && (
+          <div className="space-y-3 rounded-lg border border-admin-border p-4">
+            <p className="text-sm text-admin-foreground">Este login tem mais de uma loja no iFood. Quais ligar a esta loja?</p>
+            {escolher.map((m) => (
+              <label key={m.id} className="flex cursor-pointer items-center gap-3 text-sm">
+                <input
+                  type="checkbox"
+                  checked={marcadas.has(m.id)}
+                  disabled={ocupado}
+                  onChange={(e) =>
+                    setMarcadas((atual) => {
+                      const novo = new Set(atual);
+                      if (e.target.checked) novo.add(m.id);
+                      else novo.delete(m.id);
+                      return novo;
+                    })
+                  }
+                />
+                <span>
+                  <span className="font-medium text-admin-foreground">{m.nome}</span>
+                  {m.jaConectada && <span className="ml-2 text-xs text-admin-muted-foreground">já ligada{m.nomeConta ? ` (${m.nomeConta})` : ""}: será reautorizada</span>}
+                </span>
+              </label>
+            ))}
+            <div className="flex gap-2">
+              <Button onClick={() => vincular([...marcadas])} disabled={ocupado || marcadas.size === 0}>
+                {ocupado ? "Conectando..." : `Ligar ${marcadas.size} loja(s)`}
+              </Button>
+              <Button variant="outline" onClick={reiniciar} disabled={ocupado}>Cancelar</Button>
+            </div>
+          </div>
+        )}
+
+          <details className="text-xs text-admin-muted-foreground">
+            <summary className="min-h-11 cursor-pointer py-3 text-sm font-bold text-admin-foreground md:min-h-0 md:py-1">Como funciona</summary>
+            <div className="space-y-2 pt-1">
+              <p>Com duas ou mais contas do iFood, o nome curto aparece junto do selo em Pedidos (ex.: &ldquo;iFood · nome&rdquo;).</p>
+              {conectadas.length > 0 && (
+                <p>
+                  Os pedidos de cada conta aparecem na mesma fila de Pedidos, com alerta sonoro e impressão de comanda, e são confirmados automaticamente.
+                  {comCatalogo
+                    ? " Pausar um produto como indisponível em Cardápio também o pausa no iFood (em cada conta onde ele estiver vinculado)."
+                    : " Importar o cardápio do iFood e pausar itens por aqui ainda não está liberado."}
+                </p>
+              )}
+            </div>
+          </details>
+        </div>
+
+        {comMerchant && (
+          <div hidden={abaAtual !== "loja"} className="space-y-3">
+            {conectadas.map((c) => (
+              <div key={c.id} className="space-y-3 rounded-lg border border-admin-border p-3">
+                <p className="text-sm font-semibold">{nomeDaConta(c)}</p>
+                <label className="flex cursor-pointer items-start gap-3 rounded-lg bg-admin-muted p-3">
+                  <Switch
+                    checked={c.sincronizar_aberto}
+                    onCheckedChange={(v) => alternarSincAberto(c, v)}
+                    disabled={ocupado}
+                    aria-label={`Fechar no iFood (${nomeDaConta(c)}) quando a loja estiver fechada aqui`}
+                    className="mt-0.5"
+                  />
+                  <span className="text-sm">
+                    <span className="block font-semibold">Fechar esta conta no iFood quando a loja estiver fechada aqui</span>
+                    <span className="block text-xs text-admin-muted-foreground">
+                      Pausamos só esta conta (leva até 30 segundos); ao abrir, voltamos. Este interruptor não mexe nos horários do iFood.
+                    </span>
+                  </span>
+                </label>
+                <LojaIfood lojaId={lojaId} conexaoId={c.id} />
+              </div>
+            ))}
+          </div>
+        )}
+
+        <div hidden={abaAtual !== "cardapio"} className="space-y-3">
         {comCatalogo && conectadas.length >= 1 && (
           <div className="space-y-3 rounded-lg border border-admin-border p-4">
             <p className="text-sm font-semibold text-admin-foreground">Fonte do cardápio</p>
@@ -384,111 +519,16 @@ export function PainelIfood({
           </div>
         )}
 
-        {/* Adicionar / conectar */}
-        {!emFluxo && (
-          <div className="space-y-2">
-            {conectadas.length === 0 ? (
-              <p className="text-sm text-admin-muted-foreground">Você vai autorizar o Trailler no Portal do Parceiro do iFood usando um código de vínculo.</p>
-            ) : (
-              <p className="text-xs text-admin-muted-foreground">
-                Tem outra loja no iFood (inclusive de outro CNPJ)? Ligue-a aqui: os pedidos dela entram na mesma fila. Se ela estiver em outro login do iFood, você
-                autoriza esse login no Portal do Parceiro.
-              </p>
-            )}
-            {podeAdicionar ? (
-              <Button onClick={() => conectar()} disabled={ocupado}>
-                {ocupado ? "Gerando código..." : conectadas.length === 0 ? "Conectar iFood" : "Adicionar outra loja do iFood"}
-              </Button>
-            ) : (
-              <p className="text-xs text-admin-muted-foreground">
-                Ligar uma segunda conta ainda não está disponível: falta uma atualização do banco de dados. Avise o suporte do Trailler.
-              </p>
-            )}
-            {desfeitas.length > 0 && (
-              <p className="text-xs text-admin-muted-foreground">
-                Contas desconectadas (os pedidos antigos continuam no histórico): {desfeitas.map((d) => nomeDaConta(d)).join(", ")}. Para ligar de novo, use &ldquo;Adicionar
-                outra loja&rdquo; e escolha a mesma loja.
-              </p>
-            )}
-          </div>
-        )}
+        </div>
 
-        {fluxo && !escolher && !pedirMerchant && (
-          <div className="space-y-3 rounded-lg border border-admin-border p-4">
-            <ol className="list-decimal space-y-3 pl-5 text-sm text-admin-foreground">
-              <li>
-                Abra o Portal do Parceiro do iFood (no login da loja que quer ligar) e informe o código{" "}
-                <strong className="rounded bg-admin-muted px-2 py-0.5 font-mono tracking-widest">{fluxo.userCode}</strong>.{" "}
-                <a href={fluxo.verificationUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-semibold text-admin-primary underline">
-                  Abrir portal <ExternalLink className="size-3.5" />
-                </a>
-              </li>
-              <li>Autorize o acesso. O iFood vai mostrar um código de autorização.</li>
-              <li>
-                Cole esse código aqui:
-                <div className="mt-2 flex flex-col gap-2 sm:flex-row">
-                  <Input aria-label="Código de autorização do iFood" value={autorizacao} onChange={(e) => setAutorizacao(e.target.value)} placeholder="Código de autorização" className="sm:max-w-sm" />
-                  <Button onClick={enviarAutorizacao} disabled={ocupado || !autorizacao.trim()}>
-                    {ocupado ? "Conectando..." : "Concluir conexão"}
-                  </Button>
-                </div>
-              </li>
-            </ol>
-            <Button variant="outline" onClick={reiniciar} disabled={ocupado}>Cancelar</Button>
-          </div>
-        )}
-
-        {pedirMerchant && (
-          <div className="space-y-2">
-            <p className="text-sm text-admin-foreground">O iFood autorizou, mas não deixou listar suas lojas. Informe o ID da loja (Portal do Parceiro, formato 8-4-4-4-12):</p>
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <Input aria-label="ID da loja no iFood" value={merchantManual} onChange={(e) => setMerchantManual(e.target.value)} placeholder="00000000-0000-0000-0000-000000000000" className="sm:max-w-sm" />
-              <Button onClick={() => vincular([merchantManual], true)} disabled={ocupado || !merchantManual.trim()}>
-                {ocupado ? "Conectando..." : "Vincular loja"}
-              </Button>
-              <Button variant="outline" onClick={reiniciar} disabled={ocupado}>Cancelar</Button>
-            </div>
-          </div>
-        )}
-
-        {escolher && (
-          <div className="space-y-3 rounded-lg border border-admin-border p-4">
-            <p className="text-sm text-admin-foreground">Este login tem mais de uma loja no iFood. Quais ligar a esta loja?</p>
-            {escolher.map((m) => (
-              <label key={m.id} className="flex cursor-pointer items-center gap-3 text-sm">
-                <input
-                  type="checkbox"
-                  checked={marcadas.has(m.id)}
-                  disabled={ocupado}
-                  onChange={(e) =>
-                    setMarcadas((atual) => {
-                      const novo = new Set(atual);
-                      if (e.target.checked) novo.add(m.id);
-                      else novo.delete(m.id);
-                      return novo;
-                    })
-                  }
-                />
-                <span>
-                  <span className="font-medium text-admin-foreground">{m.nome}</span>
-                  {m.jaConectada && <span className="ml-2 text-xs text-admin-muted-foreground">já ligada{m.nomeConta ? ` (${m.nomeConta})` : ""}: será reautorizada</span>}
-                </span>
-              </label>
-            ))}
-            <div className="flex gap-2">
-              <Button onClick={() => vincular([...marcadas])} disabled={ocupado || marcadas.size === 0}>
-                {ocupado ? "Conectando..." : `Ligar ${marcadas.size} loja(s)`}
-              </Button>
-              <Button variant="outline" onClick={reiniciar} disabled={ocupado}>Cancelar</Button>
-            </div>
-          </div>
-        )}
-
-        {erro && (
-          <p role="alert" className="text-sm font-medium text-admin-destructive">
-            {erro}
-          </p>
-        )}
+        <div hidden={abaAtual !== "vinculos"} className="space-y-2">
+          <p className="text-sm text-admin-muted-foreground">Ligue os itens que chegam do iFood aos produtos do seu cardápio.</p>
+          {conectadas.map((c) => (
+            <Button key={c.id} variant="outline" asChild className="h-auto min-h-11 w-full justify-start whitespace-normal py-2">
+              <a href={`/l/${lojaSlug}/gestao/integracoes/vinculos?conta=${c.id}`}>Vincular produtos{conectadas.length > 1 ? ` · ${nomeDaConta(c)}` : ""}</a>
+            </Button>
+          ))}
+        </div>
       </div>
     </Panel>
   );

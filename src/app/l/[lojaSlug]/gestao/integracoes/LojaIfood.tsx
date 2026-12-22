@@ -167,7 +167,7 @@ export function LojaIfood({ lojaId, conexaoId }: { lojaId: string; conexaoId: st
         <p className="font-semibold">Horários no iFood</p>
         <p className="text-xs text-admin-muted-foreground">São os horários do iFood, separados dos horários do Trailler. Dia sem turno fica fechado lá. Fechar antes de abrir significa virar a noite.</p>
         {turnos.map((t, i) => (
-          <div key={i} className="flex flex-wrap items-center gap-2">
+          <div key={i} className="flex flex-wrap items-center gap-2 border-b border-admin-border pb-2">
             <select aria-label="Dia" className={campo} value={t.dia} onChange={(e) => mudar(i, { dia: e.target.value as DiaIfood })}>
               {DIAS_IFOOD.map((d) => <option key={d} value={d}>{NOME_DIA[d]}</option>)}
             </select>

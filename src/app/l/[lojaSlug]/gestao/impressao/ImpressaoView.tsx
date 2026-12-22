@@ -71,6 +71,7 @@ export function ImpressaoView({ nomeLoja }: { nomeLoja: string }) {
   const [tipoExemplo, setTipoExemplo] = useState<TipoExemplo>("Retirada");
   const exemplo = exemploDoTipo(tipoExemplo);
   const [carregado, setCarregado] = useState(false);
+  const [verPrevia, setVerPrevia] = useState(false);
   const [impressoras, setImpressoras] = useState<string[]>([]);
   const [impressora, setImpressora] = useState("");
   const [buscandoQz, setBuscandoQz] = useState(false);
@@ -142,8 +143,8 @@ export function ImpressaoView({ nomeLoja }: { nomeLoja: string }) {
 
   const opcao = (ativo: boolean) =>
     cn(
-      "flex-1 rounded-md border px-4 py-2 text-sm font-bold transition-colors",
-      ativo ? "border-admin-primary bg-admin-primary-soft text-admin-primary" : "border-admin-border hover:bg-admin-muted",
+      "min-h-11 flex-1 rounded-md border px-2 text-sm font-bold transition-colors",
+      ativo ? "border-admin-foreground bg-admin-foreground text-admin-card" : "border-admin-border hover:bg-admin-muted",
     );
 
   return (
@@ -159,17 +160,51 @@ export function ImpressaoView({ nomeLoja }: { nomeLoja: string }) {
           }
         />
 
-        <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
           <div className="space-y-4">
             <Panel>
-              <label className="flex cursor-pointer items-center gap-3 p-4">
-                <span className="flex-1 text-sm font-bold">Imprimir pedidos novos automaticamente</span>
-                <Switch checked={auto} onCheckedChange={mudarAuto} aria-label="Imprimir pedidos novos automaticamente" />
-              </label>
+              <PanelHeader
+                title="Impressora (QZ Tray)"
+                description={
+                  <>
+                    Pra imprimir direto na térmica, sem janela.{" "}
+                    <a href="https://qz.io/download" target="_blank" rel="noreferrer" className="font-semibold text-admin-primary underline">
+                      Instalar QZ Tray
+                    </a>
+                  </>
+                }
+              />
+              <div className="space-y-3 p-4">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button type="button" variant="outline" onClick={buscarImpressorasQz} disabled={buscandoQz}>
+                    <Search className="size-4" /> {buscandoQz ? "Buscando..." : "Buscar"}
+                  </Button>
+                  {(impressoras.length > 0 || impressora) && (
+                    <select
+                      value={impressora}
+                      onChange={(e) => escolherImpressora(e.target.value)}
+                      aria-label="Impressora"
+                      className="h-11 min-w-0 flex-1 rounded-md border border-admin-input bg-admin-card px-3 text-sm text-admin-foreground outline-none focus-visible:ring-2 focus-visible:ring-admin-ring"
+                    >
+                      {[...new Set([...(impressora ? [impressora] : []), ...impressoras])].map((n) => (
+                        <option key={n} value={n}>
+                          {n}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                  {impressora && (
+                    <Button type="button" variant="outline" onClick={testarImpressoraQz} disabled={testandoQz}>
+                      <Printer className="size-4" /> {testandoQz ? "Enviando..." : "Testar"}
+                    </Button>
+                  )}
+                </div>
+                {avisoQz && <p className={cn("text-sm font-semibold", avisoQz.tipo === "erro" ? "text-admin-destructive" : "text-admin-success")}>{avisoQz.texto}</p>}
+              </div>
             </Panel>
 
             <Panel>
-              <PanelHeader eyebrow="Papel" title="Comanda" description="O que sai no papel" />
+              <PanelHeader title="Comanda" description="O que sai no papel" />
               <div className="space-y-4 p-4">
                 <div className="grid grid-cols-2 gap-3">
                   <div>
@@ -205,50 +240,16 @@ export function ImpressaoView({ nomeLoja }: { nomeLoja: string }) {
             </Panel>
 
             <Panel>
-              <PanelHeader
-                eyebrow="Aparelho" title="Impressora (QZ Tray)"
-                description={
-                  <>
-                    Pra imprimir direto na térmica, sem janela.{" "}
-                    <a href="https://qz.io/download" target="_blank" rel="noreferrer" className="font-semibold text-admin-primary underline">
-                      Instalar QZ Tray
-                    </a>
-                  </>
-                }
-              />
-              <div className="space-y-3 p-4">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Button type="button" variant="outline" size="sm" onClick={buscarImpressorasQz} disabled={buscandoQz}>
-                    <Search className="size-4" /> {buscandoQz ? "Buscando..." : "Buscar"}
-                  </Button>
-                  {(impressoras.length > 0 || impressora) && (
-                    <select
-                      value={impressora}
-                      onChange={(e) => escolherImpressora(e.target.value)}
-                      aria-label="Impressora"
-                      className="h-9 min-w-0 flex-1 rounded-md border border-admin-input bg-admin-card px-3 text-sm text-admin-foreground outline-none focus-visible:ring-2 focus-visible:ring-admin-ring"
-                    >
-                      {[...new Set([...(impressora ? [impressora] : []), ...impressoras])].map((n) => (
-                        <option key={n} value={n}>
-                          {n}
-                        </option>
-                      ))}
-                    </select>
-                  )}
-                  {impressora && (
-                    <Button type="button" variant="outline" size="sm" onClick={testarImpressoraQz} disabled={testandoQz}>
-                      <Printer className="size-4" /> {testandoQz ? "Enviando..." : "Testar"}
-                    </Button>
-                  )}
-                </div>
-                {avisoQz && <p className={cn("text-sm font-semibold", avisoQz.tipo === "erro" ? "text-admin-destructive" : "text-admin-success")}>{avisoQz.texto}</p>}
-              </div>
+              <label className="flex cursor-pointer items-center gap-3 p-4">
+                <span className="flex-1 text-sm font-bold">Imprimir pedidos novos automaticamente</span>
+                <Switch checked={auto} onCheckedChange={mudarAuto} aria-label="Imprimir pedidos novos automaticamente" />
+              </label>
             </Panel>
           </div>
 
           <Panel className="self-start">
             <PanelHeader
-              eyebrow="Prévia" title="Pré-visualização"
+              title="Pré-visualização"
               description="Pedido de exemplo (vale também pro teste)"
               action={
                 <select
@@ -264,11 +265,14 @@ export function ImpressaoView({ nomeLoja }: { nomeLoja: string }) {
               }
             />
             <div className="p-4">
+              <Button type="button" variant="outline" className="w-full xl:hidden" aria-expanded={verPrevia} onClick={() => setVerPrevia((v) => !v)}>
+                {verPrevia ? "Esconder prévia" : "Ver prévia"}
+              </Button>
               {carregado && (
                 <iframe
                   title="Pré-visualização da comanda"
                   srcDoc={montarComandaHtml(exemplo, nomeLoja, { ...config, copias: 1 })}
-                  className="h-[520px] w-full rounded-md border border-admin-border bg-white"
+                  className={cn("h-[520px] w-full rounded-md border border-admin-border bg-white max-xl:mt-3", !verPrevia && "max-xl:hidden")}
                 />
               )}
             </div>

@@ -82,7 +82,7 @@ export function VinculosView({
         {outrasContas.length > 1 && (
           <div className="flex flex-wrap gap-2">
             {outrasContas.map((c) => (
-              <Button key={c.id} variant={c.id === conta.id ? "default" : "outline"} asChild>
+              <Button key={c.id} variant="outline" className={c.id === conta.id ? "border-admin-foreground bg-admin-foreground text-admin-card hover:bg-admin-foreground hover:text-admin-card" : undefined} aria-current={c.id === conta.id ? "page" : undefined} asChild>
                 <a href={`/l/${lojaSlug}/gestao/integracoes/vinculos?conta=${c.id}`}>{c.nome}</a>
               </Button>
             ))}
@@ -91,7 +91,7 @@ export function VinculosView({
         {erro && <p role="alert" className="text-sm text-admin-destructive">{erro}</p>}
 
         <Panel>
-          <PanelHeader eyebrow="Pendências" title="Sem vínculo" description="Itens recebidos que ainda não baixam estoque. Ligar vale para os pedidos novos; cada pedido antigo é regularizado por você, um a um." />
+          <PanelHeader title={`Sem vínculo (${dados.pendentes.length})`} description="Itens recebidos que ainda não baixam estoque. Ligar vale para os pedidos novos; cada pedido antigo é regularizado por você, um a um." />
           <div className="divide-y divide-admin-border">
             {dados.pendentes.length === 0 && <p className="p-5 text-sm text-admin-muted-foreground">Nenhum item sem vínculo nesta conta.</p>}
             {dados.pendentes.map((p) => {
@@ -111,8 +111,12 @@ export function VinculosView({
                       {dados.produtos.filter((x) => !p.sugestoes.some((s) => s.produtoId === x.id)).map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}
                     </select>
                     {p.itemExternoId && <Button variant="outline" disabled={ocupado || !produtoId} onClick={() => salvar(p, produtoId)}>Vincular (pedidos novos)</Button>}
-                    <Button variant="outline" disabled={ocupado || !produtoId} onClick={() => verImpacto(p, produtoId)}>Regularizar 1º pedido...</Button>
                   </div>
+                  <details className="rounded-lg border border-admin-border px-3">
+                    <summary className="min-h-11 cursor-pointer py-3 text-sm font-bold">Regularizar pedido antigo</summary>
+                    <div className="space-y-2 pb-3">
+                      <Button variant="outline" disabled={ocupado || !produtoId} onClick={() => verImpacto(p, produtoId)}>Regularizar 1º pedido...</Button>
+                      {!produtoId && <p className="text-xs text-admin-muted-foreground">Escolha o produto acima.</p>}
                   {(() => {
                     const prod = dados.produtos.find((x) => x.id === produtoId);
                     if (!prod || prod.tamanhos.length + prod.opcoes.length === 0) return null;
@@ -154,6 +158,8 @@ export function VinculosView({
                       <Button onClick={confirmar} disabled={ocupado}>Confirmar baixa deste item</Button>
                     </div>
                   )}
+                    </div>
+                  </details>
                 </div>
               );
             })}
@@ -162,7 +168,7 @@ export function VinculosView({
 
         {dados.variacoes.length > 0 && (
           <Panel>
-            <PanelHeader eyebrow="Ficha técnica" title="Tamanhos e adicionais" description="Diga a que tamanho ou adicional daqui corresponde cada opção que chegou nos pedidos. Vale para os pedidos novos." />
+            <PanelHeader title="Tamanhos e adicionais" description="Diga a que tamanho ou adicional daqui corresponde cada opção que chegou nos pedidos. Vale para os pedidos novos." />
             <div className="divide-y divide-admin-border">
               {dados.variacoes.map((v) => {
                 const prod = dados.produtos.find((x) => x.id === v.produtoId)!;
@@ -185,7 +191,9 @@ export function VinculosView({
         )}
 
         <Panel>
-          <PanelHeader eyebrow="Ligados" title="Itens vinculados" description="Vários itens (de contas diferentes) podem apontar para o mesmo produto e dividir o mesmo saldo." />
+          <details>
+            <summary className="min-h-12 cursor-pointer px-4 py-3 text-base font-extrabold">Itens vinculados ({dados.vinculados.length})</summary>
+            <p className="border-t border-admin-border px-4 py-2 text-xs text-admin-muted-foreground">Vários itens (de contas diferentes) podem apontar para o mesmo produto e dividir o mesmo saldo.</p>
           <div className="divide-y divide-admin-border">
             {dados.vinculados.length === 0 && <p className="p-5 text-sm text-admin-muted-foreground">Nenhum vínculo ainda.</p>}
             {dados.vinculados.map((v) => (
@@ -202,6 +210,7 @@ export function VinculosView({
               </div>
             ))}
           </div>
+          </details>
         </Panel>
       </div>
     </AppShell>
