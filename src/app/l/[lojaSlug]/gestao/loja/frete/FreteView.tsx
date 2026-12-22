@@ -3,11 +3,10 @@
 // Resultado por faixa de entrega + simulador de frete e pedido mínimo. Simular e revisar não mudam nada:
 // só o botão Publicar, na revisão, grava a regra.
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import { useParams } from "next/navigation";
-import { AlertTriangle, ArrowLeft, ArrowRight, Info } from "lucide-react";
+import { AlertTriangle, ArrowRight, Info } from "lucide-react";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
-import { EmptyState, PageHeader, Panel } from "@/components/admin/mesaviva/shared";
+import { Abas, EmptyState, PageHeader, Panel, Segmented } from "@/components/admin/mesaviva/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
 import { useToast } from "@/components/ui/toast/toast-context";
@@ -50,7 +49,10 @@ function Valor({ titulo, valor, nota, negativo }: { titulo: string; valor: strin
   return (
     <div className="min-w-0">
       <dt className="text-xs font-semibold text-admin-muted-foreground">{titulo}</dt>
-      <dd className={cn("font-extrabold tabular-nums", negativo && "text-admin-destructive")}>{valor}</dd>
+      <dd className={cn("font-extrabold tabular-nums", negativo && "text-sit-erro")}>
+        {valor}
+        {negativo && <span className="block text-xs">Prejuízo</span>}
+      </dd>
       {nota && <dd className="text-xs text-admin-muted-foreground">{nota}</dd>}
     </div>
   );
@@ -65,6 +67,7 @@ export function FreteView({ lojaId, nomeLoja, demonstracao }: { lojaId: string; 
   const { lojaSlug } = useParams<{ lojaSlug: string }>();
   const { mostrarToast } = useToast();
   const [dias, setDias] = useState(30);
+  const [aba, setAba] = useState("resultado");
   const [estimados, setEstimados] = useState(false);
   const [dados, setDados] = useState<DadosFrete | "erro" | null>(demonstracao ? DEMO : null);
   const [escolhida, setEscolhida] = useState<number | null>(null);
@@ -156,10 +159,7 @@ export function FreteView({ lojaId, nomeLoja, demonstracao }: { lojaId: string; 
   return (
     <AppShell lojaSlug={lojaSlug} nomeLoja={nomeLoja}>
     <div className="space-y-5">
-      <Link href={`/l/${lojaSlug}/gestao/loja`} className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-admin-primary">
-        <ArrowLeft className="size-4" /> Configurações
-      </Link>
-      <PageHeader title="Frete e margem por região" description="Delivery próprio: quanto cada faixa de entrega cobra, custa e deixa por pedido." />
+      <PageHeader title="Frete e margem por região" description="Entrega própria: quanto cada faixa cobra, custa e deixa por pedido." />
       {demonstracao && <p className="w-fit rounded-md bg-admin-muted px-3 py-1 text-xs font-semibold">Demonstração</p>}
 
       {dados === null ? (
@@ -172,26 +172,30 @@ export function FreteView({ lojaId, nomeLoja, demonstracao }: { lojaId: string; 
         </Panel>
       ) : (
         <>
-          <div className="flex flex-wrap items-center gap-2">
-            {[7, 30, 90].map((n) => (
-              <Button key={n} variant={dias === n ? "default" : "outline"} className="h-11" aria-pressed={dias === n} onClick={() => setDias(n)}>
-                {n} dias
-              </Button>
-            ))}
-            <label className="flex min-h-11 items-center gap-2 px-1 text-sm font-semibold">
-              <input type="checkbox" className="size-5 accent-[#7c1c1c]" checked={estimados} onChange={(e) => setEstimados(e.target.checked)} />
+          <Abas
+            itens={[
+              { valor: "resultado", rotulo: "Resultado" },
+              { valor: "simular", rotulo: "Simular" },
+            ]}
+            valor={aba}
+            onChange={setAba}
+          />
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <Segmented items={["7 dias", "30 dias", "90 dias"]} value={`${dias} dias`} onChange={(v) => setDias(parseInt(v, 10))} />
+            <label className="flex min-h-11 items-center gap-2 text-sm font-semibold">
+              <input type="checkbox" className="size-5 accent-admin-primary" checked={estimados} onChange={(e) => setEstimados(e.target.checked)} />
               Incluir valores estimados
             </label>
           </div>
 
-          <div className="grid items-start gap-4 xl:grid-cols-[1.6fr_1fr]">
-            <Panel className="p-5">
+          <div>
+            <Panel className={cn("p-4", aba !== "resultado" && "hidden")}>
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 className="text-xl font-extrabold">Resultado por faixa de entrega</h2>
+                <h2 className="text-base font-extrabold">Resultado por faixa de entrega</h2>
                 <p className="text-xs text-admin-muted-foreground">Médias por pedido{estimados ? ", com estimativas" : ", só com custos reais"}</p>
               </div>
 
-              <table className="mt-4 hidden w-full text-sm md:table">
+              <table className="mt-4 hidden w-full text-sm xl:table">
                 <thead>
                   <tr className="bg-admin-muted text-left text-xs">
                     <th className="rounded-l-lg p-2.5">Faixa</th>
@@ -204,7 +208,7 @@ export function FreteView({ lojaId, nomeLoja, demonstracao }: { lojaId: string; 
                 </thead>
                 <tbody>
                   {linhas.map((l) => (
-                    <tr key={l.chave} className={cn("border-b border-admin-border align-top last:border-0", (l.contribuicaoMedia ?? 0) < 0 && "bg-admin-destructive-soft")}>
+                    <tr key={l.chave} className={cn("border-b border-admin-border align-top last:border-0", (l.contribuicaoMedia ?? 0) < 0 && "bg-sit-erro-suave")}>
                       <th scope="row" className="p-2.5 text-left font-extrabold">
                         {nomeFaixa(l)}
                         {l.faixa && !l.atual && <span className="block text-xs font-semibold text-admin-muted-foreground">faixa antiga</span>}
@@ -220,8 +224,9 @@ export function FreteView({ lojaId, nomeLoja, demonstracao }: { lojaId: string; 
                         {subsidio(l).valor}
                         {subsidio(l).nota && <span className="block text-xs text-admin-muted-foreground">{subsidio(l).nota}</span>}
                       </td>
-                      <td className={cn("p-2.5 text-right font-extrabold tabular-nums", (l.contribuicaoMedia ?? 0) < 0 && "text-admin-destructive")}>
+                      <td className={cn("p-2.5 text-right font-extrabold tabular-nums", (l.contribuicaoMedia ?? 0) < 0 && "text-sit-erro")}>
                         {brl(l.contribuicaoMedia)}
+                        {(l.contribuicaoMedia ?? 0) < 0 && <span className="block text-xs">Prejuízo</span>}
                         <span className="block text-xs font-semibold text-admin-muted-foreground">
                           {l.comContribuicao} de {l.pedidos}
                           {l.estimado ? " · estimado" : ""}
@@ -232,9 +237,9 @@ export function FreteView({ lojaId, nomeLoja, demonstracao }: { lojaId: string; 
                 </tbody>
               </table>
 
-              <ul className="mt-4 space-y-3 md:hidden">
+              <ul className="mt-4 space-y-3 xl:hidden">
                 {linhas.map((l) => (
-                  <li key={l.chave} className={cn("rounded-lg border border-admin-border p-3", (l.contribuicaoMedia ?? 0) < 0 && "bg-admin-destructive-soft")}>
+                  <li key={l.chave} className={cn("rounded-lg border border-admin-border p-3", (l.contribuicaoMedia ?? 0) < 0 && "bg-sit-erro-suave")}>
                     <p className="font-extrabold">
                       {nomeFaixa(l)} <span className="font-semibold text-admin-muted-foreground">· {ped(l.pedidos)}</span>
                     </p>
@@ -253,7 +258,7 @@ export function FreteView({ lojaId, nomeLoja, demonstracao }: { lojaId: string; 
               {linhas
                 .filter((l) => (l.contribuicaoMedia ?? 0) < 0)
                 .map((l) => (
-                  <p key={l.chave} className="mt-4 flex items-start gap-2 rounded-lg bg-admin-warning-soft p-3 text-sm text-admin-warning-foreground">
+                  <p key={l.chave} className="mt-4 flex items-start gap-2 rounded-lg bg-sit-pendente-suave p-3 text-sm text-sit-pendente">
                     <AlertTriangle className="mt-0.5 size-4 shrink-0" />
                     <span>
                       <b>{nomeFaixa(l)}:</b> cada pedido deixa {brl(l.contribuicaoMedia)} em média
@@ -273,9 +278,9 @@ export function FreteView({ lojaId, nomeLoja, demonstracao }: { lojaId: string; 
               </div>
             </Panel>
 
-            <Panel className="p-5 xl:sticky xl:top-20">
-              <h2 className="text-xl font-extrabold">Simular regra</h2>
-              <div className="mt-4 space-y-4">
+            <Panel className={cn("max-w-2xl p-4", aba !== "simular" && "hidden")}>
+              <h2 className="text-base font-extrabold">Simular regra</h2>
+              <div className="mt-3 space-y-4">
                 <label className="block">
                   <span className={rotulo}>Faixa</span>
                   <select className={campo} value={faixa.ate_km} onChange={(e) => trocarFaixa(Number(e.target.value))}>
@@ -321,9 +326,9 @@ export function FreteView({ lojaId, nomeLoja, demonstracao }: { lojaId: string; 
                       {sim.amostra > 0 ? (
                         <>
                           <p className="mt-1 flex flex-wrap items-center gap-2 text-2xl font-extrabold tabular-nums">
-                            <span className={cn((sim.atualMedia ?? 0) < 0 && "text-admin-destructive")}>{brl(sim.atualMedia)}</span>
+                            <span className={cn((sim.atualMedia ?? 0) < 0 && "text-sit-erro")}>{brl(sim.atualMedia)}</span>
                             <ArrowRight className="size-5" aria-label="para" />
-                            <span className={cn((sim.cenarioMedia ?? 0) < 0 && "text-admin-destructive")}>{brl(sim.cenarioMedia)}</span>
+                            <span className={cn((sim.cenarioMedia ?? 0) < 0 && "text-sit-erro")}>{brl(sim.cenarioMedia)}</span>
                           </p>
                           <p className="mt-1 text-xs text-admin-muted-foreground">
                             {sim.amostra === 1 ? "O mesmo pedido" : `Os mesmos ${sim.amostra} pedidos`}: total de {brl(sim.atualTotal)} hoje e {brl(sim.cenarioTotal)} no cenário. Custo dos produtos e da entrega mantidos; a taxa de pagamento registrada acompanha o total.
@@ -346,13 +351,6 @@ export function FreteView({ lojaId, nomeLoja, demonstracao }: { lojaId: string; 
                   </div>
                 ) : null}
 
-                <Button className="h-12 w-full" disabled={!mudou} onClick={() => setRevisando(true)}>
-                  Revisar alteração
-                </Button>
-                <p className="flex items-center gap-1.5 text-xs text-admin-muted-foreground">
-                  <Info className="size-3.5 shrink-0" /> A regra atual continua ativa até você publicar.
-                </p>
-
                 <div className="border-t border-admin-border pt-4">
                   <label className={rotulo} htmlFor="sim-ref">Custo de referência desta faixa (opcional)</label>
                   <div className="flex gap-2">
@@ -362,6 +360,14 @@ export function FreteView({ lojaId, nomeLoja, demonstracao }: { lojaId: string; 
                     </Button>
                   </div>
                   <p className="mt-1.5 text-xs text-admin-muted-foreground">Usado só nos pedidos sem custo real, e sempre marcado como estimado. O custo real você informa no detalhe do pedido.</p>
+                </div>
+                <div className="sticky bottom-20 space-y-1.5 border-t border-admin-border bg-admin-card py-3 md:bottom-0">
+                  <Button className="h-12 w-full" disabled={!mudou} onClick={() => setRevisando(true)}>
+                    Revisar alteração
+                  </Button>
+                  <p className="flex items-center gap-1.5 text-xs text-admin-muted-foreground">
+                    <Info className="size-3.5 shrink-0" /> A regra atual continua ativa até você publicar.
+                  </p>
                 </div>
               </div>
             </Panel>

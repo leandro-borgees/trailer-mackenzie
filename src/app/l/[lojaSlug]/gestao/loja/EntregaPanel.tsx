@@ -1,9 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
-import { useParams } from "next/navigation";
-import { BarChart3, Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { Panel, PanelHeader } from "@/components/admin/mesaviva/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { Input } from "@/components/ui/shadcn/input";
@@ -23,7 +21,6 @@ const paraTexto = (n: number) => String(n).replace(".", ",");
 const paraNumero = (s: string) => Number(s.replace(",", "."));
 
 export function EntregaPanel({ lojaId, inicial }: { lojaId: string; inicial: ConfigEntregaAdmin }) {
-  const { lojaSlug } = useParams<{ lojaSlug: string }>();
   const [visto, setVisto] = useState({ faixas: inicial.faixas, pedidoMinimo: inicial.pedidoMinimo });
   const [ativa, setAtiva] = useState(inicial.ativa);
   const [raio, setRaio] = useState(inicial.raioMaxKm != null ? paraTexto(inicial.raioMaxKm) : "");
@@ -88,101 +85,95 @@ export function EntregaPanel({ lojaId, inicial }: { lojaId: string; inicial: Con
   }
 
   return (
-    <Panel>
-      <PanelHeader
-        title="Entrega"
-        description="Ofereça entrega além da retirada. A taxa é calculada pela distância entre o CEP da loja e o CEP do cliente, e o cliente paga online junto com o pedido."
-      />
-      <div className="space-y-5 p-5">
-        <Button asChild variant="outline" className="h-11 w-full sm:w-auto">
-          <Link href={`/l/${lojaSlug}/gestao/loja/frete`}>
-            <BarChart3 /> Frete e margem por região
-          </Link>
-        </Button>
-        <label className="flex items-center justify-between gap-4 rounded-lg border border-admin-border bg-admin-muted/50 p-4">
-          <span>
-            <span className="block text-sm font-bold text-admin-foreground">Fazer entrega</span>
-            <span className="block text-xs text-admin-muted-foreground">
-              {ativa ? "O cliente escolhe Retirada ou Entrega ao pedir." : "Desligada: a loja só aceita retirada no local."}
+    <div className="space-y-4">
+      <Panel>
+        <PanelHeader title="Entrega" description="A taxa é calculada pela distância até o cliente, que paga online junto com o pedido." />
+        <div className="space-y-4 p-4">
+          <label className="flex items-center justify-between gap-4 rounded-lg bg-admin-muted p-3">
+            <span>
+              <span className="block text-sm font-bold">Fazer entrega</span>
+              <span className="block text-xs text-admin-muted-foreground">
+                {ativa ? "O cliente escolhe Retirada ou Entrega. A sua equipe entrega." : "Desligada: a loja só aceita retirada no local."}
+              </span>
             </span>
-          </span>
-          <Switch aria-label="Fazer entrega" checked={ativa} onCheckedChange={setAtiva} />
-        </label>
+            <Switch aria-label="Fazer entrega" checked={ativa} onCheckedChange={setAtiva} />
+          </label>
 
-        <div className={cn("space-y-5", !ativa && "opacity-60")}>
-          <div>
-            <p className="mb-2 text-xs font-bold uppercase text-admin-muted-foreground">Quem entrega</p>
-            <div className="grid gap-2 sm:grid-cols-2">
-              <div className="rounded-lg border border-admin-primary p-3">
-                <p className="text-sm font-bold text-admin-foreground">Entrega própria</p>
-                <p className="text-xs text-admin-muted-foreground">A sua equipe entrega. No painel você marca Saiu para entrega e Entregue.</p>
+          {ativa && (
+            <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+              <div>
+                <p className="text-sm font-bold">Taxa por distância</p>
+                <p className="mb-3 text-xs text-admin-muted-foreground">
+                  Vale a primeira faixa que cobre a distância; acima da última, não há entrega. A distância é em linha reta, pelo CEP, e pode variar 1 a 3
+                  km: deixe folga.
+                </p>
+                <ul className="space-y-2">
+                  {faixas.map((f, i) => (
+                    <li key={i} className="rounded-lg border border-admin-border p-2">
+                      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-2">
+                        <label className="block space-y-1">
+                          <span className="text-xs font-semibold text-admin-muted-foreground">Até (km)</span>
+                          <Input inputMode="decimal" value={f.ate} onChange={(e) => setFaixa(i, { ate: e.target.value })} aria-label={`Faixa ${i + 1}: distância em km`} />
+                        </label>
+                        <label className="block space-y-1">
+                          <span className="text-xs font-semibold text-admin-muted-foreground">Taxa (R$)</span>
+                          <Input inputMode="decimal" value={f.taxa} onChange={(e) => setFaixa(i, { taxa: e.target.value })} aria-label={`Faixa ${i + 1}: taxa em reais`} />
+                        </label>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          aria-label={`Remover faixa ${i + 1}`}
+                          className="size-11 text-admin-destructive md:size-9"
+                          onClick={() => setFaixas((l) => l.filter((_, j) => j !== i))}
+                        >
+                          <Trash2 className="size-4" />
+                        </Button>
+                      </div>
+                      {f.minimo !== undefined && <p className="mt-1 text-xs text-admin-muted-foreground">Mínimo desta faixa: R$ {paraTexto(f.minimo)}</p>}
+                    </li>
+                  ))}
+                </ul>
+                <Button type="button" variant="outline" size="sm" className="mt-3" onClick={() => setFaixas((l) => [...l, { ate: "", taxa: "" }])}>
+                  <Plus /> Adicionar faixa
+                </Button>
               </div>
-              <div className="rounded-lg border border-admin-border p-3 opacity-60" aria-disabled="true">
-                <p className="text-sm font-bold text-admin-foreground">Entrega parceira (Loggi)</p>
-                <p className="text-xs text-admin-muted-foreground">Em breve: depende da conta e do contrato com a Loggi.</p>
+
+              <div className="space-y-3">
+                <label className="block space-y-1.5">
+                  <span className="text-sm font-bold">Raio máximo (km)</span>
+                  <Input inputMode="decimal" value={raio} onChange={(e) => setRaio(e.target.value)} placeholder="Opcional" />
+                </label>
+                <label className="block space-y-1.5">
+                  <span className="text-sm font-bold">Pedido mínimo (R$)</span>
+                  <Input inputMode="decimal" value={minimo} onChange={(e) => setMinimo(e.target.value)} />
+                  <span className="block text-xs text-admin-muted-foreground">Só para entrega, sem contar a taxa.</span>
+                </label>
+                <label className="block space-y-1.5">
+                  <span className="text-sm font-bold">Tempo extra (min)</span>
+                  <Input inputMode="numeric" value={acrescimo} onChange={(e) => setAcrescimo(e.target.value)} />
+                  <span className="block text-xs text-admin-muted-foreground">Soma à previsão de preparo nos pedidos de entrega.</span>
+                </label>
               </div>
             </div>
-          </div>
+          )}
 
-          <div>
-            <p className="mb-1 text-xs font-bold uppercase text-admin-muted-foreground">Taxa por distância</p>
-            <p className="mb-3 text-xs text-admin-muted-foreground">
-              Vale a primeira faixa que cobre a distância. Acima da última faixa, o cliente não consegue pedir entrega. A distância é em linha reta, pelo
-              CEP, e pode variar 1 a 3 km em relação ao endereço exato: deixe folga nas faixas.
-            </p>
-            <div className="space-y-2">
-              {faixas.map((f, i) => (
-                <div key={i} className="flex flex-wrap items-center gap-2">
-                  <span className="text-sm text-admin-muted-foreground">Até</span>
-                  <Input inputMode="decimal" value={f.ate} onChange={(e) => setFaixa(i, { ate: e.target.value })} className="w-24" aria-label={`Faixa ${i + 1}: distância em km`} />
-                  <span className="text-sm text-admin-muted-foreground">km: R$</span>
-                  <Input inputMode="decimal" value={f.taxa} onChange={(e) => setFaixa(i, { taxa: e.target.value })} className="w-24" aria-label={`Faixa ${i + 1}: taxa em reais`} />
-                  {f.minimo !== undefined && <span className="text-xs text-admin-muted-foreground">mínimo R$ {paraTexto(f.minimo)}</span>}
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    aria-label={`Remover faixa ${i + 1}`}
-                    className="text-admin-destructive"
-                    onClick={() => setFaixas((l) => l.filter((_, j) => j !== i))}
-                  >
-                    <Trash2 className="size-4" />
-                  </Button>
-                </div>
-              ))}
-            </div>
-            <Button type="button" variant="outline" size="sm" className="mt-3" onClick={() => setFaixas((l) => [...l, { ate: "", taxa: "" }])}>
-              <Plus /> Adicionar faixa
-            </Button>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-3">
-            <label className="block space-y-1.5">
-              <span className="text-xs font-bold uppercase text-admin-muted-foreground">Raio máximo (km)</span>
-              <Input inputMode="decimal" value={raio} onChange={(e) => setRaio(e.target.value)} placeholder="Opcional" />
-            </label>
-            <label className="block space-y-1.5">
-              <span className="text-xs font-bold uppercase text-admin-muted-foreground">Pedido mínimo (R$)</span>
-              <Input inputMode="decimal" value={minimo} onChange={(e) => setMinimo(e.target.value)} />
-            </label>
-            <label className="block space-y-1.5">
-              <span className="text-xs font-bold uppercase text-admin-muted-foreground">Tempo extra (min)</span>
-              <Input inputMode="numeric" value={acrescimo} onChange={(e) => setAcrescimo(e.target.value)} />
-            </label>
-          </div>
-          <p className="text-xs text-admin-muted-foreground">
-            O pedido mínimo vale para entrega (não para retirada) e não conta a taxa. O tempo extra soma à previsão de preparo quando o pedido é de entrega.
-          </p>
+          {ativa && !inicial.localizada && (
+            <p className="text-xs text-admin-muted-foreground">Ao salvar, a localização da loja é descoberta pelo CEP cadastrado na aba Loja.</p>
+          )}
         </div>
+      </Panel>
 
-        {ativa && !inicial.localizada && (
-          <p className="text-xs text-admin-muted-foreground">Ao salvar, a localização da loja é descoberta pelo CEP do endereço cadastrado acima.</p>
-        )}
-        {msg && <p className={cn("text-sm font-bold", msg.tipo === "sucesso" ? "text-admin-success" : "text-admin-destructive")}>{msg.texto}</p>}
+      <div className="sticky bottom-20 z-10 flex flex-wrap items-center gap-3 rounded-xl border border-admin-border bg-admin-card p-3 shadow-lg md:bottom-4">
         <Button onClick={salvar} disabled={salvando}>
-          {salvando ? "Salvando..." : "Salvar"}
+          {salvando ? "Salvando..." : "Salvar entrega"}
         </Button>
+        {msg && (
+          <p role="status" className={cn("min-w-0 flex-1 text-sm font-bold", msg.tipo === "sucesso" ? "text-admin-success" : "text-admin-destructive")}>
+            {msg.texto}
+          </p>
+        )}
       </div>
-    </Panel>
+    </div>
   );
 }
