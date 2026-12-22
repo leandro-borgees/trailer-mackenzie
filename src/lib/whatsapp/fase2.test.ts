@@ -8,6 +8,7 @@ const m = vi.hoisted(() => ({
   cobrar: vi.fn(),
   cancelar: vi.fn(),
   consultar: vi.fn(),
+  falhaSalvar: false,
   numero: { loja_id: "L", lojas: { slug: "loja-teste" } } as unknown,
   wamids: new Set<string>(),
 }));
@@ -25,7 +26,15 @@ vi.mock("@/lib/supabase/service-role", () => ({
         select: () => q,
         eq: () => q,
         maybeSingle: async () => ({ data: dados, error: null }),
-        update: (v: Record<string, unknown>) => (m.updates.push(v), { eq: async () => ({ error: null }) }),
+        update: (v: Record<string, unknown>) => {
+          m.updates.push(v);
+          const u = {
+            eq: () => u,
+            select: async () => (m.falhaSalvar ? { data: [], error: null } : { data: [{ id: "c" }], error: null }),
+            then: (ok: (r: unknown) => void) => ok({ error: null }),
+          };
+          return u;
+        },
       };
       return q;
     },
@@ -126,6 +135,29 @@ describe("cobrança sem duplicar", () => {
       await cobrarPedidoWhatsapp("p", metodo, metodo === "cartao" ? cartao : undefined);
     }
     expect(m.updates.map((u) => u.status)).toEqual(["incerta", "falhou"]);
+  });
+
+  it("Pix que não ficou registrado não é entregue", async () => {
+    m.reservas.push({ acao: "nova", id: "c", chave: "k" });
+    m.cobrar.mockResolvedValue({ ok: true, resultado: { tipo: "pix", referenciaGateway: "O", qrCodeTexto: "QR", qrCodeImagemUrl: null } });
+    m.falhaSalvar = true;
+    await expect(cobrarPedidoWhatsapp("p", "pix")).rejects.toThrow("Pix não registrado");
+    m.falhaSalvar = false;
+  });
+
+  it("cartão recusado que volta como em análise não trava o pedido", async () => {
+    m.consultar.mockResolvedValue({ status: 200, dados: { status: "failed" } });
+    m.cobrar.mockResolvedValue({ ok: true, resultado: { tipo: "cartao", referenciaGateway: "O", status: "em_analise", mensagem: null } });
+    m.reservas.push({ acao: "ocupada", status: "em_analise", id: "c0", referencia: "O0" }, { acao: "nova", id: "c1", chave: "k" });
+    expect(await cobrarPedidoWhatsapp("p", "cartao", cartao)).toMatchObject({ status: "recusado" });
+    expect(m.updates.map((u) => u.status)).toEqual(["recusada", "recusada"]);
+  });
+
+  it("consulta que falha mantém o bloqueio", async () => {
+    m.consultar.mockResolvedValue({ status: 500, dados: null });
+    m.reservas.push({ acao: "ocupada", status: "em_analise", id: "c0", referencia: "O0" });
+    expect(await cobrarPedidoWhatsapp("p", "cartao", cartao)).toEqual({ estado: "ocupada" });
+    expect(m.cobrar).not.toHaveBeenCalled();
   });
 
   it("Pix aberto é reenviado sem nova cobrança", async () => {

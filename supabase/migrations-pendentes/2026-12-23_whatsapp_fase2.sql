@@ -98,7 +98,7 @@ begin
       end if;
       return jsonb_build_object('acao', 'cancelar_pix', 'id', c.id, 'referencia', c.referencia);
     else
-      return jsonb_build_object('acao', 'ocupada');
+      return jsonb_build_object('acao', 'ocupada', 'id', c.id, 'status', c.status, 'referencia', c.referencia);
     end if;
   end if;
 

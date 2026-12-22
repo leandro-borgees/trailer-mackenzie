@@ -16,6 +16,7 @@ interface Reserva {
   acao: "nova" | "reusar" | "cancelar_pix" | "ocupada" | "paga" | "indisponivel";
   id?: string;
   chave?: string;
+  status?: string;
   qr_code?: string;
   referencia?: string | null;
 }
@@ -23,13 +24,23 @@ interface Reserva {
 // um Pix (PT15M no Mercado Pago)
 const PIX_MS = 15 * 60_000;
 
+async function lerOrder(lojaId: string, orderId: string, cancelar: boolean) {
+  const token = (await getConfiguracaoPagamentoSecreta(lojaId)).mercadoPagoAccessToken;
+  if (!token) return null;
+  if (cancelar) await cancelarOrderMercadoPago(token, orderId);
+  const { dados } = await consultarMercadoPago(token, `/v1/orders/${encodeURIComponent(orderId)}`);
+  return dados as { status?: string; status_detail?: string } | null;
+}
+
+/** Cartão "em análise" que o Mercado Pago já deu como perdido. Consulta que falha = continua bloqueado. */
+async function cartaoRecusado(lojaId: string, orderId: string): Promise<boolean> {
+  const o = await lerOrder(lojaId, orderId, false).catch(() => null);
+  return o?.status === "failed" || o?.status === "canceled";
+}
+
 /** true só quando o Mercado Pago confirma que aquele Pix não pode mais ser pago. Nunca decide pelo relógio. */
 async function pixMorto(lojaId: string, orderId: string): Promise<boolean> {
-  const token = (await getConfiguracaoPagamentoSecreta(lojaId)).mercadoPagoAccessToken;
-  if (!token) return false;
-  await cancelarOrderMercadoPago(token, orderId);
-  const { dados } = await consultarMercadoPago(token, `/v1/orders/${encodeURIComponent(orderId)}`);
-  const o = dados as { status?: string; status_detail?: string } | null;
+  const o = await lerOrder(lojaId, orderId, true);
   return !!o && (o.status === "canceled" || o.status === "failed" || o.status_detail === "expired");
 }
 
@@ -64,6 +75,10 @@ export async function cobrarPedidoWhatsapp(pedidoId: string, metodo: "pix" | "ca
     await marcar(reserva.id!, { status: "cancelada" });
     reserva = await reservar();
   }
+  if (reserva.acao === "ocupada" && reserva.status === "em_analise" && reserva.referencia && (await cartaoRecusado(pedido.loja_id, reserva.referencia))) {
+    await marcar(reserva.id!, { status: "recusada" });
+    reserva = await reservar();
+  }
   if (reserva.acao === "reusar") return { estado: "pix", codigo: reserva.qr_code! };
   if (reserva.acao !== "nova") return { estado: reserva.acao === "cancelar_pix" ? "ocupada" : reserva.acao };
 
@@ -88,10 +103,19 @@ export async function cobrarPedidoWhatsapp(pedidoId: string, metodo: "pix" | "ca
   }
   const r = cobrado.resultado;
   if (r.tipo === "pix") {
-    await marcar(reserva.id!, { status: "aberta", referencia: r.referenciaGateway, qr_code: r.qrCodeTexto, expira_em: new Date(Date.now() + PIX_MS).toISOString() });
+    // o código só sai se ficou registrado como a cobrança viva: senão nasceria um segundo Pix pagável
+    const salvo = await db
+      .from("whatsapp_cobrancas")
+      .update({ status: "aberta", referencia: r.referenciaGateway, qr_code: r.qrCodeTexto, expira_em: new Date(Date.now() + PIX_MS).toISOString(), atualizado_em: new Date().toISOString() })
+      .eq("id", reserva.id!)
+      .eq("status", "criando")
+      .select("id");
+    if (salvo.error || salvo.data?.length !== 1) throw new Error(`Pix não registrado: ${salvo.error?.message ?? "a reserva mudou"}`);
     return { estado: "pix", codigo: r.qrCodeTexto };
   }
-  const status = { aprovado: "aprovada", recusado: "recusada", em_analise: "em_analise" }[r.status];
+  // a Orders API também recusa como "failed", que o mapeamento do site lê como em análise
+  const final = r.status === "em_analise" && (await cartaoRecusado(pedido.loja_id, r.referenciaGateway)) ? "recusado" : r.status;
+  const status = { aprovado: "aprovada", recusado: "recusada", em_analise: "em_analise" }[final];
   await marcar(reserva.id!, { status, referencia: r.referenciaGateway });
-  return { estado: "cartao", status: r.status, mensagem: r.mensagem };
+  return { estado: "cartao", status: final, mensagem: r.mensagem };
 }

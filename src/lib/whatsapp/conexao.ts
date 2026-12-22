@@ -1,9 +1,10 @@
 // Conectar o número da loja (Embedded Signup v4) com override de webhook POR NÚMERO. Só servidor.
-import { randomInt } from "node:crypto";
+import { createHmac } from "node:crypto";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { URL_WEBHOOK, urlBase } from "./config";
 import {
   definirWebhookDoNumero,
+  ErroMeta,
   garantirAssinaturaDaWaba,
   listarNumeros,
   registrarNumero,
@@ -11,6 +12,12 @@ import {
   webhookDoNumero,
 } from "./meta";
 import { numeroDaLoja } from "./servidor";
+
+/** Sempre o mesmo pro mesmo número: registrar de novo exige o PIN anterior. */
+function pinDoNumero(phoneNumberId: string): string {
+  const h = createHmac("sha256", `whatsapp-pin:v1:${process.env.WHATSAPP_APP_SECRET}`).update(phoneNumberId).digest();
+  return String(h.readUInt32BE(0) % 1_000_000).padStart(6, "0");
+}
 
 /** Erro com texto pra mostrar ao lojista. */
 export class ErroConexao extends Error {}
@@ -45,14 +52,16 @@ export async function conectarNumero(lojaId: string, p: PedidoConexao): Promise<
     .insert({ loja_id: lojaId, waba_id: p.wabaId, phone_number_id: escolhido.id, numero_exibicao: exibicao, coexistencia: p.coexistencia });
   if (gravado.error) throw new ErroConexao(gravado.error.code === "23505" ? "Esse número já está em outra loja." : "Não consegui gravar o número.");
   try {
-    const pin = p.coexistencia ? null : String(randomInt(1_000_000)).padStart(6, "0");
+    const pin = p.coexistencia ? null : pinDoNumero(numero.phoneNumberId);
     const segredo = await db.from("whatsapp_numeros_secretos").insert({ loja_id: lojaId, access_token: accessToken, pin });
     if (segredo.error) throw new Error(segredo.error.message);
     if (pin) await registrarNumero(numero, pin);
     // por último: a partir daqui as mensagens chegam neste sistema
     await definirWebhookDoNumero(numero, URL_WEBHOOK());
   } catch (e) {
-    // sem override as mensagens iriam para o outro sistema: não fica "conectado" pela metade
+    // sem override as mensagens iriam para o outro sistema: não fica "conectado" pela metade.
+    // num timeout o override pode ter sido gravado: tenta limpar antes de perder o token
+    await definirWebhookDoNumero(numero, "").catch(() => {});
     await db.from("whatsapp_numeros").delete().eq("loja_id", lojaId);
     throw e;
   }
@@ -66,6 +75,8 @@ export async function desconectarNumero(lojaId: string): Promise<void> {
     try {
       await definirWebhookDoNumero(numero, "");
     } catch (e) {
+      // sem resposta: sem o token ninguém mais tiraria o override, então não apaga
+      if (e instanceof ErroMeta && e.incerto) throw new ErroConexao("A Meta não respondeu. Tente desconectar de novo.");
       // token já revogado na Meta não impede de desconectar aqui
       console.error("[whatsapp] override não removido", e instanceof Error ? e.message : e);
     }

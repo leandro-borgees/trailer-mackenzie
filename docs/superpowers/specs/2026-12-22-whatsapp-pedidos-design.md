@@ -74,8 +74,8 @@ developers.openai.com/api/docs/models/gpt-6.2-sol e /guides/images-vision). Áud
   estiver (POST sem corpo apaga override de WABA). Desconectar tira só o override do número.
 - **Atendimento:** Gestão > WhatsApp: assumir, responder (janela de 24 h) e devolver. Resposta pelo celular (coexistência,
   `smb_message_echoes`) também assume. Não há devolução automática.
-- **Sem cobertura:** recusa de cartão em análise só se resolve sozinha se aprovada; recusada depois, o pedido fica bloqueado até a
-  loja cancelar. `vw_pedidos_admin` ainda não traz `canal` (sem selo "WhatsApp") e o `schema-ifood-condominio.sql` não foi atualizado.
+- **Cartão em análise:** na próxima tentativa o bot consulta a order; `failed`/`canceled` libera outra cobrança.
+- **Sem cobertura:** `vw_pedidos_admin` ainda não traz `canal` (sem selo "WhatsApp") e o `schema-ifood-condominio.sql` não foi atualizado.
 
 ## Cuidados para as próximas fases
 

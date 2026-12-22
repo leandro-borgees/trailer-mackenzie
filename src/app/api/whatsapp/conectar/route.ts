@@ -31,6 +31,6 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ ok: true });
   } catch (e) {
     console.error("[whatsapp] desconectar", e instanceof Error ? e.message : e);
-    return NextResponse.json({ error: "Não deu pra desconectar agora." }, { status: 500 });
+    return NextResponse.json({ error: e instanceof ErroConexao ? e.message : "Não deu pra desconectar agora." }, { status: 500 });
   }
 }
