@@ -152,7 +152,7 @@ export function EstoqueProduto({
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-xs font-bold text-admin-muted-foreground">Disponível para vender</p>
-            <p className={cn("text-3xl font-extrabold tabular-nums", produto.saldo < 0 ? "text-admin-destructive" : "text-admin-foreground")}>
+            <p className={cn("text-3xl font-extrabold tabular-nums", p.disponivel <= 0 ? "text-sit-erro" : "text-admin-foreground")}>
               {p.disponivel} <span className="text-sm font-semibold text-admin-muted-foreground">un.</span>
             </p>
             {produto.reservado > 0 && (

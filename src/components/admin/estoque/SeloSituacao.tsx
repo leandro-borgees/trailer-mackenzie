@@ -1,3 +1,4 @@
+import { FUNDO_SITUACAO } from "@/components/admin/mesaviva/shared";
 import { cn } from "@/lib/cn";
 import type { Situacao } from "@/lib/estoque/previsao";
 
@@ -11,12 +12,12 @@ export const ROTULO_SITUACAO: Record<Situacao, string> = {
 };
 
 const tons: Record<Situacao, string> = {
-  divergencia: "bg-admin-destructive-soft text-admin-destructive",
-  esgotado: "bg-admin-destructive-soft text-admin-destructive",
-  repor_hoje: "bg-admin-warning-soft text-admin-warning-foreground",
-  repor_breve: "bg-admin-info-soft text-admin-info",
-  ok: "bg-admin-success-soft text-admin-success",
-  insuficiente: "bg-admin-muted text-admin-muted-foreground",
+  divergencia: FUNDO_SITUACAO.erro,
+  esgotado: FUNDO_SITUACAO.erro,
+  repor_hoje: FUNDO_SITUACAO.pendente,
+  repor_breve: FUNDO_SITUACAO.entrega,
+  ok: FUNDO_SITUACAO.pronto,
+  insuficiente: FUNDO_SITUACAO.concluido,
 };
 
 export function SeloSituacao({ situacao, className }: { situacao: Situacao; className?: string }) {

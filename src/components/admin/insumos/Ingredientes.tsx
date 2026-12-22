@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, ChevronRight, Info, Plus } from "lucide-react";
-import { EmptyState, Panel, SearchBox } from "@/components/admin/mesaviva/shared";
+import { Abas, COR_SITUACAO, EmptyState, FUNDO_SITUACAO, Panel, SearchBox } from "@/components/admin/mesaviva/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
 import { Input } from "@/components/ui/shadcn/input";
@@ -22,7 +22,7 @@ const TODAS: Unidade[] = ["kg", "g", "L", "ml", "un"];
 
 function Selo({ i }: { i: Ingrediente }) {
   const d = disponivel(i);
-  const [texto, cor] = d < 0 ? ["Saldo negativo", "bg-admin-destructive-soft text-admin-destructive"] : d === 0 ? ["Sem estoque", "bg-admin-destructive-soft text-admin-destructive"] : estoqueBaixo(i) ? ["Estoque baixo", "bg-admin-warning-soft text-admin-warning-foreground"] : ["Em estoque", "bg-admin-muted text-admin-muted-foreground"];
+  const [texto, cor] = d < 0 ? ["Saldo negativo", FUNDO_SITUACAO.erro] : d === 0 ? ["Sem estoque", FUNDO_SITUACAO.erro] : estoqueBaixo(i) ? ["Estoque baixo", FUNDO_SITUACAO.pendente] : ["Em estoque", FUNDO_SITUACAO.pronto];
   return <span className={cn("inline-flex items-center rounded-full px-2.5 py-1 text-xs font-bold", cor)}>{texto}</span>;
 }
 
@@ -163,7 +163,7 @@ function FormMovimento({ i, acao, onFim, demo }: { i: Ingrediente; acao: Acao; o
     <form onSubmit={salvar} className="space-y-4 rounded-lg bg-admin-muted p-4">
       {acao === "entrada" && (
         <label className="flex min-h-11 items-center gap-3 text-sm font-semibold text-admin-foreground">
-          <input type="checkbox" checked={emPacotes} onChange={(e) => setEmPacotes(e.target.checked)} className="size-5 accent-[#7c1c1c]" />
+          <input type="checkbox" checked={emPacotes} onChange={(e) => setEmPacotes(e.target.checked)} className="size-5 accent-[var(--admin-primary)]" />
           Veio em embalagens
         </label>
       )}
@@ -226,7 +226,7 @@ function Movimentacoes({ i, demo }: { i: Ingrediente; demo: boolean }) {
             </span>
           </span>
           <span className="flex-none text-right tabular-nums">
-            <span className={cn("block font-extrabold", m.delta < 0 ? "text-admin-destructive" : "text-admin-success")}>
+            <span className={cn("block font-extrabold", m.delta < 0 ? "text-sit-erro" : "text-sit-pronto")}>
               {m.delta > 0 ? "+" : ""}{formatarQtd(m.delta, i.base)}
             </span>
             <span className="block text-xs text-admin-muted-foreground">saldo {formatarQtd(m.saldoDepois, i.base)}</span>
@@ -284,31 +284,31 @@ function afetadosPor(i: Ingrediente, produtos: ProdutoFicha[], porId: Map<string
   return lista;
 }
 
-type AbaDetalhe = "dados" | "movimentacoes" | "afetados";
+type AbaDetalhe = "saldo" | "movimentacoes" | "afetados" | "dados";
 
 function Detalhe({ i, dados, porId }: { i: Ingrediente; dados: DadosInsumos; porId: Map<string, Ingrediente> }) {
-  const [aba, setAba] = useState<AbaDetalhe>("afetados");
+  const [aba, setAba] = useState<AbaDetalhe>("saldo");
   const [acao, setAcao] = useState<Acao | null>(null);
   const demo = !!dados.demonstracao;
   const afetados = afetadosPor(i, dados.produtos, porId);
   return (
     <div className="min-w-0 space-y-4">
-      <div role="tablist" className="flex border-b border-admin-border sm:gap-1">
-        {([["dados", "Dados"], ["movimentacoes", "Movimentações"], ["afetados", "Produtos afetados"]] as const).map(([k, rotulo]) => (
-          <button key={k} type="button" role="tab" aria-selected={aba === k} onClick={() => setAba(k)} className={cn("-mb-px min-h-11 border-b-2 px-2 text-[13px] font-bold leading-tight sm:px-3 sm:text-sm", aba === k ? "border-admin-primary text-admin-primary" : "border-transparent text-admin-muted-foreground")}>
-            {rotulo}
-          </button>
-        ))}
+      <div className="[&>[role=tablist]]:overflow-y-hidden [&>[role=tablist]]:[scrollbar-width:none]">
+      <Abas
+        itens={[{ valor: "saldo", rotulo: "Saldo" }, { valor: "movimentacoes", rotulo: "Movimentações" }, { valor: "afetados", rotulo: "Produtos afetados" }, { valor: "dados", rotulo: "Dados" }]}
+        valor={aba}
+        onChange={(v) => setAba(v as AbaDetalhe)}
+      />
       </div>
 
       {aba === "dados" && <FormIngrediente key={i.id} lojaId={dados.lojaId} ingrediente={i} onSalvo={() => {}} demo={demo} />}
       {aba === "movimentacoes" && <Movimentacoes i={i} demo={demo} />}
-      {aba === "afetados" && (
+      {aba === "saldo" && (
         <>
           <div className="grid grid-cols-2 gap-3">
             <div className="rounded-lg border border-admin-border p-3">
               <p className="text-xs font-bold text-admin-muted-foreground">Saldo disponível</p>
-              <p className={cn("mt-1 text-2xl font-extrabold tabular-nums", disponivel(i) < 0 ? "text-admin-destructive" : "text-admin-foreground")}>{formatarQtd(disponivel(i), i.base)}</p>
+              <p className={cn("mt-1 text-2xl font-extrabold tabular-nums", disponivel(i) <= 0 ? COR_SITUACAO.erro : estoqueBaixo(i) ? COR_SITUACAO.pendente : "text-admin-foreground")}>{formatarQtd(disponivel(i), i.base)}</p>
               {i.reservado > 0 && <p className="mt-1 text-xs text-admin-muted-foreground">{formatarQtd(i.saldo, i.base)} em estoque, {formatarQtd(i.reservado, i.base)} reservados</p>}
             </div>
             <div className="rounded-lg border border-admin-border p-3">
@@ -322,6 +322,10 @@ function Detalhe({ i, dados, porId }: { i: Ingrediente; dados: DadosInsumos; por
               <AlertTriangle className="size-4 flex-none" /> O saldo ficou negativo, em geral por venda de marketplace já confirmada. Confira o que você tem e faça uma conferência de saldo.
             </p>
           )}
+        </>
+      )}
+      {aba === "afetados" && (
+        <>
           {afetados.length === 0 ? (
             <p className="text-sm text-admin-muted-foreground">Nenhuma ficha técnica usa este ingrediente ainda. Abra um produto no cardápio, na aba Ficha técnica.</p>
           ) : (
@@ -348,7 +352,7 @@ function Detalhe({ i, dados, porId }: { i: Ingrediente; dados: DadosInsumos; por
         </>
       )}
 
-      {aba !== "dados" &&
+      {(aba === "saldo" || aba === "movimentacoes") &&
         (acao ? (
           <FormMovimento key={acao} i={i} acao={acao} demo={demo} onFim={() => setAcao(null)} />
         ) : (
@@ -400,7 +404,7 @@ export function Ingredientes({ dados }: { dados: DadosInsumos }) {
               <li key={i.id}>
                 <button type="button" onClick={() => setAbertoId(i.id)} className="flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left hover:bg-admin-muted/50 sm:px-5">
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate font-extrabold text-admin-foreground">{i.nome}</span>
+                    <span className="block break-words font-extrabold text-admin-foreground">{i.nome}</span>
                     <span className="mt-0.5 block text-xs text-admin-muted-foreground">
                       {formatarQtd(disponivel(i), i.base)} disponíveis
                       {i.reservado > 0 && ` · ${formatarQtd(i.reservado, i.base)} reservados`}
@@ -462,8 +466,8 @@ export function CancelamentosIngredientes({ dados }: { dados: DadosInsumos }) {
   }
 
   return (
-    <div className="rounded-xl border border-admin-warning/30 bg-admin-warning-soft p-4">
-      <p className="text-sm font-extrabold text-admin-warning-foreground">Pedidos cancelados depois de pagos: os ingredientes voltam?</p>
+    <div className={cn("rounded-xl p-4", FUNDO_SITUACAO.pendente)}>
+      <p className="text-sm font-extrabold">Pedidos cancelados depois de pagos: os ingredientes voltam?</p>
       <p className="mt-1 text-xs text-admin-warning-foreground">Se ainda não tinha sido preparado, devolva ao estoque. Se já foi pra chapa, registre como perda.</p>
       <ul className="mt-2 divide-y divide-admin-warning/20">
         {dados.cancelamentos.map((c) => (
@@ -472,8 +476,8 @@ export function CancelamentosIngredientes({ dados }: { dados: DadosInsumos }) {
               <b>#{c.pedidoId.slice(0, 8)}</b> · {c.itens} · {fmtData.format(new Date(c.criadoEm))}
             </span>
             <span className="flex gap-2">
-              <Button size="sm" className="h-10 flex-1" disabled={ocupado} onClick={() => resolver(c.pedidoId, "retorno")}>Voltar ao estoque</Button>
-              <Button size="sm" variant="outline" className="h-10 flex-1" disabled={ocupado} onClick={() => resolver(c.pedidoId, "perda")}>Registrar perda</Button>
+              <Button size="sm" variant="outline" className="h-11 flex-1" disabled={ocupado} onClick={() => resolver(c.pedidoId, "retorno")}>Voltar ao estoque</Button>
+              <Button size="sm" variant="outline" className="h-11 flex-1" disabled={ocupado} onClick={() => resolver(c.pedidoId, "perda")}>Registrar perda</Button>
             </span>
           </li>
         ))}

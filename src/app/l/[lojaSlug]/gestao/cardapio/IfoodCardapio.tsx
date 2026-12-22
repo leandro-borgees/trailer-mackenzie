@@ -3,7 +3,6 @@
 // Telas do Catalog do iFood no Cardápio: enviar produto, canais, lote e conferência do que está no iFood.
 // Cada ação só roda por clique do lojista; o servidor revalida loja e produto (nada aqui é confiado).
 import { useState } from "react";
-import { Eye, Layers, Send, UploadCloud } from "lucide-react";
 import { Button } from "@/components/ui/shadcn/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
 import { Input } from "@/components/ui/shadcn/input";
@@ -78,18 +77,18 @@ export function DialogoEnviarIfood({ lojaId, produto, jaNoIfood, aberto, onFecha
             {produto ? <b>{produto.nome}</b> : null}
             {jaNoIfood
               ? ". Reenviar substitui o item inteiro no iFood (nome, preço, complementos): o que foi mudado só lá se perde."
-              : `. Vai criar o produto no cardápio do iFood${produto?.categoria ? ` na categoria "${produto.categoria}"` : ""}, com os complementos. O cardápio do Trailler não muda.`}
+              : `. Vai criar o produto no cardápio do iFood${produto?.categoria ? ` na categoria "${produto.categoria}"` : ""}, com os complementos. O cardápio da MesaViva não muda.`}
           </DialogDescription>
         </DialogHeader>
         <fieldset className="space-y-3" disabled={trabalhando}>
           <legend className="text-sm font-bold text-admin-foreground">Preço e disponibilidade por canal (opcional)</legend>
           <p className="text-xs text-admin-muted-foreground">Deixe em branco para valer igual em todos os canais. Esses valores ficam só no iFood.</p>
           {CANAIS.map((c) => (
-            <div key={c.contexto} className="flex flex-wrap items-center gap-3">
-              <span className="w-40 text-sm font-semibold">{c.nome}</span>
-              <Input className="w-32" inputMode="decimal" placeholder={produto ? formatMoney(precoBase(produto)) : "Preço"} aria-label={`Preço no canal ${c.nome}`} value={precos[c.contexto]} onChange={(e) => setPrecos({ ...precos, [c.contexto]: e.target.value })} />
-              <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={pausado[c.contexto]} onChange={(e) => setPausado({ ...pausado, [c.contexto]: e.target.checked })} />
+            <div key={c.contexto} className="grid grid-cols-[minmax(0,1fr)_8rem] items-center gap-x-3 rounded-lg border border-admin-border px-3 py-2 sm:grid-cols-[minmax(0,1fr)_8rem_auto]">
+              <span className="text-sm font-semibold">{c.nome}</span>
+              <Input inputMode="decimal" placeholder={produto ? formatMoney(precoBase(produto)) : "Preço"} aria-label={`Preço no canal ${c.nome}`} value={precos[c.contexto]} onChange={(e) => setPrecos({ ...precos, [c.contexto]: e.target.value })} />
+              <label className="col-span-2 flex min-h-11 cursor-pointer items-center gap-2 text-sm sm:col-span-1">
+                <input type="checkbox" className="size-5 accent-[var(--admin-primary)]" checked={pausado[c.contexto]} onChange={(e) => setPausado({ ...pausado, [c.contexto]: e.target.checked })} />
                 Pausado neste canal
               </label>
             </div>
@@ -97,24 +96,24 @@ export function DialogoEnviarIfood({ lojaId, produto, jaNoIfood, aberto, onFecha
         </fieldset>
         <fieldset className="space-y-2" disabled={trabalhando}>
           <legend className="text-sm font-bold text-admin-foreground">Horário de venda no iFood (opcional)</legend>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={limitar} onChange={(e) => setLimitar(e.target.checked)} />
+          <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
+            <input type="checkbox" className="size-5 accent-[var(--admin-primary)]" checked={limitar} onChange={(e) => setLimitar(e.target.checked)} />
             Vender só em dias e horários específicos
           </label>
           {limitar && (
             <div className="space-y-2">
-              <div className="flex flex-wrap gap-3 text-sm">
+              <div className="flex flex-wrap gap-2 text-sm">
                 {DIAS_SEMANA.map((d) => (
-                  <label key={d} className="flex items-center gap-1">
-                    <input type="checkbox" checked={dias.includes(d)} onChange={(e) => setDias(e.target.checked ? [...dias, d] : dias.filter((x) => x !== d))} />
+                  <label key={d} className="flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border border-admin-border px-3 has-[:checked]:bg-admin-muted has-[:checked]:font-bold">
+                    <input type="checkbox" className="size-4 accent-[var(--admin-primary)]" checked={dias.includes(d)} onChange={(e) => setDias(e.target.checked ? [...dias, d] : dias.filter((x) => x !== d))} />
                     {NOME_DO_DIA[d]}
                   </label>
                 ))}
               </div>
               <div className="flex items-center gap-2 text-sm">
-                <Input type="time" className="w-32" aria-label="Início" value={inicio} onChange={(e) => setInicio(e.target.value)} />
+                <Input type="time" className="w-32 min-w-0" aria-label="Início" value={inicio} onChange={(e) => setInicio(e.target.value)} />
                 até
-                <Input type="time" className="w-32" aria-label="Fim" value={fim} onChange={(e) => setFim(e.target.value)} />
+                <Input type="time" className="w-32 min-w-0" aria-label="Fim" value={fim} onChange={(e) => setFim(e.target.value)} />
               </div>
               <p className="text-xs text-admin-muted-foreground">Vale só ao enviar ou reenviar o item inteiro. Sem isso, fica à venda o dia todo.</p>
             </div>
@@ -174,34 +173,43 @@ export function DialogoLoteIfood({ lojaId, produtos, aberto, onFechar }: { lojaI
       <DialogContent className="max-h-[92vh] max-w-2xl overflow-y-auto">
         <DialogHeader className="text-left">
           <DialogTitle>Atualizar vários produtos no iFood</DialogTitle>
-          <DialogDescription>Pausar, reativar ou reajustar o preço de uma vez. Só entram produtos que o Trailler enviou ao iFood. O reajuste de preço vale só no iFood: o preço aqui no Trailler não muda.</DialogDescription>
+          <DialogDescription>Pausar, reativar ou reajustar o preço de uma vez. Só entram produtos que a MesaViva enviou ao iFood. O reajuste de preço vale só no iFood: o preço aqui não muda.</DialogDescription>
         </DialogHeader>
         {produtos.length === 0 ? (
           <p className="text-sm text-admin-muted-foreground">Nenhum produto foi enviado ao iFood ainda.</p>
         ) : (
           <>
-            <div className="flex items-center gap-3 text-sm">
-              <button type="button" className="font-bold underline" onClick={() => setMarcados(new Set(produtos.map((p) => p.id)))}>Marcar todos</button>
-              <button type="button" className="font-bold underline" onClick={() => setMarcados(new Set())}>Limpar</button>
+            <div className="flex items-center gap-4 text-sm">
+              <button type="button" className="min-h-11 font-bold underline" onClick={() => setMarcados(new Set(produtos.map((p) => p.id)))}>Marcar todos</button>
+              <button type="button" className="min-h-11 font-bold underline" onClick={() => setMarcados(new Set())}>Limpar</button>
               <span className="text-admin-muted-foreground">{marcados.size} marcado(s)</span>
             </div>
             <ul className="max-h-64 space-y-1 overflow-y-auto rounded-md border border-admin-border p-2">
               {produtos.map((p) => (
                 <li key={p.id}>
-                  <label className="flex items-center gap-3 rounded px-2 py-1.5 text-sm hover:bg-admin-muted">
-                    <input type="checkbox" checked={marcados.has(p.id)} onChange={() => alternar(p.id)} />
-                    <span className="flex-1 truncate font-semibold">{p.nome}</span>
+                  <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded px-2 text-sm hover:bg-admin-muted has-[:checked]:bg-admin-muted">
+                    <input type="checkbox" className="size-5 flex-none accent-[var(--admin-primary)]" checked={marcados.has(p.id)} onChange={() => alternar(p.id)} />
+                    <span className="min-w-0 flex-1 truncate font-semibold">{p.nome}</span>
                     <span className="tabular-nums text-admin-muted-foreground">{formatMoney(precoBase(p))}</span>
                   </label>
                 </li>
               ))}
             </ul>
-            <div className="flex flex-wrap items-center gap-2">
-              <Button variant="outline" disabled={trabalhando} onClick={() => aplicar("pausar")}>Pausar no iFood</Button>
-              <Button variant="outline" disabled={trabalhando} onClick={() => aplicar("reativar")}>Reativar no iFood</Button>
-              <span className="mx-1 text-admin-muted-foreground">|</span>
-              <Input className="w-24" inputMode="decimal" placeholder="% ex.: 10" aria-label="Percentual de reajuste" value={percentual} onChange={(e) => setPercentual(e.target.value)} />
-              <Button disabled={trabalhando} onClick={() => aplicar("preco")}>Reajustar preço no iFood</Button>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-2 rounded-lg border border-admin-border p-3">
+                <p className="text-xs font-bold text-admin-muted-foreground">Disponibilidade</p>
+                <div className="flex flex-wrap gap-2">
+                  <Button variant="outline" disabled={trabalhando} onClick={() => aplicar("pausar")}>Pausar no iFood</Button>
+                  <Button variant="outline" disabled={trabalhando} onClick={() => aplicar("reativar")}>Reativar no iFood</Button>
+                </div>
+              </div>
+              <div className="space-y-2 rounded-lg border border-admin-border p-3">
+                <p className="text-xs font-bold text-admin-muted-foreground">Preço (percentual)</p>
+                <div className="flex flex-wrap gap-2">
+                  <Input className="w-24" inputMode="decimal" placeholder="% ex.: 10" aria-label="Percentual de reajuste" value={percentual} onChange={(e) => setPercentual(e.target.value)} />
+                  <Button disabled={trabalhando} onClick={() => aplicar("preco")}>Reajustar preço no iFood</Button>
+                </div>
+              </div>
             </div>
           </>
         )}
@@ -255,10 +263,10 @@ export function DialogoCardapioIfood({ lojaId, aberto, onFechar }: { lojaId: str
                 <h3 className="text-sm font-extrabold">{c.nome} <span className="font-normal text-admin-muted-foreground">({c.itens.length})</span></h3>
                 <ul className="mt-1 divide-y divide-admin-border rounded-md border border-admin-border text-sm">
                   {c.itens.map((i) => (
-                    <li key={i.id} className="flex items-center gap-3 px-3 py-1.5">
-                      <span className="flex-1 truncate">{i.nome}{i.horarios.length > 0 && <span className="ml-2 text-xs text-admin-muted-foreground">⏰ {i.horarios.join(" · ")}</span>}</span>
+                    <li key={i.id} className="flex items-center gap-3 px-3 py-2">
+                      <span className="min-w-0 flex-1 break-words">{i.nome}{i.horarios.length > 0 && <span className="ml-2 text-xs text-admin-muted-foreground">⏰ {i.horarios.join(" · ")}</span>}</span>
                       <span className="tabular-nums">{formatMoney(i.preco)}</span>
-                      <span className={i.status === "UNAVAILABLE" ? "text-admin-muted-foreground" : "text-admin-success"}>{i.status === "UNAVAILABLE" ? "Pausado" : "À venda"}</span>
+                      <span className={i.status === "UNAVAILABLE" ? "font-bold text-sit-erro" : "font-bold text-sit-pronto"}>{i.status === "UNAVAILABLE" ? "Pausado" : "À venda"}</span>
                     </li>
                   ))}
                 </ul>
@@ -331,23 +339,5 @@ export function DialogoEnviarTodos({ lojaId, produtos, aberto, onFechar, aoVincu
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  );
-}
-
-export function BarraIfood({ onVer, onLote, onEnviarTodos, faltam }: { onVer: () => void; onLote: () => void; onEnviarTodos: () => void; faltam: number }) {
-  return (
-    <div className="flex flex-wrap gap-2">
-      {faltam > 0 && <Button variant="outline" className="h-11" onClick={onEnviarTodos}><Send /> Enviar todos ao iFood ({faltam})</Button>}
-      <Button variant="outline" className="h-11" onClick={onVer}><Eye /> Ver no iFood</Button>
-      <Button variant="outline" className="h-11" onClick={onLote}><Layers /> Atualizar em lote</Button>
-    </div>
-  );
-}
-
-export function BotaoIfoodProduto({ nome, noIfood, onClick }: { nome: string; noIfood: boolean; onClick: () => void }) {
-  return (
-    <Button variant="ghost" size="icon" aria-label={noIfood ? `Atualizar ${nome} no iFood` : `Enviar ${nome} ao iFood`} title={noIfood ? "No iFood: atualizar" : "Enviar ao iFood"} onClick={onClick}>
-      <UploadCloud className={noIfood ? "size-4 text-admin-success" : "size-4"} />
-    </Button>
   );
 }

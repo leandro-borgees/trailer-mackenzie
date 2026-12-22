@@ -2,11 +2,11 @@
 
 import { PublicadosSemEstoque } from "@/components/admin/estoque/PublicadosSemEstoque";
 import { useEffect, Fragment, useMemo, useState } from "react";
-import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { ChevronDown } from "lucide-react";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
-import { EmptyState, PageHeader, Panel, SearchBox, Segmented } from "@/components/admin/mesaviva/shared";
+import { Abas, EmptyState, FUNDO_SITUACAO, PageHeader, Panel, SearchBox } from "@/components/admin/mesaviva/shared";
+import { Chips } from "@/components/admin/estoque/Chips";
 import { Button } from "@/components/ui/shadcn/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
 import { useToast } from "@/components/ui/toast/toast-context";
@@ -21,17 +21,14 @@ import { cn } from "@/lib/cn";
 import { CancelamentosIngredientes, Ingredientes } from "@/components/admin/insumos/Ingredientes";
 import type { DadosInsumos } from "@/lib/insumos/tipos";
 
-const ABAS = ["Reposição", "Saldo", "Movimentações", "Ingredientes"];
-const titulos: Record<string, { titulo: string; descricao: string }> = {
-  Reposição: { titulo: "O que precisa repor", descricao: "Pelo ritmo de venda dos últimos 15 dias e o prazo do seu fornecedor." },
-  Saldo: { titulo: "Saldo", descricao: "Unidades por produto. Ligue o controle só no que você quer contar." },
-  Movimentações: { titulo: "Movimentações", descricao: "Entradas, vendas, perdas e contagens, da mais recente pra mais antiga." },
-  Ingredientes: { titulo: "Ingredientes", descricao: "O que vai nos seus produtos. O mesmo saldo serve a todos os pratos que usam o ingrediente." },
-};
+const ABAS = ["Estoque", "Movimentações", "Ingredientes"];
+type Filtro = "todos" | "repor" | "sem-controle";
+const precisaRepor = (p: ProdutoEstoque) => p.ativo && !["ok", "insuficiente"].includes(p.previsao.situacao);
+const unidades = (p: ProdutoEstoque) => (p.reservado > 0 ? `${p.saldo} em estoque, ${p.reservado} reservadas` : `${p.saldo} em estoque`);
 
 const fmtData = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });
 const campoSelect =
-  "h-10 w-full rounded-md border border-admin-input bg-admin-card px-3 text-sm text-admin-foreground outline-none focus-visible:ring-2 focus-visible:ring-admin-ring sm:w-56";
+  "h-11 w-full rounded-md border border-admin-input bg-admin-card px-3 text-sm text-admin-foreground outline-none focus-visible:ring-2 focus-visible:ring-admin-ring sm:w-56";
 
 type Aberto = { id: string; acao: AcaoEstoque | null };
 
@@ -39,6 +36,7 @@ function Detalhes({ p, onAbrir }: { p: ProdutoEstoque; onAbrir: (a: Aberto) => v
   const v = p.previsao;
   return (
     <div className="space-y-3 rounded-lg bg-admin-muted/60 p-4 text-sm">
+      <p className="text-xs text-admin-muted-foreground">{unidades(p)}</p>
       <dl className="grid gap-3 sm:grid-cols-3">
         <div>
           <dt className="text-xs font-bold text-admin-muted-foreground">Consumo observado</dt>
@@ -61,11 +59,14 @@ function Detalhes({ p, onAbrir }: { p: ProdutoEstoque; onAbrir: (a: Aberto) => v
         </p>
       ))}
       <div className="flex flex-col gap-2 sm:flex-row">
-        <Button className="h-11" onClick={() => onAbrir({ id: p.produtoId, acao: "entrada" })}>
+        <Button variant="outline" className="h-11" onClick={() => onAbrir({ id: p.produtoId, acao: "entrada" })}>
           Registrar entrada
         </Button>
         <Button variant="outline" className="h-11" onClick={() => onAbrir({ id: p.produtoId, acao: "ajuste" })}>
           Conferir saldo
+        </Button>
+        <Button variant="ghost" className="h-11" onClick={() => onAbrir({ id: p.produtoId, acao: null })}>
+          Perda, mínimo e prazo
         </Button>
       </div>
     </div>
@@ -79,6 +80,7 @@ export function EstoqueView({ lojaId, nomeLoja, dados, insumos }: { lojaId: stri
   const abaUrl = useSearchParams().get("aba");
   const [aba, setAba] = useState(abaUrl === "ingredientes" ? "Ingredientes" : ABAS[0]);
   const [busca, setBusca] = useState("");
+  const [filtro, setFiltro] = useState<Filtro>("todos");
   const [situacao, setSituacao] = useState<Situacao | "todas">("todas");
   const [expandido, setExpandido] = useState<string | null>(null);
   const [aberto, setAberto] = useState<Aberto | null>(null);
@@ -92,18 +94,19 @@ export function EstoqueView({ lojaId, nomeLoja, dados, insumos }: { lojaId: stri
   }, [router]);
 
   const q = busca.trim().toLowerCase();
-  const controlados = useMemo(
+  // uma lista só: primeiro o que pede ação, depois o que ainda não tem controle
+  const lista = useMemo(
     () =>
       dados.produtos
-        .filter((p) => p.ativo && (situacao === "todas" || p.previsao.situacao === situacao) && (!q || p.nome.toLowerCase().includes(q)))
-        .sort((a, b) => compararPorAcao(a.previsao, b.previsao)),
-    [dados.produtos, situacao, q],
+        .filter((p) => !q || p.nome.toLowerCase().includes(q))
+        .filter((p) => situacao === "todas" || (p.ativo && p.previsao.situacao === situacao))
+        .filter((p) => filtro === "todos" || (filtro === "repor" ? precisaRepor(p) : !p.ativo))
+        .sort((a, b) => Number(b.ativo) - Number(a.ativo) || (a.ativo ? compararPorAcao(a.previsao, b.previsao) : a.nome.localeCompare(b.nome, "pt-BR"))),
+    [dados.produtos, situacao, filtro, q],
   );
+  const controlados = lista.filter((p) => p.ativo);
+  const semControle = lista.filter((p) => !p.ativo);
   const totalControlados = dados.produtos.filter((p) => p.ativo).length;
-  const todosOsProdutos = dados.produtos
-    .filter((p) => !q || p.nome.toLowerCase().includes(q))
-    .filter((p) => situacao === "todas" || (p.ativo && p.previsao.situacao === situacao))
-    .sort((a, b) => Number(b.ativo) - Number(a.ativo) || a.nome.localeCompare(b.nome, "pt-BR"));
   const movimentos = dados.movimentos.filter((m) => !q || m.produto.toLowerCase().includes(q));
   const produtoAberto = aberto ? dados.produtos.find((p) => p.produtoId === aberto.id) : undefined;
 
@@ -121,13 +124,12 @@ export function EstoqueView({ lojaId, nomeLoja, dados, insumos }: { lojaId: stri
     }
   }
 
-  const { titulo, descricao } = titulos[aba];
-  const nadaEncontrado = <EmptyState illustration="menu" title="Nada encontrado" description="Ajuste a busca ou a situação." />;
+  const nadaEncontrado = <EmptyState illustration="menu" title="Nada encontrado" description="Ajuste a busca ou os filtros." />;
 
   return (
     <AppShell lojaSlug={lojaSlug} nomeLoja={nomeLoja}>
-      <div className="space-y-6 pb-20 lg:pb-0">
-        <PageHeader title={titulo} description={descricao} />
+      <div className="space-y-4">
+        <PageHeader title="Estoque" />
 
         {lojaId && <PublicadosSemEstoque lojaId={lojaId} />}
 
@@ -136,7 +138,7 @@ export function EstoqueView({ lojaId, nomeLoja, dados, insumos }: { lojaId: stri
             <EmptyState
               illustration="clipboard"
               title="Não deu pra carregar o estoque"
-              description="Tente de novo em instantes. Se continuar, o controle de estoque pode ainda não ter sido ativado no banco de dados."
+              description="Tente de novo em instantes. Se continuar, fale com o suporte."
               action={
                 <Button className="h-11" onClick={() => router.refresh()}>
                   Tentar de novo
@@ -147,8 +149,8 @@ export function EstoqueView({ lojaId, nomeLoja, dados, insumos }: { lojaId: stri
         ) : (
           <>
             {dados.pagamentosSemEstoque.length > 0 && (
-              <div className="rounded-xl border border-admin-destructive/30 bg-admin-destructive-soft p-4">
-                <p className="text-sm font-extrabold text-admin-destructive">Pagos, mas sem estoque: você decide</p>
+              <div className={cn("rounded-xl p-4", FUNDO_SITUACAO.erro)}>
+                <p className="text-sm font-extrabold">Pagos, mas sem estoque: você decide</p>
                 <p className="mt-1 text-xs text-admin-foreground">
                   O pagamento foi aprovado quando as unidades ou os ingredientes já tinham saído. Estes pedidos não foram pro preparo. Reponha o produto e libere, ou cancele e faça o estorno no painel do seu meio de pagamento.
                 </p>
@@ -159,24 +161,24 @@ export function EstoqueView({ lojaId, nomeLoja, dados, insumos }: { lojaId: stri
                         <b>#{p.pedidoId.slice(0, 8)}</b> · {p.itens} · {formatMoney(p.valor)} · {fmtData.format(new Date(p.desde))}
                       </span>
                       {confirmandoCancelar === p.pedidoId ? (
-                        <span className="flex gap-2">
-                          <Button size="sm" variant="outline" className="h-10 flex-1" disabled={resolvendo} onClick={() => setConfirmandoCancelar(null)}>
+                        <span className="flex flex-wrap gap-2">
+                          <Button size="sm" variant="outline" className="h-11 flex-1" disabled={resolvendo} onClick={() => setConfirmandoCancelar(null)}>
                             Voltar
                           </Button>
-                          <Button size="sm" className="h-10 flex-1" disabled={resolvendo} onClick={() => resolver(() => cancelarPedidoPago(p.pedidoId), "Pedido cancelado. Faça o estorno no meio de pagamento")}>
+                          <Button size="sm" className="h-11 flex-1" disabled={resolvendo} onClick={() => resolver(() => cancelarPedidoPago(p.pedidoId), "Pedido cancelado. Faça o estorno no meio de pagamento")}>
                             Confirmar cancelamento
                           </Button>
                         </span>
                       ) : (
-                        <span className="flex gap-2">
-                          <Button size="sm" className="h-10 flex-1" disabled={resolvendo} onClick={() => resolver(async () => {
+                        <span className="flex flex-wrap gap-2">
+                          <Button size="sm" className="h-11 flex-1" disabled={resolvendo} onClick={() => resolver(async () => {
                             await liberarPedidoPago(p.pedidoId);
                             // a venda acabou de virar transação: tenta buscar a taxa (se falhar, fica em Receita > Buscar taxas)
                             void fetch("/api/pagamento/conciliar-taxa", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lojaSlug }) }).catch(() => {});
                           }, "Pedido liberado pro preparo")}>
                             Liberar para preparo
                           </Button>
-                          <Button size="sm" variant="outline" className="h-10 flex-1" disabled={resolvendo} onClick={() => setConfirmandoCancelar(p.pedidoId)}>
+                          <Button size="sm" variant="outline" className="h-11 flex-1" disabled={resolvendo} onClick={() => setConfirmandoCancelar(p.pedidoId)}>
                             Cancelar pedido
                           </Button>
                         </span>
@@ -188,8 +190,8 @@ export function EstoqueView({ lojaId, nomeLoja, dados, insumos }: { lojaId: stri
             )}
 
             {dados.estornosPendentes.length > 0 && (
-              <div className="rounded-xl border border-admin-destructive/30 bg-admin-destructive-soft p-4">
-                <p className="text-sm font-extrabold text-admin-destructive">Estorno manual pendente</p>
+              <div className={cn("rounded-xl p-4", FUNDO_SITUACAO.erro)}>
+                <p className="text-sm font-extrabold">Estorno manual pendente</p>
                 <p className="mt-1 text-xs text-admin-foreground">
                   Estes pedidos foram pagos e cancelados por falta de estoque. O MesaViva não devolve o dinheiro sozinho: faça o estorno no painel do seu meio de pagamento e só depois marque aqui.
                 </p>
@@ -200,16 +202,16 @@ export function EstoqueView({ lojaId, nomeLoja, dados, insumos }: { lojaId: stri
                         <b>#{p.pedidoId.slice(0, 8)}</b> · {p.itens} · {formatMoney(p.valor)}
                       </span>
                       {confirmandoCancelar === p.pedidoId ? (
-                        <span className="flex gap-2">
-                          <Button size="sm" variant="outline" className="h-10 flex-1" disabled={resolvendo} onClick={() => setConfirmandoCancelar(null)}>
+                        <span className="flex flex-wrap gap-2">
+                          <Button size="sm" variant="outline" className="h-11 flex-1" disabled={resolvendo} onClick={() => setConfirmandoCancelar(null)}>
                             Voltar
                           </Button>
-                          <Button size="sm" className="h-10 flex-1" disabled={resolvendo} onClick={() => resolver(() => confirmarEstorno(p.pedidoId), "Devolução registrada")}>
+                          <Button size="sm" className="h-11 flex-1" disabled={resolvendo} onClick={() => resolver(() => confirmarEstorno(p.pedidoId), "Devolução registrada")}>
                             Sim, já devolvi
                           </Button>
                         </span>
                       ) : (
-                        <Button size="sm" variant="outline" className="h-10" disabled={resolvendo} onClick={() => setConfirmandoCancelar(p.pedidoId)}>
+                        <Button size="sm" variant="outline" className="h-11" disabled={resolvendo} onClick={() => setConfirmandoCancelar(p.pedidoId)}>
                           Já fiz o estorno
                         </Button>
                       )}
@@ -220,8 +222,8 @@ export function EstoqueView({ lojaId, nomeLoja, dados, insumos }: { lojaId: stri
             )}
 
             {dados.cancelamentos.length > 0 && (
-              <div className="rounded-xl border border-admin-warning/30 bg-admin-warning-soft p-4">
-                <p className="text-sm font-extrabold text-admin-warning-foreground">Pedidos cancelados depois de pagos: a unidade voltou?</p>
+              <div className={cn("rounded-xl p-4", FUNDO_SITUACAO.pendente)}>
+                <p className="text-sm font-extrabold">Pedidos cancelados depois de pagos: a unidade voltou?</p>
                 <ul className="mt-2 divide-y divide-admin-warning/20">
                   {dados.cancelamentos.map((c) => (
                     <li key={`${c.pedidoId}|${c.produtoId}`} className="flex flex-col gap-2 py-2 sm:flex-row sm:items-center sm:justify-between">
@@ -232,10 +234,10 @@ export function EstoqueView({ lojaId, nomeLoja, dados, insumos }: { lojaId: stri
                         · pedido de {fmtData.format(new Date(c.criadoEm))}
                       </span>
                       <span className="flex gap-2">
-                        <Button size="sm" className="h-10 flex-1" disabled={resolvendo} onClick={() => resolver(() => resolverCancelamentoEstoque(c.pedidoId, c.produtoId, "retorno"), "Unidades devolvidas ao estoque")}>
+                        <Button size="sm" variant="outline" className="h-11 flex-1" disabled={resolvendo} onClick={() => resolver(() => resolverCancelamentoEstoque(c.pedidoId, c.produtoId, "retorno"), "Unidades devolvidas ao estoque")}>
                           Voltar ao estoque
                         </Button>
-                        <Button size="sm" variant="outline" className="h-10 flex-1" disabled={resolvendo} onClick={() => resolver(() => resolverCancelamentoEstoque(c.pedidoId, c.produtoId, "perda"), "Perda registrada")}>
+                        <Button size="sm" variant="outline" className="h-11 flex-1" disabled={resolvendo} onClick={() => resolver(() => resolverCancelamentoEstoque(c.pedidoId, c.produtoId, "perda"), "Perda registrada")}>
                           Registrar perda
                         </Button>
                       </span>
@@ -261,7 +263,7 @@ export function EstoqueView({ lojaId, nomeLoja, dados, insumos }: { lojaId: stri
                       <span>
                         {s.quantidade}× {s.nome}
                       </span>
-                      <Button size="sm" variant="outline" className="h-10" disabled={resolvendo} onClick={() => resolver(() => resolverSemVinculo(s.id), "Marcado como conferido")}>
+                      <Button size="sm" variant="outline" className="h-11" disabled={resolvendo} onClick={() => resolver(() => resolverSemVinculo(s.id), "Marcado como conferido")}>
                         Já conferi
                       </Button>
                     </li>
@@ -271,126 +273,133 @@ export function EstoqueView({ lojaId, nomeLoja, dados, insumos }: { lojaId: stri
             )}
 
             <div className="space-y-3">
-              <Segmented items={ABAS} value={aba} onChange={setAba} />
-              <div className={cn("flex flex-col gap-3 sm:flex-row", aba === "Ingredientes" && "hidden")}>
-                <SearchBox placeholder="Buscar produto" value={busca} onChange={setBusca} />
-                {aba !== "Movimentações" && (
-                  <select aria-label="Filtrar por situação" value={situacao} onChange={(e) => setSituacao(e.target.value as Situacao | "todas")} className={campoSelect}>
-                    <option value="todas">Todas as situações</option>
-                    {(Object.keys(ROTULO_SITUACAO) as Situacao[]).map((s) => (
-                      <option key={s} value={s}>
-                        {ROTULO_SITUACAO[s]}
-                      </option>
-                    ))}
-                  </select>
-                )}
+              <div className="[&>[role=tablist]]:overflow-y-hidden [&>[role=tablist]]:[scrollbar-width:none]">
+                <Abas itens={ABAS.map((a) => ({ valor: a, rotulo: a }))} valor={aba} onChange={setAba} />
               </div>
+              {aba !== "Ingredientes" && (
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                  <SearchBox placeholder="Buscar produto" value={busca} onChange={setBusca} />
+                  {aba === "Estoque" && (
+                    <select aria-label="Filtrar por situação" value={situacao} onChange={(e) => setSituacao(e.target.value as Situacao | "todas")} className={campoSelect}>
+                      <option value="todas">Todas as situações</option>
+                      {(Object.keys(ROTULO_SITUACAO) as Situacao[]).map((s) => (
+                        <option key={s} value={s}>
+                          {ROTULO_SITUACAO[s]}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </div>
+              )}
+              {aba === "Estoque" && (
+                <Chips
+                  rotulo="Filtrar produtos"
+                  valor={filtro}
+                  onChange={setFiltro}
+                  itens={[
+                    { valor: "todos", rotulo: "Todos", contador: dados.produtos.length },
+                    { valor: "repor", rotulo: "Precisa repor", contador: dados.produtos.filter(precisaRepor).length },
+                    { valor: "sem-controle", rotulo: "Sem controle", contador: dados.produtos.length - totalControlados },
+                  ]}
+                />
+              )}
             </div>
 
             {aba === "Ingredientes" ? (
               <Ingredientes dados={insumos} />
             ) : (
             <Panel className="overflow-hidden">
-              {aba === "Reposição" &&
-                (totalControlados === 0 ? (
-                  <EmptyState
-                    illustration="menu"
-                    title="Nenhum produto com controle de estoque"
-                    description="Escolha um produto no cardápio, abra a aba Estoque e informe quantas unidades você tem."
-                    action={
-                      <Button asChild className="h-11">
-                        <Link href={`/l/${lojaSlug}/gestao/cardapio`}>Ir para o cardápio</Link>
-                      </Button>
-                    }
-                  />
-                ) : controlados.length === 0 ? (
-                  nadaEncontrado
-                ) : (
-                  <>
-                    <table className="hidden w-full text-sm md:table">
-                      <thead>
-                        <tr className="border-b border-admin-border text-left text-xs text-admin-muted-foreground">
-                          <th scope="col" className="px-5 py-3 font-bold">Produto</th>
-                          <th scope="col" className="px-3 py-3 text-right font-bold">Disponível</th>
-                          <th scope="col" className="px-3 py-3 font-bold">Cobertura</th>
-                          <th scope="col" className="px-3 py-3 font-bold">Situação</th>
-                          <th scope="col" className="w-14 px-3 py-3">
-                            <span className="sr-only">Detalhes</span>
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {controlados.map((p) => (
-                          <Fragment key={p.produtoId}>
-                            <tr className="border-b border-admin-border last:border-b-0">
-                              <th scope="row" className="px-5 py-2 text-left font-extrabold text-admin-foreground">{p.nome}</th>
-                              <td className="px-3 py-2 text-right font-bold tabular-nums">{p.previsao.disponivel}</td>
-                              <td className="px-3 py-2 text-admin-muted-foreground">{p.previsao.cobertura}</td>
-                              <td className="px-3 py-2">
-                                <SeloSituacao situacao={p.previsao.situacao} />
-                              </td>
-                              <td className="px-3 py-2">
-                                <Button variant="ghost" size="icon" className="size-11" aria-expanded={expandido === p.produtoId} aria-label={`Detalhes de ${p.nome}`} onClick={() => setExpandido(expandido === p.produtoId ? null : p.produtoId)}>
-                                  <ChevronDown className={cn("size-4 transition-transform", expandido === p.produtoId && "rotate-180")} />
-                                </Button>
-                              </td>
-                            </tr>
-                            {expandido === p.produtoId && (
+              {aba === "Estoque" && (
+                <>
+                  {totalControlados === 0 && dados.produtos.length > 0 && (
+                    <p className="border-b border-admin-border px-4 py-3 text-sm text-admin-muted-foreground">
+                      Nenhum produto com controle de estoque. Toque em “Ligar controle” e informe quantas unidades você tem.
+                    </p>
+                  )}
+                  {lista.length === 0 && nadaEncontrado}
+                  {controlados.length > 0 && (
+                    <>
+                      <table className="hidden w-full text-sm md:table">
+                        <thead>
+                          <tr className="border-b border-admin-border text-left text-xs text-admin-muted-foreground">
+                            <th scope="col" className="px-5 py-3 font-bold">Produto</th>
+                            <th scope="col" className="px-3 py-3 text-right font-bold">Disponível</th>
+                            <th scope="col" className="px-3 py-3 font-bold">Cobertura</th>
+                            <th scope="col" className="px-3 py-3 font-bold">Situação</th>
+                            <th scope="col" className="w-14 px-3 py-3">
+                              <span className="sr-only">Detalhes</span>
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {controlados.map((p) => (
+                            <Fragment key={p.produtoId}>
                               <tr className="border-b border-admin-border last:border-b-0">
-                                <td colSpan={5} className="px-5 pb-4">
-                                  <Detalhes p={p} onAbrir={setAberto} />
+                                <th scope="row" className="px-5 py-2 text-left font-extrabold text-admin-foreground">{p.nome}</th>
+                                <td className={cn("px-3 py-2 text-right text-base font-extrabold tabular-nums", p.previsao.disponivel <= 0 && "text-sit-erro")}>{p.previsao.disponivel}</td>
+                                <td className="px-3 py-2 text-admin-muted-foreground">{p.previsao.cobertura}</td>
+                                <td className="px-3 py-2">
+                                  <SeloSituacao situacao={p.previsao.situacao} />
+                                </td>
+                                <td className="px-3 py-2">
+                                  <Button variant="ghost" size="icon" className="size-11" aria-expanded={expandido === p.produtoId} aria-label={`Detalhes de ${p.nome}`} onClick={() => setExpandido(expandido === p.produtoId ? null : p.produtoId)}>
+                                    <ChevronDown className={cn("size-4 transition-transform", expandido === p.produtoId && "rotate-180")} />
+                                  </Button>
                                 </td>
                               </tr>
-                            )}
-                          </Fragment>
-                        ))}
-                      </tbody>
-                    </table>
-                    <ul className="divide-y divide-admin-border md:hidden">
-                      {controlados.map((p) => (
-                        <li key={p.produtoId}>
-                          <button type="button" aria-expanded={expandido === p.produtoId} onClick={() => setExpandido(expandido === p.produtoId ? null : p.produtoId)} className="flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left">
-                            <span className="min-w-0 flex-1">
-                              <span className="block truncate font-extrabold text-admin-foreground">{p.nome}</span>
-                              <span className="mt-0.5 block text-xs text-admin-muted-foreground">
-                                {p.previsao.disponivel} un. · {p.previsao.cobertura}
+                              {expandido === p.produtoId && (
+                                <tr className="border-b border-admin-border last:border-b-0">
+                                  <td colSpan={5} className="px-5 pb-4">
+                                    <Detalhes p={p} onAbrir={setAberto} />
+                                  </td>
+                                </tr>
+                              )}
+                            </Fragment>
+                          ))}
+                        </tbody>
+                      </table>
+                      <ul className="divide-y divide-admin-border md:hidden">
+                        {controlados.map((p) => (
+                          <li key={p.produtoId}>
+                            <button type="button" aria-expanded={expandido === p.produtoId} onClick={() => setExpandido(expandido === p.produtoId ? null : p.produtoId)} className="flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left">
+                              <span className="min-w-0 flex-1">
+                                <span className="block break-words font-extrabold text-admin-foreground">{p.nome}</span>
+                                <span className="mt-0.5 block text-xs text-admin-muted-foreground">{p.previsao.cobertura}</span>
+                                <SeloSituacao situacao={p.previsao.situacao} className="mt-1.5" />
                               </span>
-                              <SeloSituacao situacao={p.previsao.situacao} className="mt-1.5" />
-                            </span>
-                            <ChevronDown className={cn("size-4 flex-none text-admin-muted-foreground transition-transform", expandido === p.produtoId && "rotate-180")} />
-                          </button>
-                          {expandido === p.produtoId && (
-                            <div className="px-4 pb-4">
-                              <Detalhes p={p} onAbrir={setAberto} />
-                            </div>
-                          )}
-                        </li>
-                      ))}
-                    </ul>
-                  </>
-                ))}
-
-              {aba === "Saldo" &&
-                (todosOsProdutos.length === 0 ? (
-                  nadaEncontrado
-                ) : (
-                  <ul className="divide-y divide-admin-border">
-                    {todosOsProdutos.map((p) => (
-                      <li key={p.produtoId} className="flex flex-wrap items-center gap-3 px-4 py-3 sm:px-5">
-                        <span className="min-w-[9rem] flex-1">
-                          <span className="block font-extrabold text-admin-foreground">{p.nome}</span>
-                          <span className="mt-0.5 block text-xs text-admin-muted-foreground">
-                            {!p.ativo ? "Sem controle de estoque" : p.reservado > 0 ? `${p.saldo} em estoque, ${p.reservado} reservadas` : `${p.saldo} em estoque`}
-                          </span>
-                        </span>
-                        {p.ativo && <SeloSituacao situacao={p.previsao.situacao} />}
-                        <Button variant="outline" className="ml-auto h-11" onClick={() => setAberto({ id: p.produtoId, acao: null })}>
-                          {p.ativo ? "Abrir" : "Ligar controle"}
-                        </Button>
-                      </li>
-                    ))}
-                  </ul>
-                ))}
+                              <span className={cn("flex-none text-right text-xl font-extrabold tabular-nums", p.previsao.disponivel <= 0 ? "text-sit-erro" : "text-admin-foreground")}>
+                                {p.previsao.disponivel}
+                                <span className="block text-[11px] font-bold text-admin-muted-foreground">un.</span>
+                              </span>
+                              <ChevronDown className={cn("size-4 flex-none text-admin-muted-foreground transition-transform", expandido === p.produtoId && "rotate-180")} />
+                            </button>
+                            {expandido === p.produtoId && (
+                              <div className="px-4 pb-4">
+                                <Detalhes p={p} onAbrir={setAberto} />
+                              </div>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    </>
+                  )}
+                  {semControle.length > 0 && (
+                    <>
+                      <h2 className="border-y border-admin-border bg-admin-muted px-4 py-2 text-sm font-extrabold sm:px-5">Sem controle de estoque</h2>
+                      <ul className="divide-y divide-admin-border">
+                        {semControle.map((p) => (
+                          <li key={p.produtoId} className="flex items-center gap-3 px-4 py-2 sm:px-5">
+                            <span className="min-w-0 flex-1 break-words font-bold text-admin-foreground">{p.nome}</span>
+                            <Button variant="outline" className="h-11 flex-none" onClick={() => setAberto({ id: p.produtoId, acao: null })}>
+                              Ligar controle
+                            </Button>
+                          </li>
+                        ))}
+                      </ul>
+                    </>
+                  )}
+                </>
+              )}
 
               {aba === "Movimentações" &&
                 (dados.movimentos.length === 0 ? (
@@ -410,7 +419,7 @@ export function EstoqueView({ lojaId, nomeLoja, dados, insumos }: { lojaId: stri
                           </span>
                         </span>
                         <span className="flex-none text-right tabular-nums">
-                          <span className={cn("block font-extrabold", m.delta < 0 ? "text-admin-destructive" : "text-admin-success")}>
+                          <span className={cn("block font-extrabold", m.delta < 0 ? "text-sit-erro" : "text-sit-pronto")}>
                             {m.delta > 0 ? `+${m.delta}` : m.delta}
                           </span>
                           <span className="block text-xs text-admin-muted-foreground">saldo {m.saldoDepois}</span>

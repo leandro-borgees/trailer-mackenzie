@@ -164,6 +164,7 @@ export function FichaTecnica({ produtoId, dados }: { produtoId: string; dados: D
   return (
     <div className="min-w-0 space-y-5">
       {demo && <p className="w-fit rounded-full bg-admin-muted px-3 py-1 text-xs font-bold text-admin-muted-foreground">Demonstração</p>}
+      <Controle key={produto.modo} produto={produto} demo={demo} />
       {(produto.tamanhos.length > 0 || produto.opcoes.length > 0) && (
         <div>
           <label htmlFor="ficha-parte" className={rotuloCampo}>Ficha de</label>
@@ -204,7 +205,7 @@ export function FichaTecnica({ produtoId, dados }: { produtoId: string; dados: D
                       <option key={u} value={u}>{simbolo(u)}</option>
                     ))}
                   </select>
-                  <Button type="button" variant="ghost" size="icon" className="size-11" aria-label={`Remover ${ing?.nome ?? "linha"}`} onClick={() => setLinhas((atual) => atual.filter((x) => x.chave !== l.chave))}>
+                  <Button type="button" variant="ghost" size="icon" className="size-11 text-admin-destructive" aria-label={`Remover ${ing?.nome ?? "linha"}`} onClick={() => setLinhas((atual) => atual.filter((x) => x.chave !== l.chave))}>
                     <Trash2 className="size-4" />
                   </Button>
                 </div>
@@ -253,8 +254,6 @@ export function FichaTecnica({ produtoId, dados }: { produtoId: string; dados: D
       <Button type="button" className="h-11 w-full" disabled={salvando} onClick={salvar}>
         {salvando ? "Salvando..." : "Salvar ficha"}
       </Button>
-
-      <Controle key={produto.modo} produto={produto} demo={demo} />
     </div>
   );
 }

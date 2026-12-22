@@ -4,9 +4,9 @@
 // Props inalteradas em relação à versão antiga (PhoneShell): continua
 // recebendo dado real via AdminCardapioSupabase, ou mock via
 // AdminCardapioMock, sem precisar mexer nesses dois wrappers.
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
 import { useParams } from "next/navigation";
-import { Boxes, Pencil, Plus, Trash2, UploadCloud } from "lucide-react";
+import { Boxes, ChevronDown, Eye, Layers, MoreHorizontal, Pencil, Plus, Send, Trash2, UploadCloud } from "lucide-react";
 import { EstoqueProduto } from "@/components/admin/estoque/EstoqueProduto";
 import { SeloSituacao } from "@/components/admin/estoque/SeloSituacao";
 import { FichaTecnica } from "@/components/admin/insumos/FichaTecnica";
@@ -15,9 +15,12 @@ import { semIngredienteParaVender } from "@/lib/insumos/disponibilidade";
 import type { DadosEstoque, ProdutoEstoque } from "@/lib/estoque/tipos";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { ConfirmarExclusao } from "@/components/admin/mesaviva/confirmar-exclusao";
-import { EmptyState, PageHeader, Panel, PanelHeader, SearchBox } from "@/components/admin/mesaviva/shared";
+import { Abas, EmptyState, FUNDO_SITUACAO, PageHeader, Panel, SearchBox, Segmented } from "@/components/admin/mesaviva/shared";
+import { Chips } from "@/components/admin/estoque/Chips";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/shadcn/dropdown-menu";
+import { Textarea } from "@/components/ui/shadcn/textarea";
 import { Button } from "@/components/ui/shadcn/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
 import { Input } from "@/components/ui/shadcn/input";
 import { Switch } from "@/components/ui/shadcn/switch";
 import { formatMoney } from "@/lib/format";
@@ -25,7 +28,7 @@ import { cn } from "@/lib/cn";
 import type { Produto } from "@/lib/types";
 import { paraRascunho, validarGrupos, type GrupoRascunho } from "@/lib/complementos";
 import { ComplementosEditor } from "./ComplementosEditor";
-import { BarraIfood, BotaoIfoodProduto, DialogoCardapioIfood, DialogoEnviarIfood, DialogoEnviarTodos, DialogoLoteIfood } from "./IfoodCardapio";
+import { DialogoCardapioIfood, DialogoEnviarIfood, DialogoEnviarTodos, DialogoLoteIfood } from "./IfoodCardapio";
 
 const categorias = ["Lanches", "Pratos", "Espetinhos", "Porções", "Bebidas", "Sobremesas", "Promoções"];
 
@@ -69,8 +72,99 @@ const precisaRepor = (e: ProdutoEstoque | undefined) => !!e?.ativo && !["ok", "i
 
 type FiltroSituacao = "todos" | "disponiveis" | "pausados" | "estoque" | "rascunhos";
 
-const fieldClass =
-  "w-full rounded-md border border-admin-input bg-admin-card px-3 py-2 text-sm text-admin-foreground placeholder:text-admin-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-admin-ring";
+const campoSelect =
+  "h-11 w-full rounded-md border border-admin-input bg-admin-card px-3 text-sm text-admin-foreground outline-none focus-visible:ring-2 focus-visible:ring-admin-ring";
+const rotuloCampo = "mb-1.5 block text-xs font-bold text-admin-muted-foreground";
+// editor de produto: painel lateral largo no computador, tela cheia no celular
+const PAINEL =
+  "left-auto right-0 top-0 flex h-dvh max-h-dvh w-full max-w-2xl translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none p-0 sm:rounded-l-2xl max-sm:top-0 max-sm:h-dvh max-sm:max-h-dvh max-sm:rounded-none max-sm:pb-0";
+const CORPO = "min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-4 py-4 sm:px-6";
+const RODAPE = "flex flex-wrap items-center justify-end gap-2 border-t border-admin-border bg-admin-card px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6";
+
+type AbaEditor = "basico" | "preco" | "estoque" | "canais";
+
+function Erro({ children }: { children: string | null }) {
+  return children ? (
+    <p role="alert" className="text-sm font-medium text-admin-destructive">
+      {children}
+    </p>
+  ) : null;
+}
+
+function Selo({ cor, children }: { cor: string; children: string }) {
+  return <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-bold", cor)}>{children}</span>;
+}
+
+/** Aba "Básico": mesma no cadastro e na edição. */
+function CamposBasicos({
+  foto, onFoto, nome, onNome, categoria, onCategoria, categoriasSugeridas, descricao, onDescricao, inputRef,
+}: {
+  foto: string | null;
+  onFoto: (f: File | null) => void;
+  nome: string;
+  onNome: (v: string) => void;
+  categoria: string;
+  onCategoria: (v: string) => void;
+  categoriasSugeridas: string[];
+  descricao: string;
+  onDescricao: (v: string) => void;
+  inputRef?: React.Ref<HTMLInputElement>;
+}) {
+  const id = useId();
+  return (
+    <div className="grid gap-4">
+      <label className="flex cursor-pointer items-center gap-4 rounded-lg border border-dashed border-admin-border p-3 hover:bg-admin-muted focus-within:ring-2 focus-within:ring-admin-ring">
+        <span className="grid size-20 flex-none place-items-center overflow-hidden rounded-lg bg-admin-muted text-admin-muted-foreground">
+          {foto ? (
+            // eslint-disable-next-line @next/next/no-img-element -- prévia local (blob:) ou lista admin
+            <img src={foto} alt="Foto do produto" className="h-full w-full object-cover" />
+          ) : (
+            <UploadCloud className="size-6" />
+          )}
+        </span>
+        <span className="min-w-0">
+          <span className="block text-sm font-bold text-admin-foreground">{foto ? "Trocar foto" : "Escolher foto"}</span>
+          <span className="block text-xs text-admin-muted-foreground">Foto do produto no cardápio</span>
+        </span>
+        <input ref={inputRef} type="file" accept="image/*" className="sr-only" onChange={(e) => onFoto(e.target.files?.[0] ?? null)} />
+      </label>
+      <div>
+        <label htmlFor={`${id}-nome`} className={rotuloCampo}>Nome do produto</label>
+        <Input id={`${id}-nome`} value={nome} onChange={(e) => onNome(e.target.value)} placeholder="Ex: Burger Vegano" />
+      </div>
+      <div>
+        <label htmlFor={`${id}-categoria`} className={rotuloCampo}>Categoria</label>
+        <Input id={`${id}-categoria`} list={`${id}-lista`} value={categoria} onChange={(e) => onCategoria(e.target.value)} placeholder="Escolha ou digite uma nova" />
+        <datalist id={`${id}-lista`}>
+          {categoriasSugeridas.map((c) => (
+            <option key={c} value={c} />
+          ))}
+        </datalist>
+      </div>
+      <div>
+        <label htmlFor={`${id}-descricao`} className={rotuloCampo}>Descrição (opcional)</label>
+        <Textarea id={`${id}-descricao`} value={descricao} onChange={(e) => onDescricao(e.target.value)} rows={3} placeholder="Ex: Pão brioche, queijo cheddar e molho da casa" className="resize-none" />
+      </div>
+    </div>
+  );
+}
+
+/** Nome e preço de cada tamanho, lado a lado. */
+function LinhaTamanho({ nome, preco, onNome, onPreco, onRemover }: { nome: string; preco: string; onNome: (v: string) => void; onPreco: (v: string) => void; onRemover?: () => void }) {
+  return (
+    <div className="flex items-center gap-2">
+      <Input aria-label="Nome do tamanho" value={nome} onChange={(e) => onNome(e.target.value)} placeholder="Nome (P, M, G...)" className="w-28 flex-none" />
+      <Input aria-label="Preço do tamanho" type="number" step="0.01" value={preco} onChange={(e) => onPreco(e.target.value)} placeholder="Preço (R$)" className="min-w-0 flex-1" />
+      {onRemover ? (
+        <Button type="button" variant="ghost" size="icon" aria-label="Remover tamanho" className="size-11 flex-none text-admin-destructive" onClick={onRemover}>
+          <Trash2 className="size-4" />
+        </Button>
+      ) : (
+        <span className="size-11 flex-none" aria-hidden />
+      )}
+    </div>
+  );
+}
 
 export function AdminCardapioView({
   nomeLoja,
@@ -131,7 +225,11 @@ export function AdminCardapioView({
   const [editCategoria, setEditCategoria] = useState("");
   const [editDescricao, setEditDescricao] = useState("");
   const [editImagem, setEditImagem] = useState<File | null>(null);
-  const [aba, setAba] = useState<"dados" | "estoque" | "ficha">("dados");
+  const [aba, setAba] = useState<AbaEditor>("basico");
+  const [abaNovo, setAbaNovo] = useState<"basico" | "preco">("basico");
+  const [subEstoque, setSubEstoque] = useState<"Unidades prontas" | "Ficha técnica">("Unidades prontas");
+  const [original, setOriginal] = useState("");
+  const [recolhidas, setRecolhidas] = useState<Set<string>>(new Set());
   const faltaIngrediente = useMemo(() => (insumos ? semIngredienteParaVender(insumos) : new Set<string>()), [insumos]);
   const estoquePorId = useMemo(() => new Map((estoque?.produtos ?? []).map((e) => [e.produtoId, e])), [estoque]);
   const [editGrupos, setEditGrupos] = useState<GrupoRascunho[]>([]);
@@ -171,8 +269,20 @@ export function AdminCardapioView({
     setTamanhos((atual) => atual.filter((_, i) => i !== indice));
   }
 
-  function iniciarEdicao(p: Produto, abaInicial: "dados" | "estoque" = "dados") {
+  // retrato do que está no formulário, pra avisar antes de fechar com alteração não salva
+  const retrato = (nome: string, preco: string, categoria: string, descricao: string, tamanhos: TamanhoEdicao[], grupos: GrupoRascunho[]) =>
+    JSON.stringify([nome, preco, categoria, descricao, tamanhos, grupos]);
+  const alterado = !!editando && (!!editImagem || retrato(editNome, editPreco, editCategoria, editDescricao, editTamanhos, editGrupos) !== original);
+
+  function fecharEdicao() {
+    if (alterado && !window.confirm("Descartar as alterações não salvas?")) return;
+    setEditando(null);
+  }
+
+  function iniciarEdicao(p: Produto, abaInicial: AbaEditor = "basico") {
     setAba(abaInicial);
+    setSubEstoque(insumos?.produtos.some((x) => x.id === p.id && x.modo === "ficha") ? "Ficha técnica" : "Unidades prontas");
+    setOriginal(retrato(p.nome, String(precoBase(p)), p.categoria ?? categorias[0], p.descricao ?? "", p.tamanhos.map((t) => ({ id: t.id, nome: t.nome, preco: String(precoBase(t)) })), paraRascunho(p.grupos ?? [])));
     setEditando(p);
     setEditNome(p.nome);
     setEditPreco(String(precoBase(p)));
@@ -193,11 +303,15 @@ export function AdminCardapioView({
     const semTamanhos = editando.tamanhos.length === 0;
     const problemaDados = !nomeLimpo ? "Informe o nome do produto." : semTamanhos && !(precoNum > 0) ? "O preço precisa ser maior que zero." : null;
     setErroEdicao(problemaDados);
-    if (problemaDados) return;
+    if (problemaDados) {
+      setAba(!nomeLimpo ? "basico" : "preco");
+      return;
+    }
     const tamanhosEditados = editTamanhos.map((t) => ({ ...(t.id ? { id: t.id } : {}), nome: t.nome.trim(), preco: Number(t.preco) }));
     if (!semTamanhos && tamanhosEditados.some((t) => !t.nome || !(t.preco > 0))) {
       setErroComplementos(null);
       setErroTamanhos("Cada tamanho precisa de nome e preço maior que zero.");
+      setAba("preco");
       return;
     }
     setErroTamanhos(null);
@@ -205,6 +319,7 @@ export function AdminCardapioView({
       const problema = validarGrupos(editGrupos);
       if (problema) {
         setErroComplementos(problema);
+        setAba("preco");
         return;
       }
     }
@@ -276,12 +391,16 @@ export function AdminCardapioView({
           ? "O preço precisa ser maior que zero."
           : null;
     setErroCadastro(problemaDados);
-    if (problemaDados) return;
+    if (problemaDados) {
+      setAbaNovo(!nome.trim() ? "basico" : "preco");
+      return;
+    }
 
     if (comComplementos) {
       const problema = validarGrupos(novosGrupos);
       if (problema) {
         setErroNovosComplementos(problema);
+        setAbaNovo("preco");
         return;
       }
     }
@@ -311,170 +430,230 @@ export function AdminCardapioView({
     setModalAberto(false);
   }
 
+  const abrirCadastro = () => {
+    setAbaNovo("basico");
+    setModalAberto(true);
+  };
+  const alternarCategoria = (c: string) =>
+    setRecolhidas((atual) => {
+      const n = new Set(atual);
+      if (n.has(c)) n.delete(c);
+      else n.add(c);
+      return n;
+    });
+  const faltamNoIfood = ifood ? produtos.filter((p) => p.ativo !== false && !p.rascunho && !ifood.vinculados.includes(p.id)).length : 0;
+  const contagemCategorias = new Map<string, number>();
+  for (const p of produtos) {
+    const c = p.categoria?.trim() || "Sem categoria";
+    contagemCategorias.set(c, (contagemCategorias.get(c) ?? 0) + 1);
+  }
+  const atual = editando ? (produtos.find((p) => p.id === editando.id) ?? editando) : null;
+  const usaFicha = !!editando && !!insumos?.produtos.some((p) => p.id === editando.id && p.modo === "ficha");
+
+  function linha(p: Produto) {
+    const e = estoque?.disponivel ? estoquePorId.get(p.id) : undefined;
+    const pausado = !p.disponivel_hoje && !p.rascunho;
+    const Principal = onEditar ? "button" : "div";
+    return (
+      <li key={p.id} className="flex items-center gap-2 px-3 py-2.5 sm:gap-4 sm:px-4">
+        <div className="min-w-0 flex-1">
+          <Principal
+            {...(onEditar ? { type: "button" as const, onClick: () => iniciarEdicao(p) } : {})}
+            className={cn("flex w-full min-w-0 items-center gap-3 rounded-lg text-left", onEditar && "hover:bg-admin-muted/60")}
+          >
+            <span className={cn("size-12 flex-none overflow-hidden rounded-lg bg-admin-muted sm:size-14", pausado && "grayscale")}>
+              {p.imagem_url && (
+                // eslint-disable-next-line @next/next/no-img-element -- lista admin, sem necessidade dos recursos do next/image
+                <img src={p.imagem_url} alt="" className="h-full w-full object-cover" />
+              )}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="line-clamp-2 break-words font-extrabold text-admin-foreground">{p.nome}</span>
+              <span className="mt-0.5 block text-sm font-bold tabular-nums text-admin-foreground">
+                {p.tamanhos.length > 0 ? p.tamanhos.map((t) => `${t.nome} ${formatMoney(precoBase(t))}`).join(" · ") : formatMoney(precoBase(p))}
+              </span>
+              {(p.grupos?.length ?? 0) > 0 && (
+                <span className="block text-xs text-admin-muted-foreground">
+                  {p.grupos!.length} grupo{p.grupos!.length === 1 ? "" : "s"} de complementos
+                </span>
+              )}
+              <span className="mt-1 flex flex-wrap gap-1 empty:hidden">
+                {p.rascunho && <Selo cor={FUNDO_SITUACAO.pendente}>Rascunho do iFood</Selo>}
+                {faltaIngrediente.has(p.id) && !p.rascunho && <Selo cor={FUNDO_SITUACAO.erro}>Sem ingrediente</Selo>}
+                {emPromocao(p) && <Selo cor={FUNDO_SITUACAO.pronto}>Em promoção</Selo>}
+                {ifood?.vinculados.includes(p.id) && <Selo cor="bg-admin-muted text-admin-muted-foreground">No iFood</Selo>}
+              </span>
+            </span>
+          </Principal>
+          {e?.ativo && (
+            <button type="button" onClick={() => iniciarEdicao(p, "estoque")} aria-label={`Abrir estoque de ${p.nome}`} className="ml-[60px] flex min-h-9 items-center gap-2 rounded-lg px-1 text-left hover:bg-admin-muted sm:ml-[68px]">
+              <span className="text-sm font-extrabold tabular-nums text-admin-foreground">{e.previsao.disponivel} un.</span>
+              <SeloSituacao situacao={e.previsao.situacao} />
+            </button>
+          )}
+          {p.rascunho && onPublicar && (
+            <Button size="sm" variant="outline" className="ml-[60px] mt-1 sm:ml-[68px]" onClick={() => onPublicar(p.id)}>
+              Publicar
+            </Button>
+          )}
+        </div>
+        <label className="flex min-h-11 flex-none cursor-pointer flex-col items-center justify-center gap-1 sm:w-20">
+          <Switch aria-label={`${p.nome}: disponível hoje`} checked={p.disponivel_hoje} onCheckedChange={() => onToggleDisponivel(p.id)} />
+          <span className={cn("text-[11px] font-bold", p.disponivel_hoje ? "text-sit-pronto" : "text-sit-erro")}>{p.disponivel_hoje ? "Disponível" : "Pausado"}</span>
+        </label>
+        <DropdownMenu modal={false}>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon" className="size-11 flex-none" aria-label={`Mais ações de ${p.nome}`}>
+              <MoreHorizontal className="size-5" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            {onEditar && (
+              <DropdownMenuItem onSelect={() => iniciarEdicao(p)}>
+                <Pencil /> Editar
+              </DropdownMenuItem>
+            )}
+            {onEditar && estoque?.disponivel && (
+              <DropdownMenuItem onSelect={() => iniciarEdicao(p, "estoque")}>
+                <Boxes /> {e?.ativo ? "Estoque" : "Controlar estoque"}
+              </DropdownMenuItem>
+            )}
+            {ifood && !p.rascunho && (
+              <DropdownMenuItem onSelect={() => setIfoodEnviar(p)}>
+                <UploadCloud /> {ifood.vinculados.includes(p.id) ? "Atualizar no iFood" : "Enviar ao iFood"}
+              </DropdownMenuItem>
+            )}
+            <DropdownMenuSeparator />
+            <DropdownMenuItem className="text-admin-destructive" onSelect={() => setRemovendo(p)}>
+              <Trash2 /> Remover
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </li>
+    );
+  }
+
   return (
     <AppShell lojaSlug={lojaSlug} nomeLoja={nomeLoja}>
-      <div className="space-y-6">
+      <div className="space-y-4">
         <PageHeader
           title="Cardápio"
-          description="O que está à venda hoje, com um toque."
           action={
-            <Button className="h-11" onClick={() => setModalAberto(true)}>
-              <Plus /> Cadastrar produto
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              {ifood && (
+                <DropdownMenu modal={false}>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline" className="h-11">
+                      iFood <ChevronDown />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem onSelect={() => setIfoodVer(true)}>
+                      <Eye /> Ver no iFood
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => setIfoodLote(true)}>
+                      <Layers /> Atualizar em lote
+                    </DropdownMenuItem>
+                    {faltamNoIfood > 0 && (
+                      <DropdownMenuItem onSelect={() => setIfoodTodos(true)}>
+                        <Send /> Enviar todos ao iFood ({faltamNoIfood})
+                      </DropdownMenuItem>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
+              <Button className="h-11" onClick={abrirCadastro}>
+                <Plus /> Cadastrar produto
+              </Button>
+            </div>
           }
         />
 
-        {ifood && <BarraIfood onVer={() => setIfoodVer(true)} onLote={() => setIfoodLote(true)} onEnviarTodos={() => setIfoodTodos(true)} faltam={produtos.filter((p) => p.ativo !== false && !p.rascunho && !ifood.vinculados.includes(p.id)).length} />}
-
         {onPublicar && contagemSituacao.rascunhos > 0 && (
-          <div className="flex flex-col gap-3 rounded-xl border border-admin-warning/30 bg-admin-warning-soft p-4 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-sm text-admin-warning-foreground">
-              <b>
-                {contagemSituacao.rascunhos} {contagemSituacao.rascunhos === 1 ? "produto importado do iFood aguarda" : "produtos importados do iFood aguardam"} publicação.
-              </b>{" "}
-              Seus clientes ainda não veem {contagemSituacao.rascunhos === 1 ? "esse produto" : "esses produtos"}.
-            </p>
-            <Button className="h-11 shrink-0" onClick={() => setSituacao("rascunhos")}>
-              <UploadCloud /> Ver rascunhos
-            </Button>
-          </div>
+          <p className={cn("rounded-lg px-4 py-2.5 text-sm font-semibold", FUNDO_SITUACAO.pendente)}>
+            {contagemSituacao.rascunhos} {contagemSituacao.rascunhos === 1 ? "produto importado do iFood aguarda publicação: os clientes ainda não veem." : "produtos importados do iFood aguardam publicação: os clientes ainda não veem."}{" "}
+            <button type="button" className="min-h-9 font-extrabold underline" onClick={() => setSituacao("rascunhos")}>
+              Ver rascunhos
+            </button>
+          </p>
         )}
 
-        {produtos.length > 0 && (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {(
-              [
-                ["Disponíveis hoje", contagemSituacao.disponiveis, "", "disponiveis"],
-                ["Pausados hoje", contagemSituacao.pausados, "", "pausados"],
-                ["Precisam repor", contagemSituacao.estoque, contagemSituacao.estoque > 0 ? "text-admin-warning-foreground" : "", "estoque"],
-                ["Rascunhos", contagemSituacao.rascunhos, "", "rascunhos"],
-              ] as [string, number, string, FiltroSituacao][]
-            ).map(([rotulo, valor, tom, filtro]) => (
-              <button
-                key={rotulo}
-                type="button"
-                onClick={() => setSituacao(situacao === filtro ? "todos" : filtro)}
-                aria-pressed={situacao === filtro}
-                className={cn(
-                  "rounded-xl border bg-admin-card px-4 py-3 text-left shadow-[0_1px_2px_oklch(0.22_0.018_25/6%)] transition-colors hover:border-admin-primary/40",
-                  situacao === filtro ? "border-admin-primary ring-2 ring-admin-primary/15" : "border-admin-border",
-                )}
-              >
-                <p className="text-xs font-bold text-admin-muted-foreground">{rotulo}</p>
-                <p className={cn("mt-1 text-2xl font-extrabold tabular-nums", tom)}>{valor}</p>
-              </button>
-            ))}
-          </div>
-        )}
-
-        <Panel>
-          <PanelHeader eyebrow="Seu cardápio" title="Produtos cadastrados" description={`${produtos.length} produto${produtos.length === 1 ? "" : "s"}`} />
-          {produtos.length > 0 && (
-            <div className="space-y-3 border-b border-admin-border p-4">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        {produtos.length === 0 ? (
+          <Panel>
+            <EmptyState illustration="menu" title="Monte seu primeiro cardápio" description='Toque em "Cadastrar produto" pra adicionar o primeiro.' action={<Button variant="outline" className="h-11" onClick={abrirCadastro}><Plus /> Cadastrar produto</Button>} />
+          </Panel>
+        ) : (
+          <>
+            <div className="space-y-2">
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                 <SearchBox placeholder="Buscar produto" value={busca} onChange={setBusca} />
-                <select aria-label="Filtrar por categoria" value={filtroCategoria} onChange={(e) => setFiltroCategoria(e.target.value)} className={cn(fieldClass, "sm:w-52")}>
+                <select aria-label="Filtrar por categoria" value={filtroCategoria} onChange={(e) => setFiltroCategoria(e.target.value)} className={cn(campoSelect, "sm:w-52 lg:hidden")}>
                   <option>Todas</option>
                   {todasCategorias.map((c) => (
                     <option key={c}>{c}</option>
                   ))}
                 </select>
               </div>
+              <Chips
+                rotulo="Filtrar por situação"
+                valor={situacao}
+                onChange={(v) => setSituacao(v === situacao ? "todos" : v)}
+                itens={(
+                  [
+                    { valor: "todos", rotulo: "Todos", contador: contagemSituacao.todos },
+                    { valor: "disponiveis", rotulo: "Disponíveis", contador: contagemSituacao.disponiveis },
+                    { valor: "pausados", rotulo: "Pausados", contador: contagemSituacao.pausados },
+                    { valor: "estoque", rotulo: "Repor", contador: contagemSituacao.estoque },
+                    { valor: "rascunhos", rotulo: "Rascunhos", contador: contagemSituacao.rascunhos },
+                  ] as { valor: FiltroSituacao; rotulo: string; contador: number }[]
+                ).filter((i) => i.valor === "todos" || i.valor === "disponiveis" || i.valor === situacao || i.contador > 0)}
+              />
             </div>
-          )}
-          {produtos.length === 0 ? (
-            <EmptyState illustration="menu" title="Monte seu primeiro cardápio" description='Toque em "Cadastrar produto" pra adicionar o primeiro.' action={<Button className="h-11" onClick={() => setModalAberto(true)}><Plus /> Cadastrar produto</Button>} />
-          ) : visiveis.length === 0 ? (
-            <EmptyState illustration="menu" title="Nada encontrado" description="Ajuste a busca, a categoria ou a situação." />
-          ) : (
-            <div>
-              {porCategoria.map(([nomeCategoria, lista]) => (
-                <section key={nomeCategoria} aria-label={nomeCategoria}>
-                  <h3 className="flex items-baseline justify-between border-b border-admin-border bg-admin-muted/60 px-5 py-2.5 text-base font-extrabold text-admin-foreground">
-                    {nomeCategoria}
-                    <span className="text-xs font-bold text-admin-muted-foreground">
-                      {lista.filter((x) => x.disponivel_hoje).length}/{lista.length} disponíveis
-                    </span>
-                  </h3>
-                  <div className="divide-y divide-admin-border border-b border-admin-border last:border-b-0">
-              {lista.map((p) => (
-                <div key={p.id} className={cn("flex flex-wrap items-center gap-3 px-4 py-3 sm:px-5 sm:py-4", !p.disponivel_hoje && !p.rascunho && "bg-admin-muted/40")}>
-                  <div className={cn("size-14 flex-none overflow-hidden rounded-lg bg-admin-muted", !p.imagem_url && "bg-gradient-to-br from-admin-primary/40 to-admin-primary", !p.disponivel_hoje && !p.rascunho && "grayscale")}>
-                    {p.imagem_url && (
-                      // eslint-disable-next-line @next/next/no-img-element -- lista admin, sem necessidade dos recursos do next/image
-                      <img src={p.imagem_url} alt={p.nome} className="h-full w-full object-cover" />
-                    )}
-                  </div>
-                  <div className="min-w-[8rem] flex-1">
-                    <p className="truncate font-extrabold text-admin-foreground">
-                      {p.nome}
-                      {p.rascunho && (
-                        <span className="ml-2 rounded-full bg-admin-warning-soft px-2 py-0.5 text-[11px] font-bold text-admin-warning-foreground">
-                          Rascunho do iFood
-                        </span>
-                      )}
-                      {faltaIngrediente.has(p.id) && !p.rascunho && (
-                        <span className="rounded-full bg-admin-destructive-soft px-2 py-0.5 text-[11px] font-bold text-admin-destructive">Sem ingrediente</span>
-                      )}
-                      {!p.disponivel_hoje && !p.rascunho && (
-                        <span className="ml-2 rounded-full bg-admin-muted px-2 py-0.5 text-[11px] font-bold text-admin-muted-foreground">Pausado hoje</span>
-                      )}
-                      {emPromocao(p) && (
-                        <span className="ml-2 rounded-full bg-admin-success-soft px-2 py-0.5 text-[11px] font-bold text-admin-success">Em promoção</span>
-                      )}
-                    </p>
-                    <p className="mt-0.5 truncate text-xs text-admin-muted-foreground">
-                      <b className="tabular-nums text-admin-foreground">
-                        {p.tamanhos.length > 0 ? p.tamanhos.map((t) => `${t.nome} ${formatMoney(precoBase(t))}`).join(" · ") : formatMoney(precoBase(p))}
-                      </b>
-                      {(p.grupos?.length ?? 0) > 0 && ` · ${p.grupos!.length} grupo${p.grupos!.length === 1 ? "" : "s"} de complementos`}
-                    </p>
-                  </div>
-                  {estoque?.disponivel && (
-                    estoquePorId.get(p.id)?.ativo ? (
-                      <button
-                        type="button"
-                        onClick={() => iniciarEdicao(p, "estoque")}
-                        aria-label={`Abrir estoque de ${p.nome}`}
-                        className="flex min-h-11 flex-none items-center gap-2 rounded-lg px-2 text-left hover:bg-admin-muted"
-                      >
-                        <span className="text-sm font-extrabold tabular-nums text-admin-foreground">{estoquePorId.get(p.id)!.previsao.disponivel} un.</span>
-                        <SeloSituacao situacao={estoquePorId.get(p.id)!.previsao.situacao} />
-                      </button>
-                    ) : (
-                      <Button variant="ghost" size="icon" aria-label={`Controlar estoque de ${p.nome}`} title="Controlar estoque" onClick={() => iniciarEdicao(p, "estoque")}>
-                        <Boxes className="size-4" />
-                      </Button>
-                    )
-                  )}
-                  <div className="ml-auto flex flex-none items-center gap-1 sm:gap-2">
-                  {p.rascunho && onPublicar && (
-                    <Button size="sm" className="flex-none" onClick={() => onPublicar(p.id)}>
-                      Publicar
-                    </Button>
-                  )}
-                  {ifood && !p.rascunho && <BotaoIfoodProduto nome={p.nome} noIfood={ifood.vinculados.includes(p.id)} onClick={() => setIfoodEnviar(p)} />}
-                  {onEditar && (
-                    <Button variant="ghost" size="icon" aria-label="Editar" onClick={() => iniciarEdicao(p)}>
-                      <Pencil className="size-4" />
-                    </Button>
-                  )}
-                  <span className="hidden w-24 flex-none text-right text-xs font-bold text-admin-muted-foreground lg:block">
-                    {p.disponivel_hoje ? "Disponível hoje" : "Pausado"}
-                  </span>
-                  <Switch aria-label="Disponível hoje" checked={p.disponivel_hoje} onCheckedChange={() => onToggleDisponivel(p.id)} />
-                  <Button variant="ghost" size="icon" aria-label="Remover" className="text-admin-destructive" onClick={() => setRemovendo(p)}>
-                    <Trash2 className="size-4" />
-                  </Button>
-                  </div>
+
+            <div className="lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:items-start lg:gap-4">
+              <nav aria-label="Categorias" className="sticky top-20 hidden max-h-[70vh] space-y-1 overflow-y-auto lg:block">
+                {["Todas", ...todasCategorias.filter((c) => contagemCategorias.has(c) || c === filtroCategoria), ...(contagemCategorias.has("Sem categoria") ? ["Sem categoria"] : [])].map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    aria-pressed={filtroCategoria === c}
+                    onClick={() => setFiltroCategoria(c)}
+                    className={cn("flex min-h-10 w-full items-center justify-between gap-2 rounded-lg px-3 text-left text-sm font-bold", filtroCategoria === c ? "bg-admin-foreground text-admin-card" : "text-admin-muted-foreground hover:bg-admin-muted")}
+                  >
+                    <span className="truncate">{c}</span>
+                    <span className="tabular-nums">{c === "Todas" ? produtos.length : (contagemCategorias.get(c) ?? 0)}</span>
+                  </button>
+                ))}
+              </nav>
+
+              {visiveis.length === 0 ? (
+                <Panel>
+                  <EmptyState illustration="menu" title="Nada encontrado" description="Ajuste a busca, a categoria ou a situação." />
+                </Panel>
+              ) : (
+                <div className="min-w-0 space-y-3">
+                  {porCategoria.map(([nomeCategoria, lista]) => {
+                    const fechada = recolhidas.has(nomeCategoria);
+                    return (
+                      <Panel key={nomeCategoria} className="overflow-hidden">
+                        <h2>
+                          <button type="button" aria-expanded={!fechada} onClick={() => alternarCategoria(nomeCategoria)} className="flex min-h-11 w-full items-center gap-2 border-b border-admin-border px-4 text-left hover:bg-admin-muted/60">
+                            <ChevronDown className={cn("size-4 flex-none transition-transform", fechada && "-rotate-90")} />
+                            <span className="min-w-0 flex-1 truncate text-base font-extrabold text-admin-foreground">{nomeCategoria}</span>
+                            <span className="text-xs font-bold text-admin-muted-foreground">
+                              {lista.filter((x) => x.disponivel_hoje).length}/{lista.length} disponíveis
+                            </span>
+                          </button>
+                        </h2>
+                        {!fechada && <ul className="divide-y divide-admin-border">{lista.map(linha)}</ul>}
+                      </Panel>
+                    );
+                  })}
                 </div>
-              ))}
-                  </div>
-                </section>
-              ))}
+              )}
             </div>
-          )}
-        </Panel>
+          </>
+        )}
       </div>
 
       {ifood && (
@@ -487,304 +666,203 @@ export function AdminCardapioView({
       )}
 
       <Dialog open={modalAberto} onOpenChange={setModalAberto}>
-        <DialogContent className="max-h-[92vh] max-w-3xl overflow-y-auto">
-          <DialogHeader className="text-left">
+        <DialogContent className={PAINEL}>
+          <DialogHeader className="px-4 pt-4 text-left sm:px-6">
             <DialogTitle>Cadastrar produto</DialogTitle>
             <DialogDescription>Aparece no cardápio assim que for cadastrado.</DialogDescription>
           </DialogHeader>
-          <form onSubmit={handleSubmit} className="grid gap-4 sm:grid-cols-2">
-            <div className="sm:col-span-2">
-              <label className="mb-1.5 block text-xs font-bold text-admin-muted-foreground">Foto do produto</label>
-              <button
-                type="button"
-                onClick={() => inputArquivoRef.current?.click()}
-                className="relative h-24 w-24 overflow-hidden rounded-md border-2 border-dashed border-admin-border bg-admin-muted transition-colors hover:border-admin-primary/60"
-              >
-                {preview ? (
-                  // eslint-disable-next-line @next/next/no-img-element -- preview local (blob:), next/image não serve blob URL
-                  <img src={preview} alt="Prévia da foto" className="h-full w-full object-cover" />
-                ) : (
-                  <span className="flex h-full items-center justify-center px-2 text-center text-[11px] font-bold text-admin-muted-foreground">
-                    Escolher foto
-                  </span>
-                )}
-              </button>
-              <input
-                ref={inputArquivoRef}
-                type="file"
-                accept="image/*"
-                onChange={(e) => setImagemArquivo(e.target.files?.[0] ?? null)}
-                className="hidden"
-              />
+          <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+            <div className="px-4 pt-2 sm:px-6 [&>[role=tablist]]:overflow-y-hidden [&>[role=tablist]]:[scrollbar-width:none]">
+              <Abas itens={[{ valor: "basico", rotulo: "Básico" }, { valor: "preco", rotulo: "Preço e opções" }]} valor={abaNovo} onChange={(v) => setAbaNovo(v as "basico" | "preco")} />
             </div>
-
-            <div>
-              <label htmlFor="nome" className="mb-1.5 block text-xs font-bold text-admin-muted-foreground">
-                Nome do produto
-              </label>
-              <Input id="nome" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex: Burger Vegano" />
-            </div>
-
-            <div>
-              <label htmlFor="categoria" className="mb-1.5 block text-xs font-bold text-admin-muted-foreground">
-                Categoria
-              </label>
-              <Input id="categoria" list="categorias-cardapio" value={categoria} onChange={(e) => setCategoria(e.target.value)} placeholder="Escolha ou digite uma nova" />
-              <datalist id="categorias-cardapio">
-                {todasCategorias.map((c) => (
-                  <option key={c} value={c} />
-                ))}
-              </datalist>
-            </div>
-
-            <div className="flex items-center justify-between rounded-md bg-admin-muted px-3 py-2.5 sm:col-span-2">
-              <div>
-                <span className="block text-sm font-semibold text-admin-foreground">Tem tamanhos diferentes?</span>
-                <span className="block text-xs text-admin-muted-foreground">Ex: P, M e G, cada um com seu preço</span>
+            <div className={CORPO}>
+              <div className={cn(abaNovo !== "basico" && "hidden")}>
+                <CamposBasicos foto={preview} onFoto={setImagemArquivo} nome={nome} onNome={setNome} categoria={categoria} onCategoria={setCategoria} categoriasSugeridas={todasCategorias} descricao={descricao} onDescricao={setDescricao} inputRef={inputArquivoRef} />
               </div>
-              <Switch aria-label="Produto com tamanhos" checked={temTamanhos} onCheckedChange={() => setTemTamanhos((v) => !v)} />
-            </div>
-
-            {temTamanhos ? (
-              <div className="flex flex-col gap-2.5 sm:col-span-2">
-                {tamanhos.map((t, i) => (
-                  <div key={i} className="flex items-center gap-2">
-                    <Input
-                      value={t.nome}
-                      onChange={(e) => atualizarTamanho(i, "nome", e.target.value)}
-                      placeholder="Nome (P, M, G...)"
-                      className="w-28"
-                    />
-                    <Input
-                      type="number"
-                      step="0.01"
-                      value={t.preco}
-                      onChange={(e) => atualizarTamanho(i, "preco", e.target.value)}
-                      placeholder="Preço (R$)"
-                      className="flex-1"
-                    />
-                    <Button type="button" variant="outline" size="icon" aria-label="Remover tamanho" className="text-admin-destructive" onClick={() => removerLinhaTamanho(i)}>
-                      <Trash2 className="size-4" />
+              <div className={cn("space-y-4", abaNovo !== "preco" && "hidden")}>
+                {!temTamanhos && (
+                  <div>
+                    <label htmlFor="preco" className={rotuloCampo}>Preço (R$)</label>
+                    <Input id="preco" type="number" step="0.01" value={preco} onChange={(e) => setPreco(e.target.value)} placeholder="24.90" />
+                  </div>
+                )}
+                <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-lg bg-admin-muted px-3 py-2.5">
+                  <span>
+                    <span className="block text-sm font-semibold text-admin-foreground">Tem tamanhos diferentes?</span>
+                    <span className="block text-xs text-admin-muted-foreground">Ex: P, M e G, cada um com seu preço</span>
+                  </span>
+                  <Switch aria-label="Produto com tamanhos" checked={temTamanhos} onCheckedChange={() => setTemTamanhos((v) => !v)} />
+                </label>
+                {temTamanhos && (
+                  <div className="space-y-2">
+                    {tamanhos.map((t, i) => (
+                      <LinhaTamanho key={i} nome={t.nome} preco={t.preco} onNome={(v) => atualizarTamanho(i, "nome", v)} onPreco={(v) => atualizarTamanho(i, "preco", v)} onRemover={() => removerLinhaTamanho(i)} />
+                    ))}
+                    <Button type="button" variant="outline" className="h-11" onClick={() => setTamanhos((atual) => [...atual, { nome: "", preco: "" }])}>
+                      <Plus /> Adicionar tamanho
                     </Button>
                   </div>
-                ))}
-                <button type="button" onClick={() => setTamanhos((atual) => [...atual, { nome: "", preco: "" }])} className="self-start text-xs font-bold text-admin-primary underline">
-                  + Adicionar tamanho
-                </button>
-              </div>
-            ) : (
-              <div>
-                <label htmlFor="preco" className="mb-1.5 block text-xs font-bold text-admin-muted-foreground">
-                  Preço (R$)
-                </label>
-                <Input id="preco" type="number" step="0.01" value={preco} onChange={(e) => setPreco(e.target.value)} placeholder="24.90" />
-              </div>
-            )}
-
-            <div className="sm:col-span-2">
-              <label htmlFor="descricao" className="mb-1.5 block text-xs font-bold text-admin-muted-foreground">
-                Descrição (opcional)
-              </label>
-              <textarea
-                id="descricao"
-                value={descricao}
-                onChange={(e) => setDescricao(e.target.value)}
-                placeholder="Ex: Pão brioche, queijo cheddar e molho da casa"
-                rows={2}
-                className={cn(fieldClass, "resize-none")}
-              />
-            </div>
-
-            {comComplementos && (
-              <div className="space-y-2 sm:col-span-2">
-                <ComplementosEditor
-                  grupos={novosGrupos}
-                  onChange={(g) => {
-                    setNovosGrupos(g);
-                    setErroNovosComplementos(null);
-                  }}
-                />
-                {erroNovosComplementos && (
-                  <p role="alert" className="text-sm font-medium text-admin-destructive">
-                    {erroNovosComplementos}
-                  </p>
                 )}
+                {comComplementos && (
+                  <div className="space-y-2 border-t border-admin-border pt-4">
+                    <ComplementosEditor
+                      grupos={novosGrupos}
+                      onChange={(g) => {
+                        setNovosGrupos(g);
+                        setErroNovosComplementos(null);
+                      }}
+                    />
+                    <Erro>{erroNovosComplementos}</Erro>
+                  </div>
+                )}
+                <p className="text-xs text-admin-muted-foreground">Quer controlar as unidades? Depois de cadastrar, abra o produto em Estoque.</p>
               </div>
-            )}
-
-            <p className="text-xs text-admin-muted-foreground sm:col-span-2">
-              Quer controlar as unidades? Depois de cadastrar, abra o produto na aba Estoque.
-            </p>
-
-            {erroCadastro && (
-              <p role="alert" className="text-sm font-medium text-admin-destructive sm:col-span-2">
-                {erroCadastro}
-              </p>
-            )}
-
-            <DialogFooter className="gap-2 sm:col-span-2">
+            </div>
+            <div className={RODAPE}>
+              <div className="mr-auto min-w-0">
+                <Erro>{erroCadastro}</Erro>
+              </div>
               <Button type="button" variant="outline" className="h-11" onClick={() => setModalAberto(false)}>
                 Cancelar
               </Button>
               <Button type="submit" disabled={enviando} className="h-11">
                 <Plus /> {enviando ? "Cadastrando..." : "Cadastrar produto"}
               </Button>
-            </DialogFooter>
+            </div>
           </form>
         </DialogContent>
       </Dialog>
 
-      <Dialog open={!!editando} onOpenChange={(v) => !v && setEditando(null)}>
-        {editando && (
-          <DialogContent className="max-h-[92vh] max-w-xl grid-cols-[minmax(0,1fr)] overflow-y-auto">
-            <DialogHeader className="text-left">
-              <DialogTitle>Editar produto</DialogTitle>
+      <Dialog open={!!editando} onOpenChange={(v) => !v && fecharEdicao()}>
+        {editando && atual && (
+          <DialogContent className={PAINEL}>
+            <DialogHeader className="px-4 pt-4 text-left sm:px-6">
+              <DialogTitle className="truncate">{atual.nome}</DialogTitle>
               <DialogDescription>
-                {emPromocao(editando) ? "Este produto está em promoção: aqui você altera o preço normal, e o desconto continua sendo aplicado." : "Altere os dados e salve."}
+                {emPromocao(editando) ? "Em promoção: aqui você altera o preço normal, e o desconto continua sendo aplicado." : "Editar produto"}
               </DialogDescription>
             </DialogHeader>
-            {estoque && (
-              <div role="tablist" className="flex border-b border-admin-border sm:gap-1">
-                {([["dados", "Dados do produto"], ["estoque", "Estoque"], ["ficha", "Ficha técnica"]] as const).filter(([k]) => k !== "ficha" || insumos).map(([k, rotulo]) => (
-                  <button
-                    key={k}
-                    type="button"
-                    role="tab"
-                    aria-selected={aba === k}
-                    onClick={() => setAba(k)}
-                    className={cn("-mb-px min-h-11 border-b-2 px-2 text-[13px] font-bold leading-tight sm:px-3 sm:text-sm", aba === k ? "border-admin-primary text-admin-primary" : "border-transparent text-admin-muted-foreground")}
-                  >
-                    {rotulo}
-                  </button>
-                ))}
+            {atual.rascunho && onPublicar && (
+              <div className={cn("mx-4 mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm font-semibold sm:mx-6", FUNDO_SITUACAO.pendente)}>
+                Rascunho do iFood: os clientes ainda não veem.
+                <Button size="sm" variant="outline" onClick={() => onPublicar(atual.id)}>Publicar</Button>
               </div>
             )}
-            {aba === "ficha" && insumos ? (
-              <FichaTecnica key={editando.id} produtoId={editando.id} dados={insumos} />
-            ) : aba === "estoque" && estoque ? (
-              insumos?.produtos.some((p) => p.id === editando.id && p.modo === "ficha") ? (
-                <p className="text-sm text-admin-muted-foreground">Este produto consome os ingredientes pela ficha técnica. Para voltar a contar unidades, troque o controle na aba Ficha técnica.</p>
-              ) : estoquePorId.has(editando.id) ? (
-                <EstoqueProduto produto={estoquePorId.get(editando.id)!} />
-              ) : (
-                <p className="text-sm text-admin-muted-foreground">
-                  {estoque.disponivel ? "Recarregue a página para controlar o estoque deste produto." : "O controle de estoque não está disponível no momento."}
-                </p>
-              )
-            ) : (
-            <>
-            <div className="grid gap-4">
-              <div>
-                <span className="mb-1.5 block text-xs font-bold text-admin-muted-foreground">Foto</span>
-                <label className="flex cursor-pointer items-center gap-3">
-                  <span className="size-16 flex-none overflow-hidden rounded-md bg-admin-muted">
-                    {(editImagemUrl || editando.imagem_url) && (
-                      // eslint-disable-next-line @next/next/no-img-element -- prévia local/lista admin
-                      <img src={editImagemUrl ?? (editando.imagem_url as string)} alt="Foto do produto" className="h-full w-full object-cover" />
-                    )}
-                  </span>
-                  <span className="text-sm font-bold text-admin-primary underline">Trocar foto</span>
-                  <input type="file" accept="image/*" className="hidden" onChange={(e) => setEditImagem(e.target.files?.[0] ?? null)} />
-                </label>
-              </div>
-              <div>
-                <label htmlFor="edit-nome" className="mb-1.5 block text-xs font-bold text-admin-muted-foreground">
-                  Nome do produto
-                </label>
-                <Input id="edit-nome" value={editNome} onChange={(e) => setEditNome(e.target.value)} />
-              </div>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div>
-                  <label htmlFor="edit-categoria" className="mb-1.5 block text-xs font-bold text-admin-muted-foreground">
-                    Categoria
-                  </label>
-                  <Input id="edit-categoria" list="categorias-cardapio" value={editCategoria} onChange={(e) => setEditCategoria(e.target.value)} />
-                </div>
-                {editando.tamanhos.length === 0 && (
-                  <div>
-                    <label htmlFor="edit-preco" className="mb-1.5 block text-xs font-bold text-admin-muted-foreground">
-                      Preço (R$)
-                    </label>
-                    <Input id="edit-preco" type="number" step="0.01" value={editPreco} onChange={(e) => setEditPreco(e.target.value)} />
+            <div className="px-4 pt-2 sm:px-6 [&>[role=tablist]]:overflow-y-hidden [&>[role=tablist]]:[scrollbar-width:none]">
+              <Abas
+                itens={[
+                  { valor: "basico", rotulo: "Básico" },
+                  { valor: "preco", rotulo: "Preço e opções" },
+                  ...(estoque ? [{ valor: "estoque", rotulo: insumos ? "Estoque e ficha" : "Estoque" }] : []),
+                  ...(ifood && !atual.rascunho ? [{ valor: "canais", rotulo: "Canais" }] : []),
+                ]}
+                valor={aba}
+                onChange={(v) => setAba(v as AbaEditor)}
+              />
+            </div>
+            <div className={CORPO}>
+              {aba === "basico" && (
+                <div className="space-y-6">
+                  <CamposBasicos foto={editImagemUrl ?? editando.imagem_url ?? null} onFoto={setEditImagem} nome={editNome} onNome={setEditNome} categoria={editCategoria} onCategoria={setEditCategoria} categoriasSugeridas={todasCategorias} descricao={editDescricao} onDescricao={setEditDescricao} />
+                  <div className="border-t border-admin-border pt-4">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className="h-11 text-admin-destructive"
+                      onClick={() => {
+                        setEditando(null);
+                        setRemovendo(atual);
+                      }}
+                    >
+                      <Trash2 /> Remover produto
+                    </Button>
                   </div>
-                )}
-              </div>
-              {editando.tamanhos.length > 0 && (
-                <div className="space-y-2">
-                  <span className="block text-xs font-bold text-admin-muted-foreground">Tamanhos e preços</span>
-                  {editTamanhos.map((t, i) => (
-                    <div key={t.id ?? `novo-${i}`} className="flex items-center gap-2">
-                      <Input
-                        aria-label="Nome do tamanho"
-                        value={t.nome}
-                        onChange={(e) => setEditTamanhos((a) => a.map((x, j) => (j === i ? { ...x, nome: e.target.value } : x)))}
-                        placeholder="Nome (P, M, G...)"
-                        className="w-28"
-                      />
-                      <Input
-                        aria-label="Preço do tamanho"
-                        type="number"
-                        step="0.01"
-                        value={t.preco}
-                        onChange={(e) => setEditTamanhos((a) => a.map((x, j) => (j === i ? { ...x, preco: e.target.value } : x)))}
-                        placeholder="Preço (R$)"
-                        className="flex-1"
-                      />
-                      {/* tamanho já salvo não se apaga (pedidos antigos dependem dele); só o que acabou de ser adicionado */}
-                      {!t.id && (
-                        <Button type="button" variant="outline" size="icon" aria-label="Remover tamanho" className="text-admin-destructive" onClick={() => setEditTamanhos((a) => a.filter((_, j) => j !== i))}>
-                          <Trash2 className="size-4" />
-                        </Button>
-                      )}
+                </div>
+              )}
+              {aba === "preco" && (
+                <div className="space-y-4">
+                  {editando.tamanhos.length === 0 ? (
+                    <div>
+                      <label htmlFor="edit-preco" className={rotuloCampo}>Preço (R$)</label>
+                      <Input id="edit-preco" type="number" step="0.01" value={editPreco} onChange={(e) => setEditPreco(e.target.value)} />
                     </div>
-                  ))}
-                  <button type="button" onClick={() => setEditTamanhos((a) => [...a, { nome: "", preco: "" }])} className="text-xs font-bold text-admin-primary underline">
-                    + Adicionar tamanho
-                  </button>
-                  {erroTamanhos && (
-                    <p role="alert" className="text-sm font-medium text-admin-destructive">
-                      {erroTamanhos}
+                  ) : (
+                    <div className="space-y-2">
+                      <span className={rotuloCampo}>Tamanhos e preços</span>
+                      {editTamanhos.map((t, i) => (
+                        <LinhaTamanho
+                          key={t.id ?? `novo-${i}`}
+                          nome={t.nome}
+                          preco={t.preco}
+                          onNome={(v) => setEditTamanhos((a) => a.map((x, j) => (j === i ? { ...x, nome: v } : x)))}
+                          onPreco={(v) => setEditTamanhos((a) => a.map((x, j) => (j === i ? { ...x, preco: v } : x)))}
+                          // tamanho já salvo não se apaga (pedidos antigos dependem dele); só o que acabou de ser adicionado
+                          onRemover={t.id ? undefined : () => setEditTamanhos((a) => a.filter((_, j) => j !== i))}
+                        />
+                      ))}
+                      <Button type="button" variant="outline" className="h-11" onClick={() => setEditTamanhos((a) => [...a, { nome: "", preco: "" }])}>
+                        <Plus /> Adicionar tamanho
+                      </Button>
+                      <Erro>{erroTamanhos}</Erro>
+                    </div>
+                  )}
+                  {comComplementos && (
+                    <div className="space-y-2 border-t border-admin-border pt-4">
+                      <ComplementosEditor
+                        grupos={editGrupos}
+                        onChange={(g) => {
+                          setEditGrupos(g);
+                          setErroComplementos(null);
+                        }}
+                      />
+                      <Erro>{erroComplementos}</Erro>
+                    </div>
+                  )}
+                </div>
+              )}
+              {aba === "estoque" && estoque && (
+                <div className="space-y-4">
+                  {insumos && <Segmented items={["Unidades prontas", "Ficha técnica"]} value={subEstoque} onChange={(v) => setSubEstoque(v as typeof subEstoque)} />}
+                  {insumos && subEstoque === "Ficha técnica" ? (
+                    <FichaTecnica key={editando.id} produtoId={editando.id} dados={insumos} />
+                  ) : usaFicha ? (
+                    <p className="text-sm text-admin-muted-foreground">Este produto consome os ingredientes pela ficha técnica. Para voltar a contar unidades, troque o controle em Ficha técnica.</p>
+                  ) : estoquePorId.has(editando.id) ? (
+                    <EstoqueProduto produto={estoquePorId.get(editando.id)!} />
+                  ) : (
+                    <p className="text-sm text-admin-muted-foreground">
+                      {estoque.disponivel ? "Recarregue a página para controlar o estoque deste produto." : "O controle de estoque não está disponível no momento."}
                     </p>
                   )}
                 </div>
               )}
-              <div>
-                <label htmlFor="edit-descricao" className="mb-1.5 block text-xs font-bold text-admin-muted-foreground">
-                  Descrição
-                </label>
-                <textarea id="edit-descricao" value={editDescricao} onChange={(e) => setEditDescricao(e.target.value)} rows={3} className={cn(fieldClass, "resize-none")} />
-              </div>
-              {comComplementos && (
-                <>
-                  <ComplementosEditor
-                    grupos={editGrupos}
-                    onChange={(g) => {
-                      setEditGrupos(g);
-                      setErroComplementos(null);
-                    }}
-                  />
-                  {erroComplementos && (
-                    <p role="alert" className="text-sm font-medium text-admin-destructive">
-                      {erroComplementos}
-                    </p>
-                  )}
-                </>
+              {aba === "canais" && ifood && (
+                <div className="space-y-3 rounded-lg border border-admin-border p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-base font-extrabold">iFood</span>
+                    <Selo cor={ifood.vinculados.includes(atual.id) ? FUNDO_SITUACAO.pronto : FUNDO_SITUACAO.concluido}>
+                      {ifood.vinculados.includes(atual.id) ? "No iFood" : "Ainda não enviado"}
+                    </Selo>
+                  </div>
+                  <p className="text-sm text-admin-muted-foreground">Envio do produto, preço e pausa por canal e horário de venda no iFood. Vale o que já está salvo aqui.</p>
+                  <Button variant="outline" className="h-11" onClick={() => setIfoodEnviar(atual)}>
+                    <UploadCloud /> {ifood.vinculados.includes(atual.id) ? "Atualizar no iFood" : "Enviar ao iFood"}
+                  </Button>
+                </div>
               )}
             </div>
-            <DialogFooter className="sticky -bottom-6 -mx-6 -mb-6 gap-2 border-t border-admin-border bg-admin-card px-6 py-3">
-              {erroEdicao && (
-                <p role="alert" className="self-center text-sm font-medium text-admin-destructive sm:mr-auto">
-                  {erroEdicao}
-                </p>
-              )}
-              <Button variant="outline" className="h-11" onClick={() => setEditando(null)}>
-                Cancelar
-              </Button>
-              <Button className="h-11" onClick={salvarEdicao}>
-                Salvar
-              </Button>
-            </DialogFooter>
-            </>
+            {(aba === "basico" || aba === "preco" || alterado) && (
+              <div className={RODAPE}>
+                <div className="mr-auto min-w-0">
+                  {erroEdicao ? <Erro>{erroEdicao}</Erro> : alterado && <p className="text-xs font-bold text-sit-pendente">Alterações não salvas</p>}
+                </div>
+                <Button variant="outline" className="h-11" onClick={fecharEdicao}>
+                  Cancelar
+                </Button>
+                <Button className="h-11" onClick={salvarEdicao}>
+                  Salvar
+                </Button>
+              </div>
             )}
           </DialogContent>
         )}
