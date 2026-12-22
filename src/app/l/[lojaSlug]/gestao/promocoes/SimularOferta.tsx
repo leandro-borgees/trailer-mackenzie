@@ -3,7 +3,7 @@
 // Simulador de contribuição de uma promoção por produto, no site próprio. Nada aqui muda o preço público:
 // só o botão Publicar, que grava em `promocoes` pelo mesmo caminho do cadastro.
 import { useRef, useState } from "react";
-import { AlertTriangle, ArrowRight, ArrowUp, Info } from "lucide-react";
+import { AlertTriangle, ArrowRight, ArrowUp, ChevronDown, Info } from "lucide-react";
 import { Panel } from "@/components/admin/mesaviva/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
@@ -26,6 +26,17 @@ export interface ProdutoSimulavel {
   custosFicha?: Record<string, { centavos: number; semCusto: string[] }>;
   /** saldo menos reservas, só pra produto com estoque gerenciado */
   disponivel: number | null;
+}
+
+/** Pré-preenchimento vindo da lista ou do formulário de promoção. */
+export interface InicialSimulacao {
+  /** "p:<id>" de uma promoção cadastrada */
+  origem?: string;
+  produtoId?: string;
+  percentual?: number;
+  nome?: string;
+  inicio?: string;
+  fim?: string;
 }
 
 const campo =
@@ -67,7 +78,7 @@ function Cartao({ titulo, u }: { titulo: string; u: Unitario | null }) {
   return (
     <div className="min-w-0 rounded-lg bg-admin-muted px-4 py-3">
       <p className="text-sm font-bold">{titulo}</p>
-      <p className={cn("mt-1 text-2xl font-extrabold tabular-nums sm:text-3xl", u && u.contribuicao <= 0 && "text-admin-destructive")}>{u ? brl(u.contribuicao) : "—"}</p>
+      <p className={cn("mt-1 text-2xl font-extrabold tabular-nums sm:text-3xl", u && (u.contribuicao <= 0 ? "text-sit-erro" : "text-sit-pronto"))}>{u ? brl(u.contribuicao) : "—"}</p>
       {u && (
         <p className="mt-1 text-xs text-admin-muted-foreground">
           {u.margem === null ? "" : `${pct(Math.round(u.margem * 10) / 10)} de ${brl(u.preco)}`}
@@ -79,6 +90,7 @@ function Cartao({ titulo, u }: { titulo: string; u: Unitario | null }) {
 }
 
 export function SimularOferta({
+  inicial,
   lojaId,
   produtos,
   promocoes,
@@ -91,6 +103,7 @@ export function SimularOferta({
   onRascunhos,
   onPromocao,
 }: {
+  inicial?: InicialSimulacao;
   lojaId: string;
   produtos: ProdutoSimulavel[];
   promocoes: PromocaoAdmin[];
@@ -105,12 +118,33 @@ export function SimularOferta({
 }) {
   const { mostrarToast } = useToast();
   const topo = useRef<HTMLDivElement>(null);
-  const [origem, setOrigem] = useState("nova"); // "nova" | "r:<id>" | "p:<id>"
-  const [produtoId, setProdutoId] = useState(produtos[0]?.id ?? "");
-  const [d, setD] = useState<DadosRascunho>(() => {
-    const t = produtos[0]?.tamanhos[0]?.nome ?? "";
-    return { ...vazio, tamanho: t, ...custosDe(custos, produtos[0]?.id ?? "", t) };
+  /** o que carregar de uma promoção cadastrada; null se ela não tem mais produto */
+  function dadosDaPromocao(valor: string, produtoAtual: string) {
+    const p = promocoes.find((x) => x.id === valor.slice(2));
+    if (!p) return null;
+    const alvo = p.escopo === "produto" ? produtos.find((x) => x.id === p.produto_id) : (produtos.find((x) => x.id === produtoAtual && x.categoria === p.categoria) ?? produtos.find((x) => x.categoria === p.categoria));
+    if (!alvo) return null;
+    const t = alvo.tamanhos[0]?.nome ?? "";
+    return { produtoId: alvo.id, parte: { tamanho: t, modo: "percentual" as const, valor: String(p.percentual).replace(".", ","), ...custosDe(custos, alvo.id, t) } };
+  }
+
+  const [comeco] = useState(() => {
+    const daPromocao = inicial?.origem ? dadosDaPromocao(inicial.origem, produtos[0]?.id ?? "") : null;
+    const id = daPromocao?.produtoId ?? inicial?.produtoId ?? produtos[0]?.id ?? "";
+    const t = produtos.find((x) => x.id === id)?.tamanhos[0]?.nome ?? "";
+    const oferta = inicial?.percentual ? { modo: "percentual" as const, valor: String(inicial.percentual).replace(".", ",") } : {};
+    return {
+      origem: daPromocao ? inicial!.origem! : "nova",
+      produtoId: id,
+      d: { ...vazio, tamanho: t, ...custosDe(custos, id, t), ...oferta, ...daPromocao?.parte } as DadosRascunho,
+    };
   });
+  const [origem, setOrigem] = useState(comeco.origem); // "nova" | "r:<id>" | "p:<id>"
+  const [produtoId, setProdutoId] = useState(comeco.produtoId);
+  const [d, setD] = useState<DadosRascunho>(comeco.d);
+  // nome e datas já digitados no formulário, para o diálogo de publicar
+  const [herdado, setHerdado] = useState({ nome: inicial?.nome ?? "", inicio: inicial?.inicio ?? "", fim: inicial?.fim ?? "" });
+  const [custosAbertos, setCustosAbertos] = useState(() => !comeco.d.insumos || !comeco.d.taxaModo);
   const [ocupado, setOcupado] = useState(false);
   const [publicando, setPublicando] = useState(false);
   const [nome, setNome] = useState("");
@@ -178,6 +212,7 @@ export function SimularOferta({
   }
   function carregar(valor: string) {
     setOrigem(valor);
+    setHerdado({ nome: "", inicio: "", fim: "" });
     if (valor === "nova") {
       const t = produto.tamanhos[0]?.nome ?? "";
       return setD({ ...vazio, tamanho: t, ...custosDe(custos, produto.id, t) });
@@ -188,13 +223,10 @@ export function SimularOferta({
       setProdutoId(r.produto_id);
       return setD({ ...vazio, ...r.dados });
     }
-    const p = promocoes.find((x) => x.id === valor.slice(2));
-    if (!p) return;
-    const alvo = p.escopo === "produto" ? produtos.find((x) => x.id === p.produto_id) : (produtos.find((x) => x.id === produtoId && x.categoria === p.categoria) ?? produtos.find((x) => x.categoria === p.categoria));
-    if (!alvo) return;
-    const t = alvo.tamanhos[0]?.nome ?? "";
-    setProdutoId(alvo.id);
-    muda({ tamanho: t, modo: "percentual", valor: String(p.percentual).replace(".", ","), ...custosDe(custos, alvo.id, t) });
+    const dados = dadosDaPromocao(valor, produtoId);
+    if (!dados) return;
+    setProdutoId(dados.produtoId);
+    muda(dados.parte);
   }
 
   async function executar(f: () => Promise<void>, falhou: string) {
@@ -262,12 +294,12 @@ export function SimularOferta({
   ] as const;
 
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-2">
-      <div ref={topo} className="scroll-mt-20">
-        <Panel className="p-5">
+    <div className="grid items-start gap-4 lg:grid-cols-2 lg:grid-rows-[auto_1fr]">
+      <div ref={topo} className="min-w-0 scroll-mt-20 lg:col-start-1 lg:row-start-1">
+        <Panel className="p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-xl font-extrabold">Configurar oferta</h2>
-            <span className={cn("rounded-full px-2.5 py-1 text-xs font-semibold", estado === "Ativa" ? "bg-admin-info-soft text-admin-info" : estado === "Agendada" ? "bg-admin-warning-soft text-admin-warning-foreground" : "bg-admin-muted text-admin-muted-foreground")}>{estado}</span>
+            <span className={cn("rounded-full px-2.5 py-1 text-xs font-bold", estado === "Ativa" ? "bg-sit-pronto-suave text-sit-pronto" : estado === "Agendada" ? "bg-sit-pendente-suave text-sit-pendente" : "bg-admin-muted text-admin-muted-foreground")}>{estado}</span>
           </div>
 
           <div className="mt-4 space-y-4">
@@ -316,20 +348,21 @@ export function SimularOferta({
               </label>
             )}
 
-            <label className="block">
-              <span className={rotulo}>Canal</span>
-              <input className={cn(campo, "bg-admin-muted")} value="Site próprio" readOnly />
-            </label>
-
-            <label className="block">
-              <span className={rotulo}>Preço atual</span>
-              <input className={cn(campo, "bg-admin-muted")} value={brl(base)} readOnly />
-            </label>
+            <div className="grid grid-cols-2 gap-3">
+              <label className="block">
+                <span className={rotulo}>Canal</span>
+                <input className={cn(campo, "bg-admin-muted")} value="Site próprio" readOnly />
+              </label>
+              <label className="block">
+                <span className={rotulo}>Preço atual</span>
+                <input className={cn(campo, "bg-admin-muted")} value={brl(base)} readOnly />
+              </label>
+            </div>
 
             <div>
               <label className={rotulo} htmlFor="sim-valor">Oferta</label>
               <div className="flex gap-2">
-                <select aria-label="Tipo de desconto" className={cn(campo, "w-auto max-w-[55%]")} value={d.modo} onChange={(e) => muda({ modo: e.target.value as DadosRascunho["modo"], valor: "" })}>
+                <select aria-label="Tipo de desconto" className={cn(campo, "w-[13rem] max-w-[60%] shrink-0")} value={d.modo} onChange={(e) => muda({ modo: e.target.value as DadosRascunho["modo"], valor: "" })}>
                   <option value="preco">Preço promocional</option>
                   <option value="reais">Desconto em R$</option>
                   <option value="percentual">Desconto em %</option>
@@ -346,90 +379,12 @@ export function SimularOferta({
               ) : null}
             </div>
 
-            <fieldset className="space-y-3 rounded-lg border border-admin-border p-3">
-              <legend className="px-1 text-sm font-bold">Custos variáveis por unidade</legend>
-              {linhasDeCusto.map(([k, titulo, dica]) => (
-                <label key={k} className="block">
-                  <span className="mb-1 block text-sm font-semibold">
-                    {titulo}
-                    {itens[k] && <span className={cn("ml-2 text-xs font-semibold", itens[k].origem === "cadastrado" ? "text-admin-success" : "text-admin-warning-foreground")}>{itens[k].origem}</span>}
-                  </span>
-                  <input className={campo} inputMode="decimal" placeholder={dica} value={d[k]} onChange={(e) => muda({ [k]: e.target.value })} />
-                </label>
-              ))}
-              {produto.custosFicha?.[chaveTamanho] && (
-                <div className="rounded-lg bg-admin-muted p-3 text-xs">
-                  <p>
-                    Origem: <b>ficha técnica</b> do produto. Ingredientes por unidade: <b>{brl(produto.custosFicha[chaveTamanho].centavos)}</b>
-                    {produto.custosFicha[chaveTamanho].semCusto.length > 0 && ` (parcial: sem custo de ${produto.custosFicha[chaveTamanho].semCusto.join(", ")})`}. Não inclui embalagem, taxas nem adicionais.
-                  </p>
-                  <Button type="button" variant="outline" className="mt-2 h-11 w-full" onClick={() => muda({ insumos: escrever(produto.custosFicha![chaveTamanho].centavos / 100) })}>
-                    Usar em Insumos
-                  </Button>
-                </div>
-              )}
-              <div>
-                <label className="mb-1 block text-sm font-semibold" htmlFor="sim-taxa">Taxa de pagamento</label>
-                <div className="flex gap-2">
-                  <select id="sim-taxa" className={campo} value={d.taxaModo} onChange={(e) => muda({ taxaModo: e.target.value as DadosRascunho["taxaModo"] })}>
-                    <option value="">Escolha</option>
-                    <option value="percentual">% sobre o preço (estimativa)</option>
-                    <option value="incluida">Já está nos custos acima</option>
-                  </select>
-                  {d.taxaModo === "percentual" && <input aria-label="Taxa de pagamento em %" className={cn(campo, "w-24")} inputMode="decimal" placeholder="1" value={d.taxa} onChange={(e) => muda({ taxa: e.target.value })} />}
-                </div>
-              </div>
-              {podeCadastrar && (
-                <Button type="button" variant="outline" className="h-auto min-h-11 w-full whitespace-normal" disabled={ocupado} onClick={cadastrarCusto}>
-                  Guardar como custo cadastrado deste produto
-                </Button>
-              )}
-              <p className="flex items-start gap-1.5 text-xs text-admin-muted-foreground">
-                <Info className="mt-0.5 size-3.5 shrink-0" /> Só o custo cadastrado entra nos Resultados das próximas vendas. Complementos não entram nesta conta.
-              </p>
-            </fieldset>
-
-            <div className="grid grid-cols-2 gap-3">
-              <label className="block">
-                <span className={rotulo}>Vende hoje (unid.)</span>
-                <input className={campo} inputMode="numeric" placeholder="100" value={d.referencia} onChange={(e) => muda({ referencia: e.target.value })} />
-              </label>
-              <label className="block">
-                <span className={rotulo}>Venderia na oferta</span>
-                <input className={campo} inputMode="numeric" placeholder="130" value={d.cenario} onChange={(e) => muda({ cenario: e.target.value })} />
-              </label>
-            </div>
-
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <Button className="h-11 flex-1" disabled={ocupado || demonstracao || !salvamentoDisponivel} onClick={guardar}>
-                Salvar rascunho
-              </Button>
-              {promo?.escopo !== "categoria" && (
-                <Button variant="outline" className="h-11 flex-1" disabled={ocupado || demonstracao || percentual === null} onClick={() => { setNome(""); setInicio(""); setFim(""); setPublicando(true); }}>
-                  {editavel ? "Aplicar nesta promoção" : "Publicar promoção"}
-                </Button>
-              )}
-            </div>
-            <p className="text-xs text-admin-muted-foreground">
-              {demonstracao
-                ? "Demonstração: nada é salvo nem publicado."
-                : !salvamentoDisponivel
-                  ? "Salvar rascunho está indisponível agora. A simulação funciona normalmente."
-                  : promo?.escopo === "categoria"
-                    ? "Esta promoção vale para uma categoria inteira. Para mudar o desconto dela, edite na aba Promoções."
-                    : "Salvar rascunho não muda o preço no cardápio."}
-            </p>
-            {rascunho && (
-              <Button variant="ghost" className="h-11 w-full text-admin-destructive" disabled={ocupado} onClick={apagar}>
-                Excluir este rascunho
-              </Button>
-            )}
           </div>
         </Panel>
       </div>
 
-      <div className="lg:sticky lg:top-20" aria-live="polite">
-        <Panel className="p-5">
+      <div className="min-w-0 lg:sticky lg:top-20 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start" aria-live="polite">
+        <Panel className="p-4 sm:p-5">
           <h2 className="text-xl font-extrabold">Impacto da promoção</h2>
           <p className="mt-2 text-sm">
             Contribuição por unidade
@@ -511,6 +466,100 @@ export function SimularOferta({
           <Button variant="outline" className="mt-4 h-11 w-full lg:hidden" onClick={() => topo.current?.scrollIntoView({ behavior: "smooth" })}>
             <ArrowUp /> Ajustar valores
           </Button>
+        </Panel>
+      </div>
+
+      <div className="min-w-0 lg:col-start-1 lg:row-start-2">
+        <Panel className="p-4 sm:p-5">
+          <div className="space-y-4">
+            <fieldset className="rounded-lg border border-admin-border px-3 pb-1">
+              <legend className="sr-only">Custos variáveis por unidade</legend>
+              <button type="button" className="flex min-h-11 w-full items-center justify-between gap-2 text-left text-sm font-bold" aria-expanded={custosAbertos} onClick={() => setCustosAbertos((v) => !v)}>
+                <span>
+                  Custos variáveis por unidade
+                  {falta.length > 0 && <span className="block text-xs font-semibold text-sit-pendente">Falta informar {[falta.includes("insumos") && "insumos", falta.includes("taxa") && "a taxa"].filter(Boolean).join(" e ")}</span>}
+                </span>
+                <ChevronDown className={cn("size-4 shrink-0", custosAbertos && "rotate-180")} />
+              </button>
+              <div className={cn("space-y-3 pb-2", !custosAbertos && "hidden")}>
+              {linhasDeCusto.map(([k, titulo, dica]) => (
+                <label key={k} className="block">
+                  <span className="mb-1 block text-sm font-semibold">
+                    {titulo}
+                    {itens[k] && <span className={cn("ml-2 text-xs font-semibold", itens[k].origem === "cadastrado" ? "text-admin-success" : "text-admin-warning-foreground")}>{itens[k].origem}</span>}
+                  </span>
+                  <input className={campo} inputMode="decimal" placeholder={dica} value={d[k]} onChange={(e) => muda({ [k]: e.target.value })} />
+                </label>
+              ))}
+              {produto.custosFicha?.[chaveTamanho] && (
+                <div className="rounded-lg bg-admin-muted p-3 text-xs">
+                  <p>
+                    Origem: <b>ficha técnica</b> do produto. Ingredientes por unidade: <b>{brl(produto.custosFicha[chaveTamanho].centavos)}</b>
+                    {produto.custosFicha[chaveTamanho].semCusto.length > 0 && ` (parcial: sem custo de ${produto.custosFicha[chaveTamanho].semCusto.join(", ")})`}. Não inclui embalagem, taxas nem adicionais.
+                  </p>
+                  <Button type="button" variant="outline" className="mt-2 h-11 w-full" onClick={() => muda({ insumos: escrever(produto.custosFicha![chaveTamanho].centavos / 100) })}>
+                    Usar em Insumos
+                  </Button>
+                </div>
+              )}
+              <div>
+                <label className="mb-1 block text-sm font-semibold" htmlFor="sim-taxa">Taxa de pagamento</label>
+                <div className="flex gap-2">
+                  <select id="sim-taxa" className={campo} value={d.taxaModo} onChange={(e) => muda({ taxaModo: e.target.value as DadosRascunho["taxaModo"] })}>
+                    <option value="">Escolha</option>
+                    <option value="percentual">% sobre o preço (estimativa)</option>
+                    <option value="incluida">Já está nos custos acima</option>
+                  </select>
+                  {d.taxaModo === "percentual" && <input aria-label="Taxa de pagamento em %" className={cn(campo, "w-24")} inputMode="decimal" placeholder="1" value={d.taxa} onChange={(e) => muda({ taxa: e.target.value })} />}
+                </div>
+              </div>
+              {podeCadastrar && (
+                <Button type="button" variant="outline" className="h-auto min-h-11 w-full whitespace-normal" disabled={ocupado} onClick={cadastrarCusto}>
+                  Guardar como custo cadastrado deste produto
+                </Button>
+              )}
+              <p className="flex items-start gap-1.5 text-xs text-admin-muted-foreground">
+                <Info className="mt-0.5 size-3.5 shrink-0" /> Só o custo cadastrado entra nos Resultados das próximas vendas. Complementos não entram nesta conta.
+              </p>
+              </div>
+            </fieldset>
+
+            <div className="grid grid-cols-2 gap-3">
+              <label className="block">
+                <span className={rotulo}>Vende hoje (unid.)</span>
+                <input className={campo} inputMode="numeric" placeholder="100" value={d.referencia} onChange={(e) => muda({ referencia: e.target.value })} />
+              </label>
+              <label className="block">
+                <span className={rotulo}>Venderia na oferta</span>
+                <input className={campo} inputMode="numeric" placeholder="130" value={d.cenario} onChange={(e) => muda({ cenario: e.target.value })} />
+              </label>
+            </div>
+
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <Button className="h-11 flex-1" disabled={ocupado || demonstracao || !salvamentoDisponivel} onClick={guardar}>
+                Salvar rascunho
+              </Button>
+              {promo?.escopo !== "categoria" && (
+                <Button variant="outline" className="h-11 flex-1" disabled={ocupado || demonstracao || percentual === null} onClick={() => { setNome(herdado.nome); setInicio(herdado.inicio); setFim(herdado.fim); setPublicando(true); }}>
+                  {editavel ? "Aplicar nesta promoção" : "Publicar promoção"}
+                </Button>
+              )}
+            </div>
+            <p className="text-xs text-admin-muted-foreground">
+              {demonstracao
+                ? "Demonstração: nada é salvo nem publicado."
+                : !salvamentoDisponivel
+                  ? "Salvar rascunho está indisponível agora. A simulação funciona normalmente."
+                  : promo?.escopo === "categoria"
+                    ? "Esta promoção vale para uma categoria inteira. Para mudar o desconto dela, edite na aba Promoções."
+                    : "Salvar rascunho não muda o preço no cardápio."}
+            </p>
+            {rascunho && (
+              <Button variant="ghost" className="h-11 w-full text-admin-destructive" disabled={ocupado} onClick={apagar}>
+                Excluir este rascunho
+              </Button>
+            )}
+          </div>
         </Panel>
       </div>
 

@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { EmptyState, Panel } from "@/components/admin/mesaviva/shared";
 import { Button } from "@/components/ui/shadcn/button";
+import { cn } from "@/lib/cn";
 import { buscarComparativo, buscarResultados, type GrupoResultado, type Resultados as Dados } from "@/lib/data/promocoes-margem-client";
 
 const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -26,15 +27,15 @@ function Grupo({ g, lojaId, de, ate }: { g: GrupoResultado; lojaId: string; de: 
     }
   }
 
-  const dado = (titulo: string, valor: string) => (
+  const dado = (titulo: string, valor: string, cor?: string) => (
     <div className="min-w-0 rounded-lg bg-admin-muted px-3 py-2">
       <dt className="text-xs font-semibold text-admin-muted-foreground">{titulo}</dt>
-      <dd className="mt-0.5 text-lg font-extrabold tabular-nums">{valor}</dd>
+      <dd className={cn("mt-0.5 text-lg font-extrabold tabular-nums", cor)}>{valor}</dd>
     </div>
   );
 
   return (
-    <Panel className="p-5">
+    <Panel className="p-4 sm:p-5">
       <p className="text-xs font-semibold text-admin-muted-foreground">
         {g.promocao_nome} · {Number(g.percentual).toLocaleString("pt-BR")}%
       </p>
@@ -46,7 +47,7 @@ function Grupo({ g, lojaId, de, ate }: { g: GrupoResultado; lojaId: string; de: 
         {dado("Unidades na oferta", String(g.unidades))}
         {dado("Receita após desconto", brl(Number(g.receita)))}
         {dado("Desconto bancado pela loja", brl(Number(g.desconto)))}
-        {dado(completa ? "Contribuição apurada" : "Contribuição estimada", g.unidades_com_custo > 0 ? brl(contribuicao) : "Sem custo")}
+        {dado(completa ? "Contribuição apurada" : "Contribuição estimada", g.unidades_com_custo > 0 ? brl(contribuicao) : "Sem custo", g.unidades_com_custo > 0 ? (contribuicao <= 0 ? "text-sit-erro" : "text-sit-pronto") : "text-sit-pendente")}
       </dl>
       <ul className="mt-3 space-y-1 text-xs text-admin-muted-foreground">
         <li>
@@ -79,7 +80,7 @@ function Grupo({ g, lojaId, de, ate }: { g: GrupoResultado; lojaId: string; de: 
             Comparar com o período anterior
           </Button>
         ) : comparacao === "erro" ? (
-          <p className="text-xs font-semibold text-admin-destructive">Não deu pra comparar agora. Tente de novo mais tarde.</p>
+          <p className="text-xs font-semibold text-sit-erro">Não deu pra comparar agora. Tente de novo mais tarde.</p>
         ) : comparacao.anterior.unidades === 0 ? (
           <p className="text-xs text-admin-muted-foreground">Sem vendas deste produto no site entre {dia(comparacao.anterior.de)} e {dia(comparacao.anterior.ate)}: não há base de comparação.</p>
         ) : (
@@ -122,7 +123,7 @@ export function Resultados({ lojaId, demonstracao }: { lojaId: string; demonstra
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         {[7, 30, 90].map((n) => (
-          <Button key={n} variant={dias === n ? "default" : "outline"} className="h-11" aria-pressed={dias === n} onClick={() => setDias(n)}>
+          <Button key={n} variant="outline" className={cn("h-11", dias === n && "border-admin-foreground bg-admin-foreground text-admin-card hover:bg-admin-foreground hover:text-admin-card")} aria-pressed={dias === n} onClick={() => setDias(n)}>
             {n} dias
           </Button>
         ))}
