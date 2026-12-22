@@ -4,15 +4,15 @@ Olá, João Paulo. Obrigado, a orientação resolveu: contratamos a Entrega Sob 
 - 15:14:18: evento DELIVERY_ADDRESS_CHANGE_REQUESTED recebido (número 50 para 52, complemento "Casa 2").
 - 15:14:56: aceite enviado pelo nosso painel (acceptDeliveryAddressChange).
 - 15:15:00: evento DELIVERY_ADDRESS_CHANGE_ACCEPTED recebido.
-Gravação: [LINK DO GIF ACEITAR]
+Gravação: https://drive.google.com/file/d/1-bk9XDvR9TNCI5M-0-jvggCW7mf6EIYi/view?usp=sharing
 
 **Recusar a alteração** (entrega 1431e385-b78b-4ee1-a867-96e328f2eed2)
 - 15:17:48: evento DELIVERY_ADDRESS_CHANGE_REQUESTED recebido.
 - Recusa enviada pelo nosso painel (denyDeliveryAddressChange).
 - 15:17:58: evento DELIVERY_ADDRESS_CHANGE_DENIED recebido.
-Gravação: [LINK DO GIF RECUSAR]
+Gravação: https://drive.google.com/file/d/1qCl3xxPbWgkZXG3l0r8aMncvpxjJOgTe/view?usp=sharing
 
-Logs HTTP (.json): [LINK DOS LOGS]
+Logs HTTP (.json): https://drive.google.com/file/d/1rsUoHFO3AL6Z0Lw_ztR6NscqVCzNpQNT/view?usp=sharing
 
 Atenciosamente,
 Leandro Borges de Souza
