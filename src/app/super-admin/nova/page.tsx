@@ -2,7 +2,13 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { TopBackButton } from "@/components/ui/TopBackButton";
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
+import { PageHeader, Panel } from "@/components/admin/mesaviva/shared";
+import { Button } from "@/components/ui/shadcn/button";
+import { Input } from "@/components/ui/shadcn/input";
+import { Label } from "@/components/ui/shadcn/label";
+import { SuperAdminShell } from "../SuperAdminShell";
 import { criarLojaSupabase } from "@/lib/data/lojas-admin";
 
 function slugify(texto: string): string {
@@ -48,54 +54,41 @@ export default function NovaLoja() {
   }
 
   return (
-    <div className="min-h-dvh bg-bg pb-10">
-      <div className="mx-auto max-w-lg px-5 sm:px-8">
-        <div className="pt-4.5 pb-1">
-          <TopBackButton href="/super-admin" variant="inline" />
-        </div>
-        <div className="pt-3 pb-5">
-          <h1 className="font-display text-2xl font-bold">Nova loja</h1>
-          <p className="mt-0.5 text-sm text-ink-soft">Cadastro manual — o lojista ainda não se cadastra sozinho.</p>
-        </div>
+    <SuperAdminShell>
+      <div className="mx-auto w-full max-w-lg space-y-4">
+        <Link href="/super-admin" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-admin-muted-foreground no-underline hover:text-admin-foreground">
+          <ArrowLeft className="size-4" /> Lojas
+        </Link>
+        <PageHeader title="Nova loja" description="Cadastro manual — o lojista ainda não se cadastra sozinho." />
+        <Panel className="p-4 sm:p-6">
+          <form onSubmit={handleSubmit} noValidate>
+            <Label htmlFor="nome" className="text-sm font-bold">Nome da loja</Label>
+            <Input id="nome" value={nome} onChange={(e) => onNomeChange(e.target.value)} placeholder="Ex: Pizzaria do João" className="mt-2 h-12 text-base sm:text-base" />
 
-        <form onSubmit={handleSubmit} className="cartao-suave rounded-2xl p-4.5" noValidate>
-          <label htmlFor="nome" className="mb-1.5 block text-[0.78rem] font-bold text-ink-soft">
-            Nome da loja
-          </label>
-          <input
-            id="nome"
-            value={nome}
-            onChange={(e) => onNomeChange(e.target.value)}
-            placeholder="Ex: Pizzaria do João"
-            className="w-full rounded-[10px] border border-line/70 bg-bg px-3 py-2.5 font-body text-[0.92rem] text-dark focus:border-orange focus:bg-white focus:outline-none"
-          />
+            <Label htmlFor="slug" className="mt-5 block text-sm font-bold">Endereço (/l/&lt;slug&gt;)</Label>
+            <Input
+              id="slug"
+              value={slug}
+              onChange={(e) => {
+                setSlugEditadoManualmente(true);
+                setSlug(e.target.value);
+              }}
+              placeholder="pizzaria-do-joao"
+              className="mt-2 h-12 text-base sm:text-base"
+            />
+            <p className="mt-2 rounded-lg bg-admin-muted px-3 py-2 text-sm break-all">
+              Fica em <strong>/l/{slugify(slug) || "…"}</strong>
+            </p>
+            <p className="mt-1.5 text-xs text-admin-muted-foreground">Só letras minúsculas, números e hífen. Não dá pra mudar depois.</p>
 
-          <label htmlFor="slug" className="mt-3.5 mb-1.5 block text-[0.78rem] font-bold text-ink-soft">
-            Endereço (/l/&lt;slug&gt;)
-          </label>
-          <input
-            id="slug"
-            value={slug}
-            onChange={(e) => {
-              setSlugEditadoManualmente(true);
-              setSlug(e.target.value);
-            }}
-            placeholder="pizzaria-do-joao"
-            className="w-full rounded-[10px] border border-line/70 bg-bg px-3 py-2.5 font-body text-[0.92rem] text-dark focus:border-orange focus:bg-white focus:outline-none"
-          />
-          <p className="mt-1.5 text-[0.74rem] text-ink-soft">Só letras minúsculas, números e hífen. Não dá pra mudar depois.</p>
+            {erro && <p role="alert" className="mt-3 text-sm font-semibold text-sit-erro">{erro}</p>}
 
-          {erro && <p className="mt-3 text-[0.8rem] text-red">{erro}</p>}
-
-          <button
-            type="submit"
-            disabled={enviando}
-            className="mt-4 w-full rounded-full bg-orange py-3.5 font-body text-[0.95rem] font-extrabold text-white shadow-[0_10px_22px_-6px_rgba(217,105,14,.5)] disabled:opacity-60 disabled:shadow-none"
-          >
-            {enviando ? "Criando..." : "Criar loja"}
-          </button>
-        </form>
+            <Button type="submit" disabled={enviando} className="mt-5 h-12 w-full text-base">
+              {enviando ? "Criando..." : "Criar loja"}
+            </Button>
+          </form>
+        </Panel>
       </div>
-    </div>
+    </SuperAdminShell>
   );
 }

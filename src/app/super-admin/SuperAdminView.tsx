@@ -2,12 +2,17 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { Plus } from "lucide-react";
+import { Indicadores, PageHeader, Panel } from "@/components/admin/mesaviva/shared";
+import { Button } from "@/components/ui/shadcn/button";
+import { Switch } from "@/components/ui/shadcn/switch";
+import { cn } from "@/lib/cn";
 import { AdminLogoutButton } from "@/components/ui/AdminLogoutButton";
-import { Toggle } from "@/components/ui/Toggle";
 import { useToast } from "@/components/ui/toast/toast-context";
 import { atualizarStatusLojaSupabase } from "@/lib/data/lojas-admin";
 import type { Loja } from "@/lib/types";
 import { ConvidarLojista } from "./ConvidarLojista";
+import { SuperAdminShell } from "./SuperAdminShell";
 
 export function SuperAdminView({ lojasIniciais }: { lojasIniciais: Loja[] }) {
   const [lojas, setLojas] = useState(lojasIniciais);
@@ -26,46 +31,46 @@ export function SuperAdminView({ lojasIniciais }: { lojasIniciais: Loja[] }) {
     }
   }
 
+  const ativas = lojas.filter((l) => l.ativa).length;
+
   return (
-    <div className="min-h-dvh bg-bg pb-10">
-      <div className="mx-auto max-w-4xl px-5 sm:px-8">
-        <div className="flex items-start justify-between pt-5.5 pb-1.5">
-          <div>
-            <h1 className="font-display text-2xl font-bold">Super admin</h1>
-            <p className="mt-0.5 text-sm text-ink-soft">Todas as lojas do SaaS</p>
-          </div>
-          <AdminLogoutButton />
-        </div>
-
-        <Link
-          href="/super-admin/nova"
-          className="mt-5 block rounded-full bg-orange py-3.5 text-center text-[0.95rem] font-extrabold text-white shadow-[0_10px_22px_-6px_rgba(217,105,14,.55)] sm:inline-block sm:px-8"
-        >
-          + Nova loja
-        </Link>
-
-        <Link href="/super-admin/saude" className="mt-3 block text-center text-sm font-extrabold text-ink-soft underline sm:text-left">
-          Saúde do sistema (falhas e polling)
-        </Link>
-
-        <div className="mt-6 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-          {lojas.length === 0 && (
-            <p className="col-span-full py-10 text-center text-sm text-ink-soft">Nenhuma loja cadastrada ainda.</p>
-          )}
+    <SuperAdminShell acao={<AdminLogoutButton />}>
+      <PageHeader
+        title="Lojas"
+        description="Todas as lojas do SaaS"
+        action={
+          <Button asChild className="h-11">
+            <Link href="/super-admin/nova" className="no-underline">
+              <Plus /> Nova loja
+            </Link>
+          </Button>
+        }
+      />
+      <Indicadores
+        itens={[
+          { rotulo: "Lojas", valor: lojas.length },
+          { rotulo: "Ativas", valor: ativas, situacao: "pronto" },
+          { rotulo: "Desativadas", valor: lojas.length - ativas, situacao: "concluido" },
+        ]}
+      />
+      <Panel>
+        {lojas.length === 0 && <p className="px-4 py-10 text-center text-sm text-admin-muted-foreground">Nenhuma loja cadastrada ainda.</p>}
+        <ul className="divide-y divide-admin-border">
           {lojas.map((loja) => (
-            <div key={loja.id} className="cartao-suave rounded-2xl px-4 py-3.5">
-              <div className="flex items-center gap-3">
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-[0.95rem] font-extrabold">{loja.nome}</div>
-                  <div className="mt-0.5 truncate text-[0.78rem] text-ink-soft">/l/{loja.slug}</div>
-                </div>
-                <Toggle size="sm" on={loja.ativa} onToggle={() => onToggleAtiva(loja)} label={`Ativar/desativar ${loja.nome}`} />
+            <li key={loja.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3.5">
+              <div className="min-w-0 flex-1 basis-full sm:basis-40">
+                <p className="truncate font-extrabold">{loja.nome}</p>
+                <p className="truncate text-sm text-admin-muted-foreground">/l/{loja.slug}</p>
               </div>
+              <label className="flex min-h-11 items-center gap-2">
+                <Switch checked={loja.ativa} onCheckedChange={() => onToggleAtiva(loja)} aria-label={`Ativar/desativar ${loja.nome}`} />
+                <span className={cn("w-24 text-sm font-bold", loja.ativa ? "text-sit-pronto" : "text-sit-concluido")}>{loja.ativa ? "Ativa" : "Desativada"}</span>
+              </label>
               <ConvidarLojista lojaId={loja.id} lojaNome={loja.nome} />
-            </div>
+            </li>
           ))}
-        </div>
-      </div>
-    </div>
+        </ul>
+      </Panel>
+    </SuperAdminShell>
   );
 }

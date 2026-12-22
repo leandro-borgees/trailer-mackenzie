@@ -2,9 +2,12 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, MailCheck } from "lucide-react";
 import { AuthShell } from "@/components/ui/AuthShell";
 import { BackendNotice } from "@/components/auth/BackendNotice";
+import { Button } from "@/components/ui/shadcn/button";
+import { Input } from "@/components/ui/shadcn/input";
+import { Label } from "@/components/ui/shadcn/label";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 
 export default function EsqueciSenha() {
@@ -51,42 +54,43 @@ export default function EsqueciSenha() {
 
   return (
     <AuthShell>
-      <button type="button" onClick={() => router.back()} className="-ml-1 mb-5 flex min-h-11 items-center gap-1.5 text-[0.9rem] font-bold text-ink-soft">
-        <ArrowLeft className="h-4 w-4" /> Voltar
+      <button type="button" onClick={() => router.back()} className="-ml-1 mb-4 flex min-h-11 items-center gap-1.5 text-sm font-bold text-admin-muted-foreground">
+        <ArrowLeft className="size-4" /> Voltar
       </button>
-      <h1 className="mb-1 font-display text-2xl font-bold text-dark">Esqueceu a senha?</h1>
-      <p className="mb-6 text-[0.9rem] leading-6 text-ink-soft">
-        Informe o e-mail ou celular cadastrado: se existir uma conta, mandamos um link pra você criar uma senha nova.
-      </p>
-
       {enviado ? (
-        <p className="rounded-xl bg-green-tint px-3.5 py-3 text-[0.9rem] font-semibold text-green">
-          Se esse e-mail/celular estiver cadastrado, você vai receber um link em instantes. Confira também a caixa de spam.
-        </p>
+        <div role="status">
+          <span className="grid size-14 place-items-center rounded-2xl bg-sit-pronto-suave text-sit-pronto">
+            <MailCheck className="size-7" />
+          </span>
+          <h1 className="mt-5 text-2xl font-extrabold tracking-tight">Confira sua caixa de entrada.</h1>
+          <p className="mt-2 text-admin-muted-foreground">
+            Se esse e-mail/celular estiver cadastrado, você vai receber um link em instantes. Confira também a caixa de spam.
+          </p>
+        </div>
       ) : (
-        <form onSubmit={handleSubmit} noValidate>
-          <BackendNotice />
-          <label htmlFor="ident" className="mb-1.5 block text-[0.85rem] font-bold text-dark">
-            E-mail ou celular
-          </label>
-          <input
-            id="ident"
-            type="text"
-            autoComplete="username"
-            placeholder="seu@email.com ou (11) 99999-9999"
-            value={identificador}
-            onChange={(e) => setIdentificador(e.target.value)}
-            className="h-12 w-full rounded-lg border border-line bg-white px-4 font-body text-base text-dark outline-none focus:border-orange"
-          />
-          {erro && <p className="mt-2 text-[0.82rem] text-red">{erro}</p>}
-          <button
-            type="submit"
-            disabled={enviando}
-            className="mt-6 h-12 w-full rounded-lg bg-orange font-body text-[1rem] font-extrabold text-white active:bg-orange-deep disabled:opacity-70"
-          >
-            {enviando ? "Enviando..." : "Enviar link"}
-          </button>
-        </form>
+        <>
+          <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Esqueceu a senha?</h1>
+          <p className="mt-2 mb-6 text-admin-muted-foreground">
+            Informe o e-mail ou celular cadastrado: se existir uma conta, mandamos um link pra você criar uma senha nova.
+          </p>
+          <form onSubmit={handleSubmit} noValidate>
+            <BackendNotice />
+            <Label htmlFor="ident" className="text-sm font-bold">E-mail ou celular</Label>
+            <Input
+              id="ident"
+              type="text"
+              autoComplete="username"
+              placeholder="seu@email.com ou (11) 99999-9999"
+              value={identificador}
+              onChange={(e) => setIdentificador(e.target.value)}
+              className="mt-2 h-12 rounded-lg text-base sm:text-base"
+            />
+            {erro && <p role="alert" className="mt-2 text-sm font-semibold text-sit-erro">{erro}</p>}
+            <Button type="submit" disabled={enviando} className="mt-5 h-12 w-full rounded-lg text-base">
+              {enviando ? "Enviando..." : "Enviar link"}
+            </Button>
+          </form>
+        </>
       )}
     </AuthShell>
   );

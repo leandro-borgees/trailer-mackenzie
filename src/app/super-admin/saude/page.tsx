@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
+import { Indicadores, PageHeader, Panel, PanelHeader } from "@/components/admin/mesaviva/shared";
+import { SuperAdminShell } from "../SuperAdminShell";
 import { getMetricasShipping, getSaude } from "@/lib/data/saude-admin";
 
 export const dynamic = "force-dynamic";
@@ -25,75 +28,89 @@ function haQuanto(iso: string | null): string {
 export default async function Saude() {
   const [{ eventos, polling }, metricasShipping] = await Promise.all([getSaude(), getMetricasShipping()]);
 
+  const parados = polling.filter((p) => p.parado).length;
+
   return (
-    <div className="min-h-dvh bg-bg pb-10">
-      <div className="mx-auto max-w-4xl px-5 sm:px-8">
-        <div className="pt-5.5 pb-1.5">
-          <Link href="/super-admin" className="text-sm text-ink-soft">← Super admin</Link>
-          <h1 className="mt-2 font-display text-2xl font-bold">Saúde do sistema</h1>
-          <p className="mt-0.5 text-sm text-ink-soft">Falhas de cobrança, webhooks de pagamento e polling do iFood</p>
-        </div>
+    <SuperAdminShell>
+      <Link href="/super-admin" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-admin-muted-foreground no-underline hover:text-admin-foreground">
+        <ArrowLeft className="size-4" /> Lojas
+      </Link>
+      <PageHeader title="Saúde do sistema" description="Falhas de cobrança, webhooks de pagamento e polling do iFood" />
+      <Indicadores
+        itens={[
+          { rotulo: "Polling parado", valor: parados, situacao: parados ? "erro" : "pronto" },
+          { rotulo: "Polling em dia", valor: polling.length - parados },
+          { rotulo: "Últimas falhas", valor: eventos.length, situacao: eventos.length ? "erro" : "pronto" },
+        ]}
+      />
 
-        <h2 className="mt-6 mb-2 text-sm font-extrabold">Polling do iFood (deveria rodar a cada 30 s)</h2>
-        <div className="grid gap-2.5 sm:grid-cols-2">
-          {polling.length === 0 && <p className="text-sm text-ink-soft">Nenhuma loja com iFood conectado.</p>}
-          {polling.map((p) => {
-            const parado = p.parado;
-            return (
-              <div key={p.conta_id} className="cartao-suave rounded-2xl px-4 py-3.5">
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+        <Panel className="lg:order-2">
+          <PanelHeader title="Polling do iFood" description="Deveria rodar a cada 30 s" />
+          {polling.length === 0 && <p className="px-4 py-4 text-sm text-admin-muted-foreground">Nenhuma loja com iFood conectado.</p>}
+          <ul className="divide-y divide-admin-border">
+            {polling.map((p) => (
+              <li key={p.conta_id} className="px-4 py-3">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="truncate text-[0.95rem] font-extrabold">{p.loja_nome}{p.conta_nome ? ` · ${p.conta_nome}` : ""}</span>
-                  <span className={`text-xs font-extrabold ${parado ? "text-red-600" : "text-green-700"}`}>{parado ? "PARADO" : "OK"}</span>
+                  <span className="min-w-0 truncate font-extrabold">{p.loja_nome}{p.conta_nome ? ` · ${p.conta_nome}` : ""}</span>
+                  <span className={`shrink-0 rounded-md px-2 py-0.5 text-xs font-extrabold ${p.parado ? "bg-sit-erro-suave text-sit-erro" : "bg-sit-pronto-suave text-sit-pronto"}`}>
+                    {p.parado ? "PARADO" : "OK"}
+                  </span>
                 </div>
-                <p className="mt-0.5 text-[0.78rem] text-ink-soft">Último polling: {haQuanto(p.ultimo_polling_em)}</p>
-                {p.ultimo_erro && <p className="mt-1 text-[0.78rem] text-red-600">{p.ultimo_erro}</p>}
-              </div>
-            );
-          })}
-        </div>
+                <p className="mt-0.5 text-xs text-admin-muted-foreground">Último polling: {haQuanto(p.ultimo_polling_em)}</p>
+                {p.ultimo_erro && <p className="mt-1 text-xs break-words text-sit-erro">{p.ultimo_erro}</p>}
+              </li>
+            ))}
+          </ul>
+        </Panel>
 
-        <h2 className="mt-8 mb-2 text-sm font-extrabold">Entrega do iFood (Shipping), últimas 24 h</h2>
-        {metricasShipping === null ? (
-          <p className="text-sm text-ink-soft">Métricas indisponíveis.</p>
-        ) : metricasShipping.length === 0 ? (
-          <p className="text-sm text-ink-soft">Nenhuma operação nas últimas 24 h.</p>
-        ) : (
-          <div className="cartao-suave overflow-x-auto rounded-2xl px-4 py-3">
-            <table className="w-full text-left text-[0.82rem]">
-              <thead className="text-ink-soft">
-                <tr><th className="py-1 pr-3">Operação</th><th className="pr-3">Total</th><th className="pr-3">Falhas</th><th className="pr-3">Erro</th><th className="pr-3">Mediana</th><th>p95</th></tr>
-              </thead>
-              <tbody>
-                {metricasShipping.map((m) => (
-                  <tr key={m.operacao}>
-                    <td className="py-1 pr-3 font-extrabold">{m.operacao}</td>
-                    <td className="pr-3">{m.total}</td>
-                    <td className="pr-3">{m.falhas}</td>
-                    <td className={`pr-3 font-extrabold ${m.taxaErro > 0.05 ? "text-red-600" : "text-green-700"}`}>{(m.taxaErro * 100).toFixed(0)}%</td>
-                    <td className="pr-3">{m.medianaMs} ms</td>
-                    <td className={m.p95Ms > 30000 ? "font-extrabold text-red-600" : ""}>{m.p95Ms} ms</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <p className="mt-2 text-[0.72rem] text-ink-soft">Vermelho: erro acima de 5% ou p95 acima de 30 s (limites do iFood).</p>
-          </div>
-        )}
-
-        <h2 className="mt-8 mb-2 text-sm font-extrabold">Últimas falhas</h2>
-        <div className="grid gap-2.5">
-          {eventos.length === 0 && <p className="text-sm text-ink-soft">Nenhuma falha registrada. 🎉</p>}
-          {eventos.map((e) => (
-            <div key={e.id} className="cartao-suave rounded-2xl px-4 py-3">
-              <div className="flex flex-wrap items-center justify-between gap-x-3 text-[0.78rem] text-ink-soft">
-                <span className="font-extrabold text-ink">{ROTULOS[e.tipo]}{e.loja_nome ? ` · ${e.loja_nome}` : ""}</span>
-                <span>{fmt(e.criado_em)}</span>
-              </div>
-              <p className="mt-1 break-words text-[0.85rem]">{e.mensagem}</p>
-            </div>
-          ))}
-        </div>
+        <Panel className="lg:order-1">
+          <PanelHeader title="Últimas falhas" />
+          {eventos.length === 0 && <p className="px-4 py-4 text-sm text-admin-muted-foreground">Nenhuma falha registrada.</p>}
+          <ul className="divide-y divide-admin-border">
+            {eventos.map((e) => (
+              <li key={e.id} className="px-4 py-3">
+                <div className="flex flex-wrap items-center justify-between gap-x-3 text-xs text-admin-muted-foreground">
+                  <span className="font-extrabold text-sit-erro">{ROTULOS[e.tipo]}{e.loja_nome ? ` · ${e.loja_nome}` : ""}</span>
+                  <span className="tabular-nums">{fmt(e.criado_em)}</span>
+                </div>
+                <p className="mt-1 text-sm break-words">{e.mensagem}</p>
+              </li>
+            ))}
+          </ul>
+        </Panel>
       </div>
-    </div>
+
+      <Panel>
+        <PanelHeader title="Entrega do iFood (Shipping), últimas 24 h" description="Vermelho: erro acima de 5% ou p95 acima de 30 s (limites do iFood)." />
+        {metricasShipping === null ? (
+          <p className="px-4 py-4 text-sm text-admin-muted-foreground">Métricas indisponíveis.</p>
+        ) : metricasShipping.length === 0 ? (
+          <p className="px-4 py-4 text-sm text-admin-muted-foreground">Nenhuma operação nas últimas 24 h.</p>
+        ) : (
+          <ul className="divide-y divide-admin-border">
+            {metricasShipping.map((m) => (
+              <li key={m.operacao} className="px-4 py-3 md:grid md:grid-cols-[minmax(0,2fr)_minmax(0,5fr)] md:items-center md:gap-4">
+                <p className="font-extrabold break-words">{m.operacao}</p>
+                <dl className="mt-2 grid grid-cols-3 gap-2 text-sm tabular-nums md:mt-0 md:grid-cols-5">
+                  {[
+                    { r: "Total", v: m.total },
+                    { r: "Falhas", v: m.falhas },
+                    { r: "Erro", v: `${(m.taxaErro * 100).toFixed(0)}%`, cor: m.taxaErro > 0.05 ? "text-sit-erro" : "text-sit-pronto" },
+                    { r: "Mediana", v: `${m.medianaMs} ms` },
+                    { r: "p95", v: `${m.p95Ms} ms`, cor: m.p95Ms > 30000 ? "text-sit-erro" : "" },
+                  ].map((c) => (
+                    <div key={c.r}>
+                      <dt className="text-xs text-admin-muted-foreground">{c.r}</dt>
+                      <dd className={`font-extrabold ${c.cor ?? ""}`}>{c.v}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Panel>
+    </SuperAdminShell>
   );
 }

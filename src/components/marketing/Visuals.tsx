@@ -7,9 +7,9 @@ import { cn } from "@/lib/cn";
 /* ---------- Pedidos de exemplo (nada aqui vem do banco) ---------- */
 type Origin = "site" | "ifood" | "balcao";
 const originMeta: Record<Origin, { label: string; className: string }> = {
-  site: { label: "Cardápio próprio", className: "bg-admin-primary-soft text-admin-primary" },
-  ifood: { label: "iFood", className: "bg-admin-destructive-soft text-admin-destructive" },
-  balcao: { label: "Balcão", className: "bg-admin-info-soft text-admin-info" },
+  site: { label: "Cardápio próprio", className: "" },
+  ifood: { label: "iFood", className: "" },
+  balcao: { label: "Balcão", className: "" },
 };
 const sampleOrders: { n: number; name: string; items: string; origin: Origin; secs: number; total: string }[] = [
   { n: 1042, name: "Juliana", items: "2× Smash duplo · Fritas", origin: "site", secs: 95, total: "R$ 68,70" },
@@ -31,14 +31,14 @@ const mmss = (s: number) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${St
 
 export function OriginTag({ origin }: { origin: Origin }) {
   const m = originMeta[origin];
-  return <span className={cn("inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-bold", m.className)}>{m.label}</span>;
+  return <span className={cn("inline-flex items-center rounded-md border border-admin-border px-2 py-0.5 text-[11px] font-bold text-admin-muted-foreground", m.className)}>{m.label}</span>;
 }
 
 function OrderCard({ o, tick, fresh }: { o: (typeof sampleOrders)[number]; tick: number; fresh?: boolean }) {
   const s = o.secs + tick;
   const late = s > 900;
   return (
-    <div className={cn("rounded-xl border bg-admin-card p-3 shadow-site", fresh ? "site-arrive border-admin-primary" : "border-admin-border", late && "border-admin-warning")}>
+    <div className={cn("rounded-xl border bg-admin-card p-3 shadow-site", fresh ? "site-arrive border-admin-foreground" : "border-admin-border", late && "border-admin-warning")}>
       <div className="flex items-center justify-between gap-2">
         <span className="text-sm font-extrabold">
           #{o.n} · {o.name}
@@ -76,7 +76,7 @@ export function ChannelConvergence({ className }: { className?: string }) {
       <div className="grid grid-cols-3 gap-2 sm:gap-3">
         {channels.map((c) => (
           <div key={c.id} className="rounded-xl border border-admin-border bg-admin-card p-2.5 text-center shadow-site sm:p-3">
-            <span className="mx-auto grid size-9 place-items-center rounded-lg bg-admin-primary-soft text-admin-primary">
+            <span className="mx-auto grid size-9 place-items-center rounded-lg bg-admin-muted text-admin-foreground">
               <c.icon className="size-4" />
             </span>
             <p className="mt-2 text-[12px] leading-tight font-extrabold sm:text-sm">{c.label}</p>
@@ -91,7 +91,7 @@ export function ChannelConvergence({ className }: { className?: string }) {
             <path
               d={`M${x} 0 C ${x} 35, 150 35, 150 70`}
               fill="none"
-              stroke="var(--admin-primary)"
+              stroke="var(--admin-foreground)"
               strokeWidth="2.5"
               vectorEffect="non-scaling-stroke"
               className="site-flow"
@@ -100,10 +100,10 @@ export function ChannelConvergence({ className }: { className?: string }) {
           </g>
         ))}
       </svg>
-      <div className="rounded-2xl border border-admin-border bg-admin-card p-3 shadow-[0_24px_60px_-28px_color-mix(in_oklab,var(--admin-primary)_45%,transparent)] sm:p-4">
+      <div className="rounded-2xl border border-admin-border bg-admin-card p-3 shadow-[0_24px_60px_-28px_color-mix(in_oklab,var(--admin-foreground)_35%,transparent)] sm:p-4">
         <div className="mb-3 flex items-center justify-between gap-2">
           <p className="flex items-center gap-2 text-sm font-extrabold">
-            <ClipboardList className="size-4 text-admin-primary" />
+            <ClipboardList className="size-4" />
             Fila única
           </p>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-admin-success-soft px-2.5 py-1 text-[11px] font-bold text-admin-success">
@@ -149,13 +149,13 @@ export function LivePanelMockup() {
             <p className="text-xs text-admin-muted-foreground">Trailer do Erivan · Aberta</p>
             <p className="text-lg font-extrabold">Pedidos</p>
           </div>
-          <span className="site-ring inline-flex items-center gap-2 rounded-lg bg-admin-primary px-3 py-2 text-xs font-bold text-admin-primary-foreground">
+          <span className="site-ring inline-flex items-center gap-2 rounded-lg bg-lilas px-3 py-2 text-xs font-bold text-lilas-texto">
             <Bell className="size-3.5" />1 pedido novo
           </span>
         </div>
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <div className="rounded-xl bg-admin-muted/50 p-2.5">
-            <p className="mb-2 px-1 text-xs font-extrabold tracking-wide text-admin-muted-foreground uppercase">Em preparo · 3</p>
+            <p className="mb-2 px-1 text-xs font-extrabold text-sit-preparo">Em preparo · 3</p>
             <div className="grid gap-2">
               {sampleOrders.slice(0, 3).map((o, i) => (
                 <OrderCard key={o.n} o={o} tick={tick} fresh={i === 0} />
@@ -163,7 +163,7 @@ export function LivePanelMockup() {
             </div>
           </div>
           <div className="hidden rounded-xl bg-admin-muted/50 p-2.5 sm:block">
-            <p className="mb-2 px-1 text-xs font-extrabold tracking-wide text-admin-muted-foreground uppercase">Prontos · 1</p>
+            <p className="mb-2 px-1 text-xs font-extrabold text-sit-pronto">Prontos · 1</p>
             <OrderCard o={sampleOrders[3]} tick={tick} />
             <div className="mt-2 grid place-items-center rounded-xl border border-dashed border-admin-border p-5 text-center text-xs text-admin-muted-foreground">
               <Printer className="mb-1 size-4" />
@@ -202,7 +202,7 @@ export function PhoneScreen() {
       </div>
       <div className="grid grid-cols-4 border-t border-admin-border bg-admin-card py-2 text-center text-[10px] font-bold text-admin-muted-foreground">
         {abas.map(([Icon, l, ativa]) => (
-          <span key={l} className={cn("grid justify-items-center gap-1", ativa && "text-admin-primary")}>
+          <span key={l} className={cn("grid justify-items-center gap-1", ativa && "text-admin-foreground")}>
             <Icon className="size-4" />
             {l}
           </span>
@@ -243,11 +243,11 @@ export function BeforeScene() {
 export function AfterScene() {
   const tick = useTick();
   return (
-    <div className="grid min-h-[300px] content-start gap-2 rounded-2xl border border-admin-primary/30 bg-admin-primary-soft/50 p-4" role="img" aria-label="Depois: todos os pedidos numa fila só, com tempo de preparo">
+    <div className="grid min-h-[300px] content-start gap-2 rounded-2xl border-2 border-admin-foreground bg-admin-card p-4" role="img" aria-label="Depois: todos os pedidos numa fila só, com tempo de preparo">
       {sampleOrders.slice(0, 3).map((o) => (
         <OrderCard key={o.n} o={o} tick={tick} />
       ))}
-      <p className="mt-1 text-sm font-bold text-admin-primary">Uma tela. Um cardápio. Nada esquecido.</p>
+      <p className="mt-1 text-sm font-bold">Uma tela. Um cardápio. Nada esquecido.</p>
     </div>
   );
 }

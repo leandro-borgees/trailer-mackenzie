@@ -1,6 +1,9 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { UserPlus } from "lucide-react";
+import { Button } from "@/components/ui/shadcn/button";
+import { Input } from "@/components/ui/shadcn/input";
 import { useToast } from "@/components/ui/toast/toast-context";
 
 export function ConvidarLojista({ lojaId, lojaNome }: { lojaId: string; lojaNome: string }) {
@@ -40,32 +43,34 @@ export function ConvidarLojista({ lojaId, lojaNome }: { lojaId: string; lojaNome
 
   if (!aberto) {
     return (
-      <button onClick={() => setAberto(true)} className="mt-2.5 text-[0.8rem] font-extrabold text-ink-soft underline">
-        Convidar lojista
-      </button>
+      <Button type="button" variant="outline" size="sm" onClick={() => setAberto(true)} className="h-11 sm:h-9">
+        <UserPlus /> Convidar lojista
+      </Button>
     );
   }
 
   return (
-    <div className="mt-3 border-t border-line pt-3">
+    <div className="w-full basis-full rounded-xl bg-admin-muted p-3">
       {link ? (
         <>
-          <p className="text-[0.76rem] text-ink-soft">Mande esse link pro lojista. Vale 7 dias e só serve pra {email}.</p>
-          <input readOnly value={link} onFocus={(e) => e.target.select()} aria-label="Link do convite" className="mt-2 w-full rounded-[10px] border border-line bg-bg px-3 py-2 text-[0.78rem]" />
-          <div className="mt-2 flex flex-wrap gap-3 text-[0.8rem] font-extrabold">
-            <button onClick={copiar} className="underline">Copiar</button>
-            <a href={`https://wa.me/?text=${encodeURIComponent(`Seu acesso ao painel de ${lojaNome}: ${link}`)}`} target="_blank" rel="noopener noreferrer" className="underline">
-              Mandar no WhatsApp
-            </a>
-            <button onClick={() => { setLink(null); setAberto(false); }} className="text-ink-soft underline">Fechar</button>
+          <p className="text-sm text-admin-muted-foreground">Mande esse link pro lojista. Vale 7 dias e só serve pra {email}.</p>
+          <Input readOnly value={link} onFocus={(e) => e.target.select()} aria-label="Link do convite" className="mt-2" />
+          <div className="mt-2 flex flex-wrap gap-2">
+            <Button type="button" onClick={copiar} className="h-11">Copiar</Button>
+            <Button asChild variant="outline" className="h-11">
+              <a href={`https://wa.me/?text=${encodeURIComponent(`Seu acesso ao painel de ${lojaNome}: ${link}`)}`} target="_blank" rel="noopener noreferrer" className="no-underline">
+                Mandar no WhatsApp
+              </a>
+            </Button>
+            <Button type="button" variant="ghost" className="h-11" onClick={() => { setLink(null); setAberto(false); }}>Fechar</Button>
           </div>
         </>
       ) : (
         <form onSubmit={gerar}>
-          <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="E-mail do lojista" aria-label="E-mail do lojista" className="w-full rounded-[10px] border border-line bg-bg px-3 py-2 text-[0.85rem]" />
-          <div className="mt-2 flex gap-3 text-[0.8rem] font-extrabold">
-            <button type="submit" disabled={enviando} className="underline disabled:opacity-60">{enviando ? "Gerando..." : "Gerar link"}</button>
-            <button type="button" onClick={() => setAberto(false)} className="text-ink-soft underline">Cancelar</button>
+          <Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="E-mail do lojista" aria-label="E-mail do lojista" />
+          <div className="mt-2 flex flex-wrap gap-2">
+            <Button type="submit" disabled={enviando} className="h-11">{enviando ? "Gerando..." : "Gerar link"}</Button>
+            <Button type="button" variant="ghost" className="h-11" onClick={() => setAberto(false)}>Cancelar</Button>
           </div>
         </form>
       )}

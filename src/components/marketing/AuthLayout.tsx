@@ -7,7 +7,7 @@ import { ChannelConvergence } from "./Visuals";
  * (formulário + painel visual) e coluna única no celular. NUNCA o cartão de celular. */
 export function AuthSplitLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="admin-theme grid min-h-dvh overflow-x-clip bg-admin-background text-admin-foreground lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
+    <div className="admin-theme grid min-h-dvh! overflow-x-clip bg-admin-card text-admin-foreground lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
       <div className="flex min-w-0 flex-col px-4 py-5 sm:px-10 lg:px-16">
         <Logo />
         <main className="flex flex-1 items-center py-10">
@@ -15,25 +15,24 @@ export function AuthSplitLayout({ children }: { children: ReactNode }) {
         </main>
         <p className="text-xs text-admin-muted-foreground">© 2026 MesaViva</p>
       </div>
-      <aside className="relative hidden overflow-hidden bg-admin-ink p-12 text-admin-ink-foreground lg:flex lg:flex-col lg:justify-center xl:p-16">
-        <div aria-hidden className="absolute inset-0 bg-[radial-gradient(60%_50%_at_70%_20%,color-mix(in_oklab,var(--admin-primary)_45%,transparent),transparent)]" />
-        <div className="relative mx-auto w-full max-w-lg">
+      <aside className="hidden border-l border-admin-border bg-admin-background p-12 lg:flex lg:flex-col lg:justify-center xl:p-16">
+        <div className="mx-auto w-full max-w-lg">
           <p className="site-h2 font-extrabold tracking-tight">
             Todos os seus pedidos.
             <br />
             Uma fila só.
           </p>
-          <ul className="mt-6 grid gap-3 text-admin-ink-muted">
+          <ul className="mt-6 grid gap-3 text-admin-muted-foreground">
             {["Cardápio próprio e iFood no mesmo painel", "Pix e cartão direto na sua conta", "Funciona no celular, tablet e computador"].map((t) => (
               <li key={t} className="flex items-center gap-3">
-                <span className="grid size-6 place-items-center rounded-full bg-admin-success text-white">
+                <span className="grid size-6 place-items-center rounded-full bg-admin-success-soft text-admin-success">
                   <Check className="size-3.5" />
                 </span>
                 {t}
               </li>
             ))}
           </ul>
-          <div className="mt-10 rounded-3xl bg-admin-background p-5 text-admin-foreground">
+          <div className="mt-10">
             <ChannelConvergence />
           </div>
         </div>

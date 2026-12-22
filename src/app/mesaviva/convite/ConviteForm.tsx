@@ -3,9 +3,10 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { AuthShell } from "@/components/ui/AuthShell";
+import { Button } from "@/components/ui/shadcn/button";
+import { Input } from "@/components/ui/shadcn/input";
+import { cn } from "@/lib/cn";
 import { formatarCelular } from "@/lib/validacao";
-
-const campo = "h-12 w-full rounded-lg border border-line bg-white px-4 font-body text-base text-dark outline-none focus:border-orange";
 
 async function chamar(corpo: Record<string, unknown>) {
   const r = await fetch("/api/convite", {
@@ -73,11 +74,11 @@ export function ConviteForm() {
     }
   }
 
-  const input = (chave: keyof typeof f, rotulo: string, props: React.InputHTMLAttributes<HTMLInputElement>) => (
-    <label className="mb-4 block text-[0.85rem] font-extrabold text-dark">
-      <span className="mb-1.5 block">{rotulo}</span>
-      <input
-        className={campo}
+  const input = (chave: keyof typeof f, rotulo: string, props: React.InputHTMLAttributes<HTMLInputElement>, className?: string) => (
+    <label className={cn("block text-sm font-bold", className)}>
+      <span className="mb-2 block">{rotulo}</span>
+      <Input
+        className="h-12 rounded-lg text-base sm:text-base"
         value={f[chave]}
         onChange={(e) => setF({ ...f, [chave]: chave === "celular" ? formatarCelular(e.target.value) : e.target.value })}
         {...props}
@@ -88,49 +89,49 @@ export function ConviteForm() {
   return (
     <AuthShell>
       {invalido ? (
-        <>
-          <h1 className="font-display text-2xl font-bold text-dark">Convite inválido</h1>
-          <p className="mt-2 text-[0.9rem] text-ink-soft">{invalido}</p>
-        </>
+        <div role="alert">
+          <h1 className="text-2xl font-extrabold tracking-tight">Convite inválido</h1>
+          <p className="mt-3 rounded-xl bg-sit-erro-suave p-4 text-sm font-semibold text-sit-erro">{invalido}</p>
+        </div>
       ) : !convite ? (
-        <p className="py-4 text-center text-sm text-ink-soft">Verificando o convite...</p>
+        <p role="status" className="py-4 text-center text-sm text-admin-muted-foreground">Verificando o convite...</p>
       ) : (
         <form onSubmit={enviar} noValidate>
-          <h1 className="font-display text-2xl font-bold text-dark">{convite.loja}</h1>
-          <p className="mb-6 mt-1 text-[0.9rem] text-ink-soft">
-            {temConta ? "Entre pra assumir o painel dessa loja." : "Crie seu acesso ao painel da loja."}
-            <br />
+          <p className="text-sm font-semibold text-admin-muted-foreground">{temConta ? "Entre pra assumir o painel dessa loja." : "Crie seu acesso ao painel da loja."}</p>
+          <h1 className="mt-1 break-words text-2xl font-extrabold tracking-tight sm:text-3xl">{convite.loja}</h1>
+          <p className="mt-4 mb-6 rounded-xl bg-admin-muted px-4 py-3 text-sm">
             E-mail: <strong className="break-all">{convite.email}</strong>
           </p>
-          {!temConta && (
-            <>
-              {input("nome", "Nome", { autoComplete: "given-name" })}
-              {input("sobrenome", "Sobrenome", { autoComplete: "family-name" })}
-              {input("celular", "Celular com DDD", { type: "tel", autoComplete: "tel" })}
-            </>
-          )}
-          {input("senha", temConta ? "Sua senha" : "Crie uma senha", {
-            type: "password",
-            autoComplete: temConta ? "current-password" : "new-password",
-          })}
-          {erro && <p className="text-[0.8rem] text-red">{erro}</p>}
-          <button
-            type="submit"
-            disabled={enviando}
-            className="mt-4 h-12 w-full rounded-lg bg-orange font-body text-[1rem] font-extrabold text-white disabled:opacity-70"
-          >
+          <div className="grid grid-cols-2 gap-4">
+            {!temConta && (
+              <>
+                {input("nome", "Nome", { autoComplete: "given-name" })}
+                {input("sobrenome", "Sobrenome", { autoComplete: "family-name" })}
+                {input("celular", "Celular com DDD", { type: "tel", autoComplete: "tel" }, "col-span-2")}
+              </>
+            )}
+            {input(
+              "senha",
+              temConta ? "Sua senha" : "Crie uma senha",
+              { type: "password", autoComplete: temConta ? "current-password" : "new-password" },
+              "col-span-2",
+            )}
+          </div>
+          {erro && <p role="alert" className="mt-3 text-sm font-semibold text-sit-erro">{erro}</p>}
+          <Button type="submit" disabled={enviando} className="mt-6 h-12 w-full rounded-lg text-base">
             {enviando ? "Aguarde..." : temConta ? "Entrar e assumir a loja" : "Criar acesso"}
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
+            variant="ghost"
             onClick={() => {
               setTemConta(!temConta);
               setErro(null);
             }}
-            className="mt-3 w-full text-center text-[0.82rem] font-bold text-ink-soft underline"
+            className="mt-2 h-11 w-full underline"
           >
             {temConta ? "Não tenho conta" : "Já tenho conta"}
-          </button>
+          </Button>
         </form>
       )}
     </AuthShell>

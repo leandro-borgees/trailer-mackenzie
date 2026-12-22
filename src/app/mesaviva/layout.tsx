@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 
 export const metadata: Metadata = {
   title: "MesaViva — todos os seus pedidos numa fila só",
@@ -9,7 +9,9 @@ export const metadata: Metadata = {
 };
 
 // Cada página do site (home, entrar, assinar…) aplica o próprio `.admin-theme`
-// (mesma identidade bordô do painel da loja) e o próprio layout de tela cheia.
+// (mesma identidade H3 Clara do painel da loja) e o próprio layout de tela cheia.
+export const viewport: Viewport = { themeColor: "#ffffff" };
+
 export default function MesaVivaLayout({ children }: { children: ReactNode }) {
   return children;
 }

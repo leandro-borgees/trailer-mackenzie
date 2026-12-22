@@ -95,7 +95,7 @@ export function EntrarClient() {
         <div>
           <div className="flex items-center justify-between gap-3">
             <Label htmlFor="senha" className="text-sm font-bold text-admin-foreground">Senha</Label>
-            <Link href="/mesaviva/esqueci-senha" className="flex min-h-11 items-center text-sm font-bold text-admin-primary no-underline">
+            <Link href="/mesaviva/esqueci-senha" className="flex min-h-11 items-center text-sm font-bold underline">
               Esqueci minha senha
             </Link>
           </div>
@@ -110,12 +110,12 @@ export function EntrarClient() {
           {enviando ? "Entrando..." : "Entrar"} {!enviando && <ArrowRight />}
         </Button>
       </form>
-      <p className="mt-8 text-center text-sm text-admin-muted-foreground">
-        Ainda não usa a MesaViva?{" "}
-        <Link href={HREF_ASSINAR} className="inline-flex min-h-11 items-center font-bold text-admin-primary no-underline">
-          Assinar agora
-        </Link>
-      </p>
+      <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-admin-border pt-6">
+        <p className="text-sm font-semibold text-admin-muted-foreground">Ainda não usa a MesaViva?</p>
+        <Button asChild variant="outline" className="h-11 rounded-lg">
+          <Link href={HREF_ASSINAR} className="no-underline">Assinar agora</Link>
+        </Button>
+      </div>
     </AuthSplitLayout>
   );
 }

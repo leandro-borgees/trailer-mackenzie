@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { PhoneShell } from "@/components/ui/PhoneShell";
+import { Navigation } from "lucide-react";
+import { AuthShell } from "@/components/ui/AuthShell";
+import { Button } from "@/components/ui/shadcn/button";
+import { cn } from "@/lib/cn";
 
 type Estado = "parado" | "ligando" | "enviando" | "sem_conexao" | "sem_permissao" | "encerrada";
 
@@ -15,6 +18,16 @@ const AVISOS: Record<Estado, string> = {
   enviando: "O cliente está vendo você no mapa.",
   sem_conexao: "Sem internet ou sem sinal de GPS. Tentando de novo...",
   sem_permissao: "A localização está bloqueada. Libere a localização para este site nas configurações do navegador e recarregue a página.",
+  encerrada: "",
+};
+
+// cor do aviso acompanha a situação; o texto diz o que está acontecendo
+const COR_AVISO: Record<Estado, string> = {
+  parado: "",
+  ligando: "bg-sit-pendente-suave text-sit-pendente",
+  enviando: "bg-sit-pronto-suave text-sit-pronto",
+  sem_conexao: "bg-sit-pendente-suave text-sit-pendente",
+  sem_permissao: "bg-sit-erro-suave text-sit-erro",
   encerrada: "",
 };
 
@@ -120,61 +133,55 @@ export function EntregadorView({
   }
 
   return (
-    <PhoneShell>
-      <div className="flex min-h-dvh flex-col px-6 py-10">
-        {estado === "encerrada" || !dados ? (
-          <div className="flex flex-1 flex-col items-center justify-center text-center">
-            <h1 className="font-display text-2xl font-bold">Entrega encerrada</h1>
-            <p className="mt-2 max-w-64 text-[0.9rem] text-ink-soft">
-              Este link não está mais valendo e sua localização não é compartilhada. Se ainda falta entregar, peça um link novo pra loja.
+    <AuthShell>
+      {estado === "encerrada" || !dados ? (
+        <div>
+          <p className="w-fit rounded-md bg-sit-concluido-suave px-2 py-0.5 text-sm font-extrabold text-sit-concluido">Encerrada</p>
+          <h1 className="mt-4 text-2xl font-extrabold tracking-tight">Entrega encerrada</h1>
+          <p className="mt-2 text-admin-muted-foreground">
+            Este link não está mais valendo e sua localização não é compartilhada. Se ainda falta entregar, peça um link novo pra loja.
+          </p>
+        </div>
+      ) : (
+        <div className="flex h-full flex-col">
+          {dados.loja && <p className="text-sm font-bold text-admin-muted-foreground">Entrega · {dados.loja}</p>}
+          {!dados.loja && <p className="text-sm font-bold text-admin-muted-foreground">Entrega</p>}
+          <h1 className="mt-3 text-sm font-bold text-admin-muted-foreground">Levar para</h1>
+          <p className="mt-1 text-2xl font-extrabold leading-snug break-words">{dados.endereco}</p>
+          {dados.referencia && (
+            <p className="mt-3 rounded-xl bg-admin-muted px-4 py-3">
+              <span className="font-bold">Referência:</span> {dados.referencia}
+            </p>
+          )}
+
+          <div aria-live="polite" className="mt-5">
+            {AVISOS[estado] && <p className={cn("rounded-xl px-4 py-3 text-sm font-bold", COR_AVISO[estado])}>{AVISOS[estado]}</p>}
+          </div>
+
+          <div className="pt-6">
+            {ligado ? (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setLigado(false);
+                  setEstado("parado");
+                }}
+                className="h-14 w-full rounded-xl text-base"
+              >
+                Parar de compartilhar
+              </Button>
+            ) : (
+              <Button type="button" onClick={iniciar} className="h-14 w-full rounded-xl text-base">
+                <Navigation /> Iniciar entrega
+              </Button>
+            )}
+            <p className="mt-4 text-center text-sm text-admin-muted-foreground">
+              Deixe esta página aberta e a tela ligada até entregar. Se bloquear o celular ou trocar de app, o cliente para de ver você.
             </p>
           </div>
-        ) : (
-          <>
-            {dados.loja && <p className="text-[0.8rem] font-bold text-ink-soft">{dados.loja}</p>}
-            <h1 className="mt-1 font-display text-2xl font-bold">Entrega</h1>
-            <div className="mt-5 rounded-xl border border-line bg-card px-4 py-3.5">
-              <p className="text-[0.75rem] font-extrabold uppercase text-ink-soft">Levar para</p>
-              <p className="mt-1 text-[1rem] font-bold text-dark">{dados.endereco}</p>
-              {dados.referencia && <p className="mt-1 text-[0.88rem] text-ink-soft">Referência: {dados.referencia}</p>}
-            </div>
-
-            <div aria-live="polite" className="mt-6 text-center">
-              {AVISOS[estado] && (
-                <p className={estado === "enviando" ? "text-[0.95rem] font-extrabold text-green" : "text-[0.9rem] font-bold text-ink-soft"}>
-                  {AVISOS[estado]}
-                </p>
-              )}
-            </div>
-
-            <div className="mt-auto pt-8">
-              <p className="mb-4 text-center text-[0.8rem] text-ink-soft">
-                Deixe esta página aberta e a tela ligada até entregar. Se bloquear o celular ou trocar de app, o cliente para de ver você.
-              </p>
-              {ligado ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setLigado(false);
-                    setEstado("parado");
-                  }}
-                  className="cartao-suave w-full rounded-full py-4 text-[1rem] font-extrabold text-dark"
-                >
-                  Parar de compartilhar
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={iniciar}
-                  className="w-full rounded-full bg-orange py-4 text-[1rem] font-extrabold text-white active:bg-orange-deep"
-                >
-                  Iniciar entrega
-                </button>
-              )}
-            </div>
-          </>
-        )}
-      </div>
-    </PhoneShell>
+        </div>
+      )}
+    </AuthShell>
   );
 }

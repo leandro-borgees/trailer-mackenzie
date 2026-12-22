@@ -25,13 +25,18 @@ function Stepper({ current }: { current: number }) {
       <p className="text-sm font-bold text-admin-muted-foreground sm:hidden">
         Passo {current + 1} de 3 · <span className="text-admin-foreground">{etapas[current]}</span>
       </p>
+      <div aria-hidden className="mt-1 grid w-40 grid-cols-3 gap-1 sm:hidden">
+        {etapas.map((s, i) => (
+          <span key={s} className={cn("h-1 rounded-full", i <= current ? "bg-admin-foreground" : "bg-admin-muted")} />
+        ))}
+      </div>
       <ol className="hidden items-center gap-3 sm:flex">
         {etapas.map((s, i) => (
           <li key={s} className="flex items-center gap-3" aria-current={i === current ? "step" : undefined}>
             <span
               className={cn(
                 "grid size-8 place-items-center rounded-full text-sm font-extrabold",
-                i < current ? "bg-admin-success text-white" : i === current ? "bg-admin-primary text-admin-primary-foreground" : "bg-admin-muted text-admin-muted-foreground",
+                i < current ? "bg-admin-success-soft text-admin-success" : i === current ? "bg-admin-foreground text-admin-card" : "bg-admin-muted text-admin-muted-foreground",
               )}
             >
               {i < current ? <Check className="size-4" /> : i + 1}
@@ -47,7 +52,7 @@ function Stepper({ current }: { current: number }) {
 
 function SignupShell({ step, children }: { step: number; children: ReactNode }) {
   return (
-    <div className="admin-theme min-h-dvh overflow-x-clip bg-admin-background text-admin-foreground">
+    <div className="admin-theme min-h-dvh! overflow-x-clip bg-admin-background text-admin-foreground">
       <header className="border-b border-admin-border bg-admin-card">
         <div className="mx-auto flex min-h-16 max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-2 sm:px-8">
           <Logo />
@@ -82,7 +87,7 @@ function PlanSummary({ escolha, collapsible }: { escolha: EscolhaAssinatura; col
     <aside className="rounded-2xl border border-admin-border bg-admin-card p-5 shadow-site" aria-label="Resumo do plano">
       <button type="button" disabled={!collapsible} onClick={() => setOpen((v) => !v)} aria-expanded={open} className="flex min-h-11 w-full items-center justify-between gap-3 text-left">
         <span>
-          <span className="block text-xs font-bold tracking-wide text-admin-muted-foreground uppercase">Seu plano</span>
+          <span className="block text-xs font-bold text-admin-muted-foreground">Seu plano</span>
           <span className="text-lg font-extrabold">
             {plan.name} · {per.label}
           </span>
@@ -154,7 +159,7 @@ export function PassoPlano({ escolha }: { escolha: EscolhaAssinatura }) {
             <PlanCard key={p.id} plano={p} periodo={escolha.periodo} cta="select" selected={p.id === escolha.plano} onSelect={() => mudar({ plano: p.id })} />
           ))}
         </div>
-        <div className="mt-8 hidden items-center justify-between gap-6 rounded-2xl border border-admin-border bg-admin-card p-5 shadow-site lg:flex">
+        <div className="sticky bottom-4 z-20 mt-8 hidden items-center justify-between gap-6 rounded-2xl border border-admin-foreground bg-admin-card p-5 shadow-site lg:flex">
           <p>
             <span className="font-extrabold">
               {plan.name} · {periodos.find((p) => p.id === escolha.periodo)!.label}
@@ -219,7 +224,7 @@ export function PassoConta({ escolha }: { escolha: EscolhaAssinatura }) {
           <p className="mt-2 text-admin-muted-foreground">Leva dois minutos. Depois é só montar o cardápio.</p>
           <AvisoPreLancamento />
           <fieldset className="mt-6 rounded-2xl border border-admin-border bg-admin-card p-5 sm:p-6">
-            <legend className="px-1 text-sm font-extrabold tracking-wide text-admin-muted-foreground uppercase">Você</legend>
+            <legend className="px-1 text-base font-extrabold">Você</legend>
             <div className="grid gap-5 sm:grid-cols-2">
               <Campo id="nome" label="Nome" autoComplete="given-name" placeholder="Pedro" />
               <Campo id="sobrenome" label="Sobrenome" autoComplete="family-name" placeholder="Almeida" />
@@ -232,7 +237,7 @@ export function PassoConta({ escolha }: { escolha: EscolhaAssinatura }) {
             </div>
           </fieldset>
           <fieldset className="mt-5 rounded-2xl border border-admin-border bg-admin-card p-5 sm:p-6">
-            <legend className="px-1 text-sm font-extrabold tracking-wide text-admin-muted-foreground uppercase">Seu negócio</legend>
+            <legend className="px-1 text-base font-extrabold">Seu negócio</legend>
             <div className="grid gap-5 sm:grid-cols-2">
               <Campo id="negocio" label="Nome do negócio" placeholder="Ex.: Trailer do Erivan" className="sm:col-span-2" />
               <div>
@@ -257,7 +262,7 @@ export function PassoConta({ escolha }: { escolha: EscolhaAssinatura }) {
           <label className="mt-5 flex cursor-pointer items-start gap-3 text-sm leading-6">
             <input type="checkbox" required className="mt-1 size-5 shrink-0 accent-[var(--admin-primary)]" />
             <span>
-              Li e aceito os <span className="font-bold text-admin-primary">Termos de uso</span> e a <span className="font-bold text-admin-primary">Política de privacidade</span>.
+              Li e aceito os <span className="font-bold underline">Termos de uso</span> e a <span className="font-bold underline">Política de privacidade</span>.
             </span>
           </label>
           <div className="mt-8 flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">
@@ -314,10 +319,10 @@ export function PassoPagamento({ escolha }: { escolha: EscolhaAssinatura }) {
                 onClick={() => setMethod(id)}
                 className={cn(
                   "flex min-h-20 items-center gap-3 rounded-2xl border bg-admin-card p-4 text-left transition-colors focus-visible:ring-2 focus-visible:ring-admin-ring focus-visible:outline-none",
-                  method === id ? "border-admin-primary ring-1 ring-admin-primary" : "border-admin-border hover:border-admin-primary/50",
+                  method === id ? "border-admin-foreground ring-1 ring-admin-foreground" : "border-admin-border hover:border-admin-foreground/50",
                 )}
               >
-                <span className={cn("grid size-10 shrink-0 place-items-center rounded-lg", method === id ? "bg-admin-primary text-admin-primary-foreground" : "bg-admin-muted")}>
+                <span className={cn("grid size-10 shrink-0 place-items-center rounded-lg", method === id ? "bg-admin-foreground text-admin-card" : "bg-admin-muted")}>
                   <Icon className="size-5" />
                 </span>
                 <span className="min-w-0">

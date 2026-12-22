@@ -1,22 +1,16 @@
 import Link from "next/link";
 import { AuthShell } from "@/components/ui/AuthShell";
+import { Button } from "@/components/ui/shadcn/button";
 
 export default function NotFound() {
   return (
     <AuthShell>
-      <div className="flex flex-col items-center text-center">
-        <span className="font-display text-5xl font-bold text-orange">404</span>
-        <h1 className="mt-3 font-display text-xl font-bold text-dark">Página não encontrada</h1>
-        <p className="mt-2 text-[0.9rem] text-ink-soft">
-          Esse endereço não existe ou não está mais disponível.
-        </p>
-        <Link
-          href="/"
-          className="mt-7 rounded-full bg-orange px-7 py-3.5 text-[0.95rem] font-extrabold text-white shadow-[0_10px_22px_rgba(242,129,30,.35)]"
-        >
-          Ir para o início
-        </Link>
-      </div>
+      <p className="w-fit rounded-md bg-sit-concluido-suave px-2 py-0.5 text-sm font-extrabold text-sit-concluido">Erro 404</p>
+      <h1 className="mt-4 text-2xl font-extrabold tracking-tight sm:text-3xl">Página não encontrada</h1>
+      <p className="mt-2 text-admin-muted-foreground">Esse endereço não existe ou não está mais disponível.</p>
+      <Button asChild className="mt-8 h-12 w-full rounded-lg text-base">
+        <Link href="/" className="no-underline">Ir para o início</Link>
+      </Button>
     </AuthShell>
   );
 }

@@ -5,6 +5,10 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { AuthShell } from "@/components/ui/AuthShell";
 import { BackendNotice } from "@/components/auth/BackendNotice";
+import { PasswordInput } from "@/components/marketing/PasswordInput";
+import { Button } from "@/components/ui/shadcn/button";
+import { Label } from "@/components/ui/shadcn/label";
+import { cn } from "@/lib/cn";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 
 export function RedefinirSenhaForm() {
@@ -77,77 +81,47 @@ export function RedefinirSenhaForm() {
 
   return (
     <AuthShell>
-      <h1 className="font-display text-2xl font-bold text-dark">Nova senha</h1>
-      <p className="mb-6 mt-1 text-[0.9rem] text-ink-soft">Escolha uma senha nova para a sua conta.</p>
-      <div>
-          {status === "verificando" && (
-            <p className="py-4 text-center text-sm text-ink-soft">Verificando o link...</p>
-          )}
+      <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Nova senha</h1>
+      <p className="mt-2 mb-6 text-admin-muted-foreground">Escolha uma senha nova para a sua conta.</p>
 
-          {status === "invalido" && (
-            <div className="text-center">
-              <h2 className="mb-1 font-display text-xl font-bold text-dark">Link inválido ou expirado</h2>
-              <p className="mb-5 text-[0.86rem] text-ink-soft">
-                Esse link de redefinição não é mais válido. Peça um novo.
-              </p>
-              <Link
-                href="/esqueci-senha"
-                className="inline-block rounded-full bg-orange px-6 py-3 text-sm font-extrabold text-white"
-              >
-                Pedir novo link
-              </Link>
+      {status === "verificando" && (
+        <p role="status" className="py-4 text-center text-sm text-admin-muted-foreground">Verificando o link...</p>
+      )}
+
+      {status === "invalido" && (
+        <div>
+          <div role="alert" className="rounded-xl bg-sit-erro-suave p-4 text-sit-erro">
+            <h2 className="font-extrabold">Link inválido ou expirado</h2>
+            <p className="mt-1 text-sm">Esse link de redefinição não é mais válido. Peça um novo.</p>
+          </div>
+          <Button asChild className="mt-5 h-12 w-full rounded-lg text-base">
+            <Link href="/esqueci-senha" className="no-underline">Pedir novo link</Link>
+          </Button>
+        </div>
+      )}
+
+      {status === "valido" && (
+        <form onSubmit={handleSubmit} noValidate>
+          <BackendNotice />
+          <div className="space-y-5">
+            <div>
+              <Label htmlFor="senha" className="text-sm font-bold">Nova senha</Label>
+              <PasswordInput id="senha" placeholder="••••••••" autoComplete="new-password" value={senha} onChange={setSenha} />
             </div>
-          )}
-
-          {status === "valido" && (
-            <form onSubmit={handleSubmit} noValidate>
-              <BackendNotice />
-              <div className="mb-5">
-                <div className="mb-1.5 flex items-baseline justify-between">
-                  <label htmlFor="senha" className="text-[0.85rem] font-extrabold text-dark">
-                    Nova senha
-                  </label>
-                  {senhasPreenchidas && (
-                    <span className={senhasIguais ? "text-[0.76rem] font-bold text-green" : "text-[0.76rem] font-bold text-red"}>
-                      {senhasIguais ? "as senhas são iguais" : "as senhas são diferentes"}
-                    </span>
-                  )}
-                </div>
-                <input
-                  id="senha"
-                  type="password"
-                  autoComplete="new-password"
-                  placeholder="••••••••"
-                  value={senha}
-                  onChange={(e) => setSenha(e.target.value)}
-                  className="h-12 w-full rounded-lg border border-line bg-white px-4 font-body text-base text-dark outline-none focus:border-orange"
-                />
-              </div>
-              <div className="mb-5">
-                <label htmlFor="confSenha" className="mb-1.5 block text-[0.85rem] font-extrabold text-dark">
-                  Confirmar nova senha
-                </label>
-                <input
-                  id="confSenha"
-                  type="password"
-                  autoComplete="new-password"
-                  placeholder="••••••••"
-                  value={confSenha}
-                  onChange={(e) => setConfSenha(e.target.value)}
-                  className="h-12 w-full rounded-lg border border-line bg-white px-4 font-body text-base text-dark outline-none focus:border-orange"
-                />
-              </div>
-              {erro && <p className="mt-1.5 text-[0.78rem] text-red">{erro}</p>}
-              <button
-                type="submit"
-                disabled={enviando}
-                className="mt-6 h-12 w-full rounded-lg bg-orange font-body text-[1rem] font-extrabold text-white active:bg-orange-deep disabled:opacity-70"
-              >
-                {enviando ? "Salvando..." : "Salvar nova senha"}
-              </button>
-            </form>
-          )}
-      </div>
+            <div>
+              <Label htmlFor="confSenha" className="text-sm font-bold">Confirmar nova senha</Label>
+              <PasswordInput id="confSenha" placeholder="••••••••" autoComplete="new-password" value={confSenha} onChange={setConfSenha} />
+              <p aria-live="polite" className={cn("mt-1.5 min-h-5 text-sm font-semibold", senhasIguais ? "text-sit-pronto" : "text-sit-erro")}>
+                {senhasPreenchidas && (senhasIguais ? "as senhas são iguais" : "as senhas são diferentes")}
+              </p>
+            </div>
+          </div>
+          {erro && <p role="alert" className="mt-2 text-sm font-semibold text-sit-erro">{erro}</p>}
+          <Button type="submit" disabled={enviando} className="mt-4 h-12 w-full rounded-lg text-base">
+            {enviando ? "Salvando..." : "Salvar nova senha"}
+          </Button>
+        </form>
+      )}
     </AuthShell>
   );
 }

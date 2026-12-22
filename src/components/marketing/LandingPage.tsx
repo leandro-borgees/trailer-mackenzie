@@ -17,15 +17,15 @@ import { AfterScene, BeforeScene, ChannelConvergence, LivePanelMockup, PhoneScre
 import { BillingToggle, FaqAccordion, PlanCard, PlanComparison } from "./Pricing";
 
 function Eyebrow({ children, className }: { children: ReactNode; className?: string }) {
-  return <p className={cn("text-xs font-extrabold tracking-[0.14em] text-admin-primary uppercase", className)}>{children}</p>;
+  return <p className={cn("inline-block rounded-md bg-lilas px-2 py-0.5 text-sm font-extrabold text-lilas-texto", className)}>{children}</p>;
 }
 
-function SectionHeading({ eyebrow, title, text, center, dark }: { eyebrow: string; title: ReactNode; text?: string; center?: boolean; dark?: boolean }) {
+function SectionHeading({ eyebrow, title, text, center }: { eyebrow: string; title: ReactNode; text?: string; center?: boolean }) {
   return (
     <div className={cn("max-w-2xl", center && "mx-auto text-center")}>
-      <Eyebrow className={dark ? "text-[color-mix(in_oklab,var(--admin-primary)_40%,white)]" : undefined}>{eyebrow}</Eyebrow>
+      <Eyebrow>{eyebrow}</Eyebrow>
       <h2 className="site-h2 mt-3 font-extrabold tracking-tight">{title}</h2>
-      {text && <p className={cn("mt-4 text-base leading-7 sm:text-lg", dark ? "text-admin-ink-muted" : "text-admin-muted-foreground")}>{text}</p>}
+      {text && <p className="mt-4 text-base leading-7 text-admin-muted-foreground sm:text-lg">{text}</p>}
     </div>
   );
 }
@@ -90,18 +90,17 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
       <SiteHeader />
       <main>
         {/* HERO */}
-        <section className="relative pt-24 sm:pt-32">
-          <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[520px] bg-[radial-gradient(60%_60%_at_80%_20%,color-mix(in_oklab,var(--admin-primary)_10%,transparent),transparent)]" />
-          <div className={cn(wrap, "relative grid items-center gap-12 pb-16 lg:grid-cols-[1.05fr_.95fr] lg:pb-24")}>
+        <section className="bg-admin-card pt-24 sm:pt-32">
+          <div className={cn(wrap, "grid items-center gap-12 pb-12 lg:grid-cols-[1.05fr_.95fr] lg:pb-16")}>
             <div className="min-w-0">
-              <span className="inline-flex items-center gap-2 rounded-full border border-admin-border bg-admin-card px-3 py-1.5 text-xs font-bold shadow-site">
+              <span className="inline-flex items-center gap-2 rounded-full border border-admin-border px-3 py-1.5 text-xs font-bold">
                 <span className="site-pulse size-2 rounded-full bg-admin-success" />
                 Cardápio próprio + iFood num painel só
               </span>
               <h1 className="site-h1 mt-6 font-extrabold tracking-tight">
                 Todos os seus pedidos.
                 <br />
-                <span className="text-admin-primary">Uma fila só.</span>
+                <span className="underline decoration-lilas decoration-[0.14em] underline-offset-[0.14em]">Uma fila só.</span>
               </h1>
               <p className="mt-6 max-w-xl text-lg leading-8 text-admin-muted-foreground">
                 Cardápio próprio, iFood e balcão chegando no mesmo painel, com alerta sonoro e cronômetro de preparo. Sem instalar nada.
@@ -130,13 +129,11 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
         </section>
 
         {/* PROVAS */}
-        <section aria-label="Garantias" className="border-y border-admin-border bg-admin-card">
-          <div className={cn(wrap, "grid grid-cols-2 gap-px lg:grid-cols-4")}>
+        <section aria-label="Garantias" className="border-b border-admin-border bg-admin-card">
+          <div className={cn(wrap, "grid grid-cols-2 gap-x-4 border-t border-admin-border py-3 lg:grid-cols-4")}>
             {proofs.map((p) => (
-              <div key={p.text} className="flex min-h-20 items-center gap-3 py-4">
-                <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-admin-primary-soft text-admin-primary">
-                  <p.icon className="size-5" />
-                </span>
+              <div key={p.text} className="flex min-h-14 items-center gap-2.5 py-2">
+                <p.icon className="size-5 shrink-0" />
                 <span className="text-sm leading-5 font-bold">{p.text}</span>
               </div>
             ))}
@@ -155,7 +152,7 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
                     role="tab"
                     aria-selected={after === v}
                     onClick={() => setAfter(v)}
-                    className={cn("min-h-11 rounded-lg px-6 text-sm font-bold", after === v ? "bg-admin-primary text-admin-primary-foreground" : "text-admin-muted-foreground")}
+                    className={cn("min-h-11 rounded-lg px-6 text-sm font-bold", after === v ? "bg-admin-foreground text-admin-card" : "text-admin-muted-foreground")}
                   >
                     {l}
                   </button>
@@ -164,11 +161,11 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
             </div>
             <div className="mt-8 grid gap-6 md:mt-12 md:grid-cols-2">
               <div className={cn(after && "hidden md:block")}>
-                <p className="mb-3 text-sm font-extrabold tracking-wide text-admin-muted-foreground uppercase">Antes</p>
+                <p className="mb-3 text-sm font-extrabold text-admin-muted-foreground">Antes</p>
                 <BeforeScene />
               </div>
               <div className={cn(!after && "hidden md:block")}>
-                <p className="mb-3 text-sm font-extrabold tracking-wide text-admin-primary uppercase">Depois, com MesaViva</p>
+                <p className="mb-3 text-sm font-extrabold">Depois, com MesaViva</p>
                 <AfterScene />
               </div>
             </div>
@@ -176,11 +173,11 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
         </section>
 
         {/* CENTRALIZAÇÃO */}
-        <section id="recursos" className="scroll-mt-20 bg-admin-ink py-20 text-admin-ink-foreground sm:py-28">
+        <section id="recursos" className="scroll-mt-20 border-y border-admin-border bg-admin-card py-20 sm:py-28">
           <div className={cn(wrap, "grid items-center gap-12 lg:grid-cols-2")}>
             <div className="min-w-0">
-              <SectionHeading dark eyebrow="O diferencial" title="Um painel. Todos os canais." text="É raro achar um sistema que junte tudo. A MesaViva junta: escolha um canal e veja o que entra na sua fila." />
-              <div role="tablist" aria-label="Canais" className="mt-8 grid grid-cols-3 gap-2">
+              <SectionHeading eyebrow="O diferencial" title="Um painel. Todos os canais." text="É raro achar um sistema que junte tudo. A MesaViva junta: escolha um canal e veja o que entra na sua fila." />
+              <div role="tablist" aria-label="Canais" className="mt-8 grid grid-cols-3 gap-1 rounded-2xl bg-admin-muted p-1">
                 {(Object.keys(channelDetails) as (keyof typeof channelDetails)[]).map((k) => {
                   const c = channelDetails[k];
                   return (
@@ -190,10 +187,10 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
                       aria-selected={channel === k}
                       onClick={() => setChannel(k)}
                       className={cn(
-                        "flex min-h-20 flex-col items-center justify-center gap-1.5 rounded-xl border p-2 text-center text-xs font-bold transition-colors sm:text-sm",
+                        "flex min-h-16 flex-col items-center justify-center gap-1.5 rounded-xl p-2 text-center text-xs font-bold transition-colors sm:text-sm",
                         channel === k
-                          ? "border-admin-primary bg-admin-primary text-admin-primary-foreground"
-                          : "border-admin-ink-foreground/15 text-admin-ink-muted hover:text-admin-ink-foreground",
+                          ? "bg-admin-foreground text-admin-card"
+                          : "text-admin-muted-foreground hover:text-admin-foreground",
                       )}
                     >
                       <c.icon className="size-5" />
@@ -205,20 +202,20 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
               <ul className="mt-6 grid gap-3" aria-live="polite">
                 {detail.points.map((p) => (
                   <li key={p} className="flex items-start gap-3 text-base">
-                    <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-admin-success text-white">
+                    <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-admin-success-soft text-admin-success">
                       <Check className="size-3.5" />
                     </span>
                     {p}
                   </li>
                 ))}
               </ul>
-              <p className="mt-8 rounded-xl border border-dashed border-admin-ink-foreground/20 p-4 text-sm text-admin-ink-muted">Mais plataformas em breve, chegando à mesma fila.</p>
+              <p className="mt-8 rounded-xl border border-dashed border-admin-border p-4 text-sm text-admin-muted-foreground">Mais plataformas em breve, chegando à mesma fila.</p>
             </div>
-            <div className="min-w-0 rounded-3xl bg-admin-background p-4 text-admin-foreground sm:p-6">
+            <div className="min-w-0 rounded-3xl bg-admin-background p-4 sm:p-6">
               <ChannelConvergence />
               <div className="mt-5 grid grid-cols-2 gap-2 text-xs font-bold sm:grid-cols-4">
                 {["Fila", "Status da loja", "Cardápio", "Clientes"].map((t) => (
-                  <span key={t} className="rounded-lg bg-admin-muted px-2 py-2 text-center">
+                  <span key={t} className="rounded-lg border border-admin-border bg-admin-card px-2 py-2 text-center">
                     {t} unificado
                   </span>
                 ))}
@@ -236,7 +233,7 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
               <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
                 {liveNotes.map(([Icon, t]) => (
                   <div key={t} className="flex items-center gap-2 rounded-xl border border-admin-border bg-admin-card p-3 text-sm font-bold shadow-site">
-                    <Icon className="size-4 shrink-0 text-admin-primary" />
+                    <Icon className="size-4 shrink-0" />
                     {t}
                   </div>
                 ))}
@@ -249,17 +246,19 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
         <section className="border-y border-admin-border bg-admin-card py-20 sm:py-28">
           <div className={wrap}>
             <SectionHeading eyebrow="Do pedido à retirada" title="Quatro passos. Zero papelzinho." />
-            <ol className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <ol className="mt-12 grid lg:grid-cols-4">
               {steps.map((s, i) => (
-                <li key={s.title} className="relative rounded-2xl border border-admin-border bg-admin-background p-6">
-                  <div className="flex items-center justify-between">
-                    <span className="grid size-11 place-items-center rounded-xl bg-admin-primary text-admin-primary-foreground">
-                      <s.icon className="size-5" />
-                    </span>
-                    <span className="text-3xl font-extrabold text-admin-muted-foreground/30">0{i + 1}</span>
+                <li key={s.title} className="relative flex gap-4 pb-8 last:pb-0 lg:block lg:pr-8 lg:pb-0">
+                  {/* fio que liga os passos: em pé no celular, deitado no computador */}
+                  {i < steps.length - 1 && <span aria-hidden className="absolute top-11 bottom-0 left-[21px] w-0.5 bg-admin-border lg:top-[21px] lg:right-0 lg:bottom-auto lg:left-11 lg:h-0.5 lg:w-auto" />}
+                  <span className="relative grid size-11 shrink-0 place-items-center rounded-full bg-admin-foreground text-base font-extrabold text-admin-card">{i + 1}</span>
+                  <div className="min-w-0 lg:mt-5">
+                    <h3 className="flex items-center gap-2 text-lg font-extrabold">
+                      <s.icon className="size-5 shrink-0" />
+                      {s.title}
+                    </h3>
+                    <p className="mt-2 text-sm leading-6 text-admin-muted-foreground">{s.text}</p>
                   </div>
-                  <h3 className="mt-6 text-lg font-extrabold">{s.title}</h3>
-                  <p className="mt-2 text-sm leading-6 text-admin-muted-foreground">{s.text}</p>
                 </li>
               ))}
             </ol>
@@ -269,15 +268,21 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
         {/* RECURSOS */}
         <section className="py-20 sm:py-28">
           <div className={wrap}>
-            <SectionHeading eyebrow="Recursos" title="Tudo que o balcão precisa." text="Sem módulo escondido. O que está aqui, funciona hoje." />
-            <div className="mt-12 grid gap-px overflow-hidden rounded-2xl border border-admin-border bg-admin-border sm:grid-cols-2 lg:grid-cols-4">
-              {features.map((f) => (
-                <article key={f.title} className="bg-admin-card p-6">
-                  <f.icon className="size-6 text-admin-primary" />
-                  <h3 className="mt-5 font-extrabold">{f.title}</h3>
-                  <p className="mt-2 text-sm leading-6 text-admin-muted-foreground">{f.text}</p>
-                </article>
-              ))}
+            <div className="grid gap-10 lg:grid-cols-[.7fr_1.3fr]">
+              <SectionHeading eyebrow="Recursos" title="Tudo que o balcão precisa." text="Sem módulo escondido. O que está aqui, funciona hoje." />
+              <div className="grid content-start gap-x-8 sm:grid-cols-2">
+                {features.map((f) => (
+                  <article key={f.title} className="flex gap-4 border-t border-admin-border py-5">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-lg border border-admin-border bg-admin-card">
+                      <f.icon className="size-5" />
+                    </span>
+                    <div className="min-w-0">
+                      <h3 className="font-extrabold">{f.title}</h3>
+                      <p className="mt-1 text-sm leading-6 text-admin-muted-foreground">{f.text}</p>
+                    </div>
+                  </article>
+                ))}
+              </div>
             </div>
           </div>
         </section>
@@ -286,22 +291,22 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
         <section className="border-y border-admin-border bg-admin-card py-20 sm:py-28">
           <div className={wrap}>
             <SectionHeading eyebrow="O que muda" title="Menos correria. Mais controle." text="O que costuma tirar o sono de quem vende por vários canais, resolvido num lugar só." />
-            <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="mt-10 grid gap-x-10 md:grid-cols-2">
               {pains.map((p) => (
-                <article key={p.title} className="rounded-2xl border border-admin-border bg-admin-background p-6">
-                  <span className="grid size-11 place-items-center rounded-xl bg-admin-primary-soft text-admin-primary">
-                    <p.icon className="size-5" />
-                  </span>
-                  <h3 className="mt-5 text-lg font-extrabold">{p.fix}</h3>
-                  <p className="mt-2 border-t border-admin-border pt-3 text-sm text-admin-muted-foreground">{p.title}</p>
-                </article>
+                <li key={p.title} className="flex gap-4 border-t border-admin-border py-5">
+                  <p.icon className="mt-1 size-5 shrink-0" />
+                  <div className="min-w-0">
+                    <h3 className="text-lg leading-6 font-extrabold">{p.fix}</h3>
+                    <p className="mt-1 text-sm text-admin-muted-foreground">{p.title}</p>
+                  </div>
+                </li>
               ))}
-            </div>
+            </ul>
           </div>
         </section>
 
         {/* CELULAR */}
-        <section className="bg-admin-primary-soft/60 py-20 sm:py-28">
+        <section className="py-20 sm:py-28">
           <div className={cn(wrap, "grid items-center gap-12 lg:grid-cols-2")}>
             <div className="order-2 lg:order-1">
               <PhoneScreen />
@@ -311,7 +316,7 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
               <ul className="mt-8 grid gap-4">
                 {benefitsPhone.map(([t, Icon]) => (
                   <li key={t} className="flex items-center gap-3 font-semibold">
-                    <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-admin-card text-admin-primary shadow-site">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-lg border border-admin-border bg-admin-card">
                       <Icon className="size-5" />
                     </span>
                     {t}
@@ -357,13 +362,13 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
 
         {/* CTA FINAL */}
         <section className="px-4 pb-20 sm:px-8 sm:pb-28">
-          <div className="relative mx-auto max-w-6xl overflow-hidden rounded-3xl bg-admin-primary px-6 py-14 text-center text-admin-primary-foreground sm:px-12 sm:py-20">
+          <div className="relative mx-auto max-w-6xl overflow-hidden rounded-3xl bg-admin-ink px-6 py-14 text-center text-admin-ink-foreground sm:px-12 sm:py-20">
             <Utensils aria-hidden className="absolute -top-6 -right-6 size-40 opacity-10" />
             <CreditCard aria-hidden className="absolute -bottom-8 -left-6 size-40 opacity-10" />
             <h2 className="site-h2 relative mx-auto max-w-3xl font-extrabold tracking-tight">Seu próximo pico pode ser organizado.</h2>
-            <p className="relative mx-auto mt-4 max-w-xl text-lg text-white/80">Assine hoje e veja todos os seus pedidos chegando numa fila só.</p>
+            <p className="relative mx-auto mt-4 max-w-xl text-lg text-admin-ink-muted">Assine hoje e veja todos os seus pedidos chegando numa fila só.</p>
             <div className="relative mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-              <Button asChild className="h-14 rounded-xl bg-white px-8 text-base font-bold text-admin-primary hover:bg-white/90">
+              <Button asChild className="h-14 rounded-xl px-8 text-base font-bold">
                 <Link href={HREF_ASSINAR} className="no-underline">
                   Assinar agora <ArrowRight />
                 </Link>

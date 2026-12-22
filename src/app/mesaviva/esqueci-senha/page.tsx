@@ -48,7 +48,7 @@ export default function EsqueciSenhaLojista() {
     <AuthSplitLayout>
       {enviado ? (
         <div role="status">
-          <span className="grid size-14 place-items-center rounded-2xl bg-admin-success-soft text-admin-success">
+          <span className="grid size-14 place-items-center rounded-2xl bg-sit-pronto-suave text-sit-pronto">
             <MailCheck className="size-7" />
           </span>
           <h1 className="mt-6 text-3xl font-extrabold tracking-tight">Confira sua caixa de entrada.</h1>
@@ -62,6 +62,10 @@ export default function EsqueciSenhaLojista() {
         </div>
       ) : (
         <>
+          <Link href="/mesaviva/entrar" className="mb-4 inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-admin-muted-foreground no-underline hover:text-admin-foreground">
+            <ArrowLeft className="size-4" />
+            Voltar para entrar
+          </Link>
           <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Esqueceu a senha?</h1>
           <p className="mt-3 text-admin-muted-foreground">Informe seu e-mail ou celular e enviamos um link para você criar outra.</p>
           <form onSubmit={handleSubmit} noValidate className="mt-8 space-y-5">
@@ -85,12 +89,6 @@ export default function EsqueciSenhaLojista() {
               {enviando ? "Enviando..." : "Enviar link"}
             </Button>
           </form>
-          <p className="mt-8 text-center text-sm">
-            <Link href="/mesaviva/entrar" className="inline-flex min-h-11 items-center gap-1 font-bold text-admin-primary no-underline">
-              <ArrowLeft className="size-4" />
-              Voltar para entrar
-            </Link>
-          </p>
         </>
       )}
     </AuthSplitLayout>

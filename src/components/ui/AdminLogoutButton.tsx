@@ -1,7 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { IconLogout } from "@/components/icons";
+import { LogOut } from "lucide-react";
+import { Button } from "@/components/ui/shadcn/button";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 
 export function AdminLogoutButton() {
@@ -17,13 +18,8 @@ export function AdminLogoutButton() {
   }
 
   return (
-    <button
-      type="button"
-      onClick={sair}
-      aria-label="Sair"
-      className="flex h-9 w-9 flex-none items-center justify-center rounded-full bg-[#F1E9DF] text-ink-soft"
-    >
-      <IconLogout className="h-[18px] w-[18px]" />
-    </button>
+    <Button type="button" variant="outline" onClick={sair} className="h-11">
+      <LogOut /> Sair
+    </Button>
   );
 }
