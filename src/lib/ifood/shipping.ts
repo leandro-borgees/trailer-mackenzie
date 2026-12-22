@@ -65,14 +65,8 @@ export async function motivosCancelamentoEntrega(conexao: ConexaoId, shipId: str
 
 export async function cancelarEntregaIfood(conexao: ConexaoId, shipId: string, codigo: number, motivo: string) {
   const reason = motivo.slice(0, 200);
-  try {
-    await post<void>(conexao, `/orders/${shipId}/cancel`, `${shipId}:cancelar`, { reason, cancellationCode: codigo });
-  } catch (e) {
-    // A doc mostra `cancellationCode` como número, mas a lista de motivos devolve o código como texto. Se o iFood recusar o
-    // modelo (400), nada foi criado: tenta uma vez com o código em texto.
-    if (!(e instanceof ErroIfood) || e.statusOrigem !== 400) throw e;
-    await post<void>(conexao, `/orders/${shipId}/cancel`, `${shipId}:cancelar:texto`, { reason, cancellationCode: String(codigo) });
-  }
+  // O iFood confirmou (chamado de homologação, 22/12/2026) que `cancellationCode` vai como TEXTO, ao contrário do exemplo da doc.
+  await post<void>(conexao, `/orders/${shipId}/cancel`, `${shipId}:cancelar`, { reason, cancellationCode: String(codigo) });
 }
 
 export const confirmarEnderecoEntrega = (conexao: ConexaoId, shipId: string) => post<void>(conexao, `/orders/${shipId}/userConfirmAddress`, `${shipId}:confirmar-endereco`);

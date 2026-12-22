@@ -46,8 +46,8 @@ O cliente vê o link de rastreio do iFood na tela do pedido. Não há chamada au
 - Reprocessar o mesmo evento não alterou o pedido.
 
 ## Desvios e pendências (com justificativa)
-1. **`cancellationCode`:** a página mostra número, mas o iFood só aceitou o código em texto (como vem de `cancellationReasons`). O sistema tenta número e, se o iFood recusar o modelo (400, nada criado), tenta o texto. [Perguntar qual é o oficial.]
-2. **Eventos de entregador não exercitados:** o ambiente de teste não atribuiu entregador (sem `ASSIGN_DRIVER`, trânsito ou conclusão em 2 minutos). Esses tratamentos estão cobertos por testes automatizados com o formato da documentação, não por evento real. [Pedir o jeito de simular a atribuição no teste.]
+1. **`cancellationCode`:** a página mostra número, mas o iFood só aceita o código em texto (como vem de `cancellationReasons`); confirmado pelo suporte do iFood em chamado de dúvida. Enviamos sempre em texto.
+2. **Eventos de entregador não exercitados:** o ambiente de teste não atribuiu entregador (sem `ASSIGN_DRIVER`, trânsito ou conclusão em 2 minutos). Esses tratamentos estão cobertos por testes automatizados com o formato da documentação, não por evento real. O suporte do iFood informou que não é possível forçar a atribuição no ambiente de teste e que esses eventos podem ser validados por testes automatizados e logs.
 3. **Mudança de endereço:** implementada conforme a documentação, não exercitada (depende do app do cliente do iFood).
 4. **Nome do cabeçalho de idempotência:** enviamos `Idempotency-Key` (nome da página de boas práticas) e também `x-idempotency-key`.
 5. **Pedido de eco:** o iFood publica a entrega como pedido comum (`PLACED`/`CONFIRMED`, mesmo id); o sistema reconhece o id e não cria pedido duplicado.
