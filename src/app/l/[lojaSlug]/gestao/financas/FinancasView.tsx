@@ -148,12 +148,12 @@ export function FinancasView({ nomeLoja, transacoes, temIfood = false, topo }: {
   function exportarCsv() {
     const dec = (n: number) => n.toFixed(2).replace(".", ",");
     baixarCSV(`receita-${dataSP(new Date())}.csv`, [
-      ["Data", "Valor", "Taxa", "Taxa MesaViva", "Valor líquido", "Método", "Status"],
+      ["Data", "Valor", "Taxa", ...(comissoes > 0 ? ["Taxa MesaViva"] : []), "Valor líquido", "Método", "Status"],
       ...noPeriodo.map((t) => [
         formatDataHora(t.criado_em),
         dec(t.valor),
         t.taxa_pendente ? "a conciliar" : dec(t.taxa_gateway),
-        dec(t.comissao_plataforma ?? 0),
+        ...(comissoes > 0 ? [dec(t.comissao_plataforma ?? 0)] : []),
         t.taxa_pendente ? "pendente" : dec(t.valor_liquido),
         t.metodo ? (metodoLabel[t.metodo] ?? t.metodo) : t.gateway,
         statusLabel[t.status] ?? t.status,

@@ -119,7 +119,8 @@ async function confirmarPagamento(aviso: Aviso, pagamentoId: string) {
   for (const c of conexoes) {
     const r = await consultarMercadoPago(c.access_token, `/v1/payments/${pagamentoId}`);
     if (!r.dados) {
-      if (![400, 401, 403, 404].includes(r.status)) temporario = true;
+      // 401/403 pode ser o token da conta que recebeu: pede reenvio em vez de perder o pagamento
+      if (r.status !== 404 && r.status !== 400) temporario = true;
       continue;
     }
     const aprovado = lerPagamentoAprovado(r.dados, pagamentoId);
@@ -127,6 +128,8 @@ async function confirmarPagamento(aviso: Aviso, pagamentoId: string) {
     // o dono do app também enxerga o pagamento: só vale a conta que recebeu
     if (aprovado.recebedorId === c.mp_user_id) return await confirmarPedido(c, conexoes, pagamentoId, aprovado);
   }
+  // não sabemos se é nosso (ou é nosso e nenhuma conta é a que recebeu): fica registrado
+  await registrarFalha({ tipo: "webhook_pagamento", mensagem: "Aviso de pagamento que nenhuma conta conectada reconhece.", detalhe: { referencia: pagamentoId } });
   return temporario ? tentarDeNovo() : ignorar();
 }
 

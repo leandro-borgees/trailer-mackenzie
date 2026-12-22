@@ -134,14 +134,26 @@ export function separarTaxas(pagamento: unknown): { taxa: number; comissao: numb
   const c = (v: unknown) => Math.round(Number(v) * 100) || 0;
   const taxas = Array.isArray(p.fee_details) ? p.fee_details : [];
   const daPlataforma = taxas.filter((f) => f.type === "application_fee");
-  const comissao = daPlataforma.length ? daPlataforma.reduce((s, f) => s + c(f.amount), 0) : Number(p.metadata?.mv_comissao_centavos) || 0;
   const doGateway = taxas.filter((f) => f.type !== "application_fee" && f.fee_payer !== "payer");
+  const somar = (l: typeof taxas) => l.reduce((s, f) => s + c(f.amount), 0);
+  const liquido = c(p.transaction_details?.net_received_amount);
+  const descontado = liquido > 0 ? c(p.transaction_amount) - liquido : null;
   let taxa: number;
-  if (doGateway.length) taxa = doGateway.reduce((s, f) => s + c(f.amount), 0);
-  else {
-    const liquido = c(p.transaction_details?.net_received_amount);
-    if (liquido <= 0) return null;
-    taxa = c(p.transaction_amount) - liquido - comissao;
+  let comissao: number;
+  if (daPlataforma.length) {
+    comissao = somar(daPlataforma);
+    if (doGateway.length) taxa = somar(doGateway);
+    else if (descontado !== null) taxa = descontado - comissao;
+    else return null;
+  } else if (doGateway.length) {
+    // sem a linha da comissão só vale o que de fato saiu da conta, nunca o que pedimos
+    if (descontado === null) return null;
+    taxa = somar(doGateway);
+    comissao = Math.max(0, descontado - taxa);
+  } else {
+    if (descontado === null) return null;
+    comissao = Math.min(descontado, Number(p.metadata?.mv_comissao_centavos) || 0);
+    taxa = descontado - comissao;
   }
   return { taxa: Math.max(0, taxa) / 100, comissao: comissao / 100 };
 }
