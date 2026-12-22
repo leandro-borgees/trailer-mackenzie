@@ -733,3 +733,8 @@ Gestão > Pedidos > detalhe de pedido de ENTREGA do site (pago, sem saída): "Ch
 ## iFood Merchant (19/12) — publicado em 19/12, nunca testado contra o iFood (homologação é por chamado de suporte)
 Integrações > conta iFood > "Loja no iFood: status, pausas e horários" (`LojaIfood.tsx`, rota `/api/integracoes/ifood/loja`, `src/lib/ifood/merchant.ts` + `horarios.ts`). Só aparece com `merchant` em `IFOOD_MODULOS_ATIVOS` (produção hoje não tem). O PUT de horários substitui a semana inteira. Critérios: developer.ifood.com.br/pt-BR/docs/food/guides/modules/merchant/homologacao.
 Pra testar: chaves do app de teste na Vercel + `merchant` nos módulos + reconectar a `loja-teste` pela produção (nunca pelo dev local: o banco é o mesmo e o cron quebraria o token).
+
+## Pagamento: só Mercado Pago + "Conectar Mercado Pago" (2026-12-22)
+Vale sobre o que este arquivo diz antes sobre PagBank: o PagBank saiu do código (colunas continuam no banco; remover só numa migration posterior).
+Cada loja pode conectar a conta por OAuth (app "MesaViva", envs `MERCADOPAGO_CLIENT_ID/SECRET/WEBHOOK_SECRET` na Vercel; webhook `/api/webhooks/mercadopago`; tabelas `mercadopago_conexoes` e `mercadopago_oauth_estados`, só service_role; migration `2026-12-22_mercadopago_oauth.sql`, aplicada). Quem não conectou segue com o token colado.
+NÃO testado: autorização, Pix, cartão e webhook pelo OAuth (testar na `loja-teste` com conta vendedora de teste). Mercado Pago não aceita vale online; Pagar.me/Stone em avaliação.

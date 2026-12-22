@@ -83,18 +83,18 @@ async function desvincular(ids: string[]) {
 
 async function confirmar(conexoes: ConexaoMercadoPago[], orderId: string, dizPago: boolean) {
   let order: unknown = null;
-  let token = "";
+  let dona: ConexaoMercadoPago | null = null;
   let temporario = false;
   for (const c of conexoes) {
     const r = await consultarMercadoPago(c.access_token, `/v1/orders/${encodeURIComponent(orderId)}`);
     if (r.dados) {
       order = r.dados;
-      token = c.access_token;
+      dona = c;
       break;
     }
     if (r.status !== 404 && r.status !== 400) temporario = true; // 400/404: não é dessa conta
   }
-  if (!order) {
+  if (!order || !dona) {
     if (temporario) return tentarDeNovo();
     if (dizPago) {
       await registrarFalha({ tipo: "webhook_pagamento", mensagem: "Aviso de pagamento aprovado que nenhuma conta conectada reconhece.", detalhe: { orderId } });
@@ -112,7 +112,8 @@ async function confirmar(conexoes: ConexaoMercadoPago[], orderId: string, dizPag
     .eq("id", aprovada.pedidoId)
     .maybeSingle();
   if (erroPedido) return tentarDeNovo();
-  if (!pedido || !conexoes.some((c) => c.loja_id === pedido.loja_id)) return ignorar();
+  // a conta que achou a order tem que ser a da loja do pedido
+  if (!pedido || !conexoes.some((c) => c.loja_id === pedido.loja_id && c.mp_user_id === dona.mp_user_id)) return ignorar();
 
   const detalhe = { pedidoId: aprovada.pedidoId, gateway: "mercado_pago" };
   if (!valorConfere(aprovada.totalCentavos, pedido.valor_total)) {
@@ -125,6 +126,6 @@ async function confirmar(conexoes: ConexaoMercadoPago[], orderId: string, dizPag
     await registrarFalha({ tipo: "webhook_pagamento", lojaId: pedido.loja_id, mensagem: `Mercado Pago aprovou o pagamento, mas não confirmei o pedido: ${error.message}`, detalhe });
     return tentarDeNovo();
   }
-  await gravarTaxaMercadoPago(token, orderId, aprovada.pedidoId, pedido.loja_id);
+  await gravarTaxaMercadoPago(dona.access_token, orderId, aprovada.pedidoId, pedido.loja_id);
   return NextResponse.json({ ok: true });
 }
