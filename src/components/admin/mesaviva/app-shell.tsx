@@ -158,7 +158,7 @@ function AbasArea({ abas, pathname, lateral }: { abas: AdminAba[]; pathname: str
       {abas.map((aba) => {
         const ativo = abaAtiva(aba, pathname);
         const classe = cn(
-          "flex min-h-11 shrink-0 items-center whitespace-nowrap border-b-[3px] px-3 text-sm font-bold",
+          "flex min-h-11 shrink-0 items-center whitespace-nowrap border-b-[3px] px-3 text-sm font-bold focus-visible:-outline-offset-2",
           ativo ? "border-admin-foreground text-admin-foreground" : "border-transparent text-admin-muted-foreground hover:text-admin-foreground",
           lateral && "lg:min-h-10 lg:rounded-lg lg:border-b-0",
           lateral && ativo && "lg:bg-admin-muted",

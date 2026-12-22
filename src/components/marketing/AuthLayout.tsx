@@ -7,7 +7,7 @@ import { ChannelConvergence } from "./Visuals";
  * (formulário + painel visual) e coluna única no celular. NUNCA o cartão de celular. */
 export function AuthSplitLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="admin-theme grid min-h-dvh! overflow-x-clip bg-admin-card text-admin-foreground lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
+    <div className="admin-theme grid min-h-dvh overflow-x-clip bg-admin-card text-admin-foreground lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
       <div className="flex min-w-0 flex-col px-4 py-5 sm:px-10 lg:px-16">
         <Logo />
         <main className="flex flex-1 items-center py-10">

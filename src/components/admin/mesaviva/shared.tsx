@@ -66,8 +66,8 @@ export function Indicadores({
 }) {
   return (
     <div
-      className="grid divide-x divide-admin-border overflow-hidden rounded-xl border border-admin-border bg-admin-card"
-      style={{ gridTemplateColumns: `repeat(${itens.length}, minmax(0, 1fr))` }}
+      className="grid divide-x divide-admin-border overflow-x-auto rounded-xl border border-admin-border bg-admin-card"
+      style={{ gridTemplateColumns: `repeat(${itens.length}, minmax(min-content, 1fr))` }}
     >
       {itens.map((i) => {
         const Caixa = i.onClick ? "button" : "div";
@@ -75,11 +75,11 @@ export function Indicadores({
           <Caixa
             key={i.rotulo}
             {...(i.onClick ? { type: "button" as const, onClick: i.onClick, "aria-pressed": !!i.ativo } : {})}
-            className={cn("min-w-0 px-3 py-2.5 text-left sm:px-4", i.onClick && "hover:bg-admin-muted", i.ativo && "bg-admin-muted")}
+            className={cn("min-w-0 px-2.5 py-2.5 text-left sm:px-4", i.onClick && "hover:bg-admin-muted focus-visible:-outline-offset-2", i.ativo && "bg-admin-muted")}
           >
-            <span className="block truncate text-xs font-semibold text-admin-muted-foreground">{i.rotulo}</span>
-            <span className={cn("block text-lg font-extrabold tabular-nums sm:text-2xl", i.situacao && COR_SITUACAO[i.situacao])}>{i.valor}</span>
-            {i.detalhe && <span className="block truncate text-xs text-admin-muted-foreground">{i.detalhe}</span>}
+            <span className="block w-0 min-w-full truncate text-xs font-semibold text-admin-muted-foreground">{i.rotulo}</span>
+            <span className={cn("block whitespace-nowrap text-base font-extrabold tabular-nums sm:text-2xl", i.situacao && COR_SITUACAO[i.situacao])}>{i.valor}</span>
+            {i.detalhe && <span className="block w-0 min-w-full truncate text-xs text-admin-muted-foreground">{i.detalhe}</span>}
           </Caixa>
         );
       })}
@@ -98,7 +98,7 @@ export function Abas({
   onChange: (v: string) => void;
 }) {
   return (
-    <div role="tablist" className="flex max-w-full gap-1 overflow-x-auto border-b border-admin-border">
+    <div role="tablist" className="flex max-w-full gap-1 overflow-x-auto shadow-[inset_0_-1px_0_var(--admin-border)]">
       {itens.map((i) => {
         const ativo = i.valor === valor;
         return (
@@ -109,7 +109,7 @@ export function Abas({
             aria-selected={ativo}
             onClick={() => onChange(i.valor)}
             className={cn(
-              "-mb-px flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-[3px] px-3 text-sm font-bold",
+              "flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-[3px] px-3 text-sm font-bold focus-visible:-outline-offset-2",
               ativo ? "border-admin-foreground" : "border-transparent text-admin-muted-foreground hover:text-admin-foreground",
             )}
           >
@@ -148,7 +148,7 @@ export function PanelHeader({
         <h2 className="text-base font-extrabold text-admin-foreground">{title}</h2>
         {description && <p className="mt-0.5 text-xs text-admin-muted-foreground">{description}</p>}
       </div>
-      {action && <div className="shrink-0">{action}</div>}
+      {action && <div className="max-w-full">{action}</div>}
     </div>
   );
 }
@@ -239,13 +239,13 @@ export function SearchBox({
 
 export function Segmented({ items, value, onChange }: { items: string[]; value: string; onChange: (v: string) => void }) {
   return (
-    <div className="flex max-w-full gap-1 overflow-x-auto rounded-xl bg-admin-muted p-1">
+    <div className="flex max-w-full flex-wrap gap-1 rounded-xl bg-admin-muted p-1">
       {items.map((item) => (
         <button
           key={item}
           onClick={() => onChange(item)}
           className={cn(
-            "min-h-9 whitespace-nowrap rounded-lg px-3 text-sm font-bold",
+            "min-h-9 flex-auto whitespace-nowrap rounded-lg px-3 text-sm font-bold",
             item === value ? "bg-admin-foreground text-admin-card" : "text-admin-muted-foreground hover:text-admin-foreground",
           )}
         >

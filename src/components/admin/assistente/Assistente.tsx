@@ -204,7 +204,7 @@ export function Assistente({ lojaSlug, comAudio }: { lojaSlug: string; comAudio:
     <div
       role="dialog"
       aria-label="Assistente"
-      className="admin-theme fixed inset-0 z-50 flex h-dvh !min-h-0 flex-col bg-admin-background text-admin-foreground md:left-auto md:w-[400px] md:border-l md:border-admin-border md:shadow-2xl"
+      className="admin-theme fixed inset-0 z-50 flex h-dvh min-h-0 flex-col bg-admin-background text-admin-foreground md:left-auto md:w-[400px] md:border-l md:border-admin-border md:shadow-2xl"
     >
       <header className="flex h-14 shrink-0 items-center gap-2 border-b border-admin-border px-4">
         <Sparkles className="size-5 text-admin-primary" />

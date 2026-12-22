@@ -52,7 +52,7 @@ function Stepper({ current }: { current: number }) {
 
 function SignupShell({ step, children }: { step: number; children: ReactNode }) {
   return (
-    <div className="admin-theme min-h-dvh! overflow-x-clip bg-admin-background text-admin-foreground">
+    <div className="admin-theme min-h-dvh overflow-x-clip bg-admin-background text-admin-foreground">
       <header className="border-b border-admin-border bg-admin-card">
         <div className="mx-auto flex min-h-16 max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-2 sm:px-8">
           <Logo />

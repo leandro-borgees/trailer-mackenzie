@@ -228,8 +228,13 @@ html, body {
 
   background-color: var(--admin-background);
   color: var(--admin-foreground);
-  min-height: 100%;
   font-family: var(--font-jakarta), sans-serif;
+}
+/* em @layer base para min-h-dvh, min-h-screen e min-h-0 do elemento valerem */
+@layer base {
+  .admin-theme {
+    min-height: 100%;
+  }
 }
 /* em @layer base para um outline-none do componente (que tem anel próprio) valer */
 @layer base {
