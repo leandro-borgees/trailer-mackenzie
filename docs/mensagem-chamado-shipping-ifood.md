@@ -1,10 +1,11 @@
 Olá, Lucas. Obrigado pela análise. Corrigimos os pontos e seguem as evidências (horários de Brasília, 22/12/2026).
 
 **Cenário 2 (pedido que nasceu no iFood): implementado e executado.**
-Pedido de teste #7126 (id 1fd50eda-3831-4902-860a-53b1f73c512a), loja de testes 1b34eedb-9bf3-4cb2-8a92-593fbfd26304:
-- 10:21:36: GET /shipping/v1.0/orders/{orderId}/deliveryAvailabilities, 200 (R$ 8,99).
-- 10:21:49: POST /shipping/v1.0/orders/{orderId}/requestDriver, 200/202. Eventos REQUEST_DRIVER e REQUEST_DRIVER_SUCCESS recebidos às 10:21:52 e confirmados.
-- 10:22:13: POST /shipping/v1.0/orders/{orderId}/cancelRequestDriver, 202. Eventos DELIVERY_CANCELLATION_REQUESTED e DELIVERY_CANCELLATION_REQUEST_ACCEPTED recebidos e confirmados.
+Pedido de teste #3925 (id b7fad7ed-63b4-41bd-ad76-35523f59978c), loja de testes 1b34eedb-9bf3-4cb2-8a92-593fbfd26304, vídeo gravado no nosso painel a partir das 11:35:47:
+- 11:35:56: GET /shipping/v1.0/orders/{orderId}/deliveryAvailabilities, 200.
+- 11:36:01: POST /shipping/v1.0/orders/{orderId}/requestDriver, 202. Eventos REQUEST_DRIVER e REQUEST_DRIVER_SUCCESS recebidos às 11:36:04 e confirmados.
+- 11:36:11: POST /shipping/v1.0/orders/{orderId}/cancelRequestDriver, 202. Eventos DELIVERY_CANCELLATION_REQUESTED e DELIVERY_CANCELLATION_REQUEST_ACCEPTED recebidos às 11:36:12 e confirmados.
+Observação: pedidos de teste gerados pelo Portal do Desenvolvedor não aparecem no Gestor de Pedidos do Portal do Parceiro, por isso o vídeo mostra o nosso painel e os eventos/log da API comprovam o reflexo no iFood.
 Vídeo deste cenário: [LINK DO DRIVE].
 
 **Cenário 1 (polling e acknowledgment).**
