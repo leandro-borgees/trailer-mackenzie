@@ -31,7 +31,7 @@ A casca e os componentes já estão prontos. Cada tela só precisa usá-los.
 
 ## Formulários, tabelas e diálogos
 - `Input`, `Textarea`, `Label`, `Button` de `ui/shadcn` já têm altura de toque no celular.
-- `Dialog`: janela no computador, folha inferior no celular. Passe `max-h-[92dvh] overflow-y-auto` quando o conteúdo for longo.
+- `Dialog`: janela no computador, folha inferior no celular. Já rola sozinho (máx. 92% da altura); painel lateral de altura cheia usa `max-h-none`.
 - `Table`: no celular, trocar por cartões (`hidden md:block` na tabela e lista `md:hidden`).
 - Ações da linha em `DropdownMenu` ("⋯"), longe da chave; destrutiva nunca encostada na frequente.
 

@@ -116,7 +116,7 @@ export function AdminRealtimeAlerta({ lojaId }: { lojaId: string }) {
           <Link
             href={href(destino)}
             onClick={() => setVisivel(false)}
-            className="rounded-full bg-white px-3 py-1.5 text-[0.78rem] font-extrabold text-[#7c1c1c]"
+            className="rounded-full bg-white px-3 py-1.5 text-[0.78rem] font-extrabold text-[#111216]"
           >
             Ver
           </Link>

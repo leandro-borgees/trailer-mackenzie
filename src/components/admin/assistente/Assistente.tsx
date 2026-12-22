@@ -265,7 +265,7 @@ export function Assistente({ lojaSlug, comAudio }: { lojaSlug: string; comAudio:
                   )}
                   {c.estado === "feito" && <p className="mt-2 flex items-start gap-1.5 font-semibold text-admin-success"><Check className="mt-0.5 size-4 shrink-0" /> {c.detalhe}</p>}
                   {c.estado === "cancelado" && <p className="mt-2 text-admin-muted-foreground">Cancelado. Nada mudou.</p>}
-                  {c.estado === "erro" && <p className="mt-2 font-semibold text-admin-primary">{c.detalhe}</p>}
+                  {c.estado === "erro" && <p className="mt-2 font-semibold text-sit-erro">{c.detalhe}</p>}
                 </div>
               ))}
             </div>
@@ -277,7 +277,7 @@ export function Assistente({ lojaSlug, comAudio }: { lojaSlug: string; comAudio:
             {ocupado === "ouvindo" ? "Ouvindo o áudio…" : "Um instante…"}
           </p>
         )}
-        {aviso && <p role="alert" className="text-sm font-semibold text-admin-primary">{aviso}</p>}
+        {aviso && <p role="alert" className="text-sm font-semibold text-sit-erro">{aviso}</p>}
         <div ref={fim} />
       </div>
 
@@ -290,7 +290,7 @@ export function Assistente({ lojaSlug, comAudio }: { lojaSlug: string; comAudio:
       >
         {gravando ? (
           <p className="flex h-11 flex-1 items-center gap-2 px-2 text-sm font-bold">
-            <span className="size-2.5 animate-pulse rounded-full bg-admin-primary" /> Gravando… toque pra enviar
+            <span className="size-2.5 animate-pulse rounded-full bg-sit-erro" /> Gravando… toque pra enviar
           </p>
         ) : (
           <input

@@ -198,13 +198,13 @@ export function KpiCard({
 // Labels visuais livres (o Lovable usava um enum PT longo que não existe no
 // banco) — mapeados a partir do status real (`StatusPedido`) por quem chama.
 export function StatusBadge({ status }: { status: string }) {
-  const situacao: Situacao = ["Finalizado", "Pronto", "Aguardando retirada", "Disponível", "Ativo", "Aprovada"].includes(status)
+  const situacao: Situacao = ["Finalizado", "Pronto", "Aguardando retirada", "Disponível", "Ativo", "Ativa", "Aprovada"].includes(status)
     ? "pronto"
     : ["Pendente", "Aguardando pagamento", "Agendada", "Novo", "Solicitado"].includes(status)
       ? "pendente"
       : ["Em preparo", "Recebido", "Processando"].includes(status)
         ? "preparo"
-        : ["Em entrega", "A caminho", "Saiu para entrega", "Ativa"].includes(status)
+        : ["Em entrega", "A caminho", "Saiu para entrega"].includes(status)
           ? "entrega"
           : ["Cancelado", "Rejeitado", "Atrasado", "Pausado"].includes(status)
             ? "erro"

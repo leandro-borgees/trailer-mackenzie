@@ -108,13 +108,13 @@ function Menu({
 }) {
   const atual = localizarRota(grupos, pathname)?.item.href;
   return (
-    <nav className="flex-1 space-y-4 overflow-y-auto px-2 py-3" aria-label="Navegação principal">
+    <nav className="flex-1 space-y-2 overflow-y-auto px-2 py-2" aria-label="Navegação principal">
       {grupos.map((grupo) => (
         <div key={grupo.label}>
           {compacto ? (
             <div className="mx-2 mb-2 h-px bg-admin-sidebar-border" />
           ) : (
-            <p className="mb-1 px-3 text-xs font-semibold text-admin-sidebar-muted">{grupo.label}</p>
+            <p className="px-3 pb-0.5 text-xs font-semibold text-admin-sidebar-muted">{grupo.label}</p>
           )}
           <div className="space-y-0.5">
             {grupo.items.map((item) => {
@@ -128,7 +128,7 @@ function Menu({
                   aria-label={compacto ? item.label : undefined}
                   aria-current={ativo ? "page" : undefined}
                   className={cn(
-                    "flex min-h-10 w-full items-center gap-3 rounded-[10px] px-3 text-sm font-bold",
+                    "flex min-h-9 w-full items-center gap-3 rounded-[10px] px-3 text-sm font-bold",
                     compacto && "justify-center px-0",
                     ativo ? "bg-admin-sidebar-accent text-admin-sidebar-accent-foreground" : "text-admin-sidebar-foreground hover:bg-admin-muted",
                   )}
@@ -197,7 +197,7 @@ function MenuUsuario({ nomeAdmin, nomeLoja, compacto }: { nomeAdmin: string; nom
                 <span className="block truncate text-sm font-bold text-admin-sidebar-foreground">{nomeAdmin}</span>
                 <span className="block truncate text-xs text-admin-sidebar-muted">{nomeLoja}</span>
               </span>
-              <MoreVertical className="size-4 text-admin-sidebar-muted" />
+              <MoreVertical className="size-4 shrink-0 text-admin-sidebar-muted" />
             </>
           )}
         </button>
@@ -254,9 +254,9 @@ function Busca({
   const grupos = Array.from(new Set(filtradas.map((a) => a.grupo)));
   return (
     <Dialog open={aberta} onOpenChange={mudar}>
-      <DialogContent className="top-[18%] max-w-xl translate-y-0 gap-0 overflow-hidden p-0">
+      <DialogContent className="top-[18%] max-w-xl translate-y-0 gap-0 overflow-hidden p-0 max-sm:bottom-auto max-sm:top-0 max-sm:rounded-b-2xl max-sm:rounded-t-none max-sm:p-0">
         <DialogTitle className="sr-only">Buscar ou executar</DialogTitle>
-        <div className="flex items-center gap-3 border-b border-admin-border px-4">
+        <div className="flex items-center gap-3 border-b border-admin-border pl-4 pr-14">
           <Search className="size-4 shrink-0 text-admin-muted-foreground" />
           <input
             autoFocus
@@ -450,15 +450,18 @@ export function AppShell({
       >
         <Marca nomeLoja={nomeLoja} compacto={recolhido} />
         <Menu grupos={grupos} pathname={pathname} compacto={recolhido} />
-        <div className="space-y-1 border-t border-admin-sidebar-border p-2">
-          <MenuUsuario nomeAdmin={nomeAdmin} nomeLoja={nomeLoja} compacto={recolhido} />
+        <div className={cn("flex items-center gap-1 border-t border-admin-sidebar-border p-2", recolhido && "flex-col")}>
+          <div className="min-w-0 flex-1">
+            <MenuUsuario nomeAdmin={nomeAdmin} nomeLoja={nomeLoja} compacto={recolhido} />
+          </div>
           <button
             type="button"
             onClick={alternarRecolhido}
             aria-label={recolhido ? "Expandir menu" : "Recolher menu"}
-            className="flex min-h-10 w-full items-center justify-center gap-2 rounded-lg text-xs font-bold text-admin-sidebar-muted hover:bg-admin-muted"
+            title={recolhido ? "Expandir menu" : "Recolher menu"}
+            className="grid size-9 shrink-0 place-items-center rounded-lg text-admin-sidebar-muted hover:bg-admin-muted"
           >
-            {recolhido ? <ChevronsRight className="size-4" /> : <><ChevronsLeft className="size-4" /> Recolher</>}
+            {recolhido ? <ChevronsRight className="size-4" /> : <ChevronsLeft className="size-4" />}
           </button>
         </div>
       </aside>
@@ -498,18 +501,18 @@ export function AppShell({
               )}
             </div>
           </div>
-          {aberto === false && (
-            <div className="flex flex-wrap items-center justify-between gap-2 bg-sit-erro-suave px-3 py-2 text-sm text-sit-erro sm:px-5">
-              <p>
-                <b>Loja fechada.</b> O cardápio mostra “fechado agora” e não aceita pedidos.
-              </p>
-              {onToggleAberto && (
-                <Button size="sm" onClick={onToggleAberto}>Abrir agora</Button>
-              )}
-            </div>
-          )}
-          {gestao && !gestao.recebePagamento && <AvisoPagamento lojaSlug={lojaSlug} />}
         </header>
+        {aberto === false && (
+          <div className="flex flex-wrap items-center justify-between gap-2 bg-sit-erro-suave px-3 py-2 text-sm text-sit-erro sm:px-5">
+            <p>
+              <b>Loja fechada.</b> O cardápio mostra “fechado agora” e não aceita pedidos.
+            </p>
+            {onToggleAberto && (
+              <Button size="sm" onClick={onToggleAberto}>Abrir agora</Button>
+            )}
+          </div>
+        )}
+        {gestao && !gestao.recebePagamento && <AvisoPagamento lojaSlug={lojaSlug} />}
         {abas && !lateral && <AbasArea abas={abas} pathname={pathname} />}
         <div
           className={cn(

@@ -231,9 +231,12 @@ html, body {
   min-height: 100%;
   font-family: var(--font-jakarta), sans-serif;
 }
-.admin-theme :focus-visible {
-  outline: 2px solid var(--mv-foco);
-  outline-offset: 2px;
+/* em @layer base para um outline-none do componente (que tem anel próprio) valer */
+@layer base {
+  .admin-theme :focus-visible {
+    outline: 2px solid var(--mv-foco);
+    outline-offset: 2px;
+  }
 }
 
 @keyframes admin-breathe {

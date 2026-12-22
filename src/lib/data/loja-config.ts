@@ -1,4 +1,4 @@
-import { lojaEstaAberta, normalizarHorario, type DiaHorario } from "@/lib/loja/horario";
+import { lojaEstaAberta, normalizarHorario, type DiaHorario, type ConfigAbertura } from "@/lib/loja/horario";
 import { normalizarFaixas, type FaixaEntrega } from "@/lib/entrega/faixas";
 
 export interface LojaEndereco {
@@ -34,6 +34,19 @@ export async function getLojaAberta(lojaId: string): Promise<boolean> {
   if (error) throw error;
   if (!data) return true;
   return lojaEstaAberta(data);
+}
+
+/** O que o painel precisa pra saber, no aparelho, se a loja está aberta agora. */
+export async function getConfigAbertura(lojaId: string): Promise<ConfigAbertura> {
+  const { createClient } = await import("@/lib/supabase/server");
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("loja_config")
+    .select("aberto, abertura_automatica, horario_funcionamento, endereco_uf")
+    .eq("loja_id", lojaId)
+    .maybeSingle();
+  if (error) throw error;
+  return data ?? { aberto: true, abertura_automatica: false, horario_funcionamento: null, endereco_uf: null };
 }
 
 /** Estado da chave manual (o botão Abrir/Fechar do Dashboard), sem olhar o horário. */

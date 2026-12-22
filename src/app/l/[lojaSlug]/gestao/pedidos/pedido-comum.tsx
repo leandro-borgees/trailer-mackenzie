@@ -21,7 +21,7 @@ export const statusLabel: Record<StatusPedido, string> = {
 
 /** Classes do DialogContent pra abrir o detalhe como painel lateral (tela cheia no celular). */
 export const painelLateral =
-  "left-auto right-0 top-0 h-dvh w-full max-w-xl translate-x-0 translate-y-0 content-start overflow-y-auto rounded-none p-5 sm:rounded-l-xl";
+  "left-auto right-0 top-0 h-dvh max-h-none w-full max-w-xl translate-x-0 translate-y-0 content-start overflow-y-auto rounded-none p-5 sm:rounded-l-xl";
 
 export const metodoLabel: Record<string, string> = {
   pix: "Pix",

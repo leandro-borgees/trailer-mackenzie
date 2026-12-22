@@ -22,9 +22,9 @@ export function DialogContent({
         <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-admin-overlay data-[state=open]:animate-in data-[state=open]:fade-in-0" />
         <DialogPrimitive.Content
           className={cn(
-            "fixed left-1/2 top-1/2 z-50 grid w-[92vw] max-w-lg -translate-x-1/2 -translate-y-1/2 gap-4 rounded-2xl border border-admin-border bg-admin-card p-6 text-admin-foreground shadow-lg",
+            "fixed left-1/2 top-1/2 z-50 grid w-[92vw] max-w-lg -translate-x-1/2 -translate-y-1/2 gap-4 max-h-[92dvh] overflow-y-auto rounded-2xl border border-admin-border bg-admin-card p-6 text-admin-foreground shadow-lg",
             // no celular vira folha que sobe de baixo, na largura toda
-            "max-sm:bottom-0 max-sm:top-auto max-sm:w-full max-sm:max-w-none max-sm:translate-y-0 max-sm:rounded-b-none max-sm:p-4 max-sm:pb-[calc(1rem+env(safe-area-inset-bottom))]",
+            "max-sm:bottom-0 max-sm:top-auto max-sm:w-full max-sm:max-w-none max-sm:translate-y-0 max-sm:rounded-b-none max-sm:pb-[max(1.5rem,env(safe-area-inset-bottom))]",
             className,
           )}
           {...props}
