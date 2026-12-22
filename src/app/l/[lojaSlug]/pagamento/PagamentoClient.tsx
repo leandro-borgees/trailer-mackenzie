@@ -68,7 +68,13 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
     // busca uma vez só: trocar o cliente com o formulário na tela o recriaria
     if (!(etapa === "pagamento" && buscandoCliente)) return;
     let cancelado = false;
-    fetch(`/api/pagamento/mercadopago/cliente?lojaId=${lojaId}`, { signal: AbortSignal.timeout(5000) })
+    // limite com setTimeout: AbortSignal.timeout não existe em iPhone antigo.
+    // Resposta depois do limite é ignorada, pra não recriar o formulário.
+    const limite = setTimeout(() => {
+      cancelado = true;
+      setClienteMercadoPago(null);
+    }, 5000);
+    fetch(`/api/pagamento/mercadopago/cliente?lojaId=${lojaId}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((dados) => {
         if (!cancelado) setClienteMercadoPago(dados?.customerId ? dados : null);
@@ -79,6 +85,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
       });
     return () => {
       cancelado = true;
+      clearTimeout(limite);
     };
   }, [etapa, lojaId, buscandoCliente]);
 

@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { slugDoNext } from "./slug-do-next";
+import { comLojaENext, slugDoNext } from "./slug-do-next";
+
+describe("comLojaENext", () => {
+  it("leva o que existir", () => {
+    expect(comLojaENext("a", "/l/a/pagamento")).toBe("?loja=a&next=%2Fl%2Fa%2Fpagamento");
+    expect(comLojaENext("a", null)).toBe("?loja=a");
+    expect(comLojaENext(null, "/x")).toBe("?next=%2Fx");
+    expect(comLojaENext(null, null)).toBe("");
+  });
+});
 
 describe("slugDoNext", () => {
   it("tira a loja do caminho de volta", () => {

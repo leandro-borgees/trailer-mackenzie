@@ -8,5 +8,7 @@ export function comLojaENext(loja: string | null | undefined, next: string | nul
   const q = new URLSearchParams();
   if (loja) q.set("loja", loja);
   if (next) q.set("next", next);
-  return q.size ? `?${q}` : "";
+  // sem q.size: não existe no Safari antes do 17
+  const s = q.toString();
+  return s ? `?${s}` : "";
 }
