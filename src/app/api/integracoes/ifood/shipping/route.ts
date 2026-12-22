@@ -6,6 +6,7 @@ import { MENSAGEM_MODULO_INDISPONIVEL, moduloIfoodAtivo } from "@/lib/ifood/modu
 import { pollExtraDepoisDeAcao } from "@/lib/ifood/eventos";
 import { ErroIfood } from "@/lib/ifood/config";
 import { registrarFalha } from "@/lib/saude/registrar";
+import { registrarOperacaoShipping } from "@/lib/ifood/shipping-log";
 import { contaDaEntrega, entradaDoPedidoExterno, lerPedidoParaEntrega, podeChamarEntregador } from "@/lib/ifood/shipping-pedido";
 import { montarPedidoExterno, traduzirErroShipping } from "@/lib/ifood/shipping-corpo";
 import {
@@ -41,6 +42,8 @@ export async function POST(request: Request) {
   const { data: ehAdmin } = await supabase.rpc("is_admin_da_loja", { p_loja_id: pedido.loja_id });
   if (!ehAdmin) return NextResponse.json({ error: "Sem permissão." }, { status: 403 });
 
+  const inicio = Date.now();
+  const resposta = await (async () => {
   try {
     const conta = await contaDaEntrega(pedido, typeof corpo.conexaoId === "string" ? corpo.conexaoId : undefined);
     const merchantId = conta.merchant_id as string;
@@ -141,4 +144,10 @@ export async function POST(request: Request) {
     console.error("[ifood] shipping falhou", acao, e);
     return NextResponse.json({ error: "Não foi possível falar com o iFood agora. Tente de novo." }, { status: 500 });
   }
+  })();
+  // log estruturado de TODA operação (sucesso ou falha): orderId, entrega, status, duração
+  const status = resposta.status;
+  const erro = status >= 400 ? ((await resposta.clone().json().catch(() => ({}))) as { error?: string }).error : null;
+  await registrarOperacaoShipping({ lojaId: pedido.loja_id, pedidoId: pedido.id, shipId: pedido.entrega_dados?.ifood?.id ?? null, operacao: acao, statusHttp: status, duracaoMs: Date.now() - inicio, erro });
+  return resposta;
 }

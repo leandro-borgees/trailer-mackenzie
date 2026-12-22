@@ -21,7 +21,20 @@ const get = <T>(conexao: ConexaoId, caminho: string) => repetirSeTemporario(() =
 
 /** Cotação (valor, distância, prazo). Válida ~24 h. */
 export async function cotarEntregaIfood(conexao: ConexaoId, merchantId: string, lat: number, lng: number): Promise<CotacaoResumida> {
-  const bruto = await get<unknown>(conexao, `/merchants/${merchantId}/deliveryAvailabilities?latitude=${lat}&longitude=${lng}`);
+  // HighDemand (frota saturada) vem como 400 e a doc manda repetir com espera crescente (1, 2, 4 s): 3 tentativas aqui
+  // (o lojista está esperando na tela); passou disso, a mensagem "tente em alguns minutos" aparece.
+  let bruto: unknown;
+  for (let tentativa = 0; ; tentativa++) {
+    try {
+      bruto = await get<unknown>(conexao, `/merchants/${merchantId}/deliveryAvailabilities?latitude=${lat}&longitude=${lng}`);
+      break;
+    } catch (e) {
+      const demanda = e instanceof ErroIfood && e.statusOrigem === 400 && e.detalhe?.code === "HighDemand";
+      if (!demanda || tentativa >= 2) throw e;
+      console.warn("[ifood-shipping] HighDemand na cotação, tentando de novo", tentativa + 1);
+      await new Promise((r) => setTimeout(r, 1000 * 2 ** tentativa));
+    }
+  }
   const c = resumirCotacao(bruto);
   if (!c) throw new ErroIfood("Resposta de cotação do iFood em formato inesperado.", 502);
   return c;

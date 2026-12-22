@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { resumirOperacoes } from "@/lib/ifood/shipping-log";
 
 export interface EventoSaude {
   id: string;
@@ -48,4 +49,13 @@ export async function getSaude(): Promise<{ eventos: EventoSaude[]; polling: Pol
       parado: !i.ultimo_polling_em || Date.now() - new Date(i.ultimo_polling_em).getTime() > 3 * 60 * 1000,
     })),
   };
+}
+
+/** Métricas do Shipping do iFood nas últimas 24 h (critério de homologação: taxa de sucesso e latência). RLS: super-admin. */
+export async function getMetricasShipping() {
+  const supabase = await createClient();
+  const desde = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+  const { data, error } = await supabase.from("ifood_shipping_operacoes").select("operacao, ok, duracao_ms").gte("criado_em", desde).limit(5000);
+  if (error) return null;
+  return resumirOperacoes((data ?? []) as { operacao: string; ok: boolean; duracao_ms: number }[]);
 }

@@ -13,7 +13,7 @@ function simular(respostas: (Error | string)[]) {
     if (r instanceof Error) throw r;
     return r;
   };
-  return { acao, esperas, chamadas: () => chamadas, opcoes: { esperar: async (ms: number) => void esperas.push(ms) } };
+  return { acao, esperas, chamadas: () => chamadas, opcoes: { jitter: 0, esperar: async (ms: number) => void esperas.push(ms) } };
 }
 
 describe("repetirSeTemporario", () => {
@@ -56,5 +56,17 @@ describe("repetirSeTemporario", () => {
     const s = simular([erro(500), erro(500), "ok"]);
     await repetirSeTemporario(s.acao, { ...s.opcoes, baseMs: 100 });
     expect(s.esperas).toEqual([100, 200]);
+  });
+});
+
+describe("repetirSeTemporario: jitter", () => {
+  it("soma até 20% à espera, nunca menos que a base", async () => {
+    const esperas: number[] = [];
+    let n = 0;
+    await repetirSeTemporario(async () => { if (++n < 3) throw new ErroIfood("x", 502, 500); return 1; }, { baseMs: 1000, esperar: async (ms) => void esperas.push(ms) });
+    expect(esperas[0]).toBeGreaterThanOrEqual(1000);
+    expect(esperas[0]).toBeLessThanOrEqual(1200);
+    expect(esperas[1]).toBeGreaterThanOrEqual(2000);
+    expect(esperas[1]).toBeLessThanOrEqual(2400);
   });
 });
