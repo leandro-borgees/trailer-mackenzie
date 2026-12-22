@@ -57,6 +57,42 @@ function escurecer(hex: string, quantidade: number): string {
   return hslParaHex(h, s, Math.max(0, l * (1 - quantidade)));
 }
 
+const TINTA = "#111216";
+const SUPERFICIE_ESCURA_DE_REFERENCIA = "#ecedef"; // a superfície mais escura do tema do cliente
+
+function luminancia(hex: string): number {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** Contraste WCAG entre duas cores #rrggbb (1 a 21). */
+export function contraste(a: string, b: string): number {
+  const [x, y] = [luminancia(a), luminancia(b)];
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
+
+/** Escurece até dar 4,5:1 sobre `fundo`. */
+function legivelSobre(cor: string, fundo: string): string {
+  let saida = cor;
+  for (let q = 0.04; contraste(saida, fundo) < 4.5 && q <= 1; q += 0.04) saida = escurecer(cor, q);
+  return saida;
+}
+
+/** Mistura com branco: 0 = a própria cor, 1 = branco. */
+function clarear(hex: string, quanto: number): string {
+  return `#${[1, 3, 5]
+    .map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - quanto) + 255 * quanto).toString(16).padStart(2, "0"))
+    .join("")}`;
+}
+
+function textoSobre(cor: string): string {
+  if (contraste("#ffffff", cor) >= 4.5) return "#ffffff";
+  return contraste(TINTA, cor) >= 4.5 ? TINTA : "#000000";
+}
+
 export interface TemaLoja {
   orange: string;
   orangeDeep: string;
@@ -64,6 +100,11 @@ export interface TemaLoja {
   gradBottom: string;
   heroTop: string;
   heroBottom: string;
+  /** cor da loja como identidade (capa, logo, destaques), com contraste garantido */
+  loja: string;
+  lojaOn: string;
+  lojaTexto: string;
+  lojaSuave: string;
 }
 
 const HEX_VALIDO = /^#[0-9a-fA-F]{6}$/;
@@ -77,6 +118,10 @@ export function derivarTema(corPrimaria: string): TemaLoja {
     gradBottom: escurecer(base, 0.55),
     heroTop: escurecer(base, 0.1),
     heroBottom: escurecer(base, 0.65),
+    loja: base,
+    lojaOn: textoSobre(base),
+    lojaTexto: legivelSobre(base, SUPERFICIE_ESCURA_DE_REFERENCIA),
+    lojaSuave: clarear(base, 0.88),
   };
 }
 
@@ -88,5 +133,9 @@ export function temaCssVars(tema: TemaLoja): Record<string, string> {
     "--color-grad-bottom": tema.gradBottom,
     "--color-hero-top": tema.heroTop,
     "--color-hero-bottom": tema.heroBottom,
+    "--color-loja": tema.loja,
+    "--color-loja-on": tema.lojaOn,
+    "--color-loja-texto": tema.lojaTexto,
+    "--color-loja-suave": tema.lojaSuave,
   };
 }

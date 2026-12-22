@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./tokens.css";
 
 /* Nenhuma tela deveria ter scroll lateral — a rolagem horizontal que
    algum elemento largo demais (tabela, código, etc) precisar já é

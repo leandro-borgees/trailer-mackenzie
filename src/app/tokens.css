@@ -1,0 +1,91 @@
+/* Identidade MesaViva "H3 Clara" (docs/redesign, rodada 5): base branca e cinza,
+   texto preto, cobalto só na ação principal, lilás raro, contadores brancos.
+   Fonte única dos valores (--mv-*), pra reaproveitar no painel depois.
+   Hoje só as telas do cliente usam, pela classe .tema-cliente: ela remapeia os
+   tokens antigos dentro dela, sem mudar o painel nem o /mesaviva. */
+
+:root {
+  --mv-fundo: #f3f4f6;
+  --mv-superficie: #ffffff;
+  --mv-superficie-2: #ecedef;
+  --mv-borda: #dddfe3;
+  --mv-borda-campo: #767a82;
+  --mv-texto: #111216;
+  --mv-texto-2: #52565e;
+  --mv-grafite: #111216;
+  --mv-cobalto: #1f5aa8;
+  --mv-cobalto-hover: #1a4c8f;
+  --mv-cobalto-press: #153e75;
+  --mv-cobalto-suave: #e1ecf8;
+  --mv-foco: #1d549e;
+  --mv-lilas: #bfb2ff;
+  --mv-lilas-claro: #dcd5ff;
+  --mv-lilas-texto: #1e1250;
+  --mv-sucesso: #146c2e;
+  --mv-sucesso-suave: #ddf7e2;
+  --mv-alerta: #874f00;
+  --mv-alerta-suave: #ffefc7;
+  --mv-erro: #c01b1b;
+  --mv-erro-suave: #ffe5e3;
+  --mv-info: #1d4fc4;
+  --mv-info-suave: #e3ecff;
+  --mv-raio: 14px;
+}
+
+/* utilitários novos (bg-acao, border-campo, bg-lilas, text-loja-texto...) */
+@theme {
+  --color-acao: var(--mv-cobalto);
+  --color-acao-hover: var(--mv-cobalto-hover);
+  --color-acao-press: var(--mv-cobalto-press);
+  --color-acao-suave: var(--mv-cobalto-suave);
+  --color-grafite: var(--mv-grafite);
+  --color-campo: var(--mv-borda-campo);
+  --color-lilas: var(--mv-lilas);
+  --color-lilas-texto: var(--mv-lilas-texto);
+  /* cor da loja: valores com contraste garantido vêm de src/lib/loja/cores.ts */
+  --color-loja: var(--mv-grafite);
+  --color-loja-on: #ffffff;
+  --color-loja-texto: var(--mv-grafite);
+  --color-loja-suave: var(--mv-superficie-2);
+  --radius-mv: var(--mv-raio);
+}
+
+.tema-cliente {
+  --color-bg: var(--mv-fundo);
+  --color-card: var(--mv-superficie);
+  --color-line: var(--mv-borda);
+  --color-bege: var(--mv-superficie-2);
+  --color-dark: var(--mv-texto);
+  --color-ink-soft: var(--mv-texto-2);
+  --color-green: var(--mv-sucesso);
+  --color-green-tint: var(--mv-sucesso-suave);
+  --color-amber: var(--mv-alerta);
+  --color-amber-tint: var(--mv-alerta-suave);
+  --color-red: var(--mv-erro);
+  --color-red-tint: var(--mv-erro-suave);
+  --color-blue: var(--mv-info);
+  --color-blue-tint: var(--mv-info-suave);
+  /* font-display e font-body apontam pra estas variáveis (ver globals.css) */
+  --font-dm-serif: var(--font-jakarta);
+  --font-nunito: var(--font-jakarta);
+  font-family: var(--font-jakarta), sans-serif;
+  color: var(--mv-texto);
+  background-color: var(--mv-fundo);
+  font-variant-numeric: tabular-nums;
+}
+.tema-cliente .font-display {
+  font-family: var(--font-jakarta), sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.tema-cliente :focus-visible {
+  outline: 3px solid var(--mv-foco);
+  outline-offset: 2px;
+}
+body:has(.tema-cliente) {
+  background-color: var(--mv-fundo);
+}
+/* aviso flutuante (fora da árvore do tema) */
+body:has(.tema-cliente) [role="status"].fixed {
+  font-family: var(--font-jakarta), sans-serif;
+}

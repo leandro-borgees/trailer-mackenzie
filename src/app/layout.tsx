@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { DM_Serif_Display, Nunito, Alfa_Slab_One, Manrope } from "next/font/google";
+import { DM_Serif_Display, Nunito, Alfa_Slab_One, Manrope, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./providers";
 
@@ -35,6 +35,15 @@ const manrope = Manrope({
   weight: ["500", "600", "700", "800"],
 });
 
+// Fonte das telas do cliente (identidade "H3 Clara", ver tokens.css). Sem
+// preload: o painel e o /mesaviva não a usam.
+const jakarta = Plus_Jakarta_Sans({
+  variable: "--font-jakarta",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
+  preload: false,
+});
+
 export const metadata: Metadata = {
   title: "MesaViva",
   description: "Cardápio e pedidos online.",
@@ -52,7 +61,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="pt-BR" className={`${dmSerifDisplay.variable} ${nunito.variable} ${alfaSlabOne.variable} ${manrope.variable}`}>
+    <html lang="pt-BR" className={`${dmSerifDisplay.variable} ${nunito.variable} ${alfaSlabOne.variable} ${manrope.variable} ${jakarta.variable}`}>
       <body className="min-h-dvh bg-bg font-body text-dark antialiased">
         <Providers>{children}</Providers>
       </body>
