@@ -162,6 +162,8 @@ export interface Pedido {
   // atualizar_status_pedido) — nulo antes disso.
   pronto_estimado_em?: string | null;
   origem?: OrigemPedido;
+  /** "whatsapp" em pedido do site feito pelo robô do WhatsApp (origem continua "proprio") */
+  canal?: "whatsapp" | null;
   origem_pedido_id?: string | null;
   origem_codigo?: string | null;
   /** conta (loja do marketplace) de onde o pedido veio: loja_integracoes.id; nulo = origem não comprovada */

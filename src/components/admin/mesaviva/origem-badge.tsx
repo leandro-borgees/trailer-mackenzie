@@ -1,11 +1,11 @@
-// Selo de origem do pedido (iFood, 99Food, Keeta, Site). Logos desenhadas em SVG como
+// Selo de origem do pedido (iFood, 99Food, Keeta, WhatsApp, Site). Logos desenhadas em SVG como
 // aproximação da marca (cor + nome); pra usar o arquivo oficial de uma marca, troque só
 // o desenho dela aqui — o resto das telas usa este componente.
 import { Globe } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { MARCAS_ORIGEM, nomeOrigem } from "@/lib/integracoes/origens";
 
-const LARGURA: Record<string, number> = { ifood: 46, "99food": 60, keeta: 48 };
+const LARGURA: Record<string, number> = { ifood: 46, "99food": 60, keeta: 48, whatsapp: 66 };
 
 function LogoMarca({ origem, altura }: { origem: string; altura: number }) {
   const marca = MARCAS_ORIGEM[origem];

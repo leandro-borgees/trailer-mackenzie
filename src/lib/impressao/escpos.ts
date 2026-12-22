@@ -65,6 +65,7 @@ function montarUmaVia(pedido: PedidoAdmin, nomeLoja: string, config: ConfigImpre
   e.align("left").line(traco);
   for (const l of quebrar(`Cliente: ${pedido.cliente_nome}`, colunas)) e.line(l);
   if (config.mostrarTelefone && pedido.cliente_celular) e.line(`Tel: ${pedido.cliente_celular}`);
+  if (pedido.canal === "whatsapp") e.bold(true).line("PEDIDO PELO WHATSAPP").bold(false);
   if (externo) {
     if (pedido.sem_cobertura) for (const l of quebrar(`SEM COBERTURA: ${pedido.sem_cobertura.join(", ")}`, colunas)) e.bold(true).line(l).bold(false);
     if (pedido.estoque_pendente) for (const l of quebrar(`ESTOQUE PENDENTE: ${pedido.estoque_pendente.join(", ")}`, colunas)) e.bold(true).line(l).bold(false);

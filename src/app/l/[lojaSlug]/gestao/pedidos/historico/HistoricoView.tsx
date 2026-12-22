@@ -18,7 +18,7 @@ import type { PedidoAdmin, StatusPedido } from "@/lib/types";
 import { DetalhePedidoCorpo, metodoLabel, painelLateral } from "../pedido-comum";
 import { combinaBusca } from "@/lib/pedidos/quadro";
 import { rotuloStatusPedido } from "@/lib/entrega/pedido";
-import { nomeOrigem } from "@/lib/integracoes/origens";
+import { nomeOrigem, origemExibida } from "@/lib/integracoes/origens";
 import { opcoesFiltroConta, pedidoPassaNoFiltroConta, rotuloDaOrigem, textoDoRotulo, type ContaParaNome } from "@/lib/integracoes/nomes";
 
 const fieldClass =
@@ -49,7 +49,7 @@ function baixarCsv(pedidos: PedidoAdmin[], contas: ContaParaNome[]) {
       codigoPedido(p),
       (() => {
         const r = rotuloDaOrigem(p, contas);
-        return r ? textoDoRotulo(r) : nomeOrigem(p.origem ?? "proprio");
+        return r ? textoDoRotulo(r) : nomeOrigem(origemExibida(p));
       })(),
       p.cliente_nome,
       p.pagamento_metodo ? metodoLabel[p.pagamento_metodo] : "-",
@@ -109,7 +109,7 @@ export function HistoricoView({ nomeLoja, pedidos, contas = [] }: { nomeLoja: st
       if (ate && dia > ate) return false;
       if (status !== "todos" && p.status !== status) return false;
       if (metodo !== "todos" && p.pagamento_metodo !== metodo) return false;
-      if (origem !== "todas" && (p.origem ?? "proprio") !== origem) return false;
+      if (origem !== "todas" && origemExibida(p) !== origem) return false;
       if (!pedidoPassaNoFiltroConta(p, conta)) return false;
       if (combinaBusca(p, busca)) return true;
       // também acha pelo nome da conta (o selo mostra o nome quando o canal tem 2+ contas)
@@ -124,7 +124,7 @@ export function HistoricoView({ nomeLoja, pedidos, contas = [] }: { nomeLoja: st
   );
   const contaDe = (p: PedidoAdmin) => rotuloDaOrigem(p, contas)?.conta ?? null;
 
-  const origens = useMemo(() => [...new Set(pedidos.map((p) => p.origem ?? "proprio"))], [pedidos]);
+  const origens = useMemo(() => [...new Set(pedidos.map(origemExibida))], [pedidos]);
 
   const resumo = useMemo(() => {
     const validos = filtrados.filter((p) => p.status !== "cancelado");
@@ -327,7 +327,7 @@ export function HistoricoView({ nomeLoja, pedidos, contas = [] }: { nomeLoja: st
                               <TableCell>{formatHora(p.criado_em)}</TableCell>
                               <TableCell className="font-bold">{codigoPedido(p)}</TableCell>
                               <TableCell>
-                                <OrigemBadge origem={p.origem} conta={contaDe(p)} />
+                                <OrigemBadge origem={origemExibida(p)} conta={contaDe(p)} />
                               </TableCell>
                               <TableCell>{p.cliente_nome}</TableCell>
                               <TableCell>{p.pagamento_metodo ? metodoLabel[p.pagamento_metodo] : "-"}</TableCell>
@@ -384,7 +384,7 @@ export function HistoricoView({ nomeLoja, pedidos, contas = [] }: { nomeLoja: st
         {aberto && (
           <DialogContent className={painelLateral}>
             <DialogHeader className="text-left">
-              <OrigemBadge origem={aberto.origem} conta={contaDe(aberto)} altura={22} className="self-start" />
+              <OrigemBadge origem={origemExibida(aberto)} conta={contaDe(aberto)} altura={22} className="self-start" />
               <DialogTitle className="text-2xl font-extrabold">Pedido {codigoPedido(aberto)}</DialogTitle>
               <DialogDescription>Recebido em {formatDataHora(aberto.criado_em)}</DialogDescription>
             </DialogHeader>

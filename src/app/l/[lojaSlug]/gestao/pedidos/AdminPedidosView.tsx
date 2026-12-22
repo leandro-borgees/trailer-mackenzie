@@ -19,7 +19,7 @@ import { OrigemBadge } from "@/components/admin/mesaviva/origem-badge";
 import { PageHeader, SearchBox } from "@/components/admin/mesaviva/shared";
 import { formatHora, formatNomeItemPedido } from "@/lib/format";
 import { cn } from "@/lib/cn";
-import { nomeOrigem } from "@/lib/integracoes/origens";
+import { nomeOrigem, origemExibida } from "@/lib/integracoes/origens";
 import { NOME_CONTA_NAO_IDENTIFICADA, opcoesFiltroConta, pedidoPassaNoFiltroConta, rotuloDaOrigem, type ContaParaNome } from "@/lib/integracoes/nomes";
 import type { Disputa, PedidoAdmin, StatusPedido } from "@/lib/types";
 import { EstadoRastreioLinha, RastreioBotoes, usePosicoes } from "./RastreioBotoes";
@@ -316,7 +316,7 @@ export function AdminPedidosView({
   }
   const posicoes = usePosicoes(pedidos.filter((p) => etapaDoPedido(p) === "entrega" && ehEntregaPropria(p)).map((p) => p.id));
 
-  const origensPresentes = useMemo(() => [...new Set(pedidos.map((p) => p.origem ?? "proprio"))].sort(), [pedidos]);
+  const origensPresentes = useMemo(() => [...new Set(pedidos.map(origemExibida))].sort(), [pedidos]);
 
   // o nome da conta é decidido com TODAS as contas da loja, antes de qualquer filtro
   const nomeDaConta = useMemo(() => (p: PedidoAdmin) => rotuloDaOrigem(p, contas)?.conta ?? null, [contas]);
@@ -328,7 +328,7 @@ export function AdminPedidosView({
   const doCanal = useMemo(
     () =>
       pedidos.filter(
-        (p) => (origemFiltro === "todas" || (p.origem ?? "proprio") === origemFiltro) && pedidoPassaNoFiltroConta(p, contaFiltro),
+        (p) => (origemFiltro === "todas" || origemExibida(p) === origemFiltro) && pedidoPassaNoFiltroConta(p, contaFiltro),
       ),
     [pedidos, origemFiltro, contaFiltro],
   );
@@ -524,7 +524,7 @@ export function AdminPedidosView({
       >
         <button type="button" onClick={() => abrir(p.id)} className="block w-full p-3 text-left">
           <div className="flex items-center justify-between gap-2 border-b border-admin-border pb-2">
-            <OrigemBadge origem={p.origem} conta={nomeDaConta(p)} altura={grande ? 28 : 24} />
+            <OrigemBadge origem={origemExibida(p)} conta={nomeDaConta(p)} altura={grande ? 28 : 24} />
             <span className="flex min-w-0 items-center gap-2">
               {novo && (
                 <span className="rounded-full bg-[#c2410c] px-2 py-0.5 text-[10px] font-extrabold uppercase text-white">Novo</span>
@@ -834,7 +834,7 @@ export function AdminPedidosView({
                 return (
                   <li key={p.id}>
                     <button type="button" onClick={() => abrir(p.id)} className="flex min-h-11 w-full flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 text-left text-sm hover:bg-admin-muted">
-                      <OrigemBadge origem={p.origem} conta={nomeDaConta(p)} />
+                      <OrigemBadge origem={origemExibida(p)} conta={nomeDaConta(p)} />
                       <b className="tabular-nums">{codigoPedido(p)}</b>
                       <span className="min-w-0 flex-1 truncate">{p.cliente_nome}</span>
                       <span className="text-xs font-bold text-admin-muted-foreground">
@@ -890,7 +890,7 @@ export function AdminPedidosView({
           <DialogContent className={painelLateral}>
             <DialogHeader className="text-left">
               <div className="flex items-center gap-2">
-                <OrigemBadge origem={aberto.origem} conta={nomeDaConta(aberto)} altura={22} />
+                <OrigemBadge origem={origemExibida(aberto)} conta={nomeDaConta(aberto)} altura={22} />
                 <DialogTitle className="text-2xl font-extrabold">
                   {codigoPedido(aberto)} {aberto.cliente_nome}
                 </DialogTitle>
