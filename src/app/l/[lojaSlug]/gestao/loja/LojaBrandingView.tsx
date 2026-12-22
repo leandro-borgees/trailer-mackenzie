@@ -24,6 +24,7 @@ import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { Abas, PageHeader, Panel, PanelHeader } from "@/components/admin/mesaviva/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { Input } from "@/components/ui/shadcn/input";
+import { useToast } from "@/components/ui/toast/toast-context";
 import { atualizarBrandingLojaSupabase } from "@/lib/data/loja-branding-admin";
 import {
   atualizarDadosLojaSupabase,
@@ -63,6 +64,7 @@ export function LojaBrandingView({
 }) {
   const { lojaSlug } = useParams<{ lojaSlug: string }>();
   const [aba, setAba] = useState<Aba>("loja");
+  const { mostrarToast } = useToast();
   useEffect(() => {
     const ancora = window.location.hash.slice(1);
     // a âncora só existe no navegador
@@ -121,6 +123,7 @@ export function LojaBrandingView({
     try {
       await atualizarDadosLojaSupabase(lojaId, { telefone, ...end });
       setSalvo((v) => ({ ...v, contato: JSON.stringify([telefone, end]) }));
+      mostrarToast("Contato e endereço salvos");
       setMsgEnd({ tipo: "sucesso", texto: "Dados salvos! O cliente já vê o endereço no cardápio." });
     } catch (e) {
       console.error(e);
@@ -155,6 +158,7 @@ export function LojaBrandingView({
     try {
       await atualizarHorarioLojaSupabase(lojaId, horario, auto);
       setSalvo((v) => ({ ...v, horario: JSON.stringify([horario, auto]) }));
+      mostrarToast("Horário salvo");
       setMsgHor({ tipo: "sucesso", texto: auto ? "Horário salvo! A loja abre e fecha sozinha." : "Horário salvo." });
     } catch (e) {
       console.error(e);
@@ -170,6 +174,7 @@ export function LojaBrandingView({
     try {
       await atualizarBrandingLojaSupabase(lojaId, cor);
       setSalvo((v) => ({ ...v, cor }));
+      mostrarToast("Cor salva");
       setMensagem({ tipo: "sucesso", texto: "Cor salva! Já vale pro site inteiro da loja." });
     } catch (e) {
       console.error(e);
@@ -190,6 +195,7 @@ export function LojaBrandingView({
     try {
       await atualizarTempoPreparoSupabase(lojaId, minutos);
       setSalvo((v) => ({ ...v, tempo: tempoPreparo }));
+      mostrarToast("Tempo de preparo salvo");
       setMensagemTempo({ tipo: "sucesso", texto: "Tempo de preparo salvo!" });
     } catch (e) {
       console.error(e);
@@ -213,6 +219,8 @@ export function LojaBrandingView({
     if (mudou.tempo) void salvarTempoPreparo();
   };
   const tema = derivarTema(cor);
+  // erro dos blocos alterados aparece também na barra, que está sempre à vista
+  const errosLoja = [mudou.contato && msgEnd, mudou.horario && msgHor, mudou.tempo && mensagemTempo].flatMap((m) => (m && m.tipo === "erro" ? [m.texto] : []));
 
   return (
     <AppShell lojaSlug={lojaSlug} nomeLoja={nomeLoja}>
@@ -222,7 +230,7 @@ export function LojaBrandingView({
 
         {/* as três abas ficam montadas: trocar de aba não perde o que foi digitado */}
         <div hidden={aba !== "loja"} className="space-y-4">
-          <div className="grid items-start gap-4 xl:grid-cols-2">
+          <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
             <Panel id="contato">
               <PanelHeader title="Contato e endereço de retirada" description="O cliente vê isso no cardápio e na tela do pedido." />
               <div className="space-y-4 p-4">
@@ -264,7 +272,7 @@ export function LojaBrandingView({
                 <div className={cn("divide-y divide-admin-border", !auto && "opacity-60")}>
                   {horario.map((d) => (
                     <div key={d.dia} className="flex flex-col gap-2 py-2 sm:flex-row sm:items-center">
-                      <label className="flex min-h-11 items-center gap-3 sm:w-36 sm:shrink-0">
+                      <label className="flex min-h-11 items-center gap-3 sm:w-28 sm:shrink-0">
                         <Switch aria-label={`${NOMES_DIAS[d.dia]} aberto`} checked={d.ativo} onCheckedChange={(v) => setDia(d.dia, { ativo: v })} />
                         <span className="text-sm font-bold">{NOMES_DIAS[d.dia]}</span>
                       </label>
@@ -301,7 +309,7 @@ export function LojaBrandingView({
               </div>
             </Panel>
           </div>
-          {pendenteLoja && <BarraSalvar salvando={salvandoLoja} onSalvar={salvarAbaLoja} />}
+          {pendenteLoja && <BarraSalvar salvando={salvandoLoja} onSalvar={salvarAbaLoja} erros={errosLoja} />}
         </div>
 
         <div hidden={aba !== "entrega"}>
@@ -367,7 +375,7 @@ export function LojaBrandingView({
               </div>
             </div>
           </Panel>
-          {mudou.cor && <BarraSalvar salvando={salvando} onSalvar={salvar} />}
+          {mudou.cor && <BarraSalvar salvando={salvando} onSalvar={salvar} erros={mensagem?.tipo === "erro" ? [mensagem.texto] : []} />}
         </div>
       </div>
     </AppShell>
@@ -375,13 +383,18 @@ export function LojaBrandingView({
 }
 
 /** Aparece só com alteração pendente; fica acima da barra inferior do celular. */
-function BarraSalvar({ salvando, onSalvar }: { salvando: boolean; onSalvar: () => void }) {
+function BarraSalvar({ salvando, onSalvar, erros }: { salvando: boolean; onSalvar: () => void; erros: string[] }) {
   return (
     <div className="sticky bottom-20 z-10 flex flex-wrap items-center gap-3 rounded-xl border border-admin-border bg-admin-card p-3 shadow-lg md:bottom-4">
       <Button onClick={onSalvar} disabled={salvando}>
         {salvando ? "Salvando..." : "Salvar"}
       </Button>
       <span className="text-sm font-bold">Alterações não salvas</span>
+      {erros.map((e) => (
+        <p key={e} role="alert" className="w-full text-sm font-bold text-admin-destructive">
+          {e}
+        </p>
+      ))}
     </div>
   );
 }

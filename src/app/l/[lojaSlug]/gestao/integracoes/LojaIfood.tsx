@@ -109,24 +109,6 @@ export function LojaIfood({ lojaId, conexaoId }: { lojaId: string; conexaoId: st
       </div>
 
       <div className="space-y-1">
-        <p className="font-semibold">Lojas vinculadas neste login ({dados.lojas.length})</p>
-        <ul className="text-xs text-admin-muted-foreground">
-          {dados.lojas.map((l) => (
-            <li key={l.id} className="break-all">{l.name}{l.corporateName ? ` · ${l.corporateName}` : ""} · {l.id}</li>
-          ))}
-        </ul>
-      </div>
-
-      <div className="space-y-1">
-        <p className="font-semibold">Detalhes da loja</p>
-        <dl className="text-xs">
-          {detalhes.filter(([, v]) => v).map(([k, v]) => (
-            <div key={k} className="flex gap-2"><dt className="shrink-0 text-admin-muted-foreground">{k}:</dt><dd className="min-w-0 break-words">{v}</dd></div>
-          ))}
-        </dl>
-      </div>
-
-      <div className="space-y-1">
         <p className="font-semibold">Status</p>
         {dados.status.length === 0 && <p className="text-xs text-admin-muted-foreground">O iFood não informou o status.</p>}
         {dados.status.map((s) => (
@@ -181,6 +163,29 @@ export function LojaIfood({ lojaId, conexaoId }: { lojaId: string; conexaoId: st
           <Button onClick={salvarHorarios} disabled={ocupado}>Salvar horários no iFood</Button>
         </div>
       </div>
+
+      <details>
+        <summary className="min-h-11 cursor-pointer py-3 font-semibold md:min-h-0 md:py-1">Detalhes da loja e lojas vinculadas</summary>
+        <div className="space-y-3 pt-2">
+      <div className="space-y-1">
+        <p className="font-semibold">Lojas vinculadas neste login ({dados.lojas.length})</p>
+        <ul className="text-xs text-admin-muted-foreground">
+          {dados.lojas.map((l) => (
+            <li key={l.id} className="break-all">{l.name}{l.corporateName ? ` · ${l.corporateName}` : ""} · {l.id}</li>
+          ))}
+        </ul>
+      </div>
+
+      <div className="space-y-1">
+        <p className="font-semibold">Detalhes da loja</p>
+        <dl className="text-xs">
+          {detalhes.filter(([, v]) => v).map(([k, v]) => (
+            <div key={k} className="flex gap-2"><dt className="shrink-0 text-admin-muted-foreground">{k}:</dt><dd className="min-w-0 break-words">{v}</dd></div>
+          ))}
+        </dl>
+      </div>
+        </div>
+      </details>
 
       {erro && <p role="alert" className="font-medium text-admin-destructive">{erro}</p>}
     </div>

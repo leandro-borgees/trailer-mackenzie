@@ -112,7 +112,7 @@ export function VinculosView({
                     </select>
                     {p.itemExternoId && <Button variant="outline" disabled={ocupado || !produtoId} onClick={() => salvar(p, produtoId)}>Vincular (pedidos novos)</Button>}
                   </div>
-                  <details className="rounded-lg border border-admin-border px-3">
+                  <details className="rounded-lg border border-admin-border px-3" open={!p.itemExternoId || undefined}>
                     <summary className="min-h-11 cursor-pointer py-3 text-sm font-bold">Regularizar pedido antigo</summary>
                     <div className="space-y-2 pb-3">
                       <Button variant="outline" disabled={ocupado || !produtoId} onClick={() => verImpacto(p, produtoId)}>Regularizar 1º pedido...</Button>
