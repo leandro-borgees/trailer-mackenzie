@@ -1,6 +1,6 @@
 # Homologação do Shipping do iFood (pedido fora da plataforma / Sob Demanda)
 
-Documento para a submissão (etapa 3 do processo). Rascunho de 22/12/2026: o dono completa os campos entre [colchetes] e envia ele mesmo.
+Documento para a submissão (etapa 3 do processo). Versão de 22/12/2026, com 4 vídeos de evidência anexos.
 Critérios: página "Critérios de homologação" do módulo Shipping (developer.ifood.com.br). Quem também usa Orders cumpre os critérios de Orders, já aprovados em 17/12/2026.
 
 ## Solução
@@ -63,4 +63,10 @@ O cliente vê o link de rastreio do iFood na tela do pedido. Não há chamada au
 
 Cada linha também guarda pedido, entrega e erro (vazio aqui). O mesmo registro sai como JSON no log da Vercel.
 Eventos recebidos (tabela `ifood_eventos`): `PLC/PLACED`, `CFM/CONFIRMED`, `CAN/CANCELLED`, todos processados sem erro.
-[Anexar: print do painel com a cotação, da tela de métricas e das tabelas `ifood_eventos` e `ifood_shipping_operacoes`; vídeos de cada cenário.]
+## Vídeos anexos (gravados em 22/12/2026, loja de teste, produção)
+1. `2026-12-22 07-36-00.mp4` — **Cotar e chamar:** detalhe do pedido de entrega, cotação (frete R$ 12,99, 1,1 km, 25 a 35 min), confirmação e "Procurando entregador" com o link de rastreio.
+2. `2026-12-22 07-39-12.mp4` — **Acompanhar:** botão Atualizar (confiança da entrega "alta") e a página de rastreio do iFood ("Esta entrega é rastreável").
+3. `2026-12-22 07-49-55.mp4` — **Cancelar:** lista dinâmica de 10 motivos vinda do iFood, escolha do motivo e cancelamento. Cancelar o pedido cancela a corrida no iFood antes; no fim, pedido "cancelado" e entrega "cancelada".
+4. `video_4.mp4` — **Métricas e saúde:** polling do iFood OK e quadro "Entrega do iFood (Shipping), últimas 24 h": cotar, registrar, atualizar, motivos e cancelar, 0% de erro, p95 máximo de 1082 ms.
+
+Eventos do entregador (ASSIGN_DRIVER, trânsito, conclusão) não aparecem nos vídeos: o ambiente de teste não atribui entregador (ver Desvios).
