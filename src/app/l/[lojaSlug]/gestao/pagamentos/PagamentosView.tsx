@@ -2,7 +2,7 @@
 
 // Visual novo (portado do protótipo Lovable "MesaViva", ver CLAUDE.md).
 import { useEffect, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { PageHeader, Panel, PanelHeader } from "@/components/admin/mesaviva/shared";
 import { Check, Copy } from "lucide-react";
@@ -44,10 +44,19 @@ function WebhookUrl({ caminho }: { caminho: string }) {
   );
 }
 
+const RETORNOS: Record<string, string> = {
+  ok: "Mercado Pago conectado!",
+  negado: "A autorização foi cancelada no Mercado Pago.",
+  erro: "Não deu pra conectar. Tente de novo.",
+};
+
 interface PagamentosViewProps {
   lojaId: string;
   nomeLoja: string;
   indisponivel?: boolean;
+  contaConectada?: { nome: string | null; id: string; validade: string } | null;
+  podeConectar?: boolean;
+  retornoConexao?: string;
   mercadoPagoPublicKeyInicial?: string;
   mercadoPagoAccessTokenMascarado?: string | null;
   mercadoPagoWebhookSecretMascarado?: string | null;
@@ -57,6 +66,9 @@ export function PagamentosView({
   lojaId,
   nomeLoja,
   indisponivel,
+  contaConectada = null,
+  podeConectar = false,
+  retornoConexao,
   mercadoPagoPublicKeyInicial = "",
   mercadoPagoAccessTokenMascarado: mercadoPagoAccessTokenMascaradoInicial = null,
   mercadoPagoWebhookSecretMascarado = null,
@@ -70,6 +82,33 @@ export function PagamentosView({
   const [mercadoPagoAccessTokenMascarado, setMercadoPagoAccessTokenMascarado] = useState(mercadoPagoAccessTokenMascaradoInicial);
   const [salvando, setSalvando] = useState(false);
   const [mensagem, setMensagem] = useState<{ tipo: "sucesso" | "erro"; texto: string } | null>(null);
+
+  const router = useRouter();
+  const [conectando, setConectando] = useState(false);
+
+  async function chamarConexao(acao: "conectar" | "desconectar") {
+    if (acao === "desconectar" && !window.confirm("Desconectar o Mercado Pago? A loja pode parar de receber pagamentos.")) return;
+    setMensagem(null);
+    setConectando(true);
+    try {
+      const r = await fetch(`/api/integracoes/mercadopago/${acao}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ lojaId }),
+      });
+      const dados = await r.json().catch(() => null);
+      if (!r.ok) throw new Error(dados?.error ?? "Não deu certo agora. Tente de novo.");
+      if (acao === "conectar") {
+        window.location.assign(dados.url);
+        return;
+      }
+      router.replace(`/l/${lojaSlug}/gestao/pagamentos`);
+      router.refresh();
+    } catch (e) {
+      setMensagem({ tipo: "erro", texto: e instanceof Error ? e.message : "Não deu certo agora. Tente de novo." });
+    }
+    setConectando(false);
+  }
 
   async function salvar() {
     setMensagem(null);
@@ -109,6 +148,48 @@ export function PagamentosView({
       <div className="space-y-6">
         <PageHeader title="Pagamentos" description="Configure o Mercado Pago da sua loja." />
 
+        {retornoConexao && RETORNOS[retornoConexao] && (
+          <p className={cn("text-sm font-bold", retornoConexao === "ok" ? "text-admin-success" : "text-admin-destructive")}>
+            {RETORNOS[retornoConexao]}
+          </p>
+        )}
+
+        {(contaConectada || podeConectar) && (
+          <Panel>
+            <PanelHeader eyebrow="Conta" title="Mercado Pago" />
+            <div className="space-y-3 p-5">
+              {contaConectada ? (
+                <>
+                  <p className="text-sm font-bold">
+                    Conectado: {contaConectada.nome ?? "conta"} (ID {contaConectada.id})
+                  </p>
+                  {new Date(contaConectada.validade) <= new Date() && (
+                    <p className="text-sm font-bold text-admin-destructive">O acesso venceu. Conecte de novo pra voltar a receber.</p>
+                  )}
+                  <div className="flex flex-wrap gap-2">
+                    {podeConectar && (
+                      <Button variant="outline" onClick={() => chamarConexao("conectar")} disabled={conectando}>
+                        Conectar de novo
+                      </Button>
+                    )}
+                    <Button variant="outline" onClick={() => chamarConexao("desconectar")} disabled={conectando}>
+                      Desconectar
+                    </Button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p className="text-sm text-admin-muted-foreground">Entre na sua conta e autorize. Não precisa copiar token.</p>
+                  <Button onClick={() => chamarConexao("conectar")} disabled={conectando}>
+                    Conectar Mercado Pago
+                  </Button>
+                </>
+              )}
+            </div>
+          </Panel>
+        )}
+
+        {!contaConectada && (
         <Panel>
           <PanelHeader eyebrow="Credenciais" title="Configuração do Mercado Pago" />
           <div className="space-y-4 p-5">
@@ -148,14 +229,17 @@ export function PagamentosView({
             <p className="text-xs text-admin-muted-foreground">No painel do Mercado Pago, ative o evento Orders para esta URL.</p>
           </div>
         </Panel>
+        )}
 
         {mensagem && (
           <p className={cn("text-sm font-bold", mensagem.tipo === "sucesso" ? "text-admin-success" : "text-admin-destructive")}>{mensagem.texto}</p>
         )}
 
-        <Button onClick={salvar} disabled={salvando}>
-          {salvando ? "Salvando..." : "Salvar"}
-        </Button>
+        {!contaConectada && (
+          <Button onClick={salvar} disabled={salvando}>
+            {salvando ? "Salvando..." : "Salvar"}
+          </Button>
+        )}
       </div>
     </AppShell>
   );

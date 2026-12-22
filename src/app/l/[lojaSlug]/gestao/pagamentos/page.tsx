@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { getLojaPorSlug } from "@/lib/data/lojas";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 import { createClient } from "@/lib/supabase/server";
+import { conexaoDisponivel, lerConexao } from "@/lib/pagamento/mp-conexao";
 import { PagamentosView } from "./PagamentosView";
 
 function mascarar(valor: string | null): string | null {
@@ -9,8 +10,15 @@ function mascarar(valor: string | null): string | null {
   return valor.length <= 4 ? "••••" : `•••• ${valor.slice(-4)}`;
 }
 
-export default async function GestaoPagamentos({ params }: { params: Promise<{ lojaSlug: string }> }) {
+export default async function GestaoPagamentos({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ lojaSlug: string }>;
+  searchParams: Promise<{ mp?: string }>;
+}) {
   const { lojaSlug } = await params;
+  const { mp } = await searchParams;
   const loja = await getLojaPorSlug(lojaSlug);
   if (!loja) notFound();
 
@@ -28,10 +36,20 @@ export default async function GestaoPagamentos({ params }: { params: Promise<{ l
       .maybeSingle(),
   ]);
 
+  // a conexão é lida com service role: confere o admin antes, e só nome/id da conta vão pro navegador
+  const { data: souAdmin } = await supabase.rpc("is_admin_da_loja", { p_loja_id: loja.id });
+  const [conexao, podeConectar] =
+    souAdmin === true ? await Promise.all([lerConexao(loja.id), conexaoDisponivel()]) : [null, false];
+
   return (
     <PagamentosView
+      // recria o formulário quando conecta/desconecta, pra não ficar com a public key velha no campo
+      key={conexao?.mp_user_id ?? "manual"}
       lojaId={loja.id}
       nomeLoja={loja.nome}
+      contaConectada={conexao ? { nome: conexao.conta_nome, id: conexao.mp_user_id, validade: conexao.expira_em } : null}
+      podeConectar={podeConectar}
+      retornoConexao={mp}
       mercadoPagoPublicKeyInicial={config?.mercadopago_public_key ?? ""}
       mercadoPagoAccessTokenMascarado={mascarar(secreta?.mercadopago_access_token ?? null)}
       mercadoPagoWebhookSecretMascarado={mascarar(secreta?.mercadopago_webhook_secret ?? null)}
