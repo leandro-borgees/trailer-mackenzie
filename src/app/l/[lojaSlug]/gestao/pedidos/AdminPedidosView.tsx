@@ -3,12 +3,11 @@
 // Quadro de Pedidos: Novos, Em preparo, Prontos e Em entrega na mesma tela. Dado real via
 // AdminPedidosSupabase (realtime) ou mock via AdminPedidosMock. Regras de etapa, ordem, busca e
 // "Precisa de atenção" ficam em src/lib/pedidos/quadro.ts. Concluídos e cancelados saem da fila,
-// aparecem na busca e em "Histórico de pedidos". O detalhe abre em painel lateral.
+// aparecem na busca e na aba "Histórico". O detalhe abre em painel lateral.
 import { codigoPedido } from "@/lib/pedidos/codigo";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
-import { AlertTriangle, Bike, Clock, History, Loader2, Maximize2, Minimize2, Printer, RotateCw, ShoppingBag, WifiOff, X } from "lucide-react";
-import Link from "next/link";
+import { AlertTriangle, Bike, Clock, Loader2, Maximize2, Minimize2, Printer, RotateCw, ShoppingBag, WifiOff, X } from "lucide-react";
 import { Button } from "@/components/ui/shadcn/button";
 import { Switch } from "@/components/ui/shadcn/switch";
 import { imprimirComanda } from "@/lib/impressao/comanda";
@@ -16,8 +15,9 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { AvisoEstoquePedidos } from "@/components/admin/estoque/AvisoEstoquePedidos";
 import { OrigemBadge } from "@/components/admin/mesaviva/origem-badge";
-import { PageHeader, SearchBox } from "@/components/admin/mesaviva/shared";
-import { formatHora, formatNomeItemPedido } from "@/lib/format";
+import { COR_SITUACAO, FUNDO_SITUACAO, PageHeader, SearchBox, type Situacao } from "@/components/admin/mesaviva/shared";
+import { useGestao } from "@/components/admin/mesaviva/gestao-context";
+import { formatHora, formatMoney, formatNomeItemPedido } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import { nomeOrigem, origemExibida } from "@/lib/integracoes/origens";
 import { NOME_CONTA_NAO_IDENTIFICADA, opcoesFiltroConta, pedidoPassaNoFiltroConta, rotuloDaOrigem, type ContaParaNome } from "@/lib/integracoes/nomes";
@@ -27,7 +27,7 @@ import { DetalheExpedicao, type DefinirResponsavel } from "./Expedicao";
 import { EntregaIfood } from "./EntregaIfood";
 import { EntregaIfoodPlataforma } from "./EntregaIfoodPlataforma";
 import { modalidade, responsavelDoPedido, rotuloModalidade, situacaoPronto } from "@/lib/pedidos/expedicao";
-import { DetalhePedidoCorpo, formatarDecorrido, painelLateral } from "./pedido-comum";
+import { DetalhePedidoCorpo, formatarDecorrido, painelLateral, SeloStatus, situacaoDoPedido } from "./pedido-comum";
 import { ehEntregaPropria, rotuloStatusPedido, temEtapaDeEntrega } from "@/lib/entrega/pedido";
 import { combinaBusca, etapaDoPedido, aguardandoColeta, itensDeAtencao, lembreteEmbalagem, ordenarEtapa, type Etapa } from "@/lib/pedidos/quadro";
 import { motivosPara } from "@/lib/99food/motivos";
@@ -44,15 +44,14 @@ const emPreparoStatus: StatusPedido[] = ["em_preparo", "recebido"];
 // Só dá pra cancelar antes de ficar pronto. A 99Food também aceita cancelar pedido pronto, ainda não encerrado.
 const podeCancelar = (p: PedidoAdmin) => emPreparoStatus.includes(p.status) || (p.origem === "99food" && p.status === "finalizado");
 
-const COLUNAS: { id: Coluna; titulo: string; ponto: string; vazio: string }[] = [
-  { id: "novos", titulo: "Novos", ponto: "bg-[#2196f3]", vazio: "Pedidos pagos já chegam confirmados, direto em Em preparo." },
-  { id: "preparo", titulo: "Em preparo", ponto: "bg-[#f5a623]", vazio: "Fila livre. Avisamos com som quando chegar pedido." },
-  { id: "pronto", titulo: "Prontos", ponto: "bg-[#2faa5a]", vazio: "Nada esperando no balcão." },
-  { id: "entrega", titulo: "Em entrega", ponto: "bg-[#8b5cf6]", vazio: "Nenhuma entrega na rua." },
+const COLUNAS: { id: Coluna; titulo: string; situacao: Situacao; vazio: string }[] = [
+  { id: "novos", titulo: "Novos", situacao: "pendente", vazio: "Pedidos pagos já chegam confirmados, direto em Em preparo." },
+  { id: "preparo", titulo: "Em preparo", situacao: "preparo", vazio: "Fila livre. Avisamos com som quando chegar pedido." },
+  { id: "pronto", titulo: "Prontos", situacao: "pronto", vazio: "Nada esperando no balcão." },
+  { id: "entrega", titulo: "Em entrega", situacao: "entrega", vazio: "Nenhuma entrega na rua." },
 ];
 
-// Laranja das ações principais, só nesta tela (o resto do painel segue bordô). #c2410c passa em contraste com branco.
-const botaoAcao = "bg-[#c2410c] text-white hover:bg-[#9a3412]";
+const GRADE: Record<number, string> = { 2: "lg:grid-cols-2", 3: "lg:grid-cols-3", 4: "lg:grid-cols-4" };
 
 /** "Novo" = ainda não aberto neste aparelho. Só visual: não aceita nem muda o pedido. */
 function useNaoVistos(lojaSlug: string, pedidos: PedidoAdmin[]) {
@@ -279,7 +278,10 @@ export function AdminPedidosView({
   const soColeta = filtro === "coleta";
   const expedicao = filtro === "expedicao" || soColeta;
   const [abaEscolhida, setAbaMobile] = useState<Coluna>(atalho === "coleta" || atalho === "expedicao" ? "pronto" : "preparo");
-  const colunasVisiveis = expedicao ? COLUNAS.filter((c) => c.id === "pronto" || c.id === "entrega") : COLUNAS;
+  // "Novos" só existe quando há pedido esperando aceite (pago já entra em preparo)
+  const temNovos = pedidos.some((p) => etapaDoPedido(p) === "novos");
+  const colunasVisiveis = COLUNAS.filter((c) => (expedicao ? c.id === "pronto" || c.id === "entrega" : c.id !== "novos" || temNovos));
+  const gestao = useGestao();
   const abaMobile = colunasVisiveis.some((c) => c.id === abaEscolhida) ? abaEscolhida : "pronto";
   const secaoAtencao = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -470,7 +472,7 @@ export function AdminPedidosView({
     const passo = proximoPasso(p);
     if (!passo || operacoes[p.id]?.estado === "falhou") return null;
     return (
-      <Button className={cn(botaoAcao, "font-extrabold", className)} disabled={enviando(p)} onClick={passo.executar}>
+      <Button className={cn("font-extrabold", className)} disabled={enviando(p)} onClick={passo.executar}>
         {enviando(p) ? (
           <>
             <Loader2 className="animate-spin" /> Enviando…
@@ -482,7 +484,6 @@ export function AdminPedidosView({
     );
   }
 
-  const totalNoQuadro = colunas.novos.length + colunas.preparo.length + colunas.pronto.length + colunas.entrega.length;
   const atrasados = atencao.filter((a) => a.tipo === "atrasado").length;
   const algumDialogo = !!aberto || !!cancelando || !!recusando;
 
@@ -513,44 +514,26 @@ export function AdminPedidosView({
     const sla = col === "preparo" ? estadoSla(p, agora) : null;
     const atrasado = sla?.tom === "atrasado";
     const novo = (col === "novos" || col === "preparo") && naoVisto(p.id);
+    const situacao = COLUNAS.find((c) => c.id === col)!.situacao;
     const lembrete = col === "pronto" ? lembreteEmbalagem(p) : null;
     return (
       <article
         key={p.id}
         className={cn(
-          "overflow-hidden rounded-xl border bg-admin-card text-admin-foreground shadow-[0_1px_2px_oklch(0.22_0.018_25/8%)] transition-shadow hover:shadow-[0_6px_16px_oklch(0.22_0.018_25/10%)]",
-          disputa || atrasado ? "border-admin-destructive/60" : novo ? "border-[#c2410c]/60 ring-2 ring-[#c2410c]/15" : "border-admin-border",
+          "overflow-hidden rounded-xl border bg-admin-card text-admin-foreground",
+          disputa || atrasado ? "border-sit-erro" : novo ? "border-admin-foreground" : "border-admin-border",
         )}
       >
         <button type="button" onClick={() => abrir(p.id)} className="block w-full p-3 text-left">
-          <div className="flex items-center justify-between gap-2 border-b border-admin-border pb-2">
-            <OrigemBadge origem={origemExibida(p)} conta={nomeDaConta(p)} altura={grande ? 28 : 24} />
-            <span className="flex min-w-0 items-center gap-2">
-              {novo && (
-                <span className="rounded-full bg-[#c2410c] px-2 py-0.5 text-[10px] font-extrabold uppercase text-white">Novo</span>
-              )}
-              {p.sem_cobertura && (
-                <span title={`Saldo negativo: ${p.sem_cobertura.join(", ")}`} className="rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-extrabold uppercase text-red-900">Sem cobertura</span>
-              )}
-              {p.estoque_pendente && (
-                <span title={`Itens sem vínculo de estoque: ${p.estoque_pendente.join(", ")}`} className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold uppercase text-amber-900">Estoque pendente</span>
-              )}
-              <span className={cn("truncate font-extrabold tabular-nums", col === "pronto" || grande ? "text-xl" : "text-sm")}>
-                #{p.origem && p.origem !== "proprio" && p.origem_codigo ? p.origem_codigo : p.id.slice(0, 8)}
-              </span>
-            </span>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-xs font-bold text-admin-muted-foreground">
-            <span className="inline-flex items-center gap-1">
-              {ehEntrega(p) ? <Bike className="size-4" /> : <ShoppingBag className="size-4" />}
-              {col === "pronto" || col === "entrega" ? rotuloModalidade(p) : ehEntrega(p) ? "Entrega" : "Retirada"}
+          <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-1">
+            <span className={cn("min-w-0 break-all font-extrabold tabular-nums leading-tight", grande ? "text-3xl" : "text-2xl", COR_SITUACAO[atrasado ? "erro" : situacao])}>
+              #{p.origem && p.origem !== "proprio" && p.origem_codigo ? p.origem_codigo : p.id.slice(0, 8)}
             </span>
             {sla ? (
               <span
                 className={cn(
-                  "inline-flex items-center gap-1 rounded-full px-2 py-1 font-extrabold",
-                  atrasado ? "bg-admin-destructive-soft text-admin-destructive" : sla.tom === "atencao" ? "bg-admin-warning-soft text-admin-warning-foreground" : "bg-admin-muted",
+                  "inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-extrabold",
+                  atrasado ? FUNDO_SITUACAO.erro : sla.tom === "atencao" ? FUNDO_SITUACAO.preparo : COR_SITUACAO.preparo,
                 )}
               >
                 {atrasado ? <AlertTriangle className="size-3.5" /> : <Clock className="size-3.5" />}
@@ -558,32 +541,47 @@ export function AdminPedidosView({
               </span>
             ) : col === "pronto" ? (
               p.pronto_em && (
-                <span className="inline-flex items-center gap-1">
+                <span className={cn("inline-flex items-center gap-1 py-1 text-xs font-extrabold", COR_SITUACAO.pronto)}>
                   <Clock className="size-3.5" /> Pronto {formatarDecorrido(p.pronto_em, agora)}
                 </span>
               )
             ) : col === "entrega" ? null : (
-              <span className="inline-flex items-center gap-1">
+              <span className={cn("inline-flex items-center gap-1 py-1 text-xs font-extrabold", COR_SITUACAO[situacao])}>
                 <Clock className="size-3.5" /> Chegou {formatarDecorrido(p.criado_em, agora)}
               </span>
             )}
           </div>
-
+          <p className={cn("break-words font-extrabold", grande ? "text-lg" : "text-base")}>{p.cliente_nome}</p>
+          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-admin-border pb-2 text-xs font-bold text-admin-muted-foreground">
+            <OrigemBadge origem={origemExibida(p)} conta={nomeDaConta(p)} altura={grande ? 24 : 20} />
+            <span className="inline-flex items-center gap-1">
+              {ehEntrega(p) ? <Bike className="size-4" /> : <ShoppingBag className="size-4" />}
+              {col === "pronto" || col === "entrega" ? rotuloModalidade(p) : ehEntrega(p) ? "Entrega" : "Retirada"}
+            </span>
+            {novo && <span className="rounded-full bg-lilas px-2 py-0.5 font-extrabold text-lilas-texto">Novo</span>}
+            {p.sem_cobertura && (
+              <span title={`Saldo negativo: ${p.sem_cobertura.join(", ")}`} className={cn("rounded-full px-2 py-0.5 font-extrabold", FUNDO_SITUACAO.erro)}>Sem cobertura</span>
+            )}
+            {p.estoque_pendente && (
+              <span title={`Itens sem vínculo de estoque: ${p.estoque_pendente.join(", ")}`} className={cn("rounded-full px-2 py-0.5 font-extrabold", FUNDO_SITUACAO.pendente)}>Estoque pendente</span>
+            )}
+          </div>
+          <div className="pt-2">
           {disputa && (
-            <p className="mb-2 flex items-center gap-1 rounded bg-admin-destructive-soft px-2 py-1 text-xs font-extrabold text-admin-destructive">
+            <p className="mb-2 flex items-center gap-1 rounded bg-sit-erro-suave px-2 py-1 text-xs font-extrabold text-sit-erro">
               <AlertTriangle className="size-3.5 shrink-0" /> Cliente pediu cancelar · {formatarRestante(disputa.expira_em, agora)}
             </p>
           )}
 
           {col === "pronto" && (
-            <p className="mb-2 w-fit rounded-md bg-admin-muted px-2 py-1 text-xs font-extrabold">
+            <p className={cn("mb-2 w-fit rounded-md px-2 py-1 text-xs font-extrabold", FUNDO_SITUACAO.pronto)}>
               {situacaoPronto(p)}
               {modalidade(p) === "propria" && responsavelDoPedido(p) ? ` · ${responsavelDoPedido(p)}` : ""}
             </p>
           )}
           {col === "entrega" && (
             <div className="mb-2 space-y-1">
-              <p className="text-sm font-extrabold">
+              <p className={cn("text-sm font-extrabold", COR_SITUACAO.entrega)}>
                 Saiu para entrega{p.saiu_em ? ` ${formatarDecorrido(p.saiu_em, agora)}` : ""}
               </p>
               <p className="text-xs font-bold text-admin-muted-foreground">
@@ -605,14 +603,14 @@ export function AdminPedidosView({
                     </span>
                   ))}
                   {i.observacoes && (
-                    <span className="ml-6 mt-0.5 block w-fit rounded-md bg-admin-warning-soft px-2 py-0.5 text-xs font-semibold text-admin-warning-foreground">
+                    <span className="ml-6 mt-0.5 block w-fit rounded-md bg-sit-pendente-suave px-2 py-0.5 text-xs font-semibold text-sit-pendente">
                       {i.observacoes}
                     </span>
                   )}
                 </li>
               ))}
               {p.origem_dados?.observacoes && (
-                <li className="flex items-start gap-1.5 rounded-md bg-admin-warning-soft px-2 py-1 text-xs font-semibold text-admin-warning-foreground">
+                <li className="flex items-start gap-1.5 rounded-md bg-sit-pendente-suave px-2 py-1 text-xs font-semibold text-sit-pendente">
                   <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
                   <span className="min-w-0 break-words">{p.origem_dados.observacoes}</span>
                 </li>
@@ -625,13 +623,17 @@ export function AdminPedidosView({
           )}
 
           {lembrete && (
-            <p className="mt-2 flex items-center gap-1.5 rounded-md bg-admin-warning-soft px-2 py-1 text-xs font-extrabold text-admin-warning-foreground">
+            <p className="mt-2 flex items-center gap-1.5 rounded-md bg-sit-pendente-suave px-2 py-1 text-xs font-extrabold text-sit-pendente">
               <ShoppingBag className="size-3.5 shrink-0" /> {lembrete}
             </p>
           )}
           {col === "pronto" && p.origem_dados?.codigo_coleta && (
             <p className="mt-2 text-xs font-extrabold">Código de coleta: {p.origem_dados.codigo_coleta}</p>
           )}
+          </div>
+          <p className="mt-2 flex items-baseline justify-between text-xs font-bold text-admin-muted-foreground">
+            Total <span className="text-base font-extrabold tabular-nums text-admin-foreground">{formatMoney(p.valor_total)}</span>
+          </p>
         </button>
         {col === "entrega" && onEntrega && ehEntregaPropria(p) && <RastreioBotoes pedido={p} grande={grande} />}
         {(proximoPasso(p) || operacoes[p.id]) && (
@@ -647,46 +649,43 @@ export function AdminPedidosView({
   function quadro(grande?: boolean) {
     return (
       <div>
-        <div className="flex gap-2 overflow-x-auto pb-1 lg:hidden" role="tablist" aria-label="Etapas do pedido">
+        <div className="grid auto-cols-fr grid-flow-col gap-1.5 lg:hidden" role="tablist" aria-label="Etapas do pedido">
           {colunasVisiveis.map((col) => (
-            <Button
+            <button
               key={col.id}
+              type="button"
               role="tab"
               aria-selected={abaMobile === col.id}
-              variant="outline"
-              className={cn("h-11 shrink-0 text-admin-foreground", abaMobile === col.id && "border-[#c2410c] bg-[#fff1e8] text-[#9a3412]")}
+              className={cn(
+                "flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl border-2 px-1 py-1 text-xs font-extrabold",
+                COR_SITUACAO[col.situacao],
+                abaMobile === col.id ? "border-admin-foreground bg-admin-card" : "border-transparent bg-admin-muted",
+              )}
               onClick={() => setAbaMobile(col.id)}
             >
-              <span className={cn("size-2 rounded-full", col.ponto)} aria-hidden />
+              <span className="rounded-full bg-admin-card px-2 text-base tabular-nums">{colunas[col.id].length}</span>
               {col.titulo}
-              <span className="rounded-full bg-black/10 px-1.5 tabular-nums">{colunas[col.id].length}</span>
-            </Button>
+            </button>
           ))}
         </div>
-        <div className={cn("mt-3 grid grid-cols-1 gap-3 pb-24 lg:mt-0 lg:pb-0", expedicao ? "lg:grid-cols-2" : "lg:grid-cols-4")}>
+        <div className={cn("mt-3 grid grid-cols-1 gap-3 lg:mt-0", GRADE[colunasVisiveis.length])}>
           {colunasVisiveis.map((col) => {
             const lista = colunas[col.id];
             return (
               <section
                 key={col.id}
                 aria-label={col.titulo}
-                className={cn(
-                  "min-w-0 flex-col lg:rounded-2xl lg:border lg:border-admin-border lg:bg-admin-muted/70 lg:p-2.5",
-                  abaMobile !== col.id ? "hidden lg:flex" : "flex",
-                )}
+                className={cn("min-w-0 flex-col lg:rounded-2xl lg:bg-admin-muted lg:p-2", abaMobile !== col.id ? "hidden lg:flex" : "flex")}
               >
-                <header className="hidden items-center justify-between gap-2 px-1.5 pb-3 pt-1 lg:flex">
-                  <h2 className={cn("flex min-w-0 items-center gap-2.5 font-extrabold", grande ? "text-xl" : "text-base")}>
-                    <span className={cn("size-3.5 shrink-0 rounded-full", col.ponto)} aria-hidden />
-                    <span className="truncate">{col.titulo}</span>
-                  </h2>
-                  <span className="grid size-8 place-items-center rounded-lg border border-admin-border bg-admin-card text-sm font-extrabold tabular-nums">
+                <header className="mb-2 hidden items-center justify-between gap-2 rounded-xl bg-admin-card py-1.5 pl-3 pr-1.5 lg:flex">
+                  <h2 className={cn("min-w-0 truncate font-extrabold", grande ? "text-xl" : "text-base", COR_SITUACAO[col.situacao])}>{col.titulo}</h2>
+                  <span className={cn("grid h-8 min-w-8 place-items-center rounded-full border border-admin-border bg-admin-card px-2 text-sm font-extrabold tabular-nums", COR_SITUACAO[col.situacao])}>
                     {lista.length}
                   </span>
                 </header>
                 <div className={cn("min-h-24 flex-1 space-y-2.5", !grande && "lg:max-h-[68vh] lg:overflow-y-auto")}>
                   {lista.length === 0 ? (
-                    <p className="rounded-xl border border-dashed border-admin-border bg-admin-card/70 px-3 py-6 text-center text-xs text-admin-muted-foreground">
+                    <p className="rounded-xl border border-dashed border-admin-border bg-admin-card px-3 py-6 text-center text-xs text-admin-muted-foreground">
                       {busca.trim() || origemFiltro !== "todas" || contaFiltro ? "Nenhum pedido com esse filtro." : col.vazio}
                     </p>
                   ) : (
@@ -701,6 +700,16 @@ export function AdminPedidosView({
     );
   }
 
+  const chaveImpressao = (
+    <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-[10px] border border-admin-border bg-admin-card px-3 sm:min-h-10" title="Imprimir pedidos novos neste aparelho">
+      <Printer className="size-4 text-admin-muted-foreground" />
+      <span className="text-sm font-bold">
+        Imprimir novos: <span className={autoImpressao.ativo ? "text-sit-pronto" : "text-admin-muted-foreground"}>{autoImpressao.ativo ? "ligado" : "desligado"}</span>
+      </span>
+      <Switch checked={autoImpressao.ativo} onCheckedChange={autoImpressao.alternar} aria-label="Imprimir pedidos novos automaticamente neste aparelho" />
+    </label>
+  );
+
   const relogio = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }).format(new Date(agora));
 
   return (
@@ -708,21 +717,20 @@ export function AdminPedidosView({
       <div className="space-y-4">
         <PageHeader
           title="Pedidos"
-          description={totalNoQuadro > 0 ? "O que chegou, o que está em preparo e o que precisa sair." : "Acompanhe cada pedido do preparo até a entrega, em tempo real."}
           action={
             <Button variant="outline" className="h-11" onClick={() => setBalcao(true)}>
-              <Maximize2 /> Modo Balcão <kbd className="rounded bg-admin-muted px-1.5 text-xs">F</kbd>
+              <Maximize2 /> Modo Balcão <kbd className="hidden rounded bg-admin-muted px-1.5 text-xs sm:inline">F</kbd>
             </Button>
           }
         />
 
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-          <SearchBox placeholder="Buscar pedido" value={busca} onChange={setBusca} className="w-full sm:w-80" />
+        <div className="flex flex-wrap items-center gap-2">
+          <SearchBox placeholder="Buscar pedido" value={busca} onChange={setBusca} className="w-full sm:w-64" />
           <select
             aria-label="Filtrar por canal"
             value={origemFiltro}
             onChange={(e) => setOrigemFiltro(e.target.value)}
-            className="h-10 rounded-md border border-admin-input bg-admin-card px-3 text-sm font-semibold text-admin-foreground outline-none focus-visible:ring-2 focus-visible:ring-admin-ring"
+            className="h-11 min-w-0 flex-1 rounded-[10px] border border-admin-input/50 bg-admin-card px-3 text-sm font-semibold text-admin-foreground outline-none focus-visible:ring-2 focus-visible:ring-admin-ring sm:h-10 sm:flex-none"
           >
             <option value="todas">Todos os canais</option>
             {origensPresentes.map((o) => (
@@ -736,7 +744,7 @@ export function AdminPedidosView({
               aria-label="Filtrar por conta"
               value={contaFiltro}
               onChange={(e) => setContaFiltro(e.target.value)}
-              className="h-10 rounded-md border border-admin-input bg-admin-card px-3 text-sm font-semibold text-admin-foreground outline-none focus-visible:ring-2 focus-visible:ring-admin-ring"
+              className="h-11 min-w-0 flex-1 rounded-[10px] border border-admin-input/50 bg-admin-card px-3 text-sm font-semibold text-admin-foreground outline-none focus-visible:ring-2 focus-visible:ring-admin-ring sm:h-10 sm:flex-none"
             >
               <option value="">Todas as contas</option>
               {[...new Set(opcoesConta.filter((o) => o.grupo).map((o) => o.grupo as string))].map((grupo) => (
@@ -753,7 +761,7 @@ export function AdminPedidosView({
           <Button
             variant="outline"
             aria-pressed={expedicao}
-            className={cn("h-10 text-admin-foreground", expedicao && "border-[#c2410c] bg-[#fff1e8] text-[#9a3412]")}
+            className={cn("h-11 sm:h-10", expedicao && "border-admin-foreground bg-admin-foreground text-admin-card hover:bg-admin-foreground")}
             onClick={() => {
               naUrl({ filtro: expedicao ? null : "expedicao" });
               if (!expedicao) setAbaMobile("pronto");
@@ -761,12 +769,7 @@ export function AdminPedidosView({
           >
             <Bike /> Expedição
           </Button>
-          <Link
-            href={`/l/${lojaSlug}/gestao/pedidos/historico`}
-            className="inline-flex h-10 items-center gap-2 rounded-md px-3 text-sm font-bold text-admin-muted-foreground hover:bg-admin-muted hover:text-admin-foreground sm:ml-auto"
-          >
-            <History className="size-4" /> Histórico
-          </Link>
+          <div className="sm:ml-auto">{chaveImpressao}</div>
         </div>
 
         {desconectado && (
@@ -793,9 +796,9 @@ export function AdminPedidosView({
         )}
 
         {atencao.length > 0 && (
-          <section ref={secaoAtencao} aria-label="Precisa de atenção" className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-[#f5a623]/60 bg-admin-warning-soft px-4 py-2.5">
-            <h2 className="flex items-center gap-2 text-sm font-extrabold text-admin-foreground">
-              <AlertTriangle className="size-5 text-[#c2410c]" /> Precisa de atenção
+          <section ref={secaoAtencao} aria-label="Precisa de atenção" className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-sit-pendente bg-sit-pendente-suave px-4 py-2.5">
+            <h2 className="flex items-center gap-2 text-sm font-extrabold text-sit-pendente">
+              <AlertTriangle className="size-5" /> Precisa de atenção
             </h2>
             <ul className="flex max-h-28 min-w-0 flex-wrap gap-2 overflow-y-auto">
               {atencao.map((a) => {
@@ -807,8 +810,8 @@ export function AdminPedidosView({
                       type="button"
                       onClick={() => abrir(a.pedidoId)}
                       className={cn(
-                        "flex min-h-9 items-center gap-2 rounded-lg border bg-admin-card px-2.5 py-1 text-left text-xs font-bold",
-                        a.tipo === "perto" ? "border-admin-border text-admin-foreground" : "border-admin-destructive/40 text-admin-destructive",
+                        "flex min-h-11 items-center gap-2 rounded-lg border bg-admin-card px-2.5 py-1 text-left text-xs font-bold",
+                        a.tipo === "perto" ? "border-admin-border text-sit-pendente" : "border-sit-erro text-sit-erro",
                       )}
                     >
                       {a.tipo === "perto" ? <Clock className="size-3.5 shrink-0" /> : <AlertTriangle className="size-3.5 shrink-0" />}
@@ -825,7 +828,7 @@ export function AdminPedidosView({
 
         {busca.trim() && (
           <section aria-label="Resultados da busca" className="rounded-xl border border-admin-border bg-admin-card">
-            <h2 className="px-4 pt-3 text-xs font-extrabold uppercase tracking-wide text-admin-muted-foreground">
+            <h2 className="px-4 pt-3 text-sm font-extrabold">
               {resultados.length === 0 ? "Nenhum pedido encontrado" : "Encontrados na fila e no histórico"}
             </h2>
             <ul className="max-h-64 divide-y divide-admin-border overflow-y-auto">
@@ -837,7 +840,7 @@ export function AdminPedidosView({
                       <OrigemBadge origem={origemExibida(p)} conta={nomeDaConta(p)} />
                       <b className="tabular-nums">{codigoPedido(p)}</b>
                       <span className="min-w-0 flex-1 truncate">{p.cliente_nome}</span>
-                      <span className="text-xs font-bold text-admin-muted-foreground">
+                      <span className={cn("text-xs font-extrabold", COR_SITUACAO[situacaoDoPedido(p)])}>
                         {etapa ? COLUNAS.find((c) => c.id === etapa)!.titulo : `${rotuloStatusPedido(p)} · histórico`}
                       </span>
                     </button>
@@ -850,36 +853,44 @@ export function AdminPedidosView({
 
         {quadro()}
 
-        <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-admin-border bg-admin-card px-4 sm:max-w-md">
-          <Printer className="size-4 text-admin-muted-foreground" />
-          <span className="flex-1 text-sm font-bold">Imprimir pedidos novos neste aparelho</span>
-          <Switch
-            checked={autoImpressao.ativo}
-            onCheckedChange={autoImpressao.alternar}
-            aria-label="Imprimir pedidos novos automaticamente"
-          />
-        </label>
       </div>
 
       {balcao && (
         <div className="fixed inset-0 z-40 overflow-y-auto bg-admin-background p-4 text-admin-foreground sm:p-6">
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
-            <div className="flex flex-wrap items-center gap-x-8 gap-y-2">
-              <p className="text-5xl font-extrabold tabular-nums">{relogio}</p>
-              <div className="flex flex-wrap gap-x-5 text-sm font-bold text-admin-muted-foreground">
-                <span><b className="text-2xl text-admin-foreground">{colunas.preparo.length}</b> em preparo</span>
-                <span><b className="text-2xl text-admin-foreground">{colunas.pronto.length}</b> prontos</span>
-                {colunas.entrega.length > 0 && <span><b className="text-2xl text-admin-foreground">{colunas.entrega.length}</b> em entrega</span>}
-                {atrasados > 0 && <span className="text-admin-destructive"><b className="text-2xl">{atrasados}</b> atrasados</span>}
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+              <p className="text-4xl font-extrabold tabular-nums sm:text-5xl">{relogio}</p>
+              <div className="flex flex-wrap gap-2 text-sm font-extrabold">
+                {(
+                  [
+                    ["em preparo", colunas.preparo.length, "preparo"],
+                    ["prontos", colunas.pronto.length, "pronto"],
+                    ["em entrega", colunas.entrega.length, "entrega"],
+                    ["atrasados", atrasados, "erro"],
+                  ] as const
+                )
+                  .filter(([, n, s]) => n > 0 || s === "preparo" || s === "pronto")
+                  .map(([rotulo, n, s]) => (
+                    <span key={s} className={cn("rounded-xl border border-admin-border bg-admin-card px-3 py-1", COR_SITUACAO[s])}>
+                      <b className="text-2xl tabular-nums">{n}</b> {rotulo}
+                    </span>
+                  ))}
               </div>
             </div>
-            <Button
-              variant="outline"
-              className="h-12"
-              onClick={() => setBalcao(false)}
-            >
-              <Minimize2 /> Sair do Modo Balcão <kbd className="ml-1 rounded bg-admin-muted px-1.5 text-xs">Esc</kbd>
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              {gestao && (
+                <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-[10px] border border-admin-border bg-admin-card px-3 text-sm font-extrabold">
+                  <span className={gestao.foraDoHorario ? "text-sit-pendente" : gestao.aberto ? "text-sit-pronto" : "text-sit-erro"}>
+                    {gestao.foraDoHorario ? "Fora do horário" : gestao.aberto ? "Loja aberta" : "Loja fechada"}
+                  </span>
+                  <Switch checked={gestao.aberto} onCheckedChange={gestao.alternarAberto} aria-label="Alterar status da loja" />
+                </label>
+              )}
+              {chaveImpressao}
+              <Button variant="outline" className="h-11" onClick={() => setBalcao(false)}>
+                <Minimize2 /> Sair do Modo Balcão <kbd className="ml-1 hidden rounded bg-admin-muted px-1.5 text-xs sm:inline">Esc</kbd>
+              </Button>
+            </div>
           </div>
           {quadro(true)}
         </div>
@@ -887,23 +898,22 @@ export function AdminPedidosView({
 
       <Dialog open={!!aberto} onOpenChange={(v) => !v && fecharDetalhe()}>
         {aberto && (
-          <DialogContent className={painelLateral}>
-            <DialogHeader className="text-left">
-              <div className="flex items-center gap-2">
+          <DialogContent className={cn(painelLateral, "flex flex-col gap-0 overflow-hidden p-0 max-sm:pb-0")}>
+            <DialogHeader className="border-b border-admin-border p-4 pr-14 text-left sm:px-5 sm:pr-14">
+              <div className="flex flex-wrap items-center gap-2">
                 <OrigemBadge origem={origemExibida(aberto)} conta={nomeDaConta(aberto)} altura={22} />
-                <DialogTitle className="text-2xl font-extrabold">
-                  {codigoPedido(aberto)} {aberto.cliente_nome}
-                </DialogTitle>
+                <SeloStatus pedido={aberto} />
               </div>
-              <DialogDescription>
-                {rotuloStatusPedido(aberto)}
-                {aberto.status === "em_preparo" && aberto.pronto_estimado_em ? ` · pronto às ${formatHora(aberto.pronto_estimado_em)}` : ""}
-              </DialogDescription>
+              <DialogTitle className="text-2xl font-extrabold">
+                <span className={cn("tabular-nums", COR_SITUACAO[situacaoDoPedido(aberto)])}>{codigoPedido(aberto)}</span> {aberto.cliente_nome}
+              </DialogTitle>
+              <DialogDescription className="sr-only">Detalhes do pedido</DialogDescription>
             </DialogHeader>
 
+            <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4 sm:p-5">
             {disputaDoPedido(aberto) && (
-              <div className="space-y-3 rounded-lg border border-admin-destructive bg-admin-destructive-soft p-4">
-                <p className="flex items-center gap-2 text-sm font-extrabold text-admin-destructive">
+              <div className="space-y-3 rounded-lg border border-sit-erro bg-sit-erro-suave p-4">
+                <p className="flex items-center gap-2 text-sm font-extrabold text-sit-erro">
                   <AlertTriangle className="size-4" /> O cliente pediu para cancelar este pedido
                 </p>
                 {disputaDoPedido(aberto)!.mensagem && <p className="text-sm">&ldquo;{disputaDoPedido(aberto)!.mensagem}&rdquo;</p>}
@@ -926,54 +936,66 @@ export function AdminPedidosView({
               </div>
             )}
 
-            <div className="flex flex-wrap gap-2">
-              {podeCancelar(aberto) && (
-                <Button className="h-11 bg-admin-destructive text-white hover:bg-admin-destructive/90" disabled={enviando(aberto)} onClick={() => abrirCancelamento(aberto)}>
-                  <X /> Cancelar pedido
-                </Button>
-              )}
-              <Button variant="outline" className="h-11" onClick={() => imprimirComanda(aberto, nomeLoja)}>
-                <Printer /> Imprimir
-              </Button>
-            </div>
-
-            {avisoOperacao(aberto)}
-            {onEntrega && ehEntregaPropria(aberto) && etapaDoPedido(aberto) === "entrega" && (
-              <div className="-mx-4">
-                <RastreioBotoes pedido={aberto} />
-              </div>
-            )}
-
-            {entregaIfood && <EntregaIfood key={`ifood-${aberto.id}`} pedido={aberto} />}
-            {entregaIfood && <EntregaIfoodPlataforma key={`ifood-plat-${aberto.id}`} pedido={aberto} />}
-            <DetalheExpedicao key={aberto.id} pedido={aberto} onDefinir={"pronto_em" in aberto ? onDefinirResponsavel : undefined} />
-            {etapaDoPedido(aberto) === "pronto" && lembreteEmbalagem(aberto) && (
-              <p className="flex items-center gap-2 rounded-lg bg-admin-warning-soft px-3 py-2 text-sm font-extrabold text-admin-warning-foreground">
-                <ShoppingBag className="size-4 shrink-0" /> {lembreteEmbalagem(aberto)}
-              </p>
-            )}
-            {ehEntregaPropria(aberto) && etapaDoPedido(aberto) === "entrega" && posicoes && (
-              <EstadoRastreioLinha atualizadoEm={posicoes[aberto.id] ?? null} agora={agora} />
-            )}
-
-            {aberto.sem_cobertura && (
-              <p className="rounded-md bg-red-50 p-3 text-sm font-semibold text-red-900">Sem cobertura: este pedido deixou saldo negativo em {aberto.sem_cobertura.join(", ")}. Confira se dá pra produzir e ajuste o estoque.</p>
-            )}
-            {aberto.estoque_pendente && (
-              <p role="note" className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900">
-                Estoque pendente: estes itens não têm vínculo e não baixaram estoque: {aberto.estoque_pendente.join(", ")}. Vincule em Integrações &gt; Vincular produtos e regularize este pedido.
-              </p>
-            )}
             {nomeDaConta(aberto) === NOME_CONTA_NAO_IDENTIFICADA && (
-              <p role="note" className="rounded-lg border border-admin-warning/40 bg-admin-warning-soft px-3 py-2 text-xs font-semibold text-admin-warning-foreground">
+              <p role="note" className="rounded-lg bg-sit-pendente-suave px-3 py-2 text-xs font-semibold text-sit-pendente">
                 Pedido antigo sem a conta de origem comprovada. Como a loja tem mais de uma conta deste canal, o painel não envia ações ao marketplace para ele.
               </p>
             )}
-            <DetalhePedidoCorpo pedido={aberto} totalPedidosDoCliente={aberto.cliente_id ? pedidosPorCliente.get(aberto.cliente_id) : undefined} />
 
-            {proximoPasso(aberto) && operacoes[aberto.id]?.estado !== "falhou" && (
-              <div className="flex justify-end border-t border-admin-border pt-4">{botaoPasso(aberto, "h-12 px-8")}</div>
-            )}
+            <DetalhePedidoCorpo
+              pedido={aberto}
+              totalPedidosDoCliente={aberto.cliente_id ? pedidosPorCliente.get(aberto.cliente_id) : undefined}
+              avisos={
+                <>
+                  {etapaDoPedido(aberto) === "pronto" && lembreteEmbalagem(aberto) && (
+                    <p className="flex items-center gap-2 rounded-lg bg-sit-pendente-suave px-3 py-2 text-sm font-extrabold text-sit-pendente">
+                      <ShoppingBag className="size-4 shrink-0" /> {lembreteEmbalagem(aberto)}
+                    </p>
+                  )}
+                  {aberto.sem_cobertura && (
+                    <p className="rounded-lg bg-sit-erro-suave p-3 text-sm font-semibold text-sit-erro">Sem cobertura: este pedido deixou saldo negativo em {aberto.sem_cobertura.join(", ")}. Confira se dá pra produzir e ajuste o estoque.</p>
+                  )}
+                  {aberto.estoque_pendente && (
+                    <p role="note" className="rounded-lg bg-sit-pendente-suave px-3 py-2 text-xs font-semibold text-sit-pendente">
+                      Estoque pendente: estes itens não têm vínculo e não baixaram estoque: {aberto.estoque_pendente.join(", ")}. Vincule em Integrações &gt; Vincular produtos e regularize este pedido.
+                    </p>
+                  )}
+                </>
+              }
+              entrega={
+                <>
+                  <DetalheExpedicao key={aberto.id} pedido={aberto} onDefinir={"pronto_em" in aberto ? onDefinirResponsavel : undefined} />
+                  {ehEntregaPropria(aberto) && etapaDoPedido(aberto) === "entrega" && posicoes && (
+                    <EstadoRastreioLinha atualizadoEm={posicoes[aberto.id] ?? null} agora={agora} />
+                  )}
+                  {onEntrega && ehEntregaPropria(aberto) && etapaDoPedido(aberto) === "entrega" && (
+                    <div className="-mx-3">
+                      <RastreioBotoes pedido={aberto} />
+                    </div>
+                  )}
+                  {entregaIfood && <EntregaIfood key={`ifood-${aberto.id}`} pedido={aberto} />}
+                  {entregaIfood && <EntregaIfoodPlataforma key={`ifood-plat-${aberto.id}`} pedido={aberto} />}
+                </>
+              }
+            />
+            </div>
+
+            <div className="space-y-2 border-t border-admin-border bg-admin-card p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-5">
+              {avisoOperacao(aberto)}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap gap-2">
+                  {podeCancelar(aberto) && (
+                    <Button variant="outline" className="h-11 border-sit-erro text-sit-erro" disabled={enviando(aberto)} onClick={() => abrirCancelamento(aberto)}>
+                      <X /> Cancelar pedido
+                    </Button>
+                  )}
+                  <Button variant="outline" className="h-11" onClick={() => imprimirComanda(aberto, nomeLoja)}>
+                    <Printer /> Imprimir
+                  </Button>
+                </div>
+                {botaoPasso(aberto, "h-12 px-6 max-sm:order-first max-sm:w-full")}
+              </div>
+            </div>
           </DialogContent>
         )}
       </Dialog>
@@ -1023,7 +1045,7 @@ export function AdminPedidosView({
                 <p className="text-sm text-admin-muted-foreground">{cancelandoEntrega ? "O iFood não aceita mais cancelar a entrega (o entregador já pegou o pedido). Cancelar o pedido aqui NÃO cancela a corrida." : "Nenhum motivo foi liberado para este pedido."}</p>
               )}
               {motivosIfood?.map((m) => (
-                <label key={m.codigo} className="flex cursor-pointer items-start gap-2 rounded-md border border-admin-input px-3 py-2 text-sm has-[:checked]:border-admin-primary">
+                <label key={m.codigo} className="flex cursor-pointer items-start gap-2 rounded-md border border-admin-input px-3 py-2 text-sm has-[:checked]:border-admin-foreground">
                   <input
                     type="radio"
                     name="motivo-cancelamento"

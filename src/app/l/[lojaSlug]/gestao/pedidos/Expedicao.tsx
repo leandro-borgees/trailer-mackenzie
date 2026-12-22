@@ -9,6 +9,7 @@ import { codigoPedido } from "@/lib/pedidos/codigo";
 import { avisoDoCanal, linhaDoTempo, modalidade, responsavelDoPedido, rotuloModalidade, temSaidaDaLoja } from "@/lib/pedidos/expedicao";
 import { cn } from "@/lib/cn";
 import type { PedidoAdmin } from "@/lib/types";
+import { Recolhido } from "./pedido-comum";
 
 /** Grava o responsável. `visto` é o nome que estava na tela; devolve false se não gravou. */
 export type DefinirResponsavel = (pedidoId: string, nome: string, visto: string | null) => Promise<boolean>;
@@ -69,8 +70,8 @@ export function DetalheExpedicao({ pedido, onDefinir }: { pedido: PedidoAdmin; o
   const nome = responsavelDoPedido(pedido);
   const codigoRetirada = pedido.origem_dados?.codigo_retirada || codigoPedido(pedido);
   return (
-    <section aria-label="Expedição" className="space-y-4 rounded-lg border border-admin-border p-4">
-      <h3 className="text-sm font-extrabold">{rotuloModalidade(pedido)}</h3>
+    <section aria-label="Expedição" className="space-y-3">
+      <p className="text-sm font-semibold text-admin-muted-foreground">{rotuloModalidade(pedido)}</p>
 
       {m === "retirada" && emProntos && (
         <div className="rounded-lg bg-admin-muted px-4 py-3 text-center">
@@ -79,17 +80,6 @@ export function DetalheExpedicao({ pedido, onDefinir }: { pedido: PedidoAdmin; o
         </div>
       )}
 
-      <ol className="space-y-2">
-        {eventos.map((e) => (
-          <li key={e.id} className={cn("flex items-center gap-3 text-sm", !e.feito && "text-admin-muted-foreground")}>
-            <span className={cn("grid size-6 shrink-0 place-items-center rounded-full", e.feito ? "bg-[#2faa5a] text-white" : "border border-admin-border")}>
-              {e.feito ? <Check className="size-3.5" /> : <Circle className="size-2" />}
-            </span>
-            <span className="min-w-0 flex-1 font-bold">{e.titulo}</span>
-            {e.quando && <time dateTime={e.quando} className="shrink-0 text-xs tabular-nums">{formatDataHora(e.quando)}</time>}
-          </li>
-        ))}
-      </ol>
 
       {temSaidaDaLoja(pedido) && emProntos && onDefinir && <Responsavel pedido={pedido} onDefinir={onDefinir} />}
       {m === "propria" && nome && !(emProntos && onDefinir) && (
@@ -103,6 +93,20 @@ export function DetalheExpedicao({ pedido, onDefinir }: { pedido: PedidoAdmin; o
           <Info className="mt-0.5 size-4 shrink-0" /> {aviso}
         </p>
       )}
+
+      <Recolhido titulo="Linha do tempo">
+        <ol className="space-y-2">
+          {eventos.map((e) => (
+            <li key={e.id} className={cn("flex items-center gap-3 text-sm", !e.feito && "text-admin-muted-foreground")}>
+              <span className={cn("grid size-6 shrink-0 place-items-center rounded-full", e.feito ? "bg-sit-pronto text-white" : "border border-admin-border")}>
+                {e.feito ? <Check className="size-3.5" /> : <Circle className="size-2" />}
+              </span>
+              <span className="min-w-0 flex-1 font-bold">{e.titulo}</span>
+              {e.quando && <time dateTime={e.quando} className="shrink-0 text-xs tabular-nums">{formatDataHora(e.quando)}</time>}
+            </li>
+          ))}
+        </ol>
+      </Recolhido>
     </section>
   );
 }

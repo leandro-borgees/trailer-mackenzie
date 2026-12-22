@@ -1,7 +1,10 @@
 "use client";
 
 // Peças compartilhadas entre "Pedidos Novos" e "Pedidos Históricos".
-import { AlertTriangle, CalendarClock, MapPin, Timer, UserRound, Wallet } from "lucide-react";
+import type { ReactNode } from "react";
+import { AlertTriangle, CalendarClock, ChevronDown, MapPin, Wallet } from "lucide-react";
+import { COR_SITUACAO, FUNDO_SITUACAO, type Situacao } from "@/components/admin/mesaviva/shared";
+import { etapaDoPedido } from "@/lib/pedidos/quadro";
 import { formatDataHora, formatHora, formatMoney, formatNomeItemPedido } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import type { PedidoAdmin, StatusPedido } from "@/lib/types";
@@ -22,6 +25,37 @@ export const statusLabel: Record<StatusPedido, string> = {
 /** Classes do DialogContent pra abrir o detalhe como painel lateral (tela cheia no celular). */
 export const painelLateral =
   "left-auto right-0 top-0 h-dvh max-h-none w-full max-w-xl translate-x-0 translate-y-0 content-start overflow-y-auto rounded-none p-5 sm:rounded-l-xl";
+
+/** Situação do pedido: decide a cor do texto. Sempre aparece junto do rótulo. */
+export function situacaoDoPedido(p: PedidoAdmin): Situacao {
+  if (p.status === "cancelado") return "erro";
+  if (p.status === "aguardando_pagamento") return "pendente";
+  if (p.status === "retirado") return "concluido";
+  const etapa = etapaDoPedido(p);
+  return etapa === "entrega" ? "entrega" : etapa === "pronto" ? "pronto" : etapa === "novos" ? "pendente" : "preparo";
+}
+
+export function SeloStatus({ pedido }: { pedido: PedidoAdmin }) {
+  const externo = pedido.origem === "ifood" || pedido.origem === "99food";
+  return (
+    <span className={cn("inline-flex items-center rounded-full px-2.5 py-1 text-xs font-extrabold", FUNDO_SITUACAO[situacaoDoPedido(pedido)])}>
+      {externo && pedido.status === "retirado" ? "Concluído" : rotuloStatusPedido(pedido)}
+    </span>
+  );
+}
+
+/** Bloco recolhido do detalhe (dados que raramente se consultam). */
+export function Recolhido({ titulo, children }: { titulo: string; children: ReactNode }) {
+  return (
+    <details className="group rounded-lg border border-admin-border">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-4 text-sm font-bold [&::-webkit-details-marker]:hidden">
+        {titulo}
+        <ChevronDown className="size-4 shrink-0 text-admin-muted-foreground group-open:rotate-180" />
+      </summary>
+      <div className="space-y-2 border-t border-admin-border px-4 py-3 text-sm">{children}</div>
+    </details>
+  );
+}
 
 export const metodoLabel: Record<string, string> = {
   pix: "Pix",
@@ -54,13 +88,28 @@ function linkWhats(celular: string): string {
   return `https://wa.me/${d.startsWith("55") ? d : `55${d}`}`;
 }
 
-/** Corpo do detalhe do pedido: chips de contato, itens e total. */
+function Linha({ rotulo, valor }: { rotulo: string; valor: ReactNode }) {
+  return (
+    <div className="flex justify-between gap-3">
+      <span className="text-admin-muted-foreground">{rotulo}</span>
+      <span className="min-w-0 break-words text-right font-semibold">{valor}</span>
+    </div>
+  );
+}
+
+/** Corpo do detalhe do pedido, em ordem fixa: itens, cliente, entrega, valores e o que é raro (recolhido). */
 export function DetalhePedidoCorpo({
   pedido,
   totalPedidosDoCliente,
+  avisos,
+  entrega,
 }: {
   pedido: PedidoAdmin;
   totalPedidosDoCliente?: number;
+  /** avisos sobre os itens (estoque, embalagem), mostrados junto deles */
+  avisos?: ReactNode;
+  /** ações e andamento da entrega, dentro do bloco Entrega */
+  entrega?: ReactNode;
 }) {
   const subtotal = pedido.itens.reduce((s, i) => s + i.preco_no_momento * i.quantidade, 0);
   const externo = pedido.origem === "ifood" || pedido.origem === "99food";
@@ -75,71 +124,33 @@ export function DetalhePedidoCorpo({
     ["Gorjeta", dados?.gorjeta ?? 0],
   ] as const;
   const ajuste = externo ? pedido.valor_total - subtotal - taxaEntrega - taxaServico - outrasTaxas.reduce((s, [, v]) => s + v, 0) : 0;
-  const chip = "flex items-center gap-2 rounded-full border border-admin-border bg-admin-card px-4 py-2 text-sm font-semibold";
+  const chip = "flex items-center gap-1.5 rounded-full bg-admin-muted px-3 py-1.5 text-xs font-bold";
+  const titulo = "text-sm font-extrabold";
+  const modalidadeTexto = entregaPropria
+    ? `Entrega${pedido.distancia_km != null ? ` · ${Number(pedido.distancia_km).toFixed(1).replace(".", ",")} km` : ""}`
+    : externo && dados?.tipo === "entrega"
+      ? `Entrega (${dados.entregue_por === "MERCHANT" && pedido.origem === "99food" ? "da loja, 99Food" : nomeOrigem(pedido.origem!)})`
+      : "Retirada no balcão";
+  const e99 = externo && pedido.origem === "99food" ? dados : null;
+  const temDadosCanal = externo && (!!dados?.documento || (!!e99 && !!(pedido.origem_codigo || e99.pedido_externo || e99.localizador || (e99.link_confirmacao && pedido.status !== "cancelado"))));
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <div className="flex flex-wrap gap-2">
         <span className={chip}>
-          <CalendarClock className="size-4 text-admin-muted-foreground" />
+          <CalendarClock className="size-3.5 text-admin-muted-foreground" />
           {formatDataHora(pedido.criado_em)}
         </span>
-        <span className={chip}>
-          <UserRound className="size-4 text-admin-muted-foreground" />
-          {pedido.cliente_nome}
-        </span>
-        {pedido.cliente_celular && (
-          <span className={chip}>
-            {pedido.cliente_celular} ·{" "}
-            <a
-              href={linkWhats(pedido.cliente_celular)}
-              target="_blank"
-              rel="noreferrer"
-              className="text-admin-primary underline"
-            >
-              Chamar no WhatsApp
-            </a>
-          </span>
-        )}
-        {totalPedidosDoCliente === 1 && <span className={chip}>Primeiro pedido na loja!</span>}
-        <span className={chip}>
-          <Timer className="size-4 text-admin-muted-foreground" />
-          {pedido.status === "em_preparo" && pedido.pronto_estimado_em
-            ? `Pronto às ${formatHora(pedido.pronto_estimado_em)}`
-            : entregaPropria
-              ? `Entrega${pedido.distancia_km != null ? ` · ${Number(pedido.distancia_km).toFixed(1).replace(".", ",")} km` : ""}`
-              : externo && dados?.tipo === "entrega"
-                ? `Entrega (${dados.entregue_por === "MERCHANT" && pedido.origem === "99food" ? "da loja, 99Food" : nomeOrigem(pedido.origem!)})`
-                : "Retirada no balcão"}
-        </span>
         {externo && dados?.agendado_para && (
-          <span className={chip}>
-            <CalendarClock className="size-4 text-admin-muted-foreground" />
+          <span className={cn(chip, "bg-sit-pendente-suave text-sit-pendente")}>
+            <CalendarClock className="size-3.5" />
             Agendado para {formatDataHora(dados.agendado_para)}
           </span>
         )}
+        {totalPedidosDoCliente === 1 && <span className={cn(chip, "bg-lilas text-lilas-texto")}>Primeiro pedido na loja!</span>}
       </div>
 
-      {entregaPropria && pedido.loja_id && pedido.status !== "aguardando_pagamento" && <CustoEntregaCampo lojaId={pedido.loja_id} pedidoId={pedido.id} />}
-      {enderecoPropria && (
-        <div className="space-y-2 rounded-lg border border-admin-border px-4 py-3 text-sm">
-          <p className="flex items-start gap-2 font-semibold">
-            <MapPin className="mt-0.5 size-4 shrink-0 text-admin-muted-foreground" />
-            {formatarEndereco(enderecoPropria)}
-          </p>
-          {enderecoPropria.referencia && <p className="pl-6 text-admin-muted-foreground">Referência: {enderecoPropria.referencia}</p>}
-          <a href={linkMapa(enderecoPropria)} target="_blank" rel="noreferrer" className="inline-block pl-6 font-bold text-admin-primary underline">
-            Abrir no mapa
-          </a>
-        </div>
-      )}
-      {externo && dados?.tipo === "entrega" && dados.endereco && (
-        <p className="flex items-start gap-2 rounded-lg border border-admin-border px-4 py-3 text-sm">
-          <MapPin className="mt-0.5 size-4 shrink-0 text-admin-muted-foreground" />
-          {dados.endereco}
-        </p>
-      )}
       {externo && pedido.status === "cancelado" && (dados?.cancelamento?.origem || dados?.cancelamento?.motivo) && (
-        <p className="flex items-start gap-2 rounded-lg bg-admin-destructive-soft px-4 py-3 text-sm text-admin-destructive">
+        <p className="flex items-start gap-2 rounded-lg bg-sit-erro-suave px-4 py-3 text-sm text-sit-erro">
           <AlertTriangle className="mt-0.5 size-4 shrink-0" />
           <span>
             Cancelado{dados.cancelamento?.origem ? ` ${rotuloOrigemCancelamento(dados.cancelamento.origem)}` : ""}
@@ -147,50 +158,14 @@ export function DetalhePedidoCorpo({
           </span>
         </p>
       )}
-      {externo && dados?.observacoes && (
-        <p className="flex items-start gap-2 rounded-lg bg-admin-warning-soft px-4 py-3 text-sm text-admin-warning-foreground">
-          <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-          {dados.observacoes}
-        </p>
-      )}
-      {externo && pedido.origem === "99food" && dados && (
-        <div className="flex flex-wrap gap-2 text-sm">
-          {pedido.origem_codigo && <span className={chip}>Pedido nº {pedido.origem_codigo}</span>}
-          {dados.pedido_externo && <span className={chip}>ID 99Food: {dados.pedido_externo}</span>}
-          {dados.localizador && <span className={chip}>Localizador: {dados.localizador}</span>}
-          {dados.link_confirmacao && pedido.status !== "cancelado" && (
-            <a href={dados.link_confirmacao} target="_blank" rel="noreferrer" className={cn(chip, "text-admin-primary underline")}>
-              Confirmar entrega na 99
-            </a>
-          )}
-          {dados.codigo_retirada && <span className={chip}>Código de retirada: {dados.codigo_retirada}</span>}
-          {dados.talheres != null && <span className={chip}>{dados.talheres ? "Enviar talheres" : "Sem talheres"}</span>}
-        </div>
-      )}
-      {externo && (dados?.codigo_coleta || dados?.documento) && (
-        <div className="flex flex-wrap gap-2 text-sm">
-          {dados.codigo_coleta && <span className={chip}>Código de coleta: {dados.codigo_coleta}</span>}
-          {dados.documento && <span className={chip}>CPF/CNPJ na nota: {dados.documento}</span>}
-        </div>
-      )}
 
-      <div className="overflow-hidden rounded-lg border border-admin-border">
-        <div
-          className={cn(
-            "px-4 py-3 text-sm font-extrabold text-white",
-            pedido.status === "cancelado" && "bg-admin-destructive",
-            (pedido.status === "finalizado" || pedido.status === "retirado") && "bg-admin-primary text-admin-primary-foreground",
-            (pedido.status === "em_preparo" || pedido.status === "recebido") && "bg-admin-info",
-            pedido.status === "aguardando_pagamento" && "bg-admin-muted-foreground",
-          )}
-        >
-          {externo && pedido.status === "retirado" ? "Concluído" : rotuloStatusPedido(pedido)}
-        </div>
-        <div className="divide-y divide-admin-border">
+      <section aria-label="Itens" className="space-y-2">
+        <h3 className={titulo}>Itens</h3>
+        <ul className="divide-y divide-admin-border rounded-lg border border-admin-border">
           {pedido.itens.map((i) => (
-            <div key={i.id} className="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-3 px-4 py-3">
-              <b>{i.quantidade}×</b>
-              <div className="min-w-0">
+            <li key={i.id} className="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-3 px-4 py-3">
+              <b className="tabular-nums">{i.quantidade}×</b>
+              <div className="min-w-0 break-words">
                 <p className="font-semibold">{formatNomeItemPedido(i.nome_produto_no_momento, i.tamanho_nome)}</p>
                 {i.opcoes?.map((o, idx) => (
                   <p key={idx} className="text-xs text-admin-muted-foreground">
@@ -199,63 +174,113 @@ export function DetalhePedidoCorpo({
                   </p>
                 ))}
                 {i.observacoes && (
-                  <p className="mt-1 flex items-start gap-1.5 text-xs text-admin-warning-foreground">
+                  <p className="mt-1 flex items-start gap-1.5 rounded-md bg-sit-pendente-suave px-2 py-1 text-xs font-bold text-sit-pendente">
                     <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
                     {i.observacoes}
                   </p>
                 )}
               </div>
-              <b className="text-sm">{formatMoney(i.preco_no_momento * i.quantidade)}</b>
-            </div>
+              <b className="text-sm tabular-nums">{formatMoney(i.preco_no_momento * i.quantidade)}</b>
+            </li>
           ))}
+        </ul>
+        {externo && dados?.observacoes && (
+          <p className="flex items-start gap-2 rounded-lg bg-sit-pendente-suave px-4 py-3 text-sm font-semibold text-sit-pendente">
+            <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+            {dados.observacoes}
+          </p>
+        )}
+        {e99?.talheres != null && <p className="text-sm font-bold">{e99.talheres ? "Enviar talheres" : "Sem talheres"}</p>}
+        {avisos}
+      </section>
+
+      <section aria-label="Cliente" className="space-y-1.5 text-sm">
+        <h3 className={titulo}>Cliente</h3>
+        <p className="font-semibold">{pedido.cliente_nome}</p>
+        {pedido.cliente_celular && (
+          <p className="flex flex-wrap items-center gap-x-3">
+            <span className="tabular-nums">{pedido.cliente_celular}</span>
+            <a href={linkWhats(pedido.cliente_celular)} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center font-bold text-admin-primary underline">
+              Chamar no WhatsApp
+            </a>
+          </p>
+        )}
+        {enderecoPropria && (
+          <div className="space-y-1">
+            <p className="flex items-start gap-2">
+              <MapPin className="mt-0.5 size-4 shrink-0 text-admin-muted-foreground" />
+              {formatarEndereco(enderecoPropria)}
+            </p>
+            {enderecoPropria.referencia && <p className="pl-6 text-admin-muted-foreground">Referência: {enderecoPropria.referencia}</p>}
+            <a href={linkMapa(enderecoPropria)} target="_blank" rel="noreferrer" className="ml-6 inline-flex min-h-11 items-center font-bold text-admin-primary underline">
+              Abrir no mapa
+            </a>
+          </div>
+        )}
+        {externo && dados?.tipo === "entrega" && dados.endereco && (
+          <p className="flex items-start gap-2">
+            <MapPin className="mt-0.5 size-4 shrink-0 text-admin-muted-foreground" />
+            {dados.endereco}
+          </p>
+        )}
+      </section>
+
+      <section aria-label="Entrega" className="space-y-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h3 className={titulo}>{modalidadeTexto}</h3>
+          {pedido.status === "em_preparo" && pedido.pronto_estimado_em && (
+            <span className={cn("text-sm font-extrabold", COR_SITUACAO.preparo)}>Pronto às {formatHora(pedido.pronto_estimado_em)}</span>
+          )}
         </div>
-        <div className="space-y-2 border-t border-admin-border bg-admin-muted/50 px-4 py-3">
-          <div className="flex justify-between text-sm text-admin-muted-foreground">
-            <span>Subtotal</span>
-            <span>{formatMoney(subtotal)}</span>
+        {(e99?.codigo_retirada || (externo && dados?.codigo_coleta)) && (
+          <div className="rounded-lg bg-admin-muted px-4 py-3 text-sm font-extrabold">
+            {e99?.codigo_retirada && <p>Código de retirada: {e99.codigo_retirada}</p>}
+            {externo && dados?.codigo_coleta && <p>Código de coleta: {dados.codigo_coleta}</p>}
           </div>
-          {(externo || entregaPropria) && taxaEntrega > 0 && (
-            <div className="flex justify-between text-sm text-admin-muted-foreground">
-              <span>Taxa de entrega</span>
-              <span>{formatMoney(taxaEntrega)}</span>
-            </div>
-          )}
-          {externo && taxaServico > 0 && (
-            <div className="flex justify-between text-sm text-admin-muted-foreground">
-              <span>Taxa de serviço</span>
-              <span>{formatMoney(taxaServico)}</span>
-            </div>
-          )}
-          {externo &&
-            outrasTaxas
-              .filter(([, v]) => v > 0)
-              .map(([rotulo, v]) => (
-                <div key={rotulo} className="flex justify-between text-sm text-admin-muted-foreground">
-                  <span>{rotulo}</span>
-                  <span>{formatMoney(v)}</span>
-                </div>
-              ))}
-          {externo && dados?.cupom && <p className="text-sm font-semibold text-admin-foreground">{textoCupom(dados.cupom)}</p>}
-          {Math.abs(ajuste) >= 0.01 && (
-            <div className="flex justify-between text-sm text-admin-muted-foreground">
-              <span>Descontos / ajustes</span>
-              <span>{formatMoney(ajuste)}</span>
-            </div>
-          )}
-          <div className="flex items-center gap-2 text-sm text-admin-muted-foreground">
-            <Wallet className="size-4" />
-            {externo
-              ? (dados?.pagamento ?? `Pagamento pelo ${nomeOrigem(pedido.origem!)}`)
-              : pedido.pagamento_metodo
-                ? metodoLabel[pedido.pagamento_metodo]
-                : pedido.pagamento_gateway}
-          </div>
-          <div className="flex justify-between border-t border-admin-border pt-2 text-lg font-extrabold">
-            <span>Total</span>
-            <span>{formatMoney(pedido.valor_total)}</span>
-          </div>
+        )}
+        {entrega}
+      </section>
+
+      <section aria-label="Valores" className="space-y-1.5 text-sm">
+        <h3 className={titulo}>Valores</h3>
+        <Linha rotulo="Subtotal" valor={formatMoney(subtotal)} />
+        {(externo || entregaPropria) && taxaEntrega > 0 && <Linha rotulo="Taxa de entrega" valor={formatMoney(taxaEntrega)} />}
+        {externo && taxaServico > 0 && <Linha rotulo="Taxa de serviço" valor={formatMoney(taxaServico)} />}
+        {externo && outrasTaxas.filter(([, v]) => v > 0).map(([rotulo, v]) => <Linha key={rotulo} rotulo={rotulo} valor={formatMoney(v)} />)}
+        {externo && dados?.cupom && <p className="font-semibold">{textoCupom(dados.cupom)}</p>}
+        {Math.abs(ajuste) >= 0.01 && <Linha rotulo="Descontos / ajustes" valor={formatMoney(ajuste)} />}
+        <p className="flex items-center gap-2 text-admin-muted-foreground">
+          <Wallet className="size-4" />
+          {externo
+            ? (dados?.pagamento ?? `Pagamento pelo ${nomeOrigem(pedido.origem!)}`)
+            : pedido.pagamento_metodo
+              ? metodoLabel[pedido.pagamento_metodo]
+              : pedido.pagamento_gateway}
+        </p>
+        <div className="flex justify-between border-t border-admin-border pt-2 text-lg font-extrabold tabular-nums">
+          <span>Total</span>
+          <span>{formatMoney(pedido.valor_total)}</span>
         </div>
-      </div>
+      </section>
+
+      {temDadosCanal && (
+        <Recolhido titulo="Dados do canal">
+          {e99 && pedido.origem_codigo && <Linha rotulo="Pedido nº" valor={pedido.origem_codigo} />}
+          {e99?.pedido_externo && <Linha rotulo="ID 99Food" valor={e99.pedido_externo} />}
+          {e99?.localizador && <Linha rotulo="Localizador" valor={e99.localizador} />}
+          {dados?.documento && <Linha rotulo="CPF/CNPJ na nota" valor={dados.documento} />}
+          {e99?.link_confirmacao && pedido.status !== "cancelado" && (
+            <a href={e99.link_confirmacao} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center font-bold text-admin-primary underline">
+              Confirmar entrega na 99
+            </a>
+          )}
+        </Recolhido>
+      )}
+      {entregaPropria && pedido.loja_id && pedido.status !== "aguardando_pagamento" && (
+        <Recolhido titulo="Dados internos">
+          <CustoEntregaCampo lojaId={pedido.loja_id} pedidoId={pedido.id} />
+        </Recolhido>
+      )}
     </div>
   );
 }

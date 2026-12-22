@@ -52,7 +52,7 @@ export function CustoEntregaCampo({ lojaId, pedidoId }: { lojaId: string; pedido
   }
 
   return (
-    <div className="rounded-lg border border-admin-border px-4 py-3">
+    <div>
       <label className="block text-sm font-bold" htmlFor={`custo-entrega-${pedidoId}`}>
         Custo desta entrega {salvo === null && <span className="font-semibold text-admin-muted-foreground">· pendente</span>}
       </label>

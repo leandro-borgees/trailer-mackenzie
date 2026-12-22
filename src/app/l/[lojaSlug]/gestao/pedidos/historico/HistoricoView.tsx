@@ -5,17 +5,18 @@
 import { codigoPedido } from "@/lib/pedidos/codigo";
 import { Fragment, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
-import { Ban, Banknote, CalendarDays, Download, ReceiptText, ShoppingBag } from "lucide-react";
+import { Download, Printer, SlidersHorizontal } from "lucide-react";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
-import { EmptyState, KpiCard, PageHeader, Panel, PanelHeader, SearchBox, StatusBadge } from "@/components/admin/mesaviva/shared";
+import { COR_SITUACAO, EmptyState, Indicadores, PageHeader, Panel, SearchBox } from "@/components/admin/mesaviva/shared";
 import { OrigemBadge } from "@/components/admin/mesaviva/origem-badge";
 import { Button } from "@/components/ui/shadcn/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/shadcn/table";
 import { imprimirComanda } from "@/lib/impressao/comanda";
-import { formatDataHora, formatHora, formatMoney, formatNomeItemPedido } from "@/lib/format";
+import { formatHora, formatMoney, formatNomeItemPedido } from "@/lib/format";
 import type { PedidoAdmin, StatusPedido } from "@/lib/types";
-import { DetalhePedidoCorpo, metodoLabel, painelLateral } from "../pedido-comum";
+import { DetalhePedidoCorpo, metodoLabel, painelLateral, Recolhido, SeloStatus, situacaoDoPedido } from "../pedido-comum";
+import { cn } from "@/lib/cn";
 import { combinaBusca } from "@/lib/pedidos/quadro";
 import { rotuloStatusPedido } from "@/lib/entrega/pedido";
 import { nomeOrigem, origemExibida } from "@/lib/integracoes/origens";
@@ -90,6 +91,11 @@ function agruparPorDia(pedidos: PedidoAdmin[]) {
   return grupos;
 }
 
+function cabecalhoDia(g: { dia: string; pedidos: PedidoAdmin[] }): string {
+  const total = g.pedidos.filter((p) => p.status !== "cancelado").reduce((s, p) => s + Number(p.valor_total), 0);
+  return `${labelDia(g.dia)} · ${g.pedidos.length} pedido${g.pedidos.length === 1 ? "" : "s"} · Valor das vendas de ${formatMoney(total)}`;
+}
+
 export function HistoricoView({ nomeLoja, pedidos, contas = [] }: { nomeLoja: string; pedidos: PedidoAdmin[]; contas?: ContaParaNome[] }) {
   const { lojaSlug } = useParams<{ lojaSlug: string }>();
   const [de, setDe] = useState(() => deslocarDias(-29));
@@ -100,6 +106,7 @@ export function HistoricoView({ nomeLoja, pedidos, contas = [] }: { nomeLoja: st
   // filtro por CONTA: id da conexão, nunca o texto
   const [conta, setConta] = useState("");
   const [busca, setBusca] = useState("");
+  const [maisFiltros, setMaisFiltros] = useState(false);
   const [aberto, setAberto] = useState<PedidoAdmin | null>(null);
 
   const filtrados = useMemo(() => {
@@ -169,62 +176,83 @@ export function HistoricoView({ nomeLoja, pedidos, contas = [] }: { nomeLoja: st
 
   const grupos = useMemo(() => agruparPorDia(filtrados), [filtrados]);
 
+  const atalhos: [string, string, string][] = [
+    ["Hoje", deslocarDias(0), deslocarDias(0)],
+    ["7 dias", deslocarDias(-6), deslocarDias(0)],
+    ["30 dias", deslocarDias(-29), deslocarDias(0)],
+    ["Tudo", "", ""],
+  ];
+  // filtros escondidos em "Mais filtros" que estão valendo
+  const extrasAtivos = [metodo !== "todos", origem !== "todas", !!conta].filter(Boolean).length;
+  const seletor = `${fieldClass} h-11 w-full min-w-0 sm:h-10`;
+
   return (
     <AppShell lojaSlug={lojaSlug} nomeLoja={nomeLoja}>
-      <div className="space-y-6">
-        <PageHeader title="Pedidos Históricos" description="Todos os pedidos pagos, com filtros e detalhes." />
+      <div className="space-y-4">
+        <PageHeader
+          title="Pedidos"
+          action={
+            <Button variant="outline" className="h-11" disabled={filtrados.length === 0} onClick={() => baixarCsv(filtrados, contas)}>
+              <Download className="size-4" /> Exportar CSV
+            </Button>
+          }
+        />
 
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <KpiCard label="Total de pedidos" value={String(geral.total)} caption="desde sempre, sem cancelados" icon={<ShoppingBag />} />
-          <KpiCard label="Hoje" value={String(geral.hoje)} caption="pedidos de hoje" icon={<CalendarDays />} />
-          <KpiCard label="Ontem" value={String(geral.ontem)} caption="pedidos de ontem" icon={<CalendarDays />} />
-          <KpiCard label="Este mês" value={String(geral.mes)} caption="no mês atual" icon={<CalendarDays />} />
-        </div>
-
-        <Panel className="p-4">
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
-            <label className="grid gap-1 text-xs font-semibold text-admin-muted-foreground">
-              De
-              <input type="date" value={de} onChange={(e) => setDe(e.target.value)} className={fieldClass} />
-            </label>
-            <label className="grid gap-1 text-xs font-semibold text-admin-muted-foreground">
-              Até
-              <input type="date" value={ate} onChange={(e) => setAte(e.target.value)} className={fieldClass} />
-            </label>
-            <label className="grid gap-1 text-xs font-semibold text-admin-muted-foreground">
-              Status
-              <select value={status} onChange={(e) => setStatus(e.target.value as "todos" | StatusPedido)} className={fieldClass}>
-                <option value="todos">Todos</option>
-                <option value="em_preparo">Em preparo</option>
-                <option value="finalizado">Aguardando retirada</option>
-                <option value="retirado">Retirado</option>
-                <option value="cancelado">Cancelado</option>
-              </select>
-            </label>
-            <label className="grid gap-1 text-xs font-semibold text-admin-muted-foreground">
-              Pagamento
-              <select value={metodo} onChange={(e) => setMetodo(e.target.value)} className={fieldClass}>
-                <option value="todos">Todos</option>
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex w-full gap-1 rounded-xl bg-admin-muted p-1 sm:w-auto" role="group" aria-label="Período">
+              {atalhos.map(([rotulo, inicio, fim]) => (
+                <button
+                  key={rotulo}
+                  type="button"
+                  aria-pressed={de === inicio && ate === fim}
+                  onClick={() => {
+                    setDe(inicio);
+                    setAte(fim);
+                  }}
+                  className={cn(
+                    "min-h-9 flex-1 whitespace-nowrap rounded-lg px-3 text-sm font-bold",
+                    de === inicio && ate === fim ? "bg-admin-foreground text-admin-card" : "text-admin-muted-foreground",
+                  )}
+                >
+                  {rotulo}
+                </button>
+              ))}
+            </div>
+            <div className="grid w-full grid-cols-2 gap-2 sm:w-auto">
+              <input type="date" aria-label="De" value={de} onChange={(e) => setDe(e.target.value)} className={seletor} />
+              <input type="date" aria-label="Até" value={ate} onChange={(e) => setAte(e.target.value)} className={seletor} />
+            </div>
+            <select aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value as "todos" | StatusPedido)} className={cn(seletor, "w-auto flex-1 sm:flex-none")}>
+              <option value="todos">Todos os status</option>
+              <option value="em_preparo">Em preparo</option>
+              <option value="finalizado">Aguardando retirada</option>
+              <option value="retirado">Retirado</option>
+              <option value="cancelado">Cancelado</option>
+            </select>
+            <Button variant="outline" className="h-11 sm:h-10" aria-expanded={maisFiltros} onClick={() => setMaisFiltros((v) => !v)}>
+              <SlidersHorizontal /> Mais filtros{extrasAtivos ? ` (${extrasAtivos})` : ""}
+            </Button>
+            <SearchBox placeholder="Pedido, código ou cliente" value={busca} onChange={setBusca} />
+          </div>
+          {maisFiltros && (
+            <div className="grid gap-2 sm:grid-cols-3">
+              <select aria-label="Pagamento" value={metodo} onChange={(e) => setMetodo(e.target.value)} className={seletor}>
+                <option value="todos">Todos os pagamentos</option>
                 <option value="pix">Pix</option>
                 <option value="debito">Débito</option>
                 <option value="credito">Crédito</option>
               </select>
-            </label>
-            <label className="grid gap-1 text-xs font-semibold text-admin-muted-foreground">
-              Origem
-              <select value={origem} onChange={(e) => setOrigem(e.target.value)} className={fieldClass}>
-                <option value="todas">Todas</option>
+              <select aria-label="Origem" value={origem} onChange={(e) => setOrigem(e.target.value)} className={seletor}>
+                <option value="todas">Todos os canais</option>
                 {origens.map((o) => (
                   <option key={o} value={o}>
                     {nomeOrigem(o)}
                   </option>
                 ))}
               </select>
-            </label>
-            {opcoesConta.length > 1 && (
-              <label className="grid gap-1 text-xs font-semibold text-admin-muted-foreground">
-                Conta
-                <select value={conta} onChange={(e) => setConta(e.target.value)} className={fieldClass}>
+              {opcoesConta.length > 1 && (
+                <select aria-label="Conta" value={conta} onChange={(e) => setConta(e.target.value)} className={seletor}>
                   <option value="">Todas as contas</option>
                   {[...new Set(opcoesConta.filter((o) => o.grupo).map((o) => o.grupo as string))].map((grupo) => (
                     <optgroup key={grupo} label={grupo}>
@@ -236,162 +264,138 @@ export function HistoricoView({ nomeLoja, pedidos, contas = [] }: { nomeLoja: st
                     </optgroup>
                   ))}
                 </select>
-              </label>
-            )}
-            <div className="grid min-w-0 gap-1 text-xs font-semibold text-admin-muted-foreground">
-              Busca
-              <SearchBox placeholder="Pedido, código ou cliente" value={busca} onChange={setBusca} className="sm:w-full" />
+              )}
             </div>
-          </div>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {(
-              [
-                ["Hoje", 0],
-                ["7 dias", -6],
-                ["30 dias", -29],
-              ] as [string, number][]
-            ).map(([label, dias]) => (
-              <Button
-                key={label}
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  setDe(deslocarDias(dias));
-                  setAte(deslocarDias(0));
-                }}
-              >
-                {label}
-              </Button>
-            ))}
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setDe("");
-                setAte("");
-              }}
-            >
-              Todo o período
-            </Button>
-          </div>
-        </Panel>
-
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <KpiCard label="Pedidos" value={String(resumo.pedidos)} caption="sem contar cancelados" icon={<ShoppingBag />} />
-          <KpiCard label="Receita" value={formatMoney(resumo.receita)} caption="no filtro" icon={<Banknote />} />
-          <KpiCard label="Ticket médio" value={formatMoney(resumo.ticket)} caption="por pedido" icon={<ReceiptText />} />
-          <KpiCard label="Cancelados" value={String(resumo.cancelados)} caption="no filtro" icon={<Ban />} />
+          )}
         </div>
 
-        <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
-          <Panel>
-            <PanelHeader
-              eyebrow="Histórico" title="Pedidos"
-              description={`${filtrados.length} no filtro`}
-              action={
-                <Button variant="outline" size="sm" disabled={filtrados.length === 0} onClick={() => baixarCsv(filtrados, contas)}>
-                  <Download className="size-4" /> Exportar CSV
-                </Button>
-              }
-            />
-            {filtrados.length === 0 ? (
-              <EmptyState illustration="clipboard" title="Nenhum pedido" description="Ajuste os filtros para ver outros pedidos." />
-            ) : (
-              <div className="overflow-x-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Horário</TableHead>
-                      <TableHead>Pedido</TableHead>
-                      <TableHead>Origem</TableHead>
-                      <TableHead>Cliente</TableHead>
-                      <TableHead>Pagamento</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead className="text-right">Total</TableHead>
-                      <TableHead className="text-right">Detalhes</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {grupos.map((g) => {
-                      const validosDoDia = g.pedidos.filter((p) => p.status !== "cancelado");
-                      const totalDoDia = validosDoDia.reduce((s, p) => s + Number(p.valor_total), 0);
-                      return (
-                        <Fragment key={g.dia}>
-                          <TableRow className="bg-admin-muted hover:bg-admin-muted">
-                            <TableCell colSpan={8} className="py-2 text-xs font-bold text-admin-muted-foreground">
-                              {labelDia(g.dia)} · {g.pedidos.length} pedido{g.pedidos.length === 1 ? "" : "s"} · Valor das vendas de {formatMoney(totalDoDia)}
-                            </TableCell>
-                          </TableRow>
-                          {g.pedidos.map((p) => (
-                            <TableRow key={p.id} className="cursor-pointer" onClick={() => setAberto(p)}>
-                              <TableCell>{formatHora(p.criado_em)}</TableCell>
-                              <TableCell className="font-bold">{codigoPedido(p)}</TableCell>
-                              <TableCell>
-                                <OrigemBadge origem={origemExibida(p)} conta={contaDe(p)} />
-                              </TableCell>
-                              <TableCell>{p.cliente_nome}</TableCell>
-                              <TableCell>{p.pagamento_metodo ? metodoLabel[p.pagamento_metodo] : "-"}</TableCell>
-                              <TableCell>
-                                <StatusBadge status={rotuloStatusPedido(p)} />
-                              </TableCell>
-                              <TableCell className="text-right font-bold">{formatMoney(p.valor_total)}</TableCell>
-                              <TableCell className="text-right">
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setAberto(p);
-                                  }}
-                                >
-                                  Ver
-                                </Button>
-                              </TableCell>
-                            </TableRow>
-                          ))}
-                        </Fragment>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
-              </div>
-            )}
-          </Panel>
+        <Indicadores
+          itens={[
+            { rotulo: "Pedidos", valor: resumo.pedidos, detalhe: "sem cancelados" },
+            { rotulo: "Receita", valor: formatMoney(resumo.receita), detalhe: `ticket ${formatMoney(resumo.ticket)}` },
+            { rotulo: "Cancelados", valor: resumo.cancelados, situacao: resumo.cancelados ? "erro" : undefined, detalhe: "no filtro" },
+          ]}
+        />
+        <p className="text-xs text-admin-muted-foreground">
+          Sem cancelados: {geral.total} desde sempre, {geral.hoje} hoje, {geral.ontem} ontem, {geral.mes} neste mês.
+        </p>
 
+        {filtrados.length === 0 ? (
           <Panel>
-            <PanelHeader eyebrow="Ranking" title="Mais vendidos" description="No filtro atual" />
-            {resumo.topProdutos.length === 0 ? (
-              <EmptyState illustration="chart" title="Sem vendas" description="Nenhum item vendido no filtro." />
-            ) : (
-              <ol className="divide-y divide-admin-border">
-                {resumo.topProdutos.map(([nome, v], idx) => (
-                  <li key={nome} className="flex items-center gap-3 px-5 py-3 text-sm">
-                    <b className="w-5 text-admin-muted-foreground">{idx + 1}</b>
-                    <span className="min-w-0 flex-1 truncate font-semibold">{nome}</span>
-                    <span className="text-right">
-                      <b>{v.qtd}x</b>
-                      <span className="block text-xs text-admin-muted-foreground">{formatMoney(v.total)}</span>
-                    </span>
-                  </li>
-                ))}
-              </ol>
-            )}
+            <EmptyState illustration="clipboard" title="Nenhum pedido" description="Ajuste os filtros para ver outros pedidos." />
           </Panel>
-        </div>
+        ) : (
+          <>
+            <Panel className="hidden overflow-x-auto md:block">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Horário</TableHead>
+                    <TableHead>Pedido</TableHead>
+                    <TableHead>Origem</TableHead>
+                    <TableHead>Cliente</TableHead>
+                    <TableHead>Pagamento</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead className="text-right">Total</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {grupos.map((g) => (
+                    <Fragment key={g.dia}>
+                      <TableRow className="bg-admin-muted hover:bg-admin-muted">
+                        <TableCell colSpan={7} className="py-2 text-xs font-bold text-admin-muted-foreground">
+                          {cabecalhoDia(g)}
+                        </TableCell>
+                      </TableRow>
+                      {g.pedidos.map((p) => (
+                        <TableRow key={p.id} className="cursor-pointer" onClick={() => setAberto(p)}>
+                          <TableCell>{formatHora(p.criado_em)}</TableCell>
+                          <TableCell>
+                            <button type="button" className={cn("min-h-9 font-extrabold underline-offset-4 hover:underline", COR_SITUACAO[situacaoDoPedido(p)])}>
+                              {codigoPedido(p)}
+                            </button>
+                          </TableCell>
+                          <TableCell>
+                            <OrigemBadge origem={origemExibida(p)} conta={contaDe(p)} />
+                          </TableCell>
+                          <TableCell>{p.cliente_nome}</TableCell>
+                          <TableCell>{p.pagamento_metodo ? metodoLabel[p.pagamento_metodo] : "-"}</TableCell>
+                          <TableCell>
+                            <SeloStatus pedido={p} />
+                          </TableCell>
+                          <TableCell className="text-right font-bold tabular-nums">{formatMoney(p.valor_total)}</TableCell>
+                        </TableRow>
+                      ))}
+                    </Fragment>
+                  ))}
+                </TableBody>
+              </Table>
+            </Panel>
+
+            <div className="space-y-4 md:hidden">
+              {grupos.map((g) => (
+                <section key={g.dia} className="space-y-2">
+                  <h2 className="text-xs font-bold text-admin-muted-foreground">{cabecalhoDia(g)}</h2>
+                  {g.pedidos.map((p) => (
+                    <button key={p.id} type="button" onClick={() => setAberto(p)} className="block w-full space-y-1 rounded-xl border border-admin-border bg-admin-card p-3 text-left">
+                      <span className="flex items-center justify-between gap-2">
+                        <b className={cn("text-lg tabular-nums", COR_SITUACAO[situacaoDoPedido(p)])}>{codigoPedido(p)}</b>
+                        <SeloStatus pedido={p} />
+                      </span>
+                      <span className="block truncate text-sm font-bold">{p.cliente_nome}</span>
+                      <span className="flex items-center gap-2 text-xs text-admin-muted-foreground">
+                        {formatHora(p.criado_em)}
+                        <OrigemBadge origem={origemExibida(p)} conta={contaDe(p)} />
+                        {p.pagamento_metodo ? metodoLabel[p.pagamento_metodo] : ""}
+                        <b className="ml-auto text-sm tabular-nums text-admin-foreground">{formatMoney(p.valor_total)}</b>
+                      </span>
+                    </button>
+                  ))}
+                </section>
+              ))}
+            </div>
+          </>
+        )}
+
+        {resumo.topProdutos.length > 0 && (
+          <Recolhido titulo="Mais vendidos no filtro">
+            <ol className="divide-y divide-admin-border">
+              {resumo.topProdutos.map(([nome, v], idx) => (
+                <li key={nome} className="flex items-center gap-3 py-2">
+                  <b className="w-5 text-admin-muted-foreground">{idx + 1}</b>
+                  <span className="min-w-0 flex-1 truncate font-semibold">{nome}</span>
+                  <span className="text-right">
+                    <b>{v.qtd}x</b>
+                    <span className="block text-xs text-admin-muted-foreground">{formatMoney(v.total)}</span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </Recolhido>
+        )}
       </div>
 
       <Dialog open={!!aberto} onOpenChange={(v) => !v && setAberto(null)}>
         {aberto && (
-          <DialogContent className={painelLateral}>
-            <DialogHeader className="text-left">
-              <OrigemBadge origem={origemExibida(aberto)} conta={contaDe(aberto)} altura={22} className="self-start" />
-              <DialogTitle className="text-2xl font-extrabold">Pedido {codigoPedido(aberto)}</DialogTitle>
-              <DialogDescription>Recebido em {formatDataHora(aberto.criado_em)}</DialogDescription>
+          <DialogContent className={cn(painelLateral, "flex flex-col gap-0 overflow-hidden p-0 max-sm:pb-0")}>
+            <DialogHeader className="border-b border-admin-border p-4 pr-14 text-left sm:px-5 sm:pr-14">
+              <div className="flex flex-wrap items-center gap-2">
+                <OrigemBadge origem={origemExibida(aberto)} conta={contaDe(aberto)} altura={22} />
+                <SeloStatus pedido={aberto} />
+              </div>
+              <DialogTitle className="text-2xl font-extrabold">
+                <span className={cn("tabular-nums", COR_SITUACAO[situacaoDoPedido(aberto)])}>{codigoPedido(aberto)}</span> {aberto.cliente_nome}
+              </DialogTitle>
+              <DialogDescription className="sr-only">Detalhes do pedido</DialogDescription>
             </DialogHeader>
-            <DetalhePedidoCorpo pedido={aberto} totalPedidosDoCliente={aberto.cliente_id ? pedidosPorCliente.get(aberto.cliente_id) : undefined} />
-            <Button variant="outline" className="h-11" onClick={() => imprimirComanda(aberto, nomeLoja)}>
-              Imprimir comanda
-            </Button>
+            <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-5">
+              <DetalhePedidoCorpo pedido={aberto} totalPedidosDoCliente={aberto.cliente_id ? pedidosPorCliente.get(aberto.cliente_id) : undefined} />
+            </div>
+            <div className="border-t border-admin-border p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-5">
+              <Button variant="outline" className="h-11" onClick={() => imprimirComanda(aberto, nomeLoja)}>
+                <Printer /> Imprimir comanda
+              </Button>
+            </div>
           </DialogContent>
         )}
       </Dialog>

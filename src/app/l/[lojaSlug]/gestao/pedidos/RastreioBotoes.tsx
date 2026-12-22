@@ -49,7 +49,7 @@ export function usePosicoes(ids: string[]): Record<string, string> | null {
 export function EstadoRastreioLinha({ atualizadoEm, agora }: { atualizadoEm: string | null; agora: number }) {
   const e = estadoRastreio(atualizadoEm, agora);
   return (
-    <p className={cn("flex items-center gap-1.5 text-xs font-bold", e.tipo === "antigo" ? "text-admin-warning-foreground" : "text-admin-muted-foreground")}>
+    <p className={cn("flex items-center gap-1.5 text-xs font-bold", e.tipo === "antigo" ? "text-sit-pendente" : "text-admin-muted-foreground")}>
       <MapPin className="size-3.5 shrink-0" />
       {e.tipo === "aguardando" ? "Rastreio aguardando início" : e.tipo === "atualizado" ? `Posição atualizada às ${formatHora(e.quando)}` : `Última posição antiga, das ${formatHora(e.quando)}`}
     </p>
@@ -117,7 +117,7 @@ export function RastreioBotoes({ pedido, grande }: { pedido: PedidoAdmin; grande
           <Copiar url={links.entregador} rotulo="link do entregador" />
         </div>
       ) : (
-        <p className="text-xs text-admin-destructive">Não foi possível gerar o link do entregador. Recarregue a página.</p>
+        <p className="text-xs text-sit-erro">Não foi possível gerar o link do entregador. Recarregue a página.</p>
       )}
       <div className="flex gap-2">
         <Button asChild variant="outline" className={classe}>

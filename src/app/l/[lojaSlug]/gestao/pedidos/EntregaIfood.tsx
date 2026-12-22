@@ -109,7 +109,7 @@ export function EntregaIfood({ pedido }: { pedido: PedidoAdmin }) {
 
       {ativa ? (
         <>
-          <p className="text-sm font-bold" aria-live="polite">{rotuloEntregaIfood(dados?.estado)}</p>
+          <p className="text-sm font-extrabold text-sit-entrega" aria-live="polite">{rotuloEntregaIfood(dados?.estado)}</p>
           {typeof dados?.valorFrete === "number" && <p className="text-xs text-admin-muted-foreground">Frete cobrado da loja pelo iFood: {formatMoney(dados.valorFrete)}</p>}
           {dados?.codigo && dados.estado !== "concluida" && (
             <p className="rounded-lg bg-admin-muted px-3 py-2 text-sm">
@@ -134,7 +134,7 @@ export function EntregaIfood({ pedido }: { pedido: PedidoAdmin }) {
           )}
 
           {endereco && (
-            <div className="space-y-2 rounded-lg bg-admin-warning-soft p-3 text-sm font-semibold text-admin-warning-foreground">
+            <div className="space-y-2 rounded-lg bg-sit-pendente-suave p-3 text-sm font-semibold text-sit-pendente">
               <p>O cliente pediu para mudar o endereço de entrega. Responda em até {endereco.restanteMin} min (depois o iFood recusa sozinho).</p>
               <div className="flex gap-2">
                 <Button size="sm" disabled={ocupado} onClick={() => rodar(() => responderEnderecoEntregaIfood(pedido.id, "aceitar"), "Mudança de endereço aceita.")}>Aceitar</Button>
@@ -154,16 +154,16 @@ export function EntregaIfood({ pedido }: { pedido: PedidoAdmin }) {
         </>
       ) : (
         <>
-          {dados?.estado === "falhou" && dados.erro && <p className="rounded-lg bg-red-50 p-3 text-sm font-semibold text-red-900">Da última vez: {dados.erro}</p>}
+          {dados?.estado === "falhou" && dados.erro && <p className="rounded-lg bg-sit-erro-suave p-3 text-sm font-semibold text-sit-erro">Da última vez: {dados.erro}</p>}
           {dados?.estado === "cancelada" && <p className="text-sm text-admin-muted-foreground">A entrega anterior foi cancelada. Dá para chamar outro entregador.</p>}
           <p className="text-xs text-admin-muted-foreground">O iFood cobra o frete da loja. Você vê o valor antes de confirmar.</p>
-          <Button className="h-11" disabled={cotando || ocupado} onClick={abrirCotacao}>
+          <Button variant="outline" className="h-11 w-full" disabled={cotando || ocupado} onClick={abrirCotacao}>
             <Bike /> {cotando ? "Consultando o iFood…" : "Chamar entregador iFood"}
           </Button>
         </>
       )}
 
-      {aviso && <p role={aviso.tipo === "erro" ? "alert" : "status"} className={aviso.tipo === "erro" ? "text-sm font-semibold text-red-700" : "text-sm font-semibold text-emerald-700"}>{aviso.texto}</p>}
+      {aviso && <p role={aviso.tipo === "erro" ? "alert" : "status"} className={aviso.tipo === "erro" ? "text-sm font-semibold text-sit-erro" : "text-sm font-semibold text-sit-pronto"}>{aviso.texto}</p>}
 
       <Dialog open={!!cotacao} onOpenChange={(o) => !o && !ocupado && setCotacao(null)}>
         <DialogContent className="max-w-md">
@@ -179,7 +179,7 @@ export function EntregaIfood({ pedido }: { pedido: PedidoAdmin }) {
               <div className="flex justify-between"><dt>Prazo estimado</dt><dd>{cotacao.c.prazoMinMin} a {cotacao.c.prazoMaxMin} min</dd></div>
             </dl>
           )}
-          {aviso?.tipo === "erro" && <p role="alert" className="text-sm font-semibold text-red-700">{aviso.texto}</p>}
+          {aviso?.tipo === "erro" && <p role="alert" className="text-sm font-semibold text-sit-erro">{aviso.texto}</p>}
           <DialogFooter className="gap-2 sm:gap-2">
             <Button variant="ghost" disabled={ocupado} onClick={() => setCotacao(null)}>Voltar</Button>
             <Button disabled={ocupado} onClick={confirmar}>{ocupado ? "Chamando…" : "Confirmar e chamar"}</Button>
