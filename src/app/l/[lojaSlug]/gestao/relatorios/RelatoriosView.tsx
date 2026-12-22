@@ -2,10 +2,10 @@
 
 import { useMemo, useState } from "react";
 import { useParams } from "next/navigation";
-import { Banknote, Download, Lightbulb, Receipt, ShoppingBag, UtensilsCrossed } from "lucide-react";
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Download, Lightbulb } from "lucide-react";
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
-import { EmptyState, KpiCard, PageHeader, Panel, PanelHeader, Segmented } from "@/components/admin/mesaviva/shared";
+import { COR_SITUACAO, EmptyState, Indicadores, PageHeader, Panel, PanelHeader, Segmented } from "@/components/admin/mesaviva/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { baixarCSV } from "@/lib/csv";
 import { addDias, dataSP, inicioDoDiaSPemUTC } from "@/lib/fuso";
@@ -32,7 +32,27 @@ const tooltipProps = {
   cursor: { fill: "var(--admin-muted)" },
 };
 
-export function RelatoriosView({ nomeLoja, pedidos }: { nomeLoja: string; pedidos: PedidoRelatorio[] }) {
+const MESES_ABREV = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+
+// total acumulado de clientes por mês, nos últimos 6 meses (o mês atual vai até agora)
+function crescimentoDaBase(entradas: string[], agora: Date) {
+  return Array.from({ length: 6 }, (_, i) => {
+    const d = new Date(agora.getFullYear(), agora.getMonth() - (5 - i), 1);
+    const fim = i === 5 ? agora : new Date(d.getFullYear(), d.getMonth() + 1, 1);
+    return { label: `${MESES_ABREV[d.getMonth()]}/${String(d.getFullYear()).slice(2)}`, total: entradas.filter((e) => new Date(e) < fim).length };
+  });
+}
+
+export function RelatoriosView({
+  nomeLoja,
+  pedidos,
+  entradasClientes,
+}: {
+  nomeLoja: string;
+  pedidos: PedidoRelatorio[];
+  /** quando cada cliente entrou na base; null se não deu pra ler */
+  entradasClientes: string[] | null;
+}) {
   const { lojaSlug } = useParams<{ lojaSlug: string }>();
   const [periodo, setPeriodo] = useState<Periodo>("30 dias");
   const [agora] = useState(() => new Date());
@@ -112,78 +132,75 @@ export function RelatoriosView({ nomeLoja, pedidos }: { nomeLoja: string; pedido
     ]);
   }
 
+  const delta = (a: number, b: number | undefined) => {
+    const v = b === undefined ? undefined : variacao(a, b);
+    return v ? <span className={cn("font-bold", v.startsWith("-") ? COR_SITUACAO.erro : COR_SITUACAO.pronto)}>{v}</span> : undefined;
+  };
+  // no celular o valor em reais precisa caber em um terço da tela, sem quebrar
+  const dinheiro = (v: string) => <span className="whitespace-nowrap text-[15px] sm:text-2xl">{v}</span>;
+  const complementos = [
+    plural(atual.itensVendidos, "item vendido", "itens vendidos"),
+    atual.clientesDistintos > 0 ? `${atual.clientesRecorrentes} de ${atual.clientesDistintos} clientes pediram mais de uma vez` : null,
+    atual.taxasEntrega > 0
+      ? `faturamento inclui ${formatMoney(atual.taxasEntrega)} de taxa de entrega (${plural(atual.pedidosEntrega, "pedido", "pedidos")})`
+      : null,
+    atual.descontoDado > 0 ? `${formatMoney(atual.descontoDado)} dados em promoções` : null,
+  ].filter(Boolean);
+  const horariosFortes = calor.matriz
+    .flatMap((linha, dia) => linha.map((n, hora) => ({ dia, hora, n })))
+    .filter((h) => h.n > 0)
+    .sort((a, b) => b.n - a.n)
+    .slice(0, 5);
+  const evolucao = entradasClientes ? crescimentoDaBase(entradasClientes, agora) : null;
+
   return (
     <AppShell lojaSlug={lojaSlug} nomeLoja={nomeLoja}>
-      <div className="space-y-6">
+      <div className="space-y-4">
         <PageHeader
           title="Relatórios"
-          description="Como a sua loja está vendendo: o que sai mais, quando e como o cliente paga. Só pedidos pagos entram."
+          description="Só pedidos pagos entram."
           action={
             <div className="flex flex-wrap items-center gap-2">
+              <Segmented items={periodos} value={periodo} onChange={(v) => setPeriodo(v as Periodo)} />
               {atual.pedidos > 0 && (
-                <Button variant="outline" size="sm" onClick={exportarCsv}>
+                <Button variant="outline" size="sm" className="h-11" onClick={exportarCsv}>
                   <Download /> Exportar CSV
                 </Button>
               )}
-              <Segmented items={periodos} value={periodo} onChange={(v) => setPeriodo(v as Periodo)} />
             </div>
           }
         />
 
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <KpiCard
-            label="Pedidos"
-            value={String(atual.pedidos)}
-            change={anterior ? variacao(atual.pedidos, anterior.pedidos) : undefined}
-            caption={anterior ? "vs. período anterior" : "pagos no período"}
-            icon={<ShoppingBag />}
+        <div>
+          <Indicadores
+            itens={[
+              { rotulo: "Pedidos", valor: String(atual.pedidos), detalhe: delta(atual.pedidos, anterior?.pedidos) },
+              { rotulo: "Faturamento", valor: dinheiro(formatMoney(atual.faturamento)), detalhe: delta(atual.faturamento, anterior?.faturamento) },
+              { rotulo: "Ticket médio", valor: dinheiro(formatMoney(atual.ticketMedio)), detalhe: delta(atual.ticketMedio, anterior?.ticketMedio) },
+            ]}
           />
-          <KpiCard
-            label="Faturamento"
-            value={formatMoney(atual.faturamento)}
-            change={anterior ? variacao(atual.faturamento, anterior.faturamento) : undefined}
-            caption={
-              atual.taxasEntrega > 0
-                ? `inclui ${formatMoney(atual.taxasEntrega)} de taxa de entrega (${atual.pedidosEntrega} ${atual.pedidosEntrega === 1 ? "pedido" : "pedidos"})`
-                : anterior
-                  ? "vs. período anterior"
-                  : "inclui pedidos do iFood"
-            }
-            icon={<Banknote />}
-          />
-          <KpiCard
-            label="Ticket médio"
-            value={formatMoney(atual.ticketMedio)}
-            change={anterior ? variacao(atual.ticketMedio, anterior.ticketMedio) : undefined}
-            caption={atual.descontoDado > 0 ? `${formatMoney(atual.descontoDado)} dados em promoções` : "por pedido"}
-            icon={<Receipt />}
-          />
-          <KpiCard
-            label="Itens vendidos"
-            value={String(atual.itensVendidos)}
-            caption={
-              atual.clientesDistintos > 0
-                ? `${atual.clientesRecorrentes} de ${atual.clientesDistintos} clientes pediram mais de uma vez`
-                : "unidades no período"
-            }
-            icon={<UtensilsCrossed />}
-          />
+          <p className="mt-2 text-xs text-admin-muted-foreground">
+            {complementos.join(" · ")}.{anterior && " Percentuais comparam com o período anterior."}
+          </p>
         </div>
 
         {destaques.length > 0 && (
-          <section className="rounded-2xl border border-admin-primary/20 bg-admin-primary-soft/60 p-5">
-            <p className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.08em] text-admin-primary">
-              <Lightbulb className="size-4" /> O que os números dizem
-            </p>
-            <ul className="mt-3 grid gap-x-8 gap-y-2 text-sm font-semibold sm:grid-cols-2">
-              {destaques.map((f) => (
-                <li key={f} className="flex gap-2">
-                  <span className="mt-2 size-1.5 shrink-0 rounded-full bg-admin-primary" aria-hidden />
-                  {f}
-                </li>
-              ))}
-            </ul>
-          </section>
+          <details className="group rounded-xl border border-admin-border bg-admin-card px-4 text-sm">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 py-2 font-semibold">
+              <Lightbulb className="size-4 shrink-0" aria-hidden />
+              <span className="min-w-0 flex-1">{destaques[0]}</span>
+              {destaques.length > 1 && (
+                <span className="shrink-0 text-xs font-bold text-admin-muted-foreground underline group-open:hidden">mais {destaques.length - 1}</span>
+              )}
+            </summary>
+            {destaques.length > 1 && (
+              <ul className="space-y-1.5 pb-3 pl-6">
+                {destaques.slice(1).map((f) => (
+                  <li key={f}>{f}</li>
+                ))}
+              </ul>
+            )}
+          </details>
         )}
 
         {atual.pedidos === 0 ? (
@@ -192,8 +209,8 @@ export function RelatoriosView({ nomeLoja, pedidos }: { nomeLoja: string; pedido
           </Panel>
         ) : (
           <>
-            <div className="grid gap-6 xl:grid-cols-2">
-              <Panel>
+            <div className="grid gap-4 lg:grid-cols-2">
+              <Panel className="min-w-0">
                 <PanelHeader
                   title="Mais vendidos"
                   description={`Top 10 do período, por ${ordem === "Quantidade" ? "unidades vendidas" : "receita"}`}
@@ -212,14 +229,14 @@ export function RelatoriosView({ nomeLoja, pedidos }: { nomeLoja: string; pedido
                         </span>
                       </div>
                       <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-admin-muted">
-                        <div className="h-full rounded-full bg-admin-primary" style={{ width: `${((ordem === "Quantidade" ? p.quantidade : p.receita) / maxVendido) * 100}%` }} />
+                        <div className="h-full rounded-full bg-admin-ink" style={{ width: `${((ordem === "Quantidade" ? p.quantidade : p.receita) / maxVendido) * 100}%` }} />
                       </div>
                     </li>
                   ))}
                 </ol>
               </Panel>
 
-              <Panel>
+              <Panel className="min-w-0">
                 <PanelHeader
                   title="Vendas por dia da semana"
                   description={melhorDia.pedidos > 0 ? `Melhor dia: ${melhorDia.dia} (${plural(melhorDia.pedidos, "pedido", "pedidos")})` : undefined}
@@ -231,7 +248,7 @@ export function RelatoriosView({ nomeLoja, pedidos }: { nomeLoja: string; pedido
                       <XAxis dataKey="dia" tickLine={false} axisLine={false} fontSize={11} />
                       <YAxis tickLine={false} axisLine={false} fontSize={11} allowDecimals={false} />
                       <Tooltip {...tooltipProps} formatter={(v) => [plural(Number(v), "pedido", "pedidos"), ""]} />
-                      <Bar dataKey="pedidos" fill="var(--admin-primary)" radius={[6, 6, 0, 0]} />
+                      <Bar dataKey="pedidos" fill="var(--admin-ink)" radius={[6, 6, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
@@ -240,11 +257,20 @@ export function RelatoriosView({ nomeLoja, pedidos }: { nomeLoja: string; pedido
 
             <Panel>
               <PanelHeader
-                eyebrow="Mapa de calor"
                 title="Horários de pico"
                 description={pico ? `Mais movimentado: ${NOMES_DIAS[pico.dia]} às ${pico.hora}h (${plural(pico.n, "pedido", "pedidos")}). Horário de Brasília.` : undefined}
               />
-              <div className="overflow-x-auto p-5">
+              <ol className="divide-y divide-admin-border px-4 py-1 md:hidden">
+                {horariosFortes.map((h) => (
+                  <li key={`${h.dia}-${h.hora}`} className="flex items-baseline justify-between gap-3 py-2 text-sm">
+                    <span className="font-bold">
+                      {NOMES_DIAS[h.dia]} às {h.hora}h
+                    </span>
+                    <span className="text-admin-muted-foreground">{plural(h.n, "pedido", "pedidos")}</span>
+                  </li>
+                ))}
+              </ol>
+              <div className="hidden overflow-x-auto p-4 md:block">
                 <div className="min-w-[34rem]">
                   <div className="grid gap-1" style={{ gridTemplateColumns: `2.5rem repeat(${horasVisiveis.length}, minmax(0, 1fr))` }}>
                     <span />
@@ -262,8 +288,8 @@ export function RelatoriosView({ nomeLoja, pedidos }: { nomeLoja: string; pedido
                             <div
                               key={h}
                               title={`${nome} ${h}h: ${plural(n, "pedido", "pedidos")}`}
-                              className={cn("grid h-8 place-items-center rounded-md text-[10px] font-extrabold", n === 0 ? "bg-admin-muted" : n / calor.max > 0.55 ? "text-admin-primary-foreground" : "text-admin-primary")}
-                              style={n === 0 ? undefined : { backgroundColor: `color-mix(in oklch, var(--admin-primary) ${Math.round(12 + (n / calor.max) * 88)}%, transparent)` }}
+                              className={cn("grid h-8 place-items-center rounded-md text-[10px] font-extrabold", n === 0 ? "bg-admin-muted" : n / calor.max > 0.55 ? "text-admin-ink-foreground" : "text-admin-foreground")}
+                              style={n === 0 ? undefined : { backgroundColor: `color-mix(in oklch, var(--admin-ink) ${Math.round(12 + (n / calor.max) * 88)}%, transparent)` }}
                             >
                               {n > 0 ? n : ""}
                             </div>
@@ -276,12 +302,31 @@ export function RelatoriosView({ nomeLoja, pedidos }: { nomeLoja: string; pedido
               </div>
             </Panel>
 
-            <div className="grid gap-6 xl:grid-cols-2">
+            <div className="grid gap-4 lg:grid-cols-2">
               <TabelaPartes titulo="Por origem" descricao="De onde vieram os pedidos" coluna="Origem" linhas={atual.porOrigem.map((o) => ({ nome: o.origem, pedidos: o.pedidos, receita: o.receita }))} total={atual.faturamento} />
               <TabelaPartes titulo="Formas de pagamento" descricao="Como o cliente pagou" coluna="Forma" linhas={atual.porMetodo.map((m) => ({ nome: m.metodo, pedidos: m.pedidos, receita: m.receita }))} total={atual.faturamento} />
             </div>
           </>
         )}
+
+        <Panel className="min-w-0">
+          <PanelHeader title="Crescimento da base de clientes" description="Total acumulado nos últimos 6 meses (site, integrações e cadastros). Não muda com o período escolhido." />
+          {evolucao ? (
+            <div className="h-56 p-4">
+              <ResponsiveContainer>
+                <AreaChart data={evolucao} margin={{ left: -20, right: 5 }}>
+                  <CartesianGrid vertical={false} stroke="var(--admin-border)" />
+                  <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={11} />
+                  <YAxis tickLine={false} axisLine={false} allowDecimals={false} fontSize={11} />
+                  <Tooltip {...tooltipProps} formatter={(v) => [plural(Number(v), "cliente", "clientes"), ""]} />
+                  <Area dataKey="total" stroke="var(--admin-ink)" fill="var(--admin-ink)" fillOpacity={0.08} strokeWidth={2.5} />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          ) : (
+            <p role="status" className="p-4 text-sm text-admin-muted-foreground">Indisponível agora.</p>
+          )}
+        </Panel>
       </div>
     </AppShell>
   );
@@ -300,7 +345,7 @@ function TabelaPartes({
   total: number;
 }) {
   return (
-    <Panel>
+    <Panel className="min-w-0">
       <PanelHeader title={titulo} description={descricao} />
       <ul className="space-y-4 p-5">
         {linhas.map((l) => {
@@ -315,7 +360,7 @@ function TabelaPartes({
               </div>
               <div className="mt-1.5 flex items-center gap-3">
                 <div className="h-2 flex-1 overflow-hidden rounded-full bg-admin-muted">
-                  <div className="h-full rounded-full bg-admin-primary" style={{ width: `${pct}%` }} />
+                  <div className="h-full rounded-full bg-admin-ink" style={{ width: `${pct}%` }} />
                 </div>
                 <span className="w-10 text-right text-xs font-bold tabular-nums text-admin-muted-foreground">{total > 0 ? `${pct}%` : "—"}</span>
               </div>

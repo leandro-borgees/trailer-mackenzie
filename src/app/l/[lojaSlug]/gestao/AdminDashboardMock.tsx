@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useMemo } from "react";
 import { usePedidos } from "@/lib/pedidos/pedidos-store";
 import { useParams } from "next/navigation";
 import { AdminDashboardView } from "./AdminDashboardView";
@@ -9,7 +9,6 @@ import { demonstracaoDoTurno } from "@/lib/mock/pico";
 import type { DashboardStats, PeriodoStats, VendaDoDia } from "@/lib/data/dashboard";
 import type { PedidoAdmin } from "@/lib/types";
 
-const STORAGE_KEY = "trailler:loja-aberta";
 const FUSO = "America/Sao_Paulo";
 const diasSemana = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 
@@ -45,32 +44,9 @@ export function AdminDashboardMock({ nomeLoja }: { nomeLoja: string }) {
   const { pedidos, pedidosAdmin } = usePedidos();
   const { lojaSlug } = useParams<{ lojaSlug: string }>();
   const [demo] = useState(() => demonstracaoDoTurno(Date.now()));
-  const [aberto, setAberto] = useState(true);
   // capturado uma vez (não Date.now() direto no cálculo memoizado, que o
   // lint de pureza do React rejeita dentro de useMemo).
   const [agora] = useState(() => new Date());
-
-  useEffect(() => {
-    try {
-      const salvo = window.localStorage.getItem(STORAGE_KEY);
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- carrega o estado salvo só depois da hidratação, de propósito (evita mismatch de SSR)
-      if (salvo !== null) setAberto(salvo === "true");
-    } catch {
-      // sem persistência — segue com "aberta" por padrão.
-    }
-  }, []);
-
-  function onToggleAberto() {
-    setAberto((atual) => {
-      const novo = !atual;
-      try {
-        window.localStorage.setItem(STORAGE_KEY, String(novo));
-      } catch {
-        // idem.
-      }
-      return novo;
-    });
-  }
 
   const stats = useMemo<DashboardStats>(() => {
     const pagos = pedidos.filter((p) => p.status === "recebido" || p.status === "em_preparo" || p.status === "finalizado" || p.status === "retirado");
@@ -130,10 +106,12 @@ export function AdminDashboardMock({ nomeLoja }: { nomeLoja: string }) {
   }, [pedidos, agora]);
 
   return (
-    <AdminDashboardView nomeLoja={nomeLoja} aberto={aberto} onToggleAberto={onToggleAberto} stats={stats}
-      topo={
-        <VisaoDoTurno demonstracao lojaSlug={lojaSlug} pedidosIniciais={pedidosAdmin()} disputasIniciais={[]} dados={demo.dados} agoraInicial={demo.agora} contagem={demo.contagem} />
-      }
+    <AdminDashboardView
+      nomeLoja={nomeLoja}
+      stats={stats}
+      turno={(encaixes) => (
+        <VisaoDoTurno {...encaixes} demonstracao lojaSlug={lojaSlug} pedidosIniciais={pedidosAdmin()} disputasIniciais={[]} dados={demo.dados} agoraInicial={demo.agora} contagem={demo.contagem} />
+      )}
     />
   );
 }
