@@ -473,7 +473,7 @@ export function ClientesView({
             <DialogTitle>{editandoId ? "Editar cliente" : "Cadastrar cliente"}</DialogTitle>
             <DialogDescription>Para clientes do balcão, telefone ou indicação. Só o nome é obrigatório.</DialogDescription>
           </DialogHeader>
-          <form onSubmit={salvarCliente} noValidate className="grid gap-4">
+          <form onSubmit={salvarCliente} className="grid gap-4">
             <div>
               <label htmlFor="cli-nome" className="mb-1.5 block text-xs font-bold text-admin-muted-foreground">
                 Nome

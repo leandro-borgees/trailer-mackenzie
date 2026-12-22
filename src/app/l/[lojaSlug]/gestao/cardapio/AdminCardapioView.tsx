@@ -262,8 +262,10 @@ export function AdminCardapioView({
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    // linha de tamanho sem preço e sem nome próprio (os "P"/"G" sugeridos) é ignorada; preço digitado errado não
-    const tamanhoRuim = tamanhos.some((t) => t.preco.trim() !== "" && (!t.nome.trim() || !(Number(t.preco) > 0)));
+    // os "P"/"G" sugeridos sem preço são ignorados; preço errado ou tamanho com nome próprio sem preço, não
+    const tamanhoRuim = tamanhos.some((t) =>
+      t.preco.trim() ? !t.nome.trim() || !(Number(t.preco) > 0) : !["", "P", "G"].includes(t.nome.trim()),
+    );
     const problemaDados = !nome.trim()
       ? "Informe o nome do produto."
       : temTamanhos
@@ -490,7 +492,7 @@ export function AdminCardapioView({
             <DialogTitle>Cadastrar produto</DialogTitle>
             <DialogDescription>Aparece no cardápio assim que for cadastrado.</DialogDescription>
           </DialogHeader>
-          <form onSubmit={handleSubmit} noValidate className="grid gap-4 sm:grid-cols-2">
+          <form onSubmit={handleSubmit} className="grid gap-4 sm:grid-cols-2">
             <div className="sm:col-span-2">
               <label className="mb-1.5 block text-xs font-bold text-admin-muted-foreground">Foto do produto</label>
               <button
