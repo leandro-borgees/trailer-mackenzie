@@ -12,7 +12,7 @@ if (!PG_BIN || !PG_DEPS) {
   process.exit(2);
 }
 const pg = createRequire(join(PG_DEPS, "package.json"))("pg");
-const pendentes = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "migrations-pendentes");
+const pendentes = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "migrations-aplicadas");
 const porta = 54995;
 const dados = mkdtempSync(join(tmpdir(), "mp-pg-"));
 execFileSync(join(PG_BIN, "initdb"), ["-D", dados, "-U", "postgres", "-A", "trust", "-E", "UTF8", "--locale=C"], { stdio: "ignore" });
@@ -49,7 +49,7 @@ await db.query(`
   insert into configuracoes_pagamento_secretas values ('${L}', 'TOKEN_MANUAL');
   insert into perfis_mercadopago_clientes values ('${U}', '${L}', 'cus_antigo');
 `);
-await db.query(readFileSync(join(pendentes, "mercadopago_oauth.sql"), "utf8"));
+await db.query(readFileSync(join(pendentes, "2026-12-22_mercadopago_oauth.sql"), "utf8"));
 
 const chave = () => um("select mercadopago_public_key from loja_config");
 const conectar = (pk, refresh) =>
@@ -89,7 +89,7 @@ for (const papel of ["anon", "authenticated"]) {
   await db.query("reset role");
 }
 
-await db.query(readFileSync(join(pendentes, "_rollback_mercadopago_oauth.sql"), "utf8"));
+await db.query(readFileSync(join(pendentes, "_rollback_2026-12-22_mercadopago_oauth.sql"), "utf8"));
 ok("rollback remove a tabela", (await um("select to_regclass('public.mercadopago_conexoes')")) === null);
 ok("rollback não deixa par misturado", (await chave()) === null, await chave());
 
