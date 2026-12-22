@@ -1,7 +1,12 @@
 import { notFound } from "next/navigation";
 import { getProduto } from "@/lib/data/produtos";
 import { getLojaPorSlug } from "@/lib/data/lojas";
+import { getLojaAberta } from "@/lib/data/loja-config";
+import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
+import { viewportCliente } from "@/components/cliente/viewport";
 import { ProdutoClient } from "./ProdutoClient";
+
+export const viewport = viewportCliente;
 
 export default async function ProdutoPage({ params }: { params: Promise<{ lojaSlug: string; id: string }> }) {
   const { lojaSlug, id } = await params;
@@ -11,5 +16,7 @@ export default async function ProdutoPage({ params }: { params: Promise<{ lojaSl
   const produto = await getProduto(id, loja.id, { paraCliente: true });
   if (!produto) notFound();
 
-  return <ProdutoClient produto={produto} />;
+  const aberta = isSupabaseConfigured ? await getLojaAberta(loja.id) : true;
+
+  return <ProdutoClient produto={produto} aberta={aberta} />;
 }

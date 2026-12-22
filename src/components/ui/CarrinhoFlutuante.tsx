@@ -4,28 +4,25 @@ import Link from "next/link";
 import { useCarrinho } from "@/lib/cart/cart-context";
 import { useLoja } from "@/lib/loja/loja-context";
 import { formatMoney } from "@/lib/format";
-import { IconCart } from "@/components/icons";
 
-/** Barra persistente acima da navegação inferior — some quando o carrinho
- * está vazio, some no /pagamento (lá o resumo já cumpre esse papel). */
+/** Barra do carrinho acima do menu inferior (só no celular; no computador o
+ * cardápio tem o carrinho em coluna própria). */
 export function CarrinhoFlutuante() {
   const { itens, total, quantidadeTotal } = useCarrinho();
   const { href } = useLoja();
   if (itens.length === 0) return null;
 
   return (
-    <div className="fixed inset-x-0 bottom-[calc(68px+env(safe-area-inset-bottom))] z-20 border-t border-line bg-card/95 p-3 backdrop-blur-md lg:inset-x-auto lg:right-6 lg:bottom-6 lg:w-[360px] lg:rounded-2xl lg:border lg:shadow-xl">
+    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(68px+env(safe-area-inset-bottom))] z-20 px-3 pb-1 lg:hidden">
       <Link
         href={href("/pagamento")}
-        className="mx-auto flex h-14 w-full max-w-[640px] items-center justify-between gap-3 rounded-xl bg-orange px-4 text-white no-underline shadow-[0_14px_32px_-10px_rgba(34,30,28,.4)] transition-transform active:scale-[0.985]"
+        className="pointer-events-auto mx-auto flex h-14 w-full max-w-[640px] items-center justify-between gap-3 rounded-full bg-grafite pr-5 pl-3 text-white no-underline shadow-[0_10px_24px_rgba(0,0,0,.2)]"
       >
-        <span className="flex items-center gap-3">
-          <IconCart className="h-5 w-5" />
-          <span className="text-[0.95rem] font-extrabold">
-            {quantidadeTotal} {quantidadeTotal === 1 ? "item" : "itens"} · {formatMoney(total)}
-          </span>
+        <span className="flex items-center gap-3 text-[0.95rem] font-extrabold">
+          <span className="flex h-8 min-w-8 items-center justify-center rounded-full bg-white px-1.5 text-dark">{quantidadeTotal}</span>
+          Ver carrinho
         </span>
-        <span className="text-[0.9rem] font-extrabold">Ver carrinho</span>
+        <span className="text-[1.05rem] font-extrabold">{formatMoney(total)}</span>
       </Link>
     </div>
   );
