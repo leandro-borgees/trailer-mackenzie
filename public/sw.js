@@ -9,16 +9,18 @@ self.addEventListener("push", (event) => {
       body: dados.corpo,
       icon: "/icons/icon-192.png",
       badge: "/icons/icon-192.png",
-      data: { url: dados.url || "/cardapio" },
+      data: { url: dados.url },
     }),
   );
 });
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const url = event.notification.data?.url || "/cardapio";
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((janelas) => {
+      // aviso sem endereço: cardápio da loja que já está aberta (/l/<slug>/cardapio); sem janela, a raiz
+      const slug = janelas.map((j) => new URL(j.url).pathname.match(/^\/l\/([^/]+)/)?.[1]).find(Boolean);
+      const url = event.notification.data?.url || (slug ? `/l/${slug}/cardapio` : "/");
       for (const janela of janelas) {
         if (janela.url.includes(url) && "focus" in janela) return janela.focus();
       }

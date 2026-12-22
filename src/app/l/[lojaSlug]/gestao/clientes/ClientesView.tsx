@@ -3,7 +3,7 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { baixarCSV } from "@/lib/csv";
-import { CalendarDays, Download, HeartHandshake, MessageCircle, ShoppingBag, Trash2, UserPlus, Users } from "lucide-react";
+import { CalendarDays, Download, HeartHandshake, MessageCircle, Pencil, ShoppingBag, Trash2, UserPlus, Users } from "lucide-react";
 import { useParams } from "next/navigation";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { ConfirmarExclusao } from "@/components/admin/mesaviva/confirmar-exclusao";
@@ -20,7 +20,7 @@ import { statusCliente } from "@/lib/data/clientes-status";
 import type { ClienteExterno } from "@/lib/data/clientes-externos";
 import { nomeOrigem } from "@/lib/integracoes/origens";
 import type { ClienteManual } from "@/lib/data/clientes-manuais";
-import { inserirClienteManualSupabase, removerClienteManualSupabase } from "@/lib/data/clientes-manuais-client";
+import { atualizarClienteManualSupabase, inserirClienteManualSupabase, removerClienteManualSupabase } from "@/lib/data/clientes-manuais-client";
 
 type Cliente = ClienteAdmin & { nome: string; celular: string; email: string | null };
 type Status = "Ativo" | "Novo" | "Inativo" | "Cadastrado";
@@ -50,6 +50,15 @@ function formatarTelefone(celular: string): string {
 }
 
 const dataBR = (iso: string) => new Date(iso).toLocaleDateString("pt-BR");
+
+// Celular é opcional; preenchido, precisa de DDD + número (fixo com 10 dígitos ou celular com 9), com ou sem +55.
+function celularValido(celular: string): boolean {
+  if (!celular.trim()) return true;
+  if (!/^[\d\s()+.-]+$/.test(celular)) return false;
+  let d = celular.replace(/\D/g, "");
+  if (d.length > 11 && d.startsWith("55")) d = d.slice(2);
+  return /^[1-9]{2}(9\d{8}|[2-8]\d{7})$/.test(d);
+}
 
 // Link do WhatsApp a partir do celular cadastrado (só dígitos; sem DDI assume Brasil).
 function linkWhatsapp(celular: string): string | null {
@@ -111,6 +120,8 @@ export function ClientesView({
   const [cadastrando, setCadastrando] = useState(false);
   const [removendo, setRemovendo] = useState<ClienteManual | null>(null);
   const [salvando, setSalvando] = useState(false);
+  const [editandoId, setEditandoId] = useState<string | null>(null);
+  const [erroForm, setErroForm] = useState<string | null>(null);
   const [nome, setNome] = useState("");
   const [celular, setCelular] = useState("");
   const [email, setEmail] = useState("");
@@ -174,22 +185,41 @@ export function ClientesView({
   const novosMes = linhas.filter((l) => diasDesde(dataEntradaDe(l)) <= 30).length;
   const evolucao = useMemo(() => evolucaoClientes(linhas), [linhas]);
 
-  async function cadastrar(e: FormEvent) {
+  function abrirFormulario(m: ClienteManual | null) {
+    setEditandoId(m?.id ?? null);
+    setNome(m?.nome ?? "");
+    setCelular(m?.celular ?? "");
+    setEmail(m?.email ?? "");
+    setObservacoes(m?.observacoes ?? "");
+    setErroForm(null);
+    setCadastrando(true);
+  }
+
+  async function salvarCliente(e: FormEvent) {
     e.preventDefault();
-    if (!nome.trim()) return;
+    const problema = !nome.trim()
+      ? "Informe o nome do cliente."
+      : !celularValido(celular)
+        ? "Celular inválido. Use DDD + número, ex.: (11) 99999-9999, ou deixe em branco."
+        : null;
+    setErroForm(problema);
+    if (problema) return;
     setSalvando(true);
     try {
-      const novo = await inserirClienteManualSupabase(lojaId, { nome, celular, email, observacoes });
-      setManuais((atual) => [novo, ...atual]);
-      setNome("");
-      setCelular("");
-      setEmail("");
-      setObservacoes("");
+      const dados = { nome, celular, email, observacoes };
+      if (editandoId) {
+        const salvo = await atualizarClienteManualSupabase(editandoId, dados);
+        setManuais((atual) => atual.map((x) => (x.id === salvo.id ? salvo : x)));
+        mostrarToast("Cliente atualizado");
+      } else {
+        const novo = await inserirClienteManualSupabase(lojaId, dados);
+        setManuais((atual) => [novo, ...atual]);
+        mostrarToast("Cliente cadastrado!");
+      }
       setCadastrando(false);
-      mostrarToast("Cliente cadastrado!");
     } catch (err) {
       console.error(err);
-      mostrarToast("Não deu pra cadastrar o cliente. Tente de novo.", "erro");
+      setErroForm("Não deu pra salvar o cliente. Tente de novo.");
     } finally {
       setSalvando(false);
     }
@@ -216,7 +246,7 @@ export function ClientesView({
           title="Clientes"
           description={origens.length > 0 ? "Quem pede pelo site, pelas suas integrações e quem você cadastrou." : "Clientes cadastrados e quem já pediu na sua loja."}
           action={
-            <Button className="h-11" onClick={() => setCadastrando(true)}>
+            <Button className="h-11" onClick={() => abrirFormulario(null)}>
               <UserPlus /> Cadastrar cliente
             </Button>
           }
@@ -410,6 +440,18 @@ export function ClientesView({
                 {selecionado.tipo === "manual" && (
                   <Button
                     variant="outline"
+                    className="h-11"
+                    onClick={() => {
+                      abrirFormulario(selecionado.manual);
+                      setSelecionado(null);
+                    }}
+                  >
+                    <Pencil /> Editar
+                  </Button>
+                )}
+                {selecionado.tipo === "manual" && (
+                  <Button
+                    variant="outline"
                     className="h-11 text-admin-destructive"
                     onClick={() => {
                       setRemovendo(selecionado.manual);
@@ -428,10 +470,10 @@ export function ClientesView({
       <Dialog open={cadastrando} onOpenChange={setCadastrando}>
         <DialogContent className="max-w-md">
           <DialogHeader className="text-left">
-            <DialogTitle>Cadastrar cliente</DialogTitle>
+            <DialogTitle>{editandoId ? "Editar cliente" : "Cadastrar cliente"}</DialogTitle>
             <DialogDescription>Para clientes do balcão, telefone ou indicação. Só o nome é obrigatório.</DialogDescription>
           </DialogHeader>
-          <form onSubmit={cadastrar} className="grid gap-4">
+          <form onSubmit={salvarCliente} noValidate className="grid gap-4">
             <div>
               <label htmlFor="cli-nome" className="mb-1.5 block text-xs font-bold text-admin-muted-foreground">
                 Nome
@@ -458,12 +500,17 @@ export function ClientesView({
               </label>
               <textarea id="cli-obs" value={observacoes} onChange={(e) => setObservacoes(e.target.value)} rows={2} className={cn(fieldClass, "resize-none")} />
             </div>
+            {erroForm && (
+              <p role="alert" className="text-sm font-medium text-admin-destructive">
+                {erroForm}
+              </p>
+            )}
             <DialogFooter className="gap-2">
               <Button type="button" variant="outline" className="h-11" onClick={() => setCadastrando(false)}>
                 Cancelar
               </Button>
-              <Button type="submit" className="h-11" disabled={salvando || !nome.trim()}>
-                {salvando ? "Salvando..." : "Cadastrar"}
+              <Button type="submit" className="h-11" disabled={salvando}>
+                {salvando ? "Salvando..." : editandoId ? "Salvar" : "Cadastrar"}
               </Button>
             </DialogFooter>
           </form>

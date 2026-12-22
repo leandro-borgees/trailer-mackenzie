@@ -1,9 +1,17 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { CSSProperties, ReactNode } from "react";
 import { getLojaPorSlug } from "@/lib/data/lojas";
 import { LojaProvider } from "@/lib/loja/loja-context";
 import { CarrinhoProvider } from "@/lib/cart/cart-context";
 import { derivarTema, temaCssVars } from "@/lib/loja/cores";
+
+// nome da loja na aba do navegador e no atalho do iPhone
+export async function generateMetadata({ params }: { params: Promise<{ lojaSlug: string }> }): Promise<Metadata> {
+  const loja = await getLojaPorSlug((await params).lojaSlug);
+  if (!loja) return {};
+  return { title: loja.nome, appleWebApp: { capable: true, statusBarStyle: "black-translucent", title: loja.nome } };
+}
 
 export default async function LojaLayout({
   children,

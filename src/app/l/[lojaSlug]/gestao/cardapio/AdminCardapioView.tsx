@@ -95,7 +95,8 @@ export function AdminCardapioView({
   produtos: Produto[];
   // total vendido por produto (id -> quantidade), usado só pra ordenar a lista
   vendasPorProduto?: Record<string, number>;
-  onAdicionar: (input: NovoProdutoInput) => void;
+  // devolve a mensagem de erro quando não gravou: o formulário fica aberto e preenchido
+  onAdicionar: (input: NovoProdutoInput) => void | Promise<string | null>;
   onToggleDisponivel: (id: string) => void;
   onRemover: (id: string) => void;
   // opcional: sem ele (modo mock) o lápis de edição não aparece
@@ -138,6 +139,8 @@ export function AdminCardapioView({
   const [erroComplementos, setErroComplementos] = useState<string | null>(null);
   const [removendo, setRemovendo] = useState<Produto | null>(null);
   const [erroTamanhos, setErroTamanhos] = useState<string | null>(null);
+  const [erroCadastro, setErroCadastro] = useState<string | null>(null);
+  const [erroEdicao, setErroEdicao] = useState<string | null>(null);
   const [busca, setBusca] = useState("");
   const [filtroCategoria, setFiltroCategoria] = useState("Todas");
   const [situacao, setSituacao] = useState<FiltroSituacao>("todos");
@@ -180,6 +183,7 @@ export function AdminCardapioView({
     setEditGrupos(paraRascunho(p.grupos ?? []));
     setErroComplementos(null);
     setErroTamanhos(null);
+    setErroEdicao(null);
   }
 
   function salvarEdicao() {
@@ -187,7 +191,9 @@ export function AdminCardapioView({
     const nomeLimpo = editNome.trim();
     const precoNum = Number(editPreco);
     const semTamanhos = editando.tamanhos.length === 0;
-    if (!nomeLimpo || (semTamanhos && !(precoNum > 0))) return;
+    const problemaDados = !nomeLimpo ? "Informe o nome do produto." : semTamanhos && !(precoNum > 0) ? "O preço precisa ser maior que zero." : null;
+    setErroEdicao(problemaDados);
+    if (problemaDados) return;
     const tamanhosEditados = editTamanhos.map((t) => ({ ...(t.id ? { id: t.id } : {}), nome: t.nome.trim(), preco: Number(t.preco) }));
     if (!semTamanhos && tamanhosEditados.some((t) => !t.nome || !(t.preco > 0))) {
       setErroComplementos(null);
@@ -254,14 +260,21 @@ export function AdminCardapioView({
     return [...mapa.entries()].sort((a, b) => ordem.indexOf(a[0]) - ordem.indexOf(b[0]));
   }, [visiveis, todasCategorias]);
 
-  function handleSubmit(e: FormEvent) {
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    if (!nome.trim()) return;
-    if (temTamanhos) {
-      if (tamanhosValidos.length === 0) return;
-    } else if (!Number(preco)) {
-      return;
-    }
+    // linha de tamanho sem preço e sem nome próprio (os "P"/"G" sugeridos) é ignorada; preço digitado errado não
+    const tamanhoRuim = tamanhos.some((t) => t.preco.trim() !== "" && (!t.nome.trim() || !(Number(t.preco) > 0)));
+    const problemaDados = !nome.trim()
+      ? "Informe o nome do produto."
+      : temTamanhos
+        ? tamanhoRuim || tamanhosValidos.length === 0
+          ? "Cada tamanho precisa de nome e preço maior que zero."
+          : null
+        : !(Number(preco) > 0)
+          ? "O preço precisa ser maior que zero."
+          : null;
+    setErroCadastro(problemaDados);
+    if (problemaDados) return;
 
     if (comComplementos) {
       const problema = validarGrupos(novosGrupos);
@@ -271,7 +284,7 @@ export function AdminCardapioView({
       }
     }
 
-    onAdicionar({
+    const erro = await onAdicionar({
       nome: nome.trim(),
       categoria,
       preco: Number(preco) || 0,
@@ -280,6 +293,10 @@ export function AdminCardapioView({
       tamanhos: temTamanhos ? tamanhosValidos : [],
       ...(comComplementos ? { grupos: novosGrupos } : {}),
     });
+    if (erro) {
+      setErroCadastro(erro);
+      return;
+    }
     setNovosGrupos([]);
     setErroNovosComplementos(null);
     setNome("");
@@ -473,7 +490,7 @@ export function AdminCardapioView({
             <DialogTitle>Cadastrar produto</DialogTitle>
             <DialogDescription>Aparece no cardápio assim que for cadastrado.</DialogDescription>
           </DialogHeader>
-          <form onSubmit={handleSubmit} className="grid gap-4 sm:grid-cols-2">
+          <form onSubmit={handleSubmit} noValidate className="grid gap-4 sm:grid-cols-2">
             <div className="sm:col-span-2">
               <label className="mb-1.5 block text-xs font-bold text-admin-muted-foreground">Foto do produto</label>
               <button
@@ -596,6 +613,12 @@ export function AdminCardapioView({
             <p className="text-xs text-admin-muted-foreground sm:col-span-2">
               Quer controlar as unidades? Depois de cadastrar, abra o produto na aba Estoque.
             </p>
+
+            {erroCadastro && (
+              <p role="alert" className="text-sm font-medium text-admin-destructive sm:col-span-2">
+                {erroCadastro}
+              </p>
+            )}
 
             <DialogFooter className="gap-2 sm:col-span-2">
               <Button type="button" variant="outline" className="h-11" onClick={() => setModalAberto(false)}>
@@ -747,6 +770,11 @@ export function AdminCardapioView({
               )}
             </div>
             <DialogFooter className="sticky -bottom-6 -mx-6 -mb-6 gap-2 border-t border-admin-border bg-admin-card px-6 py-3">
+              {erroEdicao && (
+                <p role="alert" className="self-center text-sm font-medium text-admin-destructive sm:mr-auto">
+                  {erroEdicao}
+                </p>
+              )}
               <Button variant="outline" className="h-11" onClick={() => setEditando(null)}>
                 Cancelar
               </Button>

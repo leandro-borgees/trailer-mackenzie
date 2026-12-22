@@ -37,10 +37,13 @@ export async function POST(request: Request) {
     process.env.VAPID_PRIVATE_KEY!,
   );
 
+  const { data: loja, error: erroLoja } = await supabase.from("lojas").select("slug").eq("id", lojaId).single();
+  if (erroLoja) return NextResponse.json({ error: erroLoja.message }, { status: 500 });
+
   const payload = JSON.stringify({
     titulo: "Novidade no cardápio! 🎉",
     corpo: nomeProduto ? `${nomeProduto} acabou de chegar. Vem ver!` : "Tem produto novo no cardápio. Vem ver!",
-    url: "/cardapio",
+    url: `/l/${loja.slug}/cardapio`,
   });
 
   const resultados = await Promise.allSettled(

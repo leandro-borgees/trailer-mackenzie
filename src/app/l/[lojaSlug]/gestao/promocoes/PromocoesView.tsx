@@ -109,8 +109,10 @@ export function PromocoesView({
   const afetados = alcance({ escopo, produto_id: produtoId || null, categoria: categoria || null });
   const exemplo = afetados[0];
   const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  // mesmo formato AAAA-MM-DDTHH:mm nos dois campos: comparar texto equivale a comparar datas
+  const fimAntesDoInicio = !!inicio && !!fim && fim <= inicio;
   const valido =
-    nome.trim() && pct > 0 && pct <= 90 && (escopo === "produto" ? !!produtoId : !!categoria) && (!inicio || !fim || fim > inicio);
+    nome.trim() && pct > 0 && pct <= 90 && (escopo === "produto" ? !!produtoId : !!categoria) && !fimAntesDoInicio;
 
   function abrirEdicao(p: PromocaoAdmin) {
     setEditandoId(p.id);
@@ -383,6 +385,11 @@ export function PromocoesView({
             </p>
             <p className="text-xs text-admin-muted-foreground sm:col-span-2">Horário de Brasília. Sem datas, a promoção vale até você desligar.</p>
           </div>
+          {fimAntesDoInicio && (
+            <p role="alert" className="text-sm font-medium text-admin-destructive">
+              O fim da promoção precisa ser depois do início.
+            </p>
+          )}
           <DialogFooter className="gap-2">
             <Button variant="outline" className="h-11" onClick={() => setModal(false)}>
               Cancelar

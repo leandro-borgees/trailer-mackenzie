@@ -36,13 +36,13 @@ const manrope = Manrope({
 });
 
 export const metadata: Metadata = {
-  title: "Trailer do Erivan — Vila Mackenzie",
-  description: "Peça no food truck da Vila Mackenzie e retire no local.",
+  title: "MesaViva",
+  description: "Cardápio e pedidos online.",
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
-    title: "Trailer do Erivan",
+    title: "MesaViva",
   },
 };
 

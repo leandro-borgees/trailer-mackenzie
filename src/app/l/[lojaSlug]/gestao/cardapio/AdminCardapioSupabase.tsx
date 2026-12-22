@@ -76,9 +76,10 @@ export function AdminCardapioSupabase({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ nomeProduto: novo.nome, lojaId }),
       }).catch((e) => console.error("notificar-cardapio:", e));
+      return null;
     } catch (e) {
       console.error(e);
-      mostrarToast("Não deu pra cadastrar o produto. Tente de novo.", "erro");
+      return "Não deu pra cadastrar o produto. Tente de novo.";
     } finally {
       setEnviando(false);
     }
