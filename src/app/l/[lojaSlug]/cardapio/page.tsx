@@ -8,7 +8,7 @@ import { getLojaPorSlug } from "@/lib/data/lojas";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 import { lojaRecebePagamento } from "@/lib/pagamento/configuracao";
 import { LojaFechadaAviso } from "@/components/ui/LojaFechadaAviso";
-import { PhoneShell } from "@/components/ui/PhoneShell";
+import { LojaShell } from "@/components/ui/LojaShell";
 import { CardapioClient } from "./CardapioClient";
 
 // O cardápio é público — navegar e montar o carrinho não exige login, só
@@ -41,11 +41,11 @@ export default async function Cardapio({ params }: { params: Promise<{ lojaSlug:
   // admin sempre acessa o cardápio, mesmo fechado, pra poder reabrir a loja.
   if (!lojaAberta && !admin) {
     return (
-      <PhoneShell>
+      <LojaShell>
         <div className="flex min-h-dvh items-center justify-center px-5">
           <LojaFechadaAviso proximoHorario={proximoHorario} />
         </div>
-      </PhoneShell>
+      </LojaShell>
     );
   }
 

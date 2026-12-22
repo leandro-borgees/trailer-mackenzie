@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { PhoneShell } from "@/components/ui/PhoneShell";
+import { LojaShell } from "@/components/ui/LojaShell";
 import { TopBackButton } from "@/components/ui/TopBackButton";
 import { BottomNav } from "@/components/ui/BottomNav";
 import { StatusBadge } from "@/components/ui/StatusBadge";
@@ -13,8 +13,8 @@ import type { PedidoComItens } from "@/lib/types";
 export function MeusPedidosView({ pedidos, nomeLoja }: { pedidos: PedidoComItens[]; nomeLoja: string }) {
   const { href } = useLoja();
   return (
-    <PhoneShell>
-      <div className="pb-24">
+    <LojaShell>
+      <div className="mx-auto max-w-[720px] pb-24 lg:pt-4">
         <div className="px-5 pt-4.5 pb-1">
           <TopBackButton href={href("/cardapio")} variant="inline" />
         </div>
@@ -71,6 +71,6 @@ export function MeusPedidosView({ pedidos, nomeLoja }: { pedidos: PedidoComItens
         </div>
       </div>
       <BottomNav />
-    </PhoneShell>
+    </LojaShell>
   );
 }

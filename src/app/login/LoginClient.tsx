@@ -3,12 +3,12 @@
 import { useState, type CSSProperties, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { PhoneShell } from "@/components/ui/PhoneShell";
 import { BackendNotice } from "@/components/auth/BackendNotice";
 import { LojaFechadaAviso } from "@/components/ui/LojaFechadaAviso";
 import { LojaHero } from "@/components/auth/LojaHero";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 import { derivarTema, temaCssVars } from "@/lib/loja/cores";
+import { comLojaENext } from "@/lib/loja/slug-do-next";
 import type { Loja } from "@/lib/types";
 
 export function LoginClient({ lojaAberta, loja }: { lojaAberta: boolean; loja: Loja | null }) {
@@ -69,13 +69,12 @@ export function LoginClient({ lojaAberta, loja }: { lojaAberta: boolean; loja: L
   }
 
   return (
-    <PhoneShell studio="escuro">
-      <div className="relative min-h-dvh overflow-hidden bg-hero sm:min-h-[800px]" style={estiloTema}>
-        <div className="absolute inset-x-0 top-14 px-7 text-center">
+      <div className="flex min-h-dvh flex-col bg-hero lg:justify-center lg:py-10" style={estiloTema}>
+        <div className="flex flex-1 flex-col justify-center px-7 py-12 text-center lg:flex-none lg:py-0 lg:pb-7">
           <LojaHero nome={loja?.nome ?? "Entrar"} />
         </div>
 
-        <div className="absolute inset-x-0 bottom-0 rounded-t-[26px] bg-white px-6.5 pt-8 pb-[calc(28px+env(safe-area-inset-bottom))] shadow-[0_-20px_40px_rgba(0,0,0,.18)]">
+        <div className="mx-auto w-full max-w-[520px] rounded-t-[26px] bg-white lg:max-w-[420px] lg:rounded-[26px] px-6.5 pt-8 pb-[calc(28px+env(safe-area-inset-bottom))] shadow-[0_-20px_40px_rgba(0,0,0,.18)]">
           {!mostrarLogin ? (
             <LojaFechadaAviso>
               <button
@@ -132,13 +131,7 @@ export function LoginClient({ lojaAberta, loja }: { lojaAberta: boolean; loja: L
                   Esqueceu a senha?
                 </Link>
                 <Link
-                  href={
-                    proximo
-                      ? `/cadastro?next=${encodeURIComponent(proximo)}`
-                      : loja
-                        ? `/cadastro?loja=${loja.slug}`
-                        : "/cadastro"
-                  }
+                  href={`/cadastro${comLojaENext(loja?.slug, proximo)}`}
                   className="text-[0.86rem] font-bold text-dark underline"
                 >
                   Primeiro acesso
@@ -148,6 +141,5 @@ export function LoginClient({ lojaAberta, loja }: { lojaAberta: boolean; loja: L
           )}
         </div>
       </div>
-    </PhoneShell>
   );
 }

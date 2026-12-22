@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { PhoneShell } from "@/components/ui/PhoneShell";
+import { LojaShell } from "@/components/ui/LojaShell";
 import { TopBackButton } from "@/components/ui/TopBackButton";
 import { BottomActionBar } from "@/components/ui/BottomActionBar";
 import { useCarrinho, type OpcaoEscolhida } from "@/lib/cart/cart-context";
@@ -90,15 +90,15 @@ export function ProdutoClient({ produto }: { produto: Produto }) {
   const secao = "font-display text-[1.45rem] leading-tight font-bold";
 
   return (
-    <PhoneShell>
-      <div className="relative pb-32">
-        <div className="absolute top-4 left-4 z-10">
+    <LojaShell>
+      <div className="relative mx-auto max-w-[640px] pb-32 lg:grid lg:max-w-[1100px] lg:grid-cols-2 lg:items-start lg:gap-6 lg:px-6 lg:pt-6">
+        <div className="absolute top-4 left-4 z-10 lg:top-10 lg:left-10">
           <TopBackButton href={href("/cardapio")} />
         </div>
 
-        <div className="relative aspect-[4/3] w-full bg-bege">
+        <div className="relative aspect-[4/3] w-full bg-bege lg:sticky lg:top-24 lg:aspect-square lg:overflow-hidden lg:rounded-2xl">
           {produto.imagem_url && (
-            <Image src={produto.imagem_url} alt={produto.nome} fill sizes="430px" className="object-cover" priority />
+            <Image src={produto.imagem_url} alt={produto.nome} fill sizes="(min-width: 1024px) 520px, (min-width: 640px) 640px, 100vw" className="object-cover" priority />
           )}
           {produto.categoria && (
             <span className="absolute bottom-4 left-4 rounded-full bg-dark/90 px-3 py-1.5 text-[0.72rem] font-bold text-white backdrop-blur">
@@ -323,6 +323,6 @@ export function ProdutoClient({ produto }: { produto: Produto }) {
           <span>{formatMoney(precoUnitario * quantidade)}</span>
         </button>
       </BottomActionBar>
-    </PhoneShell>
+    </LojaShell>
   );
 }

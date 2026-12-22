@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { PhoneShell } from "@/components/ui/PhoneShell";
+import { LojaShell } from "@/components/ui/LojaShell";
 import { TopBackButton } from "@/components/ui/TopBackButton";
 import { BottomNav } from "@/components/ui/BottomNav";
 import { IconChart } from "@/components/icons";
@@ -65,9 +65,9 @@ export function PerfilClient({
   }
 
   return (
-    <PhoneShell>
-      <div className="pb-24">
-        <header className="relative bg-dark px-5 pt-4 pb-8 text-white">
+    <LojaShell>
+      <div className="mx-auto max-w-[720px] pb-24 lg:pt-6">
+        <header className="relative overflow-hidden lg:mx-5 lg:rounded-2xl bg-dark px-5 pt-4 pb-8 text-white">
           <span aria-hidden className="absolute inset-x-0 top-0 h-1 bg-linear-to-r from-orange to-grad-bottom" />
           <TopBackButton href={href("/cardapio")} variant="inline" />
           <p className="mt-5 text-[0.72rem] font-extrabold tracking-wide text-orange uppercase">
@@ -130,7 +130,7 @@ export function PerfilClient({
         </button>
       </div>
       <BottomNav />
-    </PhoneShell>
+    </LojaShell>
   );
 }
 

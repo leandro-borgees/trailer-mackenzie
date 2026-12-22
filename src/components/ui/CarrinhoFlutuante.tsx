@@ -14,10 +14,10 @@ export function CarrinhoFlutuante() {
   if (itens.length === 0) return null;
 
   return (
-    <div className="fixed inset-x-0 bottom-[calc(68px+env(safe-area-inset-bottom))] z-20 mx-auto max-w-[430px] border-t border-line bg-card/95 p-3 backdrop-blur-md sm:absolute">
+    <div className="fixed inset-x-0 bottom-[calc(68px+env(safe-area-inset-bottom))] z-20 border-t border-line bg-card/95 p-3 backdrop-blur-md lg:inset-x-auto lg:right-6 lg:bottom-6 lg:w-[360px] lg:rounded-2xl lg:border lg:shadow-xl">
       <Link
         href={href("/pagamento")}
-        className="flex h-14 w-full items-center justify-between gap-3 rounded-xl bg-orange px-4 text-white no-underline shadow-[0_14px_32px_-10px_rgba(34,30,28,.4)] transition-transform active:scale-[0.985]"
+        className="mx-auto flex h-14 w-full max-w-[640px] items-center justify-between gap-3 rounded-xl bg-orange px-4 text-white no-underline shadow-[0_14px_32px_-10px_rgba(34,30,28,.4)] transition-transform active:scale-[0.985]"
       >
         <span className="flex items-center gap-3">
           <IconCart className="h-5 w-5" />

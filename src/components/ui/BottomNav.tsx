@@ -22,8 +22,9 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Navegação"
-      className="fixed inset-x-0 bottom-0 z-10 mx-auto flex max-w-[430px] justify-around border-t border-line bg-card/95 px-2.5 pt-2 pb-[calc(10px+env(safe-area-inset-bottom))] backdrop-blur-md sm:absolute"
+      className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-card/95 px-2.5 pt-2 pb-[calc(10px+env(safe-area-inset-bottom))] backdrop-blur-md lg:hidden"
     >
+      <div className="mx-auto flex max-w-[640px] justify-around">
       {paths.map(({ path, label, Icon }) => {
         const destino = href(path);
         const ativo = pathname === destino;
@@ -49,6 +50,7 @@ export function BottomNav() {
           </Link>
         );
       })}
+      </div>
     </nav>
   );
 }

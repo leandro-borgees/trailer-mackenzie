@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { PhoneShell } from "@/components/ui/PhoneShell";
+import { LojaShell } from "@/components/ui/LojaShell";
 import { BottomNav } from "@/components/ui/BottomNav";
 import { CarrinhoFlutuante } from "@/components/ui/CarrinhoFlutuante";
 import { IconSearch, IconUser } from "@/components/icons";
@@ -12,6 +12,8 @@ import { useLoja } from "@/lib/loja/loja-context";
 import { formatMoney } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import type { Produto } from "@/lib/types";
+
+const CONTEUDO = "mx-auto w-full max-w-[640px] lg:max-w-[1200px]";
 
 const ORDEM_CATEGORIAS = ["Promoções", "Pratos", "Espetinhos", "Lanches", "Porções", "Bebidas", "Sobremesas"];
 
@@ -53,11 +55,12 @@ export function CardapioClient({ produtos, nome, aberta, tempoPreparo, enderecoR
     .toUpperCase();
 
   return (
-    <PhoneShell>
-      <div className="pb-40">
+    <LojaShell>
+      <div className="pb-40 lg:pb-32">
         <header className="relative overflow-hidden bg-dark px-5 pt-6 pb-7 text-white">
           <span aria-hidden className="absolute inset-x-0 top-0 h-1 bg-linear-to-r from-orange to-grad-bottom" />
-          <div className="flex items-center justify-between gap-3">
+          <div className={CONTEUDO}>
+          <div className="flex items-center justify-between gap-3 lg:hidden">
             <div className="flex min-w-0 items-center gap-3">
               <span className="flex h-11 w-11 flex-none items-center justify-center rounded-xl bg-orange font-display text-[0.95rem] font-bold text-white">
                 {iniciais}
@@ -78,7 +81,7 @@ export function CardapioClient({ produtos, nome, aberta, tempoPreparo, enderecoR
             </Link>
           </div>
 
-          <h1 className="mt-7 max-w-[15rem] font-display text-[2rem] leading-[1.08] font-bold">
+          <h1 className="mt-7 max-w-[15rem] lg:mt-0 lg:max-w-none font-display text-[2rem] leading-[1.08] font-bold">
             O que vamos pedir hoje?
           </h1>
 
@@ -91,6 +94,7 @@ export function CardapioClient({ produtos, nome, aberta, tempoPreparo, enderecoR
             <span className="text-white/70">{comEntrega ? "Retirada ou entrega" : "Retirada no local"}</span>
           </div>
           {enderecoResumo && <p className="mt-2 text-[0.8rem] text-white/70">{enderecoResumo}</p>}
+          </div>
         </header>
 
         {!recebePagamento && (
@@ -99,7 +103,8 @@ export function CardapioClient({ produtos, nome, aberta, tempoPreparo, enderecoR
           </p>
         )}
 
-        <div className="sticky top-0 z-20 border-b border-line bg-bg/95 pt-3 pb-3 backdrop-blur-md">
+        <div className="sticky top-0 z-20 border-b border-line bg-bg/95 pt-3 pb-3 backdrop-blur-md lg:top-16">
+          <div className={CONTEUDO}>
           <div className="relative mx-4 mb-3">
             <IconSearch className="pointer-events-none absolute top-1/2 left-4 h-[17px] w-[17px] -translate-y-1/2 text-ink-soft" />
             <input
@@ -124,9 +129,10 @@ export function CardapioClient({ produtos, nome, aberta, tempoPreparo, enderecoR
               </button>
             ))}
           </div>
+          </div>
         </div>
 
-        <section className="px-4 pt-6">
+        <section className={cn(CONTEUDO, "px-4 pt-6 lg:px-6")}>
           <div className="mb-4 flex items-end justify-between">
             <div>
               <p className="text-[0.7rem] font-extrabold tracking-wide text-orange uppercase">Escolhas da casa</p>
@@ -139,7 +145,7 @@ export function CardapioClient({ produtos, nome, aberta, tempoPreparo, enderecoR
             </span>
           </div>
 
-          <div className="space-y-5">
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {lista.map((p, i) => (
               <ProdutoCard key={p.id} produto={p} prioridade={i === 0} />
             ))}
@@ -153,7 +159,7 @@ export function CardapioClient({ produtos, nome, aberta, tempoPreparo, enderecoR
       </div>
       <CarrinhoFlutuante />
       <BottomNav />
-    </PhoneShell>
+    </LojaShell>
   );
 }
 
@@ -178,7 +184,7 @@ function ProdutoCard({ produto: p, prioridade }: { produto: Produto; prioridade:
               alt={p.nome}
               fill
               priority={prioridade}
-              sizes="(max-width: 430px) 100vw, 430px"
+              sizes="(min-width: 1024px) 390px, (min-width: 640px) 320px, 100vw"
               className="object-cover transition-transform duration-500 group-hover:scale-[1.025]"
             />
           )}
@@ -261,7 +267,7 @@ function ProdutoCard({ produto: p, prioridade }: { produto: Produto; prioridade:
 
 function EstadoVazio({ busca, onLimparBusca }: { busca: string; onLimparBusca: () => void }) {
   return (
-    <div className="flex flex-col items-center gap-2.5 py-14 text-center">
+    <div className="flex flex-col items-center gap-2.5 py-14 text-center sm:col-span-full">
       <span className="flex h-14 w-14 items-center justify-center rounded-full bg-bege text-2xl">🔎</span>
       <p className="font-display text-[1.4rem] font-bold text-dark">Nada por aqui</p>
       <p className="max-w-56 text-[0.85rem] text-ink-soft">

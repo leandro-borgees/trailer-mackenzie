@@ -2,13 +2,13 @@
 
 import { useState, type CSSProperties, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { PhoneShell } from "@/components/ui/PhoneShell";
 import { TopBackButton } from "@/components/ui/TopBackButton";
 import { BackendNotice } from "@/components/auth/BackendNotice";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 import { emailValido, celularValido, formatarCelular } from "@/lib/validacao";
 import { derivarTema, temaCssVars } from "@/lib/loja/cores";
 import { cn } from "@/lib/cn";
+import { comLojaENext } from "@/lib/loja/slug-do-next";
 import type { Loja } from "@/lib/types";
 
 export function CadastroForm({ loja }: { loja: Loja | null }) {
@@ -81,13 +81,12 @@ export function CadastroForm({ loja }: { loja: Loja | null }) {
   }
 
   return (
-    <PhoneShell studio="escuro">
-      <div className="flex min-h-dvh flex-col justify-end overflow-hidden bg-hero pt-14 sm:min-h-[800px]" style={estiloTema}>
+      <div className="relative flex min-h-dvh flex-col justify-center bg-hero pt-16 lg:py-10" style={estiloTema}>
         <div className="absolute top-4 left-4 z-10">
-          <TopBackButton href={loja ? `/login?loja=${loja.slug}` : "/login"} />
+          <TopBackButton href={`/login${comLojaENext(loja?.slug, proximo)}`} />
         </div>
 
-        <div className="mx-4.5 my-auto mb-10 rounded-[26px] bg-white px-6.5 pt-8 pb-[calc(30px+env(safe-area-inset-bottom))] shadow-[0_20px_50px_rgba(0,0,0,.28)]">
+        <div className="mx-auto my-auto w-[calc(100%-2.25rem)] max-w-[420px] mb-10 rounded-[26px] bg-white px-6.5 pt-8 pb-[calc(30px+env(safe-area-inset-bottom))] shadow-[0_20px_50px_rgba(0,0,0,.28)]">
           <form onSubmit={handleSubmit} noValidate>
             <BackendNotice />
             <Campo label="Nome" id="nome" value={nome} onChange={setNome} placeholder="José Maria" autoComplete="given-name" />
@@ -165,7 +164,6 @@ export function CadastroForm({ loja }: { loja: Loja | null }) {
           </form>
         </div>
       </div>
-    </PhoneShell>
   );
 }
 

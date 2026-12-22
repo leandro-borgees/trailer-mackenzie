@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { PhoneShell } from "@/components/ui/PhoneShell";
+import { LojaShell } from "@/components/ui/LojaShell";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 import { getConfiguracaoPagamentoPublica, lojaRecebePagamento } from "@/lib/pagamento/configuracao";
 import { getLojaPorSlug } from "@/lib/data/lojas";
@@ -14,7 +14,7 @@ export default async function Pagamento({ params }: { params: Promise<{ lojaSlug
 
   if (isSupabaseConfigured && !(await lojaRecebePagamento(loja.id))) {
     return (
-      <PhoneShell>
+      <LojaShell>
         <div className="flex min-h-dvh flex-col items-center justify-center px-7 text-center">
           <h1 className="font-display text-2xl font-bold text-dark">Pedidos pelo site em breve</h1>
           <p className="mt-2 text-[0.9rem] text-ink-soft">
@@ -24,7 +24,7 @@ export default async function Pagamento({ params }: { params: Promise<{ lojaSlug
             Voltar ao cardápio
           </Link>
         </div>
-      </PhoneShell>
+      </LojaShell>
     );
   }
 

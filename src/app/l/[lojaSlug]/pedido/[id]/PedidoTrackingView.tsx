@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { PhoneShell } from "@/components/ui/PhoneShell";
+import { LojaShell } from "@/components/ui/LojaShell";
 import { TopBackButton } from "@/components/ui/TopBackButton";
 import { Timeline, formatarJanelaHorario } from "@/components/ui/Timeline";
 import { IconCheck } from "@/components/icons";
@@ -87,7 +87,7 @@ export function PedidoTrackingView({ pedido: pedidoInicial, nomeLoja }: { pedido
 
   if (confirmacaoVisivel && !cancelado && !semEstoque) {
     return (
-      <PhoneShell>
+      <LojaShell>
         <div className="flex min-h-dvh flex-col items-center justify-center px-6 text-center">
           <span className="flex h-16 w-16 flex-none items-center justify-center rounded-full bg-green-tint text-green">
             <IconCheck className="h-8 w-8" />
@@ -113,7 +113,7 @@ export function PedidoTrackingView({ pedido: pedidoInicial, nomeLoja }: { pedido
             </Link>
           </div>
         </div>
-      </PhoneShell>
+      </LojaShell>
     );
   }
 
@@ -132,7 +132,7 @@ export function PedidoTrackingView({ pedido: pedidoInicial, nomeLoja }: { pedido
   const previsao = pedido.status === "em_preparo" && pedido.pronto_estimado_em;
 
   return (
-    <PhoneShell>
+    <LojaShell>
       <div className="pb-10">
         <header className="relative overflow-hidden bg-dark px-5 pt-4 pb-8 text-center text-white">
           <span aria-hidden className="absolute inset-x-0 top-0 h-1 bg-linear-to-r from-orange to-grad-bottom" />
@@ -160,6 +160,8 @@ export function PedidoTrackingView({ pedido: pedidoInicial, nomeLoja }: { pedido
           )}
         </header>
 
+        <div className="mx-auto max-w-[640px] lg:grid lg:max-w-[1100px] lg:grid-cols-2 lg:items-start lg:gap-2 lg:pt-4">
+        <div>
         <div className="px-5 pt-6">
           <div
             className={cn(
@@ -208,7 +210,9 @@ export function PedidoTrackingView({ pedido: pedidoInicial, nomeLoja }: { pedido
 
         {!cancelado && !semEstoque && <Timeline status={pedido.status} prontoEstimadoEm={pedido.pronto_estimado_em} entrega={entrega} entregaStatus={pedido.entrega_status} />}
 
-        <div className="mx-5 rounded-xl border border-line bg-card px-4 py-4">
+        </div>
+
+        <div className="mx-5 rounded-xl border border-line bg-card px-4 py-4 lg:mt-6">
           <div className="mb-2 font-display text-[1.25rem] font-bold">Itens do pedido</div>
           {pedido.itens.map((item) => (
             <div key={item.id} className="flex justify-between gap-4 py-1.5 text-[0.9rem] text-ink-soft">
@@ -236,11 +240,12 @@ export function PedidoTrackingView({ pedido: pedidoInicial, nomeLoja }: { pedido
             <span>{formatMoney(pedido.valor_total)}</span>
           </div>
         </div>
+        </div>
 
         <p className="mt-6 px-5 text-center text-[0.75rem] text-ink-soft">
           {entrega ? "Entrega" : "Retirada no local"} · Feito com <span className="font-extrabold text-dark">MesaViva</span>
         </p>
       </div>
-    </PhoneShell>
+    </LojaShell>
   );
 }

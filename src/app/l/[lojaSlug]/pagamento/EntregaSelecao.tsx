@@ -197,7 +197,7 @@ export function EntregaSelecao({
   }, [modo, cotacaoOk, taxaCot, kmCot, abaixoDoMinimo, cepLimpo, numero, logradouro, bairro, complemento, referencia]);
 
   return (
-    <div className="border border-line bg-card mx-5 mt-4 rounded-2xl p-4">
+    <div className="border border-line bg-card mx-5 mt-4 rounded-2xl p-4 lg:mt-0">
       <p className="mb-3 text-[0.82rem] font-bold text-dark">Como você quer receber?</p>
       <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Como receber o pedido">
         {(

@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState, type ComponentProps } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { initMercadoPago, Payment } from "@mercadopago/sdk-react";
-import { PhoneShell } from "@/components/ui/PhoneShell";
+import { initMercadoPago, type Payment } from "@mercadopago/sdk-react";
+import { LojaShell } from "@/components/ui/LojaShell";
 import { TopBackButton } from "@/components/ui/TopBackButton";
 import { BottomActionBar } from "@/components/ui/BottomActionBar";
 import { IconBack, IconSearch, IconTrash, IconUser } from "@/components/icons";
@@ -17,6 +17,8 @@ import { useToast } from "@/components/ui/toast/toast-context";
 import { formatMoney } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import type { MetodoPagamento } from "@/lib/pagamento/tipos";
+import { BrickPagamento, type ClienteMercadoPago } from "./BrickPagamento";
+import { LoadingDots } from "@/components/ui/LoadingDots";
 import { EntregaSelecao, SELECAO_RETIRADA, type SelecaoEntrega } from "./EntregaSelecao";
 
 interface PixEmAndamento {
@@ -53,26 +55,32 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
   const [enviando, setEnviando] = useState(false);
   const [pix, setPix] = useState<PixEmAndamento | null>(null);
   const [copiado, setCopiado] = useState(false);
-  const [clienteMercadoPago, setClienteMercadoPago] = useState<{ customerId: string; cardsIds: string[] } | null>(null);
+  // undefined = ainda buscando; o formulário só monta depois (ver BrickPagamento)
+  const [clienteMercadoPago, setClienteMercadoPago] = useState<ClienteMercadoPago | null | undefined>(
+    isSupabaseConfigured ? undefined : null,
+  );
+  const buscandoCliente = clienteMercadoPago === undefined;
 
   // busca o customer/cartões salvos só quando chega na etapa de pagamento —
   // se o cliente nunca pagou com cartão antes, vem tudo vazio e o Brick
   // simplesmente mostra o formulário de cartão novo, sem diferença nenhuma.
   useEffect(() => {
-    if (!(etapa === "pagamento" && isSupabaseConfigured)) return;
+    // busca uma vez só: trocar o cliente com o formulário na tela o recriaria
+    if (!(etapa === "pagamento" && buscandoCliente)) return;
     let cancelado = false;
-    fetch(`/api/pagamento/mercadopago/cliente?lojaId=${lojaId}`)
+    fetch(`/api/pagamento/mercadopago/cliente?lojaId=${lojaId}`, { signal: AbortSignal.timeout(5000) })
       .then((r) => (r.ok ? r.json() : null))
       .then((dados) => {
-        if (!cancelado && dados?.customerId) setClienteMercadoPago(dados);
+        if (!cancelado) setClienteMercadoPago(dados?.customerId ? dados : null);
       })
       .catch(() => {
-        // sem cartão salvo pra mostrar dessa vez — sem problema, formulário normal continua funcionando.
+        // sem cartão salvo pra mostrar dessa vez — o formulário normal continua funcionando.
+        if (!cancelado) setClienteMercadoPago(null);
       });
     return () => {
       cancelado = true;
     };
-  }, [etapa, lojaId]);
+  }, [etapa, lojaId, buscandoCliente]);
 
   useEffect(() => {
     if (mercadoPagoPublicKey) {
@@ -87,14 +95,14 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
   const brickProntoRef = useRef(false);
   useEffect(() => {
     brickProntoRef.current = false;
-    if (!(etapa === "pagamento" && mercadoPagoPublicKey)) return;
+    if (!(etapa === "pagamento" && mercadoPagoPublicKey && !buscandoCliente)) return;
     const timer = setTimeout(() => {
       if (!brickProntoRef.current) {
         setErro("O pagamento está demorando pra carregar. Recarregue a página e tente de novo.");
       }
     }, 8000);
     return () => clearTimeout(timer);
-  }, [etapa, mercadoPagoPublicKey]);
+  }, [etapa, mercadoPagoPublicKey, buscandoCliente]);
 
   // enquanto aguarda o pix, escuta o pedido e navega assim que confirmar —
   // mesmo padrão de tempo real usado em /pedido/[id]. Espera a sessão
@@ -284,8 +292,8 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
 
   if (pix) {
     return (
-      <PhoneShell>
-        <div className="flex min-h-dvh flex-col items-center px-5 pt-8 pb-10 text-center">
+      <LojaShell>
+        <div className="mx-auto flex max-w-[480px] flex-col items-center px-5 pt-8 pb-10 text-center">
           <h1 className="font-display text-xl font-bold">Escaneie pra pagar com Pix</h1>
           <p className="mt-1.5 text-[0.85rem] text-ink-soft">Confirmamos automaticamente assim que cair o pagamento.</p>
 
@@ -311,16 +319,18 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
             Aguardando confirmação do pagamento...
           </div>
         </div>
-      </PhoneShell>
+      </LojaShell>
     );
   }
 
   // na etapa de pagamento os botões são o do Pix e o do próprio Brick
   const mostrarBottomActionBar = etapa === "resumo";
+  // no computador: itens ao lado da entrega, e pagamento ao lado do total
+  const duasColunas = itens.length > 0 && (etapa === "pagamento" || !!entrega);
 
   return (
-    <PhoneShell>
-      <div className={cn("pb-10", mostrarBottomActionBar && "pb-28")}>
+    <LojaShell>
+      <div className={cn("mx-auto max-w-[640px] pb-10", duasColunas && "lg:max-w-[1100px]", mostrarBottomActionBar && "pb-28")}>
         <div className="flex items-center justify-between px-5 pt-4.5 pb-1">
           {etapa === "pagamento" ? (
             <button
@@ -353,6 +363,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
           {etapa === "resumo" ? "Resumo do pedido" : "Pagamento"}
         </h1>
 
+        <div className={cn(duasColunas && "lg:grid lg:grid-cols-2 lg:items-start lg:gap-2")}>
         {itens.length === 0 ? (
           <p className="border border-line bg-card mx-5 rounded-2xl px-4 py-8 text-center text-sm text-ink-soft">
             Seu carrinho está vazio. Volte pro cardápio e escolha algo gostoso.
@@ -407,7 +418,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
             </div>
           </div>
         ) : (
-          <div className="border border-line bg-card mx-5 flex items-center justify-between rounded-2xl px-4.5 py-3.5 text-[0.9rem]">
+          <div className="border border-line bg-card mx-5 flex items-center justify-between rounded-2xl px-4.5 py-3.5 text-[0.9rem] lg:order-2">
             <span className="text-ink-soft">
               {itens.reduce((n, i) => n + i.quantidade, 0)} {itens.reduce((n, i) => n + i.quantidade, 0) === 1 ? "item" : "itens"}
             </span>
@@ -427,7 +438,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
         )}
 
         {etapa === "pagamento" && (
-          <div className="mt-6">
+          <div className="mt-6 lg:order-1 lg:mt-0">
             <button
               type="button"
               onClick={pagarPixMercadoPago}
@@ -436,35 +447,13 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
             >
               {enviando ? "Gerando Pix..." : `Pagar com Pix — ${formatMoney(totalFinal)}`}
             </button>
-            {mercadoPagoPublicKey ? (
-              <Payment
+            {mercadoPagoPublicKey && buscandoCliente ? (
+              <div className="flex justify-center py-8"><LoadingDots /></div>
+            ) : mercadoPagoPublicKey ? (
+              <BrickPagamento
                 key={totalFinal}
-                initialization={{
-                  amount: totalFinal,
-                  ...(clienteMercadoPago && {
-                    payer: { customerId: clienteMercadoPago.customerId, cardsIds: clienteMercadoPago.cardsIds },
-                  }),
-                }}
-                customization={{
-                  paymentMethods: {
-                    creditCard: "all",
-                    // o Mercado Pago não tem cartão de débito genérico no
-                    // Brasil — a única opção de débito é o "Débito Virtual
-                    // Caixa", um produto bem específico. Deixamos de fora de
-                    // propósito.
-                    maxInstallments: 12,
-                  },
-                  visual: {
-                    style: {
-                      customVariables: {
-                        baseColor: "#FF7A00",
-                        borderRadiusLarge: "16px",
-                        borderRadiusMedium: "12px",
-                        borderRadiusSmall: "10px",
-                      },
-                    },
-                  },
-                }}
+                valor={totalFinal}
+                cliente={clienteMercadoPago ?? null}
                 onReady={() => {
                   brickProntoRef.current = true;
                   setErro(null);
@@ -486,6 +475,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
             {erro && <p className="mt-3.5 mx-5 text-center text-[0.8rem] text-red">{erro}</p>}
           </div>
         )}
+        </div>
 
       </div>
 
@@ -509,8 +499,8 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
       )}
 
       {taxaNova !== null && (
-        <div className="fixed inset-0 z-50 mx-auto flex max-w-[430px] items-end bg-dark/50 sm:absolute">
-          <div role="alertdialog" aria-labelledby="frete-mudou" className="w-full rounded-t-[28px] bg-white px-6.5 pt-7 pb-[calc(28px+env(safe-area-inset-bottom))] text-center">
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-dark/50 lg:items-center">
+          <div role="alertdialog" aria-labelledby="frete-mudou" className="w-full max-w-[480px] rounded-t-[28px] lg:rounded-[28px] bg-white px-6.5 pt-7 pb-[calc(28px+env(safe-area-inset-bottom))] text-center">
             <h2 id="frete-mudou" className="font-display text-xl font-bold">O valor da entrega mudou</h2>
             <p className="mt-2 text-[0.9rem] text-ink-soft">
               A loja atualizou o frete: de {formatMoney(selecao.taxa)} para {formatMoney(taxaNova)}. Nada foi cobrado.
@@ -538,11 +528,11 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
 
       {avisoLoginVisivel && (
         <div
-          className="fixed inset-0 z-50 mx-auto flex max-w-[430px] items-end bg-dark/50 sm:absolute"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-dark/50 lg:items-center"
           onClick={() => setAvisoLoginVisivel(false)}
         >
           <div
-            className="animate-rise w-full rounded-t-[28px] bg-white px-6.5 pt-7 pb-[calc(28px+env(safe-area-inset-bottom))] text-center"
+            className="animate-rise w-full max-w-[480px] rounded-t-[28px] lg:rounded-[28px] bg-white px-6.5 pt-7 pb-[calc(28px+env(safe-area-inset-bottom))] text-center"
             style={{ animationDuration: "0.25s" }}
             onClick={(e) => e.stopPropagation()}
           >
@@ -579,6 +569,6 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
           </div>
         </div>
       )}
-    </PhoneShell>
+    </LojaShell>
   );
 }

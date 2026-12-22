@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { PhoneShell } from "@/components/ui/PhoneShell";
 import { formatMoney } from "@/lib/format";
 import { chavePublica, pedidoDoLink } from "@/lib/whatsapp/pagina-pagamento";
 import { PagarCartao } from "./PagarCartao";
@@ -14,8 +13,8 @@ export default async function Pagar({ params }: { params: Promise<{ token: strin
   const chave = pedido.situacao === "aberto" ? await chavePublica(pedido.lojaId) : null;
 
   return (
-    <PhoneShell>
-      <div className="px-5 py-8">
+    <div className="min-h-dvh bg-bg">
+      <div className="mx-auto max-w-[560px] px-5 py-8">
         <p className="text-[0.85rem] text-ink-soft">{pedido.loja}</p>
         <h1 className="font-display text-[1.8rem] font-bold text-dark">Pagar com cartão</h1>
         <p className="mt-2 text-[1.1rem] font-extrabold">Total: {formatMoney(pedido.total)}</p>
@@ -31,6 +30,6 @@ export default async function Pagar({ params }: { params: Promise<{ token: strin
           </p>
         )}
       </div>
-    </PhoneShell>
+    </div>
   );
 }
