@@ -27,16 +27,16 @@ O cliente vê o link de rastreio do iFood na tela do pedido. Não há chamada au
 ### Não funcionais
 | Critério | Como atendemos |
 |---|---|
-| Renovação de token | Token renovado antes de vencer e uma única vez por conta (`getAccessToken`); [conferir no código o que acontece quando a renovação falha antes de afirmar que aparece em Integrações e na tela de saúde]. |
+| Renovação de token | Token renovado antes de vencer e uma única vez por conta (`getAccessToken`); se a renovação falha, a conta é marcada com status "erro" e a mensagem "Reconecte a loja" (`auth.ts`), visível em Integrações; renovações concorrentes são tratadas (só grava se o refresh token ainda é o mesmo). |
 | Rate limit | Chamadas do Shipping são manuais (1 por clique); 429 com `Retry-After` curto é respeitado. Nenhum loop de chamadas. |
 | Retry com backoff exponencial e jitter | `repetirSeTemporario`: 3 tentativas, espera 0,5 s × 2ⁿ + jitter de até 20%, só para 5xx, falha de rede e 429. Cotação repete `HighDemand` (400) com 1, 2 e 4 s. Cada tentativa fica no log. 4xx nunca é repetido (exceto o `cancellationCode`, abaixo). |
 | `idempotency-key` | Enviado em todo POST que muda estado: registrar (`<pedido>:<cotação>`), cancelar (`<entrega>:cancelar`), responder endereço (`<entrega>:aceitar|negar:<versão>`), confirmar endereço. Além disso, uma reserva no banco impede dois cliques/abas de criarem duas corridas (`entrega_ifood_iniciar`). |
 | Logs com orderId, eventId, horário e status, por 30 dias | Cada operação grava uma linha em `ifood_shipping_operacoes` (operação, pedido, entrega, status HTTP, duração, erro) e uma linha JSON no log da Vercel. Todo evento recebido fica em `ifood_eventos` com o JSON cru. Nada é apagado antes de 30 dias (não há rotina de limpeza). |
-| Alertas | Falhas do Shipping (5xx/rede) vão para `eventos_saude` e, se configurado, para o webhook de alerta; tela `/super-admin/saude` mostra: polling PARADO (sem sinal há mais de 3 min), últimas falhas e métricas do Shipping com erro > 5% e p95 > 30 s em vermelho. [Alerta de falha de renovação de token: conferir `auth.ts` antes de afirmar.] |
+| Alertas | Falhas do Shipping (5xx/rede) vão para `eventos_saude` e, se configurado, para o webhook de alerta; tela `/super-admin/saude` mostra: polling PARADO (sem sinal há mais de 3 min), últimas falhas e métricas do Shipping com erro > 5% e p95 > 30 s em vermelho. Falha de renovação de token deixa a conta em "erro" (Integrações). |
 | Métricas | Painel "Entrega do iFood (Shipping), últimas 24 h": total, falhas, taxa de erro, mediana e p95 por operação. |
 
 ### Recomendados
-- **Observações de entrega / comanda:** a comanda impressa já traz endereço, referência, itens e horário. [Confirmar se há campo de observação no pedido do site antes de afirmar que o `delivery.observations` é exibido.]
+- **Observações de entrega / comanda:** a comanda impressa já traz endereço, referência, itens e horário. A observação de cada item do pedido sai na comanda (`OBS:`), tanto na impressão ESC/POS quanto na janela. O pedido de entrega não tem campo geral de observação ao entregador.
 
 ## Testes feitos (loja de teste do iFood, produção do Trailler, 22/12/2026)
 - Cotação: R$ 12,99, 1,1 km, 25 a 35 min. Endereço a mais de 10 km: iFood recusou com `DeliveryDistanceTooHigh` e a tela mostrou a mensagem em português.
@@ -53,7 +53,7 @@ O cliente vê o link de rastreio do iFood na tela do pedido. Não há chamada au
 5. **Pedido de eco:** o iFood publica a entrega como pedido comum (`PLACED`/`CONFIRMED`, mesmo id); o sistema reconhece o id e não cria pedido duplicado.
 
 ## Exemplos de log
-Linha do log estruturado (Vercel) e do banco:
+Formato da linha do log estruturado (Vercel e banco). Os valores abaixo são ilustrativos: [trocar por linhas reais de `ifood_shipping_operacoes` depois da próxima chamada de teste]:
 ```
 [ifood-shipping] {"operacao":"cotar","pedidoId":"bc5de93b-…","shipId":null,"ok":true,"status":200,"ms":412}
 [ifood-shipping] {"operacao":"cancelar","pedidoId":"bc5de93b-…","shipId":"80bb7ad3-…","ok":true,"status":200,"ms":903}
