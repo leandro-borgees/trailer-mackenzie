@@ -1,10 +1,10 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { LojaShell } from "@/components/ui/LojaShell";
-import { Topo } from "@/components/cliente/Topo";
+import { TituloPagina } from "../pedido/TituloPagina";
 import { botaoSecundario, cartao } from "@/components/cliente/botoes";
 import { BottomNav } from "@/components/ui/BottomNav";
 import { IconChart } from "@/components/icons";
@@ -66,34 +66,32 @@ export function PerfilClient({
     router.push(`/login?loja=${loja.slug}`);
   }
 
+  const painel = cn(cartao, "min-w-0 p-4 shadow-(--mv-sombra) lg:p-5");
+
   return (
     <LojaShell>
-      <div className="mx-auto max-w-[720px] pb-24 lg:pb-10">
-        <Topo titulo="Perfil" voltar={href("/cardapio")} />
+      <div className="mx-auto max-w-[640px] pb-24 lg:max-w-[1120px] lg:pb-10">
+        <TituloPagina titulo="Meu perfil" apoio={`Sua conta em ${loja.nome}`} voltar={href("/cardapio")} />
 
-        <div className="px-4 lg:px-6">
-          <div className="flex items-center gap-3.5">
-            <span className="flex h-14 w-14 flex-none items-center justify-center rounded-full bg-grafite font-display text-[1.1rem] text-white">
-              {`${perfil.nome[0] ?? ""}${perfil.sobrenome?.[0] ?? ""}`.toUpperCase()}
-            </span>
-            <div className="min-w-0">
-              <p className="truncate font-display text-[1.3rem] leading-tight">
-                {perfil.nome} {perfil.sobrenome}
-              </p>
-              <p className="truncate text-[0.85rem] text-ink-soft">Sua conta em {loja.nome}</p>
+        <div className="flex flex-col gap-3 px-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 lg:px-6">
+          <section className={painel}>
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <h2 className="font-display text-[1.2rem]">Informações pessoais</h2>
+              <span aria-hidden className="flex h-11 w-11 flex-none items-center justify-center rounded-full bg-grafite font-display text-[0.95rem] text-white">
+                {`${perfil.nome[0] ?? ""}${perfil.sobrenome?.[0] ?? ""}`.toUpperCase()}
+              </span>
             </div>
-          </div>
-
-          <Secao titulo="Meus dados">
-            <dl className={cn(cartao, "divide-y divide-line px-4")}>
-              <Linha label="Nome completo" valor={`${perfil.nome} ${perfil.sobrenome}`} />
-              <Linha label="E-mail" valor={email} />
-              <Linha label="Celular" valor={perfil.celular} />
+            <dl className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+              <Campo label="Nome" valor={perfil.nome} />
+              <Campo label="Sobrenome" valor={perfil.sobrenome} />
+              <Campo label="E-mail" valor={email} />
+              <Campo label="Celular" valor={perfil.celular} />
             </dl>
-          </Secao>
+          </section>
 
-          <Secao titulo="Avisos">
-            <div className={cn(cartao, "flex items-center justify-between gap-3 p-4")}>
+          <section className={painel}>
+            <h2 className="font-display text-[1.2rem]">Preferências</h2>
+            <div className="flex items-center justify-between gap-3 border-b border-line py-3.5">
               <div>
                 <strong className="block text-[0.92rem]">Novidades do cardápio</strong>
                 <span className="mt-0.5 block text-[0.8rem] text-ink-soft">{notificacoes ? "Ligado" : "Desligado"}: avisar quando tiver item novo</span>
@@ -101,20 +99,19 @@ export function PerfilClient({
               <Toggle on={notificacoes} onToggle={alternarNotificacoes} label="Ativar/desativar novidades" />
             </div>
             {erroNotificacoes && <p role="alert" className="mt-2 text-[0.8rem] text-sit-erro">{erroNotificacoes}</p>}
-          </Secao>
 
-          {isAdminDaLoja && (
-            <Secao titulo="Gestão">
-              <Link href={href("/gestao")} className={cn(botaoSecundario, "w-full")}>
-                <IconChart className="h-[18px] w-[18px]" />
-                Acessar gestão
-              </Link>
-            </Secao>
-          )}
-
-          <button type="button" onClick={sair} className="mx-auto mt-6 flex min-h-11 items-center px-6 text-[0.95rem] font-extrabold text-sit-erro">
-            Sair
-          </button>
+            <div className="mt-4 flex flex-wrap gap-2">
+              {isAdminDaLoja && (
+                <Link href={href("/gestao")} className={cn(botaoSecundario, "min-h-11")}>
+                  <IconChart className="h-[18px] w-[18px]" />
+                  Acessar gestão
+                </Link>
+              )}
+              <button type="button" onClick={sair} className={cn(botaoSecundario, "min-h-11 text-sit-erro")}>
+                Sair
+              </button>
+            </div>
+          </section>
         </div>
       </div>
       <BottomNav />
@@ -122,20 +119,11 @@ export function PerfilClient({
   );
 }
 
-function Secao({ titulo, children }: { titulo: string; children: ReactNode }) {
+function Campo({ label, valor }: { label: string; valor: string }) {
   return (
-    <section className="mt-6">
-      <h2 className="mb-2.5 font-display text-[1.1rem]">{titulo}</h2>
-      {children}
-    </section>
-  );
-}
-
-function Linha({ label, valor }: { label: string; valor: string }) {
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-x-4 py-3.5">
-      <dt className="text-[0.85rem] text-ink-soft">{label}</dt>
-      <dd className="min-w-0 text-[0.94rem] font-bold break-all">{valor}</dd>
+    <div className="min-w-0">
+      <dt className="mb-1.5 text-[0.82rem] font-bold">{label}</dt>
+      <dd className="flex min-h-11 items-center rounded-lg border border-line px-3 py-2 text-[0.92rem] break-all">{valor}</dd>
     </div>
   );
 }

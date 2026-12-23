@@ -144,15 +144,25 @@ export function EntregadorView({
         </div>
       ) : (
         <div className="flex h-full flex-col">
-          {dados.loja && <p className="text-sm font-bold text-admin-muted-foreground">Entrega · {dados.loja}</p>}
-          {!dados.loja && <p className="text-sm font-bold text-admin-muted-foreground">Entrega</p>}
-          <h1 className="mt-3 text-sm font-bold text-admin-muted-foreground">Levar para</h1>
-          <p className="mt-1 text-2xl font-extrabold leading-snug break-words">{dados.endereco}</p>
-          {dados.referencia && (
-            <p className="mt-3 rounded-xl bg-admin-muted px-4 py-3">
-              <span className="font-bold">Referência:</span> {dados.referencia}
-            </p>
-          )}
+          <h1 className="text-2xl font-extrabold tracking-tight">Entrega</h1>
+          {dados.loja && <p className="mt-0.5 text-sm text-admin-muted-foreground">{dados.loja}</p>}
+
+          <dl className="mt-4 border-t border-admin-border">
+            <div className="flex items-center justify-between gap-3 border-b border-admin-border py-3">
+              <dt className="text-sm font-bold">Status</dt>
+              <dd className="rounded-md bg-sit-entrega-suave px-2.5 py-1 text-xs font-extrabold text-sit-entrega">Em entrega</dd>
+            </div>
+            <div className="border-b border-admin-border py-3">
+              <dt className="text-sm font-bold text-admin-muted-foreground">Levar para</dt>
+              <dd className="mt-1 text-xl font-extrabold leading-snug break-words">{dados.endereco}</dd>
+            </div>
+            {dados.referencia && (
+              <div className="border-b border-admin-border py-3">
+                <dt className="text-sm font-bold text-admin-muted-foreground">Referência</dt>
+                <dd className="mt-1 break-words">{dados.referencia}</dd>
+              </div>
+            )}
+          </dl>
 
           <div aria-live="polite" className="mt-5">
             {AVISOS[estado] && <p className={cn("rounded-xl px-4 py-3 text-sm font-bold", COR_AVISO[estado])}>{AVISOS[estado]}</p>}

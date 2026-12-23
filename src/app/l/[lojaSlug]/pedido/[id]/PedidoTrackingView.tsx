@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { LojaShell } from "@/components/ui/LojaShell";
-import { Topo } from "@/components/cliente/Topo";
+import { TituloPagina } from "../TituloPagina";
 import { botaoPrincipal, botaoSecundario, cartao } from "@/components/cliente/botoes";
 import { useCarrinhoPago } from "@/components/cliente/useCarrinhoPago";
 import { FeitoComMesaViva } from "@/components/cliente/Marca";
@@ -81,8 +81,10 @@ export function PedidoTrackingView({
             const prontoEstimadoEm = payload.new.pronto_estimado_em as string | null;
             const novaEntrega = (payload.new.entrega_status ?? null) as EntregaStatus | null;
             const pendente = (payload.new.estoque_pendente_em ?? null) as string | null;
+            const horarios = payload.new as { pronto_em?: string | null; saiu_em?: string | null; concluido_em?: string | null };
+            const marcos = { pronto_em: horarios.pronto_em ?? null, saiu_em: horarios.saiu_em ?? null, concluido_em: horarios.concluido_em ?? null };
             const estornoNovo = { estorno_pendente_em: (payload.new.estorno_pendente_em ?? null) as string | null, estorno_feito_em: (payload.new.estorno_feito_em ?? null) as string | null };
-            setPedido((atual) => ({ ...atual, ...estornoNovo, entrega_dados: (payload.new.entrega_dados ?? atual.entrega_dados ?? null) as typeof atual.entrega_dados, status: novoStatus, pronto_estimado_em: prontoEstimadoEm, entrega_status: novaEntrega, estoque_pendente_em: pendente }));
+            setPedido((atual) => ({ ...atual, ...marcos, ...estornoNovo, entrega_dados: (payload.new.entrega_dados ?? atual.entrega_dados ?? null) as typeof atual.entrega_dados, status: novoStatus, pronto_estimado_em: prontoEstimadoEm, entrega_status: novaEntrega, estoque_pendente_em: pendente }));
           },
         )
         .subscribe((status, err) => {
@@ -105,6 +107,10 @@ export function PedidoTrackingView({
   const previsao = pedido.status === "em_preparo" && pedido.pronto_estimado_em;
   const numero = pedido.id.slice(0, 8);
   const whatsapp = retirada?.telefone?.replace(/\D/g, "");
+  const horarios = pedido as { pronto_em?: string | null; saiu_em?: string | null; concluido_em?: string | null };
+  // só afirma pagamento quando o pedido já passou dele
+  const pago = !cancelado && (pedido.status !== "aguardando_pagamento" || semEstoque);
+  const selo = pago && pedido.pagamento_metodo ? { pix: "Pix confirmado", credito: "Crédito confirmado", debito: "Débito confirmado" }[pedido.pagamento_metodo] : null;
   const frase = pronto
     ? entrega
       ? aCaminho
@@ -117,10 +123,13 @@ export function PedidoTrackingView({
         ? "Recebemos seu pagamento, mas um item acabou de esgotar."
         : mensagens[pedido.status];
 
+  const painel = cn(cartao, "p-4 shadow-(--mv-sombra) lg:p-5");
+  const linha = "flex justify-between gap-4 border-b border-line py-3 text-[0.9rem]";
+
   return (
     <LojaShell>
-      <div className="mx-auto max-w-[640px] pb-10 lg:max-w-[1040px]">
-        <Topo titulo={nomeLoja} voltar={href("/pedido")} />
+      <div className="mx-auto max-w-[640px] pb-10 lg:max-w-[1120px]">
+        <TituloPagina titulo={`Pedido #${numero}`} apoio={nomeLoja} voltar={href("/pedido")} />
 
         {recemFeito && (pedido.status === "recebido" || pedido.status === "em_preparo") && (
           <p role="status" className="mx-4 mb-3 rounded-mv bg-sit-pronto-suave px-4 py-3 text-[0.9rem] font-bold text-sit-pronto lg:mx-6">
@@ -128,59 +137,98 @@ export function PedidoTrackingView({
           </p>
         )}
 
-        <div className="flex flex-col gap-3 px-4 lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-5 lg:px-6">
+        <div className="flex flex-col gap-3 px-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 lg:px-6">
           <div className="flex min-w-0 flex-col gap-3">
-            <section className={cn(cartao, "p-4")}>
-              <p className="text-[0.85rem] font-bold text-ink-soft">
-                Pedido <span className={cn("font-extrabold", cor.texto)}>#{numero}</span>
-              </p>
-              <p aria-live="polite" className={cn("mt-0.5 font-display text-[1.75rem] leading-tight", cor.texto)}>
-                {rotulo}
-              </p>
+            <section className={painel}>
+              <h2 aria-live="polite" className="font-display text-[1.2rem] leading-snug">
+                {frase}
+              </h2>
+              <p className={cn("mt-3 w-fit rounded-md px-2.5 py-1 text-[0.75rem] font-extrabold", cor.selo)}>{rotulo}</p>
               {previsao && (
-                <p className="mt-1 text-[0.95rem]">
-                  Previsão: entre <b className={cor.texto}>{formatarJanelaHorario(pedido.pronto_estimado_em!)}</b>
+                <p className="mt-3 text-[0.95rem]">
+                  Previsão: entre <b>{formatarJanelaHorario(pedido.pronto_estimado_em!)}</b>
                 </p>
               )}
-              <p className="mt-1 text-[0.9rem] text-ink-soft">{frase}</p>
               {semEstoque && (
-                <p className="mt-1 text-[0.85rem] text-ink-soft">
+                <p className="mt-2 text-[0.85rem] text-ink-soft">
                   A loja vai confirmar se consegue atender o seu pedido ou devolver o valor. Você não precisa pagar de novo.
                 </p>
               )}
-              {textoEstorno && <p className="mt-1 text-[0.85rem] text-ink-soft">{textoEstorno}</p>}
+              {textoEstorno && <p className="mt-2 text-[0.85rem] text-ink-soft">{textoEstorno}</p>}
               {!cancelado && !semEstoque && (
-                <div className="mt-5">
-                  <Timeline status={pedido.status} entrega={entrega} entregaStatus={pedido.entrega_status} />
+                <div className="mt-3">
+                  <Timeline
+                    status={pedido.status}
+                    entrega={entrega}
+                    entregaStatus={pedido.entrega_status}
+                    horarios={{ recebido: pedido.criado_em, pronto: horarios.pronto_em, saiu: horarios.saiu_em, concluido: horarios.concluido_em }}
+                  />
                 </div>
               )}
             </section>
 
-        {aCaminho && pedido.status === "finalizado" && <RastreioEntrega pedidoId={pedido.id} endereco={pedido.endereco_entrega ?? null} />}
-        {entrega && entregaIfoodAtiva(pedido.entrega_dados?.ifood) && pedido.entrega_dados?.ifood?.trackingUrl && pedido.status !== "retirado" && (
-          <div className="rounded-mv border border-line bg-card p-4 text-sm">
-            <p className="font-extrabold text-sit-entrega">{rotuloEntregaIfood(pedido.entrega_dados.ifood.estado)}</p>
-            {pedido.entrega_dados.ifood.codigo && (
-              <p className="mt-1 text-ink-soft">Código para o entregador: <b className="text-dark">{pedido.entrega_dados.ifood.codigo}</b></p>
+            {aCaminho && pedido.status === "finalizado" && <RastreioEntrega pedidoId={pedido.id} endereco={pedido.endereco_entrega ?? null} />}
+            {entrega && entregaIfoodAtiva(pedido.entrega_dados?.ifood) && pedido.entrega_dados?.ifood?.trackingUrl && pedido.status !== "retirado" && (
+              <div className={cn(painel, "text-sm")}>
+                <p className="font-extrabold text-sit-entrega">{rotuloEntregaIfood(pedido.entrega_dados.ifood.estado)}</p>
+                {pedido.entrega_dados.ifood.codigo && (
+                  <p className="mt-1 text-ink-soft">
+                    Código para o entregador: <b className="text-dark">{pedido.entrega_dados.ifood.codigo}</b>
+                  </p>
+                )}
+                <a
+                  href={pedido.entrega_dados.ifood.trackingUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-1 inline-flex min-h-11 items-center font-extrabold text-acao underline"
+                >
+                  Acompanhar a entrega no mapa
+                </a>
+              </div>
             )}
-            <a href={pedido.entrega_dados.ifood.trackingUrl} target="_blank" rel="noreferrer" className="mt-2 inline-block font-extrabold text-acao underline">
-              Acompanhar a entrega no mapa
-            </a>
+            {entrega && !aCaminho && ["recebido", "em_preparo", "finalizado"].includes(pedido.status) && <AvisoDoPedido lojaId={pedido.loja_id!} />}
           </div>
-        )}
-        {entrega && !aCaminho && ["recebido", "em_preparo", "finalizado"].includes(pedido.status) && <AvisoDoPedido lojaId={pedido.loja_id!} />}
 
-        {entrega && pedido.endereco_entrega && (
-          <div className="rounded-mv border border-line bg-card p-4 text-[0.88rem]">
-            <p className="font-extrabold text-dark">Entrega em</p>
-            <p className="mt-0.5 text-ink-soft">{formatarEndereco(pedido.endereco_entrega)}</p>
-            {pedido.endereco_entrega.referencia && <p className="text-ink-soft">Referência: {pedido.endereco_entrega.referencia}</p>}
-          </div>
-        )}
+          <div className="flex min-w-0 flex-col gap-3">
+            <section className={painel}>
+              <h2 className="font-display text-[1.2rem]">Detalhes do pedido</h2>
+              {entrega && pedido.endereco_entrega && (
+                <div className={cn(linha, "flex-col gap-0.5")}>
+                  <p className="font-extrabold">Entrega em</p>
+                  <p className="text-ink-soft">{formatarEndereco(pedido.endereco_entrega)}</p>
+                  {pedido.endereco_entrega.referencia && <p className="text-ink-soft">Referência: {pedido.endereco_entrega.referencia}</p>}
+                </div>
+              )}
+              {pedido.itens.map((item) => (
+                <div key={item.id} className={linha}>
+                  <span className="min-w-0 break-words">
+                    {item.quantidade}x {formatNomeItemPedido(item.nome_produto_no_momento, item.tamanho_nome)}
+                    {(item.opcoes ?? []).map((o, idx) => (
+                      <span key={idx} className="block text-[0.8rem] text-ink-soft">
+                        + {o.quantidade > 1 ? `${o.quantidade}x ` : ""}
+                        {o.nome}
+                      </span>
+                    ))}
+                  </span>
+                  <span className="flex-none">{formatMoney(item.preco_no_momento * item.quantidade)}</span>
+                </div>
+              ))}
+              {taxaEntrega > 0 && (
+                <div className={linha}>
+                  <span>Taxa de entrega</span>
+                  <span className="flex-none">{formatMoney(taxaEntrega)}</span>
+                </div>
+              )}
+              <div className="flex justify-between gap-4 pt-3 text-[1.05rem] font-extrabold">
+                <span>Total</span>
+                <span>{formatMoney(pedido.valor_total)}</span>
+              </div>
+              {selo && <p className="mt-3 w-fit rounded-md bg-sit-pronto-suave px-2.5 py-1 text-[0.75rem] font-extrabold text-sit-pronto">{selo}</p>}
+            </section>
 
             {!entrega && !cancelado && pedido.status !== "retirado" && (retirada?.endereco || whatsapp) && (
-              <section className={cn(cartao, "p-4")}>
-                <h2 className="font-display text-[1.1rem]">Retire em</h2>
+              <section className={painel}>
+                <h2 className="font-display text-[1.2rem]">Retire em</h2>
                 {retirada?.endereco && <p className="mt-1 text-[0.9rem] text-ink-soft">{retirada.endereco}</p>}
                 <div className="mt-3 flex flex-wrap gap-2">
                   {retirada?.endereco && (
@@ -201,37 +249,7 @@ export function PedidoTrackingView({
                 </div>
               </section>
             )}
-          </div>
 
-          <div className="flex flex-col gap-3 lg:sticky lg:top-20">
-            <section className={cn(cartao, "p-4")}>
-              <h2 className="mb-2 font-display text-[1.1rem]">Itens do pedido</h2>
-          {pedido.itens.map((item) => (
-            <div key={item.id} className="flex justify-between gap-4 py-1.5 text-[0.9rem] text-ink-soft">
-              <span>
-                {item.quantidade}x {formatNomeItemPedido(item.nome_produto_no_momento, item.tamanho_nome)}
-                {(item.opcoes ?? []).map((o, idx) => (
-                  <span key={idx} className="block text-[0.8rem]">
-                    + {o.quantidade > 1 ? `${o.quantidade}x ` : ""}
-                    {o.nome}
-                  </span>
-                ))}
-              </span>
-              <span className="font-bold text-dark">{formatMoney(item.preco_no_momento * item.quantidade)}</span>
-            </div>
-          ))}
-          {taxaEntrega > 0 && (
-            <div className="flex justify-between py-1.5 text-[0.9rem] text-ink-soft">
-              <span>Taxa de entrega</span>
-              <span className="font-bold text-dark">{formatMoney(taxaEntrega)}</span>
-            </div>
-          )}
-          <div className="my-2.5 h-px bg-line" />
-          <div className="flex justify-between text-[1.05rem] font-extrabold">
-            <span>Total</span>
-            <span>{formatMoney(pedido.valor_total)}</span>
-          </div>
-            </section>
             <Link href={href("/cardapio")} className={cn(botaoPrincipal, "w-full")}>
               Voltar ao cardápio
             </Link>
