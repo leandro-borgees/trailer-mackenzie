@@ -70,7 +70,6 @@ export function RelatoriosView({
     };
   }, [pedidos, periodo, agora]);
 
-  const melhorDia = atual.porDiaSemana.reduce((m, d) => (d.pedidos > m.pedidos ? d : m), atual.porDiaSemana[0]);
   const calor = useMemo(() => mapaDeCalor(lista), [lista]);
   const pico = useMemo(() => {
     let melhor: { dia: number; hora: number; n: number } | null = null;
@@ -148,7 +147,14 @@ export function RelatoriosView({
   const semana = [1, 2, 3, 4, 5, 6, 0];
   const barrasDias = semana.map((d) => ({ rotulo: NOMES_DIAS[d], valor: atual.porDiaSemana[d].pedidos }));
   const barrasHoras = horasVisiveis.map((h) => ({ rotulo: `${h}h`, valor: atual.porHora.find((x) => x.hora === h)?.pedidos ?? 0 }));
-  const horaForte = barrasHoras.reduce<(typeof barrasHoras)[number] | undefined>((m, h) => (h.valor > (m?.valor ?? 0) ? h : m), undefined);
+  // empate no topo não tem "melhor": não destaca nem anuncia
+  const unico = (itens: typeof barrasHoras) => {
+    const max = Math.max(0, ...itens.map((i) => i.valor));
+    const topo = itens.filter((i) => i.valor === max);
+    return max > 0 && topo.length === 1 ? topo[0] : undefined;
+  };
+  const horaForte = unico(barrasHoras);
+  const diaForte = unico(barrasDias);
 
   const crescimento = (
     <Panel className="min-w-0">
@@ -180,7 +186,7 @@ export function RelatoriosView({
         />
 
         <div>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+          <div className="grid grid-cols-2 gap-3 lg:gap-4 xl:grid-cols-4 max-sm:[&_section>p]:text-xl [&_section>p]:whitespace-nowrap">
             <KpiCard label="Pedidos" value={String(atual.pedidos)} change={delta(atual.pedidos, anterior?.pedidos)} caption={legenda(delta(atual.pedidos, anterior?.pedidos))} />
             <KpiCard
               label="Ticket médio"
@@ -236,9 +242,9 @@ export function RelatoriosView({
               <Panel className="min-w-0">
                 <PanelHeader
                   title="Vendas por dia da semana"
-                  description={melhorDia.pedidos > 0 ? `Melhor dia: ${melhorDia.dia} (${plural(melhorDia.pedidos, "pedido", "pedidos")})` : undefined}
+                  description={diaForte ? `Melhor dia: ${diaForte.rotulo} (${plural(diaForte.valor, "pedido", "pedidos")})` : undefined}
                 />
-                <Barras rotulo="Pedidos por dia da semana" itens={barrasDias} unidade={["pedido", "pedidos"]} destaque={melhorDia.dia} />
+                <Barras rotulo="Pedidos por dia da semana" itens={barrasDias} unidade={["pedido", "pedidos"]} destaque={diaForte?.rotulo} />
               </Panel>
 
               <Panel className="min-w-0">
@@ -306,22 +312,22 @@ export function RelatoriosView({
                     {semana.map((dia) => {
                       const nome = NOMES_DIAS[dia];
                       return (
-                      <div key={nome} className="contents">
-                        <span className="self-center text-xs font-bold text-admin-muted-foreground">{nome}</span>
-                        {horasVisiveis.map((h) => {
-                          const n = calor.matriz[dia][h];
-                          return (
-                            <div
-                              key={h}
-                              title={`${nome} ${h}h: ${plural(n, "pedido", "pedidos")}`}
-                              className={cn("grid h-8 place-items-center rounded-md text-[10px] font-extrabold", n === 0 ? "bg-admin-muted" : n / calor.max > 0.55 ? "text-admin-ink-foreground" : "text-admin-foreground")}
-                              style={n === 0 ? undefined : { backgroundColor: `color-mix(in oklch, var(--admin-ink) ${Math.round(12 + (n / calor.max) * 88)}%, transparent)` }}
-                            >
-                              {n > 0 ? n : ""}
-                            </div>
-                          );
-                        })}
-                      </div>
+                        <div key={nome} className="contents">
+                          <span className="self-center text-xs font-bold text-admin-muted-foreground">{nome}</span>
+                          {horasVisiveis.map((h) => {
+                            const n = calor.matriz[dia][h];
+                            return (
+                              <div
+                                key={h}
+                                title={`${nome} ${h}h: ${plural(n, "pedido", "pedidos")}`}
+                                className={cn("grid h-8 place-items-center rounded-md text-[10px] font-extrabold", n === 0 ? "bg-admin-muted" : n / calor.max > 0.55 ? "text-admin-ink-foreground" : "text-admin-foreground")}
+                                style={n === 0 ? undefined : { backgroundColor: `color-mix(in oklch, var(--admin-ink) ${Math.round(12 + (n / calor.max) * 88)}%, transparent)` }}
+                              >
+                                {n > 0 ? n : ""}
+                              </div>
+                            );
+                          })}
+                        </div>
                       );
                     })}
                   </div>
