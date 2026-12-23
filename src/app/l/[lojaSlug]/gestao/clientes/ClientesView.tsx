@@ -1,12 +1,13 @@
 "use client";
 
-import { useMemo, useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { baixarCSV } from "@/lib/csv";
 import { Download, MessageCircle, MoreHorizontal, Pencil, SlidersHorizontal, Trash2, UserPlus } from "lucide-react";
 import { useParams } from "next/navigation";
+import { OrigemBadge } from "@/components/admin/mesaviva/origem-badge";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { ConfirmarExclusao } from "@/components/admin/mesaviva/confirmar-exclusao";
-import { AvatarName, EmptyState, Indicadores, PageHeader, Panel, SearchBox, StatusBadge } from "@/components/admin/mesaviva/shared";
+import { AvatarName, COR_SITUACAO, EmptyState, Indicadores, PageHeader, Panel, SearchBox, StatusBadge, type Situacao } from "@/components/admin/mesaviva/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/shadcn/dropdown-menu";
@@ -76,6 +77,14 @@ const emailDe = (l: Linha) => (l.tipo === "pedido" ? l.cliente.email : l.tipo ==
 const origemDe = (l: Linha) => (l.tipo === "externo" ? l.externo.origem : "proprio");
 const totalGastoDe = (l: Linha) => (l.tipo === "pedido" ? l.cliente.total_gasto : l.tipo === "externo" ? l.externo.total_gasto : 0);
 const ultimaCompraDe = (l: Linha) => (l.tipo === "pedido" ? l.cliente.ultimo_pedido_em : l.tipo === "externo" ? l.externo.ultimo_pedido_em : null);
+
+const pedidosDe = (l: Linha) => (l.tipo === "pedido" ? l.cliente.pedidos : l.tipo === "externo" ? l.externo.pedidos : 0);
+const contatoDe = (l: Linha) => (l.celular ? formatarTelefone(l.celular) : null);
+
+function Origem({ linha }: { linha: Linha }) {
+  if (linha.tipo === "externo") return <OrigemBadge origem={linha.externo.origem} />;
+  return <span className="whitespace-nowrap">{linha.tipo === "manual" ? "Cadastro manual" : nomeOrigem("proprio")}</span>;
+}
 
 const diasDesde = (iso: string) => (Date.now() - new Date(iso).getTime()) / 86_400_000;
 
@@ -227,6 +236,7 @@ export function ClientesView({
       <div className="space-y-4">
         <PageHeader
           title="Clientes"
+          description="Conheça sua base e acompanhe o histórico."
           action={
             <Button className="h-11" onClick={() => abrirFormulario(null)}>
               <UserPlus /> Cadastrar cliente
@@ -234,33 +244,16 @@ export function ClientesView({
           }
         />
 
-        <Indicadores
-          itens={[
-            { rotulo: "Total de clientes", valor: linhas.length, detalhe: `${jaCompraram} já compraram` },
-            { rotulo: "Novos no mês", valor: novosMes, detalhe: `${novosSemana} na semana` },
-            { rotulo: "Ativos", valor: conta("Ativo"), detalhe: "últimos 30 dias", situacao: "pronto" },
-          ]}
-        />
+        <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4 lg:gap-4">
+          <Numero rotulo="Clientes" valor={linhas.length} detalhe={`${jaCompraram} já compraram`} />
+          <Numero rotulo="Ativos" valor={conta("Ativo")} detalhe="Últimos 30 dias" situacao="pronto" />
+          <Numero rotulo="Novos no mês" valor={novosMes} detalhe={`${novosSemana} na semana`} />
+          <Numero rotulo="Inativos" valor={conta("Inativo")} detalhe="Sem pedido há mais de 30 dias" situacao="preparo" />
+        </div>
 
         <div className="space-y-2">
-          <div className="-mx-3 flex gap-2 overflow-x-auto px-3 sm:mx-0 sm:flex-wrap sm:px-0">
-            {(["Todos", "Ativo", "Novo", "Inativo", "Cadastrado"] as const).map((s) => (
-              <button
-                key={s}
-                type="button"
-                aria-pressed={filter === s}
-                onClick={() => setFilter(s)}
-                className={cn(
-                  "h-11 shrink-0 whitespace-nowrap rounded-lg border px-3 text-sm font-bold",
-                  filter === s ? "border-admin-foreground bg-admin-foreground text-admin-card" : "border-admin-border bg-admin-card hover:bg-admin-muted",
-                )}
-              >
-                {s} <span className="tabular-nums">({s === "Todos" ? linhas.length : conta(s)})</span>
-              </button>
-            ))}
-          </div>
           <div className="flex flex-wrap items-center gap-2">
-            <SearchBox placeholder="Buscar por nome ou celular" value={query} onChange={setQuery} className="min-w-0 flex-1 sm:w-auto sm:min-w-64" />
+            <SearchBox placeholder="Buscar por nome ou celular" value={query} onChange={setQuery} className="basis-full sm:w-auto sm:min-w-64 sm:flex-1 sm:basis-0" />
             <Button variant="outline" className="h-11 sm:hidden" aria-expanded={filtrosAbertos} onClick={() => setFiltrosAbertos((v) => !v)}>
               <SlidersHorizontal /> Filtrar
             </Button>
@@ -296,49 +289,70 @@ export function ClientesView({
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
+          <div className="-mx-3 flex gap-2 overflow-x-auto px-3 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
+            {(["Todos", "Ativo", "Novo", "Inativo", "Cadastrado"] as const).map((s) => (
+              <button
+                key={s}
+                type="button"
+                aria-pressed={filter === s}
+                onClick={() => setFilter(s)}
+                className={cn(
+                  "h-11 shrink-0 whitespace-nowrap rounded-lg border px-3 text-sm font-bold md:h-9",
+                  filter === s ? "border-navy-2 bg-navy-2 text-white" : "border-admin-border bg-admin-card hover:bg-admin-muted",
+                )}
+              >
+                {s} <span className="tabular-nums">({s === "Todos" ? linhas.length : conta(s)})</span>
+              </button>
+            ))}
+          </div>
         </div>
 
-        <Panel>
-          {visiveis.length === 0 ? (
+        {visiveis.length === 0 ? (
+          <Panel>
             <EmptyState
               illustration="clipboard"
               title="Nenhum cliente encontrado"
               description={linhas.length === 0 ? "Cadastre um cliente ou espere o primeiro pedido pago." : "Ajuste a busca ou o filtro."}
             />
-          ) : (
-            <>
-            <ul className="divide-y divide-admin-border md:hidden">
+          </Panel>
+        ) : (
+          <>
+            <ul className="grid gap-2.5 md:grid-cols-2 xl:hidden">
               {visiveis.map((l) => (
-                <li key={l.chave}>
-                  <button type="button" onClick={() => setSelecionado(l)} aria-label={`Ver perfil de ${l.nome}`} className="flex w-full items-center justify-between gap-3 px-3 py-3 text-left">
-                    <span className="min-w-0">
-                      <AvatarName
-                        initials={iniciaisDe(l.nome)}
-                        name={l.nome}
-                        detail={[
-                          l.tipo === "externo" ? `via ${nomeOrigem(l.externo.origem)}` : null,
-                          formatMoney(totalGastoDe(l)),
-                          ultimaCompraDe(l) ? dataBR(ultimaCompraDe(l)!) : "sem compra",
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      />
+                <li key={l.chave} className="min-w-0">
+                  <button
+                    type="button"
+                    onClick={() => setSelecionado(l)}
+                    aria-label={`Ver perfil de ${l.nome}`}
+                    className="block h-full w-full rounded-mv border border-admin-border bg-admin-card px-3 py-2 text-left shadow-(--mv-sombra) hover:bg-admin-muted/50"
+                  >
+                    <span className="flex items-center justify-between gap-3 border-b border-admin-border pb-2">
+                      <AvatarName initials={iniciaisDe(l.nome)} name={l.nome} detail={emailDe(l) ?? undefined} />
+                      <span className="shrink-0">
+                        <StatusBadge status={l.status} />
+                      </span>
                     </span>
-                    <span className="shrink-0">
-                      <StatusBadge status={l.status} />
-                    </span>
+                    <Campo rotulo="Contato">{contatoDe(l) ?? "-"}</Campo>
+                    <Campo rotulo="Origem">
+                      <Origem linha={l} />
+                    </Campo>
+                    <Campo rotulo="Pedidos">{pedidosDe(l)}</Campo>
+                    <Campo rotulo="Total gasto">{formatMoney(totalGastoDe(l))}</Campo>
+                    <Campo rotulo="Último pedido">{ultimaCompraDe(l) ? dataBR(ultimaCompraDe(l)!) : "-"}</Campo>
                   </button>
                 </li>
               ))}
             </ul>
-            <div className="hidden overflow-x-auto md:block">
+            <Panel className="hidden overflow-hidden xl:block">
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="pl-5">Cliente e e-mail</TableHead>
-                    <TableHead>Telefone</TableHead>
+                    <TableHead className="pl-5">Cliente</TableHead>
+                    <TableHead>Contato</TableHead>
+                    <TableHead>Origem</TableHead>
+                    <TableHead>Pedidos</TableHead>
                     <TableHead>Total gasto</TableHead>
-                    <TableHead>Última compra</TableHead>
+                    <TableHead>Último pedido</TableHead>
                     <TableHead className="pr-5">Status</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -358,9 +372,13 @@ export function ClientesView({
                       }}
                     >
                       <TableCell className="pl-5">
-                        <AvatarName initials={iniciaisDe(l.nome)} name={l.nome} detail={l.tipo === "externo" ? `via ${nomeOrigem(l.externo.origem)}` : (emailDe(l) ?? undefined)} />
+                        <AvatarName initials={iniciaisDe(l.nome)} name={l.nome} detail={emailDe(l) ?? undefined} />
                       </TableCell>
-                      <TableCell className="whitespace-nowrap text-admin-muted-foreground">{l.celular ? formatarTelefone(l.celular) : "-"}</TableCell>
+                      <TableCell className="whitespace-nowrap text-admin-muted-foreground">{contatoDe(l) ?? "-"}</TableCell>
+                      <TableCell>
+                        <Origem linha={l} />
+                      </TableCell>
+                      <TableCell>{pedidosDe(l)}</TableCell>
                       <TableCell className="whitespace-nowrap font-semibold">{formatMoney(totalGastoDe(l))}</TableCell>
                       <TableCell>{ultimaCompraDe(l) ? dataBR(ultimaCompraDe(l)!) : "-"}</TableCell>
                       <TableCell className="pr-5">
@@ -370,10 +388,9 @@ export function ClientesView({
                   ))}
                 </TableBody>
               </Table>
-            </div>
-            </>
-          )}
-        </Panel>
+            </Panel>
+          </>
+        )}
       </div>
 
       <Dialog open={!!selecionado} onOpenChange={(v) => !v && setSelecionado(null)}>
@@ -522,6 +539,25 @@ export function ClientesView({
         }}
       />
     </AppShell>
+  );
+}
+
+function Numero({ rotulo, valor, detalhe, situacao }: { rotulo: string; valor: number; detalhe: string; situacao?: Situacao }) {
+  return (
+    <Panel className="min-w-0 p-3 md:p-4">
+      <p className="text-[13px] font-semibold text-admin-muted-foreground">{rotulo}</p>
+      <p className={cn("my-1 text-2xl font-extrabold tabular-nums md:text-[1.7rem]", situacao && COR_SITUACAO[situacao])}>{valor}</p>
+      <p className="text-xs text-admin-muted-foreground">{detalhe}</p>
+    </Panel>
+  );
+}
+
+function Campo({ rotulo, children }: { rotulo: string; children: ReactNode }) {
+  return (
+    <span className="flex items-center justify-between gap-3 py-1">
+      <span className="text-xs text-admin-muted-foreground">{rotulo}</span>
+      <span className="min-w-0 text-right text-sm font-semibold tabular-nums">{children}</span>
+    </span>
   );
 }
 
