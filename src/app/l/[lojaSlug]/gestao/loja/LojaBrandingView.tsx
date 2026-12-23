@@ -225,20 +225,39 @@ export function LojaBrandingView({
   return (
     <AppShell lojaSlug={lojaSlug} nomeLoja={nomeLoja}>
       <div className="space-y-4">
-        <PageHeader title="Configurações da loja" />
+        <PageHeader
+          title="Ajustes da loja"
+          description="Configure as informações da sua operação."
+          action={
+            aba !== "entrega" && (
+              <Button
+                className="hidden min-h-11 md:inline-flex"
+                onClick={aba === "loja" ? salvarAbaLoja : salvar}
+                disabled={aba === "loja" ? !pendenteLoja || salvandoLoja : !mudou.cor || salvando}
+              >
+                {(aba === "loja" ? salvandoLoja : salvando) ? "Salvando..." : "Salvar alterações"}
+              </Button>
+            )
+          }
+        />
         <Abas itens={ABAS} valor={aba} onChange={(v) => setAba(v as Aba)} />
 
         {/* as três abas ficam montadas: trocar de aba não perde o que foi digitado */}
         <div hidden={aba !== "loja"} className="space-y-4">
-          <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+          <div className="grid items-start gap-4 xl:grid-cols-2">
+            <div className="min-w-0 space-y-4">
             <Panel id="contato">
-              <PanelHeader title="Contato e endereço de retirada" description="O cliente vê isso no cardápio e na tela do pedido." />
-              <div className="space-y-4 p-4">
+              <PanelHeader title="Contato" description="O cliente vê isso no cardápio e na tela do pedido." />
+              <div className="p-4">
                 <CampoTexto label="Telefone / WhatsApp da loja" value={telefone} onChange={setTelefone} placeholder="(11) 91234-5678" inputMode="tel" />
-                <div className="border-t border-admin-border pt-4">
-                  <div className="sm:w-48">
-                    <CampoTexto label="CEP" value={end.cep} onChange={(v) => setCampoEnd("cep", v)} onBlur={buscarCep} placeholder="00000-000" inputMode="numeric" />
-                  </div>
+              </div>
+            </Panel>
+
+            <Panel>
+              <PanelHeader title="Endereço de retirada" />
+              <div className="space-y-4 p-4">
+                <div className="sm:w-48">
+                  <CampoTexto label="CEP" value={end.cep} onChange={(v) => setCampoEnd("cep", v)} onBlur={buscarCep} placeholder="00000-000" inputMode="numeric" />
                 </div>
                 <div className="grid grid-cols-[minmax(0,1fr)_6rem] gap-3">
                   <CampoTexto label="Rua / Avenida" value={end.logradouro} onChange={(v) => setCampoEnd("logradouro", v)} />
@@ -256,7 +275,9 @@ export function LojaBrandingView({
                 {msgEnd && <Mensagem m={msgEnd} />}
               </div>
             </Panel>
+            </div>
 
+            <div className="min-w-0 space-y-4">
             <Panel id="horario">
               <PanelHeader title="Horário de funcionamento" description="Com a chave do topo fechada, a loja não recebe pedido mesmo dentro do horário." />
               <div className="space-y-3 p-4">
@@ -295,7 +316,12 @@ export function LojaBrandingView({
                   </Button>
                 )}
                 {msgHor && <Mensagem m={msgHor} />}
-                <div id="preparo" className="border-t border-admin-border pt-3">
+              </div>
+            </Panel>
+
+            <Panel id="preparo">
+              <PanelHeader title="Operação" />
+              <div className="p-4">
                   <label className="text-sm font-bold" htmlFor="tempo-preparo">
                     Tempo médio de preparo
                   </label>
@@ -305,9 +331,15 @@ export function LojaBrandingView({
                   </div>
                   <p className="mt-1 text-xs text-admin-muted-foreground">Calcula a previsão mostrada ao cliente quando o pedido entra em preparo.</p>
                   {mensagemTempo && <Mensagem m={mensagemTempo} />}
-                </div>
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-admin-border pt-3">
+                    <span className="text-sm font-bold">Entrega</span>
+                    <Button type="button" variant="outline" size="sm" className="min-h-11 md:min-h-9" onClick={() => setAba("entrega")}>
+                      Configurar entrega
+                    </Button>
+                  </div>
               </div>
             </Panel>
+            </div>
           </div>
           {pendenteLoja && <BarraSalvar salvando={salvandoLoja} onSalvar={salvarAbaLoja} erros={errosLoja} />}
         </div>

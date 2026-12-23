@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { AlertTriangle, ArrowRight, Info } from "lucide-react";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
-import { Abas, EmptyState, PageHeader, Panel, Segmented } from "@/components/admin/mesaviva/shared";
+import { EmptyState, Indicadores, PageHeader, Panel, Segmented } from "@/components/admin/mesaviva/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
 import { useToast } from "@/components/ui/toast/toast-context";
@@ -67,7 +67,6 @@ export function FreteView({ lojaId, nomeLoja, demonstracao }: { lojaId: string; 
   const { lojaSlug } = useParams<{ lojaSlug: string }>();
   const { mostrarToast } = useToast();
   const [dias, setDias] = useState(30);
-  const [aba, setAba] = useState("resultado");
   const [estimados, setEstimados] = useState(false);
   const [dados, setDados] = useState<DadosFrete | "erro" | null>(demonstracao ? DEMO : null);
   const [escolhida, setEscolhida] = useState<number | null>(null);
@@ -115,6 +114,13 @@ export function FreteView({ lojaId, nomeLoja, demonstracao }: { lojaId: string; 
   const mudou = !!faixa && valido && (novoFrete !== faixa.taxa || (usaGeral ? faixa.pedido_minimo !== undefined : faixa.pedido_minimo !== novoMinimo));
   const referencia = d?.referencias.find((r) => r.ate_km === faixa?.ate_km);
   const nome = linha ? nomeFaixa(linha) : "";
+  // resumo de todas as faixas: os três números saem da mesma base (pedidos com custo da entrega)
+  const comCusto = linhas.reduce((s, l) => s + l.comCusto, 0);
+  const media = (valor: (l: LinhaFaixa) => number) => (comCusto ? Math.round(linhas.reduce((s, l) => s + valor(l) * l.comCusto, 0) / comCusto) : null);
+  const custoGeral = media((l) => l.custoMedio ?? 0);
+  const margemGeral = media((l) => (l.excedenteMedio ?? 0) - (l.subsidioMedio ?? 0));
+  const freteGeral = custoGeral === null || margemGeral === null ? null : custoGeral + margemGeral;
+  const base = `${comCusto} de ${linhas.reduce((s, l) => s + l.pedidos, 0)} pedidos com custo`;
 
   async function publicar() {
     if (!d || !faixa || !valido || ocupado || demonstracao) return;
@@ -159,7 +165,7 @@ export function FreteView({ lojaId, nomeLoja, demonstracao }: { lojaId: string; 
   return (
     <AppShell lojaSlug={lojaSlug} nomeLoja={nomeLoja}>
     <div className="space-y-5">
-      <PageHeader title="Frete e margem por região" description="Entrega própria: quanto cada faixa cobra, custa e deixa por pedido." />
+      <PageHeader title="Frete e margem" description="Entrega própria: quanto cada faixa cobra, custa e deixa por pedido." />
       {demonstracao && <p className="w-fit rounded-md bg-admin-muted px-3 py-1 text-xs font-semibold">Demonstração</p>}
 
       {dados === null ? (
@@ -168,18 +174,10 @@ export function FreteView({ lojaId, nomeLoja, demonstracao }: { lojaId: string; 
         <Panel className="p-8 text-center text-sm text-admin-muted-foreground">Não deu pra carregar agora. Recarregue a página em instantes.</Panel>
       ) : faixas.length === 0 ? (
         <Panel>
-          <EmptyState illustration="receipt" title="Nenhuma faixa de entrega cadastrada" description="Cadastre as faixas de distância em Configurações > Entrega para ver o resultado por região." />
+          <EmptyState illustration="receipt" title="Nenhuma faixa de entrega cadastrada" description="Cadastre as faixas de distância em Ajustes > Loja > Entrega para ver o resultado por região." />
         </Panel>
       ) : (
         <>
-          <Abas
-            itens={[
-              { valor: "resultado", rotulo: "Resultado" },
-              { valor: "simular", rotulo: "Simular" },
-            ]}
-            valor={aba}
-            onChange={setAba}
-          />
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <Segmented items={["7 dias", "30 dias", "90 dias"]} value={`${dias} dias`} onChange={(v) => setDias(parseInt(v, 10))} />
             <label className="flex min-h-11 items-center gap-2 text-sm font-semibold">
@@ -188,8 +186,16 @@ export function FreteView({ lojaId, nomeLoja, demonstracao }: { lojaId: string; 
             </label>
           </div>
 
-          <div>
-            <Panel className={cn("p-4", aba !== "resultado" && "hidden")}>
+          <Indicadores
+            itens={[
+              { rotulo: "Custo médio", valor: brl(custoGeral), detalhe: base },
+              { rotulo: "Frete cobrado", valor: brl(freteGeral), detalhe: "média por entrega" },
+              { rotulo: "Margem do frete", valor: brl(margemGeral), detalhe: "por entrega", situacao: (margemGeral ?? 0) < 0 ? "erro" : undefined },
+            ]}
+          />
+
+          <div className="space-y-4">
+            <Panel className="p-4">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h2 className="text-base font-extrabold">Resultado por faixa de entrega</h2>
                 <p className="text-xs text-admin-muted-foreground">Médias por pedido{estimados ? ", com estimativas" : ", só com custos reais"}</p>
@@ -197,7 +203,7 @@ export function FreteView({ lojaId, nomeLoja, demonstracao }: { lojaId: string; 
 
               <table className="mt-4 hidden w-full text-sm xl:table">
                 <thead>
-                  <tr className="bg-admin-muted text-left text-xs">
+                  <tr className="bg-admin-muted text-left text-[11px] uppercase tracking-wide text-admin-muted-foreground">
                     <th className="rounded-l-lg p-2.5">Faixa</th>
                     <th className="p-2.5 text-right">Pedidos</th>
                     <th className="p-2.5 text-right">Frete cobrado</th>
@@ -225,7 +231,14 @@ export function FreteView({ lojaId, nomeLoja, demonstracao }: { lojaId: string; 
                         {subsidio(l).nota && <span className="block text-xs text-admin-muted-foreground">{subsidio(l).nota}</span>}
                       </td>
                       <td className={cn("p-2.5 text-right font-extrabold tabular-nums", (l.contribuicaoMedia ?? 0) < 0 && "text-sit-erro")}>
-                        {brl(l.contribuicaoMedia)}
+                        <span
+                          className={cn(
+                            "inline-block rounded-[5px] px-2 py-0.5",
+                            l.contribuicaoMedia !== null && (l.contribuicaoMedia < 0 ? "bg-sit-erro-suave" : "bg-sit-pronto-suave text-sit-pronto"),
+                          )}
+                        >
+                          {brl(l.contribuicaoMedia)}
+                        </span>
                         {(l.contribuicaoMedia ?? 0) < 0 && <span className="block text-xs">Prejuízo</span>}
                         <span className="block text-xs font-semibold text-admin-muted-foreground">
                           {l.comContribuicao} de {l.pedidos}
@@ -278,9 +291,10 @@ export function FreteView({ lojaId, nomeLoja, demonstracao }: { lojaId: string; 
               </div>
             </Panel>
 
-            <Panel className={cn("max-w-2xl p-4", aba !== "simular" && "hidden")}>
-              <h2 className="text-base font-extrabold">Simular regra</h2>
-              <div className="mt-3 space-y-4">
+            <Panel className="p-4">
+              <h2 className="text-base font-extrabold">Simulador de frete</h2>
+              <div className="mt-3 grid items-start gap-4 lg:grid-cols-2">
+                <div className="min-w-0 space-y-4">
                 <label className="block">
                   <span className={rotulo}>Faixa</span>
                   <select className={campo} value={faixa.ate_km} onChange={(e) => trocarFaixa(Number(e.target.value))}>
@@ -315,6 +329,19 @@ export function FreteView({ lojaId, nomeLoja, demonstracao }: { lojaId: string; 
                   <p className="text-xs text-admin-muted-foreground">Conta os itens depois das promoções e com complementos, sem o frete. É a mesma base do checkout.</p>
                 </div>
 
+                <div>
+                  <label className={rotulo} htmlFor="sim-ref">Custo de referência desta faixa (opcional)</label>
+                  <div className="flex gap-2">
+                    <input id="sim-ref" className={campo} inputMode="decimal" placeholder="Ex.: 12,00" value={refTxt ?? (referencia ? escrever(referencia.custo) : "")} onChange={(e) => setRefTxt(e.target.value)} />
+                    <Button variant="outline" className="h-11" disabled={refTxt === null || ocupado || demonstracao} onClick={guardarReferencia}>
+                      Salvar
+                    </Button>
+                  </div>
+                  <p className="mt-1.5 text-xs text-admin-muted-foreground">Usado só nos pedidos sem custo real, e sempre marcado como estimado. O custo real você informa no detalhe do pedido.</p>
+                </div>
+                </div>
+
+                <div className="min-w-0">
                 {!valido ? (
                   <p className="text-sm font-semibold text-admin-destructive">Informe valores de R$ 0,00 a R$ 10.000,00.</p>
                 ) : sim && sim.pedidos === 0 ? (
@@ -351,17 +378,8 @@ export function FreteView({ lojaId, nomeLoja, demonstracao }: { lojaId: string; 
                   </div>
                 ) : null}
 
-                <div className="border-t border-admin-border pt-4">
-                  <label className={rotulo} htmlFor="sim-ref">Custo de referência desta faixa (opcional)</label>
-                  <div className="flex gap-2">
-                    <input id="sim-ref" className={campo} inputMode="decimal" placeholder="Ex.: 12,00" value={refTxt ?? (referencia ? escrever(referencia.custo) : "")} onChange={(e) => setRefTxt(e.target.value)} />
-                    <Button variant="outline" className="h-11" disabled={refTxt === null || ocupado || demonstracao} onClick={guardarReferencia}>
-                      Salvar
-                    </Button>
-                  </div>
-                  <p className="mt-1.5 text-xs text-admin-muted-foreground">Usado só nos pedidos sem custo real, e sempre marcado como estimado. O custo real você informa no detalhe do pedido.</p>
                 </div>
-                <div className="sticky bottom-20 space-y-1.5 border-t border-admin-border bg-admin-card py-3 md:bottom-0">
+                <div className="space-y-1.5 border-t border-admin-border pt-4 lg:col-span-2">
                   <Button className="h-12 w-full" disabled={!mudou} onClick={() => setRevisando(true)}>
                     Revisar alteração
                   </Button>
