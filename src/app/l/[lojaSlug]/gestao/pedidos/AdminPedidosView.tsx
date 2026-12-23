@@ -550,7 +550,7 @@ export function AdminPedidosView({
       <article
         key={p.id}
         className={cn(
-          "overflow-hidden rounded-[10px] border bg-admin-card text-admin-foreground shadow-(--mv-sombra)",
+          "relative overflow-hidden rounded-[10px] border bg-admin-card text-admin-foreground shadow-(--mv-sombra)",
           disputa || atrasado ? "border-sit-erro" : novo ? "border-navy/50" : "border-admin-border",
           (disputa || atrasado) && "border-l-4",
         )}
@@ -558,7 +558,7 @@ export function AdminPedidosView({
         <button type="button" onClick={() => abrir(p.id)} className="block w-full p-3 pb-2.5 text-left">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <OrigemBadge origem={origemExibida(p)} altura={grande ? 24 : 20} limpo />
-            <span className={cn("border-l border-admin-border pl-2 font-semibold tabular-nums", texto)}>
+            <span className={cn("border-l border-admin-border pl-2 tabular-nums", grande ? "text-2xl font-extrabold" : "text-sm font-semibold")}>
               #{p.origem && p.origem !== "proprio" && p.origem_codigo ? p.origem_codigo : p.id.slice(0, 8)}
             </span>
             {desde && (
@@ -657,7 +657,7 @@ export function AdminPedidosView({
           </div>
         )}
         {col === "entrega" && onEntrega && ehEntregaPropria(p) && (
-          <div className="[&_a]:min-h-9 [&_a]:py-1 [&_button]:size-9 [&_a]:text-xs lg:max-xl:[&_a_svg]:hidden lg:max-xl:[&_a]:px-1 lg:max-xl:[&_a]:text-[11px]">
+          <div className={grande ? undefined : "lg:[&_a]:min-h-9 lg:[&_a]:py-1 lg:[&_a]:text-xs lg:[&_button]:size-9 lg:max-xl:[&_a_svg]:hidden lg:max-xl:[&_div]:flex-wrap lg:max-xl:[&_a]:basis-full"}>
             <RastreioBotoes pedido={p} grande={grande} />
           </div>
         )}
