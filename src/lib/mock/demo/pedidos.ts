@@ -67,9 +67,9 @@ export function demoPedidos(): PedidoAdmin[] {
     // Prontos: entrega própria, iFood com entrega da loja e retirada no balcão
     pedido("f6a58449", 19, [["Burger da Casa", 1, 49.9]], { ...ifood("entrega", "b", "8449"), status: "finalizado", cliente_nome: "Fernanda Oliveira", pronto_em: ha(3) }),
     pedido("a7958450", 18, [["Cheeseburger Clássico", 1, 32.9]], { status: "finalizado", cliente_id: perfilMock.id, cliente_nome: "Eduardo Silva", pronto_em: ha(2) }),
-    pedido("b8868447", 24, [["Burger Fresh", 2, 22.9]], { status: "finalizado", cliente_nome: "Juliana Prado", tipo_entrega: "entrega", entrega_status: "aguardando_despacho", endereco_entrega: endereco, taxa_entrega: 7, pronto_em: ha(9) }),
+    pedido("b8868447", 24, [["Burger Fresh", 2, 22.9]], { status: "finalizado", cliente_nome: "Juliana Prado", tipo_entrega: "entrega", entrega_status: "aguardando_despacho", endereco_entrega: endereco, taxa_entrega: 7, pronto_em: ha(9), pronto_estimado_em: ha(4) }),
     // Em entrega
-    pedido("c9778448", 41, [["Duplo Bacon", 1, 57.9]], { status: "finalizado", cliente_id: perfilMock.id, cliente_nome: "Renata Souza", tipo_entrega: "entrega", entrega_status: "a_caminho", endereco_entrega: endereco, taxa_entrega: 8, pronto_em: ha(20), saiu_em: ha(8), entrega_dados: { responsavel: "Marcos" } }),
+    pedido("c9778448", 41, [["Duplo Bacon", 1, 57.9]], { status: "finalizado", cliente_id: perfilMock.id, cliente_nome: "Renata Souza", tipo_entrega: "entrega", entrega_status: "a_caminho", endereco_entrega: endereco, taxa_entrega: 8, pronto_em: ha(20), saiu_em: ha(8), pronto_estimado_em: daqui(12), entrega_dados: { responsavel: "Marcos" } }),
     // Encerrados (histórico), com alguns de ontem pra comparar
     pedido("d1768431", 1420, [["Cheeseburger Bacon", 2, 31]], { status: "retirado", origem: "99food", cliente_id: null, pronto_em: ha(1398), concluido_em: ha(1380) }),
     pedido("d2868430", 1460, [["Duplo Cheddar", 2, 44.9]], { ...ifood("entrega", "a", "8430"), status: "retirado", pronto_em: ha(1440), concluido_em: ha(1420) }),

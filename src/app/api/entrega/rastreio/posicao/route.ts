@@ -1,10 +1,13 @@
 import { NextResponse } from "next/server";
+import { modoDemo } from "@/lib/mock/demo/modo";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { lerTokenRastreio } from "@/lib/entrega/rastreio-token";
 
 /** Recebe o GPS do celular do entregador. Sem login: a autorização é o token assinado do link. */
 export async function POST(request: Request) {
   const { token, lat, lng } = (await request.json().catch(() => ({}))) as { token?: unknown; lat?: unknown; lng?: unknown };
+
+  if (modoDemo) return token === "demo" ? NextResponse.json({ ok: true }) : NextResponse.json({ error: "Link inválido ou vencido." }, { status: 410 });
 
   const pedidoId = lerTokenRastreio(token);
   if (!pedidoId) return NextResponse.json({ error: "Link inválido ou vencido." }, { status: 410 });

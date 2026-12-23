@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { AlertTriangle, Bike, CircleCheck, History, Package, X } from "lucide-react";
+import { AlertTriangle, Bike, CircleCheck, History, Maximize, Package, X } from "lucide-react";
 import { Indicadores, PageHeader } from "@/components/admin/mesaviva/shared";
 import { OrigemBadge } from "@/components/admin/mesaviva/origem-badge";
 import { BaixarCsv } from "@/components/admin/visoes/BaixarCsv";
@@ -211,10 +211,29 @@ export function CentralEntregas({
             <MapaCliente
               pontos={pontos}
               rota={sel?.rota}
-              foco={{ chave: sel?.id ?? "geral", ids: sel ? ["loja", `d:${sel.id}`, `m:${sel.id}`] : undefined }}
+              foco={{ chave: sel?.id ?? "geral", ids: sel ? ["loja", `d:${sel.id}`, `m:${sel.id}`] : undefined, esquerda: sel ? 320 : 0 }}
               onEscolher={(id) => id !== "loja" && setEscolhido(id.slice(2))}
               className="h-[60dvh] min-h-80 lg:h-full"
             />
+          )}
+          {pontos.length > 0 && (
+            <>
+              <button
+                type="button"
+                aria-label="Tela cheia"
+                onClick={(ev) => (document.fullscreenElement ? document.exitFullscreen() : ev.currentTarget.parentElement?.requestFullscreen())}
+                className="absolute right-2.5 top-28 z-[500] grid size-11 place-items-center rounded-lg border border-admin-border bg-white shadow-sm"
+              >
+                <Maximize className="size-5" />
+              </button>
+              <ul aria-label="Legenda" className={cn("pointer-events-none absolute bottom-3 left-3 z-[500] flex gap-3 rounded-lg bg-white px-3 py-2 text-xs font-bold shadow-sm", sel && "max-lg:hidden")}>
+                {[["bg-navy", "Loja e entregador"], ["bg-[#FF3B30]", "Destino"], ["bg-black/40", "Outras entregas"]].map(([cor, nome]) => (
+                  <li key={nome} className="flex items-center gap-1.5">
+                    <span aria-hidden className={cn("size-2.5 rounded-full", cor)} /> {nome}
+                  </li>
+                ))}
+              </ul>
+            </>
           )}
           {sel && (
             <div key={sel.id} className="mv-entrou absolute inset-x-2 bottom-2 z-[600] max-h-[70%] overflow-y-auto rounded-mv border border-admin-border bg-admin-card p-4 shadow-lg lg:inset-auto lg:left-3 lg:top-3 lg:w-80">

@@ -44,7 +44,7 @@ export default function Mapa({
 }: {
   pontos: PontoMapa[];
   rota?: [number, number][] | null;
-  foco: { chave: string; ids?: string[] };
+  foco: { chave: string; ids?: string[]; /** px cobertos por um cartão à esquerda */ esquerda?: number };
   onEscolher?: (id: string) => void;
   className?: string;
 }) {
@@ -67,7 +67,7 @@ export default function Mapa({
     const alvo = f.ids?.length ? ps.filter((p) => f.ids!.includes(p.id)) : ps;
     const lista = alvo.length ? alvo : ps;
     if (lista.length === 1) m.setView([lista[0].lat, lista[0].lng], 15);
-    else if (lista.length > 1) m.fitBounds(L.latLngBounds(lista.map((p) => [p.lat, p.lng])), { padding: [56, 56], maxZoom: 16 });
+    else if (lista.length > 1) m.fitBounds(L.latLngBounds(lista.map((p) => [p.lat, p.lng])), { paddingTopLeft: [56 + (f.esquerda && m.getSize().x > 560 ? f.esquerda : 0), 56], paddingBottomRight: [56, 56], maxZoom: 16 });
   }
 
   useEffect(() => {

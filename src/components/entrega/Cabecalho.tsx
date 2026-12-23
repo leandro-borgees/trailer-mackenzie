@@ -6,7 +6,7 @@ export function CabecalhoEntrega({ children }: { children: ReactNode }) {
     <header className="flex min-h-16 items-center gap-3 border-b border-admin-border bg-white px-4 py-2">
       <span className="flex shrink-0 items-center gap-2 text-lg font-extrabold text-navy">
         <SimboloMesaViva className="size-7" />
-        MesaViva
+        <span className="max-[430px]:sr-only">MesaViva</span>
       </span>
       <div className="flex min-w-0 flex-1 items-center justify-end gap-2 border-l border-admin-border pl-3">{children}</div>
     </header>

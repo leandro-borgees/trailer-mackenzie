@@ -663,6 +663,9 @@ Cálculo puro em `src/lib/entrega/margem.ts`. Custo real da entrega é digitado 
 - `migrations-aplicadas/2026-12-21_frete_margem.sql` (rollback ao lado): `criar_pedido_entrega` recusa taxa diferente da regra vigente (`entrega_regra_mudou`; a rota
   devolve 409 e o checkout pede confirmação do novo total); faixa e custo dos itens são gravados na venda; `entrega_publicar_faixa` recusa edição simultânea.
 
+## Central de entregas e rastreio (23/12/2026) — commit local, NÃO publicado
+Gestão > Entregas, rastreio público `/acompanhar/<token>` e painel `/entregar/<token>`. Detalhes, env `ORS_API_KEY` e migration pendente em `docs/entregas-rastreio.md`.
+
 ## Projeto irmão (não confundir)
 
 "Spa O Ametista Beauty" (site + agendamento) — outro projeto, identidade diferente.
