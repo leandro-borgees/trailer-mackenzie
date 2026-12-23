@@ -112,7 +112,7 @@ export function Sexta({ lojaSlug }: { lojaSlug: string }) {
 
   if (desligado)
     return (
-      <button type="button" onClick={() => ligar(true)} aria-label="Ligar os avisos do assistente" className="admin-theme fixed right-3 top-16 z-30 grid size-11 place-items-center rounded-full border border-admin-border bg-admin-card text-admin-muted-foreground shadow-md">
+      <button type="button" onClick={() => ligar(true)} aria-label="Ligar os avisos do assistente" className="admin-theme fixed right-3 top-16 z-30 grid size-11 min-h-0! place-items-center rounded-full border border-admin-border bg-admin-card text-admin-muted-foreground shadow-md">
         <Sparkles className="size-5" />
       </button>
     );
@@ -127,7 +127,7 @@ export function Sexta({ lojaSlug }: { lojaSlug: string }) {
   };
 
   return (
-    <aside role="status" aria-label="Aviso do assistente" className="admin-theme fixed inset-x-3 top-16 z-30 rounded-2xl border border-admin-border bg-admin-card p-4 text-admin-foreground shadow-xl md:left-auto md:right-4 md:w-[360px]">
+    <aside role="status" aria-label="Aviso do assistente" className="admin-theme fixed inset-x-3 top-16 z-30 h-fit min-h-0! rounded-2xl border border-admin-border bg-admin-card p-4 text-admin-foreground shadow-xl md:bottom-4 md:left-auto md:right-4 md:top-auto md:w-[360px]">
       <div className="flex items-center gap-2">
         <Sparkles className="size-5 text-admin-primary" />
         <p className="flex-1 text-sm font-extrabold">Assistente</p>
