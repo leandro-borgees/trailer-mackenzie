@@ -122,11 +122,13 @@ export function Resultados({ lojaId, demonstracao }: { lojaId: string; demonstra
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        {[7, 30, 90].map((n) => (
-          <Button key={n} variant="outline" className={cn("h-11", dias === n && "border-admin-foreground bg-admin-foreground text-admin-card hover:bg-admin-foreground hover:text-admin-card")} aria-pressed={dias === n} onClick={() => setDias(n)}>
-            {n} dias
-          </Button>
-        ))}
+        <div className="flex gap-1 rounded-lg bg-admin-muted p-1">
+          {[7, 30, 90].map((n) => (
+            <button key={n} type="button" aria-pressed={dias === n} onClick={() => setDias(n)} className={cn("min-h-11 whitespace-nowrap rounded-md px-3 text-sm font-bold", dias === n ? "bg-navy-2 text-white" : "text-admin-muted-foreground hover:text-admin-foreground")}>
+              {n} dias
+            </button>
+          ))}
+        </div>
         {atual && "dados" in atual && (
           <p className="text-xs text-admin-muted-foreground">
             {dia(atual.de)} a {dia(atual.ate)} · pedidos do site com pagamento confirmado no período

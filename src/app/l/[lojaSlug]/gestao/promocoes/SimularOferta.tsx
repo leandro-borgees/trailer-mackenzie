@@ -4,7 +4,7 @@
 // só o botão Publicar, que grava em `promocoes` pelo mesmo caminho do cadastro.
 import { useRef, useState } from "react";
 import { AlertTriangle, ArrowRight, ArrowUp, ChevronDown, Info } from "lucide-react";
-import { Panel } from "@/components/admin/mesaviva/shared";
+import { Panel, StatusBadge } from "@/components/admin/mesaviva/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
 import { useToast } from "@/components/ui/toast/toast-context";
@@ -40,7 +40,7 @@ export interface InicialSimulacao {
 }
 
 const campo =
-  "h-11 w-full min-w-0 rounded-md border border-admin-input bg-admin-card px-3 text-base text-admin-foreground placeholder:text-admin-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-admin-ring sm:text-sm";
+  "h-11 w-full min-w-0 rounded-lg border border-admin-input bg-admin-card px-3 text-base text-admin-foreground placeholder:text-admin-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-admin-ring sm:text-sm";
 const rotulo = "mb-1.5 block text-sm font-bold";
 
 const brl = (centavos: number) => (centavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -298,8 +298,8 @@ export function SimularOferta({
       <div ref={topo} className="min-w-0 scroll-mt-20 lg:col-start-1 lg:row-start-1">
         <Panel className="p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-xl font-extrabold">Configurar oferta</h2>
-            <span className={cn("rounded-full px-2.5 py-1 text-xs font-bold", estado === "Ativa" ? "bg-sit-pronto-suave text-sit-pronto" : estado === "Agendada" ? "bg-sit-pendente-suave text-sit-pendente" : "bg-admin-muted text-admin-muted-foreground")}>{estado}</span>
+            <h2 className="text-lg font-extrabold">Configurar oferta</h2>
+            <StatusBadge status={estado} />
           </div>
 
           <div className="mt-4 space-y-4">
@@ -385,7 +385,7 @@ export function SimularOferta({
 
       <div className="min-w-0 lg:sticky lg:top-20 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start" aria-live="polite">
         <Panel className="p-4 sm:p-5">
-          <h2 className="text-xl font-extrabold">Impacto da promoção</h2>
+          <h2 className="text-lg font-extrabold">Impacto da promoção</h2>
           <p className="mt-2 text-sm">
             Contribuição por unidade
             {antes && usaEstimativa(itens) && <span className="ml-2 rounded-full bg-admin-warning-soft px-2 py-0.5 text-xs font-semibold text-admin-warning-foreground">com estimativas</span>}

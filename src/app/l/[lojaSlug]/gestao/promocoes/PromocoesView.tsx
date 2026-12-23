@@ -5,10 +5,10 @@ import { useParams, useSearchParams } from "next/navigation";
 import { Resultados } from "./Resultados";
 import { SimularOferta, type InicialSimulacao, type ProdutoSimulavel } from "./SimularOferta";
 import { carregarMargem, type CustoCadastrado, type Rascunho } from "@/lib/data/promocoes-margem-client";
-import { Calculator, Copy, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
+import { Calculator, Copy, MoreHorizontal, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { ConfirmarExclusao } from "@/components/admin/mesaviva/confirmar-exclusao";
-import { Abas, COR_SITUACAO, EmptyState, PageHeader, Panel, StatusBadge, type Situacao as Tom } from "@/components/admin/mesaviva/shared";
+import { Abas, EmptyState, KpiCard, PageHeader, Panel, StatusBadge } from "@/components/admin/mesaviva/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/shadcn/dropdown-menu";
@@ -35,9 +35,10 @@ const ABAS = [
   { id: "resultados", rotulo: "Resultados" },
 ] as const;
 
-type Situacao = "Ativa" | "Agendada" | "Encerrada" | "Pausada";
+// cabeçalho e linhas da tabela no desktop
+const COLUNAS = "lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1.4fr)_100px_96px] lg:gap-x-4";
 
-const TOM: Record<Situacao, Tom> = { Ativa: "pronto", Agendada: "pendente", Encerrada: "concluido", Pausada: "concluido" };
+type Situacao = "Ativa" | "Agendada" | "Encerrada" | "Pausada";
 
 function situacaoDe(p: PromocaoAdmin, agora: number): Situacao {
   if (!p.ativa) return "Pausada";
@@ -99,17 +100,23 @@ export function PromocoesView({
   const [fim, setFim] = useState("");
 
   const [filtro, setFiltro] = useState<Situacao | "Todas">("Todas");
+  const [busca, setBusca] = useState("");
   const [passo, setPasso] = useState<1 | 2>(1);
   // o que o simulador recebe quando é aberto a partir de uma promoção ou do formulário
   const [inicial, setInicial] = useState<InicialSimulacao | undefined>();
 
   const nomeProduto = useMemo(() => new Map(produtos.map((p) => [p.id, p.nome])), [produtos]);
   const linhas = promocoes.map((p) => ({ p, situacao: situacaoDe(p, agora) }));
-  const visiveis = filtro === "Todas" ? linhas : linhas.filter((l) => l.situacao === filtro);
   const qtd = (s: Situacao) => linhas.filter((l) => l.situacao === s).length;
 
   const alcance = (p: Pick<PromocaoAdmin, "escopo" | "produto_id" | "categoria">) =>
     produtos.filter((x) => (p.escopo === "produto" ? x.id === p.produto_id : p.categoria !== null && x.categoria === p.categoria));
+
+  const alvoDe = (p: PromocaoAdmin) => (p.escopo === "produto" ? (nomeProduto.get(p.produto_id ?? "") ?? "Produto") : `Categoria ${p.categoria}`);
+  const termo = busca.trim().toLocaleLowerCase("pt-BR");
+  const visiveis = linhas.filter(
+    (l) => (filtro === "Todas" || l.situacao === filtro) && (!termo || `${l.p.nome} ${alvoDe(l.p)}`.toLocaleLowerCase("pt-BR").includes(termo)),
+  );
 
   const pct = Number(percentual);
   const afetados = alcance({ escopo, produto_id: produtoId || null, categoria: categoria || null });
@@ -221,6 +228,7 @@ export function PromocoesView({
       <div className="space-y-4">
         <PageHeader
           title="Promoções"
+          description="Descontos por produto ou categoria do seu cardápio."
           action={
             aba === "lista" && (
               <Button className="h-11" onClick={abrirNova}>
@@ -265,80 +273,104 @@ export function PromocoesView({
 
         {aba === "lista" && (
           <>
+            <div className="grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-4">
+              <KpiCard label="Ativas" value={String(qtd("Ativa"))} caption="Em andamento" situacao="pronto" />
+              <KpiCard label="Agendadas" value={String(qtd("Agendada"))} caption="Próximas" />
+              <KpiCard label="Pausadas" value={String(qtd("Pausada"))} caption="Desligadas" />
+              <KpiCard label="Encerradas" value={String(qtd("Encerrada"))} caption="Fora da validade" />
+            </div>
+
             {linhas.length > 0 && (
-              <div className="-mx-3 flex gap-2 overflow-x-auto px-3 sm:mx-0 sm:flex-wrap sm:px-0">
-                {(["Todas", "Ativa", "Agendada", "Pausada", "Encerrada"] as const).map((f) => (
-                  <button
-                    key={f}
-                    type="button"
-                    aria-pressed={filtro === f}
-                    onClick={() => setFiltro(f)}
-                    className={cn(
-                      "h-11 shrink-0 whitespace-nowrap rounded-lg border px-3 text-sm font-bold",
-                      filtro === f ? "border-admin-foreground bg-admin-foreground text-admin-card" : "border-admin-border bg-admin-card hover:bg-admin-muted",
-                    )}
-                  >
-                    {f} <span className="tabular-nums">({f === "Todas" ? linhas.length : qtd(f)})</span>
-                  </button>
-                ))}
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <div className="relative flex-1">
+                  <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-admin-muted-foreground" />
+                  <Input type="search" aria-label="Buscar promoção" placeholder="Buscar promoção" className="pl-9" value={busca} onChange={(e) => setBusca(e.target.value)} />
+                </div>
+                <select aria-label="Filtrar por status" className={cn(fieldClass, "h-11 sm:w-56")} value={filtro} onChange={(e) => setFiltro(e.target.value as Situacao | "Todas")}>
+                  <option value="Todas">Todos os status ({linhas.length})</option>
+                  {(["Ativa", "Agendada", "Pausada", "Encerrada"] as const).map((f) => (
+                    <option key={f} value={f}>
+                      {f} ({qtd(f)})
+                    </option>
+                  ))}
+                </select>
               </div>
             )}
 
-            <Panel>
+            <Panel className="overflow-hidden">
               {linhas.length === 0 ? (
                 <EmptyState illustration="receipt" title="Nenhuma promoção ainda" description="Que tal começar por um dia fraco da semana?" action={<Button variant="outline" className="h-11" onClick={abrirNova}>Criar a primeira</Button>} />
               ) : visiveis.length === 0 ? (
-                <EmptyState illustration="receipt" title="Nenhuma promoção nesta situação" description='Escolha "Todas" para ver as demais.' />
+                <EmptyState
+                  illustration="receipt"
+                  title="Nenhuma promoção encontrada"
+                  description="Mude a busca ou o status para ver as demais."
+                  action={
+                    <Button variant="outline" className="h-11" onClick={() => { setBusca(""); setFiltro("Todas"); }}>
+                      Limpar filtros
+                    </Button>
+                  }
+                />
               ) : (
-                <ul className="divide-y divide-admin-border">
-                  {visiveis.map(({ p, situacao }) => (
-                    <li key={p.id} className="flex items-start gap-3 px-3 py-3 sm:items-center sm:px-4">
-                      <p className={cn("w-[4.5rem] shrink-0 text-xl font-extrabold tabular-nums sm:w-28 sm:text-3xl", COR_SITUACAO[TOM[situacao]])}>
-                        {p.percentual.toString().replace(".", ",")}%
-                      </p>
-                      <div className="min-w-0 flex-1 lg:grid lg:grid-cols-[minmax(0,1fr)_240px_96px] lg:items-center lg:gap-4">
-                        <div className="min-w-0">
-                          <p className="break-words font-extrabold leading-tight">{p.nome}</p>
-                          <p className="break-words text-sm text-admin-muted-foreground">
-                            {p.escopo === "produto" ? (nomeProduto.get(p.produto_id ?? "") ?? "Produto") : `Categoria ${p.categoria}`} · {alcance(p).length}{" "}
-                            {alcance(p).length === 1 ? "produto" : "produtos"}
+                <>
+                  <div aria-hidden className={cn("hidden bg-admin-muted px-4 py-3 text-[11px] font-bold uppercase tracking-wide text-admin-muted-foreground lg:grid", COLUNAS)}>
+                    <span>Promoção</span>
+                    <span>Tipo</span>
+                    <span>Validade</span>
+                    <span>Status</span>
+                    <span className="text-right">Ações</span>
+                  </div>
+                  <ul className="divide-y divide-admin-border">
+                    {visiveis.map(({ p, situacao }) => (
+                      <li key={p.id} className={cn("grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 px-4 py-3", COLUNAS)}>
+                        <div className="col-span-2 min-w-0 border-b border-admin-border pb-2 lg:col-span-1 lg:border-0 lg:pb-0">
+                          <p className="break-words font-bold leading-tight">{p.nome}</p>
+                          <p className="break-words text-xs text-admin-muted-foreground">
+                            {alvoDe(p)} · {alcance(p).length} {alcance(p).length === 1 ? "produto" : "produtos"}
                           </p>
                         </div>
-                        <p className="mt-1 text-xs font-semibold text-admin-muted-foreground lg:mt-0">
+                        <p className="col-span-2 text-sm tabular-nums lg:col-span-1">
+                          <span className="mr-2 text-xs text-admin-muted-foreground lg:hidden">Tipo</span>
+                          {p.percentual.toString().replace(".", ",")}% de desconto
+                        </p>
+                        <p className="col-span-2 text-sm lg:col-span-1">
+                          <span className="mr-2 text-xs text-admin-muted-foreground lg:hidden">Validade</span>
                           {p.inicio || p.fim ? `${p.inicio ? dataHoraBR(p.inicio) : "já"} → ${p.fim ? dataHoraBR(p.fim) : "sem fim"}` : "Vale até você desligar"}
                         </p>
-                        <div className="mt-1 lg:mt-0">
+                        <div>
                           <StatusBadge status={situacao} />
                         </div>
-                      </div>
-                      <label className="grid min-h-11 min-w-11 shrink-0 cursor-pointer place-items-center">
-                        <Switch aria-label={`Promoção ${p.nome} ligada`} checked={p.ativa} onCheckedChange={() => alternar(p)} />
-                      </label>
-                      <DropdownMenu modal={false}>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" className="size-11 shrink-0" aria-label={`Mais ações de ${p.nome}`}>
-                            <MoreHorizontal />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem onSelect={() => abrirEdicao(p)}>
-                            <Pencil /> Editar
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onSelect={() => duplicar(p)}>
-                            <Copy /> Duplicar
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onSelect={() => simular({ origem: `p:${p.id}` })}>
-                            <Calculator /> Ver quanto sobra
-                          </DropdownMenuItem>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem className="text-sit-erro" onSelect={() => setRemovendo(p)}>
-                            <Trash2 /> Excluir
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </li>
-                  ))}
-                </ul>
+                        <div className="flex items-center justify-end">
+                          <label className="grid min-h-11 min-w-11 cursor-pointer place-items-center">
+                            <Switch aria-label={`Promoção ${p.nome} ligada`} checked={p.ativa} onCheckedChange={() => alternar(p)} />
+                          </label>
+                          <DropdownMenu modal={false}>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="ghost" size="icon" className="size-11 shrink-0" aria-label={`Mais ações de ${p.nome}`}>
+                                <MoreHorizontal />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              <DropdownMenuItem onSelect={() => abrirEdicao(p)}>
+                                <Pencil /> Editar
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onSelect={() => duplicar(p)}>
+                                <Copy /> Duplicar
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onSelect={() => simular({ origem: `p:${p.id}` })}>
+                                <Calculator /> Ver quanto sobra
+                              </DropdownMenuItem>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem className="text-sit-erro" onSelect={() => setRemovendo(p)}>
+                                <Trash2 /> Excluir
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </>
               )}
             </Panel>
             {linhas.length > 0 && (
