@@ -20,11 +20,13 @@ const nunito = Nunito({
   preload: false,
 });
 
-// Fonte do painel, do site e das telas do cliente (ver tokens.css): a única pré-carregada.
+// Fonte do painel, do site e das telas do cliente (ver tokens.css). Sem preload de propósito: com
+// preload o navegador segura a primeira pintura esperando a fonte (medido em 23/12/2026: +0,2 s).
 const jakarta = Plus_Jakarta_Sans({
   variable: "--font-jakarta",
   subsets: ["latin"],
   weight: ["400", "500", "600", "700", "800"],
+  preload: false,
 });
 
 export const metadata: Metadata = {
