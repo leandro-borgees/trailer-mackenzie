@@ -46,8 +46,11 @@ export function Sexta({ lojaSlug }: { lojaSlug: string }) {
   const falado = useRef("");
   const chave = (nome: string) => `mv-sexta:${lojaSlug}:${nome}`;
 
+  const ultima = useRef(0);
   const buscar = useCallback(async () => {
-    if (document.hidden) return;
+    // voltar várias vezes para a aba não dispara várias leituras
+    if (document.hidden || Date.now() - ultima.current < 60_000) return;
+    ultima.current = Date.now();
     try {
       const r = await fetch(`/api/avisos?loja=${encodeURIComponent(lojaSlug)}`, { cache: "no-store" });
       if (!r.ok) return;
@@ -75,8 +78,7 @@ export function Sexta({ lojaSlug }: { lojaSlug: string }) {
     };
   }, [buscar, lojaSlug]);
 
-  const aviso = dados?.avisos.find((a) => (adiados[a.id] ?? 0) < agora);
-  // o aviso dos pedidos já tem som e tela próprios; aqui ele só é repetido se ainda estiver pendente
+  const aviso = dados?.avisos.find((a) => a.chaves.some((c) => (adiados[c] ?? 0) < agora));
   const mostrar = !desligado && !!dados && (!!aviso || resumo);
   const frase = !dados
     ? ""
@@ -100,7 +102,7 @@ export function Sexta({ lojaSlug }: { lojaSlug: string }) {
   const adiar = (horas: number) => {
     visto();
     if (!aviso) return;
-    const novo = { ...Object.fromEntries(Object.entries(adiados).filter(([, ate]) => ate > Date.now())), [aviso.id]: Date.now() + horas * 3_600_000 };
+    const novo = { ...Object.fromEntries(Object.entries(adiados).filter(([, ate]) => ate > Date.now())), ...Object.fromEntries(aviso.chaves.map((c) => [c, Date.now() + horas * 3_600_000])) };
     setAdiados(novo);
     setAgora(Date.now());
     gravar(chave("adiados"), novo);
@@ -127,7 +129,7 @@ export function Sexta({ lojaSlug }: { lojaSlug: string }) {
   };
 
   return (
-    <aside role="status" aria-label="Aviso do assistente" className="admin-theme fixed inset-x-3 top-16 z-30 h-fit min-h-0! rounded-2xl border border-admin-border bg-admin-card p-4 text-admin-foreground shadow-xl md:bottom-4 md:left-auto md:right-4 md:top-auto md:w-[360px]">
+    <aside role="status" aria-label="Aviso do assistente" className="admin-theme fixed inset-x-3 top-16 z-30 h-fit min-h-0! rounded-2xl border border-admin-border bg-admin-card p-4 text-admin-foreground shadow-xl md:bottom-24 md:left-auto md:right-4 md:top-auto md:w-[360px]">
       <div className="flex items-center gap-2">
         <Sparkles className="size-5 text-admin-primary" />
         <p className="flex-1 text-sm font-extrabold">Assistente</p>

@@ -7,12 +7,12 @@ import { Button } from "@/components/ui/shadcn/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
 import { Input } from "@/components/ui/shadcn/input";
 import { Label } from "@/components/ui/shadcn/label";
+import { numeroDigitado } from "@/lib/numero";
 import type { Sorteio } from "@/lib/sorteio/dados";
 import type { ModoChance } from "@/lib/sorteio/regras";
 
 const dia = (d: string) => d.split("-").reverse().join("/");
 const quando = (iso: string) => new Date(iso).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" });
-const numero = (s: string) => Number(s.replace(",", ".")) || 0;
 
 const MODOS: { id: ModoChance; rotulo: string; texto: string }[] = [
   { id: "cliente", rotulo: "Uma chance por cliente", texto: "Todo mundo que comprou tem a mesma chance." },
@@ -42,7 +42,7 @@ export function Sorteios({ lojaSlug, nomeLoja, iniciais, inicio: inicioPadrao, f
     if (!r.ok) throw new Error(d.error ?? "Não consegui agora.");
     return d;
   };
-  const regras = () => ({ inicio, fim, modo, pedidoMinimo: numero(minimo), valorPorChance: numero(porChance) });
+  const regras = () => ({ inicio, fim, modo, pedidoMinimo: numeroDigitado(minimo), valorPorChance: numeroDigitado(porChance) });
   const tentar = async (f: () => Promise<void>) => {
     setOcupado(true);
     setAviso(null);
@@ -58,6 +58,7 @@ export function Sorteios({ lojaSlug, nomeLoja, iniciais, inicio: inicioPadrao, f
   const mudar = <T,>(set: (v: T) => void) => (v: T) => {
     set(v);
     setPrevia(null);
+    setChave("");
   };
 
   const conferir = () => tentar(async () => setPrevia(await chamar({ acao: "previa", ...regras() })));
@@ -67,6 +68,7 @@ export function Sorteios({ lojaSlug, nomeLoja, iniciais, inicio: inicioPadrao, f
         const { sorteio } = await chamar({ acao: "sortear", ...regras(), premio, autorizacao, ciente, chave });
         setLista((l) => [sorteio, ...l.filter((s) => s.id !== sorteio.id)]);
         setPrevia(null);
+        setChave("");
         setPremio("");
         setCiente(false);
       } finally {
@@ -87,7 +89,7 @@ export function Sorteios({ lojaSlug, nomeLoja, iniciais, inicio: inicioPadrao, f
         <div className="grid gap-4 sm:grid-cols-[1fr_auto_auto]">
           <div className="space-y-1.5">
             <Label htmlFor="premio">Prêmio</Label>
-            <Input id="premio" value={premio} maxLength={120} onChange={(e) => setPremio(e.target.value)} placeholder="Ex.: 1 combo grátis" className="h-11" />
+            <Input id="premio" value={premio} maxLength={120} onChange={(e) => mudar(setPremio)(e.target.value)} placeholder="Ex.: 1 combo grátis" className="h-11" />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="de">Compras de</Label>
@@ -149,7 +151,8 @@ export function Sorteios({ lojaSlug, nomeLoja, iniciais, inicio: inicioPadrao, f
             type="button"
             disabled={ocupado || iniciais === null || !previa?.chances || !ciente || premio.trim().length < 2}
             onClick={() => {
-              setChave(crypto.randomUUID());
+              // tentar de novo depois de uma falha usa a mesma chave: o servidor não sorteia duas vezes
+              setChave((c) => c || crypto.randomUUID());
               setConfirmando(true);
             }}
             className="h-11"
@@ -208,6 +211,7 @@ export function Sorteios({ lojaSlug, nomeLoja, iniciais, inicio: inicioPadrao, f
             <DialogTitle>Sortear agora?</DialogTitle>
             <DialogDescription>
               {premio} entre {previa?.participantes} participantes. O resultado fica registrado e não pode ser trocado.
+              {lista.some((s) => s.inicio === inicio && s.fim === fim) && <strong className="mt-2 block text-sit-erro">Já existe um sorteio com este mesmo período. Este será outro, com outro ganhador.</strong>}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

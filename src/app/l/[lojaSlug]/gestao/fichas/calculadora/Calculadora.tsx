@@ -6,6 +6,7 @@ import { Panel } from "@/components/admin/mesaviva/shared";
 import { Input } from "@/components/ui/shadcn/input";
 import { Label } from "@/components/ui/shadcn/label";
 import { formatMoney } from "@/lib/format";
+import { numeroDigitado } from "@/lib/numero";
 import { calcular, lucroNoPreco } from "@/lib/precificacao/calculo";
 
 export interface ItemCalculo {
@@ -18,10 +19,6 @@ export interface ItemCalculo {
   falta: string[];
 }
 
-const numero = (s: string) => {
-  const n = Number(s.trim().replace(/\./g, "").replace(",", "."));
-  return Number.isFinite(n) && n >= 0 ? n : 0;
-};
 const texto = (centavos: number) => (centavos / 100).toFixed(2).replace(".", ",");
 const reais = (centavos: number) => formatMoney(centavos / 100);
 
@@ -71,16 +68,18 @@ export function Calculadora({ lojaSlug, itens }: { lojaSlug: string; itens: Item
     setChave(k);
     const i = itens.find((x) => x.chave === k);
     setIngredientes(i?.custo != null ? texto(i.custo) : "");
+    setEmbalagem("");
+    setOutros("");
   };
 
   const entrada = {
-    ingredientes: Math.round(numero(ingredientes) * 100),
-    embalagem: Math.round(numero(embalagem) * 100),
-    outros: Math.round(numero(outros) * 100),
-    fixoMensal: Math.round(numero(fixo) * 100),
-    unidadesMes: numero(unidades),
-    taxaPct: numero(taxa),
-    margemPct: numero(margem),
+    ingredientes: Math.round(numeroDigitado(ingredientes) * 100),
+    embalagem: Math.round(numeroDigitado(embalagem) * 100),
+    outros: Math.round(numeroDigitado(outros) * 100),
+    fixoMensal: Math.round(numeroDigitado(fixo) * 100),
+    unidadesMes: numeroDigitado(unidades),
+    taxaPct: numeroDigitado(taxa),
+    margemPct: numeroDigitado(margem),
   };
   const r = calcular(entrada);
   // sem o custo dos ingredientes não há preço: campo vazio não é custo zero
@@ -103,7 +102,7 @@ export function Calculadora({ lojaSlug, itens }: { lojaSlug: string; itens: Item
           {item && (
             <p className="text-xs text-admin-muted-foreground">
               Preço hoje: {reais(item.preco)}.{" "}
-              {item.origem === "ficha" ? "Custo trazido da ficha técnica." : item.origem === "digitado" ? "Custo trazido do que foi digitado em Promoções." : item.falta.length ? `Falta o custo de: ${item.falta.join(", ")}.` : "Sem custo cadastrado: digite abaixo."}
+              {item.origem === "ficha" ? "Custo trazido da ficha técnica." : item.origem === "digitado" ? "Custo trazido de Promoções: já inclui a embalagem e os outros custos digitados lá, não repita." : item.falta.length ? `Falta o custo de: ${item.falta.join(", ")}.` : "Sem custo cadastrado: digite abaixo."}
             </p>
           )}
         </div>

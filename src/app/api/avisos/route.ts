@@ -25,6 +25,16 @@ const tentar = async <T,>(f: () => Promise<T>, reserva: T) => {
   }
 };
 
+// histórico e clientes mudam devagar e são leituras grandes: valem por 30 min nesta instância
+const cache = new Map<string, { ate: number; valor: unknown }>();
+async function guardado<T>(chave: string, ler: () => Promise<T>): Promise<T> {
+  const atual = cache.get(chave);
+  if (atual && atual.ate > Date.now()) return atual.valor as T;
+  const valor = await ler();
+  cache.set(chave, { ate: Date.now() + 30 * 60_000, valor });
+  return valor;
+}
+
 export async function GET(req: Request) {
   const slug = new URL(req.url).searchParams.get("loja") ?? "";
   let lojaId: string;
@@ -41,11 +51,11 @@ export async function GET(req: Request) {
   const agora = Date.now();
   const [pedidos, produtos, abertura, disputas, clientes, pico] = await Promise.all([
     tentar(() => getPedidosOperacao(lojaId), []),
-    tentar(() => getProdutos(lojaId), []),
+    tentar(() => getProdutos(lojaId, { incluirRascunhos: true }), []),
     tentar(() => getConfigAbertura(lojaId), null),
     tentar(() => getDisputasPendentes(lojaId), []),
-    tentar(() => getClientesAdmin(lojaId), []),
-    modoDemo || vazia(lojaId) ? null : getDadosPico(lojaId),
+    guardado(`clientes:${lojaId}`, () => tentar(() => getClientesAdmin(lojaId), [])),
+    modoDemo || vazia(lojaId) ? null : guardado(`pico:${lojaId}`, () => getDadosPico(lojaId)),
   ]);
 
   let itensEmRisco = null;
@@ -63,14 +73,14 @@ export async function GET(req: Request) {
   const lista = avisos(
     {
       dia: dataSP(new Date(agora)),
-      atrasados: itensDeAtencao(pedidos, [], {}, agora).filter((i) => i.tipo === "atrasado").length,
-      disputas: disputas.length,
-      semColeta: pedidos.filter(aguardandoColeta).length,
+      atrasados: itensDeAtencao(pedidos, [], {}, agora).filter((i) => i.tipo === "atrasado").map((i) => i.pedidoId),
+      disputas: disputas.map((d) => d.pedido_id ?? "sem-pedido"),
+      semColeta: pedidos.filter(aguardandoColeta).map((p) => p.id),
       // chave desligada dentro do horário cadastrado; sem horário não há como afirmar
       fechadaNoHorario: !!abertura && !abertura.aberto && !!abertura.horario_funcionamento && dentroDoHorario(normalizarHorario(abertura.horario_funcionamento), abertura.endereco_uf, new Date(agora)),
       itensEmRisco,
       pausados: produtos.filter((p) => p.ativo && !p.rascunho && !p.disponivel_hoje).map((p) => p.nome),
-      rascunhos: produtos.filter((p) => p.rascunho).length,
+      rascunhos: produtos.filter((p) => p.rascunho).map((p) => p.id),
       vendasHoje: dia.hoje.faturamento,
       vendasOntem: dia.ontem.faturamento,
       clientesSumidos: clientes.filter((c) => agora - Date.parse(c.ultimo_pedido_em) > 30 * 86_400_000).length,
