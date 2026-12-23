@@ -74,12 +74,12 @@ export function Atendimento({ lojaId }: { lojaId: string }) {
           <ul className={cn("divide-y divide-admin-border lg:max-h-[28rem] lg:overflow-y-auto", conversa && "hidden lg:block")}>
             {conversas.map((c) => (
               <li key={c.id}>
-                <button type="button" onClick={() => (setMensagens([]), setAberta(c.id))} className={cn("flex min-h-14 w-full items-center justify-between gap-3 px-2 py-2 text-left text-sm", aberta === c.id && "bg-admin-muted")}>
+                <button type="button" onClick={() => (setMensagens([]), setAberta(c.id))} className={cn("flex min-h-14 w-full items-center justify-between gap-3 px-2 py-2 text-left text-sm", aberta === c.id && "bg-acao-suave")}>
                   <span className="min-w-0">
                     <span className="block truncate font-bold">{c.nome_contato ?? c.telefone}</span>
                     <span className="block truncate text-xs text-admin-muted-foreground">{c.telefone}</span>
                   </span>
-                  <span className={cn("shrink-0 text-xs font-bold", c.estado === "humano" ? "text-sit-pendente" : "text-admin-muted-foreground")}>{c.estado === "humano" ? "Com a loja" : "Robô"}</span>
+                  <span className={cn("shrink-0 rounded-[5px] px-2 py-1 text-xs font-bold", c.estado === "humano" ? "bg-sit-pendente-suave text-sit-pendente" : "bg-sit-concluido-suave text-sit-concluido")}>{c.estado === "humano" ? "Com a loja" : "Robô"}</span>
                 </button>
               </li>
             ))}
@@ -87,26 +87,26 @@ export function Atendimento({ lojaId }: { lojaId: string }) {
           {conversa && (
             <div className="min-w-0 space-y-3">
               <div className="flex flex-wrap items-center gap-2">
-                <Button variant="ghost" className="lg:hidden" onClick={() => setAberta(null)}>
+                <Button variant="ghost" className="h-11 lg:hidden" onClick={() => setAberta(null)}>
                   <ArrowLeft /> Conversas
                 </Button>
                 <p className="order-first w-full truncate text-sm font-extrabold sm:order-none sm:w-auto sm:min-w-0 sm:flex-1">{conversa.nome_contato ?? conversa.telefone}</p>
-                <Button variant="outline" disabled={ocupado} onClick={() => agir(conversa.estado === "bot" ? "assumir" : "devolver")}>
+                <Button className="h-11" variant="outline" disabled={ocupado} onClick={() => agir(conversa.estado === "bot" ? "assumir" : "devolver")}>
                   {conversa.estado === "bot" ? "Assumir conversa" : "Devolver ao robô"}
                 </Button>
               </div>
               {conversa.estado === "humano" && conversa.motivo_humano && <p className="text-xs text-admin-muted-foreground">{conversa.motivo_humano}</p>}
-              <div className="max-h-80 space-y-2 overflow-y-auto rounded-xl bg-admin-muted p-3">
+              <div className="max-h-80 space-y-2 overflow-y-auto rounded-mv bg-coluna p-3">
                 {mensagens.map((m) => (
-                  <p key={m.id} className={cn("w-fit max-w-[85%] whitespace-pre-wrap break-words rounded-2xl bg-admin-card px-3 py-2 text-sm", m.direcao === "saida" && "ml-auto")}>
+                  <p key={m.id} className={cn("w-fit max-w-[85%] whitespace-pre-wrap break-words rounded-2xl bg-admin-card px-3 py-2 text-sm", m.direcao === "saida" && "ml-auto bg-acao-suave")}>
                     {m.texto ?? (m.tipo === "audio" ? "[áudio]" : m.tipo === "image" ? "[foto]" : "[mensagem]")}
                   </p>
                 ))}
               </div>
               {conversa.estado === "humano" && (
                 <form className="sticky bottom-20 flex gap-2 bg-admin-card py-2 md:bottom-0" onSubmit={(e) => (e.preventDefault(), agir("responder"))}>
-                  <Input value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Responder o cliente" aria-label="Resposta" />
-                  <Button type="submit" disabled={ocupado || !texto.trim()}>
+                  <Input className="h-11" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Responder o cliente" aria-label="Resposta" />
+                  <Button className="h-11" type="submit" disabled={ocupado || !texto.trim()}>
                     Enviar
                   </Button>
                 </form>

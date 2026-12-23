@@ -144,39 +144,32 @@ export function ImpressaoView({ nomeLoja }: { nomeLoja: string }) {
   const opcao = (ativo: boolean) =>
     cn(
       "min-h-11 flex-1 rounded-md border px-2 text-sm font-bold transition-colors",
-      ativo ? "border-admin-foreground bg-admin-foreground text-admin-card" : "border-admin-border hover:bg-admin-muted",
+      ativo ? "border-navy-2 bg-navy-2 text-white" : "border-admin-border hover:bg-admin-muted",
     );
 
   return (
     <AppShell lojaSlug={lojaSlug} nomeLoja={nomeLoja}>
-      <div className="space-y-6">
-        <PageHeader
-          title="Impressão"
-          description="Configure a comanda dos pedidos. Vale só para este aparelho (a impressora é a do balcão)."
-          action={
-            <Button className="h-11" onClick={() => imprimirComanda(exemplo, nomeLoja, config)}>
-              <Printer /> Imprimir teste
-            </Button>
-          }
-        />
+      <div className="space-y-4">
+        <PageHeader title="Este aparelho" description="Configure impressoras e comandas. Vale só para este aparelho (a impressora é a do balcão)." />
 
-        <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
-          <div className="space-y-4">
-            <Panel>
-              <PanelHeader
-                title="Impressora (QZ Tray)"
-                description={
-                  <>
+        <div className="grid items-start gap-4 xl:grid-cols-2">
+          <Panel>
+            <PanelHeader title="Impressora" />
+            <div className="space-y-3 p-4">
+              <div className="flex items-center justify-between gap-3 border-b border-admin-border pb-3">
+                <div className="min-w-0">
+                  <p className="text-sm font-bold">QZ Tray</p>
+                  <p className="text-xs text-admin-muted-foreground">
                     Pra imprimir direto na térmica, sem janela.{" "}
-                    <a href="https://qz.io/download" target="_blank" rel="noreferrer" className="font-semibold text-admin-primary underline">
+                    <a href="https://qz.io/download" target="_blank" rel="noreferrer" className="font-semibold text-acao underline">
                       Instalar QZ Tray
                     </a>
-                  </>
-                }
-              />
-              <div className="space-y-3 p-4">
+                  </p>
+                </div>
+                {impressoras.length > 0 && <span className="rounded-[5px] bg-sit-pronto-suave px-2.5 py-1 text-xs font-bold text-sit-pronto">Conectado</span>}
+              </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <Button type="button" variant="outline" onClick={buscarImpressorasQz} disabled={buscandoQz}>
+                  <Button type="button" variant="outline" className="h-11" onClick={buscarImpressorasQz} disabled={buscandoQz}>
                     <Search className="size-4" /> {buscandoQz ? "Buscando..." : "Buscar"}
                   </Button>
                   {(impressoras.length > 0 || impressora) && (
@@ -194,24 +187,65 @@ export function ImpressaoView({ nomeLoja }: { nomeLoja: string }) {
                     </select>
                   )}
                   {impressora && (
-                    <Button type="button" variant="outline" onClick={testarImpressoraQz} disabled={testandoQz}>
+                    <Button type="button" variant="outline" className="h-11" onClick={testarImpressoraQz} disabled={testandoQz}>
                       <Printer className="size-4" /> {testandoQz ? "Enviando..." : "Testar"}
                     </Button>
                   )}
                 </div>
-                {avisoQz && <p className={cn("text-sm font-semibold", avisoQz.tipo === "erro" ? "text-admin-destructive" : "text-admin-success")}>{avisoQz.texto}</p>}
-              </div>
-            </Panel>
+                {avisoQz && <p role="status" className={cn("text-sm font-semibold", avisoQz.tipo === "erro" ? "text-admin-destructive" : "text-admin-success")}>{avisoQz.texto}</p>}
+              <label className="flex min-h-11 cursor-pointer items-center gap-3 border-t border-admin-border pt-3">
+                <span className="flex-1 text-sm font-bold">Imprimir pedidos novos automaticamente</span>
+                <Switch checked={auto} onCheckedChange={mudarAuto} aria-label="Imprimir pedidos novos automaticamente" />
+              </label>
+              <Button variant="outline" className="h-11 w-full sm:w-auto" onClick={() => imprimirComanda(exemplo, nomeLoja, config)}>
+                <Printer /> Imprimir teste
+              </Button>
+            </div>
+          </Panel>
 
-            <Panel>
-              <PanelHeader title="Comanda" description="O que sai no papel" />
-              <div className="space-y-4 p-4">
-                <div className="grid grid-cols-2 gap-3">
+          <Panel>
+            <PanelHeader
+              title="Prévia da comanda"
+              description="Pedido de exemplo (vale também pro teste)"
+              action={
+                <select
+                  value={tipoExemplo}
+                  onChange={(e) => setTipoExemplo(e.target.value as TipoExemplo)}
+                  aria-label="Tipo de pedido de exemplo"
+                  className="h-11 rounded-md border border-admin-input bg-admin-card px-2 text-xs font-semibold text-admin-foreground outline-none focus-visible:ring-2 focus-visible:ring-admin-ring"
+                >
+                  {tiposExemplo.map((t) => (
+                    <option key={t}>{t}</option>
+                  ))}
+                </select>
+              }
+            />
+            <div className="p-4">
+              <Button type="button" variant="outline" className="h-11 w-full xl:hidden" aria-expanded={verPrevia} onClick={() => setVerPrevia((v) => !v)}>
+                {verPrevia ? "Esconder prévia" : "Ver prévia"}
+              </Button>
+              <div className={cn("rounded-md border border-dashed border-admin-input bg-coluna p-3 max-xl:mt-3", !verPrevia && "max-xl:hidden")}>
+                {carregado && (
+                  <iframe
+                    title="Pré-visualização da comanda"
+                    srcDoc={montarComandaHtml(exemplo, nomeLoja, { ...config, copias: 1 })}
+                    className="mx-auto block h-[420px] w-full max-w-[340px] bg-white"
+                  />
+                )}
+              </div>
+            </div>
+          </Panel>
+        </div>
+
+        <Panel>
+          <PanelHeader title="Configuração da comanda" description="O que sai no papel" />
+          <div className="space-y-2 p-4">
+                <div className="grid gap-3 sm:grid-cols-2">
                   <div>
                     <Label>Largura</Label>
                     <div className="mt-1.5 flex gap-2">
                       {([80, 58] as const).map((l) => (
-                        <button key={l} type="button" className={opcao(config.largura === l)} onClick={() => mudar({ largura: l })}>
+                        <button key={l} type="button" aria-pressed={config.largura === l} className={opcao(config.largura === l)} onClick={() => mudar({ largura: l })}>
                           {l} mm
                         </button>
                       ))}
@@ -221,63 +255,23 @@ export function ImpressaoView({ nomeLoja }: { nomeLoja: string }) {
                     <Label>Cópias</Label>
                     <div className="mt-1.5 flex gap-2">
                       {([1, 2, 3] as const).map((c) => (
-                        <button key={c} type="button" className={opcao(config.copias === c)} onClick={() => mudar({ copias: c })}>
+                        <button key={c} type="button" aria-pressed={config.copias === c} className={opcao(config.copias === c)} onClick={() => mudar({ copias: c })}>
                           {c}
                         </button>
                       ))}
                     </div>
                   </div>
                 </div>
-                <label className="flex cursor-pointer items-center gap-3">
+                <label className="flex min-h-11 cursor-pointer items-center gap-3">
                   <span className="flex-1 text-sm font-semibold">Mostrar previsão de retirada</span>
                   <Switch checked={config.mostrarPrevisao} onCheckedChange={(v) => mudar({ mostrarPrevisao: v })} aria-label="Mostrar previsão de retirada" />
                 </label>
-                <label className="flex cursor-pointer items-center gap-3">
+                <label className="flex min-h-11 cursor-pointer items-center gap-3">
                   <span className="flex-1 text-sm font-semibold">Mostrar telefone do cliente</span>
                   <Switch checked={config.mostrarTelefone} onCheckedChange={(v) => mudar({ mostrarTelefone: v })} aria-label="Mostrar telefone do cliente" />
                 </label>
-              </div>
-            </Panel>
-
-            <Panel>
-              <label className="flex cursor-pointer items-center gap-3 p-4">
-                <span className="flex-1 text-sm font-bold">Imprimir pedidos novos automaticamente</span>
-                <Switch checked={auto} onCheckedChange={mudarAuto} aria-label="Imprimir pedidos novos automaticamente" />
-              </label>
-            </Panel>
           </div>
-
-          <Panel className="self-start">
-            <PanelHeader
-              title="Pré-visualização"
-              description="Pedido de exemplo (vale também pro teste)"
-              action={
-                <select
-                  value={tipoExemplo}
-                  onChange={(e) => setTipoExemplo(e.target.value as TipoExemplo)}
-                  aria-label="Tipo de pedido de exemplo"
-                  className="h-8 rounded-md border border-admin-input bg-admin-card px-2 text-xs font-semibold text-admin-foreground outline-none focus-visible:ring-2 focus-visible:ring-admin-ring"
-                >
-                  {tiposExemplo.map((t) => (
-                    <option key={t}>{t}</option>
-                  ))}
-                </select>
-              }
-            />
-            <div className="p-4">
-              <Button type="button" variant="outline" className="w-full xl:hidden" aria-expanded={verPrevia} onClick={() => setVerPrevia((v) => !v)}>
-                {verPrevia ? "Esconder prévia" : "Ver prévia"}
-              </Button>
-              {carregado && (
-                <iframe
-                  title="Pré-visualização da comanda"
-                  srcDoc={montarComandaHtml(exemplo, nomeLoja, { ...config, copias: 1 })}
-                  className={cn("h-[520px] w-full rounded-md border border-admin-border bg-white max-xl:mt-3", !verPrevia && "max-xl:hidden")}
-                />
-              )}
-            </div>
-          </Panel>
-        </div>
+        </Panel>
       </div>
     </AppShell>
   );

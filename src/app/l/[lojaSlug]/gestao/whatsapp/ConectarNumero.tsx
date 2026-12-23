@@ -96,18 +96,18 @@ export function ConectarNumero({ lojaId, conexao }: { lojaId: string; conexao: C
   }
 
   return (
-    <div className="space-y-3">
-      <p className="text-sm font-bold">{conexao.conectado ? `Conectado: ${conexao.numero ?? "número da loja"}` : "Nenhum número conectado"}</p>
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <p className="min-w-0 text-sm font-bold">{conexao.conectado ? `Conectado: ${conexao.numero ?? "número da loja"}` : "Nenhum número conectado"}</p>
       {conexao.conectado ? (
-        <Button variant="outline" onClick={desconectar} disabled={ocupado}>
+        <Button className="h-11" variant="outline" onClick={desconectar} disabled={ocupado}>
           Desconectar
         </Button>
       ) : (
-        <Button onClick={conectar} disabled={ocupado}>
+        <Button className="h-11" onClick={conectar} disabled={ocupado}>
           {ocupado ? "Conectando..." : "Conectar WhatsApp"}
         </Button>
       )}
-      {erro && <p role="alert" className="text-sm font-semibold text-admin-destructive">{erro}</p>}
+      {erro && <p role="alert" className="w-full text-sm font-semibold text-admin-destructive">{erro}</p>}
     </div>
   );
 }
