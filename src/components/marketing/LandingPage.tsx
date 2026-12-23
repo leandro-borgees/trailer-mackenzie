@@ -24,13 +24,13 @@ function SectionHeading({ eyebrow, title, text, center }: { eyebrow: string; tit
   return (
     <div className={cn("max-w-2xl", center && "mx-auto text-center")}>
       <Eyebrow>{eyebrow}</Eyebrow>
-      <h2 className="site-h2 mt-3 font-extrabold tracking-tight">{title}</h2>
-      {text && <p className="mt-4 text-base leading-7 text-admin-muted-foreground sm:text-lg">{text}</p>}
+      <h2 className="mt-2 text-2xl leading-tight font-extrabold tracking-tight sm:text-[28px]">{title}</h2>
+      {text && <p className="mt-2 text-[15px] leading-6 text-admin-muted-foreground">{text}</p>}
     </div>
   );
 }
 
-const wrap = "mx-auto max-w-7xl px-4 sm:px-8";
+const wrap = "mx-auto max-w-[1120px] px-4 sm:px-6";
 
 const proofs = [
   { icon: QrCode, text: "Pix e cartão direto na sua conta" },
@@ -90,47 +90,50 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
       <SiteHeader />
       <main>
         {/* HERO */}
-        <section className="bg-admin-card pt-24 sm:pt-32">
-          <div className={cn(wrap, "grid items-center gap-12 pb-12 lg:grid-cols-[1.05fr_.95fr] lg:pb-16")}>
+        <section className="pt-[92px] sm:pt-[100px]">
+          <div className={wrap}>
+          <div className="mv-navy bg-mv-topo grid items-center gap-10 rounded-[14px] p-[22px] text-white sm:p-9 lg:grid-cols-[1.05fr_.95fr]">
             <div className="min-w-0">
-              <span className="inline-flex items-center gap-2 rounded-full border border-admin-border px-3 py-1.5 text-xs font-bold">
-                <span className="site-pulse size-2 rounded-full bg-admin-success" />
+              <span className="inline-flex items-center gap-2 rounded-full border border-white/30 px-3 py-1.5 text-xs font-bold">
+                <span className="site-pulse size-2 rounded-full bg-sit-pronto-suave" />
                 Cardápio próprio + iFood num painel só
               </span>
-              <h1 className="site-h1 mt-6 font-extrabold tracking-tight">
+              <h1 className="mt-5 text-[29px] leading-[1.12] font-extrabold tracking-tight sm:text-[39px]">
                 Todos os seus pedidos.
                 <br />
-                <span className="underline decoration-acao decoration-[0.14em] underline-offset-[0.14em]">Uma fila só.</span>
+                Uma fila só.
               </h1>
-              <p className="mt-6 max-w-xl text-lg leading-8 text-admin-muted-foreground">
+              <p className="mt-4 max-w-xl text-base leading-7 text-white/85">
                 Cardápio próprio, iFood e balcão chegando no mesmo painel, com alerta sonoro e cronômetro de preparo. Sem instalar nada.
               </p>
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                <Button asChild className="h-14 rounded-xl px-7 text-base font-bold">
+              <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+                <Button asChild variant="entregar" className="h-12 rounded-[7px] px-6 font-bold">
                   <Link href={HREF_ASSINAR} className="no-underline">
                     Assinar agora <ArrowRight />
                   </Link>
                 </Button>
-                <Button asChild variant="outline" className="h-14 rounded-xl px-7 text-base font-bold">
+                <Button asChild variant="ghost" className="h-12 rounded-[7px] border border-white/40 px-6 font-bold text-white hover:bg-white/10">
                   <a href="#planos" className="no-underline">Ver planos</a>
                 </Button>
               </div>
-              <p className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold text-admin-muted-foreground">
+              <p className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold text-white/80">
                 {["Pix e cartão na sua conta", "Funciona no celular"].map((t) => (
                   <span key={t} className="flex items-center gap-1.5">
-                    <Check className="size-4 text-admin-success" />
+                    <Check className="size-4 text-sit-pronto-suave" />
                     {t}
                   </span>
                 ))}
               </p>
             </div>
-            <ChannelConvergence />
+            <ChannelConvergence escuro />
+          </div>
           </div>
         </section>
 
         {/* PROVAS */}
-        <section aria-label="Garantias" className="border-b border-admin-border bg-admin-card">
-          <div className={cn(wrap, "grid grid-cols-2 gap-x-4 border-t border-admin-border py-3 lg:grid-cols-4")}>
+        <section aria-label="Garantias" className="pt-4">
+          <div className={wrap}>
+          <div className="grid grid-cols-2 gap-x-4 rounded-mv border border-admin-border bg-admin-card px-4 py-2 shadow-site lg:grid-cols-4">
             {proofs.map((p) => (
               <div key={p.text} className="flex min-h-14 items-center gap-2.5 py-2">
                 <p.icon className="size-5 shrink-0" />
@@ -138,28 +141,29 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
               </div>
             ))}
           </div>
+          </div>
         </section>
 
         {/* ANTES x DEPOIS */}
-        <section className="py-20 sm:py-28">
+        <section className="py-12 sm:py-16">
           <div className={wrap}>
             <SectionHeading center eyebrow="Antes x depois" title="A diferença aparece no primeiro pico." />
             <div className="mt-8 flex justify-center md:hidden">
-              <div role="tablist" className="inline-flex rounded-xl border border-admin-border bg-admin-card p-1">
+              <div role="tablist" className="inline-flex rounded-[9px] border border-admin-border bg-admin-card p-1">
                 {([["Antes", false], ["Depois", true]] as const).map(([l, v]) => (
                   <button
                     key={l}
                     role="tab"
                     aria-selected={after === v}
                     onClick={() => setAfter(v)}
-                    className={cn("min-h-11 rounded-lg px-6 text-sm font-bold", after === v ? "bg-admin-foreground text-admin-card" : "text-admin-muted-foreground")}
+                    className={cn("min-h-11 rounded-[7px] px-6 text-sm font-bold", after === v ? "bg-mv-primario text-white" : "text-admin-muted-foreground")}
                   >
                     {l}
                   </button>
                 ))}
               </div>
             </div>
-            <div className="mt-8 grid gap-6 md:mt-12 md:grid-cols-2">
+            <div className="mt-6 grid gap-4 md:mt-8 md:grid-cols-2">
               <div className={cn(after && "hidden md:block")}>
                 <p className="mb-3 text-sm font-extrabold text-admin-muted-foreground">Antes</p>
                 <BeforeScene />
@@ -173,11 +177,11 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
         </section>
 
         {/* CENTRALIZAÇÃO */}
-        <section id="recursos" className="scroll-mt-20 border-y border-admin-border bg-admin-card py-20 sm:py-28">
+        <section id="recursos" className="scroll-mt-20 border-y border-admin-border bg-admin-card py-12 sm:py-16">
           <div className={cn(wrap, "grid items-center gap-12 lg:grid-cols-2")}>
             <div className="min-w-0">
               <SectionHeading eyebrow="O diferencial" title="Um painel. Todos os canais." text="É raro achar um sistema que junte tudo. A MesaViva junta: escolha um canal e veja o que entra na sua fila." />
-              <div role="tablist" aria-label="Canais" className="mt-8 grid grid-cols-3 gap-1 rounded-2xl bg-admin-muted p-1">
+              <div role="tablist" aria-label="Canais" className="mt-8 grid grid-cols-3 gap-1 rounded-mv bg-admin-muted p-1">
                 {(Object.keys(channelDetails) as (keyof typeof channelDetails)[]).map((k) => {
                   const c = channelDetails[k];
                   return (
@@ -187,9 +191,9 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
                       aria-selected={channel === k}
                       onClick={() => setChannel(k)}
                       className={cn(
-                        "flex min-h-16 flex-col items-center justify-center gap-1.5 rounded-xl p-2 text-center text-xs font-bold transition-colors sm:text-sm",
+                        "flex min-h-16 flex-col items-center justify-center gap-1.5 rounded-[9px] p-2 text-center text-xs font-bold transition-colors sm:text-sm",
                         channel === k
-                          ? "bg-admin-foreground text-admin-card"
+                          ? "bg-mv-primario text-white"
                           : "text-admin-muted-foreground hover:text-admin-foreground",
                       )}
                     >
@@ -211,7 +215,7 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
               </ul>
               <p className="mt-8 rounded-xl border border-dashed border-admin-border p-4 text-sm text-admin-muted-foreground">Mais plataformas em breve, chegando à mesma fila.</p>
             </div>
-            <div className="min-w-0 rounded-3xl bg-admin-background p-4 sm:p-6">
+            <div className="min-w-0 rounded-mv bg-coluna p-4 sm:p-6">
               <ChannelConvergence />
               <div className="mt-5 grid grid-cols-2 gap-2 text-xs font-bold sm:grid-cols-4">
                 {["Fila", "Status da loja", "Cardápio", "Clientes"].map((t) => (
@@ -225,14 +229,14 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
         </section>
 
         {/* PAINEL AO VIVO */}
-        <section className="py-20 sm:py-28">
+        <section className="py-12 sm:py-16">
           <div className={wrap}>
             <SectionHeading center eyebrow="Painel ao vivo" title="Bateu o olho, sabe o que fazer." text="Origem de cada pedido, tempo correndo e alerta quando chega um novo. O balcão inteiro em uma tela." />
-            <div className="relative mx-auto mt-12 max-w-5xl">
+            <div className="relative mx-auto mt-8 max-w-5xl">
               <LivePanelMockup />
               <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
                 {liveNotes.map(([Icon, t]) => (
-                  <div key={t} className="flex items-center gap-2 rounded-xl border border-admin-border bg-admin-card p-3 text-sm font-bold shadow-site">
+                  <div key={t} className="flex items-center gap-2 rounded-mv border border-admin-border bg-admin-card p-3 text-sm font-bold shadow-site">
                     <Icon className="size-4 shrink-0" />
                     {t}
                   </div>
@@ -243,15 +247,15 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
         </section>
 
         {/* 4 PASSOS */}
-        <section className="border-y border-admin-border bg-admin-card py-20 sm:py-28">
+        <section className="border-y border-admin-border bg-admin-card py-12 sm:py-16">
           <div className={wrap}>
             <SectionHeading eyebrow="Do pedido à retirada" title="Quatro passos. Zero papelzinho." />
-            <ol className="mt-12 grid lg:grid-cols-4">
+            <ol className="mt-8 grid lg:grid-cols-4">
               {steps.map((s, i) => (
                 <li key={s.title} className="relative flex gap-4 pb-8 last:pb-0 lg:block lg:pr-8 lg:pb-0">
                   {/* fio que liga os passos: em pé no celular, deitado no computador */}
                   {i < steps.length - 1 && <span aria-hidden className="absolute top-11 bottom-0 left-[21px] w-0.5 bg-admin-border lg:top-[21px] lg:right-0 lg:bottom-auto lg:left-11 lg:h-0.5 lg:w-auto" />}
-                  <span className="relative grid size-11 shrink-0 place-items-center rounded-full bg-admin-foreground text-base font-extrabold text-admin-card">{i + 1}</span>
+                  <span className="relative grid size-11 shrink-0 place-items-center rounded-full bg-mv-primario text-base font-extrabold text-white">{i + 1}</span>
                   <div className="min-w-0 lg:mt-5">
                     <h3 className="flex items-center gap-2 text-lg font-extrabold">
                       <s.icon className="size-5 shrink-0" />
@@ -266,7 +270,7 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
         </section>
 
         {/* RECURSOS */}
-        <section className="py-20 sm:py-28">
+        <section className="py-12 sm:py-16">
           <div className={wrap}>
             <div className="grid gap-10 lg:grid-cols-[.7fr_1.3fr]">
               <SectionHeading eyebrow="Recursos" title="Tudo que o balcão precisa." text="Sem módulo escondido. O que está aqui, funciona hoje." />
@@ -288,7 +292,7 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
         </section>
 
         {/* O QUE MUDA (antes "Soa familiar?"): em tom positivo, longe do topo pra não parecer que o sistema é bagunçado */}
-        <section className="border-y border-admin-border bg-admin-card py-20 sm:py-28">
+        <section className="border-y border-admin-border bg-admin-card py-12 sm:py-16">
           <div className={wrap}>
             <SectionHeading eyebrow="O que muda" title="Menos correria. Mais controle." text="O que costuma tirar o sono de quem vende por vários canais, resolvido num lugar só." />
             <ul className="mt-10 grid gap-x-10 md:grid-cols-2">
@@ -306,7 +310,7 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
         </section>
 
         {/* CELULAR */}
-        <section className="py-20 sm:py-28">
+        <section className="py-12 sm:py-16">
           <div className={cn(wrap, "grid items-center gap-12 lg:grid-cols-2")}>
             <div className="order-2 lg:order-1">
               <PhoneScreen />
@@ -328,26 +332,26 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
         </section>
 
         {/* PLANOS */}
-        <section id="planos" className="scroll-mt-20 border-t border-admin-border bg-admin-card py-20 sm:py-28">
+        <section id="planos" className="scroll-mt-20 border-t border-admin-border bg-admin-card py-12 sm:py-16">
           <div className={wrap}>
             <SectionHeading center eyebrow="Planos" title="Escolha o ritmo da sua operação." text="Todos os planos incluem iFood, cardápio próprio e Pix e cartão. Valores ilustrativos." />
-            <div className="mt-8 flex justify-center">
+            <div className="mt-6 flex justify-center">
               <BillingToggle value={period} onChange={setPeriod} />
             </div>
-            <div className="mt-12 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {planos.map((p) => (
                 <PlanCard key={p.id} plano={p} periodo={period} />
               ))}
             </div>
-            <div className="mt-20">
-              <h3 className="mb-6 text-2xl font-extrabold">Compare os planos</h3>
+            <div className="mt-12">
+              <h3 className="mb-4 text-xl font-extrabold">Compare os planos</h3>
               <PlanComparison />
             </div>
           </div>
         </section>
 
         {/* FAQ */}
-        <section id="duvidas" className="scroll-mt-20 py-20 sm:py-28">
+        <section id="duvidas" className="scroll-mt-20 py-12 sm:py-16">
           <div className={cn(wrap, "grid gap-10 lg:grid-cols-[.7fr_1.3fr]")}>
             <div>
               <SectionHeading eyebrow="Dúvidas" title="Antes de começar." />
@@ -361,19 +365,19 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
         </section>
 
         {/* CTA FINAL */}
-        <section className="px-4 pb-20 sm:px-8 sm:pb-28">
-          <div className="relative mx-auto max-w-6xl overflow-hidden rounded-3xl bg-admin-ink px-6 py-14 text-center text-admin-ink-foreground sm:px-12 sm:py-20">
+        <section className="px-4 pb-12 sm:px-6 sm:pb-16">
+          <div className="mv-navy bg-mv-topo relative mx-auto max-w-[1072px] overflow-hidden rounded-[14px] px-6 py-10 text-center text-white sm:px-12 sm:py-12">
             <Utensils aria-hidden className="absolute -top-6 -right-6 size-40 opacity-10" />
             <CreditCard aria-hidden className="absolute -bottom-8 -left-6 size-40 opacity-10" />
-            <h2 className="site-h2 relative mx-auto max-w-3xl font-extrabold tracking-tight">Seu próximo pico pode ser organizado.</h2>
-            <p className="relative mx-auto mt-4 max-w-xl text-lg text-admin-ink-muted">Assine hoje e veja todos os seus pedidos chegando numa fila só.</p>
-            <div className="relative mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-              <Button asChild className="h-14 rounded-xl px-8 text-base font-bold">
+            <h2 className="relative mx-auto max-w-3xl text-2xl leading-tight font-extrabold tracking-tight sm:text-[28px]">Seu próximo pico pode ser organizado.</h2>
+            <p className="relative mx-auto mt-3 max-w-xl text-base text-white/80">Assine hoje e veja todos os seus pedidos chegando numa fila só.</p>
+            <div className="relative mt-6 flex flex-col justify-center gap-3 sm:flex-row">
+              <Button asChild variant="entregar" className="h-12 rounded-[7px] px-8 font-bold">
                 <Link href={HREF_ASSINAR} className="no-underline">
                   Assinar agora <ArrowRight />
                 </Link>
               </Button>
-              <Button asChild variant="ghost" className="h-14 rounded-xl px-8 text-base font-bold text-white hover:bg-white/10">
+              <Button asChild variant="ghost" className="h-12 rounded-[7px] px-8 font-bold text-white hover:bg-white/10">
                 <Link href="/mesaviva/entrar" className="no-underline">Já sou cliente</Link>
               </Button>
             </div>

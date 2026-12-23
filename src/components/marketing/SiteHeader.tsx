@@ -40,14 +40,7 @@ const anchors = [
 
 /** Cabeçalho fixo: "Entrar" e "Assinar agora" sempre no canto direito; no celular, menu em tela cheia. */
 export function SiteHeader() {
-  const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
-  useEffect(() => {
-    const on = () => setScrolled(window.scrollY > 8);
-    on();
-    window.addEventListener("scroll", on, { passive: true });
-    return () => window.removeEventListener("scroll", on);
-  }, []);
   useEffect(() => {
     document.body.style.overflow = open ? "hidden" : "";
     return () => {
@@ -58,28 +51,25 @@ export function SiteHeader() {
   return (
     <>
     <header
-      className={cn(
-        "fixed inset-x-0 top-0 z-40 border-b bg-admin-card",
-        scrolled || open ? "border-admin-border" : "border-transparent",
-      )}
+      className="mv-navy bg-mv-topo fixed inset-x-0 top-0 z-40"
     >
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 sm:h-[72px] sm:px-8">
-        <Logo />
+      <div className="mx-auto flex h-[72px] max-w-[1120px] items-center justify-between gap-2 px-4 sm:px-6">
+        <Logo claro />
         <nav className="hidden items-center gap-1 md:flex" aria-label="Seções">
           {anchors.map((a) => (
-            <a key={a.href} href={a.href} className="rounded-lg px-3 py-2.5 text-sm font-semibold text-admin-muted-foreground no-underline transition-colors hover:text-admin-foreground">
+            <a key={a.href} href={a.href} className="rounded-lg px-3 py-2.5 text-sm font-semibold text-white/80 no-underline transition-colors hover:bg-white/10 hover:text-white">
               {a.label}
             </a>
           ))}
         </nav>
         <div className="flex items-center gap-1.5 sm:gap-2">
-          <Link href="/mesaviva/entrar" className="hidden min-h-11 items-center rounded-lg px-4 text-sm font-bold text-admin-foreground no-underline hover:bg-admin-muted sm:inline-flex">
+          <Link href="/mesaviva/entrar" className="hidden min-h-11 items-center rounded-lg px-4 text-sm font-bold text-white no-underline hover:bg-white/10 sm:inline-flex">
             Entrar
           </Link>
-          <Button asChild className="h-11 rounded-lg px-3 font-bold sm:px-4">
+          <Button asChild variant="entregar" className="h-11 rounded-[7px] px-3 font-bold sm:px-4">
             <Link href={HREF_ASSINAR} className="no-underline">Assinar agora</Link>
           </Button>
-          <Button variant="ghost" size="icon" className="size-11 md:hidden" aria-label={open ? "Fechar menu" : "Abrir menu"} aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+          <Button variant="ghost" size="icon" className="size-11 text-white hover:bg-white/10 md:hidden" aria-label={open ? "Fechar menu" : "Abrir menu"} aria-expanded={open} onClick={() => setOpen((v) => !v)}>
             {open ? <X className="size-5" /> : <Menu className="size-5" />}
           </Button>
         </div>
@@ -87,7 +77,7 @@ export function SiteHeader() {
     </header>
       {/* fora do <header>: o backdrop-blur dele viraria o bloco de referência do `fixed` */}
       {open && (
-        <div className="fixed inset-x-0 top-16 bottom-0 z-30 overflow-y-auto bg-admin-card px-4 pt-4 pb-8 md:hidden">
+        <div className="fixed inset-x-0 top-[72px] bottom-0 z-30 overflow-y-auto bg-admin-card px-4 pt-4 pb-8 md:hidden">
           <nav className="grid gap-1" aria-label="Menu">
             {anchors.map((a) => (
               <a key={a.href} href={a.href} onClick={() => setOpen(false)} className="flex min-h-14 items-center border-b border-admin-border text-xl font-extrabold text-admin-foreground no-underline">
@@ -114,7 +104,7 @@ export function SiteHeader() {
 export function SiteFooter() {
   return (
     <footer className="border-t border-admin-border bg-admin-card">
-      <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:px-8 md:grid-cols-[1fr_auto] md:items-center">
+      <div className="mx-auto grid max-w-[1120px] gap-8 px-4 py-10 sm:px-6 md:grid-cols-[1fr_auto] md:items-center">
         <div>
           <Logo />
           <p className="mt-3 max-w-sm text-sm text-admin-muted-foreground">Todos os seus pedidos numa fila só. Feito para quem vive o balcão.</p>
@@ -131,7 +121,7 @@ export function SiteFooter() {
         </nav>
       </div>
       <div className="border-t border-admin-border">
-        <p className="mx-auto max-w-7xl px-4 py-5 text-xs text-admin-muted-foreground sm:px-8">© 2026 MesaViva. Valores exibidos são ilustrativos.</p>
+        <p className="mx-auto max-w-[1120px] px-4 py-5 text-xs text-admin-muted-foreground sm:px-6">© 2026 MesaViva. Valores exibidos são ilustrativos.</p>
       </div>
     </footer>
   );

@@ -9,7 +9,7 @@ import { brl, comparacao, faq, periodos, planos, precoDoPlano, queryEscolha, typ
 
 export function BillingToggle({ value, onChange }: { value: PeriodId; onChange: (v: PeriodId) => void }) {
   return (
-    <div role="radiogroup" aria-label="Período de cobrança" className="inline-flex max-w-full rounded-xl border border-admin-border bg-admin-card p-1 shadow-site">
+    <div role="radiogroup" aria-label="Período de cobrança" className="inline-flex max-w-full rounded-[9px] border border-admin-border bg-admin-card p-1 shadow-site">
       {periodos.map((p) => (
         <button
           key={p.id}
@@ -18,8 +18,8 @@ export function BillingToggle({ value, onChange }: { value: PeriodId; onChange: 
           aria-checked={value === p.id}
           onClick={() => onChange(p.id)}
           className={cn(
-            "flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-sm font-bold transition-colors sm:px-4",
-            value === p.id ? "bg-admin-foreground text-admin-card" : "text-admin-muted-foreground hover:text-admin-foreground",
+            "flex min-h-11 items-center gap-1.5 rounded-[7px] px-3 text-sm font-bold transition-colors sm:px-4",
+            value === p.id ? "bg-mv-primario text-white" : "text-admin-muted-foreground hover:text-admin-foreground",
           )}
         >
           {p.label}
@@ -37,7 +37,7 @@ export function PriceLine({ plano, periodo, size = "lg" }: { plano: Plano; perio
   return (
     <div>
       <p className="flex items-baseline gap-1">
-        <span className={cn("font-extrabold tracking-tight tabular-nums", size === "lg" ? "text-4xl" : "text-2xl")}>{brl(p.perMonth)}</span>
+        <span className={cn("font-extrabold tracking-tight tabular-nums", size === "lg" ? "text-[28px]" : "text-2xl")}>{brl(p.perMonth)}</span>
         <span className="text-sm text-admin-muted-foreground">/mês</span>
       </p>
       <p className="mt-1 min-h-5 text-xs text-admin-muted-foreground">
@@ -97,15 +97,15 @@ export function PlanCard({
     </>
   );
   const cls = cn(
-    "relative flex h-full flex-col rounded-2xl border bg-admin-card p-5 text-left shadow-site transition-all sm:p-6",
-    plano.featured ? "border-admin-foreground" : "border-admin-border",
-    selected && "ring-2 ring-admin-foreground",
+    "relative flex h-full flex-col rounded-mv border bg-admin-card p-5 text-left shadow-site transition-colors",
+    plano.featured ? "border-acao" : "border-admin-border",
+    selected && "ring-2 ring-acao",
   );
   if (cta === "select")
     return (
-      <button type="button" role="radio" aria-checked={selected} onClick={onSelect} className={cn(cls, "hover:border-admin-foreground focus-visible:ring-2 focus-visible:ring-admin-ring focus-visible:outline-none")}>
+      <button type="button" role="radio" aria-checked={selected} onClick={onSelect} className={cn(cls, "hover:border-acao focus-visible:ring-2 focus-visible:ring-admin-ring focus-visible:outline-none")}>
         {body}
-        <span className={cn("mt-6 flex h-11 items-center justify-center rounded-lg text-sm font-bold", selected ? "bg-admin-foreground text-admin-card" : "border border-admin-border")}>
+        <span className={cn("mt-6 flex h-11 items-center justify-center rounded-[7px] text-sm font-bold", selected ? "bg-mv-primario text-white" : "border border-(--mv-entregar-borda) text-(--mv-entregar-texto)")}>
           {selected ? "Selecionado" : "Escolher"}
         </span>
       </button>
@@ -114,7 +114,7 @@ export function PlanCard({
     <article className={cls}>
       {body}
       <div className="mt-auto pt-6">
-        <Button asChild variant={plano.featured ? "default" : "outline"} className="h-12 w-full rounded-lg font-bold">
+        <Button asChild variant={plano.featured ? "default" : "entregar"} className="h-11 w-full rounded-[7px] font-bold">
           <Link href={`/mesaviva/assinar?${queryEscolha({ plano: plano.id, periodo })}`} className="no-underline">
             Assinar {plano.name}
           </Link>
@@ -135,7 +135,7 @@ export function PlanComparison() {
   return (
     <div>
       {/* Computador: tabela */}
-      <div className="hidden overflow-hidden rounded-2xl border border-admin-border bg-admin-card shadow-site md:block">
+      <div className="hidden overflow-hidden rounded-mv border border-admin-border bg-admin-card shadow-site md:block">
         <table className="w-full text-left">
           <caption className="sr-only">Comparação de recursos por plano</caption>
           <thead className="bg-admin-muted/60">
@@ -171,20 +171,20 @@ export function PlanComparison() {
       </div>
       {/* Celular: seletor de plano + lista (sem rolagem lateral) */}
       <div className="md:hidden">
-        <div role="tablist" aria-label="Escolha um plano para ver os recursos" className="grid grid-cols-4 gap-1 rounded-xl border border-admin-border bg-admin-card p-1">
+        <div role="tablist" aria-label="Escolha um plano para ver os recursos" className="grid grid-cols-4 gap-1 rounded-[9px] border border-admin-border bg-admin-card p-1">
           {planos.map((p) => (
             <button
               key={p.id}
               role="tab"
               aria-selected={mobilePlan === p.id}
               onClick={() => setMobilePlan(p.id)}
-              className={cn("min-h-11 rounded-lg text-xs font-bold", mobilePlan === p.id ? "bg-admin-foreground text-admin-card" : "text-admin-muted-foreground")}
+              className={cn("min-h-11 rounded-lg text-xs font-bold", mobilePlan === p.id ? "bg-mv-primario text-white" : "text-admin-muted-foreground")}
             >
               {p.name}
             </button>
           ))}
         </div>
-        <div className="mt-3 rounded-2xl border border-admin-border bg-admin-card shadow-site">
+        <div className="mt-3 rounded-mv border border-admin-border bg-admin-card shadow-site">
           {comparacao.map((g) => (
             <div key={g.group}>
               <p className="border-b border-admin-border px-4 pt-4 pb-2 text-sm font-extrabold text-admin-muted-foreground">{g.group}</p>
@@ -207,7 +207,7 @@ export function PlanComparison() {
 export function FaqAccordion({ perguntas = faq }: { perguntas?: [string, string][] }) {
   const [open, setOpen] = useState<number | null>(0);
   return (
-    <div className="divide-y divide-admin-border rounded-2xl border border-admin-border bg-admin-card shadow-site">
+    <div className="divide-y divide-admin-border rounded-mv border border-admin-border bg-admin-card shadow-site">
       {perguntas.map(([q, a], i) => {
         const isOpen = open === i;
         return (
@@ -218,7 +218,7 @@ export function FaqAccordion({ perguntas = faq }: { perguntas?: [string, string]
                 aria-expanded={isOpen}
                 aria-controls={`faq-${i}`}
                 onClick={() => setOpen(isOpen ? null : i)}
-                className="flex min-h-16 w-full items-center justify-between gap-4 px-5 py-4 text-left font-extrabold focus-visible:ring-2 focus-visible:ring-admin-ring focus-visible:outline-none focus-visible:ring-inset"
+                className="flex min-h-14 w-full items-center justify-between gap-4 px-5 py-3 text-left text-[15px] font-bold focus-visible:ring-2 focus-visible:ring-admin-ring focus-visible:outline-none focus-visible:ring-inset"
               >
                 {q}
                 <span className="grid size-8 shrink-0 place-items-center rounded-full bg-admin-muted">

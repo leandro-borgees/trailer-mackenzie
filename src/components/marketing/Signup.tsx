@@ -27,7 +27,7 @@ function Stepper({ current }: { current: number }) {
       </p>
       <div aria-hidden className="mt-1 grid w-40 grid-cols-3 gap-1 sm:hidden">
         {etapas.map((s, i) => (
-          <span key={s} className={cn("h-1 rounded-full", i <= current ? "bg-admin-foreground" : "bg-admin-muted")} />
+          <span key={s} className={cn("h-1 rounded-full", i <= current ? "bg-acao" : "bg-admin-border")} />
         ))}
       </div>
       <ol className="hidden items-center gap-3 sm:flex">
@@ -36,7 +36,7 @@ function Stepper({ current }: { current: number }) {
             <span
               className={cn(
                 "grid size-8 place-items-center rounded-full text-sm font-extrabold",
-                i < current ? "bg-admin-success-soft text-admin-success" : i === current ? "bg-admin-foreground text-admin-card" : "bg-admin-muted text-admin-muted-foreground",
+                i < current ? "bg-admin-success-soft text-admin-success" : i === current ? "bg-mv-primario text-white" : "bg-admin-muted text-admin-muted-foreground",
               )}
             >
               {i < current ? <Check className="size-4" /> : i + 1}
@@ -53,23 +53,34 @@ function Stepper({ current }: { current: number }) {
 function SignupShell({ step, children }: { step: number; children: ReactNode }) {
   return (
     <div className="admin-theme min-h-dvh overflow-x-clip bg-admin-background text-admin-foreground">
-      <header className="border-b border-admin-border bg-admin-card">
-        <div className="mx-auto flex min-h-16 max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-2 sm:px-8">
-          <Logo />
-          <Stepper current={step} />
-          <Link href="/mesaviva/entrar" className="hidden min-h-11 items-center text-sm font-bold text-admin-muted-foreground no-underline hover:text-admin-foreground lg:flex">
-            Já tenho conta
-          </Link>
+      <header className="mv-navy bg-mv-topo">
+        <div className="mx-auto flex min-h-[72px] max-w-[1120px] items-center justify-between gap-4 px-4 sm:px-6">
+          <Logo claro />
+          <nav aria-label="Site" className="flex items-center gap-1">
+            {[["Recursos", "recursos"], ["Planos", "planos"], ["Dúvidas", "duvidas"]].map(([l, a]) => (
+              <Link key={a} href={`/mesaviva#${a}`} className="hidden min-h-11 items-center rounded-lg px-3 text-sm font-semibold text-white/80 no-underline hover:bg-white/10 hover:text-white md:flex">
+                {l}
+              </Link>
+            ))}
+            <Link href="/mesaviva/entrar" className="flex min-h-11 items-center rounded-lg px-3 text-sm font-bold text-white no-underline hover:bg-white/10">
+              Já tenho conta
+            </Link>
+          </nav>
         </div>
       </header>
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-8 sm:py-12">{children}</main>
+      <main className="mx-auto max-w-[1120px] px-4 py-5 sm:px-6 sm:py-7">
+        <div className="mb-5">
+          <Stepper current={step} />
+        </div>
+        {children}
+      </main>
     </div>
   );
 }
 
 function AvisoPreLancamento() {
   return (
-    <p role="note" className="mt-6 flex gap-3 rounded-xl border border-admin-warning/40 bg-admin-warning-soft p-4 text-sm text-admin-warning-foreground">
+    <p role="note" className="mt-6 flex gap-3 rounded-[9px] border border-admin-warning/40 bg-admin-warning-soft p-4 text-sm text-admin-warning-foreground">
       <AlertTriangle className="mt-0.5 size-4 shrink-0" />
       <span>
         <b>Assinatura em pré-lançamento.</b> Ainda não estamos criando contas nem cobrando por aqui. Nada do que você preencher é enviado ou salvo.
@@ -84,7 +95,7 @@ function PlanSummary({ escolha, collapsible }: { escolha: EscolhaAssinatura; col
   const price = precoDoPlano(plan, escolha.periodo);
   const [open, setOpen] = useState(!collapsible);
   return (
-    <aside className="rounded-2xl border border-admin-border bg-admin-card p-5 shadow-site" aria-label="Resumo do plano">
+    <aside className="rounded-mv border border-admin-border bg-admin-card p-5 shadow-site" aria-label="Resumo do plano">
       <button type="button" disabled={!collapsible} onClick={() => setOpen((v) => !v)} aria-expanded={open} className="flex min-h-11 w-full items-center justify-between gap-3 text-left">
         <span>
           <span className="block text-xs font-bold text-admin-muted-foreground">Seu plano</span>
@@ -149,17 +160,17 @@ export function PassoPlano({ escolha }: { escolha: EscolhaAssinatura }) {
       <div className="pb-28 lg:pb-0">
         <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
           <div>
-            <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Escolha seu plano.</h1>
+            <h1 className="text-[25px] font-extrabold tracking-tight sm:text-[28px]">Escolha seu plano.</h1>
             <p className="mt-2 text-admin-muted-foreground">Todos incluem iFood, cardápio próprio e Pix e cartão. Troque quando quiser.</p>
           </div>
           <BillingToggle value={escolha.periodo} onChange={(periodo) => mudar({ periodo })} />
         </div>
-        <div role="radiogroup" aria-label="Planos" className="mt-10 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+        <div role="radiogroup" aria-label="Planos" className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {planos.map((p) => (
             <PlanCard key={p.id} plano={p} periodo={escolha.periodo} cta="select" selected={p.id === escolha.plano} onSelect={() => mudar({ plano: p.id })} />
           ))}
         </div>
-        <div className="sticky bottom-4 z-20 mt-8 hidden items-center justify-between gap-6 rounded-2xl border border-admin-foreground bg-admin-card p-5 shadow-site lg:flex">
+        <div className="sticky bottom-4 z-20 mt-8 hidden items-center justify-between gap-6 rounded-mv border border-acao bg-admin-card p-4 shadow-site lg:flex">
           <p>
             <span className="font-extrabold">
               {plan.name} · {periodos.find((p) => p.id === escolha.periodo)!.label}
@@ -168,14 +179,14 @@ export function PassoPlano({ escolha }: { escolha: EscolhaAssinatura }) {
               — {brl(price.perMonth)}/mês · total {brl(price.total)}
             </span>
           </p>
-          <Button asChild className="h-12 rounded-lg px-8 font-bold">
+          <Button asChild className="h-11 rounded-[7px] px-8 font-bold">
             <Link href={continuar} className="no-underline">
               Continuar <ArrowRight />
             </Link>
           </Button>
         </div>
       </div>
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-admin-border bg-admin-card/95 px-4 py-3 backdrop-blur lg:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-admin-border bg-admin-card px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
           <p className="min-w-0 text-sm">
             <span className="block truncate font-extrabold">{plan.name}</span>
@@ -197,7 +208,7 @@ function Campo({ id, label, className, ...props }: React.ComponentProps<typeof I
   return (
     <div className={className}>
       <Label htmlFor={id} className="text-sm font-bold text-admin-foreground">{label}</Label>
-      <Input id={id} required className="mt-2 h-12 rounded-lg text-base" {...props} />
+      <Input id={id} required className="mt-2 h-11 rounded-[7px] text-base" {...props} />
     </div>
   );
 }
@@ -220,10 +231,10 @@ export function PassoConta({ escolha }: { escolha: EscolhaAssinatura }) {
           </div>
         </div>
         <form onSubmit={submit} className="min-w-0 lg:order-1">
-          <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Crie sua conta.</h1>
+          <h1 className="text-[25px] font-extrabold tracking-tight sm:text-[28px]">Crie sua conta.</h1>
           <p className="mt-2 text-admin-muted-foreground">Leva dois minutos. Depois é só montar o cardápio.</p>
           <AvisoPreLancamento />
-          <fieldset className="mt-6 rounded-2xl border border-admin-border bg-admin-card p-5 sm:p-6">
+          <fieldset className="mt-5 rounded-mv border border-admin-border bg-admin-card p-4 shadow-site sm:p-5">
             <legend className="px-1 text-base font-extrabold">Você</legend>
             <div className="grid gap-5 sm:grid-cols-2">
               <Campo id="nome" label="Nome" autoComplete="given-name" placeholder="Pedro" />
@@ -236,7 +247,7 @@ export function PassoConta({ escolha }: { escolha: EscolhaAssinatura }) {
               </div>
             </div>
           </fieldset>
-          <fieldset className="mt-5 rounded-2xl border border-admin-border bg-admin-card p-5 sm:p-6">
+          <fieldset className="mt-4 rounded-mv border border-admin-border bg-admin-card p-4 shadow-site sm:p-5">
             <legend className="px-1 text-base font-extrabold">Seu negócio</legend>
             <div className="grid gap-5 sm:grid-cols-2">
               <Campo id="negocio" label="Nome do negócio" placeholder="Ex.: Trailer do Erivan" className="sm:col-span-2" />
@@ -246,7 +257,7 @@ export function PassoConta({ escolha }: { escolha: EscolhaAssinatura }) {
                   id="tipo"
                   required
                   defaultValue=""
-                  className="mt-2 h-12 w-full rounded-lg border border-admin-input bg-admin-card px-3 text-base focus-visible:ring-2 focus-visible:ring-admin-ring focus-visible:outline-none"
+                  className="mt-2 h-11 w-full rounded-[7px] border border-admin-input bg-admin-card px-3 text-base focus-visible:ring-2 focus-visible:ring-admin-ring focus-visible:outline-none"
                 >
                   <option value="" disabled>
                     Selecione
@@ -272,7 +283,7 @@ export function PassoConta({ escolha }: { escolha: EscolhaAssinatura }) {
                 Trocar plano
               </Link>
             </Button>
-            <Button type="submit" className="h-12 rounded-lg px-8 font-bold">
+            <Button type="submit" className="h-11 rounded-[7px] px-8 font-bold">
               Ir para pagamento <ArrowRight />
             </Button>
           </div>
@@ -306,7 +317,7 @@ export function PassoPagamento({ escolha }: { escolha: EscolhaAssinatura }) {
           </div>
         </div>
         <form onSubmit={(e) => e.preventDefault()} className="min-w-0 lg:order-1">
-          <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Pagamento.</h1>
+          <h1 className="text-[25px] font-extrabold tracking-tight sm:text-[28px]">Pagamento.</h1>
           <p className="mt-2 text-admin-muted-foreground">Escolha como prefere pagar a assinatura.</p>
           <AvisoPreLancamento />
           <div role="radiogroup" aria-label="Forma de pagamento" className="mt-6 grid grid-cols-2 gap-3">
@@ -318,11 +329,11 @@ export function PassoPagamento({ escolha }: { escolha: EscolhaAssinatura }) {
                 aria-checked={method === id}
                 onClick={() => setMethod(id)}
                 className={cn(
-                  "flex min-h-20 items-center gap-3 rounded-2xl border bg-admin-card p-4 text-left transition-colors focus-visible:ring-2 focus-visible:ring-admin-ring focus-visible:outline-none",
-                  method === id ? "border-admin-foreground ring-1 ring-admin-foreground" : "border-admin-border hover:border-admin-foreground/50",
+                  "flex min-h-20 items-center gap-3 rounded-mv border bg-admin-card p-4 text-left transition-colors focus-visible:ring-2 focus-visible:ring-admin-ring focus-visible:outline-none",
+                  method === id ? "border-acao ring-1 ring-acao" : "border-admin-border hover:border-acao/50",
                 )}
               >
-                <span className={cn("grid size-10 shrink-0 place-items-center rounded-lg", method === id ? "bg-admin-foreground text-admin-card" : "bg-admin-muted")}>
+                <span className={cn("grid size-10 shrink-0 place-items-center rounded-lg", method === id ? "bg-mv-primario text-white" : "bg-admin-muted")}>
                   <Icon className="size-5" />
                 </span>
                 <span className="min-w-0">
@@ -332,7 +343,7 @@ export function PassoPagamento({ escolha }: { escolha: EscolhaAssinatura }) {
               </button>
             ))}
           </div>
-          <div className="mt-5 rounded-2xl border border-admin-border bg-admin-card p-5 sm:p-6">
+          <div className="mt-4 rounded-mv border border-admin-border bg-admin-card p-4 shadow-site sm:p-5">
             {method === "pix" ? (
               <div className="grid items-center gap-6 sm:grid-cols-[180px_1fr]">
                 <div className="mx-auto grid size-44 place-items-center rounded-xl border border-dashed border-admin-border bg-admin-background p-3 text-center text-xs font-semibold text-admin-muted-foreground" role="img" aria-label="Espaço do QR code Pix">
@@ -385,7 +396,7 @@ export function PassoPagamento({ escolha }: { escolha: EscolhaAssinatura }) {
                 Voltar
               </Link>
             </Button>
-            <Button type="submit" disabled className="h-12 rounded-lg px-8 font-bold">
+            <Button type="submit" disabled className="h-11 rounded-[7px] px-8 font-bold">
               {method === "pix" ? "Finalizar assinatura" : `Pagar ${brl(total)}`} (em breve)
             </Button>
           </div>

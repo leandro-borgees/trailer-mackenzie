@@ -38,7 +38,7 @@ function OrderCard({ o, tick, fresh }: { o: (typeof sampleOrders)[number]; tick:
   const s = o.secs + tick;
   const late = s > 900;
   return (
-    <div className={cn("rounded-xl border bg-admin-card p-3 shadow-site", fresh ? "site-arrive border-admin-foreground" : "border-admin-border", late && "border-admin-warning")}>
+    <div className={cn("rounded-xl border bg-admin-card p-3 shadow-site", fresh ? "site-arrive border-acao" : "border-admin-border", late && "border-admin-warning")}>
       <div className="flex items-center justify-between gap-2">
         <span className="text-sm font-extrabold">
           #{o.n} · {o.name}
@@ -69,10 +69,11 @@ const channels = [
   { id: "balcao" as const, icon: Store, label: "Balcão", sub: "Lançado na hora" },
 ];
 
-export function ChannelConvergence({ className }: { className?: string }) {
+/** `escuro`: as linhas e o selo ficam claros, para o bloco navy do topo. */
+export function ChannelConvergence({ className, escuro = false }: { className?: string; escuro?: boolean }) {
   const tick = useTick();
   return (
-    <div className={cn("relative mx-auto w-full max-w-[560px]", className)} aria-label="Pedidos do cardápio próprio, iFood e balcão chegando numa fila única" role="img">
+    <div className={cn("relative mx-auto w-full max-w-[560px] text-admin-foreground", className)} aria-label="Pedidos do cardápio próprio, iFood e balcão chegando numa fila única" role="img">
       <div className="grid grid-cols-3 gap-2 sm:gap-3">
         {channels.map((c) => (
           <div key={c.id} className="rounded-xl border border-admin-border bg-admin-card p-2.5 text-center shadow-site sm:p-3">
@@ -87,11 +88,11 @@ export function ChannelConvergence({ className }: { className?: string }) {
       <svg viewBox="0 0 300 70" className="block h-14 w-full sm:h-20" preserveAspectRatio="none" aria-hidden>
         {[50, 150, 250].map((x, i) => (
           <g key={x}>
-            <path d={`M${x} 0 C ${x} 35, 150 35, 150 70`} fill="none" stroke="var(--admin-border)" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+            <path d={`M${x} 0 C ${x} 35, 150 35, 150 70`} fill="none" stroke={escuro ? "rgb(255 255 255 / 22%)" : "var(--admin-border)"} strokeWidth="2" vectorEffect="non-scaling-stroke" />
             <path
               d={`M${x} 0 C ${x} 35, 150 35, 150 70`}
               fill="none"
-              stroke="var(--admin-foreground)"
+              stroke={escuro ? "#fff" : "var(--admin-primary)"}
               strokeWidth="2.5"
               vectorEffect="non-scaling-stroke"
               className="site-flow"
@@ -118,7 +119,7 @@ export function ChannelConvergence({ className }: { className?: string }) {
         </div>
       </div>
       <div className="mt-3 flex justify-center">
-        <span className="rounded-full border border-dashed border-admin-muted-foreground/40 px-3 py-1.5 text-xs font-semibold text-admin-muted-foreground">
+        <span className={cn("rounded-full border border-dashed px-3 py-1.5 text-xs font-semibold", escuro ? "border-white/40 text-white/80" : "border-admin-muted-foreground/40 text-admin-muted-foreground")}>
           + Mais plataformas em breve
         </span>
       </div>
@@ -154,7 +155,7 @@ export function LivePanelMockup() {
           </span>
         </div>
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          <div className="rounded-xl bg-admin-muted/50 p-2.5">
+          <div className="rounded-xl bg-coluna p-2.5">
             <p className="mb-2 px-1 text-xs font-extrabold text-sit-preparo">Em preparo · 3</p>
             <div className="grid gap-2">
               {sampleOrders.slice(0, 3).map((o, i) => (
@@ -162,7 +163,7 @@ export function LivePanelMockup() {
               ))}
             </div>
           </div>
-          <div className="hidden rounded-xl bg-admin-muted/50 p-2.5 sm:block">
+          <div className="hidden rounded-xl bg-coluna p-2.5 sm:block">
             <p className="mb-2 px-1 text-xs font-extrabold text-sit-pronto">Prontos · 1</p>
             <OrderCard o={sampleOrders[3]} tick={tick} />
             <div className="mt-2 grid place-items-center rounded-xl border border-dashed border-admin-border p-5 text-center text-xs text-admin-muted-foreground">
@@ -202,7 +203,7 @@ export function PhoneScreen() {
       </div>
       <div className="grid grid-cols-4 border-t border-admin-border bg-admin-card py-2 text-center text-[10px] font-bold text-admin-muted-foreground">
         {abas.map(([Icon, l, ativa]) => (
-          <span key={l} className={cn("grid justify-items-center gap-1", ativa && "text-admin-foreground")}>
+          <span key={l} className={cn("grid justify-items-center gap-1", ativa && "text-acao")}>
             <Icon className="size-4" />
             {l}
           </span>
@@ -243,7 +244,7 @@ export function BeforeScene() {
 export function AfterScene() {
   const tick = useTick();
   return (
-    <div className="grid min-h-[300px] content-start gap-2 rounded-2xl border-2 border-admin-foreground bg-admin-card p-4" role="img" aria-label="Depois: todos os pedidos numa fila só, com tempo de preparo">
+    <div className="grid min-h-[300px] content-start gap-2 rounded-2xl border-2 border-acao bg-admin-card p-4" role="img" aria-label="Depois: todos os pedidos numa fila só, com tempo de preparo">
       {sampleOrders.slice(0, 3).map((o) => (
         <OrderCard key={o.n} o={o} tick={tick} />
       ))}
