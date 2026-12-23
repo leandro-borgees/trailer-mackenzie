@@ -5,9 +5,9 @@
 import { codigoPedido } from "@/lib/pedidos/codigo";
 import { Fragment, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
-import { Download, Printer, SlidersHorizontal } from "lucide-react";
+import { Download, Printer } from "lucide-react";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
-import { COR_SITUACAO, EmptyState, Indicadores, PageHeader, Panel, SearchBox } from "@/components/admin/mesaviva/shared";
+import { COR_SITUACAO, EmptyState, PageHeader, Panel, SearchBox } from "@/components/admin/mesaviva/shared";
 import { OrigemBadge } from "@/components/admin/mesaviva/origem-badge";
 import { Button } from "@/components/ui/shadcn/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
@@ -106,7 +106,6 @@ export function HistoricoView({ nomeLoja, pedidos, contas = [] }: { nomeLoja: st
   // filtro por CONTA: id da conexão, nunca o texto
   const [conta, setConta] = useState("");
   const [busca, setBusca] = useState("");
-  const [maisFiltros, setMaisFiltros] = useState(false);
   const [aberto, setAberto] = useState<PedidoAdmin | null>(null);
 
   const filtrados = useMemo(() => {
@@ -149,6 +148,7 @@ export function HistoricoView({ nomeLoja, pedidos, contas = [] }: { nomeLoja: st
       receita,
       ticket: validos.length ? receita / validos.length : 0,
       cancelados: filtrados.length - validos.length,
+      concluidos: validos.filter((p) => p.status === "retirado").length,
       topProdutos: [...porProduto.entries()].sort((a, b) => b[1].qtd - a[1].qtd).slice(0, 5),
     };
   }, [filtrados]);
@@ -182,15 +182,14 @@ export function HistoricoView({ nomeLoja, pedidos, contas = [] }: { nomeLoja: st
     ["30 dias", deslocarDias(-29), deslocarDias(0)],
     ["Tudo", "", ""],
   ];
-  // filtros escondidos em "Mais filtros" que estão valendo
-  const extrasAtivos = [metodo !== "todos", origem !== "todas", !!conta].filter(Boolean).length;
-  const seletor = `${fieldClass} h-11 w-full min-w-0 sm:h-10`;
+  const seletor = `${fieldClass} h-11 w-full min-w-0 sm:h-10 lg:w-auto`;
 
   return (
     <AppShell lojaSlug={lojaSlug} nomeLoja={nomeLoja}>
       <div className="space-y-4">
         <PageHeader
           title="Pedidos"
+          description="Histórico de pedidos"
           action={
             <Button variant="outline" className="h-11" disabled={filtrados.length === 0} onClick={() => baixarCsv(filtrados, contas)}>
               <Download className="size-4" /> Exportar CSV
@@ -199,8 +198,46 @@ export function HistoricoView({ nomeLoja, pedidos, contas = [] }: { nomeLoja: st
         />
 
         <div className="space-y-2">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:flex lg:flex-wrap lg:items-center">
+            <SearchBox placeholder="Buscar pedido ou cliente" value={busca} onChange={setBusca} className="col-span-full sm:w-full lg:w-auto lg:min-w-60 lg:flex-1" />
+            <select aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value as "todos" | StatusPedido)} className={seletor}>
+              <option value="todos">Todos os status</option>
+              <option value="em_preparo">Em preparo</option>
+              <option value="finalizado">Aguardando retirada</option>
+              <option value="retirado">Retirado</option>
+              <option value="cancelado">Cancelado</option>
+            </select>
+            <select aria-label="Pagamento" value={metodo} onChange={(e) => setMetodo(e.target.value)} className={seletor}>
+              <option value="todos">Pagamento</option>
+              <option value="pix">Pix</option>
+              <option value="debito">Débito</option>
+              <option value="credito">Crédito</option>
+            </select>
+            <select aria-label="Origem" value={origem} onChange={(e) => setOrigem(e.target.value)} className={cn(seletor, "max-sm:col-span-full")}>
+              <option value="todas">Origem</option>
+              {origens.map((o) => (
+                <option key={o} value={o}>
+                  {nomeOrigem(o)}
+                </option>
+              ))}
+            </select>
+            {opcoesConta.length > 1 && (
+              <select aria-label="Conta" value={conta} onChange={(e) => setConta(e.target.value)} className={cn(seletor, "col-span-full")}>
+                <option value="">Todas as contas</option>
+                {[...new Set(opcoesConta.filter((o) => o.grupo).map((o) => o.grupo as string))].map((grupo) => (
+                  <optgroup key={grupo} label={grupo}>
+                    {opcoesConta.filter((o) => o.grupo === grupo).map((o) => (
+                      <option key={o.valor} value={o.valor}>
+                        {o.rotulo}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
+            )}
+          </div>
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex w-full gap-1 rounded-xl bg-admin-muted p-1 sm:w-auto" role="group" aria-label="Período">
+            <div className="flex w-full gap-1 rounded-lg bg-admin-muted p-1 sm:w-auto" role="group" aria-label="Período">
               {atalhos.map(([rotulo, inicio, fim]) => (
                 <button
                   key={rotulo}
@@ -211,8 +248,8 @@ export function HistoricoView({ nomeLoja, pedidos, contas = [] }: { nomeLoja: st
                     setAte(fim);
                   }}
                   className={cn(
-                    "min-h-9 flex-1 whitespace-nowrap rounded-lg px-3 text-sm font-bold",
-                    de === inicio && ate === fim ? "bg-admin-foreground text-admin-card" : "text-admin-muted-foreground",
+                    "min-h-9 flex-1 whitespace-nowrap rounded-md px-3 text-sm font-bold max-sm:min-h-11",
+                    de === inicio && ate === fim ? "bg-navy-2 text-white" : "text-admin-muted-foreground hover:text-admin-foreground",
                   )}
                 >
                   {rotulo}
@@ -223,62 +260,28 @@ export function HistoricoView({ nomeLoja, pedidos, contas = [] }: { nomeLoja: st
               <input type="date" aria-label="De" value={de} onChange={(e) => setDe(e.target.value)} className={seletor} />
               <input type="date" aria-label="Até" value={ate} onChange={(e) => setAte(e.target.value)} className={seletor} />
             </div>
-            <select aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value as "todos" | StatusPedido)} className={cn(seletor, "w-auto flex-1 sm:flex-none")}>
-              <option value="todos">Todos os status</option>
-              <option value="em_preparo">Em preparo</option>
-              <option value="finalizado">Aguardando retirada</option>
-              <option value="retirado">Retirado</option>
-              <option value="cancelado">Cancelado</option>
-            </select>
-            <Button variant="outline" className="h-11 sm:h-10" aria-expanded={maisFiltros} onClick={() => setMaisFiltros((v) => !v)}>
-              <SlidersHorizontal /> Mais filtros{extrasAtivos ? ` (${extrasAtivos})` : ""}
-            </Button>
-            <SearchBox placeholder="Pedido, código ou cliente" value={busca} onChange={setBusca} />
           </div>
-          {maisFiltros && (
-            <div className="grid gap-2 sm:grid-cols-3">
-              <select aria-label="Pagamento" value={metodo} onChange={(e) => setMetodo(e.target.value)} className={seletor}>
-                <option value="todos">Todos os pagamentos</option>
-                <option value="pix">Pix</option>
-                <option value="debito">Débito</option>
-                <option value="credito">Crédito</option>
-              </select>
-              <select aria-label="Origem" value={origem} onChange={(e) => setOrigem(e.target.value)} className={seletor}>
-                <option value="todas">Todos os canais</option>
-                {origens.map((o) => (
-                  <option key={o} value={o}>
-                    {nomeOrigem(o)}
-                  </option>
-                ))}
-              </select>
-              {opcoesConta.length > 1 && (
-                <select aria-label="Conta" value={conta} onChange={(e) => setConta(e.target.value)} className={seletor}>
-                  <option value="">Todas as contas</option>
-                  {[...new Set(opcoesConta.filter((o) => o.grupo).map((o) => o.grupo as string))].map((grupo) => (
-                    <optgroup key={grupo} label={grupo}>
-                      {opcoesConta.filter((o) => o.grupo === grupo).map((o) => (
-                        <option key={o.valor} value={o.valor}>
-                          {o.rotulo}
-                        </option>
-                      ))}
-                    </optgroup>
-                  ))}
-                </select>
-              )}
-            </div>
-          )}
         </div>
 
-        <Indicadores
-          itens={[
-            { rotulo: "Pedidos", valor: resumo.pedidos, detalhe: "sem cancelados" },
-            { rotulo: "Receita", valor: formatMoney(resumo.receita), detalhe: `ticket ${formatMoney(resumo.ticket)}` },
-            { rotulo: "Cancelados", valor: resumo.cancelados, situacao: resumo.cancelados ? "erro" : undefined, detalhe: "no filtro" },
-          ]}
-        />
-        <p className="text-xs text-admin-muted-foreground">
-          Sem cancelados: {geral.total} desde sempre, {geral.hoje} hoje, {geral.ontem} ontem, {geral.mes} neste mês.
-        </p>
+        <div className="space-y-2">
+          <dl className="grid grid-cols-2 gap-2 lg:grid-cols-4 lg:gap-4">
+            {[
+              { rotulo: "Pedidos", valor: resumo.pedidos, detalhe: "sem cancelados", cor: "" },
+              { rotulo: "Concluídos", valor: resumo.concluidos, detalhe: "no filtro", cor: COR_SITUACAO.pronto },
+              { rotulo: "Cancelados", valor: resumo.cancelados, detalhe: "no filtro", cor: resumo.cancelados ? COR_SITUACAO.erro : "" },
+              { rotulo: "Receita", valor: formatMoney(resumo.receita), detalhe: `ticket ${formatMoney(resumo.ticket)}`, cor: "" },
+            ].map((i) => (
+              <div key={i.rotulo} className="min-w-0 rounded-mv border border-admin-border bg-admin-card p-3 shadow-(--mv-sombra) lg:p-4">
+                <dt className="text-[13px] font-semibold text-admin-muted-foreground">{i.rotulo}</dt>
+                <dd className={cn("my-1 break-words text-2xl font-extrabold tabular-nums lg:text-[1.7rem]", i.cor)}>{i.valor}</dd>
+                <dd className="text-xs text-admin-muted-foreground">{i.detalhe}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="text-xs text-admin-muted-foreground">
+            Sem cancelados: {geral.total} desde sempre, {geral.hoje} hoje, {geral.ontem} ontem, {geral.mes} neste mês.
+          </p>
+        </div>
 
         {filtrados.length === 0 ? (
           <Panel>
@@ -286,44 +289,44 @@ export function HistoricoView({ nomeLoja, pedidos, contas = [] }: { nomeLoja: st
           </Panel>
         ) : (
           <>
-            <Panel className="hidden overflow-x-auto md:block">
+            <Panel className="hidden overflow-x-auto p-4 lg:block">
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Horário</TableHead>
                     <TableHead>Pedido</TableHead>
-                    <TableHead>Origem</TableHead>
                     <TableHead>Cliente</TableHead>
+                    <TableHead>Canal</TableHead>
+                    <TableHead>Data</TableHead>
                     <TableHead>Pagamento</TableHead>
+                    <TableHead>Total</TableHead>
                     <TableHead>Status</TableHead>
-                    <TableHead className="text-right">Total</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {grupos.map((g) => (
                     <Fragment key={g.dia}>
-                      <TableRow className="bg-admin-muted hover:bg-admin-muted">
-                        <TableCell colSpan={7} className="py-2 text-xs font-bold text-admin-muted-foreground">
+                      <TableRow className="hover:bg-transparent">
+                        <TableCell colSpan={7} className="pb-1.5 pt-4 text-xs font-bold text-admin-muted-foreground">
                           {cabecalhoDia(g)}
                         </TableCell>
                       </TableRow>
                       {g.pedidos.map((p) => (
                         <TableRow key={p.id} className="cursor-pointer" onClick={() => setAberto(p)}>
-                          <TableCell>{formatHora(p.criado_em)}</TableCell>
                           <TableCell>
-                            <button type="button" className={cn("min-h-9 font-extrabold underline-offset-4 hover:underline", COR_SITUACAO[situacaoDoPedido(p)])}>
+                            <button type="button" className="min-h-9 whitespace-nowrap font-bold underline-offset-4 hover:underline">
                               {codigoPedido(p)}
                             </button>
                           </TableCell>
+                          <TableCell>{p.cliente_nome}</TableCell>
                           <TableCell>
                             <OrigemBadge origem={origemExibida(p)} conta={contaDe(p)} />
                           </TableCell>
-                          <TableCell>{p.cliente_nome}</TableCell>
+                          <TableCell>{formatHora(p.criado_em)}</TableCell>
                           <TableCell>{p.pagamento_metodo ? metodoLabel[p.pagamento_metodo] : "-"}</TableCell>
+                          <TableCell className="whitespace-nowrap">{formatMoney(p.valor_total)}</TableCell>
                           <TableCell>
                             <SeloStatus pedido={p} />
                           </TableCell>
-                          <TableCell className="text-right font-bold tabular-nums">{formatMoney(p.valor_total)}</TableCell>
                         </TableRow>
                       ))}
                     </Fragment>
@@ -332,25 +335,30 @@ export function HistoricoView({ nomeLoja, pedidos, contas = [] }: { nomeLoja: st
               </Table>
             </Panel>
 
-            <div className="space-y-4 md:hidden">
+            <div className="space-y-4 lg:hidden">
               {grupos.map((g) => (
                 <section key={g.dia} className="space-y-2">
                   <h2 className="text-xs font-bold text-admin-muted-foreground">{cabecalhoDia(g)}</h2>
-                  {g.pedidos.map((p) => (
-                    <button key={p.id} type="button" onClick={() => setAberto(p)} className="block w-full space-y-1 rounded-xl border border-admin-border bg-admin-card p-3 text-left">
-                      <span className="flex items-center justify-between gap-2">
-                        <b className={cn("text-lg tabular-nums", COR_SITUACAO[situacaoDoPedido(p)])}>{codigoPedido(p)}</b>
-                        <SeloStatus pedido={p} />
-                      </span>
-                      <span className="block truncate text-sm font-bold">{p.cliente_nome}</span>
-                      <span className="flex items-center gap-2 text-xs text-admin-muted-foreground">
-                        {formatHora(p.criado_em)}
-                        <OrigemBadge origem={origemExibida(p)} conta={contaDe(p)} />
-                        {p.pagamento_metodo ? metodoLabel[p.pagamento_metodo] : ""}
-                        <b className="ml-auto text-sm tabular-nums text-admin-foreground">{formatMoney(p.valor_total)}</b>
-                      </span>
-                    </button>
-                  ))}
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {g.pedidos.map((p) => (
+                      <button key={p.id} type="button" onClick={() => setAberto(p)} className="block w-full min-w-0 rounded-lg border border-admin-border bg-admin-card px-3 py-2 text-left">
+                        {[
+                          ["Pedido", <b key="v" className="tabular-nums">{codigoPedido(p)}</b>],
+                          ["Cliente", p.cliente_nome],
+                          ["Canal", <OrigemBadge key="v" origem={origemExibida(p)} conta={contaDe(p)} />],
+                          ["Data", formatHora(p.criado_em)],
+                          ["Pagamento", p.pagamento_metodo ? metodoLabel[p.pagamento_metodo] : "-"],
+                          ["Total", <b key="v" className="tabular-nums">{formatMoney(p.valor_total)}</b>],
+                          ["Status", <SeloStatus key="v" pedido={p} />],
+                        ].map(([rotulo, valor], i) => (
+                          <span key={i} className={cn("flex items-center justify-between gap-3 py-1 text-sm", i === 0 && "mb-1 border-b border-admin-border pb-2")}>
+                            <span className="text-xs text-admin-muted-foreground">{rotulo}</span>
+                            <span className="min-w-0 truncate text-right">{valor}</span>
+                          </span>
+                        ))}
+                      </button>
+                    ))}
+                  </div>
                 </section>
               ))}
             </div>
