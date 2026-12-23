@@ -121,7 +121,13 @@ export function gruposNav(lojaSlug: string): AdminNavGroup[] {
           ],
         }),
         um("/promocoes", "Promoções", Tag),
-        um("/marketing", "Campanhas", Megaphone),
+        um("/marketing", "Marketing", Megaphone, {
+          abas: [
+            { href: `${base}/marketing`, label: "Campanhas", titulo: "Campanhas", exact: true },
+            { href: `${base}/marketing/conteudo`, label: "Criar post", titulo: "Criar post para redes sociais" },
+            { href: `${base}/marketing/sorteios`, label: "Sorteios", titulo: "Sorteios" },
+          ],
+        }),
         um("/integracoes", "Integrações", Plug, {
           abas: [
             { href: `${base}/integracoes`, label: "Conexões", titulo: "Canais de venda (iFood, 99Food)", exact: true },
