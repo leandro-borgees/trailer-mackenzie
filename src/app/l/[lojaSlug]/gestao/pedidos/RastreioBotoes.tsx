@@ -122,7 +122,7 @@ export function RastreioBotoes({ pedido, grande }: { pedido: PedidoAdmin; grande
       <div className="flex gap-2">
         <Button asChild variant="outline" className={classe}>
           <a href={linkWhatsapp(`Seu pedido ${codigo} saiu para entrega! Acompanhe aqui: ${links.cliente}`, pedido.cliente_celular)} target="_blank" rel="noopener noreferrer">
-            <MessageCircle /> <span className="min-w-0 truncate">Acompanhamento</span>
+            <MessageCircle /> <span className="min-w-0 truncate">Avisar</span>
           </a>
         </Button>
         <Copiar url={links.cliente} rotulo="link de acompanhamento" />

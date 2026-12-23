@@ -82,12 +82,13 @@ export async function PainelDesempenho({ lojaId, q }: { lojaId: string; q: Busca
           </Campo>
           {contas.length > 1 && (
             <Campo rotulo="Conta" className="w-48">
-              <select name="conta" defaultValue={q.conta ?? ""} className={campo}>
-                <option value="">Todas</option>
-                {contas.map((c) => (
-                  <option key={c.id} value={c.id}>{c.nome_curto || c.merchant_nome || c.provedor}</option>
-                ))}
-              </select>
+              <SeletorCanal
+                rotulo="Conta"
+                name="conta"
+                className="w-full"
+                defaultValue={q.conta ?? ""}
+                opcoes={[{ valor: "", rotulo: "Todas" }, ...contas.map((c) => ({ valor: c.id, rotulo: c.nome_curto || c.merchant_nome || c.provedor, origem: c.provedor }))]}
+              />
             </Campo>
           )}
           <button type="submit" name="datas" value="1" className="min-h-11 rounded-lg border border-admin-border bg-admin-card px-4 text-sm font-bold">Aplicar datas</button>

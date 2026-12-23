@@ -451,7 +451,7 @@ export function AppShell({
         </Link>
         {/* no celular: segunda linha */}
         <div className="order-3 flex w-full min-w-0 items-center gap-2 md:order-none md:w-auto md:gap-3">
-          <span className="flex min-w-0 flex-1 items-center gap-2 font-bold md:h-11 md:flex-none md:rounded-lg md:border md:border-admin-border md:px-3">
+          <span className="flex min-w-0 flex-1 items-center gap-2 font-bold md:h-11 md:flex-initial md:rounded-lg md:border md:border-admin-border md:px-3">
             <Store className="hidden size-5 shrink-0 md:block" aria-hidden />
             <span className="truncate md:max-w-[9rem] lg:max-w-[18rem]">{nomeLoja}</span>
           </span>

@@ -135,10 +135,7 @@ export function ConciliacaoView({ lojaSlug, dados, demonstracao }: { lojaSlug: s
             <div className="mt-2 flex flex-wrap items-end gap-3">
               {(dados.contas?.length ?? 0) > 1 && (
                 <label className="grid gap-1">Conta
-                  <select className={CAMPO} value={contaF} onChange={(e) => mudar("conta", e.target.value === "todas" ? null : e.target.value)}>
-                    <option value="todas">Todas</option>
-                    {dados.contas!.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
-                  </select>
+                  <SeletorCanal rotulo="Conta" value={contaF} onChange={(v) => mudar("conta", v === "todas" ? null : v)} opcoes={[{ valor: "todas", rotulo: "Todas" }, ...dados.contas!.map((c) => ({ valor: c.id, rotulo: c.nome, origem: c.provedor }))]} />
                 </label>
               )}
               <label className="grid max-w-full gap-1">Data usada
@@ -362,10 +359,7 @@ function ImportarExtrato({ lojaSlug, contas, aberto, fechar }: { lojaSlug: strin
             </label>
             {pedeConta && (
               <label className="grid gap-1">Conta
-                <select className={CAMPO} value={conta} onChange={(e) => { setConta(e.target.value); setPrevia(null); }}>
-                  <option value="">Escolha…</option>
-                  {contasDaOrigem.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
-                </select>
+                <SeletorCanal rotulo="Conta" value={conta} onChange={(v) => { setConta(v); setPrevia(null); }} opcoes={[{ valor: "", rotulo: "Escolha…" }, ...contasDaOrigem.map((c) => ({ valor: c.id, rotulo: c.nome, origem: c.provedor }))]} />
               </label>
             )}
             <label className="grid gap-1">2. Arquivo CSV

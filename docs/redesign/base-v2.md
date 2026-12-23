@@ -34,3 +34,5 @@ Logos oficiais entram em `public/canais/` e são registradas em `LOGOS_ORIGEM` (
 
 `src/components/admin/mesaviva/shared.tsx`: `PageHeader`, `Abas`, `Segmented`, `Panel`, `Indicadores`, `StatusBadge`, estados vazios.
 `AdminPageLoading` (carregando); `confirmar-exclusao.tsx`; shadcn (diálogo, tabela, input). Marca: `src/components/ui/SimboloMesaViva.tsx`.
+
+Logos, o que foi verificado em 23/12/2026 (nada foi baixado): a página de imprensa da 99 (99app.com/imprensa) oferece brand-99.zip e 99logos.zip, tamanho não informado (servidor respondeu 429), e pode trazer só a marca 99, não a 99Food; a sala de imprensa do iFood respondeu 403; o WhatsApp tem pacote no Meta Brand Resource Center, que exige aceitar termos; da Keeta não se achou kit oficial.

@@ -115,7 +115,7 @@ export function AdminDashboardMock({ nomeLoja, pedidosDemo, disputasDemo = [], v
       periodo={periodo}
       nomeLoja={nomeLoja}
       stats={stats}
-      turno={(encaixes) => vazio ? <>{encaixes.substituto}{encaixes.depois}</> : (
+      turno={(encaixes) => vazio ? <>{encaixes.cabecalho}{encaixes.substituto}{encaixes.depois}</> : (
         <VisaoDoTurno {...encaixes} produtos={produtosMock} demonstracao lojaSlug={lojaSlug} pedidosIniciais={pedidosDemo ?? store.pedidosAdmin()} disputasIniciais={disputasDemo} dados={demo.dados} agoraInicial={demo.agora} contagem={demo.contagem} />
       )}
     />

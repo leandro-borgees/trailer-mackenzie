@@ -4,6 +4,7 @@
 // AdminPedidosSupabase (realtime) ou mock via AdminPedidosMock. Regras de etapa, ordem, busca e
 // "Precisa de atenção" ficam em src/lib/pedidos/quadro.ts. Concluídos e cancelados saem da fila,
 // aparecem na busca e na aba "Histórico". O detalhe abre em painel lateral.
+import { SeletorCanal } from "@/components/admin/mesaviva/seletor-canal";
 import { codigoPedido } from "@/lib/pedidos/codigo";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -57,9 +58,6 @@ const COLUNAS: { id: Coluna; titulo: string; icone: LucideIcon; cor: string; sel
 
 /** Tempo curto do canto do cartão: "agora", "7 min", "2 h", "3 d". */
 const tempoCurto = (iso: string, agora: number) => formatarDecorrido(iso, agora).replace(/^há /, "");
-
-const SELECT_FILTRO =
-  "h-11 w-full appearance-auto rounded-[10px] border border-admin-border bg-admin-card pl-9 pr-2 text-sm font-semibold text-admin-foreground outline-none focus-visible:ring-2 focus-visible:ring-admin-ring";
 
 /** "Novo" = ainda não aberto neste aparelho. Só visual: não aceita nem muda o pedido. */
 function useNaoVistos(lojaSlug: string, pedidos: PedidoAdmin[]) {
@@ -603,8 +601,8 @@ export function AdminPedidosView({
         )}
       >
         <button type="button" onClick={() => abrir(p.id)} className="block w-full p-3 pb-2.5 text-left">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className={cn("font-extrabold tabular-nums text-titulo", grande ? "text-2xl" : "text-base")}>
+          <div className="flex items-center gap-x-2">
+            <span className={cn("min-w-0 truncate font-extrabold tabular-nums text-titulo", grande ? "text-2xl" : "text-sm tracking-tight min-[1600px]:text-base")}>
               #{p.origem && p.origem !== "proprio" && p.origem_codigo ? p.origem_codigo : p.id.slice(0, 8)}
             </span>
             {desde && (
@@ -734,7 +732,7 @@ export function AdminPedidosView({
               aria-selected={aba === col.id}
               className={cn(
                 "flex min-h-11 flex-auto items-center justify-center gap-1 whitespace-nowrap border-b-[3px] px-0.5 text-xs font-extrabold sm:text-sm",
-                aba === col.id ? cn(col.borda, col.cor) : "border-transparent text-admin-foreground",
+                aba === col.id ? "border-navy text-titulo" : "border-transparent text-admin-foreground",
               )}
               onClick={() => setAbaMobile(col.id)}
             >
@@ -866,21 +864,13 @@ export function AdminPedidosView({
 
         <div className={cn("flex-wrap items-center gap-2 md:flex", filtrosVisiveis ? "flex" : "hidden")}>
           {opcoesConta.length > 1 && (
-            <div className="relative min-w-40 flex-1 sm:flex-none">
-              <Store className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2" aria-hidden />
-              <select aria-label="Filtrar por conta" value={contaFiltro} onChange={(e) => setContaFiltro(e.target.value)} className={SELECT_FILTRO}>
-                <option value="">Todas as contas</option>
-                {[...new Set(opcoesConta.filter((o) => o.grupo).map((o) => o.grupo as string))].map((grupo) => (
-                  <optgroup key={grupo} label={grupo}>
-                    {opcoesConta.filter((o) => o.grupo === grupo).map((o) => (
-                      <option key={o.valor} value={o.valor}>
-                        {o.rotulo}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
-              </select>
-            </div>
+            <SeletorCanal
+              rotulo="Filtrar por conta"
+              className="min-w-40 flex-1 sm:flex-none"
+              value={contaFiltro}
+              onChange={setContaFiltro}
+              opcoes={opcoesConta.map((o) => ({ valor: o.valor, rotulo: o.rotulo, origem: o.grupo ? (o.grupo === "iFood" ? "ifood" : "99food") : undefined }))}
+            />
           )}
           <Button
             variant="outline"
@@ -931,12 +921,12 @@ export function AdminPedidosView({
             <h2 className="flex min-h-9 items-center gap-2 text-sm font-extrabold">
               <AlertTriangle className="size-5 shrink-0" /> {resumoAtencao}
             </h2>
-            <ul className="flex w-full min-w-0 gap-x-4 overflow-x-auto whitespace-nowrap [scrollbar-width:none] md:max-h-24 md:w-auto md:flex-wrap md:overflow-y-auto">
+            <ul className="flex w-full min-w-0 flex-col md:max-h-24 md:w-auto md:flex-row md:flex-wrap md:gap-x-4 md:overflow-y-auto">
               {atencao.map((a) => {
                 const p = pedidos.find((x) => x.id === a.pedidoId);
                 if (!p) return null;
                 return (
-                  <li key={`${a.tipo}:${a.pedidoId}`} className="shrink-0 md:min-w-0 md:shrink">
+                  <li key={`${a.tipo}:${a.pedidoId}`} className="min-w-0">
                     <button type="button" onClick={() => abrir(a.pedidoId)} className="min-h-11 text-left text-xs font-semibold underline underline-offset-2 md:min-h-9">
                       {codigoPedido(p)}: {a.motivo}
                     </button>

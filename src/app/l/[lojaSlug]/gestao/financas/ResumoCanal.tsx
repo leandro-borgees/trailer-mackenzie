@@ -61,14 +61,11 @@ export function ResumoCanal({ resumo }: { resumo: ResumoCanais }) {
         {(resumo.contas?.length ?? 0) > 1 && (
           <label className="flex items-center gap-2 text-sm">
             Conta
-            <select className="min-h-11 min-w-0 rounded-md border border-admin-input bg-admin-card px-2 py-1 sm:min-h-9" value={resumo.conta ?? ""} onChange={(e) => {
+            <SeletorCanal rotulo="Conta" value={resumo.conta ?? ""} onChange={(v) => {
               const p = new URLSearchParams(sp.toString());
-              if (e.target.value) p.set("conta", e.target.value); else p.delete("conta");
+              if (v) p.set("conta", v); else p.delete("conta");
               router.replace(`${pathname}?${p.toString()}`, { scroll: false });
-            }}>
-              <option value="">Todas (todos os canais)</option>
-              {resumo.contas!.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
-            </select>
+            }} opcoes={[{ valor: "", rotulo: "Todas (todos os canais)" }, ...resumo.contas!.map((c) => ({ valor: c.id, rotulo: c.nome, origem: c.provedor }))]} />
           </label>
         )}
         {gateways.length > 0 && (

@@ -246,18 +246,13 @@ export function HistoricoView({ nomeLoja, pedidos, contas = [] }: { nomeLoja: st
               opcoes={[{ valor: "todas", rotulo: "Todas as origens" }, ...origens.map((o) => ({ valor: o, rotulo: nomeOrigem(o), origem: o }))]}
             />
             {opcoesConta.length > 1 && (
-              <select aria-label="Conta" value={conta} onChange={(e) => setConta(e.target.value)} className={cn(seletor, "col-span-full")}>
-                <option value="">Todas as contas</option>
-                {[...new Set(opcoesConta.filter((o) => o.grupo).map((o) => o.grupo as string))].map((grupo) => (
-                  <optgroup key={grupo} label={grupo}>
-                    {opcoesConta.filter((o) => o.grupo === grupo).map((o) => (
-                      <option key={o.valor} value={o.valor}>
-                        {o.rotulo}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
-              </select>
+              <SeletorCanal
+                rotulo="Conta"
+                className="col-span-full"
+                value={conta}
+                onChange={setConta}
+                opcoes={opcoesConta.map((o) => ({ valor: o.valor, rotulo: o.rotulo, origem: o.grupo ? (o.grupo === "iFood" ? "ifood" : "99food") : undefined }))}
+              />
             )}
             </div>
           </div>

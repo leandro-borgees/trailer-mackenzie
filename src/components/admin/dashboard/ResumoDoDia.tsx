@@ -174,7 +174,7 @@ export function ResumoDoDia({
                 <CartesianGrid vertical={false} stroke="var(--mv-borda)" />
                 <XAxis dataKey="hora" tickLine={false} axisLine={false} fontSize={11} />
                 <YAxis tickLine={false} axisLine={false} fontSize={11} width={64} tickFormatter={(v) => `R$ ${Number(v).toLocaleString("pt-BR")}`} />
-                <Tooltip formatter={(v, n) => [formatMoney(Number(v)), n === "hoje" ? "Hoje" : "Ontem"]} contentStyle={{ borderRadius: 10, border: "1px solid var(--mv-borda)", boxShadow: "none" }} />
+                <Tooltip formatter={(v, n) => [formatMoney(Number(v)), n === "hoje" ? "Hoje" : "Ontem"]} itemStyle={{ color: "var(--mv-titulo)" }} contentStyle={{ borderRadius: 10, border: "1px solid var(--mv-borda)", boxShadow: "none" }} />
                 <Area type="monotone" dataKey="ontem" stroke="var(--mv-destaque)" strokeWidth={2} fill="none" isAnimationActive={false} />
                 <Area type="monotone" dataKey="hoje" stroke="var(--mv-navy)" strokeWidth={2.5} fill="var(--mv-navy)" fillOpacity={0.08} isAnimationActive={false} />
               </AreaChart>
