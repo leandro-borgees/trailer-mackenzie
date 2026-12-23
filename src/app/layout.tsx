@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { DM_Serif_Display, Nunito, Alfa_Slab_One, Manrope, Plus_Jakarta_Sans } from "next/font/google";
+import { DM_Serif_Display, Nunito, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./providers";
 
@@ -10,38 +10,21 @@ const dmSerifDisplay = DM_Serif_Display({
   variable: "--font-dm-serif",
   subsets: ["latin"],
   weight: "400",
+  preload: false,
 });
 
 const nunito = Nunito({
   variable: "--font-nunito",
   subsets: ["latin"],
   weight: ["400", "600", "700", "800"],
+  preload: false,
 });
 
-// Fonte rústica só pra logo do Trailer do Erivan (capa/login) — não é a
-// fonte de UI do resto do app.
-const alfaSlabOne = Alfa_Slab_One({
-  variable: "--font-rustic-src",
-  subsets: ["latin"],
-  weight: "400",
-});
-
-// Fonte do painel de gestão (admin), separada da fonte lúdica do site do
-// cliente (Nunito) — dashboard pede uma sans mais neutra/"premium". Só é
-// usada dentro de .admin-theme (ver globals.css), nunca nas telas do cliente.
-const manrope = Manrope({
-  variable: "--font-manrope",
-  subsets: ["latin"],
-  weight: ["500", "600", "700", "800"],
-});
-
-// Fonte das telas do cliente (identidade "H3 Clara", ver tokens.css). Sem
-// preload: o painel e o /mesaviva não a usam.
+// Fonte do painel, do site e das telas do cliente (ver tokens.css): a única pré-carregada.
 const jakarta = Plus_Jakarta_Sans({
   variable: "--font-jakarta",
   subsets: ["latin"],
   weight: ["400", "500", "600", "700", "800"],
-  preload: false,
 });
 
 export const metadata: Metadata = {
@@ -61,7 +44,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="pt-BR" className={`${dmSerifDisplay.variable} ${nunito.variable} ${alfaSlabOne.variable} ${manrope.variable} ${jakarta.variable}`}>
+    <html lang="pt-BR" className={`${dmSerifDisplay.variable} ${nunito.variable} ${jakarta.variable}`}>
       <body className="min-h-dvh bg-bg font-body text-dark antialiased">
         <Providers>{children}</Providers>
       </body>

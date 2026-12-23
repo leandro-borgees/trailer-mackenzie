@@ -84,21 +84,8 @@ function ChaveLoja({ aberto, foraDoHorario, onToggle }: { aberto?: boolean; fora
 }
 
 function Menu({ grupos, atual, compacto }: { grupos: AdminNavGroup[]; atual?: string; compacto?: boolean }) {
-  const [fechados, setFechados] = useState<string[]>([]);
-  useEffect(() => {
-    try {
-      // o que foi recolhido só existe no navegador: lê depois de montar
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setFechados(JSON.parse(localStorage.getItem("mv-menu-fechados") ?? "[]"));
-    } catch {}
-  }, []);
-  const alternar = (g: string) =>
-    setFechados((v) => {
-      const novo = v.includes(g) ? v.filter((x) => x !== g) : [...v, g];
-      localStorage.setItem("mv-menu-fechados", JSON.stringify(novo));
-      return novo;
-    });
-
+  const gestao = useGestao();
+  const fechados = gestao?.gruposFechados ?? [];
   return (
     <nav className="flex-1 overflow-y-auto px-3 pb-2 [scrollbar-width:thin]" aria-label="Navegação principal">
       {grupos.map((g) => {
@@ -107,7 +94,7 @@ function Menu({ grupos, atual, compacto }: { grupos: AdminNavGroup[]; atual?: st
         return (
           <div key={g.label} className="mb-1">
             {!compacto && g.items.length > 1 && (
-              <button type="button" aria-expanded={aberto} onClick={() => alternar(g.label)} className="flex min-h-8 w-full items-center justify-between rounded-md px-3 text-[11px] font-bold uppercase tracking-wider text-admin-sidebar-muted hover:bg-admin-muted">
+              <button type="button" aria-expanded={aberto} onClick={() => gestao?.alternarGrupo(g.label)} className="flex min-h-8 w-full items-center justify-between rounded-md px-3 text-[11px] font-bold uppercase tracking-wider text-admin-sidebar-muted hover:bg-admin-muted">
                 {g.label}
                 <ChevronDown className={cn("size-3.5 transition-transform", !aberto && "-rotate-90")} />
               </button>
@@ -251,7 +238,7 @@ function Busca({
   const grupos = Array.from(new Set(filtradas.map((a) => a.grupo)));
   return (
     <Dialog open={aberta} onOpenChange={mudar}>
-      <DialogContent className="top-[18%] max-w-xl translate-y-0 gap-0 overflow-hidden p-0 max-sm:bottom-auto max-sm:top-0 max-sm:rounded-b-2xl max-sm:rounded-t-none max-sm:p-0">
+      <DialogContent className="mv-do-topo top-[18%] max-w-xl translate-y-0 gap-0 overflow-hidden p-0 max-sm:bottom-auto max-sm:top-0 max-sm:rounded-b-2xl max-sm:rounded-t-none max-sm:p-0">
         <DialogTitle className="sr-only">Buscar ou executar</DialogTitle>
         <div className="flex items-center gap-3 border-b border-admin-border pl-4 pr-14">
           <Search className="size-4 shrink-0 text-admin-muted-foreground" />
@@ -340,11 +327,12 @@ export function AppShell({
 }) {
   const [mais, setMais] = useState(false);
   const [busca, setBusca] = useState(false);
-  const [recolhido, setRecolhido] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
   const sair = useSair();
   const gestao = useGestao();
+  const recolhido = gestao?.menuRecolhido ?? false;
+  const animar = gestao?.menuAnimado ?? false;
   const aberto = abertoProp ?? gestao?.aberto;
   const foraDoHorario = foraProp ?? gestao?.foraDoHorario;
   const onToggleAberto = onToggleProp ?? gestao?.alternarAberto;
@@ -354,22 +342,13 @@ export function AppShell({
   const abas = rota?.item.abas;
   const lateral = rota?.item.lateral;
 
-  // preferência do menu recolhido, por aparelho
+  // a folha "Mais" só existe no celular: se a janela crescer (tablet girado), fecha, senão fica um modal invisível travando a tela
   useEffect(() => {
-    try {
-      // lê a preferência só depois de montar (no servidor não há localStorage)
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      if (localStorage.getItem("gestao-menu-recolhido") === "1") setRecolhido(true);
-    } catch {}
+    const largo = window.matchMedia("(min-width: 768px)");
+    const aoMudar = () => largo.matches && setMais(false);
+    largo.addEventListener("change", aoMudar);
+    return () => largo.removeEventListener("change", aoMudar);
   }, []);
-  function alternarRecolhido() {
-    setRecolhido((v) => {
-      try {
-        localStorage.setItem("gestao-menu-recolhido", v ? "0" : "1");
-      } catch {}
-      return !v;
-    });
-  }
 
   // Ctrl/Cmd+K abre a busca; "G" e depois I/P/C/R navega
   useEffect(() => {
@@ -443,6 +422,7 @@ export function AppShell({
         className={cn(
           "mv-navy bg-mv-topo relative z-30 flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-navy md:sticky md:top-0 md:h-[72px] md:flex-nowrap md:gap-x-4 md:px-6 md:py-0",
           recolhido ? "md:ml-[68px]" : "md:ml-[248px]",
+          animar && "transition-[margin] duration-(--mv-dur-menu) ease-(--mv-ease-entra)",
         )}
       >
         <Link href={todos[0].href} className="flex min-h-11 shrink-0 items-center gap-2.5 text-navy no-underline md:hidden" aria-label="MesaViva, ir para o Início">
@@ -500,6 +480,7 @@ export function AppShell({
         className={cn(
           "mv-navy bg-mv-lateral fixed inset-y-0 left-0 z-30 hidden flex-col text-admin-sidebar-foreground md:flex",
           recolhido ? "w-[68px]" : "w-[248px]",
+          animar && "overflow-hidden transition-[width] duration-(--mv-dur-menu) ease-(--mv-ease-entra)",
         )}
       >
         <Link href={todos[0].href} className={cn("flex h-[72px] shrink-0 items-center gap-2.5 text-navy no-underline", recolhido ? "justify-center" : "px-5")} aria-label="MesaViva, ir para o Início">
@@ -511,7 +492,7 @@ export function AppShell({
           {!recolhido && <span className="min-w-0 truncate pl-2 text-xs text-admin-sidebar-muted">{nomeLoja}</span>}
           <button
             type="button"
-            onClick={alternarRecolhido}
+            onClick={gestao?.alternarMenu}
             aria-label={recolhido ? "Expandir menu" : "Recolher menu"}
             title={recolhido ? "Expandir menu" : "Recolher menu"}
             className="grid size-9 shrink-0 place-items-center rounded-lg text-admin-sidebar-muted hover:bg-admin-muted"
@@ -521,7 +502,7 @@ export function AppShell({
         </div>
       </aside>
 
-      <div className={recolhido ? "md:pl-[68px]" : "md:pl-[248px]"}>
+      <div className={cn(recolhido ? "md:pl-[68px]" : "md:pl-[248px]", animar && "transition-[padding] duration-(--mv-dur-menu) ease-(--mv-ease-entra)")}>
         {aberto === false && (
           <div className="flex flex-wrap items-center justify-between gap-2 bg-sit-erro-suave px-3 py-2 text-sm text-sit-erro sm:px-6">
             <p>

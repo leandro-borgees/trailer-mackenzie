@@ -14,16 +14,12 @@ html, body {
 
 @theme inline {
   /* Fontes — serif editorial (DM Serif Display) pros títulos, Nunito no
-     corpo/UI. A fonte rústica (Alfa Slab One) continua só pro logotipo.
-     Precisa de "inline" porque cada valor referencia outra variável CSS
+     corpo/UI. Precisa de "inline" porque cada valor referencia outra variável CSS
      (as injetadas pelo next/font, ex: --font-dm-serif) — sem "inline" o
      Tailwind cria uma indireção em :root que não enxerga essas variáveis
      (elas só existem no className do <html>, não em :root). */
   --font-display: var(--font-dm-serif), serif;
   --font-body: var(--font-nunito), sans-serif;
-  /* nome do token diferente do var injetado pelo next/font (--font-rustic-src),
-     senão vira referência circular */
-  --font-rustic: var(--font-rustic-src), serif;
 }
 
 /* Cores num @theme SEM "inline" de propósito: assim o Tailwind gera cada
@@ -306,4 +302,41 @@ html, body {
 /* Assistente de IA aberto: esconde o botão flutuante do iFood, que cobre o "enviar". */
 body[data-assistente="aberto"] .embeddables-focus-wrapper {
   display: none !important;
+}
+
+/* ------------------------------------------------------------------ */
+/* Movimento de modais, gavetas e menus (tempos em tokens.css).        */
+/* Animação, não transição: o Radix espera ela acabar pra desmontar.   */
+/* ------------------------------------------------------------------ */
+@keyframes mv-aparece { from { opacity: 0; } }
+@keyframes mv-some { to { opacity: 0; } }
+@keyframes mv-entra { from { opacity: 0; transform: translateY(10px) scale(0.98); } }
+@keyframes mv-sai { to { opacity: 0; transform: translateY(6px) scale(0.98); } }
+@keyframes mv-sobe { from { transform: translateY(100%); } }
+@keyframes mv-desce { to { transform: translateY(100%); } }
+@keyframes mv-desliza { from { transform: translateX(100%); } }
+@keyframes mv-recolhe { to { transform: translateX(100%); } }
+.mv-fundo-modal[data-state="open"] { animation: mv-aparece var(--mv-dur-modal) var(--mv-ease-entra); }
+.mv-fundo-modal[data-state="closed"] { animation: mv-some var(--mv-dur-rapida) var(--mv-ease-sai) forwards; }
+.mv-modal[data-state="open"] { animation: mv-entra var(--mv-dur-modal) var(--mv-ease-entra); }
+.mv-modal[data-state="closed"] { animation: mv-sai var(--mv-dur-rapida) var(--mv-ease-sai) forwards; }
+@media (max-width: 639px) {
+  .mv-modal[data-state="open"] { animation: mv-sobe var(--mv-dur-modal) var(--mv-ease-entra); }
+  .mv-modal[data-state="closed"] { animation: mv-desce var(--mv-dur-rapida) var(--mv-ease-sai) forwards; }
+}
+.mv-modal.mv-gaveta[data-state="open"] { animation: mv-desliza var(--mv-dur-modal) var(--mv-ease-entra); }
+.mv-modal.mv-gaveta[data-state="closed"] { animation: mv-recolhe var(--mv-dur-rapida) var(--mv-ease-sai) forwards; }
+.mv-modal.mv-do-topo[data-state="open"] { animation: mv-entra var(--mv-dur-rapida) var(--mv-ease-entra); }
+.mv-modal.mv-do-topo[data-state="closed"] { animation: mv-some var(--mv-dur-rapida) var(--mv-ease-sai) forwards; }
+.mv-popover { transform-origin: var(--radix-dropdown-menu-content-transform-origin); }
+.mv-popover[data-state="open"] { animation: mv-entra var(--mv-dur-rapida) var(--mv-ease-entra); }
+.mv-popover[data-state="closed"] { animation: mv-some var(--mv-dur-toque) var(--mv-ease-sai) forwards; }
+
+/* quem pede menos movimento no aparelho: tudo imediato */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

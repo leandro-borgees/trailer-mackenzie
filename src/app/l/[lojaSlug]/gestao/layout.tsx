@@ -1,6 +1,7 @@
 import { modoDemo, vazia } from "@/lib/mock/demo/modo";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
+import { cookies } from "next/headers";
 import { getLojaPorSlug } from "@/lib/data/lojas";
 import { requireAdminDaLoja } from "@/lib/data/perfil";
 import { AdminRealtimeAlerta } from "@/components/admin/AdminRealtimeAlerta";
@@ -36,6 +37,7 @@ export default async function GestaoLayout({
     ? await getConfigAbertura(loja.id)
     : { aberto: true, abertura_automatica: false, horario_funcionamento: null, endereco_uf: null };
   const temAssistente = assistenteLigado();
+  const menuRecolhido = (await cookies()).get("mv-menu")?.value === "recolhido";
 
   return (
     <GestaoProvider
@@ -43,6 +45,9 @@ export default async function GestaoLayout({
       abertura={abertura}
       recebePagamento={recebePagamento}
       temAssistente={temAssistente}
+      lojaSlug={loja.slug}
+      nomeLoja={loja.nome}
+      menuRecolhidoInicial={menuRecolhido}
     >
       <AdminRealtimeAlerta lojaId={loja.id} />
       <IfoodWidget merchantIds={merchantsIfood} />

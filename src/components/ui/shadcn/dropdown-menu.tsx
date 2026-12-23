@@ -10,17 +10,15 @@ export const DropdownMenuTrigger = DropdownMenuPrimitive.Trigger;
 export function DropdownMenuContent({ className, sideOffset = 4, ...props }: React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Content>) {
   return (
     <DropdownMenuPrimitive.Portal>
-      {/* fora do .admin-theme: o invólucro devolve as variáveis --admin-* */}
-      <div className="admin-theme contents">
-        <DropdownMenuPrimitive.Content
-          sideOffset={sideOffset}
-          className={cn(
-            "z-50 min-w-[8rem] overflow-hidden rounded-xl border border-admin-border bg-admin-popover p-1 text-admin-popover-foreground shadow-md",
-            className,
-          )}
-          {...props}
-        />
-      </div>
+      {/* fora do .admin-theme: a classe devolve as variáveis --admin-*; sem invólucro, pra saída animar */}
+      <DropdownMenuPrimitive.Content
+        sideOffset={sideOffset}
+        className={cn(
+          "admin-theme mv-popover z-50 min-h-0 min-w-[8rem] overflow-hidden rounded-xl border border-admin-border bg-admin-popover p-1 text-admin-popover-foreground shadow-md",
+          className,
+        )}
+        {...props}
+      />
     </DropdownMenuPrimitive.Portal>
   );
 }

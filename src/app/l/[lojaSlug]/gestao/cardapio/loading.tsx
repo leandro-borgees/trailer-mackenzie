@@ -1,5 +1,5 @@
 import { AdminPageLoading } from "@/components/admin/mesaviva/AdminPageLoading";
 
 export default function Loading() {
-  return <AdminPageLoading />;
+  return <AdminPageLoading forma="tabela" />;
 }

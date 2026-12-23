@@ -17,6 +17,15 @@ interface Gestao {
   /** true só enquanto o canal de tempo real do painel está conectado */
   aoVivo: boolean;
   setAoVivo: (v: boolean) => void;
+  /* o menu vive aqui porque o AppShell é remontado a cada tela */
+  lojaSlug: string;
+  nomeLoja: string;
+  menuRecolhido: boolean;
+  /** só depois do primeiro clique: no carregamento o menu nasce na posição certa, sem se mexer */
+  menuAnimado: boolean;
+  alternarMenu: () => void;
+  gruposFechados: string[];
+  alternarGrupo: (grupo: string) => void;
 }
 
 const Contexto = createContext<Gestao | null>(null);
@@ -28,8 +37,14 @@ export function GestaoProvider({
   abertura,
   recebePagamento,
   temAssistente,
+  lojaSlug,
+  nomeLoja,
+  menuRecolhidoInicial,
   children,
 }: {
+  lojaSlug: string;
+  nomeLoja: string;
+  menuRecolhidoInicial: boolean;
   /** null no modo demonstração: a chave só muda na tela */
   lojaId: string | null;
   abertura: ConfigAbertura;
@@ -67,6 +82,33 @@ export function GestaoProvider({
   }, [router]);
   const { mostrarToast } = useToast();
 
+  const [menuRecolhido, setMenuRecolhido] = useState(menuRecolhidoInicial);
+  const [menuAnimado, setMenuAnimado] = useState(false);
+  const [gruposFechados, setGruposFechados] = useState<string[]>([]);
+  useEffect(() => {
+    try {
+      // o que foi recolhido só existe no navegador: lê uma vez, depois de montar
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setGruposFechados(JSON.parse(localStorage.getItem("mv-menu-fechados") ?? "[]"));
+    } catch {}
+  }, []);
+  const alternarMenu = useCallback(() => {
+    const novo = !menuRecolhido;
+    setMenuAnimado(true);
+    setMenuRecolhido(novo);
+    // cookie: o servidor já desenha o menu certo no próximo carregamento
+    document.cookie = `mv-menu=${novo ? "recolhido" : "aberto"}; path=/; max-age=31536000; samesite=lax`;
+  }, [menuRecolhido]);
+  const alternarGrupo = useCallback((grupo: string) => {
+    setGruposFechados((v) => {
+      const novo = v.includes(grupo) ? v.filter((x) => x !== grupo) : [...v, grupo];
+      try {
+        localStorage.setItem("mv-menu-fechados", JSON.stringify(novo));
+      } catch {}
+      return novo;
+    });
+  }, []);
+
   const alternarAberto = useCallback(async () => {
     const novo = !aberto;
     setAberto(novo);
@@ -81,7 +123,7 @@ export function GestaoProvider({
   }, [aberto, lojaId, mostrarToast]);
 
   return (
-    <Contexto.Provider value={{ aberto, foraDoHorario: aberto && !lojaEstaAberta({ ...abertura, aberto }, agora), alternarAberto, recebePagamento, temAssistente, aoVivo, setAoVivo }}>
+    <Contexto.Provider value={{ aberto, foraDoHorario: aberto && !lojaEstaAberta({ ...abertura, aberto }, agora), alternarAberto, recebePagamento, temAssistente, aoVivo, setAoVivo, lojaSlug, nomeLoja, menuRecolhido, menuAnimado, alternarMenu, gruposFechados, alternarGrupo }}>
       {children}
     </Contexto.Provider>
   );

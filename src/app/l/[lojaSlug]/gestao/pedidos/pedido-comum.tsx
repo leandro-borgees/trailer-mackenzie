@@ -24,7 +24,7 @@ export const statusLabel: Record<StatusPedido, string> = {
 
 /** Classes do DialogContent pra abrir o detalhe como painel lateral (tela cheia no celular). */
 export const painelLateral =
-  "left-auto right-0 top-0 h-dvh max-h-none w-full max-w-xl translate-x-0 translate-y-0 content-start overflow-y-auto rounded-none p-5 sm:rounded-l-xl";
+  "mv-gaveta left-auto right-0 top-0 h-dvh max-h-none w-full max-w-xl translate-x-0 translate-y-0 content-start overflow-y-auto rounded-none p-5 sm:rounded-l-xl";
 
 /** Situação do pedido: decide a cor do texto. Sempre aparece junto do rótulo. */
 export function situacaoDoPedido(p: PedidoAdmin): Situacao {

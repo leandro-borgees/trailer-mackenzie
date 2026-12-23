@@ -77,7 +77,7 @@ const campoSelect =
 const rotuloCampo = "mb-1.5 block text-xs font-bold text-admin-muted-foreground";
 // editor de produto: painel lateral largo no computador, tela cheia no celular
 const PAINEL =
-  "left-auto right-0 top-0 flex h-dvh max-h-dvh w-full max-w-2xl translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none p-0 sm:rounded-l-2xl max-sm:top-0 max-sm:h-dvh max-sm:max-h-dvh max-sm:rounded-none max-sm:pb-0";
+  "mv-gaveta left-auto right-0 top-0 flex h-dvh max-h-dvh w-full max-w-2xl translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none p-0 sm:rounded-l-2xl max-sm:top-0 max-sm:h-dvh max-sm:max-h-dvh max-sm:rounded-none max-sm:pb-0";
 const CORPO = "min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-4 py-4 sm:px-6";
 const RODAPE = "flex flex-wrap items-center justify-end gap-2 border-t border-admin-border bg-admin-card px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6";
 

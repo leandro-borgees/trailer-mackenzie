@@ -58,6 +58,13 @@
   --mv-info: #14213d;
   --mv-info-suave: #eef2f8;
   --mv-raio: 11px;
+  /* movimento: durações e curvas de todo o sistema */
+  --mv-dur-toque: 100ms;
+  --mv-dur-rapida: 180ms;
+  --mv-dur-modal: 250ms;
+  --mv-dur-menu: 280ms;
+  --mv-ease-entra: cubic-bezier(0.22, 1, 0.36, 1);
+  --mv-ease-sai: cubic-bezier(0.4, 0, 1, 1);
   --mv-sombra: 0 1px 3px rgb(20 33 61 / 6%);
 
   /* Situações: a cor do texto acompanha o que está acontecendo. Todas passam
