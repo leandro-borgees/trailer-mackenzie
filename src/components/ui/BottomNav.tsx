@@ -34,7 +34,7 @@ export function BottomNav() {
               href={destino}
               aria-current={ativo ? "page" : undefined}
               className={cn(
-                "flex min-h-12 min-w-16 flex-col items-center justify-center gap-0.5 text-[0.7rem] no-underline",
+                "flex min-h-12 min-w-16 flex-col items-center justify-center gap-0.5 text-xs no-underline",
                 ativo ? "font-extrabold text-navy" : "font-bold text-ink-soft",
               )}
             >
@@ -43,7 +43,7 @@ export function BottomNav() {
                 {path === "/pagamento" && quantidadeTotal > 0 && (
                   <span
                     className={cn(
-                      "absolute -top-1 right-0 flex h-[18px] min-w-[18px] items-center justify-center rounded-full border-2 px-1 text-[0.62rem] font-extrabold",
+                      "absolute -top-1 right-0 flex h-[18px] min-w-[18px] items-center justify-center rounded-full border-2 px-1 text-xs font-extrabold",
                       "border-card bg-acao text-white",
                     )}
                   >

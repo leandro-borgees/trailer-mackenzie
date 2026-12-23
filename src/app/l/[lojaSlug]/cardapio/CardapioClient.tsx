@@ -11,10 +11,11 @@ import { LinhaItem, chaveDaLinha } from "@/components/cliente/LinhaItem";
 import { Quantidade } from "@/components/cliente/Quantidade";
 import { botaoPrincipal, botaoSecundario, cartao } from "@/components/cliente/botoes";
 import { VEIO_DO_CARDAPIO } from "@/components/cliente/volta";
-import { IconSearch, IconUser } from "@/components/icons";
+import { IconSearch } from "@/components/icons";
 import { useCarrinho } from "@/lib/cart/cart-context";
 import { useLoja } from "@/lib/loja/loja-context";
 import { formatMoney } from "@/lib/format";
+import { marcarRolagem } from "@/lib/rolagem";
 import { cn } from "@/lib/cn";
 import type { Produto } from "@/lib/types";
 import { ProdutoDetalhe } from "../produto/[id]/ProdutoDetalhe";
@@ -39,7 +40,6 @@ interface CardapioClientProps {
 
 export function CardapioClient({
   produtos,
-  nome,
   aberta,
   proximoHorario,
   tempoPreparo,
@@ -53,7 +53,7 @@ export function CardapioClient({
   const [infoAberta, setInfoAberta] = useState(false);
   const [emJanela, setEmJanela] = useState<Produto | null>(null);
   const chipsRef = useRef<HTMLDivElement>(null);
-  const { href, loja } = useLoja();
+  const { loja } = useLoja();
 
   const secoes = useMemo(() => {
     const termo = semAcento(busca.trim());
@@ -103,17 +103,16 @@ export function CardapioClient({
 
   const temInfo = !!(enderecoResumo || telefone || proximoHorario);
   const capa = produtos.find((p) => p.imagem_url)?.imagem_url;
-  const botaoCapa = "flex h-11 flex-none items-center justify-center rounded-lg bg-white text-navy no-underline";
 
   return (
     <LojaShell>
       <span aria-hidden className="block h-1.5 bg-loja" />
       <div className="mx-auto max-w-[720px] px-4 pt-4 lg:max-w-[1120px] lg:px-6 lg:pt-6">
-        <header className="flex items-center gap-4 rounded-[14px] border border-line bg-card p-5 text-navy md:p-8">
+        <header className="flex items-center gap-4 rounded-[14px] border border-line bg-card p-4 text-navy md:p-8">
           <div className="min-w-0 flex-1">
-            <h1 className="font-display text-[1.75rem] leading-[1.12] break-words md:text-[2.4rem]">{loja.nome}</h1>
+            <h1 className="font-display text-[1.5rem] leading-[1.15] break-words md:text-[2.4rem]">{loja.nome}</h1>
             {enderecoResumo && <p className="mt-2 text-[0.9rem] text-ink-soft">{enderecoResumo}</p>}
-            <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-[0.85rem]">
+            <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-[0.85rem]">
               <span
                 className={cn(
                   "rounded-md px-2.5 py-1 text-[0.75rem] font-extrabold",
@@ -126,25 +125,11 @@ export function CardapioClient({
               {aberta && <span>~{tempoPreparo} min</span>}
               <span>{comEntrega ? "Retirada ou entrega" : "Retirada no local"}</span>
             </p>
-            <div className={cn("mt-4 flex gap-2", !temInfo && "lg:hidden")}>
-              {temInfo && (
-                <button
-                  type="button"
-                  onClick={() => setInfoAberta((v) => !v)}
-                  aria-expanded={infoAberta}
-                  className={cn(botaoCapa, "px-4 text-[0.85rem] font-extrabold")}
-                >
-                  Informações da loja
-                </button>
-              )}
-              <Link
-                href={nome ? href("/perfil") : `/login?loja=${loja.slug}`}
-                aria-label={nome ? "Perfil" : "Entrar"}
-                className={cn(botaoCapa, "w-11 lg:hidden")}
-              >
-                <IconUser className="h-5 w-5" />
-              </Link>
-            </div>
+            {temInfo && (
+              <button type="button" onClick={() => setInfoAberta((v) => !v)} aria-expanded={infoAberta} className="mt-1 flex min-h-11 items-center text-[0.85rem] font-extrabold text-navy underline underline-offset-4">
+                Informações da loja
+              </button>
+            )}
           </div>
           {capa && (
             <div className="relative hidden h-[200px] w-[200px] flex-none overflow-hidden rounded-lg md:block">
@@ -191,7 +176,12 @@ export function CardapioClient({
               />
             </div>
             <nav aria-label="Categorias">
-              <div ref={chipsRef} className="relative mx-4 mt-2 flex gap-6 overflow-x-auto border-b border-line [scrollbar-width:none] lg:mx-0">
+              <div
+                ref={(el) => {
+                  chipsRef.current = el;
+                  return marcarRolagem(el);
+                }}
+                className="mv-rolagem-x relative mx-4 mt-2 flex gap-6 overflow-x-auto border-b border-line [scrollbar-width:none] lg:mx-0">
                 {secoes.map((s, i) => (
                   <button
                     key={s.categoria}
@@ -214,7 +204,7 @@ export function CardapioClient({
             {secoes.map((s, i) => (
               <section key={s.categoria} id={`secao-${i}`} className="scroll-mt-28 pt-4 lg:scroll-mt-48">
                 <h2 className="mb-3 font-display text-[1.25rem]">{s.categoria}</h2>
-                <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3 md:gap-4">
+                <div className="grid gap-2.5 md:grid-cols-3 md:gap-4">
                   {s.itens.map((p, j) => (
                     <ProdutoCard key={p.id} produto={p} aberta={aberta} prioridade={i === 0 && j < 2} onAbrir={abrir} />
                   ))}
@@ -304,7 +294,7 @@ function JanelaProduto({ produto, aberta, onFechar }: { produto: Produto; aberta
       }}
       onClick={(e) => e.target === e.currentTarget && onFechar()}
       className={cn(
-        "m-auto max-h-[85dvh] w-[calc(100%-3rem)] overflow-hidden rounded-mv bg-card p-0 text-dark backdrop:bg-black/50",
+        "mv-janela m-auto max-h-[85dvh] w-[calc(100%-3rem)] overflow-hidden rounded-mv bg-card p-0 text-dark backdrop:bg-black/50",
         produto.imagem_url ? "max-w-[900px]" : "max-w-[520px]",
       )}
     >
@@ -344,7 +334,7 @@ function ProdutoCard({
   const precoCheio = temTamanhos ? Math.min(...p.tamanhos.map((t) => t.preco_original ?? t.preco)) : (p.preco_original ?? p.preco);
   const podePedir = aberta && p.disponivel_hoje;
   const mais =
-    "relative z-10 flex min-h-11 w-full items-center justify-center rounded-lg border border-(--mv-entregar-borda) bg-card px-2 text-[0.85rem] font-extrabold text-(--mv-entregar-texto) no-underline hover:bg-acao-suave";
+    "relative z-10 flex min-h-11 w-full items-center justify-center rounded-lg border border-(--mv-entregar-borda) bg-card px-2 text-[0.85rem] font-extrabold text-(--mv-entregar-texto) no-underline transition-[background-color,scale] hover:bg-acao-suave active:scale-[0.98]";
 
   const controle = !podePedir ? null : precisaEscolher ? (
     <Link href={href(`/produto/${p.id}`)} onClick={(e) => onAbrir(p, e)} aria-label={`Escolher opções de ${p.nome}`} className={mais}>
@@ -356,7 +346,7 @@ function ProdutoCard({
     </button>
   ) : (
     <Quantidade
-      className="relative z-10 self-center"
+      className="relative z-10 self-end md:self-center"
       lixeira
       valor={quantidade}
       nome={p.nome}
@@ -366,29 +356,29 @@ function ProdutoCard({
   );
 
   return (
-    <article className={cn(cartao, "relative flex min-w-0 flex-col gap-2 p-2.5 shadow-(--mv-sombra) md:p-3", !p.disponivel_hoje && "bg-bege")}>
+    <article className={cn(cartao, "relative grid min-w-0 grid-cols-[minmax(0,1fr)_auto] content-start gap-x-3 gap-y-1.5 p-3 shadow-(--mv-sombra) md:flex md:flex-col md:gap-2", !p.disponivel_hoje && "bg-bege")}>
       {p.imagem_url && (
-        <div className="relative aspect-[5/4] w-full overflow-hidden rounded-lg bg-bege">
-          <Image src={p.imagem_url} alt="" fill priority={prioridade} sizes="(min-width: 768px) 260px, 50vw" className="object-cover" />
+        <div className="relative col-start-2 row-span-3 row-start-1 size-24 overflow-hidden rounded-lg bg-bege md:aspect-[5/4] md:h-auto md:w-full">
+          <Image src={p.imagem_url} alt="" fill priority={prioridade} sizes="(min-width: 768px) 260px, 96px" className="object-cover" />
         </div>
       )}
-      <h3 className="text-[0.9rem] leading-snug font-extrabold break-words md:text-[0.95rem]">
+      <h3 className="col-start-1 text-[0.95rem] leading-snug font-extrabold break-words md:text-[0.95rem]">
         {/* o cartão inteiro abre o produto */}
         <Link href={href(`/produto/${p.id}`)} onClick={(e) => onAbrir(p, e)} className="text-dark no-underline after:absolute after:inset-0">
           {p.nome}
         </Link>
       </h3>
-      {p.descricao && <p className="line-clamp-2 text-[0.78rem] leading-snug text-ink-soft">{p.descricao}</p>}
-      <p className="mt-auto flex flex-wrap items-center gap-x-1.5 pt-1 text-[1rem] font-extrabold text-navy md:text-[1.1rem]">
+      {p.descricao && <p className="col-start-1 line-clamp-2 text-[0.8rem] leading-snug text-ink-soft">{p.descricao}</p>}
+      <p className="col-start-1 mt-auto flex flex-wrap items-center gap-x-1.5 pt-1 text-[1rem] font-extrabold text-navy md:text-[1.1rem]">
         {temTamanhos && <span className="text-[0.75rem] font-medium text-ink-soft">a partir de</span>}
         {p.desconto_percentual && <span className="text-[0.8rem] font-medium text-ink-soft line-through">{formatMoney(precoCheio)}</span>}
         {formatMoney(precoExibido)}
         {p.desconto_percentual && (
-          <span className="rounded-md bg-acao-suave px-1.5 py-0.5 text-[0.7rem] text-acao">-{Math.round(p.desconto_percentual)}%</span>
+          <span className="rounded-md bg-acao-suave px-1.5 py-0.5 text-xs text-acao">-{Math.round(p.desconto_percentual)}%</span>
         )}
         {!p.disponivel_hoje && <span className="text-[0.75rem] text-red">Indisponível hoje</span>}
       </p>
-      {controle}
+      {controle && <div className="col-span-2 flex flex-col md:col-auto">{controle}</div>}
     </article>
   );
 }

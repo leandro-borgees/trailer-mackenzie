@@ -81,7 +81,7 @@ export function SuperAdminView({ lojasIniciais }: { lojasIniciais: Loja[] }) {
           </p>
         ) : (
           <>
-            <div aria-hidden className={cn(COLUNAS, "hidden bg-admin-muted py-3 text-[11px] font-bold uppercase tracking-wide text-admin-muted-foreground md:grid")}>
+            <div aria-hidden className={cn(COLUNAS, "hidden bg-admin-muted py-3 text-xs font-bold uppercase tracking-wide text-admin-muted-foreground md:grid")}>
               <span>Loja</span>
               <span>Slug</span>
               <span>Status</span>

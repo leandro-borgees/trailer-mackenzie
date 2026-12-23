@@ -23,7 +23,7 @@ export function StatusBadge({ status }: { status: StatusPedido }) {
   return (
     <span
       className={cn(
-        "rounded-full px-2.5 py-1 text-[0.68rem] font-extrabold whitespace-nowrap",
+        "rounded-full px-2.5 py-1 text-xs font-extrabold whitespace-nowrap",
         estilos[status],
       )}
     >

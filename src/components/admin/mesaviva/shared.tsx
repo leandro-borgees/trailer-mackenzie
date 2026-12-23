@@ -3,7 +3,7 @@
 // (bg-primary -> bg-admin-primary etc, tokens em globals.css / .admin-theme).
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { AlertTriangle, ArrowDownRight, ArrowUpRight, RotateCw, Search } from "lucide-react";
 import { Button } from "@/components/ui/shadcn/button";
 import { Input } from "@/components/ui/shadcn/input";
@@ -66,8 +66,8 @@ export function Indicadores({
 }) {
   return (
     <div
-      className="grid divide-x divide-admin-border overflow-x-auto rounded-mv border border-admin-border bg-admin-card shadow-(--mv-sombra)"
-      style={{ gridTemplateColumns: `repeat(${itens.length}, minmax(min-content, 1fr))` }}
+      className="grid grid-cols-2 gap-px overflow-hidden rounded-mv border border-admin-border bg-admin-border shadow-(--mv-sombra) sm:[grid-template-columns:var(--colunas)]"
+      style={{ "--colunas": `repeat(${itens.length}, minmax(0, 1fr))` } as CSSProperties}
     >
       {itens.map((i) => {
         const Caixa = i.onClick ? "button" : "div";
@@ -75,7 +75,7 @@ export function Indicadores({
           <Caixa
             key={i.rotulo}
             {...(i.onClick ? { type: "button" as const, onClick: i.onClick, "aria-pressed": !!i.ativo } : {})}
-            className={cn("min-w-0 px-2.5 py-2.5 text-left sm:px-4", i.onClick && "hover:bg-admin-muted focus-visible:-outline-offset-2", i.ativo && "bg-admin-muted")}
+            className={cn("min-w-0 bg-admin-card px-2.5 py-2.5 text-left max-sm:last:odd:col-span-2 sm:px-4", i.onClick && "hover:bg-admin-muted focus-visible:-outline-offset-2", i.ativo && "bg-admin-muted")}
           >
             <span className="block w-0 min-w-full truncate text-xs font-semibold text-admin-muted-foreground">{i.rotulo}</span>
             <span className={cn("block whitespace-nowrap text-base font-extrabold tabular-nums sm:text-2xl", i.situacao && COR_SITUACAO[i.situacao])}>{i.valor}</span>

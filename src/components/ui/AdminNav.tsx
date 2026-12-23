@@ -40,7 +40,7 @@ export function AdminNav() {
             >
               <Icon className="h-5 w-5" />
             </span>
-            <span className="text-[0.66rem] font-bold">{label}</span>
+            <span className="text-xs font-bold">{label}</span>
           </Link>
         );
       })}

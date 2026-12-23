@@ -22,6 +22,7 @@ import { useGestao } from "@/components/admin/mesaviva/gestao-context";
 import { formatHora, formatMoney, formatNomeItemPedido } from "@/lib/format";
 import { dataSP } from "@/lib/fuso";
 import { cn } from "@/lib/cn";
+import { marcarRolagem } from "@/lib/rolagem";
 import { nomeOrigem, origemExibida } from "@/lib/integracoes/origens";
 import { NOME_CONTA_NAO_IDENTIFICADA, opcoesFiltroConta, pedidoPassaNoFiltroConta, rotuloDaOrigem, type ContaParaNome } from "@/lib/integracoes/nomes";
 import type { Disputa, PedidoAdmin, StatusPedido } from "@/lib/types";
@@ -215,20 +216,6 @@ function Contagem({ expiraEm }: { expiraEm: string | null }) {
     return () => clearInterval(t);
   }, []);
   return <span suppressHydrationWarning className="tabular-nums">{formatarRestante(expiraEm, agora)}</span>;
-}
-
-/** Marca a rolagem horizontal do quadro que ainda tem coluna escondida (esmaece a borda direita). */
-function marcarRolagem(el: HTMLDivElement | null) {
-  if (!el) return;
-  const conferir = () => el.toggleAttribute("data-tem-mais", el.scrollWidth - el.clientWidth - el.scrollLeft > 8);
-  const observador = new ResizeObserver(conferir);
-  observador.observe(el);
-  el.addEventListener("scroll", conferir, { passive: true });
-  conferir();
-  return () => {
-    observador.disconnect();
-    el.removeEventListener("scroll", conferir);
-  };
 }
 
 /** Entrega do pedido (própria ou de plataforma) — decide o texto dos botões e o ícone do card. */
@@ -750,7 +737,7 @@ export function AdminPedidosView({
     const aba = visiveis.some((c) => c.id === abaMobile) ? abaMobile : visiveis[0]?.id;
     return (
       <div>
-        <div className="flex overflow-x-auto border-b border-admin-border [scrollbar-width:none] lg:hidden" role="tablist" aria-label="Etapas do pedido">
+        <div ref={marcarRolagem} className="mv-rolagem-x flex overflow-x-auto border-b border-admin-border [scrollbar-width:none] lg:hidden" role="tablist" aria-label="Etapas do pedido">
           {visiveis.map((col) => (
             <button
               key={col.id}

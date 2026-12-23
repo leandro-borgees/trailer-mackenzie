@@ -40,7 +40,7 @@ export default async function Pagar({ params }: { params: Promise<{ token: strin
               <span>Total</span>
               <span className="tabular-nums">{formatMoney(pedido.total)}</span>
             </p>
-            <span className="mt-3 inline-block rounded-md bg-acao-suave px-2.5 py-1 text-[0.72rem] font-bold text-sit-entrega">Mercado Pago</span>
+            <span className="mt-3 inline-block rounded-md bg-acao-suave px-2.5 py-1 text-xs font-bold text-sit-entrega">Mercado Pago</span>
           </section>
           <section aria-labelledby="cartao" className="min-w-0 rounded-mv border border-line bg-card p-4 shadow-(--mv-sombra) lg:order-1">
             <h2 id="cartao" className="font-display text-[1.1rem]">Pagar com cartão</h2>

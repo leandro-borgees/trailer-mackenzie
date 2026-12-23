@@ -24,7 +24,7 @@ function regraDoGrupo(g: ProdutoGrupo): string {
 
 const marcador = (ativo: boolean, quadrado = false) =>
   cn(
-    "flex h-6 w-6 flex-none items-center justify-center border text-[0.7rem] text-white",
+    "flex h-6 w-6 flex-none items-center justify-center border text-xs text-white",
     quadrado ? "rounded-md" : "rounded-full",
     ativo ? "border-acao bg-acao" : "border-campo",
   );
@@ -211,7 +211,7 @@ export function ProdutoDetalhe({
               </div>
               <span
                 className={cn(
-                  "flex-none rounded-md px-2 py-1 text-[0.72rem] font-extrabold",
+                  "flex-none rounded-md px-2 py-1 text-xs font-extrabold",
                   g.minimo === 0 ? "bg-bege text-ink-soft" : pendente ? (alerta ? "bg-red text-white" : "bg-grafite text-white") : "bg-green-tint text-green",
                 )}
               >

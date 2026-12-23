@@ -56,7 +56,7 @@ html, body {
   --color-green-tint: #e5f4ec;
   --color-red: #b0302a;
   --color-red-tint: #fbeae7;
-  --color-amber: #b9821a;
+  --color-amber: #855a08;
   --color-amber-tint: #fbf0dc;
   --color-blue: #2c6fb0;
   --color-blue-tint: #e7f0fa;
@@ -336,11 +336,11 @@ body[data-assistente="aberto"] .embeddables-focus-wrapper {
 .mv-entrou { animation: mv-entra var(--mv-dur-modal) var(--mv-ease-entra); }
 @keyframes mv-anel { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--mv-destaque) 55%, transparent); } to { box-shadow: 0 0 0 10px transparent; } }
 .mv-entrou.mv-chegou { animation: mv-entra var(--mv-dur-modal) var(--mv-ease-entra), mv-anel 900ms ease-out 2; }
-@media (min-width: 1024px) {
-  .mv-rolagem-x[data-tem-mais] { mask-image: linear-gradient(to right, #000 calc(100% - 3rem), transparent); }
-}
+.mv-rolagem-x[data-tem-mais] { mask-image: linear-gradient(to right, #000 calc(100% - 3rem), transparent); }
+/* janela do produto no computador (dialog nativo) */
+dialog.mv-janela[open] { animation: mv-entra var(--mv-dur-modal) var(--mv-ease-entra); }
 /* demonstrações do site fora da tela: animação parada */
-[data-parado] * { animation-play-state: paused !important; }
+[data-parado] :is(.site-flow, .site-pulse, .site-ring) { animation-play-state: paused !important; }
 
 /* quem pede menos movimento no aparelho: tudo imediato */
 @media (prefers-reduced-motion: reduce) {

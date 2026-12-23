@@ -23,14 +23,14 @@ export function Vazio({ children }: { children: ReactNode }) {
 export function Linha({ href, titulo, detalhe, fim, erro }: { href?: string; titulo: ReactNode; detalhe?: ReactNode; fim?: ReactNode; erro?: boolean }) {
   const corpo = (
     <>
-      <span className="min-w-0 flex-1">
+      <span className="min-w-40 flex-1 basis-0">
         <span className="block font-bold">{titulo}</span>
         {detalhe && <span className="block text-sm text-admin-muted-foreground">{detalhe}</span>}
       </span>
-      {fim && <span className={cn("shrink-0 text-right text-sm font-bold tabular-nums", erro && "text-sit-erro")}>{fim}</span>}
+      {fim && <span className={cn("ml-auto max-w-full text-right text-sm font-bold tabular-nums", erro && "text-sit-erro")}>{fim}</span>}
     </>
   );
-  const cls = "flex min-h-14 items-center gap-4 py-2.5";
+  const cls = "flex min-h-14 flex-wrap items-center gap-x-4 gap-y-1 py-2.5";
   return (
     <li>
       {href ? (

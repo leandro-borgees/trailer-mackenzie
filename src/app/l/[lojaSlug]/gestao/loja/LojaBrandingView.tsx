@@ -290,7 +290,7 @@ export function LojaBrandingView({
                   </span>
                   <Switch aria-label="Abertura automática" checked={auto} onCheckedChange={setAuto} />
                 </label>
-                <div className={cn("divide-y divide-admin-border", !auto && "opacity-60")}>
+                <div className={cn("divide-y divide-admin-border", !auto && "bg-admin-muted/40")}>
                   {horario.map((d) => (
                     <div key={d.dia} className="flex flex-col gap-2 py-2 sm:flex-row sm:items-center">
                       <label className="flex min-h-11 items-center gap-3 sm:w-28 sm:shrink-0">

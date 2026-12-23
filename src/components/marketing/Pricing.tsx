@@ -24,7 +24,7 @@ export function BillingToggle({ value, onChange }: { value: PeriodId; onChange: 
         >
           {p.label}
           {p.badge && (
-            <span className={cn("rounded px-1 text-[11px]", value === p.id ? "bg-white/20" : "bg-admin-success-soft text-admin-success")}>{p.badge}</span>
+            <span className={cn("rounded px-1 text-xs", value === p.id ? "bg-white/20" : "bg-admin-success-soft text-admin-success")}>{p.badge}</span>
           )}
         </button>
       ))}
@@ -75,7 +75,7 @@ export function PlanCard({
   const body = (
     <>
       {plano.featured && (
-        <span className="absolute -top-3 left-5 rounded-full bg-acao-suave px-3 py-1 text-[11px] font-extrabold text-acao">
+        <span className="absolute -top-3 left-5 rounded-full bg-acao-suave px-3 py-1 text-xs font-extrabold text-acao">
           Mais escolhido
         </span>
       )}

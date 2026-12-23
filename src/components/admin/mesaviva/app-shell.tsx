@@ -37,6 +37,7 @@ import { cn } from "@/lib/cn";
 import { SimboloMesaViva } from "@/components/ui/SimboloMesaViva";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 import { AvisoPagamento } from "@/components/admin/AvisoPagamento";
+import { marcarRolagem } from "@/lib/rolagem";
 import { EVENTO_ABRIR_ASSISTENTE, useGestao } from "./gestao-context";
 import { abaAtiva, gruposNav, localizarRota, type AdminAba, type AdminNavGroup, type AdminNavItem } from "./nav";
 import { useMostrarAbaAtiva } from "./shared";
@@ -133,12 +134,13 @@ function Menu({ grupos, atual, compacto }: { grupos: AdminNavGroup[]; atual?: st
 /** Abas da área atual: fileira rolável; em "Ajustes" vira sub-menu à esquerda no computador. */
 function AbasArea({ abas, pathname, lateral }: { abas: AdminAba[]; pathname: string; lateral?: boolean }) {
   const fileira = useMostrarAbaAtiva<HTMLElement>(pathname);
+  useEffect(() => marcarRolagem(fileira.current), [fileira]);
   return (
     <nav
       ref={fileira}
       aria-label="Seções desta área"
       className={cn(
-        "flex gap-1 overflow-x-auto border-b border-admin-border bg-admin-card px-3 [scrollbar-width:none] sm:px-5",
+        "mv-rolagem-x flex gap-1 overflow-x-auto border-b border-admin-border bg-admin-card px-3 [scrollbar-width:none] sm:px-5",
         lateral && "lg:sticky lg:top-[88px] lg:flex-col lg:gap-0.5 lg:self-start lg:overflow-visible lg:rounded-xl lg:border lg:p-2",
       )}
     >
