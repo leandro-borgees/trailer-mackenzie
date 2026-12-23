@@ -28,7 +28,7 @@ Sem sino (não existe central de notificações). No celular, barra inferior + "
 
 Todo lugar que cita um canal usa `OrigemBadge`, `ChannelLogo` ou `NomeCanal` (`mesaviva/origem-badge.tsx`).
 Logos oficiais entram em `public/canais/` e são registradas em `LOGOS_ORIGEM` (`src/lib/integracoes/origens.ts`); nunca desenhar nem imitar uma marca.
-**Pendente:** arquivos oficiais de iFood, 99Food, Keeta e WhatsApp. Até lá aparecem nome e um ponto na cor do canal. O pedido do site usa o símbolo da plataforma.
+**Pendente:** arquivos oficiais de iFood, 99Food, Keeta e WhatsApp. Busca de 23/12: WhatsApp tem pacote oficial em meta.com/brand/resources/whatsapp (exige aceitar os termos); não achei kit público de iFood, 99Food ou Keeta (pedir à assessoria de cada um ou usar arquivo enviado pelo dono). Até lá aparecem nome e um ponto na cor do canal. O pedido do site usa o símbolo da plataforma.
 
 ## Primitives
 
