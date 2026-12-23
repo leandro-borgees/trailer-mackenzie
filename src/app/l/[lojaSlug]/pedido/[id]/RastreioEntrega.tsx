@@ -3,14 +3,11 @@
 import { modoDemo } from "@/lib/mock/demo/modo";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 import { useEffect, useState } from "react";
-import dynamic from "next/dynamic";
+import { MapaCliente } from "@/components/mapa/MapaCliente";
 import { createClient } from "@/lib/supabase/client";
 import { ativarAvisosDoPedido, pushSuportado } from "@/lib/push/push-client";
 import { estimarChegada, type Chegada, type PosicaoEntregador } from "@/lib/entrega/rastreio";
 import type { EnderecoEntrega } from "@/lib/entrega/pedido";
-
-// Leaflet mexe em `window` ao ser importado: só no navegador.
-const MapaRastreio = dynamic(() => import("./MapaRastreio"), { ssr: false });
 
 const CONSULTA_MS = 8_000;
 
@@ -77,7 +74,14 @@ export function RastreioEntrega({ pedidoId, endereco }: { pedidoId: string; ende
   return (
     <section aria-label="Acompanhe o entregador" className="overflow-hidden rounded-mv border border-line bg-card">
       <div className="isolate h-56 w-full">
-        <MapaRastreio entregador={{ lat: pos.lat, lng: pos.lng }} destino={destino} />
+        <MapaCliente
+          className="h-full"
+          foco={{ chave: destino ? "com-destino" : "moto" }}
+          pontos={[
+            { id: "moto", lat: pos.lat, lng: pos.lng, tipo: "entregador", rotulo: "Entregador" },
+            ...(destino ? [{ id: "destino", ...destino, tipo: "destino" as const, rotulo: "Seu endereço" }] : []),
+          ]}
+        />
       </div>
       <p aria-live="polite" className="px-4 py-3 text-center text-[1rem] font-extrabold text-sit-entrega">
         {chegada.tipo === "desatualizada"

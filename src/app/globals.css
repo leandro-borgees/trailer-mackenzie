@@ -350,3 +350,11 @@ dialog.mv-janela[open] { animation: mv-entra var(--mv-dur-modal) var(--mv-ease-e
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Mapas de entrega: base clara e discreta; o entregador desliza entre duas posições recebidas. */
+.mv-mapa { background: #f3f4f6; }
+.mv-mapa .leaflet-tile-pane { filter: saturate(0.35) brightness(1.04); }
+.mv-mapa .mv-pino-anda { transition: transform 0.6s ease-out; }
+.mv-mapa.leaflet-zoom-anim .mv-pino-anda { transition: none; }
+.mv-mapa .mv-rota { animation: mv-aparece 0.3s ease-out; }
+.mv-mapa .leaflet-control-zoom a { width: 44px; height: 44px; line-height: 44px; }

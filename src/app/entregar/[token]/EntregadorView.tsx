@@ -1,16 +1,22 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Navigation } from "lucide-react";
-import { AuthShell } from "@/components/ui/AuthShell";
+import { CircleCheck, Navigation, ShoppingBag, Store } from "lucide-react";
+import { MapaCliente, type PontoMapa } from "@/components/mapa/MapaCliente";
+import { CabecalhoEntrega, Folha } from "@/components/entrega/Cabecalho";
+import { distanciaKm } from "@/lib/entrega/faixas";
+import { OCORRENCIAS } from "@/lib/entrega/ocorrencias";
+import type { DadosEntregador } from "@/lib/entrega/links";
 import { Button } from "@/components/ui/shadcn/button";
 import { cn } from "@/lib/cn";
 
 type Estado = "parado" | "ligando" | "enviando" | "sem_conexao" | "sem_permissao" | "encerrada";
 
 const INTERVALO_MS = 5_000;
-// parado no semáforo o GPS não emite posição nova: reenviamos a última pra o cliente não ver "desatualizada"
+// parado no semáforo o GPS não emite posição nova: pedimos uma leitura nova antes de reenviar
 const REENVIO_MS = 20_000;
+// leitura pior que isto (raio em metros) não vira posição no mapa do cliente
+const PRECISAO_MAX_M = 150;
 
 const AVISOS: Record<Estado, string> = {
   parado: "",
@@ -31,15 +37,31 @@ const COR_AVISO: Record<Estado, string> = {
   encerrada: "",
 };
 
-export function EntregadorView({
-  token,
-  dados,
-}: {
-  token: string;
-  dados: { loja: string; endereco: string; referencia: string | null } | null;
-}) {
+export function EntregadorView({ token, dados }: { token: string; dados: DadosEntregador | null }) {
   const [ligado, setLigado] = useState(false);
   const [estado, setEstado] = useState<Estado>(dados ? "parado" : "encerrada");
+  const [aqui, setAqui] = useState<{ lat: number; lng: number } | null>(null);
+  const [confirmando, setConfirmando] = useState(false);
+  const [problema, setProblema] = useState(false);
+  const [ocupado, setOcupado] = useState(false);
+  const [aviso, setAviso] = useState("");
+  const [entregue, setEntregue] = useState(false);
+
+  async function enviarAcao(caminho: string, corpo: object): Promise<boolean> {
+    if (ocupado) return false;
+    setOcupado(true);
+    setAviso("");
+    try {
+      const r = await fetch(`/api/entrega/rastreio/${caminho}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token, ...corpo }) });
+      if (r.ok) return true;
+      setAviso(((await r.json().catch(() => ({}))) as { error?: string }).error ?? "Não deu certo. Tente de novo.");
+    } catch {
+      setAviso("Sem internet. Tente de novo.");
+    } finally {
+      setOcupado(false);
+    }
+    return false;
+  }
 
   useEffect(() => {
     if (!ligado) return;
@@ -53,7 +75,8 @@ export function EntregadorView({
     async function enviar() {
       if (parou || enviando || !ultima) return;
       const desde = Date.now() - enviadaEm;
-      if (desde < (pendente ? INTERVALO_MS : REENVIO_MS)) return;
+      // sem leitura nova não há o que enviar: o cliente vê "última posição às ..."
+      if (!pendente || desde < INTERVALO_MS) return;
       enviando = true;
       pendente = false;
       enviadaEm = Date.now();
@@ -81,12 +104,15 @@ export function EntregadorView({
       }
     }
 
+    function receber(p: GeolocationPosition) {
+      if (parou || p.coords.accuracy > PRECISAO_MAX_M || Date.now() - p.timestamp > 30_000) return;
+      ultima = { lat: p.coords.latitude, lng: p.coords.longitude };
+      setAqui(ultima);
+      pendente = true;
+      enviar();
+    }
     const watch = navigator.geolocation.watchPosition(
-      (p) => {
-        ultima = { lat: p.coords.latitude, lng: p.coords.longitude };
-        pendente = true;
-        enviar();
-      },
+      receber,
       (erro) => {
         if (erro.code === erro.PERMISSION_DENIED) {
           setEstado("sem_permissao");
@@ -97,7 +123,11 @@ export function EntregadorView({
       },
       { enableHighAccuracy: true, maximumAge: 5_000 },
     );
-    const relogio = setInterval(enviar, INTERVALO_MS);
+    const relogio = setInterval(() => {
+      if (!pendente && Date.now() - enviadaEm >= REENVIO_MS) {
+        navigator.geolocation.getCurrentPosition(receber, () => !parou && setEstado("sem_conexao"), { enableHighAccuracy: true, maximumAge: 0, timeout: 10_000 });
+      } else enviar();
+    }, INTERVALO_MS);
 
     // mantém a tela acesa: com ela apagada o navegador para de entregar o GPS
     let trava: WakeLockSentinel | null = null;
@@ -132,66 +162,168 @@ export function EntregadorView({
     setLigado(true);
   }
 
-  return (
-    <AuthShell>
-      {estado === "encerrada" || !dados ? (
-        <div>
-          <p className="w-fit rounded-md bg-sit-concluido-suave px-2 py-0.5 text-sm font-extrabold text-sit-concluido">Encerrada</p>
-          <h1 className="mt-4 text-2xl font-extrabold tracking-tight">Entrega encerrada</h1>
+  if (!dados || estado === "encerrada" || entregue)
+    return (
+      <main className="mx-auto min-h-dvh max-w-md bg-white text-navy">
+        <CabecalhoEntrega>{null}</CabecalhoEntrega>
+        <div className="p-6">
+          <h1 className="text-2xl font-extrabold">{entregue ? "Entrega confirmada" : "Entrega encerrada"}</h1>
           <p className="mt-2 text-admin-muted-foreground">
-            Este link não está mais valendo e sua localização não é compartilhada. Se ainda falta entregar, peça um link novo pra loja.
+            {entregue ? "Obrigado. Sua localização não é mais compartilhada." : "Este link não está mais valendo e sua localização não é compartilhada. Se ainda falta entregar, peça um link novo pra loja."}
           </p>
         </div>
-      ) : (
-        <div className="flex h-full flex-col">
-          <h1 className="text-2xl font-extrabold tracking-tight">Entrega</h1>
-          {dados.loja && <p className="mt-0.5 text-sm text-admin-muted-foreground">{dados.loja}</p>}
+      </main>
+    );
 
-          <dl className="mt-4 border-t border-admin-border">
-            <div className="flex items-center justify-between gap-3 border-b border-admin-border py-3">
-              <dt className="text-sm font-bold">Status</dt>
-              <dd className="rounded-md bg-sit-entrega-suave px-2.5 py-1 text-xs font-extrabold text-sit-entrega">Em entrega</dd>
-            </div>
-            <div className="border-b border-admin-border py-3">
-              <dt className="text-sm font-bold text-admin-muted-foreground">Levar para</dt>
-              <dd className="mt-1 text-xl font-extrabold leading-snug break-words">{dados.endereco}</dd>
-            </div>
-            {dados.referencia && (
-              <div className="border-b border-admin-border py-3">
-                <dt className="text-sm font-bold text-admin-muted-foreground">Referência</dt>
-                <dd className="mt-1 break-words">{dados.referencia}</dd>
-              </div>
-            )}
-          </dl>
+  const destino = dados.destino;
+  // navega pelo TEXTO do endereço que o cliente digitou; a coordenada é só da cotação
+  const consulta = encodeURIComponent(dados.endereco.split(" - CEP")[0]);
+  const pontos: PontoMapa[] = [
+    ...(dados.pontoLoja ? [{ id: "loja", ...dados.pontoLoja, tipo: "loja" as const, rotulo: dados.loja }] : []),
+    ...(destino ? [{ id: "destino", ...destino, tipo: "destino" as const, rotulo: "Destino" }] : []),
+    ...(aqui ? [{ id: "eu", ...aqui, tipo: "entregador" as const, rotulo: "Você" }] : []),
+  ];
+  const km = aqui && destino ? distanciaKm(aqui, destino) : null;
 
-          <div aria-live="polite" className="mt-5">
-            {AVISOS[estado] && <p className={cn("rounded-xl px-4 py-3 text-sm font-bold", COR_AVISO[estado])}>{AVISOS[estado]}</p>}
-          </div>
+  return (
+    <main className="mx-auto min-h-dvh max-w-md bg-white text-navy lg:max-w-5xl">
+      <CabecalhoEntrega>
+        <h1 className="truncate font-extrabold">Entrega #{dados.numero}</h1>
+        <span className="shrink-0 rounded-full bg-sit-entrega-suave px-3 py-1 text-xs font-extrabold text-sit-entrega">Em rota</span>
+      </CabecalhoEntrega>
+      <div className="lg:grid lg:grid-cols-[1.3fr_1fr] lg:items-stretch">
+        <div className="relative">
+          {pontos.length > 0 ? (
+            <MapaCliente pontos={pontos} rota={dados.rota?.linha} foco={{ chave: aqui ? "comigo" : "parado" }} className="h-[36dvh] min-h-60 lg:h-full lg:min-h-[34rem]" />
+          ) : (
+            <p className="bg-admin-muted p-6 text-center text-sm font-bold">Este endereço não tem ponto no mapa. Use Abrir navegação.</p>
+          )}
+          <p aria-live="polite" className={cn("absolute left-3 top-3 z-[500] flex max-w-[75%] items-center gap-2 rounded-full bg-white px-3 py-2 text-xs font-bold shadow-md", !pontos.length && "static mx-3 mb-6")}>
+            <span aria-hidden className={cn("size-2.5 shrink-0 rounded-full", estado === "enviando" ? "bg-sit-pronto" : estado === "parado" ? "bg-black/30" : "bg-sit-pendente")} />
+            {estado === "enviando" ? "Localização compartilhada" : estado === "parado" ? "Localização desligada" : estado === "ligando" ? "Procurando o GPS..." : estado === "sem_permissao" ? "Localização bloqueada" : "Sem sinal"}
+          </p>
+        </div>
+        <Folha>
+          <h2 className="text-2xl font-extrabold tracking-tight">Próxima parada</h2>
+          <p className="mt-2 text-lg font-extrabold">{dados.cliente}</p>
+          <p className="break-words text-sm text-admin-muted-foreground">{dados.endereco}</p>
+          {dados.referencia && <p className="mt-1 break-words text-sm font-bold">Referência: {dados.referencia}</p>}
+          {(dados.rota || km !== null) && (
+            <p className="mt-2 text-sm font-extrabold tabular-nums">
+              {dados.rota ? `${dados.rota.km.toFixed(1).replace(".", ",")} km · ${dados.rota.min} min (estimativa)` : `${km!.toFixed(1).replace(".", ",")} km em linha reta`}
+            </p>
+          )}
+          {AVISOS[estado] && <p role="status" className={cn("mt-3 rounded-xl px-4 py-3 text-sm font-bold", COR_AVISO[estado])}>{AVISOS[estado]}</p>}
 
-          <div className="pt-6">
-            {ligado ? (
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => {
-                  setLigado(false);
-                  setEstado("parado");
-                }}
-                className="h-14 w-full rounded-xl text-base"
-              >
-                Parar de compartilhar
-              </Button>
-            ) : (
+          <div className="mt-4 flex flex-col gap-2.5">
+            {!ligado && (
               <Button type="button" onClick={iniciar} className="h-14 w-full rounded-xl text-base">
                 <Navigation /> Iniciar entrega
               </Button>
             )}
-            <p className="mt-4 text-center text-sm text-admin-muted-foreground">
-              Deixe esta página aberta e a tela ligada até entregar. Se bloquear o celular ou trocar de app, o cliente para de ver você.
-            </p>
+            <Button asChild variant={ligado ? "default" : "outline"} className="h-14 w-full rounded-xl text-base">
+              <a href={`https://www.google.com/maps/dir/?api=1&destination=${consulta}&travelmode=driving`} target="_blank" rel="noopener noreferrer">
+                <Navigation /> Abrir navegação
+              </a>
+            </Button>
+            <a href={`https://waze.com/ul?q=${consulta}&navigate=yes`} target="_blank" rel="noopener noreferrer" className="self-center py-2 text-sm font-bold underline">
+              Abrir no Waze
+            </a>
+            {dados.telefoneLoja && (
+              <Button asChild variant="outline" className="h-12 w-full rounded-xl text-base">
+                <a href={`tel:${dados.telefoneLoja}`}>
+                  <Store /> Ligar para a loja
+                </a>
+              </Button>
+            )}
           </div>
-        </div>
-      )}
-    </AuthShell>
+
+          <div className="mt-4 border-t border-admin-border pt-4">
+            <p className="flex items-center gap-2 font-extrabold">
+              <ShoppingBag className="size-5" /> Pedido #{dados.numero}
+            </p>
+            <ul className="mt-1 text-sm text-admin-muted-foreground">
+              {dados.itens.map((i, n) => (
+                <li key={n}>
+                  {i.quantidade}× {i.nome}
+                </li>
+              ))}
+            </ul>
+            {aviso && <p role="alert" className="mt-3 rounded-lg bg-sit-erro-suave px-3 py-2 text-sm font-bold text-sit-erro">{aviso}</p>}
+            {dados.podeConcluir ? (
+              confirmando ? (
+                <div className="mt-3 flex gap-2">
+                  <Button
+                    type="button"
+                    disabled={ocupado}
+                    onClick={async () => {
+                      if (await enviarAcao("entregue", {})) {
+                        setLigado(false);
+                        setEntregue(true);
+                      }
+                    }}
+                    className="h-14 flex-1 rounded-xl text-base"
+                  >
+                    {ocupado ? "Confirmando..." : "Sim, entreguei"}
+                  </Button>
+                  <Button type="button" variant="outline" onClick={() => setConfirmando(false)} className="h-14 rounded-xl">
+                    Voltar
+                  </Button>
+                </div>
+              ) : (
+                <Button type="button" variant="outline" onClick={() => setConfirmando(true)} className="mt-3 h-14 w-full rounded-xl text-base">
+                  <CircleCheck /> Confirmar entrega
+                </Button>
+              )
+            ) : (
+              <p className="mt-3 text-sm font-bold">Ao entregar, avise a loja para ela encerrar o pedido.</p>
+            )}
+            {dados.podeConcluir && (
+              <>
+                <button type="button" onClick={() => setProblema((v) => !v)} aria-expanded={problema} className="mt-2 min-h-11 w-full text-sm font-bold underline">
+                  Tive um problema
+                </button>
+                {problema && (
+                  <div className="grid grid-cols-2 gap-2">
+                    {Object.entries(OCORRENCIAS).map(([motivo, rotulo]) => (
+                      <Button
+                        key={motivo}
+                        type="button"
+                        variant="outline"
+                        disabled={ocupado}
+                        onClick={async () => {
+                          if (await enviarAcao("ocorrencia", { motivo })) {
+                            setProblema(false);
+                            setAviso("Registrado. Ligue para a loja para combinar o que fazer.");
+                          }
+                        }}
+                        className="h-auto min-h-12 whitespace-normal rounded-xl py-2"
+                      >
+                        {rotulo}
+                      </Button>
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
+            {ligado && (
+              <button
+                type="button"
+                onClick={() => {
+                  setLigado(false);
+                  setEstado("parado");
+                }}
+                className="mt-1 min-h-11 w-full text-sm text-admin-muted-foreground underline"
+              >
+                Parar de compartilhar
+              </button>
+            )}
+          </div>
+          <p className="mt-3 text-center text-xs text-admin-muted-foreground">
+            Sua localização vai para o cliente e a loja só durante esta entrega. Deixe a página aberta e a tela ligada. Não mexa no celular dirigindo.
+          </p>
+        </Folha>
+      </div>
+    </main>
   );
 }

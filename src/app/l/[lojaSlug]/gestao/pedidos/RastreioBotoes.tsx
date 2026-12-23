@@ -91,12 +91,13 @@ export function RastreioBotoes({ pedido, grande }: { pedido: PedidoAdmin; grande
   useEffect(() => {
     let desmontado = false;
     const origem = window.location.origin;
-    const cliente = `${origem}/l/${lojaSlug}/pedido/${pedido.id}`;
     fetch(`/api/entrega/rastreio/link?pedidoId=${encodeURIComponent(pedido.id)}`)
-      .then(async (r) => (r.ok ? ((await r.json()) as { caminho: string }).caminho : null))
+      .then(async (r) => (r.ok ? ((await r.json()) as { caminho: string; cliente: string }) : null))
       .catch(() => null)
-      .then((caminho) => {
-        if (!desmontado) setLinks({ cliente, entregador: caminho ? `${origem}${caminho}` : null });
+      .then((d) => {
+        if (desmontado) return;
+        // sem link assinado, o acompanhamento continua na tela do pedido (pede login)
+        setLinks({ cliente: `${origem}${d?.cliente ?? `/l/${lojaSlug}/pedido/${pedido.id}`}`, entregador: d ? `${origem}${d.caminho}` : null });
       });
     return () => {
       desmontado = true;

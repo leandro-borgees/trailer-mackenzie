@@ -217,14 +217,32 @@ export async function getCustosDoPedido(lojaId: string, desde: string): Promise<
 
 /** Posição da loja e última posição dos entregadores que estão na rua. */
 export async function getPosicoesEntrega(lojaId: string, emRota: string[]) {
-  const nada = { loja: null as { lat: number; lng: number } | null, entregadores: new Map<string, { lat: number; lng: number }>() };
-  if (!isSupabaseConfigured) return nada;
+  type Pos = { lat: number; lng: number; atualizado_em: string };
+  const nada = { loja: null as { lat: number; lng: number } | null, entregadores: new Map<string, Pos>() };
+  if (!isSupabaseConfigured) {
+    // demonstração: a loja e um entregador na única entrega em rota
+    if (modoDemo && !vazia(lojaId)) {
+      nada.loja = { lat: -23.5329, lng: -46.7493 };
+      if (emRota.includes("c9778448")) nada.entregadores.set("c9778448", { lat: -23.5362, lng: -46.7446, atualizado_em: new Date(Date.now() - 12_000).toISOString() });
+    }
+    return nada;
+  }
   const supabase = await banco();
   const [config, rastreio] = await Promise.all([
     supabase.from("loja_config").select("loja_lat, loja_lng").eq("loja_id", lojaId).maybeSingle(),
-    emRota.length ? supabase.from("entrega_rastreio").select("pedido_id, lat, lng").in("pedido_id", emRota) : Promise.resolve({ data: [], error: null }),
+    emRota.length ? supabase.from("entrega_rastreio").select("pedido_id, lat, lng, atualizado_em").in("pedido_id", emRota) : Promise.resolve({ data: [], error: null }),
   ]);
   if (config.data?.loja_lat != null && config.data.loja_lng != null) nada.loja = { lat: Number(config.data.loja_lat), lng: Number(config.data.loja_lng) };
-  for (const r of rastreio.data ?? []) nada.entregadores.set(r.pedido_id as string, { lat: Number(r.lat), lng: Number(r.lng) });
+  for (const r of rastreio.data ?? []) nada.entregadores.set(r.pedido_id as string, { lat: Number(r.lat), lng: Number(r.lng), atualizado_em: r.atualizado_em as string });
   return nada;
+}
+
+/** Problemas registrados pelo entregador no link. Sem a tabela (migration pendente), vazio. */
+export async function getOcorrenciasEntrega(ids: string[]): Promise<Record<string, string[]>> {
+  if (!isSupabaseConfigured || ids.length === 0) return {};
+  const supabase = await banco();
+  const { data } = await supabase.from("entrega_ocorrencias").select("pedido_id, motivo").in("pedido_id", ids);
+  const saida: Record<string, string[]> = {};
+  for (const r of data ?? []) (saida[r.pedido_id as string] ??= []).push(r.motivo as string);
+  return saida;
 }
