@@ -317,7 +317,7 @@ export function DialogoEnviarTodos({ lojaId, produtos, aberto, onFechar, aoVincu
         <DialogHeader className="text-left">
           <DialogTitle>Enviar todos ao iFood</DialogTitle>
           <DialogDescription>
-            Vai criar no cardápio do iFood os {produtos.length} produto(s) ativo(s) que ainda não estão lá, um por vez, cada um na sua categoria. O cardápio do Trailler não muda. Pode levar alguns minutos: mantenha esta janela aberta.
+            Vai criar no cardápio do iFood os {produtos.length} produto(s) ativo(s) que ainda não estão lá, um por vez, cada um na sua categoria. O cardápio da MesaViva não muda. Pode levar alguns minutos: mantenha esta janela aberta.
           </DialogDescription>
         </DialogHeader>
         {(rodando || terminou) && (

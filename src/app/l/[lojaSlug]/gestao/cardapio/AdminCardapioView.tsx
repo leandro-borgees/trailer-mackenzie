@@ -16,7 +16,6 @@ import type { DadosEstoque, ProdutoEstoque } from "@/lib/estoque/tipos";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { ConfirmarExclusao } from "@/components/admin/mesaviva/confirmar-exclusao";
 import { Abas, EmptyState, FUNDO_SITUACAO, PageHeader, Panel, SearchBox, Segmented } from "@/components/admin/mesaviva/shared";
-import { Chips } from "@/components/admin/estoque/Chips";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/shadcn/dropdown-menu";
 import { Textarea } from "@/components/ui/shadcn/textarea";
 import { Button } from "@/components/ui/shadcn/button";
@@ -92,7 +91,15 @@ function Erro({ children }: { children: string | null }) {
 }
 
 function Selo({ cor, children }: { cor: string; children: string }) {
-  return <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-bold", cor)}>{children}</span>;
+  return <span className={cn("inline-flex items-center whitespace-nowrap rounded-[5px] px-2 py-1 text-[11px] font-bold", cor)}>{children}</span>;
+}
+
+// tabela no computador (lg); abaixo disso cada produto vira um cartão com o rótulo de cada campo
+const COLUNAS = "lg:grid lg:grid-cols-[minmax(0,1fr)_7.5rem_6.5rem_8.5rem_6rem_2.75rem] lg:items-center lg:gap-3 lg:px-4";
+const CELULA = "flex min-w-0 items-center justify-between gap-3 py-1.5 lg:block lg:py-0";
+
+function Rotulo({ children }: { children: string }) {
+  return <span className="flex-none text-xs text-admin-muted-foreground lg:hidden">{children}</span>;
 }
 
 /** Aba "Básico": mesma no cadastro e na edição. */
@@ -243,6 +250,7 @@ export function AdminCardapioView({
   const [filtroCategoria, setFiltroCategoria] = useState("Todas");
   const [situacao, setSituacao] = useState<FiltroSituacao>("todos");
   const inputArquivoRef = useRef<HTMLInputElement>(null);
+  const filtrosRef = useRef<HTMLDivElement>(null);
 
   const preview = useMemo(() => (imagemArquivo ? URL.createObjectURL(imagemArquivo) : null), [imagemArquivo]);
   useEffect(() => {
@@ -454,81 +462,98 @@ export function AdminCardapioView({
     const e = estoque?.disponivel ? estoquePorId.get(p.id) : undefined;
     const pausado = !p.disponivel_hoje && !p.rascunho;
     const Principal = onEditar ? "button" : "div";
+    const semIngrediente = faltaIngrediente.has(p.id) && !p.rascunho;
     return (
-      <li key={p.id} className="flex items-center gap-2 px-3 py-2.5 sm:gap-4 sm:px-4">
-        <div className="min-w-0 flex-1">
-          <Principal
-            {...(onEditar ? { type: "button" as const, onClick: () => iniciarEdicao(p) } : {})}
-            className={cn("flex w-full min-w-0 items-center gap-3 rounded-lg text-left", onEditar && "hover:bg-admin-muted/60")}
-          >
-            <span className={cn("size-12 flex-none overflow-hidden rounded-lg bg-admin-muted sm:size-14", pausado && "grayscale")}>
-              {p.imagem_url && (
-                // eslint-disable-next-line @next/next/no-img-element -- lista admin, sem necessidade dos recursos do next/image
-                <img src={p.imagem_url} alt="" className="h-full w-full object-cover" />
-              )}
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="line-clamp-2 break-words font-extrabold text-admin-foreground">{p.nome}</span>
-              <span className="mt-0.5 block text-sm font-bold tabular-nums text-admin-foreground">
-                {p.tamanhos.length > 0 ? p.tamanhos.map((t) => `${t.nome} ${formatMoney(precoBase(t))}`).join(" · ") : formatMoney(precoBase(p))}
+      <li key={p.id} className={cn("relative rounded-mv border border-admin-border bg-admin-card px-3 py-2 lg:rounded-none lg:border-0 lg:border-t lg:py-2.5", COLUNAS)}>
+        <Principal
+          {...(onEditar ? { type: "button" as const, onClick: () => iniciarEdicao(p) } : {})}
+          className={cn("flex min-h-14 w-full min-w-0 items-center gap-3 rounded-lg pr-11 text-left max-lg:mb-1 max-lg:border-b max-lg:border-admin-border max-lg:pb-2 lg:pr-0", onEditar && "hover:bg-admin-muted/60")}
+        >
+          <span className={cn("size-13 flex-none overflow-hidden rounded-lg bg-admin-muted", pausado && "grayscale")}>
+            {p.imagem_url && (
+              // eslint-disable-next-line @next/next/no-img-element -- lista admin, sem necessidade dos recursos do next/image
+              <img src={p.imagem_url} alt="" className="h-full w-full object-cover" />
+            )}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="line-clamp-2 break-words font-bold text-admin-foreground">{p.nome}</span>
+            {(p.grupos?.length ?? 0) > 0 && (
+              <span className="block text-xs text-admin-muted-foreground">
+                {p.grupos!.length} grupo{p.grupos!.length === 1 ? "" : "s"} de complementos
               </span>
-              {(p.grupos?.length ?? 0) > 0 && (
-                <span className="block text-xs text-admin-muted-foreground">
-                  {p.grupos!.length} grupo{p.grupos!.length === 1 ? "" : "s"} de complementos
-                </span>
-              )}
-              <span className="mt-1 flex flex-wrap gap-1 empty:hidden">
-                {p.rascunho && <Selo cor={FUNDO_SITUACAO.pendente}>Rascunho do iFood</Selo>}
-                {faltaIngrediente.has(p.id) && !p.rascunho && <Selo cor={FUNDO_SITUACAO.erro}>Sem ingrediente</Selo>}
-                {emPromocao(p) && <Selo cor={FUNDO_SITUACAO.pronto}>Em promoção</Selo>}
-                {ifood?.vinculados.includes(p.id) && <Selo cor="bg-admin-muted text-admin-muted-foreground">No iFood</Selo>}
-              </span>
-            </span>
-          </Principal>
-          {e?.ativo && (
-            <button type="button" onClick={() => iniciarEdicao(p, "estoque")} aria-label={`Abrir estoque de ${p.nome}`} className="ml-[60px] flex min-h-9 items-center gap-2 rounded-lg px-1 text-left hover:bg-admin-muted sm:ml-[68px]">
-              <span className="text-sm font-extrabold tabular-nums text-admin-foreground">{e.previsao.disponivel} un.</span>
-              <SeloSituacao situacao={e.previsao.situacao} />
-            </button>
-          )}
-          {p.rascunho && onPublicar && (
-            <Button size="sm" variant="outline" className="ml-[60px] mt-1 sm:ml-[68px]" onClick={() => onPublicar(p.id)}>
-              Publicar
-            </Button>
-          )}
+            )}
+          </span>
+        </Principal>
+        <div className={CELULA}>
+          <Rotulo>Categoria</Rotulo>
+          <span className="block min-w-0 truncate text-sm text-admin-foreground">{p.categoria?.trim() || "Sem categoria"}</span>
         </div>
-        <label className="flex min-h-11 flex-none cursor-pointer flex-col items-center justify-center gap-1 sm:w-20">
-          <Switch aria-label={`${p.nome}: disponível hoje`} checked={p.disponivel_hoje} onCheckedChange={() => onToggleDisponivel(p.id)} />
-          <span className={cn("text-[11px] font-bold", p.disponivel_hoje ? "text-sit-pronto" : "text-sit-erro")}>{p.disponivel_hoje ? "Disponível" : "Pausado"}</span>
-        </label>
-        <DropdownMenu modal={false}>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className="size-11 flex-none" aria-label={`Mais ações de ${p.nome}`}>
-              <MoreHorizontal className="size-5" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            {onEditar && (
-              <DropdownMenuItem onSelect={() => iniciarEdicao(p)}>
-                <Pencil /> Editar
-              </DropdownMenuItem>
+        <div className={CELULA}>
+          <Rotulo>Preço</Rotulo>
+          <span className="block text-right text-sm font-bold tabular-nums text-admin-foreground lg:text-left">
+            {p.tamanhos.length > 0
+              ? p.tamanhos.map((t) => (
+                  <span key={t.id} className="block whitespace-nowrap">{t.nome} {formatMoney(precoBase(t))}</span>
+                ))
+              : formatMoney(precoBase(p))}
+          </span>
+        </div>
+        <div className={CELULA}>
+          <Rotulo>Status</Rotulo>
+          <div className="flex min-w-0 flex-wrap items-center justify-end gap-1 lg:justify-start">
+            {p.rascunho ? <Selo cor={FUNDO_SITUACAO.pendente}>Rascunho do iFood</Selo> : semIngrediente ? <Selo cor={FUNDO_SITUACAO.erro}>Sem ingrediente</Selo> : <Selo cor={FUNDO_SITUACAO.pronto}>Ativo</Selo>}
+            {emPromocao(p) && <Selo cor={FUNDO_SITUACAO.entrega}>Em promoção</Selo>}
+            {ifood?.vinculados.includes(p.id) && <Selo cor="bg-admin-muted text-admin-muted-foreground">No iFood</Selo>}
+            {e?.ativo && (
+              <button type="button" onClick={() => iniciarEdicao(p, "estoque")} aria-label={`Abrir estoque de ${p.nome}`} className="flex min-h-9 flex-wrap items-center justify-end gap-1 rounded-lg text-left hover:bg-admin-muted lg:justify-start">
+                <span className="text-xs font-bold tabular-nums text-admin-foreground">{e.previsao.disponivel} un.</span>
+                <SeloSituacao situacao={e.previsao.situacao} className="rounded-[5px] px-2 text-[11px] font-bold" />
+              </button>
             )}
-            {onEditar && estoque?.disponivel && (
-              <DropdownMenuItem onSelect={() => iniciarEdicao(p, "estoque")}>
-                <Boxes /> {e?.ativo ? "Estoque" : "Controlar estoque"}
-              </DropdownMenuItem>
+            {p.rascunho && onPublicar && (
+              <Button size="sm" variant="outline" onClick={() => onPublicar(p.id)}>
+                Publicar
+              </Button>
             )}
-            {ifood && !p.rascunho && (
-              <DropdownMenuItem onSelect={() => setIfoodEnviar(p)}>
-                <UploadCloud /> {ifood.vinculados.includes(p.id) ? "Atualizar no iFood" : "Enviar ao iFood"}
+          </div>
+        </div>
+        <div className={CELULA}>
+          <Rotulo>Disponível</Rotulo>
+          <label className="flex min-h-11 cursor-pointer items-center gap-2 lg:flex-col lg:items-start lg:justify-center lg:gap-1">
+            <Switch aria-label={`${p.nome}: disponível hoje`} checked={p.disponivel_hoje} onCheckedChange={() => onToggleDisponivel(p.id)} />
+            <span className={cn("text-[11px] font-bold", p.disponivel_hoje ? "text-sit-pronto" : "text-sit-erro")}>{p.disponivel_hoje ? "Disponível" : "Pausado"}</span>
+          </label>
+        </div>
+        <div className="max-lg:absolute max-lg:right-1.5 max-lg:top-3">
+          <DropdownMenu modal={false}>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon" className="size-11 flex-none" aria-label={`Mais ações de ${p.nome}`}>
+                <MoreHorizontal className="size-5" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              {onEditar && (
+                <DropdownMenuItem onSelect={() => iniciarEdicao(p)}>
+                  <Pencil /> Editar
+                </DropdownMenuItem>
+              )}
+              {onEditar && estoque?.disponivel && (
+                <DropdownMenuItem onSelect={() => iniciarEdicao(p, "estoque")}>
+                  <Boxes /> {e?.ativo ? "Estoque" : "Controlar estoque"}
+                </DropdownMenuItem>
+              )}
+              {ifood && !p.rascunho && (
+                <DropdownMenuItem onSelect={() => setIfoodEnviar(p)}>
+                  <UploadCloud /> {ifood.vinculados.includes(p.id) ? "Atualizar no iFood" : "Enviar ao iFood"}
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuSeparator />
+              <DropdownMenuItem className="text-admin-destructive" onSelect={() => setRemovendo(p)}>
+                <Trash2 /> Remover
               </DropdownMenuItem>
-            )}
-            <DropdownMenuSeparator />
-            <DropdownMenuItem className="text-admin-destructive" onSelect={() => setRemovendo(p)}>
-              <Trash2 /> Remover
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
       </li>
     );
   }
@@ -538,6 +563,7 @@ export function AdminCardapioView({
       <div className="space-y-4">
         <PageHeader
           title="Cardápio"
+          description="Gerencie produtos, categorias e disponibilidade."
           action={
             <div className="flex flex-wrap gap-2">
               {ifood && (
@@ -584,74 +610,91 @@ export function AdminCardapioView({
           </Panel>
         ) : (
           <>
-            <div className="space-y-2">
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                <SearchBox placeholder="Buscar produto" value={busca} onChange={setBusca} />
-                <select aria-label="Filtrar por categoria" value={filtroCategoria} onChange={(e) => setFiltroCategoria(e.target.value)} className={cn(campoSelect, "sm:w-52 lg:hidden")}>
-                  <option>Todas</option>
-                  {todasCategorias.map((c) => (
-                    <option key={c}>{c}</option>
-                  ))}
-                </select>
-              </div>
-              <Chips
-                rotulo="Filtrar por situação"
-                valor={situacao}
-                onChange={(v) => setSituacao(v === situacao ? "todos" : v)}
-                itens={(
+            <div ref={filtrosRef} className="flex scroll-mt-24 flex-wrap items-center gap-2.5">
+              <SearchBox placeholder="Buscar produto" value={busca} onChange={setBusca} className="sm:w-full lg:w-auto lg:min-w-56 lg:flex-1" />
+              <select aria-label="Filtrar por categoria" value={filtroCategoria} onChange={(e) => setFiltroCategoria(e.target.value)} className={cn(campoSelect, "w-auto min-w-0 flex-1 font-bold max-sm:px-2 max-sm:text-xs lg:w-56 lg:flex-none")}>
+                <option value="Todas">Todas as categorias</option>
+                {todasCategorias.map((c) => (
+                  <option key={c}>{c}</option>
+                ))}
+                {contagemCategorias.has("Sem categoria") && <option>Sem categoria</option>}
+              </select>
+              <select aria-label="Filtrar por situação" value={situacao} onChange={(e) => setSituacao(e.target.value as FiltroSituacao)} className={cn(campoSelect, "w-auto min-w-0 flex-1 font-bold max-sm:px-2 max-sm:text-xs lg:w-48 lg:flex-none")}>
+                {(
                   [
-                    { valor: "todos", rotulo: "Todos", contador: contagemSituacao.todos },
-                    { valor: "disponiveis", rotulo: "Disponíveis", contador: contagemSituacao.disponiveis },
-                    { valor: "pausados", rotulo: "Pausados", contador: contagemSituacao.pausados },
-                    { valor: "estoque", rotulo: "Repor", contador: contagemSituacao.estoque },
-                    { valor: "rascunhos", rotulo: "Rascunhos", contador: contagemSituacao.rascunhos },
-                  ] as { valor: FiltroSituacao; rotulo: string; contador: number }[]
-                ).filter((i) => i.valor === "todos" || i.valor === "disponiveis" || i.valor === situacao || i.contador > 0)}
-              />
+                    { valor: "todos", rotulo: "Todos os status" },
+                    { valor: "disponiveis", rotulo: "Disponíveis" },
+                    { valor: "pausados", rotulo: "Pausados" },
+                    { valor: "estoque", rotulo: "Repor" },
+                    { valor: "rascunhos", rotulo: "Rascunhos" },
+                  ] as { valor: FiltroSituacao; rotulo: string }[]
+                )
+                  .filter((i) => i.valor === "todos" || i.valor === "disponiveis" || i.valor === situacao || contagemSituacao[i.valor] > 0)
+                  .map((i) => (
+                    <option key={i.valor} value={i.valor}>
+                      {i.rotulo} ({contagemSituacao[i.valor]})
+                    </option>
+                  ))}
+              </select>
             </div>
 
-            <div className="lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:items-start lg:gap-4">
-              <nav aria-label="Categorias" className="sticky top-20 hidden max-h-[70vh] space-y-1 overflow-y-auto lg:block">
-                {["Todas", ...todasCategorias.filter((c) => contagemCategorias.has(c) || c === filtroCategoria), ...(contagemCategorias.has("Sem categoria") ? ["Sem categoria"] : [])].map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    aria-pressed={filtroCategoria === c}
-                    onClick={() => setFiltroCategoria(c)}
-                    className={cn("flex min-h-10 w-full items-center justify-between gap-2 rounded-lg px-3 text-left text-sm font-bold", filtroCategoria === c ? "bg-admin-foreground text-admin-card" : "text-admin-muted-foreground hover:bg-admin-muted")}
-                  >
-                    <span className="truncate">{c}</span>
-                    <span className="tabular-nums">{c === "Todas" ? produtos.length : (contagemCategorias.get(c) ?? 0)}</span>
-                  </button>
-                ))}
-              </nav>
-
+            <Panel className="max-lg:border-0 max-lg:bg-transparent max-lg:shadow-none lg:p-4">
+              <h2 className="mb-3 text-lg font-extrabold text-admin-foreground max-lg:px-0.5">Produtos</h2>
               {visiveis.length === 0 ? (
-                <Panel>
-                  <EmptyState illustration="menu" title="Nada encontrado" description="Ajuste a busca, a categoria ou a situação." />
-                </Panel>
+                <EmptyState illustration="menu" title="Nada encontrado" description="Ajuste a busca, a categoria ou a situação." />
               ) : (
-                <div className="min-w-0 space-y-3">
+                <>
+                  <div aria-hidden className={cn("hidden rounded-t-lg bg-admin-muted py-3 text-[11px] font-bold uppercase tracking-wide text-admin-muted-foreground", COLUNAS)}>
+                    <span>Produto</span>
+                    <span>Categoria</span>
+                    <span>Preço</span>
+                    <span>Status</span>
+                    <span>Disponível</span>
+                  </div>
                   {porCategoria.map(([nomeCategoria, lista]) => {
                     const fechada = recolhidas.has(nomeCategoria);
                     return (
-                      <Panel key={nomeCategoria} className="overflow-hidden">
-                        <h2>
-                          <button type="button" aria-expanded={!fechada} onClick={() => alternarCategoria(nomeCategoria)} className="flex min-h-11 w-full items-center gap-2 border-b border-admin-border px-4 text-left hover:bg-admin-muted/60">
-                            <ChevronDown className={cn("size-4 flex-none transition-transform", fechada && "-rotate-90")} />
-                            <span className="min-w-0 flex-1 truncate text-base font-extrabold text-admin-foreground">{nomeCategoria}</span>
+                      <section key={nomeCategoria} className="max-lg:mb-3 lg:border-t lg:border-admin-border">
+                        <h3>
+                          <button type="button" aria-expanded={!fechada} onClick={() => alternarCategoria(nomeCategoria)} className="flex min-h-11 w-full items-center gap-2 text-left hover:bg-admin-muted/60 max-lg:px-0.5 lg:px-4">
+                            <ChevronDown className={cn("size-4 flex-none transition-transform motion-reduce:transition-none", fechada && "-rotate-90")} />
+                            <span className="min-w-0 flex-1 truncate text-sm font-extrabold text-admin-foreground">{nomeCategoria}</span>
                             <span className="text-xs font-bold text-admin-muted-foreground">
                               {lista.filter((x) => x.disponivel_hoje).length}/{lista.length} disponíveis
                             </span>
                           </button>
-                        </h2>
-                        {!fechada && <ul className="divide-y divide-admin-border">{lista.map(linha)}</ul>}
-                      </Panel>
+                        </h3>
+                        {!fechada && <ul className="max-lg:space-y-2">{lista.map(linha)}</ul>}
+                      </section>
                     );
                   })}
-                </div>
+                </>
               )}
-            </div>
+            </Panel>
+
+            <Panel className="p-4">
+              <h2 className="mb-1 text-lg font-extrabold text-admin-foreground">Categorias</h2>
+              <nav aria-label="Categorias" className="divide-y divide-admin-border">
+                {["Todas", ...todasCategorias.filter((c) => contagemCategorias.has(c) || c === filtroCategoria), ...(contagemCategorias.has("Sem categoria") ? ["Sem categoria"] : [])].map((c) => {
+                  const total = c === "Todas" ? produtos.length : (contagemCategorias.get(c) ?? 0);
+                  return (
+                    <button
+                      key={c}
+                      type="button"
+                      aria-pressed={filtroCategoria === c}
+                      onClick={() => {
+                        setFiltroCategoria(c);
+                        filtrosRef.current?.scrollIntoView({ block: "start" });
+                      }}
+                      className={cn("flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-2 text-left text-sm", filtroCategoria === c ? "bg-acao-suave text-acao" : "text-admin-foreground hover:bg-admin-muted")}
+                    >
+                      <span className="min-w-0 truncate font-bold">{c === "Todas" ? "Todas as categorias" : c}</span>
+                      <span className="flex-none tabular-nums">{total} {total === 1 ? "produto" : "produtos"}</span>
+                    </button>
+                  );
+                })}
+              </nav>
+            </Panel>
           </>
         )}
       </div>
@@ -748,7 +791,7 @@ export function AdminCardapioView({
                 <Button size="sm" variant="outline" onClick={() => onPublicar(atual.id)}>Publicar</Button>
               </div>
             )}
-            <div className="px-4 pt-2 sm:px-6 [&>[role=tablist]]:overflow-y-hidden [&>[role=tablist]]:[scrollbar-width:none]">
+            <div className="px-4 pt-2 sm:px-6 [&>[role=tablist]]:overflow-y-hidden [&>[role=tablist]]:[scrollbar-width:none] max-sm:[&_[role=tab]]:px-1.5 max-sm:[&_[role=tab]]:text-[13px]">
               <Abas
                 itens={[
                   { valor: "basico", rotulo: "Básico" },
