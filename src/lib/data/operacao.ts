@@ -1,0 +1,156 @@
+// Leituras das telas gerenciais (só servidor). Toda consulta filtra por loja_id.
+import { modoDemo, vazia } from "@/lib/mock/demo/modo";
+import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
+import type { Lancamento } from "@/lib/operacao/analise";
+
+async function banco() {
+  const { createClient } = await import("@/lib/supabase/server");
+  return createClient();
+}
+
+/** Tabela que ainda não existe no banco (migration pendente). */
+const semTabela = (e: { code?: string } | null) => e?.code === "42P01" || e?.code === "PGRST205";
+
+export async function getCustosManuais(lojaId: string): Promise<Map<string, number>> {
+  const saida = new Map<string, number>();
+  if (modoDemo || !isSupabaseConfigured) return saida;
+  const { data, error } = await (await banco()).from("produto_custos").select("produto_id, tamanho_nome, insumos, embalagem, outros").eq("loja_id", lojaId);
+  if (error) console.error("produto_custos:", error.message);
+  for (const c of data ?? []) saida.set(`${c.produto_id}|${c.tamanho_nome ?? ""}`, Number(c.insumos) + Number(c.embalagem ?? 0) + Number(c.outros ?? 0));
+  return saida;
+}
+
+export interface Fornecedor {
+  id: string;
+  nome: string;
+  contato: string | null;
+  prazo_dias: number | null;
+  ativo: boolean;
+}
+
+export interface Compra {
+  id: string;
+  fornecedor_id: string | null;
+  data: string;
+  referencia: string | null;
+  status: "rascunho" | "recebida" | "cancelada";
+  itens: { ingrediente_id: string | null; produto_id: string | null; quantidade: number; unidade: string; custo_total: number | null }[];
+}
+
+export interface DadosCompras {
+  /** false = a migration de compras ainda não foi aplicada (ou a leitura falhou) */
+  disponivel: boolean;
+  fornecedores: Fornecedor[];
+  compras: Compra[];
+}
+
+export async function getDadosCompras(lojaId: string): Promise<DadosCompras> {
+  if (modoDemo) return { disponivel: true, ...(vazia(lojaId) ? { fornecedores: [], compras: [] } : (await import("@/lib/mock/demo/operacao")).demoCompras) };
+  if (!isSupabaseConfigured) return { disponivel: false, fornecedores: [], compras: [] };
+  const supabase = await banco();
+  const [f, c] = await Promise.all([
+    supabase.from("fornecedores").select("id, nome, contato, prazo_dias, ativo").eq("loja_id", lojaId).order("nome"),
+    supabase
+      .from("compras")
+      .select("id, fornecedor_id, data, referencia, status, compra_itens(ingrediente_id, produto_id, quantidade, unidade, custo_total)")
+      .eq("loja_id", lojaId)
+      .order("data", { ascending: false })
+      .order("criado_em", { ascending: false })
+      .limit(100),
+  ]);
+  if (f.error || c.error) {
+    if (!semTabela(f.error ?? c.error)) console.error("compras:", (f.error ?? c.error)!.message);
+    return { disponivel: false, fornecedores: [], compras: [] };
+  }
+  return {
+    disponivel: true,
+    fornecedores: f.data as Fornecedor[],
+    compras: c.data.map((x) => ({
+      ...x,
+      itens: x.compra_itens.map((i) => ({ ...i, quantidade: Number(i.quantidade), custo_total: i.custo_total === null ? null : Number(i.custo_total) })),
+    })) as unknown as Compra[],
+  };
+}
+
+export async function getLancamentos(lojaId: string): Promise<{ disponivel: boolean; lancamentos: Lancamento[] }> {
+  if (modoDemo) return { disponivel: true, lancamentos: vazia(lojaId) ? [] : (await import("@/lib/mock/demo/operacao")).demoLancamentos() };
+  if (!isSupabaseConfigured) return { disponivel: false, lancamentos: [] };
+  const supabase = await banco();
+  const linhas: Lancamento[] = [];
+  for (let de = 0; ; de += 1000) {
+    const { data, error } = await supabase
+      .from("lancamentos")
+      .select("id, tipo, categoria, descricao, valor, vencimento, pago_em, cancelado_em, compra_id")
+      .eq("loja_id", lojaId)
+      .order("vencimento", { ascending: false })
+      .order("id")
+      .range(de, de + 999);
+    if (error) {
+      if (!semTabela(error)) console.error("lancamentos:", error.message);
+      return { disponivel: false, lancamentos: [] };
+    }
+    linhas.push(...data.map((l) => ({ ...l, valor: Number(l.valor) })) as Lancamento[]);
+    if (data.length < 1000) return { disponivel: true, lancamentos: linhas };
+  }
+}
+
+export interface Consumo {
+  /** unidade base do ingrediente ou unidades do produto, por id */
+  porItem: Map<string, number>;
+  perdas: Map<string, number>;
+}
+
+/** Vendas e perdas registradas nas movimentações dos últimos `dias`. */
+export async function getConsumo(lojaId: string, dias = 15): Promise<Consumo> {
+  const porItem = new Map<string, number>();
+  const perdas = new Map<string, number>();
+  if (modoDemo) return vazia(lojaId) ? { porItem, perdas } : (await import("@/lib/mock/demo/operacao")).demoConsumo();
+  if (!isSupabaseConfigured) return { porItem, perdas };
+  const supabase = await banco();
+  const desde = new Date(Date.now() - dias * 86_400_000).toISOString();
+  for (const [tabela, coluna] of [["ingrediente_movimentos", "ingrediente_id"], ["estoque_movimentos", "produto_id"]] as const) {
+    for (let de = 0; ; de += 1000) {
+      const { data, error } = await supabase.from(tabela).select(`${coluna}, tipo, delta`).eq("loja_id", lojaId).in("tipo", ["venda", "perda"]).gte("criado_em", desde).order("id").range(de, de + 999);
+      if (error) {
+        console.error(tabela, error.message);
+        break;
+      }
+      for (const m of data as unknown as Record<string, string | number>[]) {
+        const alvo = m.tipo === "venda" ? porItem : perdas;
+        alvo.set(String(m[coluna]), (alvo.get(String(m[coluna])) ?? 0) + Math.abs(Number(m.delta)));
+      }
+      if (data.length < 1000) break;
+    }
+  }
+  return { porItem, perdas };
+}
+
+/** CMV registrado na venda (custo dos itens gravado no momento) entre duas datas. */
+export async function getCustoRegistrado(lojaId: string, de: string, ate: string): Promise<{ total: number; itens: number }> {
+  if (modoDemo) return vazia(lojaId) ? { total: 0, itens: 0 } : { total: 412.6, itens: 38 };
+  if (!isSupabaseConfigured) return { total: 0, itens: 0 };
+  const supabase = await banco();
+  let total = 0;
+  let itens = 0;
+  for (let ini = 0; ; ini += 1000) {
+    const { data, error } = await supabase
+      .from("pedido_item_custos")
+      .select("custo_unitario, pedido_itens!inner(quantidade), pedidos!inner(status, criado_em)")
+      .eq("loja_id", lojaId)
+      .in("pedidos.status", ["recebido", "em_preparo", "finalizado", "retirado"])
+      .gte("pedidos.criado_em", de)
+      .lt("pedidos.criado_em", ate)
+      .order("pedido_item_id")
+      .range(ini, ini + 999);
+    if (error) {
+      console.error("pedido_item_custos:", error.message);
+      break;
+    }
+    for (const c of data as unknown as { custo_unitario: number; pedido_itens: { quantidade: number } }[]) {
+      total += Number(c.custo_unitario) * c.pedido_itens.quantidade;
+      itens += c.pedido_itens.quantidade;
+    }
+    if (data.length < 1000) break;
+  }
+  return { total, itens };
+}

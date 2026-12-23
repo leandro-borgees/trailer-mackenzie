@@ -9,6 +9,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  ChevronDown,
   ChevronsLeft,
   ChevronsRight,
   CircleUserRound,
@@ -38,7 +39,7 @@ import { SimboloMesaViva } from "@/components/ui/SimboloMesaViva";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 import { AvisoPagamento } from "@/components/admin/AvisoPagamento";
 import { EVENTO_ABRIR_ASSISTENTE, useGestao } from "./gestao-context";
-import { abaAtiva, gruposNav, localizarRota, type AdminAba, type AdminNavItem } from "./nav";
+import { abaAtiva, gruposNav, localizarRota, type AdminAba, type AdminNavGroup, type AdminNavItem } from "./nav";
 import { useMostrarAbaAtiva } from "./shared";
 
 export type { AdminNavItem } from "./nav";
@@ -83,28 +84,58 @@ function ChaveLoja({ aberto, foraDoHorario, onToggle }: { aberto?: boolean; fora
   );
 }
 
-function Menu({ itens, atual, compacto }: { itens: AdminNavItem[]; atual?: string; compacto?: boolean }) {
+function Menu({ grupos, atual, compacto }: { grupos: AdminNavGroup[]; atual?: string; compacto?: boolean }) {
+  const [fechados, setFechados] = useState<string[]>([]);
+  useEffect(() => {
+    try {
+      // o que foi recolhido só existe no navegador: lê depois de montar
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setFechados(JSON.parse(localStorage.getItem("mv-menu-fechados") ?? "[]"));
+    } catch {}
+  }, []);
+  const alternar = (g: string) =>
+    setFechados((v) => {
+      const novo = v.includes(g) ? v.filter((x) => x !== g) : [...v, g];
+      localStorage.setItem("mv-menu-fechados", JSON.stringify(novo));
+      return novo;
+    });
+
   return (
-    <nav className="flex-1 space-y-2 overflow-y-auto px-2.5 py-4" aria-label="Navegação principal">
-      {itens.map((item) => {
-        const ativo = item.href === atual;
-        const Icon = item.icon;
+    <nav className="flex-1 overflow-y-auto px-3 py-3" aria-label="Navegação principal">
+      {grupos.map((g) => {
+        // o grupo da tela atual nunca fica escondido
+        const aberto = compacto || !fechados.includes(g.label) || g.items.some((i) => i.href === atual);
         return (
-          <Link
-            key={item.href}
-            href={item.href}
-            title={compacto ? item.label : undefined}
-            aria-label={compacto ? item.label : undefined}
-            aria-current={ativo ? "page" : undefined}
-            className={cn(
-              "flex min-h-12 w-full items-center gap-3.5 rounded-lg px-3.5 text-base font-semibold transition-colors",
-              compacto && "justify-center px-0",
-              ativo ? "bg-mv-ativo text-navy" : "text-admin-sidebar-foreground hover:bg-admin-muted",
+          <div key={g.label} className="mb-2">
+            {!compacto && g.items.length > 1 && (
+              <button type="button" aria-expanded={aberto} onClick={() => alternar(g.label)} className="flex min-h-8 w-full items-center justify-between rounded-md px-3 text-xs font-bold text-admin-sidebar-muted hover:bg-admin-muted">
+                {g.label}
+                <ChevronDown className={cn("size-3.5 transition-transform", !aberto && "-rotate-90")} />
+              </button>
             )}
-          >
-            <Icon className="size-5 shrink-0" strokeWidth={1.8} />
-            {!compacto && <span className="truncate">{item.label}</span>}
-          </Link>
+            {aberto &&
+              g.items.map((item) => {
+                const ativo = item.href === atual;
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    title={compacto ? item.label : undefined}
+                    aria-label={compacto ? item.label : undefined}
+                    aria-current={ativo ? "page" : undefined}
+                    className={cn(
+                      "flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-[0.95rem] font-semibold transition-colors",
+                      compacto && "justify-center px-0",
+                      ativo ? "bg-mv-ativo text-navy" : "text-admin-sidebar-foreground hover:bg-admin-muted",
+                    )}
+                  >
+                    <Icon className="size-5 shrink-0" strokeWidth={1.8} />
+                    {!compacto && <span className="truncate">{item.label}</span>}
+                  </Link>
+                );
+              })}
+          </div>
         );
       })}
     </nav>
@@ -392,7 +423,7 @@ export function AppShell({
   }, [grupos, aberto, onToggleAberto, sair, router]);
 
   // Início, Pedidos, Cardápio
-  const barra = [todos[0], todos[1], todos[2]];
+  const barra = ["Visão geral", "Pedidos", "Cardápio"].map((l) => todos.find((i) => i.label === l)!);
   const naBarra = barra.some((a) => a.href === rota?.item.href);
 
   return (
@@ -449,10 +480,10 @@ export function AppShell({
       <aside
         className={cn(
           "mv-navy bg-mv-lateral fixed bottom-0 left-0 top-[72px] z-20 hidden flex-col text-admin-sidebar-foreground md:flex",
-          recolhido ? "w-[68px]" : "w-[218px]",
+          recolhido ? "w-[68px]" : "w-[248px]",
         )}
       >
-        <Menu itens={todos} atual={rota?.item.href} compacto={recolhido} />
+        <Menu grupos={grupos} atual={rota?.item.href} compacto={recolhido} />
         <div className={cn("flex items-center gap-2 px-3 pb-3", recolhido ? "justify-center" : "justify-between")}>
           {!recolhido && <span className="min-w-0 truncate pl-2 text-xs text-admin-sidebar-muted">{nomeLoja}</span>}
           <button
@@ -467,7 +498,7 @@ export function AppShell({
         </div>
       </aside>
 
-      <div className={recolhido ? "md:pl-[68px]" : "md:pl-[218px]"}>
+      <div className={recolhido ? "md:pl-[68px]" : "md:pl-[248px]"}>
         {aberto === false && (
           <div className="flex flex-wrap items-center justify-between gap-2 bg-sit-erro-suave px-3 py-2 text-sm text-sit-erro sm:px-6">
             <p>
@@ -482,13 +513,13 @@ export function AppShell({
         {abas && !lateral && <AbasArea abas={abas} pathname={pathname} />}
         <div
           className={cn(
-            "mx-auto max-w-[1440px]",
+            "mx-auto max-w-[1760px]",
             lateral && "lg:grid lg:grid-cols-[180px_minmax(0,1fr)] lg:items-start lg:gap-2 lg:pl-6 lg:pt-6",
           )}
         >
           {abas && lateral && <AbasArea abas={abas} pathname={pathname} lateral />}
           {/* o espaço no fim deixa o botão de chat do iFood fora das últimas linhas */}
-          <main className={cn("min-w-0 p-3.5 pb-40 md:p-6 md:pb-24", lateral && "lg:pt-0")}>{children}</main>
+          <main className={cn("min-w-0 p-4 pb-40 md:p-6 md:pb-24 xl:p-8 xl:pb-24", lateral && "lg:pt-0")}>{children}</main>
         </div>
       </div>
 

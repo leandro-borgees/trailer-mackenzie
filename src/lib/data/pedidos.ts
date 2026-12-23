@@ -81,3 +81,51 @@ export async function getPedidosAdmin(lojaId: string): Promise<PedidoAdmin[]> {
 
   return montarPedidosAdmin(pedidos, itens ?? [], perfis ?? [], (pendencias ?? []) as { pedido_id: string; nome: string }[], semCobertura);
 }
+
+/** Leitura das telas Produção, Entregas e Ocorrências: ativos e os dos últimos 30 dias,
+ * paginada (o PostgREST corta em 1000 linhas, o que sumiria com itens sem aviso). */
+export async function getPedidosOperacao(lojaId: string): Promise<PedidoAdmin[]> {
+  if (modoDemo) return getPedidosAdmin(lojaId);
+  const { createClient } = await import("@/lib/supabase/server");
+  const supabase = await createClient();
+  const desde = new Date(Date.now() - 30 * 86_400_000).toISOString();
+  const PAGINA = 1000;
+
+  const pedidos: Parameters<typeof montarPedidosAdmin>[0] = [];
+  for (let de = 0; ; de += PAGINA) {
+    const { data, error } = await supabase
+      .from("vw_pedidos_admin")
+      .select("*")
+      .eq("loja_id", lojaId)
+      .or(`status.in.(recebido,em_preparo,finalizado),criado_em.gte.${desde}`)
+      .order("criado_em", { ascending: false })
+      .range(de, de + PAGINA - 1);
+    if (error) throw error;
+    pedidos.push(...(data ?? []));
+    if ((data ?? []).length < PAGINA) break;
+  }
+
+  const itens: PedidoItem[] = [];
+  const perfis: Parameters<typeof montarPedidosAdmin>[2] = [];
+  const pendencias: { pedido_id: string; nome: string }[] = [];
+  for (let i = 0; i < pedidos.length; i += 100) {
+    const lote = pedidos.slice(i, i + 100);
+    const ids = lote.map((p) => p.id);
+    const clientes = idsDeClientes(lote);
+    for (let de = 0; ; de += PAGINA) {
+      const { data, error } = await supabase.from("pedido_itens").select("*").in("pedido_id", ids).order("id").range(de, de + PAGINA - 1);
+      if (error) throw error;
+      itens.push(...(data ?? []));
+      if ((data ?? []).length < PAGINA) break;
+    }
+    const [perfisLote, semVinculo] = await Promise.all([
+      clientes.length ? supabase.from("perfis").select("id, nome, sobrenome, celular").in("id", clientes) : Promise.resolve({ data: [], error: null }),
+      supabase.from("estoque_sem_vinculo").select("pedido_id, nome").in("pedido_id", ids).is("resolvido_em", null),
+    ]);
+    if (perfisLote.error) throw perfisLote.error;
+    perfis.push(...(perfisLote.data ?? []));
+    pendencias.push(...((semVinculo.data ?? []) as { pedido_id: string; nome: string }[]));
+  }
+  const semCobertura = await lerSemCobertura(supabase, pedidos.map((p) => p.id));
+  return montarPedidosAdmin(pedidos, itens, perfis, pendencias, semCobertura);
+}

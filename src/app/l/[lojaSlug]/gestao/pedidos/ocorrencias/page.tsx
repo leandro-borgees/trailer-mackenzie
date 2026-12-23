@@ -1,0 +1,62 @@
+import { AppShell } from "@/components/admin/mesaviva/app-shell";
+import { notFound } from "next/navigation";
+import { getLojaPorSlug } from "@/lib/data/lojas";
+import { getPedidosOperacao } from "@/lib/data/pedidos";
+import { getDisputasPendentes } from "@/lib/data/disputas";
+import { etapaDoPedido, prazoDoPedido } from "@/lib/pedidos/quadro";
+import { numeroDoPedido } from "@/lib/operacao/visoes";
+import { Indicadores, PageHeader } from "@/components/admin/mesaviva/shared";
+import { AtualizaSozinho } from "@/components/admin/visoes/AtualizaSozinho";
+import { Bloco, Linha, Vazio, listaCls } from "@/components/admin/visoes/blocos";
+import { addDias, dataSP, inicioDoDiaSPemUTC } from "@/lib/fuso";
+import { formatDataHora, formatMoney } from "@/lib/format";
+import type { PedidoAdmin } from "@/lib/types";
+
+export default async function Ocorrencias({ params }: { params: Promise<{ lojaSlug: string }> }) {
+  const { lojaSlug } = await params;
+  const loja = await getLojaPorSlug(lojaSlug);
+  if (!loja) notFound();
+
+  const [pedidos, disputas] = await Promise.all([getPedidosOperacao(loja.id), getDisputasPendentes(loja.id)]);
+  const agora = new Date();
+  const inicio = addDias(inicioDoDiaSPemUTC(dataSP(agora)), -29).getTime();
+  const base = `/l/${lojaSlug}/gestao/pedidos`;
+  const emDisputa = pedidos.filter((p) => disputas.some((d) => d.pedido_id === p.id));
+  const atrasados = pedidos.filter((p) => etapaDoPedido(p) && (prazoDoPedido(p) ?? Infinity) < agora.getTime());
+  const estoque = pedidos.filter((p) => p.estoque_pendente?.length || p.sem_cobertura?.length);
+  const cancelados = pedidos.filter((p) => p.status === "cancelado" && Date.parse(p.criado_em) >= inicio);
+
+  const lista = (itens: PedidoAdmin[], vazio: string, detalhe: (p: PedidoAdmin) => string, fim: (p: PedidoAdmin) => string) =>
+    itens.length === 0 ? (
+      <Vazio>{vazio}</Vazio>
+    ) : (
+      <ul className={listaCls}>
+        {itens.map((p) => (
+          <Linha key={p.id} href={`${base}?pedido=${p.id}`} titulo={`${numeroDoPedido(p)} · ${p.cliente_nome}`} detalhe={detalhe(p)} fim={fim(p)} />
+        ))}
+      </ul>
+    );
+
+  return (
+    <AppShell lojaSlug={lojaSlug} nomeLoja={loja.nome}>
+    <div className="space-y-6">
+      <AtualizaSozinho />
+      <PageHeader title="Ocorrências" description="O que saiu do normal. Cada linha abre o pedido, com as ações permitidas." />
+      <Indicadores
+        itens={[
+          { rotulo: "Cliente pediu cancelar", valor: emDisputa.length, situacao: emDisputa.length ? "erro" : undefined },
+          { rotulo: "Atrasados agora", valor: atrasados.length, situacao: atrasados.length ? "erro" : undefined },
+          { rotulo: "Estoque a resolver", valor: estoque.length, situacao: estoque.length ? "preparo" : undefined },
+          { rotulo: "Cancelados em 30 dias", valor: cancelados.length, detalhe: formatMoney(cancelados.reduce((s, p) => s + Number(p.valor_total), 0)) },
+        ]}
+      />
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Bloco titulo="Precisa de resposta">{lista(emDisputa, "Nenhum pedido de cancelamento pendente.", () => "Cancelamento pedido pelo cliente", (p) => formatMoney(Number(p.valor_total)))}</Bloco>
+        <Bloco titulo="Atrasados">{lista(atrasados, "Nenhum atraso agora.", () => "Passou do prazo de preparo", (p) => `${Math.round((agora.getTime() - (prazoDoPedido(p) ?? 0)) / 60_000)} min`)}</Bloco>
+        <Bloco titulo="Estoque">{lista(estoque, "Nenhuma pendência de estoque nos pedidos.", (p) => [...(p.estoque_pendente ?? []).map((n) => `sem vínculo: ${n}`), ...(p.sem_cobertura ?? []).map((n) => `saldo negativo: ${n}`)].join(" · "), (p) => formatDataHora(p.criado_em))}</Bloco>
+        <Bloco titulo="Cancelados (30 dias)">{lista(cancelados.slice(0, 40), "Nenhum cancelamento no período.", (p) => p.origem_dados?.cancelamento?.motivo || "motivo não informado", (p) => formatDataHora(p.criado_em))}</Bloco>
+      </div>
+    </div>
+    </AppShell>
+  );
+}

@@ -1,0 +1,98 @@
+import Link from "next/link";
+import { AppShell } from "@/components/admin/mesaviva/app-shell";
+import { notFound } from "next/navigation";
+import { getLojaPorSlug } from "@/lib/data/lojas";
+import { getPedidosOperacao } from "@/lib/data/pedidos";
+import { etapaDoPedido, prazoDoPedido } from "@/lib/pedidos/quadro";
+import { itensAPreparar, numeroDoPedido, tempos } from "@/lib/operacao/visoes";
+import { Indicadores, PageHeader } from "@/components/admin/mesaviva/shared";
+import { AtualizaSozinho } from "@/components/admin/visoes/AtualizaSozinho";
+import { Bloco, Linha, Vazio, listaCls } from "@/components/admin/visoes/blocos";
+import { dataSP } from "@/lib/fuso";
+
+export default async function Producao({ params }: { params: Promise<{ lojaSlug: string }> }) {
+  const { lojaSlug } = await params;
+  const loja = await getLojaPorSlug(lojaSlug);
+  if (!loja) notFound();
+
+  const pedidos = await getPedidosOperacao(loja.id);
+  const agora = new Date();
+  const preparo = pedidos
+    .filter((p) => etapaDoPedido(p) === "preparo")
+    .sort((a, b) => (prazoDoPedido(a) ?? Date.parse(a.criado_em)) - (prazoDoPedido(b) ?? Date.parse(b.criado_em)));
+  const prontos = pedidos.filter((p) => etapaDoPedido(p) === "pronto");
+  const atrasados = preparo.filter((p) => (prazoDoPedido(p) ?? Infinity) < agora.getTime());
+  const hoje = pedidos.filter((p) => dataSP(new Date(p.criado_em)) === dataSP(agora) && p.status !== "cancelado");
+  const tempo = tempos(hoje.filter((p) => p.pronto_em && !p.origem_dados?.agendado_para).map((p) => [p.criado_em, p.pronto_em]));
+  const itens = itensAPreparar(preparo);
+  const base = `/l/${lojaSlug}/gestao/pedidos`;
+
+  return (
+    <AppShell lojaSlug={lojaSlug} nomeLoja={loja.nome}>
+    <div className="space-y-6">
+      <AtualizaSozinho />
+      <PageHeader title="Produção" description="O que a cozinha precisa fazer agora. Atualiza sozinho; marcar pronto continua na fila de Pedidos." />
+      <Indicadores
+        itens={[
+          { rotulo: "Em preparo agora", valor: preparo.length, detalhe: `${itens.reduce((s, i) => s + i.quantidade, 0)} itens` },
+          { rotulo: "Atrasados agora", valor: atrasados.length, situacao: atrasados.length ? "erro" : undefined },
+          { rotulo: "Do pedido ao pronto, hoje", valor: tempo.mediana === null ? "—" : `${tempo.mediana} min`, detalhe: tempo.amostra ? `mediana de ${tempo.amostra}; 9 em 10 em até ${tempo.p90} min` : "sem horários hoje" },
+        ]}
+      />
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <Bloco titulo="Itens a preparar" detalhe="Somados entre os pedidos em preparo. Tamanho, adicional ou observação diferentes ficam separados.">
+          {itens.length === 0 ? (
+            <Vazio>Nada em preparo agora.</Vazio>
+          ) : (
+            <ul className={listaCls}>
+              {itens.map((i) => (
+                <Linha
+                  key={i.chave}
+                  titulo={<><span className="mr-3 inline-block min-w-10 text-xl font-extrabold tabular-nums">{i.quantidade}×</span>{i.nome}</>}
+                  detalhe={i.detalhes.join(" · ") || undefined}
+                  fim={`${i.pedidos.length} ${i.pedidos.length === 1 ? "pedido" : "pedidos"}`}
+                />
+              ))}
+            </ul>
+          )}
+        </Bloco>
+        <div className="space-y-6">
+          <Bloco titulo="Ordem de saída" detalhe="Prazo mais curto primeiro.">
+            {preparo.length === 0 ? (
+              <Vazio>Fila de preparo vazia.</Vazio>
+            ) : (
+              <ul className={listaCls}>
+                {preparo.map((p) => {
+                  const prazo = prazoDoPedido(p);
+                  const resta = prazo === null ? null : Math.round((prazo - agora.getTime()) / 60_000);
+                  return (
+                    <Linha
+                      key={p.id}
+                      href={`${base}?pedido=${p.id}`}
+                      titulo={`${numeroDoPedido(p)} · ${p.cliente_nome}`}
+                      detalhe={p.itens.map((i) => `${i.quantidade}× ${i.nome_produto_no_momento}`).join(", ")}
+                      fim={resta === null ? "sem prazo" : resta < 0 ? `atrasado ${-resta} min` : `${resta} min`}
+                      erro={resta !== null && resta < 0}
+                    />
+                  );
+                })}
+              </ul>
+            )}
+          </Bloco>
+          <Bloco titulo="Prontos aguardando" acao={<Link href={`/l/${lojaSlug}/gestao/entregas`} className="text-sm font-bold underline">Ver Entregas</Link>}>
+            {prontos.length === 0 ? (
+              <Vazio>Nenhum pedido pronto esperando.</Vazio>
+            ) : (
+              <ul className={listaCls}>
+                {prontos.map((p) => (
+                  <Linha key={p.id} href={`${base}?pedido=${p.id}`} titulo={`${numeroDoPedido(p)} · ${p.cliente_nome}`} fim={p.pronto_em ? `há ${Math.max(0, Math.round((agora.getTime() - Date.parse(p.pronto_em)) / 60_000))} min` : undefined} />
+                ))}
+              </ul>
+            )}
+          </Bloco>
+        </div>
+      </div>
+    </div>
+    </AppShell>
+  );
+}

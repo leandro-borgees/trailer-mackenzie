@@ -250,6 +250,10 @@ export function AdminPedidosView({
   const contaFiltro = params.get("conta") ?? "";
   const filtro = params.get("filtro");
   const abertoId = params.get("pedido");
+  function sairDoBalcao() {
+    setBalcao(false);
+    if (new URLSearchParams(window.location.search).has("modo")) naUrl({ modo: null });
+  }
   function naUrl(mudancas: Record<string, string | null>, novaEntrada = false) {
     const p = new URLSearchParams(window.location.search);
     for (const [k, v] of Object.entries(mudancas)) {
@@ -278,7 +282,14 @@ export function AdminPedidosView({
   const [motivoRecusa, setMotivoRecusa] = useState("");
   const [respondendo, setRespondendo] = useState(false);
   const [agora, setAgora] = useState(() => Date.now());
-  const [balcao, setBalcao] = useState(false);
+  // o item "Balcão" do menu abre a fila já no Modo Balcão (?modo=balcao)
+  const modo = params.get("modo");
+  const [balcao, setBalcao] = useState(() => modo === "balcao");
+  const [modoVisto, setModoVisto] = useState(modo);
+  if (modo !== modoVisto) {
+    setModoVisto(modo);
+    if (modo === "balcao") setBalcao(true);
+  }
   const soColeta = filtro === "coleta";
   const expedicao = filtro === "expedicao" || soColeta;
   const [abaEscolhida, setAbaMobile] = useState<Coluna>(atalho === "coleta" || atalho === "expedicao" ? "pronto" : "preparo");
@@ -523,9 +534,10 @@ export function AdminPedidosView({
           fecharDetalhe();
         }
       } else if (tecla === "f" && !algumDialogo) {
-        setBalcao((v) => !v);
+        if (balcao) sairDoBalcao();
+        else setBalcao(true);
       } else if (e.key === "Escape" && balcao && !algumDialogo) {
-        setBalcao(false);
+        sairDoBalcao();
       }
     }
     window.addEventListener("keydown", onKey);
@@ -900,7 +912,7 @@ export function AdminPedidosView({
                 </label>
               )}
               {chaveImpressao}
-              <Button variant="outline" className="h-11" onClick={() => setBalcao(false)}>
+              <Button variant="outline" className="h-11" onClick={sairDoBalcao}>
                 <Minimize2 /> Sair do Modo Balcão <kbd className="ml-1 hidden rounded bg-admin-muted px-1.5 text-xs sm:inline">Esc</kbd>
               </Button>
             </div>

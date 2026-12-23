@@ -1,0 +1,121 @@
+// Desempenho por período, segmentos de clientes, reposição e resultado. Puro: sem banco.
+import type { PedidoRelatorio } from "@/lib/relatorios";
+import { dataSP, inicioDoDiaSPemUTC, addDias } from "@/lib/fuso";
+
+export interface Janela {
+  de: number;
+  ate: number;
+  antesDe: number;
+  antesAte: number;
+}
+
+/** Janela pedida e a anterior equivalente. Período em andamento compara só até a mesma hora. */
+export function janela(periodo: string, agora: Date, de?: string, ate?: string): Janela & { rotulo: string; periodo: string } {
+  const hoje = inicioDoDiaSPemUTC(dataSP(agora));
+  const DATA = /^\d{4}-\d{2}-\d{2}$/;
+  let ini: Date;
+  let fim: Date;
+  let rotulo: string;
+  if (periodo === "custom" && de && ate && DATA.test(de) && DATA.test(ate) && de <= ate) {
+    ini = inicioDoDiaSPemUTC(de);
+    fim = new Date(Math.min(addDias(inicioDoDiaSPemUTC(ate), 1).getTime(), agora.getTime()));
+    rotulo = `${de.split("-").reverse().join("/")} a ${ate.split("-").reverse().join("/")}`;
+  } else if (periodo === "ontem") {
+    ini = addDias(hoje, -1);
+    fim = hoje;
+    rotulo = "Ontem";
+  } else {
+    const dias = periodo === "7" ? 7 : periodo === "30" ? 30 : 1;
+    periodo = dias === 1 ? "hoje" : String(dias);
+    ini = addDias(hoje, -(dias - 1));
+    fim = agora;
+    rotulo = dias === 1 ? "Hoje" : `Últimos ${dias} dias`;
+  }
+  const passo = Math.max(1, Math.ceil((fim.getTime() - ini.getTime()) / 86_400_000)) * 86_400_000;
+  return { periodo, rotulo, de: ini.getTime(), ate: fim.getTime(), antesDe: ini.getTime() - passo, antesAte: fim.getTime() - passo };
+}
+
+/** Variação contra o período anterior; sem base de comparação devolve null (nunca "infinito"). */
+export function variacao(atual: number, antes: number): number | null {
+  return antes > 0 ? (atual - antes) / antes : null;
+}
+
+export function resumo(pedidos: PedidoRelatorio[]) {
+  const faturamento = pedidos.reduce((s, p) => s + p.valor_total, 0);
+  return { pedidos: pedidos.length, faturamento, ticket: pedidos.length ? faturamento / pedidos.length : 0 };
+}
+
+export function agrupar(pedidos: PedidoRelatorio[], chave: (p: PedidoRelatorio) => string) {
+  const m = new Map<string, { nome: string; pedidos: number; total: number }>();
+  for (const p of pedidos) {
+    const nome = chave(p);
+    const g = m.get(nome) ?? { nome, pedidos: 0, total: 0 };
+    g.pedidos++;
+    g.total += p.valor_total;
+    m.set(nome, g);
+  }
+  return [...m.values()];
+}
+
+export interface ClienteBase {
+  id: string;
+  nome: string;
+  celular: string | null;
+  origem: string;
+  pedidos: number;
+  total: number;
+  primeiro: string;
+  ultimo: string;
+}
+
+export const SEGMENTOS = {
+  novos: { rotulo: "Novos", criterio: "primeiro pedido nos últimos 30 dias, só um pedido" },
+  recorrentes: { rotulo: "Recorrentes", criterio: "2 pedidos ou mais, o último há menos de 45 dias" },
+  esfriando: { rotulo: "Para reativar", criterio: "2 pedidos ou mais e sem pedir há 45 dias ou mais" },
+  unicos: { rotulo: "Uma vez só", criterio: "um único pedido, há mais de 30 dias" },
+} as const;
+export type Segmento = keyof typeof SEGMENTOS;
+
+export function segmento(c: ClienteBase, agora: Date): Segmento {
+  const dias = (iso: string) => (agora.getTime() - Date.parse(iso)) / 86_400_000;
+  if (c.pedidos >= 2) return dias(c.ultimo) >= 45 ? "esfriando" : "recorrentes";
+  return dias(c.primeiro) <= 30 ? "novos" : "unicos";
+}
+
+/** Cobre o prazo do fornecedor mais uma semana de folga, além do mínimo. */
+export const FOLGA_DIAS = 7;
+export function sugestaoDeCompra(consumo15: number, saldo: number, minimo: number | null, prazoDias: number | null) {
+  const porDia = consumo15 / 15;
+  const alvo = (minimo ?? 0) + porDia * ((prazoDias ?? 0) + FOLGA_DIAS);
+  return { porDia, quantidade: Math.max(0, alvo - saldo), diasRestantes: porDia > 0 ? Math.max(0, saldo) / porDia : null };
+}
+
+export interface Lancamento {
+  id: string;
+  tipo: "despesa" | "receita";
+  categoria: string;
+  descricao: string;
+  valor: number;
+  vencimento: string;
+  pago_em: string | null;
+  cancelado_em: string | null;
+  compra_id: string | null;
+}
+
+export const CATEGORIA_INSUMOS = "Insumos e mercadorias";
+
+export function situacaoDoLancamento(l: Lancamento, hoje: string) {
+  if (l.cancelado_em) return "cancelado" as const;
+  if (l.pago_em) return "pago" as const;
+  return l.vencimento < hoje ? ("vencido" as const) : ("aberto" as const);
+}
+
+/** Despesas por competência (vencimento), sem as compras de insumo: elas entram como CMV. */
+export function despesasPorCategoria(lancamentos: Lancamento[], mes: string) {
+  const m = new Map<string, number>();
+  for (const l of lancamentos) {
+    if (l.cancelado_em || l.tipo !== "despesa" || l.categoria === CATEGORIA_INSUMOS || !l.vencimento.startsWith(mes)) continue;
+    m.set(l.categoria, (m.get(l.categoria) ?? 0) + l.valor);
+  }
+  return [...m].map(([categoria, valor]) => ({ categoria, valor })).sort((a, b) => b.valor - a.valor);
+}

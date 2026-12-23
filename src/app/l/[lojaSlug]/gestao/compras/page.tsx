@@ -1,0 +1,91 @@
+import { notFound } from "next/navigation";
+import { AppShell } from "@/components/admin/mesaviva/app-shell";
+import { PageHeader } from "@/components/admin/mesaviva/shared";
+import { Bloco, Chips, Linha, Vazio, listaCls } from "@/components/admin/visoes/blocos";
+import { getLojaPorSlug } from "@/lib/data/lojas";
+import { getConsumo, getDadosCompras } from "@/lib/data/operacao";
+import { getDadosDeEstoque } from "@/lib/data/estoque-operacao";
+import { FOLGA_DIAS, sugestaoDeCompra } from "@/lib/operacao/analise";
+import { formatarQtd } from "@/lib/insumos/calculo";
+import { modoDemo } from "@/lib/mock/demo/modo";
+import { dataSP } from "@/lib/fuso";
+import { Compras, Fornecedores, type ItemComprável } from "./ComprasForms";
+
+const ABAS = { compras: "Compras", reposicao: "Reposição", fornecedores: "Fornecedores" } as const;
+
+export default async function PaginaCompras({ params, searchParams }: { params: Promise<{ lojaSlug: string }>; searchParams: Promise<{ aba?: string }> }) {
+  const { lojaSlug } = await params;
+  const { aba: q } = await searchParams;
+  const aba = q === "fornecedores" || q === "reposicao" ? q : "compras";
+  const loja = await getLojaPorSlug(lojaSlug);
+  if (!loja) notFound();
+
+  const [dados, { estoque, insumos }, consumo] = await Promise.all([getDadosCompras(loja.id), getDadosDeEstoque(loja.id), getConsumo(loja.id)]);
+  const itens: ItemComprável[] = [
+    ...insumos.ingredientes.map((i) => ({ id: i.id, tipo: "ingrediente" as const, nome: i.nome, unidades: i.base === "g" ? ["kg", "g"] : i.base === "ml" ? ["L", "ml"] : ["un"] })),
+    ...estoque.produtos.filter((p) => p.ativo).map((p) => ({ id: p.produtoId, tipo: "produto" as const, nome: p.nome, unidades: ["un"] })),
+  ];
+
+  // o prazo vem do fornecedor da compra mais recente de cada item
+  const prazoDe = new Map<string, { prazo: number | null; fornecedor: string }>();
+  for (const c of dados.compras) {
+    const f = dados.fornecedores.find((x) => x.id === c.fornecedor_id);
+    if (!f || c.status === "cancelada") continue;
+    for (const i of c.itens) {
+      const id = i.ingrediente_id ?? i.produto_id!;
+      if (!prazoDe.has(id)) prazoDe.set(id, { prazo: f.prazo_dias, fornecedor: f.nome });
+    }
+  }
+  const reposicao = [
+    ...insumos.ingredientes.map((i) => ({ id: i.id, nome: i.nome, saldo: Number(i.saldo), minimo: i.minimo, prazo: prazoDe.get(i.id)?.prazo ?? null, qtd: (v: number) => formatarQtd(v, i.base) })),
+    ...estoque.produtos.filter((p) => p.ativo).map((p) => ({ id: p.produtoId, nome: p.nome, saldo: p.saldo, minimo: p.minimo, prazo: prazoDe.get(p.produtoId)?.prazo ?? p.prazoDias ?? null, qtd: (v: number) => `${Math.ceil(v)} un` })),
+  ].map((r) => ({ ...r, usado: consumo.porItem.get(r.id) ?? 0, ...sugestaoDeCompra(consumo.porItem.get(r.id) ?? 0, r.saldo, r.minimo, r.prazo), fornecedor: prazoDe.get(r.id)?.fornecedor }));
+  const comprar = reposicao.filter((r) => r.quantidade > 0).sort((a, b) => (a.diasRestantes ?? 9999) - (b.diasRestantes ?? 9999));
+  const semDados = reposicao.filter((r) => r.usado === 0 && r.minimo === null);
+
+  return (
+    <AppShell lojaSlug={lojaSlug} nomeLoja={loja.nome}>
+      <div className="space-y-6">
+        <PageHeader title="Compras e fornecedores" description="Entradas de mercadoria ligadas ao estoque e sugestão do que repor." />
+        <Chips ativo={aba} itens={Object.entries(ABAS).map(([id, rotulo]) => ({ id, rotulo, href: `?aba=${id}` }))} />
+        {aba === "reposicao" ? (
+          <>
+            <Bloco
+              titulo={`Comprar (${comprar.length})`}
+              detalhe={`Consumo médio dos últimos 15 dias. A sugestão cobre o prazo do fornecedor mais ${FOLGA_DIAS} dias, além do estoque mínimo. É só uma sugestão: nada é pedido automaticamente.`}
+            >
+              {comprar.length === 0 ? (
+                <Vazio>Nada para repor pelos critérios acima.</Vazio>
+              ) : (
+                <ul className={listaCls}>
+                  {comprar.map((r) => (
+                    <Linha
+                      key={r.id}
+                      titulo={r.nome}
+                      detalhe={`saldo ${r.qtd(r.saldo)} · usa ${r.qtd(r.porDia)} por dia · ${r.diasRestantes === null ? "sem consumo registrado" : `dura ${Math.floor(r.diasRestantes)} dias`} · ${r.prazo === null ? "prazo não informado" : `prazo ${r.prazo} dias`}${r.fornecedor ? ` · ${r.fornecedor}` : ""}`}
+                      fim={`comprar ${r.qtd(r.quantidade)}`}
+                      erro={r.saldo <= 0}
+                    />
+                  ))}
+                </ul>
+              )}
+            </Bloco>
+            {semDados.length > 0 && (
+              <Bloco titulo="Dados insuficientes" detalhe="Sem consumo em 15 dias e sem estoque mínimo: não há base para sugerir.">
+                <p className="leading-7">{semDados.map((r) => r.nome).join(" · ")}</p>
+              </Bloco>
+            )}
+          </>
+        ) : !dados.disponivel ? (
+          <Bloco titulo="Ainda não ligado">
+            <Vazio>O registro de compras e fornecedores precisa de uma atualização no banco de dados que ainda não foi aplicada. A aba Reposição já funciona.</Vazio>
+          </Bloco>
+        ) : aba === "fornecedores" ? (
+          <Fornecedores lojaId={loja.id} demo={modoDemo} fornecedores={dados.fornecedores} />
+        ) : (
+          <Compras lojaId={loja.id} demo={modoDemo} itens={itens} fornecedores={dados.fornecedores} compras={dados.compras} hoje={dataSP(new Date())} />
+        )}
+      </div>
+    </AppShell>
+  );
+}

@@ -13,8 +13,10 @@ interface LinhaPedido {
   origem: "proprio" | "ifood";
   pagamento_metodo: "pix" | "debito" | "credito" | null;
   cliente_id: string | null;
+  integracao_id: string | null;
+  tipo_entrega: string | null;
   taxa_entrega: number | string | null;
-  pedido_itens: { nome_produto_no_momento: string; quantidade: number; preco_no_momento: number | string; preco_original: number | string | null }[] | null;
+  pedido_itens: { produto_id: string | null; tamanho_nome: string | null; nome_produto_no_momento: string; quantidade: number; preco_no_momento: number | string; preco_original: number | string | null }[] | null;
 }
 
 /** Pedidos pagos dos últimos 90 dias (com itens), pro filtro de período ser feito na tela. */
@@ -29,7 +31,7 @@ export async function getPedidosParaRelatorio(lojaId: string): Promise<PedidoRel
     const { data, error } = await supabase
       .from("pedidos")
       .select(
-        "id, valor_total, criado_em, origem, pagamento_metodo, cliente_id, taxa_entrega, pedido_itens(nome_produto_no_momento, quantidade, preco_no_momento, preco_original)",
+        "id, valor_total, criado_em, origem, pagamento_metodo, cliente_id, integracao_id, tipo_entrega, taxa_entrega, pedido_itens(produto_id, tamanho_nome, nome_produto_no_momento, quantidade, preco_no_momento, preco_original)",
       )
       .eq("loja_id", lojaId)
       .in("status", STATUS_PAGOS)
@@ -49,9 +51,13 @@ export async function getPedidosParaRelatorio(lojaId: string): Promise<PedidoRel
     origem: p.origem,
     pagamento_metodo: p.pagamento_metodo,
     cliente_id: p.cliente_id,
+    integracao_id: p.integracao_id,
+    tipo_entrega: p.tipo_entrega,
     taxa_entrega: Number(p.taxa_entrega ?? 0),
     itens: (p.pedido_itens ?? []).map((i) => ({
       nome: i.nome_produto_no_momento,
+      produto_id: i.produto_id,
+      tamanho: i.tamanho_nome,
       quantidade: i.quantidade,
       preco: Number(i.preco_no_momento),
       preco_original: i.preco_original === null ? undefined : Number(i.preco_original),

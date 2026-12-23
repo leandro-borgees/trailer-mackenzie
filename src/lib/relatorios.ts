@@ -8,9 +8,11 @@ export interface PedidoRelatorio {
   origem: "proprio" | "ifood";
   pagamento_metodo: "pix" | "debito" | "credito" | null;
   cliente_id: string | null;
+  integracao_id?: string | null;
+  tipo_entrega?: string | null;
   /** taxa de entrega já somada em valor_total (0 em retirada e iFood) */
   taxa_entrega?: number;
-  itens: { nome: string; quantidade: number; preco: number; preco_original?: number }[];
+  itens: { nome: string; quantidade: number; preco: number; preco_original?: number; produto_id?: string | null; tamanho?: string | null }[];
 }
 
 export interface Relatorio {

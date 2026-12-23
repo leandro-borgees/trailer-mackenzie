@@ -1,10 +1,19 @@
-// Navegação da Gestão: 8 áreas em 4 grupos (auditoria de 22/12/2026). As telas que
+// Navegação da Gestão: áreas agrupadas por função, cada tela frequente com acesso direto.
 // antes eram itens de menu viraram abas da área; nenhuma rota mudou. Usada pela
 // lateral, pela barra inferior do celular, pela busca Ctrl+K e pelas abas do topo.
 import {
   BarChart3,
+  Bike,
+  Boxes,
+  Calculator,
+  ChefHat,
   Coins,
   House,
+  LineChart,
+  ShoppingCart,
+  Store,
+  Megaphone,
+  Plug,
   ReceiptText,
   Settings,
   Tag,
@@ -44,73 +53,101 @@ export interface AdminNavGroup {
 
 export function gruposNav(lojaSlug: string): AdminNavGroup[] {
   const base = `/l/${lojaSlug}/gestao`;
+  const um = (caminho: string, label: string, icon: LucideIcon, extra: Partial<AdminNavItem> = {}): AdminNavItem => ({ href: `${base}${caminho}`, label, icon, ...extra });
   return [
     {
-      label: "Hoje",
+      label: "Geral",
       items: [
-        { href: base, label: "Início", icon: House, exact: true, atalho: "i" },
-        {
-          href: `${base}/pedidos`,
-          label: "Pedidos",
-          icon: ReceiptText,
+        um("", "Visão geral", House, { exact: true, atalho: "i" }),
+        um("/desempenho", "Desempenho", LineChart),
+      ],
+    },
+    {
+      label: "Operação",
+      items: [
+        um("/pedidos", "Pedidos", ReceiptText, {
           atalho: "p",
           abas: [
             { href: `${base}/pedidos`, label: "Fila", titulo: "Pedidos", exact: true },
             { href: `${base}/pedidos/historico`, label: "Histórico", titulo: "Histórico de pedidos" },
+            { href: `${base}/pedidos/ocorrencias`, label: "Ocorrências", titulo: "Ocorrências: atrasos e cancelamentos" },
           ],
-        },
+        }),
+        um("/producao", "Produção", ChefHat),
+        um("/entregas", "Entregas", Bike),
+        um("/pedidos?modo=balcao", "Balcão", Store),
       ],
     },
     {
-      label: "Cardápio",
+      label: "Catálogo e insumos",
       items: [
-        {
-          href: `${base}/cardapio`,
-          label: "Cardápio",
-          icon: Utensils,
+        um("/cardapio", "Cardápio", Utensils, {
           atalho: "c",
           abas: [
-            { href: `${base}/cardapio`, label: "Produtos", titulo: "Cardápio" },
-            { href: `${base}/estoque`, label: "Estoque", titulo: "Estoque e ingredientes" },
+            { href: `${base}/cardapio`, label: "Produtos", titulo: "Cardápio", exact: true },
+            { href: `${base}/cardapio/disponibilidade`, label: "Disponibilidade", titulo: "Disponibilidade do cardápio" },
           ],
-        },
-        { href: `${base}/promocoes`, label: "Promoções", icon: Tag },
+        }),
+        um("/estoque", "Estoque", Boxes),
+        um("/fichas", "Fichas e custos", Calculator),
+        um("/compras", "Compras", ShoppingCart),
       ],
     },
     {
-      label: "Negócio",
+      label: "Gestão",
       items: [
-        {
-          href: `${base}/clientes`,
-          label: "Clientes",
-          icon: Users,
+        um("/financas", "Financeiro", Coins, {
           abas: [
-            { href: `${base}/clientes`, label: "Lista", titulo: "Clientes" },
-            { href: `${base}/marketing`, label: "Campanhas", titulo: "Campanhas de marketing" },
+            { href: `${base}/financas`, label: "Canais e conciliação", titulo: "Financeiro por canal", exact: true },
+            { href: `${base}/financas/contas`, label: "Contas e despesas", titulo: "Contas a pagar e receber" },
+            { href: `${base}/financas/resultado`, label: "Resultado e caixa", titulo: "Resultado do mês e caixa" },
           ],
-        },
-        { href: `${base}/financas`, label: "Dinheiro", icon: Coins },
-        { href: `${base}/relatorios`, label: "Relatórios", icon: BarChart3, atalho: "r" },
+        }),
+        um("/relatorios", "Relatórios", BarChart3, {
+          atalho: "r",
+          abas: [
+            { href: `${base}/relatorios`, label: "Vendas", titulo: "Relatório de vendas", exact: true },
+            { href: `${base}/relatorios/produtos`, label: "Produtos", titulo: "Desempenho dos produtos (curva ABC)" },
+            { href: `${base}/relatorios/operacao`, label: "Operação", titulo: "Operação e tempos" },
+            { href: `${base}/relatorios/estoque`, label: "Estoque", titulo: "Consumo e perdas" },
+          ],
+        }),
       ],
     },
     {
-      label: "Loja",
+      label: "Crescimento",
       items: [
-        {
-          href: `${base}/loja`,
-          label: "Ajustes",
-          icon: Settings,
+        um("/clientes", "Clientes", Users, {
+          abas: [
+            { href: `${base}/clientes`, label: "Lista", titulo: "Clientes", exact: true },
+            { href: `${base}/clientes/segmentos`, label: "Segmentos e perfil", titulo: "Segmentos de clientes" },
+          ],
+        }),
+        um("/promocoes", "Promoções", Tag),
+        um("/marketing", "Campanhas", Megaphone),
+        um("/integracoes", "Canais de venda", Plug, {
+          abas: [
+            { href: `${base}/integracoes`, label: "Conexões", titulo: "Canais de venda (iFood, 99Food)", exact: true },
+            { href: `${base}/integracoes/saude`, label: "Saúde dos canais", titulo: "Saúde dos canais" },
+            { href: `${base}/integracoes/vinculos`, label: "Vínculos", titulo: "Vínculos de produtos" },
+          ],
+        }),
+      ],
+    },
+    {
+      label: "Administração",
+      items: [
+        um("/loja", "Ajustes", Settings, {
           lateral: true,
           abas: [
             { href: `${base}/loja`, label: "Loja", titulo: "Ajustes da loja", exact: true },
             { href: `${base}/loja/frete`, label: "Frete e margem", titulo: "Frete e margem por região" },
             { href: `${base}/pagamentos`, label: "Pagamentos", titulo: "Pagamentos" },
-            { href: `${base}/integracoes`, label: "Canais", titulo: "Canais de venda (iFood, 99Food)" },
             { href: `${base}/whatsapp`, label: "WhatsApp", titulo: "WhatsApp", emBreve: lojaSlug !== "loja-teste" },
             { href: `${base}/impressao`, label: "Este aparelho", titulo: "Este aparelho (impressão)" },
             { href: `${base}/fiscal`, label: "Fiscal", titulo: "Fiscal" },
           ],
-        },
+        }),
       ],
     },
   ];

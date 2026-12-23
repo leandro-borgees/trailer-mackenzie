@@ -1,0 +1,57 @@
+import { notFound } from "next/navigation";
+import { AppShell } from "@/components/admin/mesaviva/app-shell";
+import { Indicadores, PageHeader } from "@/components/admin/mesaviva/shared";
+import { Bloco, Linha, Vazio, listaCls } from "@/components/admin/visoes/blocos";
+import { Barras } from "@/components/admin/visoes/Barras";
+import { BaixarCsv } from "@/components/admin/visoes/BaixarCsv";
+import { getLojaPorSlug } from "@/lib/data/lojas";
+import { getPedidosOperacao } from "@/lib/data/pedidos";
+import { tempos } from "@/lib/operacao/visoes";
+import { dataSP } from "@/lib/fuso";
+
+export default async function RelatorioOperacao({ params }: { params: Promise<{ lojaSlug: string }> }) {
+  const { lojaSlug } = await params;
+  const loja = await getLojaPorSlug(lojaSlug);
+  if (!loja) notFound();
+
+  const pedidos = await getPedidosOperacao(loja.id);
+  const agendado = (p: (typeof pedidos)[number]) => !!p.origem_dados?.agendado_para;
+  const imediatos = pedidos.filter((p) => !agendado(p) && p.status !== "cancelado");
+  const metricas = [
+    { rotulo: "Do pedido ao pronto", definicao: "da criação do pedido até ser marcado pronto (agendados ficam fora)", t: tempos(imediatos.map((p) => [p.criado_em, p.pronto_em])) },
+    { rotulo: "Pronto até sair", definicao: "de pronto até a saída registrada ou confirmada pelo canal", t: tempos(imediatos.filter((p) => p.saiu_em).map((p) => [p.pronto_em, p.saiu_em])) },
+    { rotulo: "Saiu até entregar", definicao: "da saída até a conclusão", t: tempos(imediatos.filter((p) => p.saiu_em).map((p) => [p.saiu_em, p.concluido_em])) },
+  ];
+  const cancelados = pedidos.filter((p) => p.status === "cancelado").length;
+  const hora = (iso: string) => new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", hourCycle: "h23" }).format(new Date(iso)).replace(/\D/g, "");
+  const porHora = new Map<string, number>();
+  for (const p of pedidos) porHora.set(hora(p.criado_em), (porHora.get(hora(p.criado_em)) ?? 0) + 1);
+  const csv = [
+    ["Data", "Pedido", "Canal", "Situação", "Criado", "Pronto", "Saiu", "Concluído"],
+    ...pedidos.map((p) => [dataSP(new Date(p.criado_em)), p.origem_codigo || p.id.slice(0, 8), p.origem ?? "proprio", p.status, p.criado_em, p.pronto_em ?? "", p.saiu_em ?? "", p.concluido_em ?? ""]),
+  ];
+
+  return (
+    <AppShell lojaSlug={lojaSlug} nomeLoja={loja.nome}>
+      <div className="space-y-6">
+        <PageHeader title="Operação e tempos" description="Últimos 30 dias. Só entra na conta o pedido que tem os dois horários gravados." action={<BaixarCsv nome="operacao" linhas={csv} />} />
+        <Indicadores
+          itens={[
+            { rotulo: "Pedidos pagos", valor: pedidos.length },
+            { rotulo: "Cancelados", valor: cancelados, detalhe: pedidos.length ? `${((cancelados / pedidos.length) * 100).toFixed(1).replace(".", ",")}% do total` : undefined },
+          ]}
+        />
+        <Bloco titulo="Tempos">
+          <ul className={listaCls}>
+            {metricas.map((m) => (
+              <Linha key={m.rotulo} titulo={m.rotulo} detalhe={`${m.definicao} · amostra: ${m.t.amostra} de ${m.t.total}`} fim={m.t.mediana === null ? "sem dados" : `mediana ${m.t.mediana} min · 90% até ${m.t.p90} min`} />
+            ))}
+          </ul>
+        </Bloco>
+        <Bloco titulo="Pedidos por hora do dia">
+          {porHora.size === 0 ? <Vazio>Sem pedidos no período.</Vazio> : <Barras itens={[...porHora].sort().map(([h, n]) => ({ rotulo: `${h}h`, valor: n, legenda: String(n) }))} />}
+        </Bloco>
+      </div>
+    </AppShell>
+  );
+}

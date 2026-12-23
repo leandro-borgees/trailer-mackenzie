@@ -18,6 +18,7 @@ import type { PedidoAdmin, StatusPedido } from "@/lib/types";
 import { DetalhePedidoCorpo, metodoLabel, painelLateral, Recolhido, SeloStatus, situacaoDoPedido } from "../pedido-comum";
 import { cn } from "@/lib/cn";
 import { combinaBusca } from "@/lib/pedidos/quadro";
+import { modalidade } from "@/lib/pedidos/expedicao";
 import { rotuloStatusPedido } from "@/lib/entrega/pedido";
 import { nomeOrigem, origemExibida } from "@/lib/integracoes/origens";
 import { opcoesFiltroConta, pedidoPassaNoFiltroConta, rotuloDaOrigem, textoDoRotulo, type ContaParaNome } from "@/lib/integracoes/nomes";
@@ -106,6 +107,8 @@ export function HistoricoView({ nomeLoja, pedidos, contas = [] }: { nomeLoja: st
   // filtro por CONTA: id da conexão, nunca o texto
   const [conta, setConta] = useState("");
   const [busca, setBusca] = useState("");
+  const [modalidadeF, setModalidade] = useState("todas");
+  const [ocorrencia, setOcorrencia] = useState("todas");
   const [aberto, setAberto] = useState<PedidoAdmin | null>(null);
 
   const filtrados = useMemo(() => {
@@ -117,12 +120,17 @@ export function HistoricoView({ nomeLoja, pedidos, contas = [] }: { nomeLoja: st
       if (metodo !== "todos" && p.pagamento_metodo !== metodo) return false;
       if (origem !== "todas" && origemExibida(p) !== origem) return false;
       if (!pedidoPassaNoFiltroConta(p, conta)) return false;
+      if (modalidadeF !== "todas" && modalidade(p) !== modalidadeF) return false;
+      if (ocorrencia === "cancelado" && p.status !== "cancelado") return false;
+      if (ocorrencia === "estoque" && !p.estoque_pendente?.length && !p.sem_cobertura?.length) return false;
+      const termo = busca.trim().toLowerCase();
+      if (termo && p.itens.some((i) => i.nome_produto_no_momento.toLowerCase().includes(termo))) return true;
       if (combinaBusca(p, busca)) return true;
       // também acha pelo nome da conta (o selo mostra o nome quando o canal tem 2+ contas)
       const nome = rotuloDaOrigem(p, contas)?.conta?.toLowerCase();
       return !!nome && !!busca.trim() && nome.includes(busca.trim().toLowerCase());
     });
-  }, [pedidos, de, ate, status, metodo, origem, conta, busca, contas]);
+  }, [pedidos, de, ate, status, metodo, origem, conta, busca, contas, modalidadeF, ocorrencia]);
 
   const opcoesConta = useMemo(
     () => opcoesFiltroConta(contas, new Set(pedidos.map((p) => p.integracao_id).filter((id): id is string => !!id))),
@@ -206,6 +214,17 @@ export function HistoricoView({ nomeLoja, pedidos, contas = [] }: { nomeLoja: st
               <option value="finalizado">Aguardando retirada</option>
               <option value="retirado">Retirado</option>
               <option value="cancelado">Cancelado</option>
+            </select>
+            <select aria-label="Modalidade" value={modalidadeF} onChange={(e) => setModalidade(e.target.value)} className={seletor}>
+              <option value="todas">Modalidade</option>
+              <option value="retirada">Retirada</option>
+              <option value="propria">Entrega própria</option>
+              <option value="marketplace">Entrega do marketplace</option>
+            </select>
+            <select aria-label="Ocorrência" value={ocorrencia} onChange={(e) => setOcorrencia(e.target.value)} className={seletor}>
+              <option value="todas">Ocorrência</option>
+              <option value="cancelado">Cancelados</option>
+              <option value="estoque">Pendência de estoque</option>
             </select>
             <select aria-label="Pagamento" value={metodo} onChange={(e) => setMetodo(e.target.value)} className={seletor}>
               <option value="todos">Pagamento</option>
