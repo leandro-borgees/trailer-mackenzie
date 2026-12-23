@@ -131,6 +131,10 @@ pedido e guardado em `pedidos.endereco_entrega`, e salvo em `enderecos_cliente` 
 
 ## Front
 
+**Identidade atual (23/12/2026): "Azul meia-noite e vermelho pimenta"** para painel, site de venda e padrão das telas públicas (branco, navy `#14213D`,
+vermelho `#FF3B30` só em detalhe; botão vermelho usa `#C62925`). Ver `docs/redesign/base-v2.md`. As cores e fontes citadas nos itens abaixo (laranja do cliente, bordô do painel)
+são histórico; a cor configurada por cada loja continua valendo.
+
 - Cliente (`/l/[slug]/cardapio|produto|pagamento|pedido|perfil`): Baloo 2 +
   Nunito, laranja `#F2811E`, fundo `#FAF8F6`. Não mexer sem pedido (a escolha de
   complementos na página do produto foi pedida e feita em 2026-09-30). Revisado

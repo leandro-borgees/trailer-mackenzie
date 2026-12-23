@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { NomeCanal } from "@/components/admin/mesaviva/origem-badge";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { Indicadores, PageHeader } from "@/components/admin/mesaviva/shared";
 import { Bloco, Chips, Linha, Vazio, listaCls } from "@/components/admin/visoes/blocos";
@@ -36,7 +37,7 @@ export default async function RelatorioEntregas({ params, searchParams }: { para
       ) : (
         <ul className={listaCls}>
           {itens.map(([nome, g]) => (
-            <Linha key={nome} titulo={nome} detalhe={`${g.pedidos} ${g.pedidos === 1 ? "entrega" : "entregas"}`} fim={formatMoney(g.total)} />
+            <Linha key={nome} titulo={<NomeCanal texto={nome} />} detalhe={`${g.pedidos} ${g.pedidos === 1 ? "entrega" : "entregas"}`} fim={formatMoney(g.total)} />
           ))}
         </ul>
       )}

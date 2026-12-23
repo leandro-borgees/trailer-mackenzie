@@ -1,4 +1,5 @@
 import { Bloco, Linha, listaCls } from "@/components/admin/visoes/blocos";
+import { NomeCanal } from "@/components/admin/mesaviva/origem-badge";
 import { getIntegracoesDaLoja } from "@/lib/data/integracoes";
 import { getDadosConciliacao } from "@/lib/data/conciliacao";
 import { problemaDaConta } from "@/lib/operacao/canais";
@@ -18,7 +19,7 @@ export async function Alertas({ lojaId, lojaSlug }: { lojaId: string; lojaSlug: 
     <Bloco titulo="Canais e recebimentos pedem atenção">
       <ul className={listaCls}>
         {falhas.map(({ c, erro }) => (
-          <Linha key={c.id} href={`${base}/integracoes`} titulo={`${c.provedor === "ifood" ? "iFood" : "99Food"} · ${c.nome_curto || c.merchant_nome || "conta"}`} detalhe={erro} fim="ver canal" erro />
+          <Linha key={c.id} href={`${base}/integracoes`} titulo={<NomeCanal texto={`${c.provedor === "ifood" ? "iFood" : "99Food"} · ${c.nome_curto || c.merchant_nome || "conta"}`} />} detalhe={erro} fim="ver canal" erro />
         ))}
         {vencidos > 0 && <Linha href={`${base}/financas?aba=conciliacao`} titulo="Repasses vencidos" fim={String(vencidos)} erro />}
         {diferencas > 0 && <Linha href={`${base}/financas?aba=conciliacao`} titulo="Repasses com diferença" fim={String(diferencas)} erro />}

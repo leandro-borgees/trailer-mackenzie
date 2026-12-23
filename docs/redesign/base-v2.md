@@ -1,23 +1,34 @@
-# Base visual v2 (o que as telas devem usar)
+# Base visual (o que as telas devem usar)
 
-## Tokens (`src/app/tokens.css`)
+Identidade **Azul meia-noite e vermelho pimenta** (23/12/2026). Substitui "Oliva e damasco". Sem modo escuro.
 
-- Variáveis `--mv-*`; utilitários `bg-acao`, `text-acao`, `bg-acao-suave`, `bg-navy`, `bg-coluna`, `rounded-mv`, `shadow-(--mv-sombra)`.
-- Degradês: `bg-mv-topo`, `bg-mv-lateral`, `bg-mv-ativo`, `bg-mv-primario`. Fundo escuro: classe `mv-navy` (foco branco).
-- Texto secundário é `#576675` (o `#637181` do prompt não passa AA sobre `#E9EDF0`).
-- Não usar hex de marca solto, nem lilás ou bordô (exceto a cor escolhida pela loja no cardápio).
+## Proporção
+
+Branco domina (~70–75%), navy `#14213D` estrutura (~15–20%), vermelho `#FF3B30` destaca (~5–8%), creme `#F4EDDD` quase nada.
+
+## Tokens (`src/app/tokens.css`, fonte única)
+
+- Variáveis `--mv-*`; utilitários `bg-acao`, `bg-acao-suave`, `bg-navy`, `bg-coluna`, `bg-destaque`, `bg-destaque-solido`, `bg-creme`, `text-titulo`, `border-borda-forte`, `rounded-mv`, `shadow-(--mv-sombra)`.
+- `#FF3B30` (`destaque`) só em linha, detalhe e gráfico: com texto branco não passa AA. Botão ou contador vermelho com texto branco usa `destaque-solido` (`#C62925`).
+- Sucesso verde e alerta âmbar são semânticos. Cor da loja (cardápio do cliente) e cores de meios de pagamento não mudam.
+- Não usar hex solto.
 
 ## Botões (`src/components/ui/shadcn/button.tsx`)
 
-`default` (primário navy), `outline`, `ghost`, `destructive` e, por função, `aceitar`, `recusar`, `pronto`, `despachar`, `entregar`,
-`concluir`. `default` tem imagem de fundo: trocar a cor pela variante, não por `bg-*`.
-
-Pendente na tela de Pedidos: o quadro ainda usa `default` nos botões dos cartões; aplicar as variantes por função.
+`default` navy (ação principal), `aceitar` vermelho sólido, `recusar` borda neutra com texto vermelho, `pronto` e `concluir`/`entregar` brancos com borda navy,
+`despachar` navy, `destructive`. `default` tem imagem de fundo: trocar pela variante, não por `bg-*`.
 
 ## Shell do painel (`src/components/admin/mesaviva/app-shell.tsx`)
 
-Header navy de 72px (marca, loja, loja aberta, "Ao vivo" só com realtime inscrito, busca, assistente, conta), sidebar de 218px
-(recolhe para 68px) com 8 entradas, barra inferior no celular com "Mais". `AbasArea` para abas de área. Sem sino.
+Lateral branca de 248px (68px recolhida) com a marca no topo, grupos Operação / Produto / Gestão; item ativo navy com barra vermelha.
+Cabeçalho branco de 72px à direita da lateral: loja, chave aberta/fechada, "Ao vivo", data (telas largas), busca, assistente e conta.
+Sem sino (não existe central de notificações). No celular, barra inferior + "Mais".
+
+## Canais de venda
+
+Todo lugar que cita um canal usa `OrigemBadge`, `ChannelLogo` ou `NomeCanal` (`mesaviva/origem-badge.tsx`).
+Logos oficiais entram em `public/canais/` e são registradas em `LOGOS_ORIGEM` (`src/lib/integracoes/origens.ts`); nunca desenhar nem imitar uma marca.
+**Pendente:** arquivos oficiais de iFood, 99Food, Keeta e WhatsApp. Até lá aparecem nome e um ponto na cor do canal. O pedido do site usa o símbolo da plataforma.
 
 ## Primitives
 

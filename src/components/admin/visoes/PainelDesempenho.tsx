@@ -1,4 +1,5 @@
 import { Indicadores } from "@/components/admin/mesaviva/shared";
+import { NomeCanal } from "@/components/admin/mesaviva/origem-badge";
 import { Bloco, Chips, Linha, Vazio, listaCls } from "@/components/admin/visoes/blocos";
 import { Campo, campo } from "@/components/admin/visoes/forms";
 import { Barras } from "@/components/admin/visoes/Barras";
@@ -48,7 +49,7 @@ export async function PainelDesempenho({ lojaId, q }: { lojaId: string; q: Busca
     ) : (
       <ul className={listaCls}>
         {lista.map((c) => (
-          <Linha key={c.nome} titulo={c.nome} detalhe={`${c.pedidos} pedidos · ticket ${formatMoney(c.total / c.pedidos)}`} fim={formatMoney(c.total)} />
+          <Linha key={c.nome} titulo={<NomeCanal texto={c.nome} />} detalhe={`${c.pedidos} pedidos · ticket ${formatMoney(c.total / c.pedidos)}`} fim={formatMoney(c.total)} />
         ))}
       </ul>
     );

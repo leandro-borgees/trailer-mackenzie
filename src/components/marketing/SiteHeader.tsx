@@ -66,7 +66,7 @@ export function SiteHeader() {
           <Link href="/mesaviva/entrar" className="hidden min-h-11 items-center rounded-lg px-4 text-sm font-bold text-navy no-underline hover:bg-admin-muted sm:inline-flex">
             Entrar
           </Link>
-          <Button asChild variant="entregar" className="h-11 rounded-[7px] px-3 font-bold sm:px-4">
+          <Button asChild variant="default" className="h-11 rounded-[7px] px-3 font-bold sm:px-4">
             <Link href={HREF_ASSINAR} className="no-underline">Assinar agora</Link>
           </Button>
           <Button variant="ghost" size="icon" className="size-11 text-navy hover:bg-admin-muted md:hidden" aria-label={open ? "Fechar menu" : "Abrir menu"} aria-expanded={open} onClick={() => setOpen((v) => !v)}>

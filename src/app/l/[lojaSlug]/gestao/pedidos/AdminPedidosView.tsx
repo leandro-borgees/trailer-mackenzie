@@ -821,7 +821,7 @@ export function AdminPedidosView({
           </dl>
         </div>
 
-        <div role="group" aria-label="Filtrar por canal" className={cn("gap-2 overflow-x-auto pb-1 md:flex", filtrosVisiveis ? "flex" : "hidden")}>
+        <div role="group" aria-label="Filtrar por canal" className={cn("gap-2 overflow-x-auto pb-1 md:flex md:flex-wrap", filtrosVisiveis ? "flex" : "hidden")}>
           {["todas", ...origensPresentes].map((o) => {
             const ativo = origemFiltro === o;
             const n = o === "todas" ? noQuadro.length : noQuadro.filter((p) => origemExibida(p) === o).length;

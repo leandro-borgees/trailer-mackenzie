@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { NomeCanal } from "@/components/admin/mesaviva/origem-badge";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { PageHeader } from "@/components/admin/mesaviva/shared";
 import { BaixarCsv } from "@/components/admin/visoes/BaixarCsv";
@@ -49,7 +50,7 @@ export default async function RelatorioMargem({ params, searchParams }: { params
                   {g.linhas.map((l) => (
                     <Linha
                       key={l.nome}
-                      titulo={l.nome}
+                      titulo={<NomeCanal texto={l.nome} />}
                       detalhe={[
                         `receita ${formatMoney(l.receita)}`,
                         l.margem === null ? "sem custo registrado" : `custo cobre ${Math.round(l.cobertura * 100)}% · margem ${Math.round((l.margem / l.receitaComCusto) * 100)}%`,

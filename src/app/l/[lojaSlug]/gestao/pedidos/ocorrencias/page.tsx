@@ -1,4 +1,5 @@
 import { BaixarCsv } from "@/components/admin/visoes/BaixarCsv";
+import { NomeCanal } from "@/components/admin/mesaviva/origem-badge";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { notFound } from "next/navigation";
 import { getLojaPorSlug } from "@/lib/data/lojas";
@@ -68,7 +69,7 @@ export default async function Ocorrencias({ params }: { params: Promise<{ lojaSl
           ) : (
             <ul className={listaCls}>
               {falhas.map(({ c, erro }) => (
-                <Linha key={c.id} href={`/l/${lojaSlug}/gestao/integracoes`} titulo={`${c.provedor === "ifood" ? "iFood" : "99Food"} · ${c.nome_curto || c.merchant_nome || "conta"}`} detalhe={erro} fim="ver canal" erro />
+                <Linha key={c.id} href={`/l/${lojaSlug}/gestao/integracoes`} titulo={<NomeCanal texto={`${c.provedor === "ifood" ? "iFood" : "99Food"} · ${c.nome_curto || c.merchant_nome || "conta"}`} />} detalhe={erro} fim="ver canal" erro />
               ))}
             </ul>
           )}

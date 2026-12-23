@@ -107,7 +107,7 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
                 Cardápio próprio, iFood e balcão chegando no mesmo painel, com alerta sonoro e cronômetro de preparo. Sem instalar nada.
               </p>
               <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-                <Button asChild variant="entregar" className="h-12 rounded-[7px] px-6 font-bold">
+                <Button asChild variant="default" className="h-12 rounded-[7px] px-6 font-bold">
                   <Link href={HREF_ASSINAR} className="no-underline">
                     Assinar agora <ArrowRight />
                   </Link>

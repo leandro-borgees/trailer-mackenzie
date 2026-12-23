@@ -16,6 +16,20 @@ export function ChannelLogo({ origem, altura = 20 }: { origem?: string | null; a
   return <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: MARCAS_ORIGEM[o]?.fundo ?? "var(--mv-texto-2)" }} />;
 }
 
+/** Logo + texto para listas e relatórios, a partir de um texto que começa pelo nome do canal
+ * ("iFood", "iFood · Loja Centro"). Texto que não é de canal passa direto. */
+export function NomeCanal({ texto }: { texto: string }) {
+  const nome = texto.split(" · ")[0];
+  const origem = ["proprio", "ifood", "99food", "keeta", "whatsapp"].find((o) => nomeOrigem(o) === nome);
+  if (!origem) return <>{texto}</>;
+  return (
+    <span className="inline-flex max-w-full items-center gap-2">
+      <ChannelLogo origem={origem} altura={16} />
+      <span className="min-w-0 break-words">{texto}</span>
+    </span>
+  );
+}
+
 /** Selo da origem; `altura` em px (padrão 20). */
 export function OrigemBadge({
   origem,

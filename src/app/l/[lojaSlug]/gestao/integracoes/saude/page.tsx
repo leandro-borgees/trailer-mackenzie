@@ -1,4 +1,5 @@
 import { BaixarCsv } from "@/components/admin/visoes/BaixarCsv";
+import { NomeCanal } from "@/components/admin/mesaviva/origem-badge";
 import { notFound } from "next/navigation";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { PageHeader } from "@/components/admin/mesaviva/shared";
@@ -57,7 +58,7 @@ export default async function SaudeCanais({ params }: { params: Promise<{ lojaSl
                 <Linha
                   key={c.id}
                   href={`${base}/integracoes`}
-                  titulo={`${c.provedor === "ifood" ? "iFood" : "99Food"} · ${c.nome_curto || c.merchant_nome || "conta"}`}
+                  titulo={<NomeCanal texto={`${c.provedor === "ifood" ? "iFood" : "99Food"} · ${c.nome_curto || c.merchant_nome || "conta"}`} />}
                   detalhe={c.ultimo_polling_em ? `última consulta ${formatDataHora(c.ultimo_polling_em)}` : undefined}
                   fim={problema(c) ?? "funcionando"}
                   erro={!!problema(c)}
@@ -74,7 +75,7 @@ export default async function SaudeCanais({ params }: { params: Promise<{ lojaSl
               {canais.sort((a, b) => b.total - a.total).map((c) => (
                 <Linha
                   key={c.origem}
-                  titulo={nomeOrigem(c.origem)}
+                  titulo={<NomeCanal texto={nomeOrigem(c.origem)} />}
                   detalhe={`${c.pedidos} pedidos · ticket ${c.pedidos ? formatMoney(c.total / c.pedidos) : "—"} · ${c.cancelados} cancelados · ${c.preparo === null ? "tempo de preparo sem dados" : `preparo ${c.preparo} min (mediana)`}`}
                   fim={formatMoney(c.total)}
                 />
@@ -89,7 +90,7 @@ export default async function SaudeCanais({ params }: { params: Promise<{ lojaSl
             ) : (
               <ul className={listaCls}>
                 {taxas.map(({ g, nome }) => (
-                  <Linha key={g.chave} titulo={nome} detalhe={g.taxasPendentes ? `${g.taxasPendentes} venda(s) sem taxa informada` : `sobre ${formatMoney(g.brutoCentavos / 100)} em vendas`} fim={g.taxasPendentes >= g.pedidos && !g.taxasCentavos && !g.comissaoCentavos ? "não informado" : formatMoney((g.taxasCentavos + (g.comissaoCentavos ?? 0)) / 100)} />
+                  <Linha key={g.chave} titulo={<NomeCanal texto={nome} />} detalhe={g.taxasPendentes ? `${g.taxasPendentes} venda(s) sem taxa informada` : `sobre ${formatMoney(g.brutoCentavos / 100)} em vendas`} fim={g.taxasPendentes >= g.pedidos && !g.taxasCentavos && !g.comissaoCentavos ? "não informado" : formatMoney((g.taxasCentavos + (g.comissaoCentavos ?? 0)) / 100)} />
                 ))}
               </ul>
             )}
@@ -100,7 +101,7 @@ export default async function SaudeCanais({ params }: { params: Promise<{ lojaSl
             ) : (
               <ul className={listaCls}>
                 {repasses.map((r) => (
-                  <Linha key={r.origem} href={`${base}/financas?aba=conciliacao`} titulo={r.origem === "ifood" ? "iFood" : r.origem === "99food" ? "99Food" : r.origem === "banco" ? "Banco" : "Gateway de pagamento"} detalhe={`${r.total} repasses · confirmado ${r.confirmado === null ? "não informado" : formatMoney(r.confirmado)} · ${r.pendentes} a resolver`} fim={r.esperado === null ? "não informado" : formatMoney(r.esperado)} erro={r.pendentes > 0} />
+                  <Linha key={r.origem} href={`${base}/financas?aba=conciliacao`} titulo={<NomeCanal texto={r.origem === "ifood" ? "iFood" : r.origem === "99food" ? "99Food" : r.origem === "banco" ? "Banco" : "Gateway de pagamento"} />} detalhe={`${r.total} repasses · confirmado ${r.confirmado === null ? "não informado" : formatMoney(r.confirmado)} · ${r.pendentes} a resolver`} fim={r.esperado === null ? "não informado" : formatMoney(r.esperado)} erro={r.pendentes > 0} />
                 ))}
               </ul>
             )}

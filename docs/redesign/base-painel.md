@@ -1,4 +1,6 @@
-# Base do painel (H3 Clara): como usar nas telas
+# Base do painel: como usar nas telas
+
+> Cores, menu e logos de canal: ver `base-v2.md` (identidade atual, 23/12/2026), que vale sobre o que este arquivo disser.
 
 A casca e os componentes já estão prontos. Cada tela só precisa usá-los.
 

@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { NomeCanal } from "@/components/admin/mesaviva/origem-badge";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { Indicadores, PageHeader } from "@/components/admin/mesaviva/shared";
 import { Bloco, Chips, Linha, Vazio, listaCls } from "@/components/admin/visoes/blocos";
@@ -72,7 +73,7 @@ export default async function RelatorioFinanceiro({ params, searchParams }: { pa
             ) : (
               <ul className={listaCls}>
                 {grupos.map((g) => (
-                  <Linha key={g.chave} titulo={nomeGrupo(g)} detalhe={`${g.pedidos} pedidos · ${g.liquidoEsperadoCentavos === null ? (g.motivoSemLiquido ?? "líquido sem dados suficientes") : `líquido esperado ${formatMoney(reais(g.liquidoEsperadoCentavos))}`}`} fim={formatMoney(reais(g.brutoCentavos))} />
+                  <Linha key={g.chave} titulo={<NomeCanal texto={nomeGrupo(g)} />} detalhe={`${g.pedidos} pedidos · ${g.liquidoEsperadoCentavos === null ? (g.motivoSemLiquido ?? "líquido sem dados suficientes") : `líquido esperado ${formatMoney(reais(g.liquidoEsperadoCentavos))}`}`} fim={formatMoney(reais(g.brutoCentavos))} />
                 ))}
               </ul>
             )}

@@ -1,5 +1,6 @@
 "use client";
 
+import { NomeCanal } from "@/components/admin/mesaviva/origem-badge";
 import { useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import { Download, Lightbulb } from "lucide-react";
@@ -406,7 +407,7 @@ function TabelaPartes({
           return (
             <li key={l.nome}>
               <div className="flex items-baseline justify-between gap-3 text-sm">
-                <span className="min-w-0 truncate font-bold">{l.nome}</span>
+                <span className="min-w-0 truncate font-bold"><NomeCanal texto={l.nome} /></span>
                 <span className="shrink-0 text-admin-muted-foreground">
                   {plural(l.pedidos, "pedido", "pedidos")} · <b className="text-admin-foreground">{formatMoney(l.receita)}</b>
                 </span>
