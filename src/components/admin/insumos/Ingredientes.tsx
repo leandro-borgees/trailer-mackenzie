@@ -13,6 +13,7 @@ import { listarMovimentosIngrediente, movimentarIngrediente, removerIngrediente,
 import { capacidade, disponivel, estoqueBaixo, formatarQtd, lerNumero, linhasDoTamanho, simbolo, UNIDADES, type Ingrediente, type Unidade } from "@/lib/insumos/calculo";
 import type { DadosInsumos, ProdutoFicha } from "@/lib/insumos/tipos";
 import { cn } from "@/lib/cn";
+import { CARTAO_MOVEL, LINHA_CABECA, PAINEL_LISTA } from "@/components/admin/estoque/tabela";
 
 const campoSelect = "h-11 w-full rounded-md border border-admin-input bg-admin-card px-3 text-sm text-admin-foreground outline-none focus-visible:ring-2 focus-visible:ring-admin-ring";
 const rotuloCampo = "mb-1.5 block text-xs font-bold text-admin-muted-foreground";
@@ -23,7 +24,7 @@ const TODAS: Unidade[] = ["kg", "g", "L", "ml", "un"];
 function Selo({ i }: { i: Ingrediente }) {
   const d = disponivel(i);
   const [texto, cor] = d < 0 ? ["Saldo negativo", FUNDO_SITUACAO.erro] : d === 0 ? ["Sem estoque", FUNDO_SITUACAO.erro] : estoqueBaixo(i) ? ["Estoque baixo", FUNDO_SITUACAO.pendente] : ["Em estoque", FUNDO_SITUACAO.pronto];
-  return <span className={cn("inline-flex items-center rounded-full px-2.5 py-1 text-xs font-bold", cor)}>{texto}</span>;
+  return <span className={cn("inline-flex items-center rounded-[5px] px-2.5 py-1 text-xs font-bold", cor)}>{texto}</span>;
 }
 
 /** R$ por kg/L/un para exibir e editar; o banco guarda por unidade base. */
@@ -390,32 +391,69 @@ export function Ingredientes({ dados }: { dados: DadosInsumos }) {
     <div className="space-y-3">
       {dados.demonstracao && <p className="w-fit rounded-full bg-admin-muted px-3 py-1 text-xs font-bold text-admin-muted-foreground">Demonstração</p>}
       <div className="flex flex-col gap-3 sm:flex-row">
-        <SearchBox placeholder="Buscar ingrediente" value={busca} onChange={setBusca} />
-        <Button className="h-11 sm:ml-auto" onClick={() => setCriando(true)}>
+        <SearchBox placeholder="Buscar ingrediente" value={busca} onChange={setBusca} className="sm:w-auto sm:flex-1" />
+        <Button className="h-11" onClick={() => setCriando(true)}>
           <Plus /> Novo ingrediente
         </Button>
       </div>
-      <Panel className="overflow-hidden">
+      <Panel className={PAINEL_LISTA}>
         {lista.length === 0 ? (
           <EmptyState illustration="menu" title={q ? "Nada encontrado" : "Nenhum ingrediente cadastrado"} description={q ? "Ajuste a busca." : "Cadastre o pão, a carne, o queijo... Depois monte a ficha técnica de cada produto no cardápio."} />
         ) : (
-          <ul className="divide-y divide-admin-border">
-            {lista.map((i) => (
-              <li key={i.id}>
-                <button type="button" onClick={() => setAbertoId(i.id)} className="flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left hover:bg-admin-muted/50 sm:px-5">
-                  <span className="min-w-0 flex-1">
-                    <span className="block break-words font-extrabold text-admin-foreground">{i.nome}</span>
-                    <span className="mt-0.5 block text-xs text-admin-muted-foreground">
-                      {formatarQtd(disponivel(i), i.base)} disponíveis
-                      {i.reservado > 0 && ` · ${formatarQtd(i.reservado, i.base)} reservados`}
+          <>
+            <table className="hidden w-full text-sm lg:table">
+              <thead>
+                <tr className={LINHA_CABECA}>
+                  <th scope="col" className="px-4 py-3 font-bold">Ingrediente</th>
+                  <th scope="col" className="px-3 py-3 font-bold">Disponível</th>
+                  <th scope="col" className="px-3 py-3 font-bold">Mínimo</th>
+                  <th scope="col" className="px-3 py-3 font-bold">Situação</th>
+                  <th scope="col" className="w-10 px-3 py-3">
+                    <span className="sr-only">Abrir</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {lista.map((i) => (
+                  <tr key={i.id} onClick={() => setAbertoId(i.id)} className="cursor-pointer border-b border-admin-border last:border-b-0 hover:bg-admin-muted/50">
+                    <th scope="row" className="px-4 py-1 text-left">
+                      <button type="button" className="min-h-11 break-words text-left font-bold text-admin-foreground">{i.nome}</button>
+                    </th>
+                    <td className="px-3 py-2 tabular-nums">
+                      {formatarQtd(disponivel(i), i.base)}
+                      {i.reservado > 0 && <span className="block text-xs text-admin-muted-foreground">{formatarQtd(i.reservado, i.base)} reservados</span>}
+                    </td>
+                    <td className="px-3 py-2 tabular-nums">{i.minimo === null ? "—" : formatarQtd(i.minimo, i.base)}</td>
+                    <td className="px-3 py-2"><Selo i={i} /></td>
+                    <td className="px-3 py-2"><ChevronRight aria-hidden className="size-4 text-admin-muted-foreground" /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <ul className="space-y-2 lg:hidden">
+              {lista.map((i) => (
+                <li key={i.id} className={CARTAO_MOVEL}>
+                  <button type="button" onClick={() => setAbertoId(i.id)} className="block w-full px-3 py-2.5 text-left">
+                    <span className="flex items-center gap-2 border-b border-admin-border pb-2">
+                      <span className="min-w-0 flex-1 break-words font-bold text-admin-foreground">{i.nome}</span>
+                      <Selo i={i} />
+                      <ChevronRight aria-hidden className="size-4 flex-none text-admin-muted-foreground" />
                     </span>
-                  </span>
-                  <Selo i={i} />
-                  <ChevronRight className="size-4 flex-none text-admin-muted-foreground" />
-                </button>
-              </li>
-            ))}
-          </ul>
+                    {[
+                      ["Disponível", formatarQtd(disponivel(i), i.base)],
+                      ...(i.reservado > 0 ? [["Reservado", formatarQtd(i.reservado, i.base)]] : []),
+                      ["Mínimo", i.minimo === null ? "—" : formatarQtd(i.minimo, i.base)],
+                    ].map(([rotulo, valor]) => (
+                      <span key={rotulo} className="flex items-baseline justify-between gap-3 pt-1.5">
+                        <span className="text-[11px] text-admin-muted-foreground">{rotulo}</span>
+                        <span className="tabular-nums text-admin-foreground">{valor}</span>
+                      </span>
+                    ))}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </>
         )}
       </Panel>
 
@@ -466,7 +504,7 @@ export function CancelamentosIngredientes({ dados }: { dados: DadosInsumos }) {
   }
 
   return (
-    <div className={cn("rounded-xl p-4", FUNDO_SITUACAO.pendente)}>
+    <div className={cn("rounded-mv p-4", FUNDO_SITUACAO.pendente)}>
       <p className="text-sm font-extrabold">Pedidos cancelados depois de pagos: os ingredientes voltam?</p>
       <p className="mt-1 text-xs text-admin-warning-foreground">Se ainda não tinha sido preparado, devolva ao estoque. Se já foi pra chapa, registre como perda.</p>
       <ul className="mt-2 divide-y divide-admin-warning/20">
