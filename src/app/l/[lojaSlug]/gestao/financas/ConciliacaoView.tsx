@@ -160,6 +160,7 @@ export function ConciliacaoView({ lojaSlug, dados, demonstracao }: { lojaSlug: s
           {porOrigem.length === 0 ? (
             <p className="p-6 text-center text-sm text-admin-muted-foreground">Nenhum repasse neste filtro.</p>
           ) : (
+            <div className="overflow-x-auto">
             <table className="w-full text-sm max-md:block">
               <thead className="bg-admin-muted/50 text-left text-xs uppercase text-admin-muted-foreground max-md:hidden">
                 <tr>{["Canal", "Esperado", "Recebido", "A receber", "Diferença", "Status"].map((t) => <th key={t} className="px-4 py-3 font-semibold">{t}</th>)}</tr>
@@ -184,6 +185,7 @@ export function ConciliacaoView({ lojaSlug, dados, demonstracao }: { lojaSlug: s
                 })}
               </tbody>
             </table>
+            </div>
           )}
         </Panel>
       ) : (

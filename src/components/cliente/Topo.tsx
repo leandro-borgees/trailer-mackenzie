@@ -4,7 +4,7 @@ import { IconBack } from "@/components/icons";
 import { cn } from "@/lib/cn";
 
 const estiloVoltar =
-  "flex h-11 w-11 flex-none items-center justify-center rounded-full border border-line bg-card text-dark hover:bg-bege";
+  "flex h-11 w-11 flex-none items-center justify-center rounded-lg border border-line bg-card text-dark hover:bg-bege";
 
 /** Voltar (link ou ação) e título na mesma linha; `acao` fica à direita. */
 export function Topo({

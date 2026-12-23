@@ -203,7 +203,7 @@ export function VisaoDoTurno({
                 O estoque não respondeu agora, então a estimativa e a contagem estão indisponíveis. O resto do painel continua funcionando.
               </p>
             ) : !faixa ? (
-              <p className="mt-3 text-sm text-admin-muted-foreground">Nenhuma faixa de funcionamento nos próximos 7 dias. Confira o horário da loja em Configurações.</p>
+              <p className="mt-3 text-sm text-admin-muted-foreground">Nenhuma faixa de funcionamento nos próximos 7 dias. Confira o horário da loja em Ajustes.</p>
             ) : (
               <>
                 <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">

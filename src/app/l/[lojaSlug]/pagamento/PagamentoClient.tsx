@@ -456,7 +456,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
             <button type="button" onClick={() => setConfirmarLimpar(false)} className={cn(botaoSecundario, "min-h-11 px-4")}>
               Manter
             </button>
-            <button type="button" onClick={esvaziarCarrinho} className="min-h-11 rounded-full bg-sit-erro px-4 text-[0.95rem] font-extrabold text-white">
+            <button type="button" onClick={esvaziarCarrinho} className="min-h-11 rounded-lg bg-sit-erro px-4 text-[0.95rem] font-extrabold text-white">
               Esvaziar
             </button>
           </div>
