@@ -33,19 +33,18 @@ A = rota existente promovida; B = visão nova sobre dados existentes; C = precis
 | Estoque, Canais, Campanhas | rotas antigas | A | sem mudança de regra | promovidas |
 | Fichas e custos | `fichas` | B | fichas técnicas, custos de Promoções, vendas | pronta, sem rendimento de receita |
 | Compras: reposição | `compras?aba=reposicao` | B | movimentações de 15 dias | pronta |
-| Compras e fornecedores | `compras` | C | tabelas novas | **aguarda a migration** |
-| Contas e despesas | `financas/contas` | C | tabela nova | **aguarda a migration** |
-| Resultado e caixa | `financas/resultado` | B/C | vendas, custo gravado na venda, lançamentos | resultado pronto; despesas e caixa aguardam a migration |
+| Compras e fornecedores | `compras` | C | tabelas novas | pronta |
+| Contas e despesas | `financas/contas` | C | tabela nova | pronta |
+| Resultado e caixa | `financas/resultado` | B/C | vendas, custo gravado na venda, lançamentos | pronta |
 | Relatórios: Produtos (ABC), Operação, Estoque | `relatorios/...` | B | pedidos e movimentações | prontos |
 | Segmentos e perfil | `clientes/segmentos` | B | clientes e pedidos | pronto; perfil detalhado só de cliente do site |
 | Saúde dos canais | `integracoes/saude` | B | conexões e pedidos de 30 dias | pronta, sem taxas por canal |
 
 ## Banco
 
-`supabase/migrations-pendentes/2026-12-30_compras_lancamentos.sql` (rollback ao lado), **não aplicada**: a confirmação pedida
-pela ferramenta do Supabase expirou sem resposta. Testada em Postgres 17 descartável (`supabase/tests/compras/rodar.mjs`,
-33 casos: recebimento simultâneo e repetido, conversão kg/g, outra loja, permissões, rollback). Depois de aplicar, mover os
-dois arquivos para `migrations-aplicadas/`, ajustar os caminhos do teste e atualizar `schema-ifood-condominio.sql`.
+`supabase/migrations-aplicadas/2026-12-30_compras_lancamentos.sql` (rollback ao lado), **aplicada em produção em 23/12**.
+Antes: 33 casos em Postgres 17 descartável (`supabase/tests/compras/rodar.mjs`). Depois: permissões conferidas (anônimo sem
+acesso) e um recebimento de compra na `loja-teste` dentro de transação desfeita (2 kg = 2000 g uma vez, 1 movimento, 1 conta).
 
 ## Verificação
 

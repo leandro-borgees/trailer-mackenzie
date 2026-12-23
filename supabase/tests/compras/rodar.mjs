@@ -82,7 +82,7 @@ grupo("1. migrações");
 for (const m of ["2026-12-17_estoque.sql", "2026-12-17_estoque_99food.sql", "2026-12-18_estoque_contagem.sql", "2026-12-19_expedicao.sql", "2026-12-20_promocoes_margem.sql", "2026-12-21_frete_margem.sql"]) await db.exec(M(m));
 await db.exec("set check_function_bodies = on; grant select on produtos to authenticated;");
 for (const m of ["2026-12-22_ingredientes.sql", "2026-12-22_ingredientes_checkout.sql"]) await db.exec(M(m));
-const e1 = await erro(() => db.exec(M("../migrations-pendentes/2026-12-30_compras_lancamentos.sql")));
+const e1 = await erro(() => db.exec(M("../migrations-aplicadas/2026-12-30_compras_lancamentos.sql")));
 ok("aplica sobre a réplica", e1 === null, e1);
 if (e1) process.exit(1);
 
@@ -167,9 +167,9 @@ ok("não aponta compra de outra loja", (await ins(OUTRO, L2, 10, CP2)).error !==
 ok("ninguém apaga (só cancela)", (await sel(ADM, `delete from lancamentos`)).error !== null);
 
 grupo("7. rollback");
-const e7 = await erro(() => db.exec(M("../migrations-pendentes/_rollback_2026-12-30_compras_lancamentos.sql")));
+const e7 = await erro(() => db.exec(M("../migrations-aplicadas/_rollback_2026-12-30_compras_lancamentos.sql")));
 ok("rollback roda e o saldo fica", e7 === null && (await saldo()) === 4100, e7);
-ok("e a migration reaplica", (await erro(() => db.exec(M("../migrations-pendentes/2026-12-30_compras_lancamentos.sql")))) === null);
+ok("e a migration reaplica", (await erro(() => db.exec(M("../migrations-aplicadas/2026-12-30_compras_lancamentos.sql")))) === null);
 
 console.log(`\n${passou} passaram, ${falhas.length} falharam`);
 await c2.end(); await c3.end(); await principal.end();
