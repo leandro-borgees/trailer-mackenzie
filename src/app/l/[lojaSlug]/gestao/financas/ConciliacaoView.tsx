@@ -4,13 +4,12 @@ import { useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { FileUp } from "lucide-react";
 import { OrigemBadge } from "@/components/admin/mesaviva/origem-badge";
-import { EmptyState, FUNDO_SITUACAO, Indicadores, Panel, PanelHeader } from "@/components/admin/mesaviva/shared";
+import { Abas, EmptyState, FUNDO_SITUACAO, KpiCard, Panel, PanelHeader } from "@/components/admin/mesaviva/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
 import { Input } from "@/components/ui/shadcn/input";
 import { dataSP } from "@/lib/fuso";
 import { somarDias } from "@/lib/financas/periodo";
-import { Periodo } from "./Periodo";
 import { formatMoney } from "@/lib/format";
 import { baixarCSV } from "@/lib/csv";
 import { indicadores, ROTULO_STATUS, type Repasse, type StatusRepasse } from "@/lib/financas/conciliacao";
@@ -49,6 +48,8 @@ export function ConciliacaoView({ lojaSlug, dados, demonstracao }: { lojaSlug: s
   const ate = sp.get("ate") ?? hoje;
   const abertoId = sp.get("repasse");
   const [importar, setImportar] = useState(false);
+  const verParam = sp.get("ver");
+  const ver = verParam === "pendencias" || verParam === "extratos" ? verParam : "canais";
 
   const mudar = (k: string, v: string | null) => {
     const p = new URLSearchParams(sp.toString());
@@ -86,116 +87,136 @@ export function ConciliacaoView({ lojaSlug, dados, demonstracao }: { lojaSlug: s
   return (
     <div className="space-y-5">
       {demonstracao && <p className="w-fit rounded-md bg-admin-muted px-3 py-1 text-xs font-semibold">Demonstração</p>}
-      <Periodo de={de} ate={ate} hoje={hoje} />
-
-      <div className="flex flex-wrap items-end gap-3 text-sm">
-        <label className="grid flex-1 gap-1 sm:flex-none">Origem
-          <select className={CAMPO} value={origemF} onChange={(e) => mudar("origem", e.target.value === "todas" ? null : e.target.value)}>
-            <option value="todas">Todas</option>
-            {ORIGENS.map((o) => <option key={o} value={o}>{ROTULO_ORIGEM[o]}</option>)}
-          </select>
-        </label>
-        <label className="grid flex-1 gap-1 sm:flex-none">Situação
-          <select className={CAMPO} value={statusF} onChange={(e) => mudar("status", e.target.value === "todos" ? null : e.target.value)}>
-            <option value="todos">Todas</option>
-            {(Object.keys(ROTULO_STATUS) as StatusRepasse[]).map((s) => <option key={s} value={s}>{ROTULO_STATUS[s]}</option>)}
-          </select>
-        </label>
-        <Button onClick={() => setImportar(true)} className="w-full sm:ml-auto sm:w-auto"><FileUp className="mr-1 h-4 w-4" />Importar extrato</Button>
-        <details className="w-full" open={contaF !== "todas" || base !== "previsto"}>
-          <summary className="cursor-pointer py-1 font-semibold">Mais filtros</summary>
-          <div className="mt-2 flex flex-wrap items-end gap-3">
-            {(dados.contas?.length ?? 0) > 1 && (
-              <label className="grid gap-1">Conta
-                <select className={CAMPO} value={contaF} onChange={(e) => mudar("conta", e.target.value === "todas" ? null : e.target.value)}>
-                  <option value="todas">Todas</option>
-                  {dados.contas!.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
-                </select>
-              </label>
-            )}
-            <label className="grid max-w-full gap-1">Data usada
-              <select className={CAMPO} value={base} onChange={(e) => mudar("base", e.target.value === "previsto" ? null : e.target.value)}>
-                <option value="previsto">Data prevista do repasse</option>
-                <option value="repasse">Data em que o dinheiro entrou</option>
-              </select>
-            </label>
-          </div>
-        </details>
-      </div>
-      <p className="text-xs text-admin-muted-foreground">
-        Datas no fuso {dados.fuso}. {base === "previsto" ? "Repasses filtrados pela data prevista (ou, sem ela, pela data do lançamento)." : "Repasses filtrados pela data em que o dinheiro entrou no extrato."}
-      </p>
-
       {dados.lancamentos.length === 0 && (
         <Panel><div className="p-5 text-sm">Nenhum extrato importado ainda. Use <b>Importar extrato</b> para começar; sem extrato, nada aqui é marcado como recebido.</div></Panel>
       )}
 
-      {(dados.lancamentos.length > 0 || dados.repasses.length > 0) && (<>
-      <div className="space-y-2">
-        <Indicadores
+      {(dados.lancamentos.length > 0 || dados.repasses.length > 0) && (
+        <div className="space-y-2">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <KpiCard label="Esperado" value={brl(ind.esperado)} />
+            <KpiCard label="Confirmado" value={brl(ind.confirmado)} situacao="pronto" />
+            <KpiCard label="A receber" value={brl(ind.aReceber)} situacao={ind.aReceber > 0 ? "pendente" : undefined} />
+            <KpiCard label="Diferenças a conferir" value={brl(ind.divergencia)} situacao={ind.divergencia > 0 ? "erro" : undefined} />
+          </div>
+          <p className="text-xs text-admin-muted-foreground">Esperado conta só repasses com valor conhecido; confirmado é o dinheiro que consta no extrato.</p>
+        </div>
+      )}
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Abas
+          valor={ver}
+          onChange={(v) => mudar("ver", v === "canais" ? null : v)}
           itens={[
-            { rotulo: "Esperado", valor: brl(ind.esperado) },
-            { rotulo: "Confirmado", valor: brl(ind.confirmado), situacao: "pronto" },
-            { rotulo: "A receber", valor: brl(ind.aReceber), situacao: ind.aReceber > 0 ? "pendente" : undefined },
+            { valor: "canais", rotulo: "Canais" },
+            { valor: "pendencias", rotulo: "Pendências", contador: pendentes.length },
+            { valor: "extratos", rotulo: "Extratos" },
           ]}
         />
-        <p className="text-xs text-admin-muted-foreground">
-          Esperado conta só repasses com valor conhecido; confirmado é o dinheiro que consta no extrato.{" "}
-          <span className={ind.divergencia > 0 ? "font-bold text-sit-erro" : ""}>Diferenças a conferir: {brl(ind.divergencia)}.</span>
-        </p>
+        <Button onClick={() => setImportar(true)} className="w-full sm:w-auto"><FileUp className="mr-1 h-4 w-4" />Importar extrato</Button>
       </div>
 
-      <Panel>
-        <PanelHeader title="Repasses por canal" />
-        <div className="p-4 pt-3">
-          {porOrigem.length === 0 ? (
-            <p className="py-4 text-center text-sm text-admin-muted-foreground">Nenhum repasse neste filtro.</p>
-          ) : (
-            <ul className="space-y-2">
-              {porOrigem.map(({ o, rs }) => {
-                const i = indicadores(rs);
-                return (
-                  <li key={o} className="grid grid-cols-2 items-center gap-x-4 gap-y-1 rounded-lg border border-admin-border p-3 text-sm md:grid-cols-5">
-                    <span className="col-span-2 flex items-center gap-2 font-medium md:col-span-1"><OrigemBadge origem={brutoOrigem(o)} />{ROTULO_ORIGEM[o]}</span>
-                    <span><span className="block text-xs text-admin-muted-foreground">Esperado</span>{brl(i.esperado)}</span>
-                    <span><span className="block text-xs text-admin-muted-foreground">Confirmado</span>{brl(i.confirmado)}</span>
-                    <span><span className="block text-xs text-admin-muted-foreground">A receber</span>{brl(i.aReceber)}</span>
-                    <span><span className="block text-xs text-admin-muted-foreground">Diferença</span>{brl(i.divergencia)}</span>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
+      {ver !== "extratos" && (<>
+        <div className="flex flex-wrap items-end gap-3 text-sm">
+          <label className="grid flex-1 gap-1 sm:flex-none">Origem
+            <select className={CAMPO} value={origemF} onChange={(e) => mudar("origem", e.target.value === "todas" ? null : e.target.value)}>
+              <option value="todas">Todas</option>
+              {ORIGENS.map((o) => <option key={o} value={o}>{ROTULO_ORIGEM[o]}</option>)}
+            </select>
+          </label>
+          <label className="grid flex-1 gap-1 sm:flex-none">Situação
+            <select className={CAMPO} value={statusF} onChange={(e) => mudar("status", e.target.value === "todos" ? null : e.target.value)}>
+              <option value="todos">Todas</option>
+              {(Object.keys(ROTULO_STATUS) as StatusRepasse[]).map((s) => <option key={s} value={s}>{ROTULO_STATUS[s]}</option>)}
+            </select>
+          </label>
+          <details className="w-full" open={contaF !== "todas" || base !== "previsto"}>
+            <summary className="cursor-pointer py-1 font-semibold">Mais filtros</summary>
+            <div className="mt-2 flex flex-wrap items-end gap-3">
+              {(dados.contas?.length ?? 0) > 1 && (
+                <label className="grid gap-1">Conta
+                  <select className={CAMPO} value={contaF} onChange={(e) => mudar("conta", e.target.value === "todas" ? null : e.target.value)}>
+                    <option value="todas">Todas</option>
+                    {dados.contas!.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
+                  </select>
+                </label>
+              )}
+              <label className="grid max-w-full gap-1">Data usada
+                <select className={CAMPO} value={base} onChange={(e) => mudar("base", e.target.value === "previsto" ? null : e.target.value)}>
+                  <option value="previsto">Data prevista do repasse</option>
+                  <option value="repasse">Data em que o dinheiro entrou</option>
+                </select>
+              </label>
+            </div>
+          </details>
         </div>
-      </Panel>
+        <p className="text-xs text-admin-muted-foreground">
+          Datas no fuso {dados.fuso}. {base === "previsto" ? "Repasses filtrados pela data prevista (ou, sem ela, pela data do lançamento)." : "Repasses filtrados pela data em que o dinheiro entrou no extrato."}
+        </p>
 
-      <Panel>
-        <PanelHeader title="Pendências" description={`${pendentes.length} ${pendentes.length === 1 ? "item" : "itens"} para acompanhar`} />
-        <ul className="divide-y divide-admin-border">
-          {pendentes.length === 0 && <li className="p-5 text-sm text-admin-muted-foreground">Nada pendente neste filtro.</li>}
-          {pendentes.slice(0, 100).map((r) => (
-            <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm">
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2"><b>{ROTULO_ORIGEM[r.origem]}</b>{nomeConta(r.integracaoId) && <span>· {nomeConta(r.integracaoId)}</span>}<span>· {r.chave ? `Repasse ${r.chave}` : "Lançamento solto"}</span><Selo s={r.status} /></div>
-                <p className="text-xs text-admin-muted-foreground">
-                  Esperado {r.esperadoCentavos === null ? "—" : brl(r.esperadoCentavos)} · recebido {r.confirmadoCentavos === null ? "—" : brl(r.confirmadoCentavos)}
-                  {r.diferencaCentavos ? ` · ${sinal(r.diferencaCentavos)} a conferir` : ""}
-                </p>
-              </div>
-              <Button variant="outline" size="sm" onClick={() => mudar("repasse", r.id)}>Conferir repasse</Button>
-            </li>
-          ))}
-        </ul>
-      </Panel>
+      {ver === "canais" ? (
+        <Panel>
+          <PanelHeader title="Repasses por canal" />
+          {porOrigem.length === 0 ? (
+            <p className="p-6 text-center text-sm text-admin-muted-foreground">Nenhum repasse neste filtro.</p>
+          ) : (
+            <table className="w-full text-sm max-md:block">
+              <thead className="bg-admin-muted/50 text-left text-xs uppercase text-admin-muted-foreground max-md:hidden">
+                <tr>{["Canal", "Esperado", "Recebido", "A receber", "Diferença", "Status"].map((t) => <th key={t} className="px-4 py-3 font-semibold">{t}</th>)}</tr>
+              </thead>
+              <tbody className="max-md:block">
+                {porOrigem.map(({ o, rs }) => {
+                  const i = indicadores(rs);
+                  const aRevisar = rs.filter((r) => r.status !== "conciliado").length;
+                  const celula = "px-4 py-3 tabular-nums max-md:flex max-md:items-center max-md:justify-between max-md:gap-3 max-md:py-1 max-md:before:text-xs max-md:before:text-admin-muted-foreground max-md:before:content-[attr(data-rotulo)]";
+                  return (
+                    <tr key={o} className="border-t border-admin-border max-md:block max-md:py-2">
+                      <td className="px-4 py-3 font-semibold max-md:block max-md:py-1"><span className="inline-flex items-center gap-2"><OrigemBadge origem={brutoOrigem(o)} />{ROTULO_ORIGEM[o]}</span></td>
+                      <td data-rotulo="Esperado" className={celula}>{brl(i.esperado)}</td>
+                      <td data-rotulo="Recebido" className={celula}>{brl(i.confirmado)}</td>
+                      <td data-rotulo="A receber" className={celula}>{brl(i.aReceber)}</td>
+                      <td data-rotulo="Diferença" className={celula}>{brl(i.divergencia)}</td>
+                      <td data-rotulo="Status" className={celula}>
+                        <span className={`inline-flex whitespace-nowrap rounded-[5px] px-2.5 py-1 text-xs font-bold ${aRevisar ? FUNDO_SITUACAO.preparo : FUNDO_SITUACAO.pronto}`}>{aRevisar ? `${aRevisar} a revisar` : "Conciliado"}</span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
+        </Panel>
+      ) : (
+        <Panel>
+          <PanelHeader title="Pendências" description={`${pendentes.length} ${pendentes.length === 1 ? "item" : "itens"} para acompanhar`} />
+          <ul className="divide-y divide-admin-border">
+            {pendentes.length === 0 && <li className="p-5 text-sm text-admin-muted-foreground">Nada pendente neste filtro.</li>}
+            {pendentes.slice(0, 100).map((r) => (
+              <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2"><b>{ROTULO_ORIGEM[r.origem]}</b>{nomeConta(r.integracaoId) && <span>· {nomeConta(r.integracaoId)}</span>}<span>· {r.chave ? `Repasse ${r.chave}` : "Lançamento solto"}</span><Selo s={r.status} /></div>
+                  <p className="text-xs text-admin-muted-foreground">
+                    Esperado {r.esperadoCentavos === null ? "—" : brl(r.esperadoCentavos)} · recebido {r.confirmadoCentavos === null ? "—" : brl(r.confirmadoCentavos)}
+                    {r.diferencaCentavos ? ` · ${sinal(r.diferencaCentavos)} a conferir` : ""}
+                  </p>
+                </div>
+                <Button variant="outline" size="sm" onClick={() => mudar("repasse", r.id)}>Conferir repasse</Button>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
       </>)}
 
-      <Panel>
-        <PanelHeader title="Extratos importados" />
-        <ul className="divide-y divide-admin-border text-sm">
-          {dados.lotes.length === 0 && <li className="p-5 text-admin-muted-foreground">Nenhum arquivo importado.</li>}
-          {dados.lotes.map((l) => <LoteLinha key={l.id} lojaSlug={lojaSlug} lote={l} />)}
-        </ul>
-      </Panel>
+      {ver === "extratos" && (
+        <Panel>
+          <PanelHeader title="Extratos importados" />
+          <ul className="divide-y divide-admin-border text-sm">
+            {dados.lotes.length === 0 && <li className="p-5 text-admin-muted-foreground">Nenhum arquivo importado.</li>}
+            {dados.lotes.map((l) => <LoteLinha key={l.id} lojaSlug={lojaSlug} lote={l} />)}
+          </ul>
+        </Panel>
+      )}
 
       <DetalheRepasse lojaSlug={lojaSlug} repasse={aberto} dados={dados} fechar={() => mudar("repasse", null)} />
       <ImportarExtrato contas={dados.contas ?? []} lojaSlug={lojaSlug} aberto={importar} fechar={() => setImportar(false)} />
@@ -335,14 +356,14 @@ function ImportarExtrato({ lojaSlug, contas, aberto, fechar }: { lojaSlug: strin
         {!previa?.confirmado ? (
           <div className="space-y-3 text-sm">
             <label className="grid gap-1">1. Origem do extrato
-              <select className="rounded-md border border-admin-border bg-admin-card px-2 py-1.5" value={origem} onChange={(e) => { setOrigem(e.target.value as OrigemExtrato); setConta(""); setPrevia(null); }}>
+              <select className={CAMPO} value={origem} onChange={(e) => { setOrigem(e.target.value as OrigemExtrato); setConta(""); setPrevia(null); }}>
                 <option value="">Escolha…</option>
                 {ORIGENS.map((o) => <option key={o} value={o}>{ROTULO_ORIGEM[o]}</option>)}
               </select>
             </label>
             {pedeConta && (
               <label className="grid gap-1">Conta
-                <select className="rounded-md border border-admin-border bg-admin-card px-2 py-1.5" value={conta} onChange={(e) => { setConta(e.target.value); setPrevia(null); }}>
+                <select className={CAMPO} value={conta} onChange={(e) => { setConta(e.target.value); setPrevia(null); }}>
                   <option value="">Escolha…</option>
                   {contasDaOrigem.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
                 </select>

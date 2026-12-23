@@ -3,9 +3,9 @@
 import { useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { Download } from "lucide-react";
-import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
-import { EmptyState, Indicadores, PageHeader, Panel, PanelHeader, Segmented, StatusBadge } from "@/components/admin/mesaviva/shared";
+import { EmptyState, FUNDO_SITUACAO, KpiCard, PageHeader, Panel, PanelHeader, SearchBox, Segmented } from "@/components/admin/mesaviva/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/shadcn/table";
 import { dataSP } from "@/lib/fuso";
@@ -20,7 +20,14 @@ import { ResumoCanal } from "./ResumoCanal";
 
 const MESES_ABREV = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 const metodoLabel: Record<string, string> = { pix: "Pix", debito: "Débito", credito: "Crédito" };
-const statusLabel: Record<string, string> = { recebido: "Aprovada", em_preparo: "Aprovada", finalizado: "Aprovada", retirado: "Aprovada", cancelado: "Cancelada" };
+const situacaoDe = (status: string) => (status === "cancelado" ? "Cancelada" : "Aprovada");
+const metodoDe = (t: Transacao) => (t.metodo ? (metodoLabel[t.metodo] ?? t.metodo) : t.gateway);
+const codigoDe = (t: Transacao) => `#${t.pedido_id.slice(0, 8)}`;
+const CAMPO = "min-h-11 min-w-0 rounded-md border border-admin-input bg-admin-card px-3 text-sm font-bold sm:min-h-10";
+
+function SeloVenda({ status }: { status: string }) {
+  return <span className={`inline-flex whitespace-nowrap rounded-[5px] px-2.5 py-1 text-xs font-bold ${status === "cancelado" ? FUNDO_SITUACAO.erro : FUNDO_SITUACAO.pronto}`}>{situacaoDe(status)}</span>;
+}
 
 const POR_PAGINA = 20;
 
@@ -152,18 +159,36 @@ export function FinancasView({
     return [...mapa.entries()].map(([nome, v]) => ({ nome, ...v })).sort((x, y) => y.valor - x.valor);
   }, [aprovadas]);
 
+  // busca e filtros só escondem linhas da lista: não mudam os totais
+  const [busca, setBusca] = useState("");
+  const [situacao, setSituacao] = useState("");
+  const [metodo, setMetodo] = useState("");
+  const termo = busca.trim().toLowerCase();
+  const filtradas = noPeriodo.filter(
+    (t) =>
+      (!situacao || situacaoDe(t.status) === situacao) &&
+      (!metodo || metodoDe(t) === metodo) &&
+      (!termo || `${codigoDe(t)} ${formatDataHora(t.criado_em)} ${formatMoney(t.valor)} ${metodoDe(t)}`.toLowerCase().includes(termo)),
+  );
+  const filtrando = !!(termo || situacao || metodo);
+  const metodos = [...new Set(noPeriodo.map(metodoDe))];
+  const filtrar = (definir: (v: string) => void) => (v: string) => {
+    definir(v);
+    setVisiveis(POR_PAGINA);
+  };
+
   function exportarCsv() {
     const dec = (n: number) => n.toFixed(2).replace(".", ",");
     baixarCSV(`receita-${dataSP(new Date())}.csv`, [
       ["Data", "Valor", "Taxa", ...(comissoes > 0 ? ["Taxa MesaViva"] : []), "Valor líquido", "Método", "Status"],
-      ...noPeriodo.map((t) => [
+      ...filtradas.map((t) => [
         formatDataHora(t.criado_em),
         dec(t.valor),
         t.taxa_pendente ? "a conciliar" : dec(t.taxa_gateway),
         ...(comissoes > 0 ? [dec(t.comissao_plataforma ?? 0)] : []),
         t.taxa_pendente ? "pendente" : dec(t.valor_liquido),
-        t.metodo ? (metodoLabel[t.metodo] ?? t.metodo) : t.gateway,
-        statusLabel[t.status] ?? t.status,
+        metodoDe(t),
+        situacaoDe(t.status),
       ]),
     ]);
   }
@@ -171,26 +196,25 @@ export function FinancasView({
   return (
     <AppShell lojaSlug={lojaSlug} nomeLoja={nomeLoja}>
       <div className="space-y-6">
-        <PageHeader title="Dinheiro" />
+        <PageHeader title="Dinheiro" description="Acompanhe vendas, recebimentos e conciliação." action={<Periodo de={de} ate={ate} hoje={hoje} />} />
         <AbasFinancas lojaSlug={lojaSlug} ativa={aba} />
-        <Periodo de={de} ate={ate} hoje={hoje} />
 
+        {aba === "resumo" && (
         <section className="space-y-2">
           <h2 className="text-sm font-extrabold">
             Pedidos pagos no site
-            {temIfood && <span className="font-medium text-admin-muted-foreground"> · iFood fica fora destes três números (o iFood repassa direto à sua conta)</span>}
+            {temIfood && <span className="font-medium text-admin-muted-foreground"> · iFood fica fora destes números (o iFood repassa direto à sua conta)</span>}
           </h2>
-          <Indicadores
-            itens={[
-              {
-                rotulo: "Vendido",
-                valor: formatMoney(faturamento),
-                detalhe: `${aprovadas.length} ${aprovadas.length === 1 ? "pedido" : "pedidos"}`,
-              },
-              { rotulo: "Taxas", valor: taxas + comissoes > 0 ? `- ${formatMoney(taxas + comissoes)}` : formatMoney(0), situacao: taxas + comissoes > 0 ? "erro" : undefined },
-              { rotulo: "Líquido", valor: formatMoney(receitaLiquida), situacao: semTaxa > 0 ? "pendente" : "pronto", detalhe: semTaxa > 0 ? "parcial" : undefined },
-            ]}
-          />
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <KpiCard label="Vendido" value={formatMoney(faturamento)} caption={`${aprovadas.length} ${aprovadas.length === 1 ? "pedido" : "pedidos"}`} />
+            <KpiCard label="Taxas" value={taxas + comissoes > 0 ? `- ${formatMoney(taxas + comissoes)}` : formatMoney(0)} situacao={taxas + comissoes > 0 ? "erro" : undefined} />
+            <KpiCard label="Líquido" value={formatMoney(receitaLiquida)} situacao={semTaxa > 0 ? "pendente" : "pronto"} caption={semTaxa > 0 ? "parcial" : undefined} />
+            <KpiCard
+              label="Ticket médio"
+              value={formatMoney(ticketMedio)}
+              caption={faturamentoAnterior !== null && variacao(faturamento, faturamentoAnterior) ? `vendido ${variacao(faturamento, faturamentoAnterior)} em relação ao período anterior` : undefined}
+            />
+          </div>
           <ul className="space-y-0.5 text-xs text-admin-muted-foreground">
             <li>
               <b>Líquido = vendido − taxa do gateway{comissoes > 0 ? " − taxa MesaViva" : ""}.</b>
@@ -200,15 +224,12 @@ export function FinancasView({
             <li>
               Reembolsados: <span className={valorReembolsado > 0 ? "font-bold text-sit-erro" : "font-bold"}>{formatMoney(valorReembolsado)}</span>. Não saem do líquido: pedido cancelado já fica fora do vendido.
             </li>
-            <li>
-              Ticket médio {formatMoney(ticketMedio)}
-              {faturamentoAnterior !== null && variacao(faturamento, faturamentoAnterior) ? ` · vendido ${variacao(faturamento, faturamentoAnterior)} em relação ao período anterior` : ""}
-            </li>
           </ul>
         </section>
+        )}
 
         {(semTaxa > 0 || valorAEstornar > 0) && (
-          <div role="status" className="space-y-2 rounded-xl border border-admin-border bg-sit-pendente-suave px-4 py-3 text-sm">
+          <div role="status" className="space-y-2 rounded-mv border border-admin-border bg-sit-pendente-suave px-4 py-3 text-sm">
             {semTaxa > 0 && (
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span>
@@ -230,45 +251,38 @@ export function FinancasView({
 
         {aba === "resumo" && (<>
         {demonstracao && <p className="w-fit rounded-md bg-admin-muted px-3 py-1 text-xs font-semibold">Demonstração</p>}
-        {resumo && <ResumoCanal resumo={resumo} />}
-
-        <Panel>
+        <div className="grid items-start gap-4 xl:grid-cols-2">
+        <Panel className="min-w-0">
           <PanelHeader
-            eyebrow="Ritmo"
             title="Evolução das vendas"
             description={visao === "Por dia" ? "Vendas pagas no site, por dia" : "Vendas pagas no site, por mês"}
             action={<Segmented items={["Por dia", "Por mês"]} value={visao} onChange={(v) => setVisao(v as "Por dia" | "Por mês")} />}
           />
           <div className="h-64 p-3 sm:h-72 sm:p-5">
             <ResponsiveContainer>
-              <AreaChart data={evolucao} margin={{ left: -20, right: 5 }}>
-                <defs>
-                  <linearGradient id="financeFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="var(--admin-primary)" stopOpacity={0.16} />
-                    <stop offset="100%" stopColor="var(--admin-primary)" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
+              <BarChart data={evolucao} margin={{ left: -20, right: 5 }}>
                 <CartesianGrid vertical={false} stroke="var(--admin-border)" />
                 <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={11} minTickGap={20} />
                 <YAxis tickLine={false} axisLine={false} fontSize={11} />
                 <Tooltip
+                  cursor={{ fill: "var(--admin-muted)" }}
                   formatter={(v) => [formatMoney(Number(v)), ""]}
                   contentStyle={{ borderRadius: 6, border: "1px solid var(--admin-border)", fontSize: 11, padding: "4px 8px", whiteSpace: "nowrap" }}
                   itemStyle={{ fontSize: 11, padding: 0, whiteSpace: "nowrap" }}
                   labelStyle={{ fontSize: 11, marginBottom: 0 }}
                   wrapperStyle={{ whiteSpace: "nowrap" }}
                 />
-                <Area dataKey="valor" stroke="var(--admin-primary)" fill="url(#financeFill)" strokeWidth={2.5} />
-              </AreaChart>
+                <Bar dataKey="valor" fill="var(--mv-despachar)" radius={[5, 5, 0, 0]} />
+              </BarChart>
             </ResponsiveContainer>
           </div>
         </Panel>
-        </>)}
+        {resumo && <ResumoCanal resumo={resumo} />}
+        </div>
 
-        {aba === "transacoes" && (<>
         {porMetodo.length === 0 ? null : (
           <Panel>
-            <PanelHeader eyebrow="Como pagam" title="Formas de pagamento" description="Vendas aprovadas no período" />
+            <PanelHeader title="Formas de pagamento" description="Vendas pagas no site, no período" />
             <div className="divide-y divide-admin-border">
               {porMetodo.map((m) => (
                 <div key={m.nome} className="flex items-center gap-2 px-4 py-3 text-sm sm:gap-4 sm:px-5">
@@ -284,14 +298,28 @@ export function FinancasView({
             </div>
           </Panel>
         )}
+        </>)}
+
+        {aba === "transacoes" && (<>
+        <div className="flex flex-wrap gap-2">
+          <SearchBox placeholder="Buscar transação" value={busca} onChange={filtrar(setBusca)} className="sm:w-auto sm:flex-1" />
+          <select aria-label="Status" className={`${CAMPO} flex-1 sm:flex-none`} value={situacao} onChange={(e) => filtrar(setSituacao)(e.target.value)}>
+            <option value="">Todos os status</option>
+            <option>Aprovada</option>
+            <option>Cancelada</option>
+          </select>
+          <select aria-label="Forma de pagamento" className={`${CAMPO} flex-1 sm:flex-none`} value={metodo} onChange={(e) => filtrar(setMetodo)(e.target.value)}>
+            <option value="">Todas as formas</option>
+            {metodos.map((m) => <option key={m}>{m}</option>)}
+          </select>
+        </div>
 
         <Panel>
           <PanelHeader
-            eyebrow="Extrato"
             title="Transações"
-            description={`${noPeriodo.length} no período`}
+            description={filtrando ? `${filtradas.length} de ${noPeriodo.length} no período` : `${noPeriodo.length} no período`}
             action={
-              noPeriodo.length > 0 ? (
+              filtradas.length > 0 ? (
                 <Button variant="outline" size="sm" onClick={exportarCsv}>
                   <Download /> Exportar CSV
                 </Button>
@@ -300,20 +328,22 @@ export function FinancasView({
           />
           {noPeriodo.length === 0 ? (
             <EmptyState illustration="receipt" title="Nenhuma transação no período" description="Assim que um pedido for pago, ele aparece aqui." />
+          ) : filtradas.length === 0 ? (
+            <p className="p-6 text-center text-sm text-admin-muted-foreground">Nenhuma transação com esse filtro.</p>
           ) : (
             <>
               <ul className="divide-y divide-admin-border md:hidden">
-                {noPeriodo.slice(0, visiveis).map((t) => (
+                {filtradas.slice(0, visiveis).map((t) => (
                   <li key={t.id} className="flex items-center justify-between gap-3 px-4 py-3">
                     <div className="min-w-0">
                       <p className="font-extrabold tabular-nums">{formatMoney(t.valor)}</p>
                       <p className="truncate text-xs text-admin-muted-foreground">
-                        {formatDataHora(t.criado_em)} · {t.metodo ? (metodoLabel[t.metodo] ?? t.metodo) : t.gateway}
+                        {codigoDe(t)} · {formatDataHora(t.criado_em)} · {metodoDe(t)}
                       </p>
                       {t.taxa_pendente && <p className="text-xs text-admin-muted-foreground">líquido pendente</p>}
                       {(t.taxa_gateway > 0 || !!t.comissao_plataforma) && !t.taxa_pendente && <p className="text-xs text-admin-muted-foreground">líquido {formatMoney(t.valor_liquido)}{t.comissao_plataforma ? ` (taxa MesaViva ${formatMoney(t.comissao_plataforma)})` : ""}</p>}
                     </div>
-                    <StatusBadge status={statusLabel[t.status] ?? t.status} />
+                    <SeloVenda status={t.status} />
                   </li>
                 ))}
               </ul>
@@ -321,7 +351,8 @@ export function FinancasView({
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead className="pl-5">Data</TableHead>
+                      <TableHead className="pl-5">Pedido</TableHead>
+                      <TableHead>Data</TableHead>
                       <TableHead>Valor</TableHead>
                       <TableHead>Taxa</TableHead>
                       {comissoes > 0 && <TableHead>Taxa MesaViva</TableHead>}
@@ -331,26 +362,27 @@ export function FinancasView({
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {noPeriodo.slice(0, visiveis).map((t) => (
+                    {filtradas.slice(0, visiveis).map((t) => (
                       <TableRow key={t.id}>
-                        <TableCell className="pl-5 text-admin-muted-foreground">{formatDataHora(t.criado_em)}</TableCell>
+                        <TableCell className="pl-5 font-semibold">{codigoDe(t)}</TableCell>
+                        <TableCell className="text-admin-muted-foreground">{formatDataHora(t.criado_em)}</TableCell>
                         <TableCell className="font-semibold">{formatMoney(t.valor)}</TableCell>
                         <TableCell>{t.taxa_pendente ? <span className="text-xs text-admin-muted-foreground">a conciliar</span> : t.taxa_gateway > 0 ? formatMoney(t.taxa_gateway) : "—"}</TableCell>
                         {comissoes > 0 && <TableCell>{t.comissao_plataforma ? formatMoney(t.comissao_plataforma) : "—"}</TableCell>}
                         <TableCell className="font-semibold">{t.taxa_pendente ? <span className="text-xs font-normal text-admin-muted-foreground">pendente</span> : formatMoney(t.valor_liquido)}</TableCell>
-                        <TableCell>{t.metodo ? (metodoLabel[t.metodo] ?? t.metodo) : t.gateway}</TableCell>
+                        <TableCell>{metodoDe(t)}</TableCell>
                         <TableCell>
-                          <StatusBadge status={statusLabel[t.status] ?? t.status} />
+                          <SeloVenda status={t.status} />
                         </TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
                 </Table>
               </div>
-              {visiveis < noPeriodo.length && (
+              {visiveis < filtradas.length && (
                 <div className="border-t border-admin-border p-4 text-center">
                   <Button variant="outline" onClick={() => setVisiveis((v) => v + POR_PAGINA)}>
-                    Ver mais ({noPeriodo.length - visiveis} restantes)
+                    Ver mais ({filtradas.length - visiveis} restantes)
                   </Button>
                 </div>
               )}

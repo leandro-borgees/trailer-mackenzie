@@ -13,6 +13,7 @@ import { somarDias } from "@/lib/financas/periodo";
 import { fusoDaLoja } from "@/lib/loja/horario";
 import { mockConciliacao, mockResumo } from "@/lib/mock/financas";
 import { AbasFinancas } from "./AbasFinancas";
+import { Periodo } from "./Periodo";
 import { ConciliacaoView } from "./ConciliacaoView";
 import { FinancasView } from "./FinancasView";
 
@@ -26,13 +27,17 @@ export default async function GestaoFinancas({ params, searchParams }: { params:
   const fim = ate && /^\d{4}-\d{2}-\d{2}$/.test(ate) ? ate : dataSP(new Date());
   const ini = de && /^\d{4}-\d{2}-\d{2}$/.test(de) ? de : somarDias(dataSP(new Date()), -29);
 
+  const cabecalho = (
+    <PageHeader title="Dinheiro" description="Acompanhe vendas, recebimentos e conciliação." action={<Periodo de={ini} ate={fim} hoje={dataSP(new Date())} />} />
+  );
+
   if (!isSupabaseConfigured) {
     const semNada = modoDemo && vazia(loja.id);
     const resumo = semNada ? { ...mockResumo(), grupos: [] } : mockResumo();
     return conciliacao ? (
       <AppShell lojaSlug={lojaSlug} nomeLoja={loja.nome}>
         <div className="space-y-6">
-          <PageHeader title="Dinheiro" />
+          {cabecalho}
           <AbasFinancas lojaSlug={lojaSlug} ativa="conciliacao" />
           <ConciliacaoView lojaSlug={lojaSlug} dados={semNada ? semItens(mockConciliacao()) : mockConciliacao()} demonstracao />
         </div>
@@ -52,7 +57,7 @@ export default async function GestaoFinancas({ params, searchParams }: { params:
     return (
       <AppShell lojaSlug={lojaSlug} nomeLoja={loja.nome}>
         <div className="space-y-6">
-          <PageHeader title="Dinheiro" />
+          {cabecalho}
           <AbasFinancas lojaSlug={lojaSlug} ativa="conciliacao" />
           <ConciliacaoView lojaSlug={lojaSlug} dados={dados} />
         </div>

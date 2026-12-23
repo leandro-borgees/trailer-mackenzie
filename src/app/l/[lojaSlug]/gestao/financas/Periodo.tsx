@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Input } from "@/components/ui/shadcn/input";
-import { cn } from "@/lib/cn";
 import { somarDias } from "@/lib/financas/periodo";
 
 /** Começo usado pelo atalho "Tudo". */
@@ -55,31 +54,25 @@ export function Periodo({ de, ate, hoje }: { de: string; ate: string; hoje: stri
       />
     </label>
   );
+  const escolhido = outro ? "Outro" : atual;
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      {/* quebra em linhas no celular, pra "Tudo" e "Outro" não ficarem escondidos */}
-      <div role="group" aria-label="Período" className="flex flex-wrap gap-1 rounded-xl bg-admin-muted p-1">
+    <div className="flex flex-wrap items-end gap-2">
+      <select
+        aria-label="Período"
+        value={escolhido}
+        onChange={(e) => {
+          const atalho = atalhos.find(([nome]) => nome === e.target.value);
+          setOutro(!atalho);
+          if (atalho) mudar(atalho[1], hoje);
+        }}
+        className="min-h-11 rounded-md border border-admin-input bg-admin-card px-3 text-sm font-bold sm:min-h-10"
+      >
         {[...atalhos.map(([r]) => r), "Outro"].map((r) => (
-          <button
-            key={r}
-            type="button"
-            aria-pressed={r === (outro ? "Outro" : atual)}
-            onClick={() => {
-              const atalho = atalhos.find(([nome]) => nome === r);
-              setOutro(!atalho);
-              if (atalho) mudar(atalho[1], hoje);
-            }}
-            className={cn(
-              "min-h-11 whitespace-nowrap sm:min-h-9 rounded-lg px-3 text-sm font-bold",
-              r === (outro ? "Outro" : atual) ? "bg-admin-foreground text-admin-card" : "text-admin-muted-foreground hover:text-admin-foreground",
-            )}
-          >
-            {r}
-          </button>
+          <option key={r} value={r}>{r}</option>
         ))}
-      </div>
-      {(outro || atual === "Outro") && (
-        <div className="flex w-full gap-2 sm:w-auto">
+      </select>
+      {escolhido === "Outro" && (
+        <div className="flex gap-2">
           {campo("De", "de")}
           {campo("Até", "ate")}
         </div>
