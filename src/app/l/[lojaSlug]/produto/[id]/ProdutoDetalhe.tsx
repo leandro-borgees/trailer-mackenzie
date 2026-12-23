@@ -22,14 +22,15 @@ function regraDoGrupo(g: ProdutoGrupo): string {
   return `Escolha até ${g.maximo}`;
 }
 
-const marcador = (ativo: boolean) =>
-  cn("flex h-6 w-6 flex-none items-center justify-center rounded-full border text-[0.7rem] text-white", ativo ? "border-acao bg-acao" : "border-campo");
-
-const linhaOpcao = (ativo: boolean) =>
+const marcador = (ativo: boolean, quadrado = false) =>
   cn(
-    "flex min-h-14 w-full items-center justify-between gap-3 rounded-mv border bg-card px-4 py-2.5 text-left",
-    ativo ? "border-acao ring-1 ring-acao" : "border-line",
+    "flex h-6 w-6 flex-none items-center justify-center border text-[0.7rem] text-white",
+    quadrado ? "rounded-md" : "rounded-full",
+    ativo ? "border-acao bg-acao" : "border-campo",
   );
+
+const linhaOpcao = "flex min-h-14 w-full items-center justify-between gap-3 py-2.5 text-left";
+const listaOpcoes = "mt-2 divide-y divide-line border-b border-line";
 
 /** Escolhas do produto e o botão de adicionar. Usado na página do produto
  * (celular e links diretos) e na janela do cardápio (computador). */
@@ -117,35 +118,53 @@ export function ProdutoDetalhe({
   const temTamanhos = produto.tamanhos.length > 0;
   const precoBase = temTamanhos ? Math.min(...produto.tamanhos.map((t) => t.preco)) : produto.preco;
   const precoCheio = temTamanhos ? Math.min(...produto.tamanhos.map((t) => t.preco_original ?? t.preco)) : (produto.preco_original ?? produto.preco);
-  const secao = "font-display text-[1.1rem] leading-tight";
+  const secao = "font-display text-[1rem] leading-tight";
+  const painel = "rounded-mv border border-line bg-card p-4 shadow-(--mv-sombra) lg:p-5";
 
   const barra = (
     <div
       className={cn(
-        "flex items-center gap-3 border-t border-line bg-card px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))]",
-        emJanela ? "flex-none" : "fixed inset-x-0 bottom-0 z-20 lg:static lg:mt-6 lg:rounded-mv lg:border",
+        "flex items-center gap-3 border-line bg-card",
+        emJanela
+          ? "flex-none border-t px-4 py-3"
+          : "fixed inset-x-0 bottom-0 z-20 border-t px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))] lg:static lg:mt-5 lg:border-0 lg:p-0",
       )}
     >
       <Quantidade valor={quantidade} nome={produto.nome} onMenos={() => setQuantidade((q) => Math.max(1, q - 1))} onMais={() => setQuantidade((q) => q + 1)} />
-      <button type="button" onClick={adicionar} disabled={!podeAdicionar} className={cn(botaoPrincipal, "min-w-0 flex-1")}>
+      <button
+        type="button"
+        onClick={adicionar}
+        disabled={!podeAdicionar}
+        className={cn(botaoPrincipal, "min-w-0 flex-1 rounded-lg", podeAdicionar && "bg-mv-primario")}
+      >
         {!produto.disponivel_hoje ? "Indisponível hoje" : !aberta ? "Loja fechada" : `Adicionar · ${formatMoney(precoUnitario * quantidade)}`}
       </button>
     </div>
   );
 
-  const corpo = (
-    <div className={cn("px-4 pt-5 pb-6 lg:px-6", !emJanela && "lg:px-0 lg:pt-0 lg:pb-0")}>
-      <h1 className={cn("font-display text-[1.6rem] leading-[1.15]", emJanela && "pr-12")}>{produto.nome}</h1>
-      {produto.descricao && <p className="mt-2 text-[0.95rem] leading-relaxed text-ink-soft">{produto.descricao}</p>}
-      <p className="mt-3 flex flex-wrap items-center gap-x-2 text-[1.15rem] font-extrabold">
-        {temTamanhos && <span className="text-[0.85rem] font-medium text-ink-soft">a partir de</span>}
-        {produto.desconto_percentual && <span className="text-[0.9rem] font-medium text-ink-soft line-through">{formatMoney(precoCheio)}</span>}
-        {formatMoney(precoBase)}
-        {produto.desconto_percentual && (
-          <span className="rounded-md bg-acao-suave px-2 py-0.5 text-[0.75rem] text-acao">-{Math.round(produto.desconto_percentual)}%</span>
-        )}
-      </p>
+  const preco = (
+    <p className="mt-3 flex flex-wrap items-center gap-x-2 text-[1.15rem] font-extrabold text-navy">
+      {temTamanhos && <span className="text-[0.85rem] font-medium text-ink-soft">a partir de</span>}
+      {produto.desconto_percentual && <span className="text-[0.9rem] font-medium text-ink-soft line-through">{formatMoney(precoCheio)}</span>}
+      {formatMoney(precoBase)}
+      {produto.desconto_percentual && (
+        <span className="rounded-md bg-acao-suave px-2 py-0.5 text-[0.75rem] text-acao">-{Math.round(produto.desconto_percentual)}%</span>
+      )}
+    </p>
+  );
+  const descricao = produto.descricao && <p className="mt-3 text-[0.95rem] leading-relaxed text-ink-soft">{produto.descricao}</p>;
 
+  const corpo = (
+    <div className={emJanela ? "px-4 pt-5 pb-6 lg:px-6" : undefined}>
+      {emJanela ? (
+        <>
+          <h1 className="pr-12 font-display text-[1.6rem] leading-[1.15]">{produto.nome}</h1>
+          {descricao}
+          {preco}
+        </>
+      ) : (
+        <h2 className="mb-3 font-display text-[1.2rem]">Personalize seu pedido</h2>
+      )}
       {!produto.disponivel_hoje && (
         <p className="mt-4 rounded-mv bg-red-tint px-3 py-2 text-[0.85rem] font-bold text-red">Esse item não está disponível hoje.</p>
       )}
@@ -154,13 +173,13 @@ export function ProdutoDetalhe({
       )}
 
       {temTamanhos && (
-        <section className="mt-6 border-t border-line pt-5">
+        <section className="mt-4">
           <h2 className={secao}>Tamanho</h2>
-          <div className="mt-3 space-y-2">
+          <div className={listaOpcoes}>
             {produto.tamanhos.map((t) => {
               const ativo = tamanhoId === t.id;
               return (
-                <button key={t.id} type="button" onClick={() => setTamanhoId(t.id)} aria-pressed={ativo} className={linhaOpcao(ativo)}>
+                <button key={t.id} type="button" onClick={() => setTamanhoId(t.id)} aria-pressed={ativo} className={linhaOpcao}>
                   <span className="text-[0.95rem] font-bold">{t.nome}</span>
                   <span className="flex items-center gap-3">
                     <span className="text-[0.9rem] font-extrabold">{formatMoney(t.preco)}</span>
@@ -181,7 +200,7 @@ export function ProdutoDetalhe({
           <section
             key={g.id}
             id={`grupo-${g.id}`}
-            className={cn("mt-6 border-t border-line pt-5", alerta && "rounded-mv border-t-0 px-3 pb-3 ring-2 ring-red")}
+            className={cn("mt-5 scroll-mt-24", alerta && "rounded-mv px-3 py-3 ring-2 ring-red")}
           >
             <div className="flex items-start justify-between gap-3">
               <div>
@@ -199,7 +218,7 @@ export function ProdutoDetalhe({
                 {g.minimo === 0 ? "Opcional" : pendente ? "Obrigatório" : "✓ Escolhido"}
               </span>
             </div>
-            <div className="mt-3 space-y-2">
+            <div className={listaOpcoes}>
               {g.opcoes.map((o) => {
                 const qtd = escolhas[g.id]?.[o.id] ?? 0;
                 const ativo = qtd > 0;
@@ -219,7 +238,7 @@ export function ProdutoDetalhe({
                       disabled={!o.disponivel}
                       onClick={() => escolherUnica(g, o.id)}
                       aria-pressed={ativo}
-                      className={cn(linhaOpcao(ativo), "disabled:opacity-50")}
+                      className={cn(linhaOpcao, "disabled:opacity-50")}
                     >
                       {nome}
                       <span className={marcador(ativo)}>{ativo && "✓"}</span>
@@ -228,7 +247,7 @@ export function ProdutoDetalhe({
                 }
 
                 return (
-                  <div key={o.id} className={cn(linhaOpcao(ativo), !o.disponivel && "opacity-50")}>
+                  <div key={o.id} className={cn(linhaOpcao, !o.disponivel && "opacity-50")}>
                     {nome}
                     {ativo ? (
                       <Quantidade
@@ -244,7 +263,7 @@ export function ProdutoDetalhe({
                         aria-label={`Adicionar ${o.nome}`}
                         disabled={!o.disponivel || total >= g.maximo}
                         onClick={() => ajustar(g, o.id, 1)}
-                        className="flex h-11 w-11 flex-none items-center justify-center rounded-full border border-line text-xl font-extrabold text-acao disabled:opacity-40"
+                        className="flex h-11 w-11 flex-none items-center justify-center rounded-lg border border-line text-xl font-extrabold text-acao disabled:opacity-40"
                       >
                         +
                       </button>
@@ -257,7 +276,7 @@ export function ProdutoDetalhe({
         );
       })}
 
-      <div className="mt-6 border-t border-line pt-5">
+      <div className="mt-5">
         <label htmlFor={`obs-${produto.id}`} className={cn(secao, "block")}>
           Observação
         </label>
@@ -266,7 +285,7 @@ export function ProdutoDetalhe({
           placeholder="Ex.: sem cebola, molho à parte (opcional)"
           value={observacoes}
           onChange={(e) => setObservacoes(e.target.value)}
-          className={cn(campoTexto, "mt-3 h-auto min-h-24 resize-y py-3")}
+          className={cn(campoTexto, "mt-2 h-auto min-h-20 resize-y rounded-lg py-3")}
         />
       </div>
     </div>
@@ -289,12 +308,16 @@ export function ProdutoDetalhe({
   }
 
   return (
-    <div className={cn("pb-24 lg:pb-10", foto ? "lg:grid lg:grid-cols-2 lg:items-start lg:gap-8" : "lg:mx-auto lg:max-w-[560px]")}>
-      {foto && <div className="relative h-[220px] w-full bg-bege lg:sticky lg:top-24 lg:aspect-square lg:h-auto lg:overflow-hidden lg:rounded-mv">{foto}</div>}
-      <div>
+    <div className="grid gap-4 pb-28 lg:grid-cols-2 lg:items-stretch lg:pb-10">
+      <section aria-label="Sobre o item" className={cn(painel, !foto && !descricao && "self-start")}>
+        {foto && <div className="relative aspect-[4/3] w-full overflow-hidden rounded-lg bg-bege lg:aspect-square">{foto}</div>}
+        {descricao}
+        {preco}
+      </section>
+      <section aria-label="Personalize seu pedido" className={painel}>
         {corpo}
         {barra}
-      </div>
+      </section>
     </div>
   );
 }

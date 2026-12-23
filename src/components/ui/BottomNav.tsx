@@ -35,16 +35,16 @@ export function BottomNav() {
               aria-current={ativo ? "page" : undefined}
               className={cn(
                 "flex min-h-12 min-w-16 flex-col items-center justify-center gap-0.5 text-[0.7rem] no-underline",
-                ativo ? "font-extrabold text-dark" : "font-bold text-ink-soft",
+                ativo ? "font-extrabold text-navy" : "font-bold text-ink-soft",
               )}
             >
-              <span className={cn("relative flex h-7 w-12 items-center justify-center rounded-full", ativo && "bg-grafite text-white")}>
+              <span className={cn("relative flex h-7 w-12 items-center justify-center rounded-lg", ativo && "bg-acao-suave")}>
                 <Icon className="h-5 w-5" />
                 {path === "/pagamento" && quantidadeTotal > 0 && (
                   <span
                     className={cn(
                       "absolute -top-1 right-0 flex h-[18px] min-w-[18px] items-center justify-center rounded-full border-2 px-1 text-[0.62rem] font-extrabold",
-                      ativo ? "border-grafite bg-white text-dark" : "border-card bg-acao text-white",
+                      "border-card bg-acao text-white",
                     )}
                   >
                     {quantidadeTotal}

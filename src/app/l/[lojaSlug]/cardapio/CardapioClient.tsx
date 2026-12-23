@@ -6,7 +6,7 @@ import Link from "next/link";
 import { LojaShell } from "@/components/ui/LojaShell";
 import { BottomNav } from "@/components/ui/BottomNav";
 import { CarrinhoFlutuante } from "@/components/ui/CarrinhoFlutuante";
-import { FeitoComMesaViva, MarcaLoja } from "@/components/cliente/Marca";
+import { FeitoComMesaViva } from "@/components/cliente/Marca";
 import { LinhaItem, chaveDaLinha } from "@/components/cliente/LinhaItem";
 import { Quantidade } from "@/components/cliente/Quantidade";
 import { botaoPrincipal, botaoSecundario, cartao } from "@/components/cliente/botoes";
@@ -66,7 +66,7 @@ export function CardapioClient({
   // marca a categoria que está na tela
   useEffect(() => {
     function medir() {
-      const limite = window.innerWidth >= 1024 ? 180 : 150;
+      const limite = window.innerWidth >= 1024 ? 200 : 130;
       let indice = 0;
       secoes.forEach((_, i) => {
         const topo = document.getElementById(`secao-${i}`)?.getBoundingClientRect().top;
@@ -83,7 +83,7 @@ export function CardapioClient({
   useEffect(() => {
     const barra = chipsRef.current;
     const chip = barra?.children[atual] as HTMLElement | undefined;
-    if (barra && chip) barra.scrollTo({ left: chip.offsetLeft - 16, behavior: comportamento() });
+    if (barra && chip) barra.scrollTo({ left: chip.offsetLeft - barra.offsetLeft - 16, behavior: comportamento() });
   }, [atual]);
 
   function irPara(i: number) {
@@ -101,50 +101,59 @@ export function CardapioClient({
     }
   }
 
-  const situacao = (
-    <p className="flex flex-wrap items-center gap-x-2 text-[0.8rem] text-ink-soft">
-      <span className={cn("font-extrabold", aberta ? "text-sit-pronto" : "text-sit-erro")}>
-        <span aria-hidden>● </span>
-        {aberta ? "Aberto" : "Fechado"}
-      </span>
-      {aberta && <span>~{tempoPreparo} min</span>}
-      <span>{comEntrega ? "Retirada ou entrega" : "Retirada no local"}</span>
-    </p>
-  );
   const temInfo = !!(enderecoResumo || telefone || proximoHorario);
+  const capa = produtos.find((p) => p.imagem_url)?.imagem_url;
+  const botaoCapa = "flex h-11 flex-none items-center justify-center rounded-lg bg-white text-navy no-underline";
 
   return (
     <LojaShell>
       <span aria-hidden className="block h-1.5 bg-loja" />
-      <header className="border-b border-line bg-card">
-        <div className="mx-auto flex max-w-[640px] items-center gap-3 px-4 py-3.5 lg:max-w-[1200px] lg:px-6">
-          <MarcaLoja nome={loja.nome} className="h-12 w-12 text-[0.95rem] lg:hidden" />
+      <div className="mx-auto max-w-[720px] px-4 pt-4 lg:max-w-[1120px] lg:px-6 lg:pt-6">
+        <header className="mv-navy bg-mv-topo flex items-center gap-4 rounded-[14px] p-5 text-white md:p-8">
           <div className="min-w-0 flex-1">
-            <h1 className="truncate font-display text-[1.25rem] leading-tight lg:sr-only">{loja.nome}</h1>
-            {situacao}
-            {enderecoResumo && <p className="hidden text-[0.8rem] text-ink-soft lg:block">{enderecoResumo}</p>}
+            <h1 className="font-display text-[1.75rem] leading-[1.12] break-words md:text-[2.4rem]">{loja.nome}</h1>
+            {enderecoResumo && <p className="mt-2 text-[0.9rem] text-white/80">{enderecoResumo}</p>}
+            <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-[0.85rem]">
+              <span
+                className={cn(
+                  "rounded-md px-2.5 py-1 text-[0.75rem] font-extrabold",
+                  aberta ? "bg-sit-pronto text-white" : "bg-sit-erro text-white",
+                )}
+              >
+                <span aria-hidden>● </span>
+                {aberta ? "Aberto" : "Fechado"}
+              </span>
+              {aberta && <span>~{tempoPreparo} min</span>}
+              <span>{comEntrega ? "Retirada ou entrega" : "Retirada no local"}</span>
+            </p>
+            <div className={cn("mt-4 flex gap-2", !temInfo && "lg:hidden")}>
+              {temInfo && (
+                <button
+                  type="button"
+                  onClick={() => setInfoAberta((v) => !v)}
+                  aria-expanded={infoAberta}
+                  className={cn(botaoCapa, "px-4 text-[0.85rem] font-extrabold")}
+                >
+                  Informações da loja
+                </button>
+              )}
+              <Link
+                href={nome ? href("/perfil") : `/login?loja=${loja.slug}`}
+                aria-label={nome ? "Perfil" : "Entrar"}
+                className={cn(botaoCapa, "w-11 lg:hidden")}
+              >
+                <IconUser className="h-5 w-5" />
+              </Link>
+            </div>
           </div>
-          {temInfo && (
-            <button
-              type="button"
-              onClick={() => setInfoAberta((v) => !v)}
-              aria-expanded={infoAberta}
-              aria-label="Informações da loja"
-              className="flex h-11 w-11 flex-none items-center justify-center rounded-full border border-line font-extrabold"
-            >
-              i
-            </button>
+          {capa && (
+            <div className="relative hidden h-[200px] w-[200px] flex-none overflow-hidden rounded-lg md:block">
+              <Image src={capa} alt="" fill sizes="200px" className="object-cover" />
+            </div>
           )}
-          <Link
-            href={nome ? href("/perfil") : `/login?loja=${loja.slug}`}
-            aria-label={nome ? "Perfil" : "Entrar"}
-            className="flex h-11 w-11 flex-none items-center justify-center rounded-full border border-line text-dark lg:hidden"
-          >
-            <IconUser className="h-5 w-5" />
-          </Link>
-        </div>
+        </header>
         {infoAberta && (
-          <div className="mx-auto max-w-[640px] space-y-1 border-t border-line px-4 py-3 text-[0.85rem] lg:max-w-[1200px] lg:px-6">
+          <div className="mt-2 space-y-1 rounded-mv border border-line bg-card px-4 py-3 text-[0.85rem]">
             {enderecoResumo && <p>{enderecoResumo}</p>}
             {proximoHorario && <p className="font-bold">{proximoHorario}</p>}
             {telefone && (
@@ -154,75 +163,60 @@ export function CardapioClient({
             )}
           </div>
         )}
-      </header>
+      </div>
 
       {!aberta && (
-        <p role="status" className="bg-sit-erro-suave px-4 py-3 text-center text-[0.85rem] font-bold text-sit-erro">
+        <p role="status" className="mt-3 bg-sit-erro-suave px-4 py-3 text-center text-[0.85rem] font-bold text-sit-erro">
           Estamos fechados agora. Dá pra ver o cardápio. {proximoHorario}
         </p>
       )}
       {!recebePagamento && (
-        <p role="status" className="border-b border-line bg-card px-4 py-3 text-center text-[0.85rem] font-bold">
+        <p role="status" className="mt-3 border-y border-line bg-card px-4 py-3 text-center text-[0.85rem] font-bold">
           Esta loja ainda não está recebendo pedidos pelo site. Você pode ver o cardápio à vontade.
         </p>
       )}
 
-      <div className="mx-auto max-w-[640px] pb-40 lg:grid lg:max-w-[1200px] lg:grid-cols-[180px_minmax(0,1fr)_320px] lg:items-start lg:gap-6 lg:px-6 lg:pb-10">
-        <nav aria-label="Categorias" className="sticky top-20 mt-4 hidden max-h-[calc(100dvh-6rem)] overflow-y-auto p-1 lg:block">
-          {secoes.map((s, i) => (
-            <button
-              key={s.categoria}
-              type="button"
-              onClick={() => irPara(i)}
-              aria-current={atual === i}
-              className={cn(
-                "mb-1 flex min-h-11 w-full items-center rounded-full px-4 text-left text-[0.9rem] font-bold",
-                atual === i ? "bg-grafite text-white" : "hover:bg-bege",
-              )}
-            >
-              {s.categoria}
-            </button>
-          ))}
-        </nav>
-
+      <div className="mx-auto max-w-[720px] pb-40 lg:grid lg:max-w-[1120px] lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start lg:gap-6 lg:px-6 lg:pb-10">
         <div className="min-w-0">
-          <div className="sticky top-0 z-20 bg-bg py-3 lg:top-16">
+          <div className="sticky top-0 z-20 bg-bg pt-3 lg:top-[72px]">
             <div className="relative px-4 lg:px-0">
-              <IconSearch className="pointer-events-none absolute top-1/2 left-8 h-[18px] w-[18px] -translate-y-1/2 text-ink-soft lg:left-4" />
+              <IconSearch className="pointer-events-none absolute top-1/2 left-7 h-[18px] w-[18px] -translate-y-1/2 text-ink-soft lg:left-3" />
               <input
                 type="search"
                 aria-label="Buscar no cardápio"
                 placeholder="Buscar no cardápio"
                 value={busca}
                 onChange={(e) => setBusca(e.target.value)}
-                className="h-11 w-full rounded-full border border-campo bg-card pr-4 pl-11 text-base placeholder:text-ink-soft"
+                className="h-11 w-full rounded-lg border border-campo bg-card pr-4 pl-10 text-base placeholder:text-ink-soft"
               />
             </div>
-            <div ref={chipsRef} className="relative mt-2.5 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] lg:hidden">
-              {secoes.map((s, i) => (
-                <button
-                  key={s.categoria}
-                  type="button"
-                  onClick={() => irPara(i)}
-                  aria-current={atual === i}
-                  className={cn(
-                    "h-11 flex-none rounded-full border px-4 text-[0.85rem] font-extrabold whitespace-nowrap",
-                    atual === i ? "border-grafite bg-grafite text-white" : "border-line bg-card",
-                  )}
-                >
-                  {s.categoria}
-                </button>
-              ))}
-            </div>
+            <nav aria-label="Categorias">
+              <div ref={chipsRef} className="relative mx-4 mt-2 flex gap-6 overflow-x-auto border-b border-line [scrollbar-width:none] lg:mx-0">
+                {secoes.map((s, i) => (
+                  <button
+                    key={s.categoria}
+                    type="button"
+                    onClick={() => irPara(i)}
+                    aria-current={atual === i}
+                    className={cn(
+                      "h-11 flex-none border-b-[3px] px-0.5 text-[0.9rem] font-bold whitespace-nowrap -outline-offset-2!",
+                      atual === i ? "border-(--mv-despachar) text-navy" : "border-transparent text-ink-soft hover:text-dark",
+                    )}
+                  >
+                    {s.categoria}
+                  </button>
+                ))}
+              </div>
+            </nav>
           </div>
 
           <div className="px-4 lg:px-0">
             {secoes.map((s, i) => (
-              <section key={s.categoria} id={`secao-${i}`} className="scroll-mt-32 pt-3 lg:scroll-mt-36">
+              <section key={s.categoria} id={`secao-${i}`} className="scroll-mt-28 pt-4 lg:scroll-mt-48">
                 <h2 className="mb-3 font-display text-[1.25rem]">{s.categoria}</h2>
-                <div className="grid gap-3 xl:grid-cols-2">
+                <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3 md:gap-4">
                   {s.itens.map((p, j) => (
-                    <ProdutoCard key={p.id} produto={p} aberta={aberta} prioridade={i === 0 && j === 0} onAbrir={abrir} />
+                    <ProdutoCard key={p.id} produto={p} aberta={aberta} prioridade={i === 0 && j < 2} onAbrir={abrir} />
                   ))}
                 </div>
               </section>
@@ -259,7 +253,7 @@ function CarrinhoLateral({ aberta }: { aberta: boolean }) {
   const { itens, total } = useCarrinho();
   const { href } = useLoja();
   return (
-    <aside aria-label="Seu carrinho" className={cn(cartao, "sticky top-20 mt-3 hidden max-h-[calc(100dvh-6rem)] flex-col lg:flex")}>
+    <aside aria-label="Seu carrinho" className={cn(cartao, "sticky top-[84px] mt-3 hidden max-h-[calc(100dvh-6rem)] flex-col lg:flex")}>
       <h2 className="border-b border-line px-4 py-3 font-display text-[1.1rem]">Seu carrinho</h2>
       {itens.length === 0 ? (
         <p className="px-4 py-8 text-center text-[0.85rem] text-ink-soft">Os itens que você escolher aparecem aqui.</p>
@@ -276,7 +270,7 @@ function CarrinhoLateral({ aberta }: { aberta: boolean }) {
               <span>{formatMoney(total)}</span>
             </p>
             {aberta ? (
-              <Link href={href("/pagamento")} className={cn(botaoPrincipal, "w-full")}>
+              <Link href={href("/pagamento")} className={cn(botaoPrincipal, "bg-mv-primario w-full rounded-lg")}>
                 Ir para pagamento
               </Link>
             ) : (
@@ -349,19 +343,20 @@ function ProdutoCard({
   const precoExibido = temTamanhos ? Math.min(...p.tamanhos.map((t) => t.preco)) : p.preco;
   const precoCheio = temTamanhos ? Math.min(...p.tamanhos.map((t) => t.preco_original ?? t.preco)) : (p.preco_original ?? p.preco);
   const podePedir = aberta && p.disponivel_hoje;
-  const mais = "relative z-10 flex h-11 w-11 flex-none items-center justify-center rounded-full bg-acao text-[1.35rem] leading-none font-extrabold text-white active:bg-acao-press";
+  const mais =
+    "relative z-10 flex min-h-11 w-full items-center justify-center rounded-lg border border-(--mv-entregar-borda) bg-card px-2 text-[0.85rem] font-extrabold text-(--mv-entregar-texto) no-underline hover:bg-acao-suave";
 
   const controle = !podePedir ? null : precisaEscolher ? (
-    <Link href={href(`/produto/${p.id}`)} onClick={(e) => onAbrir(p, e)} aria-label={`Escolher opções de ${p.nome}`} className={cn(mais, "no-underline")}>
-      +
+    <Link href={href(`/produto/${p.id}`)} onClick={(e) => onAbrir(p, e)} aria-label={`Escolher opções de ${p.nome}`} className={mais}>
+      + Adicionar
     </Link>
   ) : quantidade === 0 ? (
     <button type="button" aria-label={`Adicionar ${p.nome}`} onClick={() => adicionarItem(p, null, 1, "")} className={mais}>
-      +
+      + Adicionar
     </button>
   ) : (
     <Quantidade
-      className="relative z-10 shadow-sm"
+      className="relative z-10 self-center"
       lixeira
       valor={quantidade}
       nome={p.nome}
@@ -371,35 +366,29 @@ function ProdutoCard({
   );
 
   return (
-    <article className={cn(cartao, "relative flex min-h-28 gap-3 p-3", !p.disponivel_hoje && "bg-bege")}>
-      <div className="flex min-w-0 flex-1 flex-col">
-        <h3 className="text-[1rem] leading-snug font-extrabold">
-          {/* o cartão inteiro abre o produto */}
-          <Link href={href(`/produto/${p.id}`)} onClick={(e) => onAbrir(p, e)} className="text-dark no-underline after:absolute after:inset-0">
-            {p.nome}
-          </Link>
-        </h3>
-        {p.descricao && <p className="mt-1 line-clamp-2 text-[0.82rem] leading-snug text-ink-soft">{p.descricao}</p>}
-        <p className="mt-auto flex flex-wrap items-center gap-x-1.5 pt-2 text-[1rem] font-extrabold">
-          {temTamanhos && <span className="text-[0.75rem] font-medium text-ink-soft">a partir de</span>}
-          {p.desconto_percentual && <span className="text-[0.8rem] font-medium text-ink-soft line-through">{formatMoney(precoCheio)}</span>}
-          {formatMoney(precoExibido)}
-          {p.desconto_percentual && (
-            <span className="rounded-md bg-acao-suave px-1.5 py-0.5 text-[0.7rem] text-acao">-{Math.round(p.desconto_percentual)}%</span>
-          )}
-          {!p.disponivel_hoje && <span className="text-[0.75rem] text-red">Indisponível hoje</span>}
-        </p>
-      </div>
-      {p.imagem_url ? (
-        <div className="flex flex-none flex-col items-end">
-          <div className="relative h-24 w-24 overflow-hidden rounded-[10px] bg-bege">
-            <Image src={p.imagem_url} alt="" fill priority={prioridade} sizes="96px" className="object-cover" />
-          </div>
-          {controle && <div className="-mt-6 -mr-1">{controle}</div>}
+    <article className={cn(cartao, "relative flex min-w-0 flex-col gap-2 p-2.5 shadow-(--mv-sombra) md:p-3", !p.disponivel_hoje && "bg-bege")}>
+      {p.imagem_url && (
+        <div className="relative aspect-[5/4] w-full overflow-hidden rounded-lg bg-bege">
+          <Image src={p.imagem_url} alt="" fill priority={prioridade} sizes="(min-width: 768px) 260px, 50vw" className="object-cover" />
         </div>
-      ) : (
-        controle && <div className="flex flex-none items-end">{controle}</div>
       )}
+      <h3 className="text-[0.9rem] leading-snug font-extrabold break-words md:text-[0.95rem]">
+        {/* o cartão inteiro abre o produto */}
+        <Link href={href(`/produto/${p.id}`)} onClick={(e) => onAbrir(p, e)} className="text-dark no-underline after:absolute after:inset-0">
+          {p.nome}
+        </Link>
+      </h3>
+      {p.descricao && <p className="line-clamp-2 text-[0.78rem] leading-snug text-ink-soft">{p.descricao}</p>}
+      <p className="mt-auto flex flex-wrap items-center gap-x-1.5 pt-1 text-[1rem] font-extrabold text-navy md:text-[1.1rem]">
+        {temTamanhos && <span className="text-[0.75rem] font-medium text-ink-soft">a partir de</span>}
+        {p.desconto_percentual && <span className="text-[0.8rem] font-medium text-ink-soft line-through">{formatMoney(precoCheio)}</span>}
+        {formatMoney(precoExibido)}
+        {p.desconto_percentual && (
+          <span className="rounded-md bg-acao-suave px-1.5 py-0.5 text-[0.7rem] text-acao">-{Math.round(p.desconto_percentual)}%</span>
+        )}
+        {!p.disponivel_hoje && <span className="text-[0.75rem] text-red">Indisponível hoje</span>}
+      </p>
+      {controle}
     </article>
   );
 }
