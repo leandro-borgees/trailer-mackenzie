@@ -177,7 +177,7 @@ export function EstoqueView({ lojaId, nomeLoja, dados, insumos }: { lojaId: stri
         ) : (
           <>
             {dados.pagamentosSemEstoque.length > 0 && (
-              <div className={cn("rounded-mv p-4", FUNDO_SITUACAO.erro)}>
+              <div className="rounded-mv border border-l-4 border-admin-border border-l-sit-erro bg-admin-card p-4 shadow-(--mv-sombra)">
                 <p className="text-sm font-extrabold">Pagos, mas sem estoque: você decide</p>
                 <p className="mt-1 text-xs text-admin-foreground">
                   O pagamento foi aprovado quando as unidades ou os ingredientes já tinham saído. Estes pedidos não foram pro preparo. Reponha o produto e libere, ou cancele e faça o estorno no painel do seu meio de pagamento.
@@ -250,7 +250,7 @@ export function EstoqueView({ lojaId, nomeLoja, dados, insumos }: { lojaId: stri
             )}
 
             {dados.cancelamentos.length > 0 && (
-              <div className={cn("rounded-mv p-4", FUNDO_SITUACAO.pendente)}>
+              <div className="rounded-mv border border-l-4 border-admin-border border-l-sit-preparo bg-admin-card p-4 shadow-(--mv-sombra)">
                 <p className="text-sm font-extrabold">Pedidos cancelados depois de pagos: a unidade voltou?</p>
                 <ul className="mt-2 divide-y divide-admin-warning/20">
                   {dados.cancelamentos.map((c) => (

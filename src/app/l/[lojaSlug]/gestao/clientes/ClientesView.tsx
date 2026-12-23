@@ -1,5 +1,6 @@
 "use client";
 
+import { SeletorCanal } from "@/components/admin/mesaviva/seletor-canal";
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { baixarCSV } from "@/lib/csv";
 import { Download, MessageCircle, MoreHorizontal, Pencil, SlidersHorizontal, Trash2, UserPlus } from "lucide-react";
@@ -259,15 +260,13 @@ export function ClientesView({
             </Button>
             <div className={cn("order-last w-full gap-2 sm:order-none sm:flex sm:w-auto", filtrosAbertos ? "grid" : "hidden")}>
               {origens.length > 0 && (
-                <select aria-label="Filtrar por origem" className={cn(fieldClass, "h-11 sm:w-44")} value={origemFiltro} onChange={(e) => setOrigemFiltro(e.target.value)}>
-                  <option value="todas">Todas as origens</option>
-                  <option value="proprio">{nomeOrigem("proprio")}</option>
-                  {origens.map((o) => (
-                    <option key={o} value={o}>
-                      {nomeOrigem(o)}
-                    </option>
-                  ))}
-                </select>
+                <SeletorCanal
+                  rotulo="Filtrar por origem"
+                  className="sm:w-52"
+                  value={origemFiltro}
+                  onChange={setOrigemFiltro}
+                  opcoes={[{ valor: "todas", rotulo: "Todas as origens" }, { valor: "proprio", rotulo: nomeOrigem("proprio"), origem: "proprio" }, ...origens.map((o) => ({ valor: o, rotulo: nomeOrigem(o), origem: o }))]}
+                />
               )}
               <select aria-label="Ordenar clientes" className={cn(fieldClass, "h-11 sm:w-52")} value={ordem} onChange={(e) => setOrdem(e.target.value as typeof ordem)}>
                 <option value="recente">Compra mais recente</option>

@@ -32,7 +32,12 @@ const mmss = (s: number) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${St
 
 export function OriginTag({ origin }: { origin: Origin }) {
   const m = originMeta[origin];
-  return <span className={cn("inline-flex items-center rounded-md border border-admin-border px-2 py-0.5 text-[11px] font-bold text-admin-muted-foreground", m.className)}>{m.label}</span>;
+  return (
+    <span className={cn("inline-flex items-center gap-1 rounded-md border border-admin-border px-2 py-0.5 text-[11px] font-bold text-admin-muted-foreground", m.className)}>
+      {origin === "ifood" && <MarcaIfood />}
+      {m.label}
+    </span>
+  );
 }
 
 function OrderCard({ o, tick, fresh }: { o: (typeof sampleOrders)[number]; tick: number; fresh?: boolean }) {

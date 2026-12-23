@@ -2,10 +2,11 @@
 
 // "Pedidos Históricos": visão analítica de todos os pedidos pagos (inclui
 // cancelados), com filtros e detalhe de cada pedido.
+import { SeletorCanal } from "@/components/admin/mesaviva/seletor-canal";
 import { codigoPedido } from "@/lib/pedidos/codigo";
 import { Fragment, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
-import { Download, Printer } from "lucide-react";
+import { Download, Printer, SlidersHorizontal } from "lucide-react";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { COR_SITUACAO, EmptyState, PageHeader, Panel, SearchBox } from "@/components/admin/mesaviva/shared";
 import { OrigemBadge } from "@/components/admin/mesaviva/origem-badge";
@@ -82,14 +83,14 @@ function labelDia(dia: string): string {
 // pedidos já vêm ordenados por criado_em desc (ver getPedidosAdmin) — só
 // agrupa os consecutivos do mesmo dia, sem precisar reordenar.
 function agruparPorDia(pedidos: PedidoAdmin[]) {
-  const grupos: { dia: string; pedidos: PedidoAdmin[] }[] = [];
+  const grupos = new Map<string, PedidoAdmin[]>();
   for (const p of pedidos) {
     const dia = diaSP(p.criado_em);
-    const atual = grupos[grupos.length - 1];
-    if (atual?.dia === dia) atual.pedidos.push(p);
-    else grupos.push({ dia, pedidos: [p] });
+    const lista = grupos.get(dia);
+    if (lista) lista.push(p);
+    else grupos.set(dia, [p]);
   }
-  return grupos;
+  return [...grupos].map(([dia, pedidos]) => ({ dia, pedidos }));
 }
 
 function cabecalhoDia(g: { dia: string; pedidos: PedidoAdmin[] }): string {
@@ -106,6 +107,7 @@ export function HistoricoView({ nomeLoja, pedidos, contas = [] }: { nomeLoja: st
   const [origem, setOrigem] = useState("todas");
   // filtro por CONTA: id da conexão, nunca o texto
   const [conta, setConta] = useState("");
+  const [maisFiltros, setMaisFiltros] = useState(false);
   const [busca, setBusca] = useState("");
   const [modalidadeF, setModalidade] = useState("todas");
   const [ocorrencia, setOcorrencia] = useState("todas");
@@ -208,6 +210,10 @@ export function HistoricoView({ nomeLoja, pedidos, contas = [] }: { nomeLoja: st
         <div className="space-y-2">
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:flex lg:flex-wrap lg:items-center">
             <SearchBox placeholder="Buscar pedido ou cliente" value={busca} onChange={setBusca} className="col-span-full sm:w-full lg:w-auto lg:min-w-60 lg:flex-1" />
+            <Button variant="outline" className="col-span-full h-11 sm:hidden" aria-expanded={maisFiltros} onClick={() => setMaisFiltros(!maisFiltros)}>
+              <SlidersHorizontal className="size-4" /> {maisFiltros ? "Esconder filtros" : "Filtros"}
+            </Button>
+            <div className={cn("col-span-full grid grid-cols-2 gap-2 sm:contents", !maisFiltros && "max-sm:hidden")}>
             <select aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value as "todos" | StatusPedido)} className={seletor}>
               <option value="todos">Todos os status</option>
               <option value="em_preparo">Em preparo</option>
@@ -232,14 +238,13 @@ export function HistoricoView({ nomeLoja, pedidos, contas = [] }: { nomeLoja: st
               <option value="debito">Débito</option>
               <option value="credito">Crédito</option>
             </select>
-            <select aria-label="Origem" value={origem} onChange={(e) => setOrigem(e.target.value)} className={cn(seletor, "max-sm:col-span-full")}>
-              <option value="todas">Origem</option>
-              {origens.map((o) => (
-                <option key={o} value={o}>
-                  {nomeOrigem(o)}
-                </option>
-              ))}
-            </select>
+            <SeletorCanal
+              rotulo="Origem"
+              className="w-full max-sm:col-span-full lg:w-44"
+              value={origem}
+              onChange={setOrigem}
+              opcoes={[{ valor: "todas", rotulo: "Todas as origens" }, ...origens.map((o) => ({ valor: o, rotulo: nomeOrigem(o), origem: o }))]}
+            />
             {opcoesConta.length > 1 && (
               <select aria-label="Conta" value={conta} onChange={(e) => setConta(e.target.value)} className={cn(seletor, "col-span-full")}>
                 <option value="">Todas as contas</option>
@@ -254,6 +259,7 @@ export function HistoricoView({ nomeLoja, pedidos, contas = [] }: { nomeLoja: st
                 ))}
               </select>
             )}
+            </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex w-full gap-1 rounded-lg bg-admin-muted p-1 sm:w-auto" role="group" aria-label="Período">

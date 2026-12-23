@@ -1,5 +1,7 @@
 "use client";
 
+import { NomeCanal } from "@/components/admin/mesaviva/origem-badge";
+import { SeletorCanal } from "@/components/admin/mesaviva/seletor-canal";
 import { useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { FileUp } from "lucide-react";
@@ -28,7 +30,8 @@ const COR: Record<StatusRepasse, string> = {
   sem_vinculo: FUNDO_SITUACAO.preparo,
   dados_insuficientes: FUNDO_SITUACAO.concluido,
 };
-const brutoOrigem = (o: string) => (o === "ifood" || o === "99food" ? o : "proprio");
+
+const OPCOES_ORIGEM = ORIGENS.map((o) => ({ valor: o as string, rotulo: ROTULO_ORIGEM[o], origem: o === "ifood" || o === "99food" ? (o as string) : undefined }));
 
 function Selo({ s }: { s: StatusRepasse }) {
   return <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${COR[s]}`}>{ROTULO_STATUS[s]}</span>;
@@ -119,10 +122,7 @@ export function ConciliacaoView({ lojaSlug, dados, demonstracao }: { lojaSlug: s
       {ver !== "extratos" && (<>
         <div className="flex flex-wrap items-end gap-3 text-sm">
           <label className="grid flex-1 gap-1 sm:flex-none">Origem
-            <select className={CAMPO} value={origemF} onChange={(e) => mudar("origem", e.target.value === "todas" ? null : e.target.value)}>
-              <option value="todas">Todas</option>
-              {ORIGENS.map((o) => <option key={o} value={o}>{ROTULO_ORIGEM[o]}</option>)}
-            </select>
+            <SeletorCanal rotulo="Origem" value={origemF} onChange={(v) => mudar("origem", v === "todas" ? null : v)} opcoes={[{ valor: "todas", rotulo: "Todas" }, ...OPCOES_ORIGEM]} />
           </label>
           <label className="grid flex-1 gap-1 sm:flex-none">Situação
             <select className={CAMPO} value={statusF} onChange={(e) => mudar("status", e.target.value === "todos" ? null : e.target.value)}>
@@ -172,7 +172,7 @@ export function ConciliacaoView({ lojaSlug, dados, demonstracao }: { lojaSlug: s
                   const celula = "px-4 py-3 tabular-nums max-md:flex max-md:items-center max-md:justify-between max-md:gap-3 max-md:py-1 max-md:before:text-xs max-md:before:text-admin-muted-foreground max-md:before:content-[attr(data-rotulo)]";
                   return (
                     <tr key={o} className="border-t border-admin-border max-md:block max-md:py-2">
-                      <td className="px-4 py-3 font-semibold max-md:block max-md:py-1">{o === "ifood" || o === "99food" ? <OrigemBadge origem={o} limpo /> : <><OrigemBadge origem={brutoOrigem(o)} />{ROTULO_ORIGEM[o]}</>}</td>
+                      <td className="px-4 py-3 font-semibold max-md:block max-md:py-1">{o === "ifood" || o === "99food" ? <OrigemBadge origem={o} limpo /> : ROTULO_ORIGEM[o]}</td>
                       <td data-rotulo="Esperado" className={celula}>{brl(i.esperado)}</td>
                       <td data-rotulo="Recebido" className={celula}>{brl(i.confirmado)}</td>
                       <td data-rotulo="A receber" className={celula}>{brl(i.aReceber)}</td>
@@ -196,7 +196,7 @@ export function ConciliacaoView({ lojaSlug, dados, demonstracao }: { lojaSlug: s
             {pendentes.slice(0, 100).map((r) => (
               <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm">
                 <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2"><b>{ROTULO_ORIGEM[r.origem]}</b>{nomeConta(r.integracaoId) && <span>· {nomeConta(r.integracaoId)}</span>}<span>· {r.chave ? `Repasse ${r.chave}` : "Lançamento solto"}</span><Selo s={r.status} /></div>
+                  <div className="flex flex-wrap items-center gap-2"><b><NomeCanal texto={ROTULO_ORIGEM[r.origem]} /></b>{nomeConta(r.integracaoId) && <span>· {nomeConta(r.integracaoId)}</span>}<span>· {r.chave ? `Repasse ${r.chave}` : "Lançamento solto"}</span><Selo s={r.status} /></div>
                   <p className="text-xs text-admin-muted-foreground">
                     Esperado {r.esperadoCentavos === null ? "—" : brl(r.esperadoCentavos)} · recebido {r.confirmadoCentavos === null ? "—" : brl(r.confirmadoCentavos)}
                     {r.diferencaCentavos ? ` · ${sinal(r.diferencaCentavos)} a conferir` : ""}
@@ -358,10 +358,7 @@ function ImportarExtrato({ lojaSlug, contas, aberto, fechar }: { lojaSlug: strin
         {!previa?.confirmado ? (
           <div className="space-y-3 text-sm">
             <label className="grid gap-1">1. Origem do extrato
-              <select className={CAMPO} value={origem} onChange={(e) => { setOrigem(e.target.value as OrigemExtrato); setConta(""); setPrevia(null); }}>
-                <option value="">Escolha…</option>
-                {ORIGENS.map((o) => <option key={o} value={o}>{ROTULO_ORIGEM[o]}</option>)}
-              </select>
+              <SeletorCanal rotulo="Origem do extrato" value={origem} onChange={(v) => { setOrigem(v as OrigemExtrato); setConta(""); setPrevia(null); }} opcoes={[{ valor: "", rotulo: "Escolha…" }, ...OPCOES_ORIGEM]} />
             </label>
             {pedeConta && (
               <label className="grid gap-1">Conta

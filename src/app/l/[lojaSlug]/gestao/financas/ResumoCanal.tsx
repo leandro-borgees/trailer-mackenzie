@@ -1,5 +1,6 @@
 "use client";
 
+import { SeletorCanal } from "@/components/admin/mesaviva/seletor-canal";
 import { useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { OrigemBadge } from "@/components/admin/mesaviva/origem-badge";
@@ -73,12 +74,12 @@ export function ResumoCanal({ resumo }: { resumo: ResumoCanais }) {
         {gateways.length > 0 && (
           <label className="flex items-center gap-2 text-sm">
             Filtrar
-            <select className="min-h-11 min-w-0 rounded-md border border-admin-input bg-admin-card px-2 py-1 sm:min-h-9" value={filtro} onChange={(e) => setFiltro(e.target.value)}>
-              <option value="todos">Todos</option>
-              <option value="ifood">iFood</option>
-              <option value="99food">99Food</option>
-              {gateways.map((g) => <option key={g} value={g}>{NOME_GATEWAY[g] ?? g}</option>)}
-            </select>
+            <SeletorCanal
+              rotulo="Filtrar"
+              value={filtro}
+              onChange={setFiltro}
+              opcoes={[{ valor: "todos", rotulo: "Todos" }, { valor: "ifood", rotulo: "iFood", origem: "ifood" }, { valor: "99food", rotulo: "99Food", origem: "99food" }, ...gateways.map((g) => ({ valor: g, rotulo: NOME_GATEWAY[g] ?? g }))]}
+            />
           </label>
         )}
         {grupos.length === 0 ? (

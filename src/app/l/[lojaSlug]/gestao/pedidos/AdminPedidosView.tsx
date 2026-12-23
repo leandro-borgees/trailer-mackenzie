@@ -8,7 +8,7 @@ import { codigoPedido } from "@/lib/pedidos/codigo";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
-import { AlertTriangle, Bike, ChefHat, CircleCheck, ClipboardList, Clock, Loader2, Maximize2, Minimize2, Printer, RotateCw, ShoppingBag, SlidersHorizontal, Store, Truck, WifiOff, X, type LucideIcon } from "lucide-react";
+import { AlertTriangle, Bike, ChefHat, CircleCheck, ClipboardList, Clock, Loader2, Maximize2, Minimize2, Printer, RotateCw, ShoppingBag, SlidersHorizontal, Store, Truck, WifiOff, X, type LucideIcon, Check, Wallet } from "lucide-react";
 import { Button, type ButtonProps } from "@/components/ui/shadcn/button";
 import { Switch } from "@/components/ui/shadcn/switch";
 import { imprimirComanda } from "@/lib/impressao/comanda";
@@ -525,7 +525,10 @@ export function AdminPedidosView({
             <Loader2 className="animate-spin" /> Enviando…
           </>
         ) : (
-          passo.rotulo
+          <>
+            {passo.variante === "despachar" ? <Truck /> : passo.variante === "aceitar" ? null : <Check />}
+            {passo.rotulo}
+          </>
         )}
       </Button>
     );
@@ -601,8 +604,7 @@ export function AdminPedidosView({
       >
         <button type="button" onClick={() => abrir(p.id)} className="block w-full p-3 pb-2.5 text-left">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <OrigemBadge origem={origemExibida(p)} altura={grande ? 24 : 20} limpo />
-            <span className={cn("border-l border-admin-border pl-2 tabular-nums", grande ? "text-2xl font-extrabold" : "text-sm font-semibold")}>
+            <span className={cn("font-extrabold tabular-nums text-titulo", grande ? "text-2xl" : "text-base")}>
               #{p.origem && p.origem !== "proprio" && p.origem_codigo ? p.origem_codigo : p.id.slice(0, 8)}
             </span>
             {desde && (
@@ -611,7 +613,10 @@ export function AdminPedidosView({
               </span>
             )}
           </div>
-          <p className={cn("mt-1.5 break-words font-extrabold leading-snug", grande ? "text-lg" : "text-[0.95rem]")}>{p.cliente_nome}</p>
+          <div className="mt-1">
+            <OrigemBadge origem={origemExibida(p)} altura={grande ? 22 : 18} limpo />
+          </div>
+          <p className={cn("mt-1 break-words font-extrabold leading-snug", grande ? "text-lg" : "text-[0.95rem]")}>{p.cliente_nome}</p>
           <div className={cn("mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1", texto)}>
             <span className="inline-flex items-center gap-1.5">
               {retirada ? <Store className="size-4 shrink-0" aria-hidden /> : <Truck className="size-4 shrink-0" aria-hidden />}
@@ -720,7 +725,7 @@ export function AdminPedidosView({
     const aba = visiveis.some((c) => c.id === abaMobile) ? abaMobile : visiveis[0]?.id;
     return (
       <div>
-        <div className="flex overflow-x-auto border-b border-admin-border lg:hidden" role="tablist" aria-label="Etapas do pedido">
+        <div className="flex overflow-x-auto border-b border-admin-border [scrollbar-width:none] lg:hidden" role="tablist" aria-label="Etapas do pedido">
           {visiveis.map((col) => (
             <button
               key={col.id}
@@ -759,7 +764,7 @@ export function AdminPedidosView({
                   aba !== col.id ? "hidden lg:flex" : "flex",
                 )}
               >
-                <header className={cn("mb-2 hidden items-center gap-2 rounded-lg border px-2.5 py-2 lg:flex", col.navy ? "border-navy bg-navy text-white" : cn("border-admin-border bg-admin-card", col.cor))}>
+                <header className={cn("mb-2 hidden items-center gap-2 rounded-lg border px-2.5 py-2 lg:flex", col.navy ? "border-navy bg-navy text-white" : "border-admin-border bg-admin-card text-titulo")}>
                   <Icone className="size-5 shrink-0 lg:max-xl:hidden" aria-hidden />
                   <h2 className={cn("min-w-0 flex-1 truncate font-extrabold", grande ? "text-xl" : "text-base")}>{col.titulo}</h2>
                   <span className={cn("grid h-7 min-w-8 place-items-center rounded-md px-2 text-sm font-extrabold tabular-nums text-white", col.selo)}>{lista.length}</span>
@@ -801,7 +806,10 @@ export function AdminPedidosView({
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
           <div className="flex flex-1 items-center justify-between gap-3 md:flex-none">
-            <h1 className="text-2xl font-extrabold leading-tight tracking-tight text-titulo md:text-[1.75rem]">Pedidos</h1>
+            <div>
+              <h1 className="text-2xl font-extrabold leading-tight tracking-tight text-titulo md:text-[1.75rem]">Pedidos</h1>
+              <p className="text-sm text-admin-muted-foreground max-md:hidden">Acompanhe sua operação em tempo real.</p>
+            </div>
             <Button variant="outline" className="h-11 md:hidden" aria-expanded={filtrosVisiveis} onClick={() => setFiltrosAbertos(!filtrosVisiveis)}>
               <SlidersHorizontal /> Filtros
             </Button>
@@ -809,13 +817,14 @@ export function AdminPedidosView({
           <dl className="grid w-full grid-cols-2 gap-px overflow-hidden rounded-mv border border-admin-border bg-admin-border shadow-(--mv-sombra) sm:grid-cols-4 md:w-auto">
             {(
               [
-                ["Pedidos hoje", String(resumoDoDia.pedidos)],
-                ["Vendas hoje", formatMoney(resumoDoDia.vendas)],
-                ["Preparo (mediana)", resumoDoDia.preparo === null ? "–" : `${resumoDoDia.preparo} min`],
-                ["Operação", gestao ? (gestao.foraDoHorario ? "Fora do horário" : gestao.aberto ? "Loja aberta" : "Loja fechada") : "–"],
+                ["Pedidos hoje", String(resumoDoDia.pedidos), ShoppingBag],
+                ["Vendas hoje", formatMoney(resumoDoDia.vendas), Wallet],
+                ["Preparo (mediana)", resumoDoDia.preparo === null ? "–" : `${resumoDoDia.preparo} min`, Clock],
+                ["Operação", gestao ? (gestao.foraDoHorario ? "Fora do horário" : gestao.aberto ? "Loja aberta" : "Loja fechada") : "–", Store],
               ] as const
-            ).map(([rotulo, valor]) => (
-              <div key={rotulo} className="bg-admin-card px-4 py-2">
+            ).map(([rotulo, valor, Icone]) => (
+              <div key={rotulo} className="relative bg-admin-card py-2 pl-12 pr-4">
+                <Icone className="absolute left-4 top-1/2 size-5 -translate-y-1/2 text-navy" aria-hidden />
                 <dt className="text-xs font-semibold text-admin-muted-foreground">{rotulo}</dt>
                 <dd className="whitespace-nowrap text-base font-extrabold tabular-nums">{valor}</dd>
               </div>
@@ -823,7 +832,8 @@ export function AdminPedidosView({
           </dl>
         </div>
 
-        <div role="group" aria-label="Filtrar por canal" className={cn("gap-2 overflow-x-auto pb-1 md:flex md:flex-wrap", filtrosVisiveis ? "flex" : "hidden")}>
+        <div className="flex flex-wrap items-center gap-2">
+        <div role="group" aria-label="Filtrar por canal" className={cn("min-w-0 gap-2 overflow-x-auto [scrollbar-width:none] md:flex md:flex-wrap", filtrosVisiveis ? "flex" : "hidden")}>
           {["todas", ...origensPresentes].map((o) => {
             const ativo = origemFiltro === o;
             const n = o === "todas" ? noQuadro.length : noQuadro.filter((p) => origemExibida(p) === o).length;
@@ -849,9 +859,12 @@ export function AdminPedidosView({
             );
           })}
         </div>
+          <div className={cn("w-full md:ml-auto md:block md:w-72", filtrosVisiveis ? "block" : "hidden")}>
+            <SearchBox placeholder="Buscar pedido ou cliente" value={busca} onChange={setBusca} className="w-full [&_input]:h-11" />
+          </div>
+        </div>
 
         <div className={cn("flex-wrap items-center gap-2 md:flex", filtrosVisiveis ? "flex" : "hidden")}>
-          <SearchBox placeholder="Buscar pedido ou cliente" value={busca} onChange={setBusca} className="w-full sm:w-auto sm:min-w-56 sm:flex-1 [&_input]:h-11" />
           {opcoesConta.length > 1 && (
             <div className="relative min-w-40 flex-1 sm:flex-none">
               <Store className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2" aria-hidden />
@@ -1013,7 +1026,7 @@ export function AdminPedidosView({
                 <SeloStatus pedido={aberto} />
               </div>
               <DialogTitle className="text-2xl font-extrabold">
-                <span className={cn("tabular-nums", COR_SITUACAO[situacaoDoPedido(aberto)])}>{codigoPedido(aberto)}</span> {aberto.cliente_nome}
+                <span className="tabular-nums text-titulo">{codigoPedido(aberto)}</span> {aberto.cliente_nome}
               </DialogTitle>
               <DialogDescription className="sr-only">Detalhes do pedido</DialogDescription>
             </DialogHeader>

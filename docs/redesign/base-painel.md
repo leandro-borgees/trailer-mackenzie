@@ -5,7 +5,7 @@
 A casca e os componentes já estão prontos. Cada tela só precisa usá-los.
 
 ## O que a casca (`AppShell`) já faz
-- Menu de 8 áreas (`mesaviva/nav.ts`); no celular, barra Início/Pedidos/Cardápio/Mais.
+- Menu lateral em três grupos, Operação, Produto e Gestão (`mesaviva/nav.ts`); no celular, barra Visão geral/Pedidos/Cardápio/Mais.
 - Chave abrir/fechar a loja, faixa "Loja fechada", aviso de pagamento, busca e Assistente no topo de toda tela. O estado vem do layout (`useGestao()` em `gestao-context.tsx`): **não** passar `aberto`/`onToggleAberto` nem criar outra chave ou faixa na tela.
 - Abas da área (Fila/Histórico, Produtos/Estoque, Lista/Campanhas; Ajustes em sub-menu lateral no computador). **Tirar da tela os botões/links que repetem essas abas** (ex.: "Histórico" em Pedidos).
 - Margens, largura máxima (cerca de 1200 px) e folga no fim (barra do celular e chat do iFood). Não somar `p-8`, `pb-28` nem `max-w` na tela.
@@ -15,8 +15,9 @@ A casca e os componentes já estão prontos. Cada tela só precisa usá-los.
 |---|---|
 | `PageHeader title action description?` | Uma linha: título e a única ação principal. Sem sobretítulo; descrição só se ajudar. |
 | `Indicadores itens={[{rotulo, valor, detalhe?, situacao?, ativo?, onClick?}]}` | No máximo 3 números antes da lista; substitui fileiras de `KpiCard`. |
-| `Abas itens valor onChange` | Abas dentro da tela. `contador` sai branco sobre preto. |
+| `Abas itens valor onChange` | Abas dentro da tela. a aba ativa usa azul meia-noite. |
 | `Segmented` | Filtro curto de escolha única. |
+| `SeletorCanal` (`mesaviva/seletor-canal.tsx`) | Escolha de canal ou origem com a marca ao lado; não usar `<select>` para canal. |
 | `Panel`, `PanelHeader`, `KpiCard situacao?` | Blocos. Sem cartão dentro de cartão. |
 | `StatusBadge status` | Selo com a cor da situação. |
 | `SearchBox`, `EmptyState`, `ErrorState`, `Esqueleto` | Busca, vazio, erro, carregando. |

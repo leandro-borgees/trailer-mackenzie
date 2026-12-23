@@ -1,4 +1,5 @@
 import { Indicadores } from "@/components/admin/mesaviva/shared";
+import { SeletorCanal } from "@/components/admin/mesaviva/seletor-canal";
 import { NomeCanal } from "@/components/admin/mesaviva/origem-badge";
 import { Bloco, Chips, Linha, Vazio, listaCls } from "@/components/admin/visoes/blocos";
 import { Campo, campo } from "@/components/admin/visoes/forms";
@@ -71,12 +72,13 @@ export async function PainelDesempenho({ lojaId, q }: { lojaId: string; q: Busca
           <Campo rotulo="De" className="w-40"><input type="date" name="de" defaultValue={q.de} className={campo} /></Campo>
           <Campo rotulo="Até" className="w-40"><input type="date" name="ate" defaultValue={q.ate} className={campo} /></Campo>
           <Campo rotulo="Canal" className="w-44">
-            <select name="canal" defaultValue={q.canal ?? ""} className={campo}>
-              <option value="">Todos</option>
-              <option value="proprio">Site próprio</option>
-              <option value="ifood">iFood</option>
-              <option value="99food">99Food</option>
-            </select>
+            <SeletorCanal
+              rotulo="Canal"
+              name="canal"
+              className="w-full"
+              defaultValue={q.canal ?? ""}
+              opcoes={[{ valor: "", rotulo: "Todos" }, { valor: "proprio", rotulo: "Site próprio", origem: "proprio" }, { valor: "ifood", rotulo: "iFood", origem: "ifood" }, { valor: "99food", rotulo: "99Food", origem: "99food" }]}
+            />
           </Campo>
           {contas.length > 1 && (
             <Campo rotulo="Conta" className="w-48">

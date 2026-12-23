@@ -3,7 +3,7 @@
 // Topo da Visão geral: situação agora, 4 indicadores, vendas por horário e por canal,
 // pedidos em andamento, mais vendidos e o que precisa de atenção. Tudo de pedidos reais.
 import Link from "next/link";
-import { AlertTriangle, ArrowDown, ArrowRight, ArrowUp, ChevronRight, ClipboardList, Clock3, PackageX, Receipt, ShoppingBag, Utensils, Wallet, type LucideIcon } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowUp, ChevronRight, ClipboardList, Clock3, PackageX, Receipt, ShoppingBag, Utensils, Wallet, type LucideIcon, BarChart3, Crown, ChefHat, CircleCheck, Store, Truck } from "lucide-react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Panel } from "@/components/admin/mesaviva/shared";
 import { ChannelLogo } from "@/components/admin/mesaviva/origem-badge";
@@ -55,10 +55,13 @@ function Kpi({ rotulo, valor, icone: Icone, href, children }: { rotulo: string; 
   );
 }
 
-function Titulo({ texto, href, link }: { texto: string; href?: string; link?: string }) {
+function Titulo({ texto, href, link, icone: Icone }: { texto: string; href?: string; link?: string; icone: LucideIcon }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <h2 className="text-base font-extrabold text-titulo">{texto}</h2>
+      <h2 className="flex items-center gap-2 text-base font-extrabold text-titulo">
+        <Icone className="size-5 shrink-0" aria-hidden />
+        {texto}
+      </h2>
       {href && (
         <Link href={href} className="inline-flex min-h-9 items-center gap-1 text-xs font-bold text-navy underline-offset-2 hover:underline">
           {link} <ChevronRight className="size-3.5" aria-hidden />
@@ -76,6 +79,7 @@ export function ResumoDoDia({
   agora,
   itensEmRisco = 0,
   onVerRisco,
+  cabecalho,
 }: {
   base: string;
   pedidos: PedidoAdmin[];
@@ -84,6 +88,8 @@ export function ResumoDoDia({
   agora: number;
   itensEmRisco?: number;
   onVerRisco?: () => void;
+  /** título da página e ações: a faixa da operação fica na mesma linha */
+  cabecalho?: React.ReactNode;
 }) {
   const gestao = useGestao();
   const r = resumoDoDia(pedidos, agora);
@@ -103,15 +109,17 @@ export function ResumoDoDia({
   const fila = `${base}/pedidos`;
 
   const alertas = [
-    atencao > 0 && { icone: AlertTriangle, texto: `${atencao} ${atencao === 1 ? "pedido precisa" : "pedidos precisam"} de atenção`, href: `${fila}?foco=atencao`, erro: true },
-    coleta > 0 && { icone: Clock3, texto: `${coleta} ${coleta === 1 ? "entrega pronta esperando" : "entregas prontas esperando"} coleta${noBalcao ? ` · +${noBalcao} esperando o cliente` : ""}`, href: `${fila}?filtro=coleta` },
-    itensEmRisco > 0 && { icone: PackageX, texto: `${itensEmRisco} ${itensEmRisco === 1 ? "item em risco" : "itens em risco"} antes do pico`, href: "#antes-do-pico", aoClicar: onVerRisco },
-    emFalta.length > 0 && { icone: PackageX, texto: `${emFalta.length} ${emFalta.length === 1 ? "produto em falta" : "produtos em falta"}: ${emFalta.map((p) => p.nome).join(", ")}`, href: `${base}/cardapio/disponibilidade` },
+    atencao > 0 && { icone: AlertTriangle, n: atencao, texto: atencao === 1 ? "pedido precisa de atenção" : "pedidos precisam de atenção", detalhe: "Atraso, prazo perto ou cancelamento", acao: "Ver pedidos", href: `${fila}?foco=atencao`, erro: true },
+    coleta > 0 && { icone: Clock3, n: coleta, texto: coleta === 1 ? "entrega pronta esperando coleta" : "entregas prontas esperando coleta", detalhe: noBalcao ? `Mais ${noBalcao} esperando o cliente` : "Saída ainda não registrada", acao: "Ver entregas", href: `${fila}?filtro=coleta` },
+    itensEmRisco > 0 && { icone: PackageX, n: itensEmRisco, texto: itensEmRisco === 1 ? "item em risco antes do pico" : "itens em risco antes do pico", detalhe: "Confira o saldo", acao: "Ver itens", href: "#antes-do-pico", aoClicar: onVerRisco },
+    emFalta.length > 0 && { icone: PackageX, n: emFalta.length, texto: emFalta.length === 1 ? "produto em falta" : "produtos em falta", detalhe: emFalta.map((p) => p.nome).join(", "), acao: "Ver cardápio", href: `${base}/cardapio/disponibilidade` },
   ].filter((a) => !!a);
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-mv border border-admin-border bg-admin-card px-4 py-3 shadow-(--mv-sombra)">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {cabecalho}
+      <div className="flex flex-wrap items-center gap-4 rounded-mv border border-admin-border bg-admin-card py-2 pl-4 pr-2 shadow-(--mv-sombra)">
         <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-bold">
           {gestao && (
             <span className="inline-flex items-center gap-2">
@@ -129,6 +137,7 @@ export function ResumoDoDia({
             <ClipboardList /> Ver pedidos
           </Link>
         </Button>
+      </div>
       </div>
 
       <div className="grid grid-cols-2 gap-2 sm:gap-4 xl:grid-cols-4">
@@ -149,22 +158,22 @@ export function ResumoDoDia({
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)]">
         <Panel className="min-w-0 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <Titulo texto="Vendas por horário" />
+            <Titulo texto="Vendas por horário" icone={BarChart3} />
             <p className="flex items-center gap-3 text-xs font-bold text-admin-muted-foreground">
               <span className="inline-flex items-center gap-1.5">
-                <span className="h-0.5 w-4 bg-navy" aria-hidden /> Hoje
+                <span className="h-0.5 w-4 bg-navy" aria-hidden /> Hoje ({formatMoney(r.hoje.faturamento)})
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="h-0.5 w-4 bg-destaque" aria-hidden /> Ontem
+                <span className="h-0.5 w-4 bg-destaque" aria-hidden /> Ontem, dia todo ({formatMoney(r.porHora.reduce((s, h) => s + h.ontem, 0))})
               </span>
             </p>
           </div>
           <div className="mt-2 h-60">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={r.porHora} margin={{ top: 8, right: 8, left: -8, bottom: 0 }}>
+              <AreaChart data={r.porHora} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                 <CartesianGrid vertical={false} stroke="var(--mv-borda)" />
                 <XAxis dataKey="hora" tickLine={false} axisLine={false} fontSize={11} />
-                <YAxis tickLine={false} axisLine={false} fontSize={11} />
+                <YAxis tickLine={false} axisLine={false} fontSize={11} width={64} tickFormatter={(v) => `R$ ${Number(v).toLocaleString("pt-BR")}`} />
                 <Tooltip formatter={(v, n) => [formatMoney(Number(v)), n === "hoje" ? "Hoje" : "Ontem"]} contentStyle={{ borderRadius: 10, border: "1px solid var(--mv-borda)", boxShadow: "none" }} />
                 <Area type="monotone" dataKey="ontem" stroke="var(--mv-destaque)" strokeWidth={2} fill="none" isAnimationActive={false} />
                 <Area type="monotone" dataKey="hoje" stroke="var(--mv-navy)" strokeWidth={2.5} fill="var(--mv-navy)" fillOpacity={0.08} isAnimationActive={false} />
@@ -174,12 +183,12 @@ export function ResumoDoDia({
         </Panel>
 
         <Panel className="min-w-0 p-4">
-          <Titulo texto="Vendas por canal" href={`${base}/relatorios`} link="Relatórios" />
+          <Titulo texto="Vendas por canal" icone={Store} href={`${base}/relatorios`} link="Relatórios" />
           {r.canais.length === 0 ? (
             <p className="mt-6 text-sm text-admin-muted-foreground">Nenhuma venda hoje ainda.</p>
           ) : (
             <ul className="mt-3 space-y-3">
-              {r.canais.map((c) => {
+              {r.canais.map((c, idx) => {
                 const pct = totalCanais ? Math.round((c.total / totalCanais) * 100) : 0;
                 return (
                   <li key={c.origem}>
@@ -190,7 +199,7 @@ export function ResumoDoDia({
                       <span className="w-10 text-right tabular-nums text-admin-muted-foreground">{pct}%</span>
                     </div>
                     <div className="mt-1 h-2 overflow-hidden rounded-full bg-acao-suave">
-                      <div className="h-full rounded-full bg-navy" style={{ width: `${pct}%` }} />
+                      <div className={cn("h-full rounded-full", idx % 2 ? "bg-destaque" : "bg-navy")} style={{ width: `${pct}%` }} />
                     </div>
                   </li>
                 );
@@ -202,19 +211,23 @@ export function ResumoDoDia({
 
       <div className="grid gap-4 lg:grid-cols-3">
         <Panel className="min-w-0 p-4">
-          <Titulo texto="Pedidos em andamento" href={fila} link="Abrir fila" />
+          <Titulo texto="Pedidos em andamento" icone={ShoppingBag} href={fila} link="Abrir fila" />
           <ul className="mt-2 divide-y divide-admin-border">
             {(
               [
-                ["Novos", etapas.novos],
-                ["Em preparo", etapas.preparo],
-                ["Prontos", etapas.pronto],
-                ["Em entrega", etapas.entrega],
+                ["Novos", etapas.novos, ShoppingBag, fila],
+                ["Em preparo", etapas.preparo, ChefHat, fila],
+                ["Prontos", etapas.pronto, CircleCheck, fila],
+                ["Em entrega", etapas.entrega, Truck, `${fila}?filtro=expedicao`],
               ] as const
-            ).map(([rotulo, n]) => (
-              <li key={rotulo} className="flex min-h-11 items-center justify-between text-sm font-bold">
-                {rotulo}
-                <span className={cn("min-w-8 rounded-md px-2 text-center leading-7 tabular-nums", n && rotulo === "Novos" ? "bg-destaque-solido text-white" : n ? "bg-navy text-white" : "bg-coluna")}>{n}</span>
+            ).map(([rotulo, n, Icone, href]) => (
+              <li key={rotulo}>
+                <Link href={href} className={cn("flex min-h-11 items-center gap-3 rounded-lg px-2 text-sm font-bold hover:bg-admin-muted", n > 0 && rotulo === "Novos" && "bg-destaque-suave")}>
+                  <Icone className="size-4 shrink-0" aria-hidden />
+                  <span className="flex-1">{rotulo}</span>
+                  <span className={cn("min-w-7 rounded-full px-2 text-center leading-6 tabular-nums", n > 0 && rotulo === "Novos" && "bg-destaque-solido text-white")}>{n}</span>
+                  <ChevronRight className="size-4 shrink-0" aria-hidden />
+                </Link>
               </li>
             ))}
           </ul>
@@ -224,7 +237,7 @@ export function ResumoDoDia({
         </Panel>
 
         <Panel className="min-w-0 p-4">
-          <Titulo texto="Produtos mais vendidos" href={`${base}/relatorios/produtos`} link="Ver todos" />
+          <Titulo texto="Produtos mais vendidos" icone={Crown} href={`${base}/relatorios/produtos`} link="Ver todos" />
           {r.produtos.length === 0 ? (
             <p className="mt-6 text-sm text-admin-muted-foreground">Nenhuma venda hoje ainda.</p>
           ) : (
@@ -251,7 +264,7 @@ export function ResumoDoDia({
         </Panel>
 
         <Panel className="min-w-0 p-4">
-          <Titulo texto="Atenção necessária" />
+          <Titulo texto="Atenção necessária" icone={AlertTriangle} />
           <p className="text-xs text-admin-muted-foreground">
             Cardápio hoje: {produtos.length - emFalta.length} de {produtos.length} disponíveis
           </p>
@@ -261,10 +274,15 @@ export function ResumoDoDia({
             <ul className="mt-2 space-y-2">
               {alertas.map((a) => (
                 <li key={a.href}>
-                  <Link href={a.href} onClick={"aoClicar" in a ? a.aoClicar : undefined} className={cn("flex min-h-12 items-center gap-3 rounded-lg px-3 py-2 text-sm font-bold", a.erro ? "bg-sit-erro-suave text-sit-erro" : "bg-sit-pendente-suave text-sit-pendente")}>
-                    <a.icone className="size-4 shrink-0" aria-hidden />
-                    <span className="line-clamp-2 min-w-0 flex-1">{a.texto}</span>
-                    <ArrowRight className="size-4 shrink-0" aria-hidden />
+                  <Link href={a.href} onClick={"aoClicar" in a ? a.aoClicar : undefined} className="flex min-h-12 items-center gap-3 rounded-lg border border-admin-border bg-admin-card px-3 py-2 text-sm hover:border-borda-forte">
+                    <a.icone className={cn("size-4 shrink-0", a.erro ? "text-sit-erro" : "text-navy")} aria-hidden />
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-bold">
+                        <span className="text-sit-erro">{a.n}</span> {a.texto}
+                      </span>
+                      <span className="block truncate text-xs text-admin-muted-foreground">{a.detalhe}</span>
+                    </span>
+                    <span className="shrink-0 text-xs font-bold underline underline-offset-2">{a.acao}</span>
                   </Link>
                 </li>
               ))}

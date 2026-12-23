@@ -46,11 +46,13 @@ export function VisaoDoTurno({
   demonstracao = false,
   produtos,
   substituto,
+  cabecalho,
   children,
   depois,
 }: {
   produtos: ProdutoDoResumo[];
   substituto?: ReactNode;
+  cabecalho?: ReactNode;
   children?: ReactNode;
   depois?: ReactNode;
   lojaSlug: string;
@@ -110,10 +112,15 @@ export function VisaoDoTurno({
 
   return (
     <section aria-label="Visão do turno" className="space-y-4">
-      {substituto ?? (
+      {substituto ? (
         <>
+          {cabecalho}
+          {substituto}
+        </>
+      ) : (
+        <>
+          <ResumoDoDia cabecalho={cabecalho} base={base} pedidos={pedidos} disputas={disputas} produtos={produtos} agora={agoraMs} itensEmRisco={semEstimativa ? 0 : risco.length} onVerRisco={() => setSoRisco(true)} />
           {demonstracao && <span className="inline-block rounded-md bg-admin-muted px-2 py-1 text-xs font-bold text-admin-muted-foreground">Demonstração</span>}
-          <ResumoDoDia base={base} pedidos={pedidos} disputas={disputas} produtos={produtos} agora={agoraMs} itensEmRisco={semEstimativa ? 0 : risco.length} onVerRisco={() => setSoRisco(true)} />
         </>
       )}
 

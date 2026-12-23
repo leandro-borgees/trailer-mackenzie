@@ -190,10 +190,10 @@ function MenuUsuario({ nomeAdmin, nomeLoja }: { nomeAdmin: string; nomeLoja: str
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button type="button" aria-label="Minha conta" className="flex h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-lg text-navy hover:bg-admin-muted 2xl:px-2">
+        <button type="button" aria-label="Minha conta" className="flex h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-lg text-navy hover:bg-admin-muted min-[1360px]:px-2">
           <span className="grid size-9 place-items-center rounded-full bg-creme text-xs font-extrabold" aria-hidden>{iniciais(nomeAdmin)}</span>
-          <span className="hidden max-w-[10rem] truncate text-sm font-bold 2xl:block">{nomeAdmin}</span>
-          <ChevronDown className="hidden size-4 2xl:block" aria-hidden />
+          <span className="hidden max-w-[10rem] truncate text-sm font-bold min-[1360px]:block">{nomeAdmin}</span>
+          <ChevronDown className="hidden size-4 min-[1360px]:block" aria-hidden />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent side="bottom" align="end" className="w-56">
@@ -464,13 +464,13 @@ export function AppShell({
           <ChaveLoja aberto={aberto} foraDoHorario={foraDoHorario} onToggle={onToggleAberto} />
         </div>
         <div className="ml-auto flex shrink-0 items-center gap-1 md:gap-2">
-          <span suppressHydrationWarning className="hidden whitespace-nowrap rounded-lg border border-admin-border px-3 py-2.5 text-sm font-semibold first-letter:uppercase min-[1700px]:block">
+          <span suppressHydrationWarning className="hidden whitespace-nowrap rounded-lg border border-admin-border px-3 py-2.5 text-sm font-semibold first-letter:uppercase min-[1360px]:block">
             {new Intl.DateTimeFormat("pt-BR", { weekday: "short", day: "2-digit", month: "short", timeZone: "America/Sao_Paulo" }).format(new Date())}
           </span>
           <button
             type="button"
             onClick={() => setBusca(true)}
-            className="hidden h-10 w-56 items-center gap-2 rounded-lg bg-admin-muted px-3 text-sm text-admin-muted-foreground hover:bg-acao-suave min-[1440px]:flex"
+            className="hidden h-10 w-44 items-center gap-2 rounded-lg bg-admin-muted px-3 text-sm text-admin-muted-foreground hover:bg-acao-suave min-[1440px]:flex"
           >
             <Search className="size-4" />
             <span className="min-w-0 flex-1 truncate text-left">Buscar ou executar…</span>

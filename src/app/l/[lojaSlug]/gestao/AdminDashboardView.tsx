@@ -73,6 +73,8 @@ function LinkDoCardapio({ lojaSlug }: { lojaSlug: string }) {
 export interface EncaixesDoTurno {
   /** ocupa o lugar dos indicadores (loja sem vendas) */
   substituto?: ReactNode;
+  /** título e ações da página, na linha da faixa da operação */
+  cabecalho: ReactNode;
   /** ao lado de "Antes do pico" */
   children?: ReactNode;
   /** bloco abaixo dos dois */
@@ -206,13 +208,17 @@ export function AdminDashboardView({
   return (
     <AppShell lojaSlug={lojaSlug} nomeLoja={nomeLoja}>
       <div className="space-y-4">
-        <PageHeader
-          title="Visão geral"
-          description={<span suppressHydrationWarning>Sua operação e vendas de hoje, {dataPorExtenso()}.</span>}
-          action={<LinkDoCardapio lojaSlug={lojaSlug} />}
-        />
 
         {turno({
+          cabecalho: (
+            <div className="min-w-0 flex-1">
+              <PageHeader
+                title="Visão geral"
+                description={<span suppressHydrationWarning>Sua operação e vendas de hoje, {dataPorExtenso()}.</span>}
+                action={<LinkDoCardapio lojaSlug={lojaSlug} />}
+              />
+            </div>
+          ),
           substituto: lojaNova ? primeirosPassos : undefined,
           children: vendas,
         })}
