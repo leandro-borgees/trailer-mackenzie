@@ -3,13 +3,13 @@
 // lateral, pela barra inferior do celular, pela busca Ctrl+K e pelas abas do topo.
 import {
   BarChart3,
-  BookOpen,
-  CircleDollarSign,
-  PackageOpen,
-  Percent,
+  Coins,
+  House,
+  ReceiptText,
   Settings,
-  TrendingUp,
+  Tag,
   Users,
+  Utensils,
   type LucideIcon,
 } from "lucide-react";
 
@@ -48,11 +48,11 @@ export function gruposNav(lojaSlug: string): AdminNavGroup[] {
     {
       label: "Hoje",
       items: [
-        { href: base, label: "Início", icon: BarChart3, exact: true, atalho: "i" },
+        { href: base, label: "Início", icon: House, exact: true, atalho: "i" },
         {
           href: `${base}/pedidos`,
           label: "Pedidos",
-          icon: PackageOpen,
+          icon: ReceiptText,
           atalho: "p",
           abas: [
             { href: `${base}/pedidos`, label: "Fila", titulo: "Pedidos", exact: true },
@@ -67,14 +67,14 @@ export function gruposNav(lojaSlug: string): AdminNavGroup[] {
         {
           href: `${base}/cardapio`,
           label: "Cardápio",
-          icon: BookOpen,
+          icon: Utensils,
           atalho: "c",
           abas: [
             { href: `${base}/cardapio`, label: "Produtos", titulo: "Cardápio" },
             { href: `${base}/estoque`, label: "Estoque", titulo: "Estoque e ingredientes" },
           ],
         },
-        { href: `${base}/promocoes`, label: "Promoções", icon: Percent },
+        { href: `${base}/promocoes`, label: "Promoções", icon: Tag },
       ],
     },
     {
@@ -89,8 +89,8 @@ export function gruposNav(lojaSlug: string): AdminNavGroup[] {
             { href: `${base}/marketing`, label: "Campanhas", titulo: "Campanhas de marketing" },
           ],
         },
-        { href: `${base}/financas`, label: "Dinheiro", icon: CircleDollarSign },
-        { href: `${base}/relatorios`, label: "Relatórios", icon: TrendingUp, atalho: "r" },
+        { href: `${base}/financas`, label: "Dinheiro", icon: Coins },
+        { href: `${base}/relatorios`, label: "Relatórios", icon: BarChart3, atalho: "r" },
       ],
     },
     {

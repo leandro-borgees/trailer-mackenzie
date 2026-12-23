@@ -1,7 +1,7 @@
 // Selo de origem do pedido (iFood, 99Food, Keeta, WhatsApp, Site). Logos desenhadas em SVG como
 // aproximação da marca (cor + nome); pra usar o arquivo oficial de uma marca, troque só
 // o desenho dela aqui — o resto das telas usa este componente.
-import { Globe } from "lucide-react";
+import { Globe, Monitor } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { MARCAS_ORIGEM, nomeOrigem } from "@/lib/integracoes/origens";
 
@@ -55,14 +55,32 @@ export function OrigemBadge({
   conta,
   altura = 20,
   className,
+  limpo,
 }: {
   origem?: string | null;
   /** nome da conta, só quando o canal tem 2+ contas (regra em src/lib/integracoes/nomes.ts) */
   conta?: string | null;
   altura?: number;
   className?: string;
+  /** quadro de Pedidos: iFood como logotipo sem fundo e Site sem caixa (a conta é mostrada à parte) */
+  limpo?: boolean;
 }) {
   const o = origem ?? "proprio";
+  if (limpo && o === "ifood") {
+    return (
+      <span role="img" aria-label="iFood" className={cn("shrink-0 font-black italic leading-none tracking-tighter", className)} style={{ color: MARCAS_ORIGEM.ifood.fundo, fontSize: altura, fontFamily: "system-ui, sans-serif" }}>
+        ifood
+      </span>
+    );
+  }
+  if (limpo && !MARCAS_ORIGEM[o]) {
+    return (
+      <span className={cn("inline-flex shrink-0 items-center gap-1.5 font-extrabold", className)} style={{ fontSize: altura * 0.7 }}>
+        <Monitor style={{ width: altura * 0.9, height: altura * 0.9 }} aria-hidden />
+        {nomeOrigem(o)}
+      </span>
+    );
+  }
   if (MARCAS_ORIGEM[o]) {
     return (
       <span className={cn("inline-flex min-w-0 items-center gap-1", className)} title={conta ? `${nomeOrigem(o)} · ${conta}` : undefined}>

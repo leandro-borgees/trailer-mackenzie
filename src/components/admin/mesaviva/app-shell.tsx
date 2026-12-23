@@ -84,7 +84,7 @@ function ChaveLoja({ aberto, foraDoHorario, onToggle }: { aberto?: boolean; fora
 
 function Menu({ itens, atual, compacto }: { itens: AdminNavItem[]; atual?: string; compacto?: boolean }) {
   return (
-    <nav className="flex-1 space-y-1 overflow-y-auto px-2.5 py-4" aria-label="Navegação principal">
+    <nav className="flex-1 space-y-2 overflow-y-auto px-2.5 py-4" aria-label="Navegação principal">
       {itens.map((item) => {
         const ativo = item.href === atual;
         const Icon = item.icon;
@@ -96,7 +96,7 @@ function Menu({ itens, atual, compacto }: { itens: AdminNavItem[]; atual?: strin
             aria-label={compacto ? item.label : undefined}
             aria-current={ativo ? "page" : undefined}
             className={cn(
-              "flex min-h-11 w-full items-center gap-3 rounded-lg px-3.5 text-[0.95rem] font-semibold transition-colors",
+              "flex min-h-12 w-full items-center gap-3.5 rounded-lg px-3.5 text-base font-semibold transition-colors",
               compacto && "justify-center px-0",
               ativo ? "bg-mv-ativo text-white shadow-[0_1px_4px_rgb(6_24_39/35%)]" : "text-admin-sidebar-foreground hover:bg-white/10",
             )}
