@@ -17,7 +17,7 @@ export const HREF_ASSINAR = `/mesaviva/assinar?${queryEscolha({ plano: PLANO_PAD
 export function Logo({ semLink = false, claro = false }: { semLink?: boolean; claro?: boolean }) {
   const marca = (
     <>
-      <span className="bg-mv-topo grid size-9 place-items-center rounded-lg text-white">
+      <span className="bg-navy grid size-9 place-items-center rounded-lg text-white">
         <SimboloMesaViva className="size-[18px]" />
       </span>
       <span className={cn("text-lg font-extrabold tracking-tight sm:text-xl", claro ? "text-white" : "text-admin-foreground")}>MesaViva</span>
@@ -54,22 +54,22 @@ export function SiteHeader() {
       className="mv-navy bg-mv-topo fixed inset-x-0 top-0 z-40"
     >
       <div className="mx-auto flex h-[72px] max-w-[1120px] items-center justify-between gap-2 px-4 sm:px-6">
-        <Logo claro />
+        <Logo />
         <nav className="hidden items-center gap-1 md:flex" aria-label="Seções">
           {anchors.map((a) => (
-            <a key={a.href} href={a.href} className="rounded-lg px-3 py-2.5 text-sm font-semibold text-white/80 no-underline transition-colors hover:bg-white/10 hover:text-white">
+            <a key={a.href} href={a.href} className="rounded-lg px-3 py-2.5 text-sm font-semibold text-admin-muted-foreground no-underline transition-colors hover:bg-admin-muted hover:text-navy">
               {a.label}
             </a>
           ))}
         </nav>
         <div className="flex items-center gap-1.5 sm:gap-2">
-          <Link href="/mesaviva/entrar" className="hidden min-h-11 items-center rounded-lg px-4 text-sm font-bold text-white no-underline hover:bg-white/10 sm:inline-flex">
+          <Link href="/mesaviva/entrar" className="hidden min-h-11 items-center rounded-lg px-4 text-sm font-bold text-navy no-underline hover:bg-admin-muted sm:inline-flex">
             Entrar
           </Link>
           <Button asChild variant="entregar" className="h-11 rounded-[7px] px-3 font-bold sm:px-4">
             <Link href={HREF_ASSINAR} className="no-underline">Assinar agora</Link>
           </Button>
-          <Button variant="ghost" size="icon" className="size-11 text-white hover:bg-white/10 md:hidden" aria-label={open ? "Fechar menu" : "Abrir menu"} aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+          <Button variant="ghost" size="icon" className="size-11 text-navy hover:bg-admin-muted md:hidden" aria-label={open ? "Fechar menu" : "Abrir menu"} aria-expanded={open} onClick={() => setOpen((v) => !v)}>
             {open ? <X className="size-5" /> : <Menu className="size-5" />}
           </Button>
         </div>

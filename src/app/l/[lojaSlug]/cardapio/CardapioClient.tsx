@@ -109,10 +109,10 @@ export function CardapioClient({
     <LojaShell>
       <span aria-hidden className="block h-1.5 bg-loja" />
       <div className="mx-auto max-w-[720px] px-4 pt-4 lg:max-w-[1120px] lg:px-6 lg:pt-6">
-        <header className="mv-navy bg-mv-topo flex items-center gap-4 rounded-[14px] p-5 text-white md:p-8">
+        <header className="mv-navy bg-acao-suave flex items-center gap-4 rounded-[14px] p-5 text-navy md:p-8">
           <div className="min-w-0 flex-1">
             <h1 className="font-display text-[1.75rem] leading-[1.12] break-words md:text-[2.4rem]">{loja.nome}</h1>
-            {enderecoResumo && <p className="mt-2 text-[0.9rem] text-white/80">{enderecoResumo}</p>}
+            {enderecoResumo && <p className="mt-2 text-[0.9rem] text-ink-soft">{enderecoResumo}</p>}
             <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-[0.85rem]">
               <span
                 className={cn(

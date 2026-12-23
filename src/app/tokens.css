@@ -1,57 +1,57 @@
-/* Identidade MesaViva "Azul-marinho" (redesenho v2, mockups do dono, 22/12/2026).
+/* Identidade MesaViva "Oliva e damasco" (os nomes navy guardam o grafite oliva) (redesenho v2, mockups do dono, 22/12/2026).
    Fonte única dos valores (--mv-*) para painel, cliente e site. Ver
    docs/redesign/base-v2.md. Cor é semântica: não usar como decoração. */
 
 :root {
-  --mv-fundo: #f5f7f9;
-  --mv-coluna: #e9edf0; /* fundo de coluna do quadro e de blocos neutros */
+  --mv-fundo: #fefdfb;
+  --mv-coluna: #f6f5f3; /* fundo de coluna do quadro e de blocos neutros */
   --mv-superficie: #ffffff;
-  --mv-superficie-2: #e9edf0;
-  --mv-borda: #e1e6eb;
-  --mv-borda-campo: #74818e;
-  --mv-texto: #182635;
+  --mv-superficie-2: #f6f5f3;
+  --mv-borda: #e7e5e0;
+  --mv-borda-campo: #85877c;
+  --mv-texto: #20241f;
   /* #637181 passa AA em branco e #F5F7F9, mas não sobre #E9EDF0 (4,2:1):
      o token usado em texto é um tom mais escuro, que passa nos três. */
-  --mv-texto-2: #576675;
-  --mv-navy: #0c2131;
-  --mv-navy-2: #173c56;
-  --mv-acao: #173c56;
-  --mv-acao-hover: #122d43;
-  --mv-acao-press: #0c2131;
-  --mv-acao-suave: #e3edf4;
-  --mv-foco: #2a6c96;
-  --mv-grafite: #252e36;
+  --mv-texto-2: #696b63;
+  --mv-navy: #444b3b;
+  --mv-navy-2: #444b3b;
+  --mv-acao: #68734a;
+  --mv-acao-hover: #56613d;
+  --mv-acao-press: #363d2f;
+  --mv-acao-suave: #f5e4d5;
+  --mv-foco: #68734a;
+  --mv-grafite: #343a40;
 
   /* ações por função */
-  --mv-aceitar: #252e36;
-  --mv-aceitar-2: #3a4248;
+  --mv-aceitar: #343a40;
+  --mv-aceitar-2: #343a40;
   --mv-recusar: #b91c2c;
-  --mv-recusar-borda: #cf2634;
+  --mv-recusar-borda: #b91c2c;
   --mv-pronto: #d0f4c6;
   --mv-pronto-hover: #bdecb0;
   --mv-pronto-texto: #17571c;
-  --mv-despachar: #35647f;
-  --mv-despachar-hover: #2c5269;
-  --mv-entregar-borda: #285574;
-  --mv-entregar-texto: #173b58;
+  --mv-despachar: #68734a;
+  --mv-despachar-hover: #56613d;
+  --mv-entregar-borda: #444b3b;
+  --mv-entregar-texto: #444b3b;
 
   /* degradês (só em áreas de marca e ações principais) */
-  --mv-grad-topo: linear-gradient(110deg, #0c2131 0%, #173c56 85%, #204965 100%);
-  --mv-grad-lateral: linear-gradient(158deg, #0c2131, #143850);
-  --mv-grad-ativo: linear-gradient(100deg, #365e7b, #426f8d);
-  --mv-grad-primario: linear-gradient(120deg, #122d43, #244d6b);
-  --mv-grad-aceitar: linear-gradient(120deg, #252e36, #3a4248);
+  --mv-grad-topo: linear-gradient(110deg, #fefdfb, #fefdfb);
+  --mv-grad-lateral: linear-gradient(158deg, #fefdfb, #fefdfb);
+  --mv-grad-ativo: linear-gradient(100deg, #f5e4d5, #f5e4d5);
+  --mv-grad-primario: linear-gradient(120deg, #68734a, #68734a);
+  --mv-grad-aceitar: linear-gradient(120deg, #343a40, #343a40);
 
-  --mv-sucesso: #17602d;
-  --mv-sucesso-suave: #e0f3e4;
-  --mv-alerta: #92590b;
+  --mv-sucesso: #17571c;
+  --mv-sucesso-suave: #e6f7e0;
+  --mv-alerta: #ad5808;
   --mv-alerta-suave: #fff1d9;
-  --mv-erro: #b51f2c;
-  --mv-erro-suave: #fce6e6;
-  --mv-info: #244e69;
-  --mv-info-suave: #e3edf4;
+  --mv-erro: #b91c2c;
+  --mv-erro-suave: #fce8e8;
+  --mv-info: #444b3b;
+  --mv-info-suave: #efeeea;
   --mv-raio: 11px;
-  --mv-sombra: 0 2px 6px rgb(27 48 71 / 4%);
+  --mv-sombra: 0 2px 6px rgb(68 75 59 / 5%);
 
   /* Situações: a cor do texto acompanha o que está acontecendo. Todas passam
      em AA sobre branco e sobre o cinza do fundo; sempre com rótulo junto. */
@@ -145,24 +145,26 @@ body:has(.tema-cliente) [role="status"].fixed {
 
 /* degradês como utilitários: bg-mv-topo, bg-mv-lateral, bg-mv-ativo, bg-mv-primario */
 @utility bg-mv-topo {
-  background-color: var(--mv-navy);
+  background-color: var(--mv-fundo);
   background-image: var(--mv-grad-topo);
+  box-shadow: inset 0 -1px 0 var(--mv-borda);
 }
 @utility bg-mv-lateral {
-  background-color: var(--mv-navy);
+  background-color: var(--mv-fundo);
   background-image: var(--mv-grad-lateral);
+  box-shadow: inset -1px 0 0 var(--mv-borda);
 }
 @utility bg-mv-ativo {
-  background-color: #365e7b;
+  background-color: var(--mv-acao-suave);
   background-image: var(--mv-grad-ativo);
 }
 @utility bg-mv-primario {
-  background-color: var(--mv-navy-2);
+  background-color: var(--mv-acao);
   background-image: var(--mv-grad-primario);
 }
 
-/* anel de foco claro sobre as áreas navy */
+/* anel de foco claro sobre cabeçalho e menu */
 .mv-navy :focus-visible {
-  outline: 2px solid #fff !important;
+  outline: 2px solid var(--mv-foco) !important;
   outline-offset: 2px;
 }

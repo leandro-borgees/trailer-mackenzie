@@ -16,12 +16,12 @@ const NAV = [
 export function AuthShell({ children, nav = false }: { children: ReactNode; nav?: boolean }) {
   return (
     <div className="admin-theme flex min-h-dvh flex-col bg-admin-background text-admin-foreground">
-      <header className="mv-navy bg-mv-topo flex min-h-[72px] items-center justify-between gap-6 px-4 py-3 text-white sm:px-7">
-        <Logo semLink={!nav} claro />
+      <header className="mv-navy bg-mv-topo flex min-h-[72px] items-center justify-between gap-6 px-4 py-3 text-navy sm:px-7">
+        <Logo semLink={!nav} />
         {nav && (
           <nav aria-label="Site MesaViva" className="hidden items-center gap-1 md:flex">
             {NAV.map((l) => (
-              <Link key={l.href} href={l.href} className="flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold text-white no-underline hover:bg-white/10">
+              <Link key={l.href} href={l.href} className="flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold text-navy no-underline hover:bg-admin-muted">
                 {l.label}
               </Link>
             ))}

@@ -8,8 +8,8 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        // primário navy. Uma ação principal por área.
-        default: "bg-mv-primario text-white hover:brightness-125",
+        // primário oliva. Uma ação principal por área.
+        default: "bg-mv-primario text-white hover:bg-acao-hover hover:bg-none",
         outline: "border border-admin-input/50 bg-admin-card text-admin-foreground hover:bg-admin-muted",
         ghost: "text-admin-foreground hover:bg-admin-muted",
         destructive: "bg-admin-destructive text-admin-destructive-foreground hover:brightness-90",
@@ -19,7 +19,7 @@ const buttonVariants = cva(
         pronto: "bg-(--mv-pronto) text-(--mv-pronto-texto) hover:bg-(--mv-pronto-hover)",
         despachar: "bg-(--mv-despachar) text-white hover:bg-(--mv-despachar-hover)",
         entregar: "border border-(--mv-entregar-borda) bg-white text-(--mv-entregar-texto) hover:bg-acao-suave",
-        concluir: "bg-mv-primario text-white hover:brightness-125",
+        concluir: "bg-navy text-white hover:bg-acao-press",
       },
       size: {
         default: "h-10 px-4 py-2 max-sm:h-11",

@@ -11,7 +11,7 @@ export const Table = React.forwardRef<HTMLTableElement, React.HTMLAttributes<HTM
 Table.displayName = "Table";
 
 export const TableHeader = React.forwardRef<HTMLTableSectionElement, React.HTMLAttributes<HTMLTableSectionElement>>(
-  ({ className, ...props }, ref) => <thead ref={ref} className={cn("bg-[#f4f6f8] [&_tr]:border-b [&_tr]:border-admin-border", className)} {...props} />,
+  ({ className, ...props }, ref) => <thead ref={ref} className={cn("bg-[#f6f5f3] [&_tr]:border-b [&_tr]:border-admin-border", className)} {...props} />,
 );
 TableHeader.displayName = "TableHeader";
 

@@ -55,14 +55,14 @@ function SignupShell({ step, children }: { step: number; children: ReactNode }) 
     <div className="admin-theme min-h-dvh overflow-x-clip bg-admin-background text-admin-foreground">
       <header className="mv-navy bg-mv-topo">
         <div className="mx-auto flex min-h-[72px] max-w-[1120px] items-center justify-between gap-4 px-4 sm:px-6">
-          <Logo claro />
+          <Logo />
           <nav aria-label="Site" className="flex items-center gap-1">
             {[["Recursos", "recursos"], ["Planos", "planos"], ["Dúvidas", "duvidas"]].map(([l, a]) => (
-              <Link key={a} href={`/mesaviva#${a}`} className="hidden min-h-11 items-center rounded-lg px-3 text-sm font-semibold text-white/80 no-underline hover:bg-white/10 hover:text-white md:flex">
+              <Link key={a} href={`/mesaviva#${a}`} className="hidden min-h-11 items-center rounded-lg px-3 text-sm font-semibold text-admin-muted-foreground no-underline hover:bg-admin-muted hover:text-navy md:flex">
                 {l}
               </Link>
             ))}
-            <Link href="/mesaviva/entrar" className="flex min-h-11 items-center rounded-lg px-3 text-sm font-bold text-white no-underline hover:bg-white/10">
+            <Link href="/mesaviva/entrar" className="flex min-h-11 items-center rounded-lg px-3 text-sm font-bold text-navy no-underline hover:bg-admin-muted">
               Já tenho conta
             </Link>
           </nav>

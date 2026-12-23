@@ -39,16 +39,16 @@ html, body {
      todas as lojas. */
   --color-orange: #ff7a00;
   --color-orange-deep: #e85d04;
-  --color-dark: #171513;
-  --color-ink-soft: #7f776f;
-  --color-bg: #f7f4ef;
+  --color-dark: #20241f;
+  --color-ink-soft: #696b63;
+  --color-bg: #fefdfb;
   --color-card: #ffffff;
-  --color-line: #e7e0d7;
-  --color-bege: #eee7dd;
+  --color-line: #e7e5e0;
+  --color-bege: #f6f5f3;
 
   /* Gradiente da capa (hero de topo, tela 1) */
   --color-grad-top: #f2831e;
-  --color-grad-bottom: #173c56;
+  --color-grad-bottom: #444b3b;
 
   /* Gradiente do hero escuro (login/cadastro, telas 2 e 6) */
   --color-hero-top: #e8791c;
@@ -193,16 +193,16 @@ html, body {
   --admin-primary-foreground: #ffffff;
   --admin-primary-soft: var(--mv-acao-suave);
   --admin-primary-hover: var(--mv-acao-hover);
-  --admin-primary-tint: rgb(23 60 86 / 25%);
+  --admin-primary-tint: rgb(104 115 74 / 25%);
   --admin-ink: var(--mv-navy-2);
   --admin-ink-foreground: #ffffff;
-  --admin-ink-muted: #a9c0d1;
+  --admin-ink-muted: #d6d8cf;
   --admin-secondary: var(--mv-superficie-2);
   --admin-secondary-foreground: var(--mv-texto);
   --admin-muted: var(--mv-superficie-2);
   --admin-muted-foreground: var(--mv-texto-2);
   --admin-accent: var(--mv-acao-suave);
-  --admin-accent-foreground: var(--mv-acao);
+  --admin-accent-foreground: var(--mv-navy);
   --admin-destructive: var(--mv-erro);
   --admin-destructive-foreground: #ffffff;
   --admin-destructive-soft: var(--mv-erro-suave);
@@ -216,14 +216,14 @@ html, body {
   --admin-warning-foreground: var(--mv-alerta);
   --admin-info: var(--mv-info);
   --admin-info-soft: var(--mv-info-suave);
-  --admin-logo: #ffffff;
-  --admin-overlay: rgb(12 33 49 / 55%);
-  --admin-sidebar: var(--mv-navy);
-  --admin-sidebar-foreground: #eaf2f8;
-  --admin-sidebar-accent: #426f8d;
-  --admin-sidebar-accent-foreground: #ffffff;
-  --admin-sidebar-border: rgb(255 255 255 / 14%);
-  --admin-sidebar-muted: #a9c0d1;
+  --admin-logo: var(--mv-navy);
+  --admin-overlay: rgb(32 36 31 / 55%);
+  --admin-sidebar: var(--mv-fundo);
+  --admin-sidebar-foreground: var(--mv-navy);
+  --admin-sidebar-accent: var(--mv-acao-suave);
+  --admin-sidebar-accent-foreground: var(--mv-navy);
+  --admin-sidebar-border: var(--mv-borda);
+  --admin-sidebar-muted: var(--mv-texto-2);
 
   font-family: var(--font-jakarta), sans-serif;
 }
@@ -260,7 +260,7 @@ html, body {
 
 /* ------------------------------------------------------------------ */
 /* Site de vendas MesaViva (/mesaviva) — desenhado no Lovable.         */
-/* Reaproveita os tokens do .admin-theme (mesma identidade azul-marinho).     */
+/* Reaproveita os tokens do .admin-theme (mesma identidade oliva).     */
 /* ------------------------------------------------------------------ */
 @theme inline {
   --shadow-site: 0 1px 2px oklch(0.22 0.018 25 / 6%);

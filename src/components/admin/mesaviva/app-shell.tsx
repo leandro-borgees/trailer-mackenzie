@@ -61,8 +61,8 @@ function normalizar(texto: string) {
 function statusLoja(aberto: boolean | undefined, foraDoHorario: boolean | undefined) {
   if (aberto === undefined) return null;
   // texto sempre junto da cor
-  if (foraDoHorario) return { texto: "Fora do horário", fundo: "bg-[#92590b]" };
-  return aberto ? { texto: "Loja aberta", fundo: "bg-[#1b6039]" } : { texto: "Loja fechada", fundo: "bg-[#b51f2c]" };
+  if (foraDoHorario) return { texto: "Fora do horário", fundo: "bg-sit-pendente-suave text-sit-pendente" };
+  return aberto ? { texto: "Loja aberta", fundo: "bg-sit-pronto-suave text-sit-pronto" } : { texto: "Loja fechada", fundo: "bg-sit-erro-suave text-sit-erro" };
 }
 
 /** A chave da loja: fica no topo de todas as telas. */
@@ -70,14 +70,14 @@ function ChaveLoja({ aberto, foraDoHorario, onToggle }: { aberto?: boolean; fora
   const st = statusLoja(aberto, foraDoHorario);
   if (!st) return null;
   return (
-    <label className={cn("flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-lg pl-3 pr-2 text-white", st.fundo)}>
-      <span className="size-2 rounded-full bg-[#7ee2a1] data-[fechada=true]:bg-white" data-fechada={!aberto || !!foraDoHorario} aria-hidden />
+    <label className={cn("flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-lg pl-3 pr-2", st.fundo)}>
+      <span className="size-2 rounded-full bg-current" data-fechada={!aberto || !!foraDoHorario} aria-hidden />
       <span className="whitespace-nowrap text-xs font-bold sm:text-sm">{st.texto}</span>
       <Switch
         aria-label="Alterar status da loja"
         checked={!!aberto}
         onCheckedChange={() => onToggle?.()}
-        className="data-[state=checked]:bg-[#46b06c] data-[state=unchecked]:bg-white/40"
+        className="data-[state=checked]:bg-sit-pronto data-[state=unchecked]:bg-navy/40"
       />
     </label>
   );
@@ -99,7 +99,7 @@ function Menu({ itens, atual, compacto }: { itens: AdminNavItem[]; atual?: strin
             className={cn(
               "flex min-h-12 w-full items-center gap-3.5 rounded-lg px-3.5 text-base font-semibold transition-colors",
               compacto && "justify-center px-0",
-              ativo ? "bg-mv-ativo text-white shadow-[0_1px_4px_rgb(6_24_39/35%)]" : "text-admin-sidebar-foreground hover:bg-white/10",
+              ativo ? "bg-mv-ativo text-navy" : "text-admin-sidebar-foreground hover:bg-admin-muted",
             )}
           >
             <Icon className="size-5 shrink-0" strokeWidth={1.8} />
@@ -150,7 +150,7 @@ function MenuUsuario({ nomeAdmin, nomeLoja }: { nomeAdmin: string; nomeLoja: str
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button type="button" aria-label="Minha conta" className="grid size-11 shrink-0 place-items-center rounded-lg text-white hover:bg-white/10">
+        <button type="button" aria-label="Minha conta" className="grid size-11 shrink-0 place-items-center rounded-lg text-navy hover:bg-admin-muted">
           <CircleUserRound className="size-6" strokeWidth={1.7} />
         </button>
       </DropdownMenuTrigger>
@@ -397,20 +397,20 @@ export function AppShell({
 
   return (
     <div className="admin-theme min-h-screen bg-admin-background text-admin-foreground">
-      <header className="mv-navy bg-mv-topo relative z-30 flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-white md:sticky md:top-0 md:h-[72px] md:flex-nowrap md:gap-x-5 md:px-6 md:py-0">
+      <header className="mv-navy bg-mv-topo relative z-30 flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-navy md:sticky md:top-0 md:h-[72px] md:flex-nowrap md:gap-x-5 md:px-6 md:py-0">
         <Link href={todos[0].href} className="flex min-h-11 shrink-0 items-center gap-2.5 no-underline" aria-label="MesaViva, ir para o Início">
           <SimboloMesaViva className="size-7" />
-          <span className="text-[1.35rem] font-extrabold tracking-tight text-white md:text-2xl">MesaViva</span>
+          <span className="text-[1.35rem] font-extrabold tracking-tight text-navy md:text-2xl">MesaViva</span>
         </Link>
         {/* no celular: segunda linha */}
         <div className="order-3 flex w-full min-w-0 items-center gap-2 md:order-none md:w-auto md:gap-3">
-          <span className="flex min-w-0 flex-1 items-center gap-2 font-bold md:flex-none md:border-l md:border-white/25 md:pl-5">
+          <span className="flex min-w-0 flex-1 items-center gap-2 font-bold md:flex-none md:border-l md:border-admin-border md:pl-5">
             <Store className="hidden size-5 shrink-0 md:block" aria-hidden />
             <span className="truncate md:max-w-[9rem] lg:max-w-[18rem]">{nomeLoja}</span>
           </span>
           {gestao?.aoVivo && (
-            <span role="status" className="flex h-8 shrink-0 items-center gap-1.5 rounded-md bg-[#31516a] px-2 text-xs font-bold" title="Atualização em tempo real conectada">
-              <Radio className="size-4 text-[#7ee2a1]" aria-hidden />
+            <span role="status" className="flex h-8 shrink-0 items-center gap-1.5 rounded-md bg-acao-suave px-2 text-xs font-bold text-navy" title="Atualização em tempo real conectada">
+              <Radio className="size-4 text-sit-pronto" aria-hidden />
               <span className="max-sm:sr-only md:max-lg:sr-only">Ao vivo</span>
             </span>
           )}
@@ -420,21 +420,21 @@ export function AppShell({
           <button
             type="button"
             onClick={() => setBusca(true)}
-            className="hidden h-10 w-64 items-center gap-2 rounded-lg bg-white/10 px-3 text-sm text-[#dbe7f0] hover:bg-white/15 xl:flex"
+            className="hidden h-10 w-64 items-center gap-2 rounded-lg bg-admin-muted px-3 text-sm text-admin-muted-foreground hover:bg-acao-suave xl:flex"
           >
             <Search className="size-4" />
             <span className="flex-1 text-left">Buscar ou executar…</span>
-            <kbd className="flex items-center gap-0.5 rounded border border-white/30 px-1.5 text-[11px] font-bold">
+            <kbd className="flex items-center gap-0.5 rounded border border-admin-border px-1.5 text-[11px] font-bold">
               <CommandIcon className="size-3" />K
             </kbd>
           </button>
-          <button type="button" className="grid size-11 place-items-center rounded-lg hover:bg-white/10 xl:hidden" aria-label="Buscar" onClick={() => setBusca(true)}>
+          <button type="button" className="grid size-11 place-items-center rounded-lg hover:bg-admin-muted xl:hidden" aria-label="Buscar" onClick={() => setBusca(true)}>
             <Search className="size-5" />
           </button>
           {gestao?.temAssistente && (
             <button
               type="button"
-              className="flex h-11 min-w-11 items-center justify-center gap-2 rounded-lg px-2.5 text-sm font-bold hover:bg-white/10 lg:border lg:border-white/25"
+              className="flex h-11 min-w-11 items-center justify-center gap-2 rounded-lg px-2.5 text-sm font-bold hover:bg-admin-muted lg:border lg:border-admin-border"
               aria-label="Assistente"
               onClick={() => window.dispatchEvent(new Event(EVENTO_ABRIR_ASSISTENTE))}
             >
@@ -460,7 +460,7 @@ export function AppShell({
             onClick={alternarRecolhido}
             aria-label={recolhido ? "Expandir menu" : "Recolher menu"}
             title={recolhido ? "Expandir menu" : "Recolher menu"}
-            className="grid size-9 shrink-0 place-items-center rounded-lg text-admin-sidebar-muted hover:bg-white/10"
+            className="grid size-9 shrink-0 place-items-center rounded-lg text-admin-sidebar-muted hover:bg-admin-muted"
           >
             {recolhido ? <ChevronsRight className="size-4" /> : <ChevronsLeft className="size-4" />}
           </button>
@@ -506,7 +506,7 @@ export function AppShell({
               aria-current={ativo ? "page" : undefined}
               className={cn(
                 "flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-xs font-bold",
-                ativo ? "bg-acao-suave text-acao" : "text-admin-muted-foreground",
+                ativo ? "bg-acao-suave text-navy" : "text-admin-muted-foreground",
               )}
             >
               <Icon className="size-5" />
@@ -519,7 +519,7 @@ export function AppShell({
           onClick={() => setMais(true)}
           className={cn(
             "flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-xs font-bold",
-            !naBarra ? "bg-acao-suave text-acao" : "text-admin-muted-foreground",
+            !naBarra ? "bg-acao-suave text-navy" : "text-admin-muted-foreground",
           )}
         >
           <LayoutGrid className="size-5" />

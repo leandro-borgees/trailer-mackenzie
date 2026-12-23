@@ -92,9 +92,9 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
         {/* HERO */}
         <section className="pt-[92px] sm:pt-[100px]">
           <div className={wrap}>
-          <div className="mv-navy bg-mv-topo grid items-center gap-10 rounded-[14px] p-[22px] text-white sm:p-9 lg:grid-cols-[1.05fr_.95fr]">
+          <div className="mv-navy bg-acao-suave grid items-center gap-10 rounded-[14px] p-[22px] text-navy sm:p-9 lg:grid-cols-[1.05fr_.95fr]">
             <div className="min-w-0">
-              <span className="inline-flex items-center gap-2 rounded-full border border-white/30 px-3 py-1.5 text-xs font-bold">
+              <span className="inline-flex items-center gap-2 rounded-full border border-navy/30 px-3 py-1.5 text-xs font-bold">
                 <span className="site-pulse size-2 rounded-full bg-sit-pronto-suave" />
                 Cardápio próprio + iFood num painel só
               </span>
@@ -103,7 +103,7 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
                 <br />
                 Uma fila só.
               </h1>
-              <p className="mt-4 max-w-xl text-base leading-7 text-white/85">
+              <p className="mt-4 max-w-xl text-base leading-7 text-admin-muted-foreground">
                 Cardápio próprio, iFood e balcão chegando no mesmo painel, com alerta sonoro e cronômetro de preparo. Sem instalar nada.
               </p>
               <div className="mt-6 flex flex-col gap-3 sm:flex-row">
@@ -112,20 +112,20 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
                     Assinar agora <ArrowRight />
                   </Link>
                 </Button>
-                <Button asChild variant="ghost" className="h-12 rounded-[7px] border border-white/40 px-6 font-bold text-white hover:bg-white/10">
+                <Button asChild variant="ghost" className="h-12 rounded-[7px] border border-navy/40 px-6 font-bold text-navy hover:bg-white/60">
                   <a href="#planos" className="no-underline">Ver planos</a>
                 </Button>
               </div>
-              <p className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold text-white/80">
+              <p className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold text-admin-muted-foreground">
                 {["Pix e cartão na sua conta", "Funciona no celular"].map((t) => (
                   <span key={t} className="flex items-center gap-1.5">
-                    <Check className="size-4 text-sit-pronto-suave" />
+                    <Check className="size-4 text-sit-pronto" />
                     {t}
                   </span>
                 ))}
               </p>
             </div>
-            <ChannelConvergence escuro />
+            <ChannelConvergence />
           </div>
           </div>
         </section>
@@ -366,18 +366,18 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
 
         {/* CTA FINAL */}
         <section className="px-4 pb-12 sm:px-6 sm:pb-16">
-          <div className="mv-navy bg-mv-topo relative mx-auto max-w-[1072px] overflow-hidden rounded-[14px] px-6 py-10 text-center text-white sm:px-12 sm:py-12">
+          <div className="mv-navy bg-acao-suave relative mx-auto max-w-[1072px] overflow-hidden rounded-[14px] px-6 py-10 text-center text-navy sm:px-12 sm:py-12">
             <Utensils aria-hidden className="absolute -top-6 -right-6 size-40 opacity-10" />
             <CreditCard aria-hidden className="absolute -bottom-8 -left-6 size-40 opacity-10" />
             <h2 className="relative mx-auto max-w-3xl text-2xl leading-tight font-extrabold tracking-tight sm:text-[28px]">Seu próximo pico pode ser organizado.</h2>
-            <p className="relative mx-auto mt-3 max-w-xl text-base text-white/80">Assine hoje e veja todos os seus pedidos chegando numa fila só.</p>
+            <p className="relative mx-auto mt-3 max-w-xl text-base text-admin-muted-foreground">Assine hoje e veja todos os seus pedidos chegando numa fila só.</p>
             <div className="relative mt-6 flex flex-col justify-center gap-3 sm:flex-row">
               <Button asChild variant="entregar" className="h-12 rounded-[7px] px-8 font-bold">
                 <Link href={HREF_ASSINAR} className="no-underline">
                   Assinar agora <ArrowRight />
                 </Link>
               </Button>
-              <Button asChild variant="ghost" className="h-12 rounded-[7px] px-8 font-bold text-white hover:bg-white/10">
+              <Button asChild variant="ghost" className="h-12 rounded-[7px] px-8 font-bold text-navy hover:bg-white/60">
                 <Link href="/mesaviva/entrar" className="no-underline">Já sou cliente</Link>
               </Button>
             </div>

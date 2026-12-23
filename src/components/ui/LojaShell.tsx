@@ -17,7 +17,7 @@ const links = [
   { path: "/perfil", label: "Perfil", Icon: IconUser },
 ];
 
-/** Casca das telas do cliente dentro da loja: cabeçalho navy (só a marca no celular,
+/** Casca das telas do cliente dentro da loja: cabeçalho claro (só a marca no celular,
  * onde a navegação é o menu inferior; fixo e com os links a partir de lg). */
 export function LojaShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -27,10 +27,10 @@ export function LojaShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="tema-cliente min-h-dvh">
-      <div className="mv-navy bg-mv-topo z-30 text-white lg:sticky lg:top-0">
+      <div className="mv-navy bg-mv-topo z-30 text-navy lg:sticky lg:top-0">
         <div className="mx-auto flex h-16 max-w-[1120px] items-center justify-between gap-4 px-4 lg:h-[72px] lg:px-6">
-          <Link href={href("/cardapio")} className="flex min-h-11 min-w-0 items-center gap-3 text-white no-underline">
-            <MarcaLoja nome={loja.nome} className="border-white/30" />
+          <Link href={href("/cardapio")} className="flex min-h-11 min-w-0 items-center gap-3 text-navy no-underline">
+            <MarcaLoja nome={loja.nome} className="border-line" />
             <span className="truncate font-display text-[1.2rem]">{loja.nome}</span>
           </Link>
           <nav aria-label="Navegação principal" className="hidden flex-none gap-1 lg:flex">
@@ -42,14 +42,14 @@ export function LojaShell({ children }: { children: ReactNode }) {
                   href={href(path)}
                   aria-current={ativo ? "page" : undefined}
                   className={cn(
-                    "flex h-11 items-center gap-2 rounded-lg px-4 text-[0.9rem] font-bold text-white no-underline",
-                    ativo ? "bg-mv-ativo" : "hover:bg-white/10",
+                    "flex h-11 items-center gap-2 rounded-lg px-4 text-[0.9rem] font-bold text-navy no-underline",
+                    ativo ? "bg-mv-ativo" : "hover:bg-bege",
                   )}
                 >
                   <Icon className="h-[18px] w-[18px]" />
                   {label}
                   {path === "/pagamento" && quantidadeTotal > 0 && (
-                    <span className="min-w-6 rounded-full bg-white px-1.5 text-center text-[0.75rem] leading-6 font-extrabold text-navy">
+                    <span className="min-w-6 rounded-full bg-navy px-1.5 text-center text-[0.75rem] leading-6 font-extrabold text-white">
                       {quantidadeTotal}
                     </span>
                   )}

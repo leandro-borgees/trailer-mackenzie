@@ -28,7 +28,7 @@ export default async function Pagar({ params }: { params: Promise<{ token: strin
 
   return (
     <div className="tema-cliente min-h-dvh">
-      <header className="mv-navy flex min-h-16 items-center bg-mv-topo px-4 text-white lg:min-h-[72px] lg:px-6">
+      <header className="mv-navy flex min-h-16 items-center bg-mv-topo px-4 text-navy lg:min-h-[72px] lg:px-6">
         <p className="mx-auto w-full max-w-[960px] truncate font-display text-[1.15rem]">{pedido.loja}</p>
       </header>
       <main className="mx-auto max-w-[520px] px-4 pt-6 pb-8 lg:max-w-[1000px] lg:px-6">

@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 // Cada página do site (home, entrar, assinar…) aplica o próprio `.admin-theme`
 // (mesma identidade H3 Clara do painel da loja) e o próprio layout de tela cheia.
-export const viewport: Viewport = { themeColor: "#0c2131" };
+export const viewport: Viewport = { themeColor: "#fefdfb" };
 
 export default function MesaVivaLayout({ children }: { children: ReactNode }) {
   return children;
