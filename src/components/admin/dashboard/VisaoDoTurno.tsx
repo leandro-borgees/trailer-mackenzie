@@ -1,12 +1,12 @@
 "use client";
 
-// Início: bloco "Agora" (indicadores do turno) e "Antes do pico" com a contagem rápida.
+// Início: indicadores do turno e "Antes do pico" com a contagem rápida.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, CheckCircle2, ChevronRight, CircleHelp, Clock3, TriangleAlert } from "lucide-react";
+import { AlertTriangle, Banknote, CheckCircle2, ChevronRight, CircleHelp, Clock3, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/shadcn/button";
-import { COR_SITUACAO, Panel, PanelHeader, type Situacao } from "@/components/admin/mesaviva/shared";
+import { COR_SITUACAO, Panel, type Situacao } from "@/components/admin/mesaviva/shared";
 import { useToast } from "@/components/ui/toast/toast-context";
 import { cn } from "@/lib/cn";
 import { aguardandoColeta, etapaDoPedido, itensDeAtencao } from "@/lib/pedidos/quadro";
@@ -45,15 +45,15 @@ export function VisaoDoTurno({
   agoraInicial,
   contagem,
   demonstracao = false,
-  extra,
-  lado,
+  vendasHoje,
   substituto,
   children,
+  depois,
 }: {
-  extra?: ReactNode;
-  lado?: ReactNode;
+  vendasHoje: { valor: string; nota: string; href: string };
   substituto?: ReactNode;
   children?: ReactNode;
+  depois?: ReactNode;
   lojaSlug: string;
   pedidosIniciais: PedidoAdmin[];
   disputasIniciais: Disputa[];
@@ -133,7 +133,7 @@ export function VisaoDoTurno({
       valor: String(coleta),
       nota: noBalcao ? `+${noBalcao} esperando o cliente` : "Entregas prontas",
       icone: Clock3,
-      situacao: coleta ? "pronto" : undefined,
+      situacao: coleta ? "preparo" : undefined,
       href: `${base}/pedidos?filtro=coleta`,
     },
   ];
@@ -143,60 +143,58 @@ export function VisaoDoTurno({
       valor: semEstimativa ? "–" : String(risco.length),
       nota: semEstimativa ? "Sem estimativa ainda" : faixa ? rotuloFaixa(faixa, agora) : "",
       icone: TriangleAlert,
-      situacao: !semEstimativa && risco.length ? "erro" : undefined,
+      situacao: !semEstimativa && risco.length ? "preparo" : undefined,
       href: null,
     });
   }
 
+  indicadores.push({ titulo: "Vendas hoje", valor: vendasHoje.valor, nota: vendasHoje.nota, icone: Banknote, situacao: "pronto", href: vendasHoje.href });
+
   const cartao =
-    "flex min-w-0 flex-col justify-start gap-2 bg-admin-card p-3 text-left hover:bg-admin-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-admin-ring sm:p-4";
+    "flex min-w-0 flex-col gap-2 rounded-mv border border-admin-border bg-admin-card p-3 text-left shadow-(--mv-sombra) hover:bg-admin-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-admin-ring sm:p-4";
 
   return (
     <section aria-label="Visão do turno" className="space-y-4">
       {substituto ?? (
-        <div className={cn("grid gap-4", lado && "lg:grid-cols-3")}>
-          <Panel className="flex min-w-0 flex-col overflow-hidden lg:col-span-2">
-            <PanelHeader
-              title="Agora"
-              action={demonstracao ? <span className="rounded-md bg-admin-muted px-2 py-1 text-xs font-bold text-admin-muted-foreground">Demonstração</span> : undefined}
-            />
-            <div className={cn("grid flex-1 gap-px bg-admin-border", indicadores.length === 3 ? "grid-cols-3" : "grid-cols-2")}>
-              {indicadores.map((k) => {
-                const cor = k.situacao && COR_SITUACAO[k.situacao];
-                const conteudo = (
-                  <>
-                    <span className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-2">
-                      <k.icone className={cn("size-5 shrink-0", cor ?? "text-admin-muted-foreground")} aria-hidden />
-                      <span className="text-xs font-extrabold leading-tight sm:text-sm">{k.titulo}</span>
-                    </span>
-                    <span className="flex items-end justify-between gap-1">
-                      <span className={cn("text-3xl font-extrabold leading-none tabular-nums sm:text-4xl", cor)}>{k.valor}</span>
-                      <ChevronRight className="size-5 shrink-0 text-admin-muted-foreground" aria-hidden />
-                    </span>
-                    <span className="text-[11px] font-semibold leading-tight text-admin-muted-foreground sm:text-xs">{k.nota}</span>
-                  </>
-                );
-                return k.href ? (
-                  <Link key={k.titulo} href={k.href} className={cartao}>
-                    {conteudo}
-                  </Link>
-                ) : (
-                  <button key={k.titulo} type="button" onClick={verRisco} className={cartao}>
-                    {conteudo}
-                  </button>
-                );
-              })}
-            </div>
-            {extra}
-          </Panel>
-          {lado}
-        </div>
+        <>
+          {demonstracao && <span className="inline-block rounded-md bg-admin-muted px-2 py-1 text-xs font-bold text-admin-muted-foreground">Demonstração</span>}
+          <div className={cn("grid grid-cols-2 gap-2 sm:gap-4", indicadores.length === 4 ? "xl:grid-cols-4" : "lg:grid-cols-3")}>
+            {indicadores.map((k, n) => {
+              const cor = k.situacao && COR_SITUACAO[k.situacao];
+              // com três cartões, o último ocupa a linha inteira no celular
+              const classe = cn(cartao, indicadores.length === 3 && n === 2 && "col-span-2 lg:col-span-1");
+              const conteudo = (
+                <>
+                  <span className="flex items-center gap-2">
+                    <k.icone className={cn("size-4 shrink-0", cor ?? "text-admin-muted-foreground")} aria-hidden />
+                    <span className="text-xs font-bold leading-tight text-admin-muted-foreground sm:text-[13px]">{k.titulo}</span>
+                  </span>
+                  <span className="flex items-end justify-between gap-1">
+                    <span className={cn("min-w-0 break-words text-2xl font-extrabold leading-none tabular-nums sm:text-[1.7rem]", cor)}>{k.valor}</span>
+                    <ChevronRight className="size-4 shrink-0 text-admin-muted-foreground" aria-hidden />
+                  </span>
+                  <span className="text-xs leading-tight text-admin-muted-foreground">{k.nota}</span>
+                </>
+              );
+              return k.href ? (
+                <Link key={k.titulo} href={k.href} className={classe}>
+                  {conteudo}
+                </Link>
+              ) : (
+                <button key={k.titulo} type="button" onClick={verRisco} className={classe}>
+                  {conteudo}
+                </button>
+              );
+            })}
+          </div>
+        </>
       )}
 
-      {children}
+      <div className={cn("grid items-start gap-4", !semProdutos && "xl:grid-cols-2")}>
+        {children}
 
       {!semProdutos && (
-      <div className={cn("grid items-start gap-4", contando && "xl:grid-cols-[minmax(0,1fr)_20rem]")}>
+      <div className="grid min-w-0 gap-4">
         <Panel className="min-w-0 scroll-mt-20 p-4 sm:p-5">
           <div ref={lista} className="scroll-mt-24">
             <h3 className="text-lg font-extrabold">Antes do pico</h3>
@@ -213,7 +211,7 @@ export function VisaoDoTurno({
                     aria-label="Faixa de horário"
                     value={faixa.ini}
                     onChange={(e) => setEscolhida(Number(e.target.value))}
-                    className="h-11 rounded-lg border border-admin-input bg-admin-card px-3 text-sm font-bold outline-none focus-visible:ring-2 focus-visible:ring-admin-ring sm:w-60"
+                    className="h-11 rounded-lg border border-admin-input bg-admin-card px-3 text-sm font-bold outline-none focus-visible:ring-2 focus-visible:ring-admin-ring sm:w-72"
                   >
                     {faixas.map((f) => (
                       <option key={f.ini} value={f.ini}>
@@ -247,8 +245,8 @@ export function VisaoDoTurno({
                     {visiveis.map((i) => {
                       const e = ESTADOS[i.estado];
                       return (
-                        <li key={i.id} className="grid grid-cols-2 gap-x-3 gap-y-2 py-3 md:grid-cols-[minmax(0,1.4fr)_5.5rem_6.5rem_auto] md:items-center">
-                          <div className="col-span-2 min-w-0 md:col-span-1">
+                        <li key={i.id} className="grid grid-cols-2 gap-x-3 gap-y-2 py-3 lg:grid-cols-[minmax(0,1.4fr)_5.5rem_6.5rem_auto] lg:items-center">
+                          <div className="col-span-2 min-w-0 lg:col-span-1">
                             <p className="break-words font-extrabold">{i.nome}</p>
                             <span className={cn("mt-1 inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-extrabold", e.classe)}>
                               <e.icone className="size-3.5" aria-hidden /> {e.rotulo}
@@ -262,10 +260,10 @@ export function VisaoDoTurno({
                             <span className="block text-[11px] font-bold text-admin-muted-foreground">Demanda prevista</span>
                             <b className="tabular-nums">{i.previsto ? (i.previsto.min === i.previsto.max ? `${i.previsto.min} un.` : `${i.previsto.min}–${i.previsto.max} un.`) : "–"}</b>
                           </p>
-                          <Button variant="outline" className="col-span-2 h-11 md:col-span-1" onClick={() => setContando({ id: i.id, nome: i.nome })}>
+                          <Button variant="outline" className="col-span-2 h-11 lg:col-span-1" onClick={() => setContando({ id: i.id, nome: i.nome })}>
                             Conferir saldo
                           </Button>
-                          <p className="col-span-2 text-[11px] leading-snug text-admin-muted-foreground md:col-span-4">{comoFoiEstimado(i)}</p>
+                          <p className="col-span-2 text-[11px] leading-snug text-admin-muted-foreground lg:col-span-4">{comoFoiEstimado(i)}</p>
                         </li>
                       );
                     })}
@@ -306,6 +304,9 @@ export function VisaoDoTurno({
         )}
       </div>
       )}
+      </div>
+
+      {depois}
     </section>
   );
 }
