@@ -13,11 +13,14 @@ export function nomeOrigem(origem: string): string {
 }
 
 /** Logos OFICIAIS dos canais, em arquivo local (public/canais). Só entra aqui arquivo obtido da própria
- * marca: nunca desenhar nem imitar. Sem arquivo, a tela mostra o nome do canal (pendência em
+ * marca ou autorizado pelo dono (iFood e WhatsApp, do Simple Icons): nunca desenhar nem imitar. Sem arquivo, a tela mostra o nome do canal (pendência em
  * docs/redesign/base-v2.md). `proporcao` = largura / altura do arquivo. */
 export const LOGOS_ORIGEM: Record<string, { arquivo: string; proporcao: number }> = {
   // Marca 99, do kit de imprensa oficial (99app.com/imprensa, "99logos.zip", Amarelo.svg); o kit não traz uma marca própria da 99Food.
   "99food": { arquivo: "/canais/99food.svg", proporcao: 1 },
+  // Do Simple Icons (cdn.jsdelivr.net/npm/simple-icons), com a cor da marca; autorizado pelo dono em 23/12/2026.
+  ifood: { arquivo: "/canais/ifood.svg", proporcao: 1 },
+  whatsapp: { arquivo: "/canais/whatsapp.svg", proporcao: 1 },
 };
 
 /** Cores de marca de cada origem: ponto de identificação ao lado do nome. Origem sem marca cai no neutro. */

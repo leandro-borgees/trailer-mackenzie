@@ -52,4 +52,4 @@ Atualização no mesmo dia: o dono autorizou o download; `99logos.zip` (5 KB, ba
 
 ## Pendências
 
-- Logos oficiais de iFood, Keeta e WhatsApp: sem arquivo que possamos usar; ficam ponto colorido e nome.
+- iFood e WhatsApp: logos do Simple Icons (biblioteca de terceiros, não o site da marca), autorizados pelo dono em 23/12/2026. Keeta segue sem arquivo: ponto colorido e nome.
