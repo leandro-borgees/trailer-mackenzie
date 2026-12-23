@@ -2,11 +2,13 @@
 
 // "Vincular produtos" de UMA conta: liga itens do marketplace a produtos locais SEM importar outro cardápio.
 // Vale para pedidos novos; pedidos já recebidos mantêm a origem e a composição que tinham. Nome igual é só sugestão.
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
-import { PageHeader, Panel, PanelHeader } from "@/components/admin/mesaviva/shared";
+import { FUNDO_SITUACAO, PageHeader, Panel, type Situacao } from "@/components/admin/mesaviva/shared";
 import { Button } from "@/components/ui/shadcn/button";
+import { Input } from "@/components/ui/shadcn/input";
+import { cn } from "@/lib/cn";
 import { useToast } from "@/components/ui/toast/toast-context";
 import type { VinculosDaConta, PendenciaItem } from "@/lib/integracoes/vinculos";
 
@@ -18,6 +20,31 @@ async function post<T>(url: string, corpo: Record<string, unknown>): Promise<T> 
 }
 
 interface Impacto { produto: string; quantidade: number; controla_estoque: boolean; saldo_antes: number | null; saldo_depois: number | null; ingredientes?: { ingrediente: string; quantidade: number; saldo_antes: number; saldo_depois: number }[] }
+
+// Tabela de 4 colunas quando há largura; abaixo disso cada linha vira um cartão com o nome de cada campo.
+const LINHA = "grid gap-3 border-b border-admin-border p-4 text-sm @3xl:grid-cols-[1.3fr_1.4fr_1.1fr_11rem] @3xl:items-start";
+
+function Campo({ rotulo, children }: { rotulo: string; children: ReactNode }) {
+  return (
+    <div className="min-w-0">
+      <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-admin-muted-foreground @3xl:hidden">{rotulo}</p>
+      {children}
+    </div>
+  );
+}
+
+function Selo({ texto, situacao }: { texto: string; situacao: Situacao }) {
+  return <span className={cn("inline-block whitespace-nowrap rounded-[5px] px-2 py-1 text-xs font-bold", FUNDO_SITUACAO[situacao])}>{texto}</span>;
+}
+
+function Grupo({ titulo, descricao }: { titulo: string; descricao: string }) {
+  return (
+    <div className="border-b border-admin-border bg-admin-muted/50 px-4 py-2.5">
+      <h2 className="text-sm font-extrabold">{titulo}</h2>
+      <p className="text-xs text-admin-muted-foreground">{descricao}</p>
+    </div>
+  );
+}
 
 export function VinculosView({
   nomeLoja,
@@ -74,45 +101,74 @@ export function VinculosView({
       router.refresh();
     });
 
-  const selectCls = "h-10 w-full rounded-md border border-admin-input bg-admin-card px-3 text-sm text-admin-foreground sm:w-64";
+  const [busca, setBusca] = useState("");
+  const termo = busca.trim().toLowerCase();
+  const casa = (...textos: (string | null | undefined)[]) => !termo || textos.some((t) => t?.toLowerCase().includes(termo));
+  const nomeProduto = (id: string) => dados.produtos.find((x) => x.id === id)?.nome;
+  const pendentes = dados.pendentes.filter((p) => casa(p.nome, p.itemExternoId));
+  const variacoes = dados.variacoes.filter((v) => casa(v.item, v.opcao, nomeProduto(v.produtoId)));
+  const vinculados = dados.vinculados.filter((v) => casa(v.itemExternoId, v.produtoNome));
+
+  const selectCls = "h-11 w-full min-w-0 rounded-md border border-admin-input bg-admin-card px-3 text-sm text-admin-foreground md:h-10";
   return (
     <AppShell lojaSlug={lojaSlug} nomeLoja={nomeLoja}>
-      <div className="space-y-6">
-        <PageHeader title="Vincular produtos" description={`Itens de ${conta.nome} ligados aos produtos do cardápio local.`} />
-        {outrasContas.length > 1 && (
-          <div className="flex flex-wrap gap-2">
-            {outrasContas.map((c) => (
-              <Button key={c.id} variant="outline" className={c.id === conta.id ? "border-admin-foreground bg-admin-foreground text-admin-card hover:bg-admin-foreground hover:text-admin-card" : undefined} aria-current={c.id === conta.id ? "page" : undefined} asChild>
-                <a href={`/l/${lojaSlug}/gestao/integracoes/vinculos?conta=${c.id}`}>{c.nome}</a>
-              </Button>
-            ))}
-          </div>
-        )}
+      <div className="space-y-4">
+        <PageHeader title="Vínculos de produtos" description="Relacione itens externos aos produtos locais." />
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+          <Input aria-label="Buscar item externo" placeholder="Buscar item externo" value={busca} onChange={(e) => setBusca(e.target.value)} className="bg-admin-card sm:min-w-56 sm:flex-1" />
+          {outrasContas.length > 1 ? (
+            <select aria-label="Conta do canal" value={conta.id} onChange={(e) => router.push(`/l/${lojaSlug}/gestao/integracoes/vinculos?conta=${e.target.value}`)} className={cn(selectCls, "sm:w-64")}>
+              {outrasContas.map((c) => (
+                <option key={c.id} value={c.id}>{c.nome}</option>
+              ))}
+            </select>
+          ) : (
+            <span className="text-sm font-bold">{conta.nome}</span>
+          )}
+          <Button variant="outline" asChild className="min-h-11 md:min-h-10">
+            <a href={`/l/${lojaSlug}/gestao/integracoes`}>Voltar aos canais</a>
+          </Button>
+        </div>
         {erro && <p role="alert" className="text-sm text-admin-destructive">{erro}</p>}
 
-        <Panel>
-          <PanelHeader title={`Sem vínculo (${dados.pendentes.length})`} description="Itens recebidos que ainda não baixam estoque. Ligar vale para os pedidos novos; cada pedido antigo é regularizado por você, um a um." />
-          <div className="divide-y divide-admin-border">
-            {dados.pendentes.length === 0 && <p className="p-5 text-sm text-admin-muted-foreground">Nenhum item sem vínculo nesta conta.</p>}
-            {dados.pendentes.map((p) => {
+        <Panel className="@container overflow-hidden">
+          <div aria-hidden className="hidden grid-cols-[1.3fr_1.4fr_1.1fr_11rem] gap-3 border-b border-admin-border bg-admin-muted px-4 py-3 text-[11px] font-bold uppercase tracking-wide text-admin-muted-foreground @3xl:grid">
+            <span>Item externo</span>
+            <span>Produto local</span>
+            <span>Variação</span>
+            <span>Status</span>
+          </div>
+
+          <Grupo titulo={`Sem vínculo (${dados.pendentes.length})`} descricao="Itens recebidos que ainda não baixam estoque. Ligar vale para os pedidos novos; cada pedido antigo é regularizado por você, um a um." />
+          {pendentes.length === 0 && <p className="border-b border-admin-border p-4 text-sm text-admin-muted-foreground">{dados.pendentes.length === 0 ? "Nenhum item sem vínculo nesta conta." : "Nenhum item encontrado na busca."}</p>}
+          {pendentes.map((p) => {
               const k = chave(p);
               const produtoId = escolha[k] ?? "";
               return (
-                <div key={k} className="space-y-2 p-4">
-                  <p className="text-sm font-semibold text-admin-foreground">
-                    {p.nome} <span className="font-normal text-admin-muted-foreground">· {p.pedidos} pedido(s), {p.quantidade} un.</span>
-                  </p>
-                  {p.itemExternoId ? <p className="break-all text-xs text-admin-muted-foreground">Código no marketplace: {p.itemExternoId}</p> : <p className="text-xs text-admin-warning-foreground">Sem código do marketplace: só dá para regularizar o pedido item a item.</p>}
-                  {p.sugestoes.length > 0 && <p className="text-xs text-admin-muted-foreground">Sugestão por nome (confirme, nome igual não garante que é o mesmo produto): {p.sugestoes.map((s) => s.nome).join(", ")}</p>}
-                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                <div key={k} className={LINHA}>
+                  <Campo rotulo="Item externo">
+                    <p className="font-semibold text-admin-foreground">{p.nome}</p>
+                    <p className="text-xs text-admin-muted-foreground">{p.pedidos} pedido(s), {p.quantidade} un.</p>
+                    {p.itemExternoId ? <p className="break-all text-xs text-admin-muted-foreground">Código no marketplace: {p.itemExternoId}</p> : <p className="text-xs text-admin-warning-foreground">Sem código do marketplace: só dá para regularizar o pedido item a item.</p>}
+                  </Campo>
+                  <Campo rotulo="Produto local">
                     <select aria-label={`Produto local para ${p.nome}`} value={produtoId} onChange={(e) => { setEscolha((x) => ({ ...x, [k]: e.target.value })); setImpacto(null); setTamanhos((x) => ({ ...x, [k]: "" })); setManuais((x) => ({ ...x, [k]: null })); }} className={selectCls}>
                       <option value="">Escolher produto...</option>
                       {p.sugestoes.map((s) => <option key={`s-${s.produtoId}`} value={s.produtoId}>★ {s.nome}</option>)}
                       {dados.produtos.filter((x) => !p.sugestoes.some((s) => s.produtoId === x.id)).map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}
                     </select>
-                    {p.itemExternoId && <Button variant="outline" disabled={ocupado || !produtoId} onClick={() => salvar(p, produtoId)}>Vincular (pedidos novos)</Button>}
-                  </div>
-                  <details className="rounded-lg border border-admin-border px-3" open={!p.itemExternoId || undefined}>
+                    {p.sugestoes.length > 0 && <p className="mt-1 text-xs text-admin-muted-foreground">Sugestão por nome (confirme, nome igual não garante que é o mesmo produto): {p.sugestoes.map((s) => s.nome).join(", ")}</p>}
+                  </Campo>
+                  <Campo rotulo="Variação">
+                    <span className="text-admin-muted-foreground">—</span>
+                  </Campo>
+                  <Campo rotulo="Status">
+                    <div className="space-y-2">
+                      <Selo texto="Pendente" situacao="pendente" />
+                      {p.itemExternoId && <Button variant="outline" className="h-auto min-h-11 w-full whitespace-normal py-2 md:min-h-9" disabled={ocupado || !produtoId} onClick={() => salvar(p, produtoId)}>Vincular (pedidos novos)</Button>}
+                    </div>
+                  </Campo>
+                  <details className="col-span-full rounded-lg border border-admin-border px-3" open={!p.itemExternoId || undefined}>
                     <summary className="min-h-11 cursor-pointer py-3 text-sm font-bold">Regularizar pedido antigo</summary>
                     <div className="space-y-2 pb-3">
                       <Button variant="outline" disabled={ocupado || !produtoId} onClick={() => verImpacto(p, produtoId)}>Regularizar 1º pedido...</Button>
@@ -162,56 +218,60 @@ export function VinculosView({
                   </details>
                 </div>
               );
-            })}
-          </div>
-        </Panel>
+          })}
 
-        {dados.variacoes.length > 0 && (
-          <Panel>
-            <PanelHeader title="Tamanhos e adicionais" description="Diga a que tamanho ou adicional daqui corresponde cada opção que chegou nos pedidos. Vale para os pedidos novos." />
-            <div className="divide-y divide-admin-border">
-              {dados.variacoes.map((v) => {
+          {dados.variacoes.length > 0 && (
+            <>
+              <Grupo titulo="Tamanhos e adicionais" descricao="Diga a que tamanho ou adicional daqui corresponde cada opção que chegou nos pedidos. Vale para os pedidos novos." />
+              {variacoes.length === 0 && <p className="border-b border-admin-border p-4 text-sm text-admin-muted-foreground">Nenhum item encontrado na busca.</p>}
+              {variacoes.map((v) => {
                 const prod = dados.produtos.find((x) => x.id === v.produtoId)!;
                 return (
-                  <div key={v.chave} className="flex flex-wrap items-center justify-between gap-2 p-4 text-sm">
-                    <span className="min-w-0">
-                      <span className="block font-medium text-admin-foreground">{v.opcao ?? "O próprio item"}</span>
-                      <span className="block text-xs text-admin-muted-foreground">{v.item} · {prod.nome}</span>
-                    </span>
-                    <select aria-label={`Equivalente a ${v.opcao ?? v.item}`} value={v.alvo ?? ""} disabled={ocupado} className={selectCls} onChange={(e) => executar(async () => { await post("/api/integracoes/vinculos", { lojaId, conexaoId: conta.id, acao: "variacao", itemExternoId: v.chave, produtoId: v.produtoId, alvo: e.target.value || null }); mostrarToast("Salvo. Vale para os próximos pedidos."); router.refresh(); })}>
-                      <option value="">Sem vínculo</option>
-                      {prod.tamanhos.map((t) => <option key={t.id} value={`tamanho:${t.id}`}>Tamanho: {t.nome}</option>)}
-                      {v.opcao && prod.opcoes.map((o) => <option key={o.id} value={`opcao:${o.id}`}>Adicional: {o.nome}</option>)}
-                    </select>
+                  <div key={v.chave} className={LINHA}>
+                    <Campo rotulo="Item externo">
+                      <p className="font-semibold text-admin-foreground">{v.opcao ?? "O próprio item"}</p>
+                      <p className="text-xs text-admin-muted-foreground">{v.item}</p>
+                    </Campo>
+                    <Campo rotulo="Produto local">{prod.nome}</Campo>
+                    <Campo rotulo="Variação">
+                      <select aria-label={`Equivalente a ${v.opcao ?? v.item}`} value={v.alvo ?? ""} disabled={ocupado} className={selectCls} onChange={(e) => executar(async () => { await post("/api/integracoes/vinculos", { lojaId, conexaoId: conta.id, acao: "variacao", itemExternoId: v.chave, produtoId: v.produtoId, alvo: e.target.value || null }); mostrarToast("Salvo. Vale para os próximos pedidos."); router.refresh(); })}>
+                        <option value="">Sem vínculo</option>
+                        {prod.tamanhos.map((t) => <option key={t.id} value={`tamanho:${t.id}`}>Tamanho: {t.nome}</option>)}
+                        {v.opcao && prod.opcoes.map((o) => <option key={o.id} value={`opcao:${o.id}`}>Adicional: {o.nome}</option>)}
+                      </select>
+                    </Campo>
+                    <Campo rotulo="Status">
+                      <div>{v.alvo ? <Selo texto="Vinculado" situacao="pronto" /> : <Selo texto="Pendente" situacao="pendente" />}</div>
+                    </Campo>
                   </div>
                 );
               })}
-            </div>
-          </Panel>
-        )}
+            </>
+          )}
 
-        <Panel>
-          <details>
-            <summary className="min-h-12 cursor-pointer px-4 py-3 text-base font-extrabold">Itens vinculados ({dados.vinculados.length})</summary>
-            <p className="border-t border-admin-border px-4 py-2 text-xs text-admin-muted-foreground">Vários itens (de contas diferentes) podem apontar para o mesmo produto e dividir o mesmo saldo.</p>
-          <div className="divide-y divide-admin-border">
-            {dados.vinculados.length === 0 && <p className="p-5 text-sm text-admin-muted-foreground">Nenhum vínculo ainda.</p>}
-            {dados.vinculados.map((v) => (
-              <div key={`${v.tipo}-${v.itemExternoId}`} className="flex flex-wrap items-center justify-between gap-2 p-4 text-sm">
-                <span className="min-w-0">
-                  <span className="block truncate font-medium text-admin-foreground">{v.produtoNome}</span>
-                  <span className="block break-all text-xs text-admin-muted-foreground">
-                    {v.itemExternoId} · {v.origem === "importado" ? "da importação" : v.origem === "confirmado" ? "confirmado por você" : "sugerido (não vale para baixa)"}
-                  </span>
-                </span>
-                <Button variant="outline" disabled={ocupado} onClick={() => executar(async () => { await post("/api/integracoes/vinculos", { lojaId, conexaoId: conta.id, acao: "remover", itemExternoId: v.itemExternoId }); router.refresh(); })}>
+          <Grupo titulo={`Itens vinculados (${dados.vinculados.length})`} descricao="Vários itens (de contas diferentes) podem apontar para o mesmo produto e dividir o mesmo saldo." />
+          {vinculados.length === 0 && <p className="p-4 text-sm text-admin-muted-foreground">{dados.vinculados.length === 0 ? "Nenhum vínculo ainda." : "Nenhum item encontrado na busca."}</p>}
+          {vinculados.map((v) => (
+            <div key={`${v.tipo}-${v.itemExternoId}`} className={LINHA}>
+              <Campo rotulo="Item externo">
+                <p className="break-all font-semibold text-admin-foreground">{v.itemExternoId}</p>
+                <p className="text-xs text-admin-muted-foreground">{v.origem === "importado" ? "da importação" : v.origem === "confirmado" ? "confirmado por você" : "sugerido (não vale para baixa)"}</p>
+              </Campo>
+              <Campo rotulo="Produto local">{v.produtoNome}</Campo>
+              <Campo rotulo="Variação">{v.tipo === "tamanho" ? "Tamanho" : v.tipo === "opcao" ? "Adicional" : "—"}</Campo>
+              <Campo rotulo="Status">
+                <div className="flex flex-wrap items-center gap-2">
+                  {v.origem === "sugerido" ? <Selo texto="Sugerido" situacao="pendente" /> : <Selo texto="Vinculado" situacao="pronto" />}
+                  <Button variant="outline" className="min-h-11 md:min-h-9" aria-label={`Desfazer vínculo de ${v.produtoNome}`} disabled={ocupado} onClick={() => executar(async () => { await post("/api/integracoes/vinculos", { lojaId, conexaoId: conta.id, acao: "remover", itemExternoId: v.itemExternoId }); router.refresh(); })}>
                   Desfazer
-                </Button>
-              </div>
-            ))}
-          </div>
-          </details>
+                  </Button>
+                </div>
+              </Campo>
+            </div>
+          ))}
         </Panel>
+
+        <p className="rounded-lg bg-acao-suave p-3 text-sm">Os vínculos valem para os próximos pedidos. Pedidos anteriores só mudam se você regularizar item a item.</p>
       </div>
     </AppShell>
   );

@@ -37,7 +37,7 @@ interface Fluxo {
   conexaoId: string | null;
 }
 
-function haQuanto(iso: string | null): string {
+export function haQuanto(iso: string | null): string {
   if (!iso) return "ainda não consultou";
   const seg = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000));
   if (seg < 90) return "agora há pouco";
