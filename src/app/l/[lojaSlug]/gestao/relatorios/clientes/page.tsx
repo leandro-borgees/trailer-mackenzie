@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { NomeCanal } from "@/components/admin/mesaviva/origem-badge";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { Indicadores, PageHeader } from "@/components/admin/mesaviva/shared";
 import { Bloco, Chips, Linha, Vazio, listaCls } from "@/components/admin/visoes/blocos";
@@ -28,7 +29,7 @@ export default async function RelatorioClientes({ params, searchParams }: { para
     <AppShell lojaSlug={lojaSlug} nomeLoja={loja.nome}>
       <div className="space-y-6">
         <PageHeader title="Relatório de clientes" description="Todo o histórico registrado, por cliente." action={<BaixarCsv nome="relatorio-clientes" linhas={csv} />} />
-        <Chips ativo={canal ?? ""} itens={["", ...new Set(todos.map((c) => c.origem))].map((o) => ({ id: o, rotulo: o ? nomeOrigem(o) : "Todos os canais", href: o ? `?canal=${o}` : "?" }))} />
+        <Chips ativo={canal ?? ""} itens={["", ...new Set(todos.map((c) => c.origem))].map((o) => ({ id: o, rotulo: o ? <NomeCanal texto={nomeOrigem(o)} /> : "Todos os canais", href: o ? `?canal=${o}` : "?" }))} />
         <Indicadores
           itens={[
             { rotulo: "Clientes", valor: base.length },
@@ -63,7 +64,7 @@ export default async function RelatorioClientes({ params, searchParams }: { para
             ) : (
               <ul className={listaCls}>
                 {maiores.map((c) => (
-                  <Linha key={c.id} titulo={c.nome} detalhe={`${nomeOrigem(c.origem)} · ${c.pedidos} pedidos`} fim={formatMoney(c.total)} />
+                  <Linha key={c.id} titulo={c.nome} detalhe={<><NomeCanal texto={nomeOrigem(c.origem)} />{` · ${c.pedidos} pedidos`}</>} fim={formatMoney(c.total)} />
                 ))}
               </ul>
             )}

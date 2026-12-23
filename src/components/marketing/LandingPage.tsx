@@ -3,6 +3,7 @@
 // Home do site de vendas da MesaViva (/mesaviva): conceito "Todos os seus pedidos. Uma fila só."
 // Desenhada no Lovable (projeto "Restaurant Hub") e portada em 2026-10-01. Só promete o que o
 // sistema faz hoje: cardápio próprio com Pix/cartão, iFood, balcão, retirada e entrega própria.
+import { MarcaIfood } from "./MarcaIfood";
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import {
@@ -34,7 +35,7 @@ const wrap = "mx-auto max-w-[1120px] px-4 sm:px-6";
 
 const proofs = [
   { icon: QrCode, text: "Pix e cartão direto na sua conta" },
-  { icon: ShoppingBag, text: "iFood na mesma fila" },
+  { icon: MarcaIfood, text: "iFood na mesma fila" },
   { icon: Link2, text: "Seu cardápio no seu link" },
   { icon: MonitorSmartphone, text: "Sem instalar nada" },
 ];
@@ -48,7 +49,7 @@ const pains = [
 ];
 const channelDetails = {
   site: { icon: Link2, label: "Cardápio próprio", points: ["Link e QR com a cara da sua loja", "Pix e cartão caindo na sua conta", "Retirada no balcão ou entrega por km"] },
-  ifood: { icon: ShoppingBag, label: "iFood", points: ["Pedidos entram sozinhos na fila", "Cardápio importado, sem redigitar", "Loja abre e fecha junto", "Chat com o cliente pelo painel"] },
+  ifood: { icon: MarcaIfood, label: "iFood", points: ["Pedidos entram sozinhos na fila", "Cardápio importado, sem redigitar", "Loja abre e fecha junto", "Chat com o cliente pelo painel"] },
   balcao: { icon: Store, label: "Balcão", points: ["Lance o pedido de quem chegou", "Mesma comanda, mesmo cronômetro", "Tudo conta nos seus relatórios"] },
 };
 const steps = [
@@ -92,7 +93,7 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
         {/* HERO */}
         <section className="pt-[92px] sm:pt-[100px]">
           <div className={wrap}>
-          <div className="mv-navy bg-acao-suave grid items-center gap-10 rounded-[14px] p-[22px] text-navy sm:p-9 lg:grid-cols-[1.05fr_.95fr]">
+          <div className="grid items-center gap-10 rounded-[14px] border border-admin-border bg-admin-card p-[22px] text-navy shadow-site sm:p-9 lg:grid-cols-[1.05fr_.95fr]">
             <div className="min-w-0">
               <span className="inline-flex items-center gap-2 rounded-full border border-navy/30 px-3 py-1.5 text-xs font-bold">
                 <span className="site-pulse size-2 rounded-full bg-sit-pronto-suave" />
@@ -366,18 +367,18 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
 
         {/* CTA FINAL */}
         <section className="px-4 pb-12 sm:px-6 sm:pb-16">
-          <div className="mv-navy bg-acao-suave relative mx-auto max-w-[1072px] overflow-hidden rounded-[14px] px-6 py-10 text-center text-navy sm:px-12 sm:py-12">
+          <div className="mv-navy relative mx-auto max-w-[1072px] overflow-hidden rounded-[14px] bg-navy px-6 py-10 text-center text-white sm:px-12 sm:py-12">
             <Utensils aria-hidden className="absolute -top-6 -right-6 size-40 opacity-10" />
             <CreditCard aria-hidden className="absolute -bottom-8 -left-6 size-40 opacity-10" />
             <h2 className="relative mx-auto max-w-3xl text-2xl leading-tight font-extrabold tracking-tight sm:text-[28px]">Seu próximo pico pode ser organizado.</h2>
-            <p className="relative mx-auto mt-3 max-w-xl text-base text-admin-muted-foreground">Assine hoje e veja todos os seus pedidos chegando numa fila só.</p>
+            <p className="relative mx-auto mt-3 max-w-xl text-base text-white/80">Assine hoje e veja todos os seus pedidos chegando numa fila só.</p>
             <div className="relative mt-6 flex flex-col justify-center gap-3 sm:flex-row">
-              <Button asChild variant="entregar" className="h-12 rounded-[7px] px-8 font-bold">
+              <Button asChild variant="ghost" className="h-12 rounded-[7px] bg-white px-8 font-bold text-navy hover:bg-creme">
                 <Link href={HREF_ASSINAR} className="no-underline">
                   Assinar agora <ArrowRight />
                 </Link>
               </Button>
-              <Button asChild variant="ghost" className="h-12 rounded-[7px] px-8 font-bold text-navy hover:bg-white/60">
+              <Button asChild variant="ghost" className="h-12 rounded-[7px] border border-white/40 px-8 font-bold text-white hover:bg-white/10 hover:text-white">
                 <Link href="/mesaviva/entrar" className="no-underline">Já sou cliente</Link>
               </Button>
             </div>

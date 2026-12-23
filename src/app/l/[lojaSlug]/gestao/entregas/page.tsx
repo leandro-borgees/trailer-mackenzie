@@ -1,4 +1,6 @@
 import { BaixarCsv } from "@/components/admin/visoes/BaixarCsv";
+import { origemExibida } from "@/lib/integracoes/origens";
+import { OrigemBadge } from "@/components/admin/mesaviva/origem-badge";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { notFound } from "next/navigation";
 import { getLojaPorSlug } from "@/lib/data/lojas";
@@ -55,7 +57,7 @@ export default async function Entregas({ params, searchParams }: { params: Promi
     ) : (
       <ul className={listaCls}>
         {itens.map((p) => (
-          <Linha key={p.id} href={`${base}?pedido=${p.id}`} titulo={`${numeroDoPedido(p)} · ${p.cliente_nome}`} detalhe={detalhe(p)} fim={fim(p)} />
+          <Linha key={p.id} href={`${base}?pedido=${p.id}`} titulo={<span className="inline-flex flex-wrap items-center gap-x-2"><OrigemBadge origem={origemExibida(p)} altura={16} limpo />{numeroDoPedido(p)} · {p.cliente_nome}</span>} detalhe={detalhe(p)} fim={fim(p)} />
         ))}
       </ul>
     );

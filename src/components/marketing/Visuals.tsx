@@ -1,7 +1,8 @@
 "use client";
 
+import { MarcaIfood } from "./MarcaIfood";
 import { useEffect, useState } from "react";
-import { Bell, Bike, ClipboardList, Link2, Printer, QrCode, ShoppingBag, Store, Timer } from "lucide-react";
+import { Bell, Bike, ClipboardList, Link2, Printer, QrCode, Store, Timer } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 /* ---------- Pedidos de exemplo (nada aqui vem do banco) ---------- */
@@ -65,7 +66,7 @@ function OrderCard({ o, tick, fresh }: { o: (typeof sampleOrders)[number]; tick:
 /* ---------- Convergência de canais (hero e seção) ---------- */
 const channels = [
   { id: "site" as const, icon: Link2, label: "Cardápio próprio", sub: "Link e QR" },
-  { id: "ifood" as const, icon: ShoppingBag, label: "iFood", sub: "Entra sozinho" },
+  { id: "ifood" as const, icon: MarcaIfood, label: "iFood", sub: "Entra sozinho" },
   { id: "balcao" as const, icon: Store, label: "Balcão", sub: "Lançado na hora" },
 ];
 

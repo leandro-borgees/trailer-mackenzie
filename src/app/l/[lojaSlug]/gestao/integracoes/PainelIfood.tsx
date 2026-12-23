@@ -2,6 +2,7 @@
 
 // Contas do iFood da loja. Cada loja do iFood é uma CONTA (conexão) própria: tem nome curto, estado, última
 // consulta e é conectada/desconectada sozinha. Vários logins e várias lojas por login são aceitos.
+import { ChannelLogo } from "@/components/admin/mesaviva/origem-badge";
 import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { ExternalLink, MoreHorizontal } from "lucide-react";
@@ -214,7 +215,7 @@ export function PainelIfood({
 
   return (
     <Panel>
-      <PanelHeader title="iFood" description={conectadas.length > 1 ? `${conectadas.length} lojas do iFood neste painel.` : "Traga sua loja do iFood para o painel."} />
+      <PanelHeader title="iFood" icone={<ChannelLogo origem="ifood" />} description={conectadas.length > 1 ? `${conectadas.length} lojas do iFood neste painel.` : "Traga sua loja do iFood para o painel."} />
       <div className="space-y-4 p-4">
         {abas.length > 1 && <Abas itens={abas} valor={abaAtual} onChange={setAba} />}
         {erro && (

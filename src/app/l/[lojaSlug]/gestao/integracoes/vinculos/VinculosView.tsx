@@ -2,6 +2,7 @@
 
 // "Vincular produtos" de UMA conta: liga itens do marketplace a produtos locais SEM importar outro cardápio.
 // Vale para pedidos novos; pedidos já recebidos mantêm a origem e a composição que tinham. Nome igual é só sugestão.
+import { ChannelLogo } from "@/components/admin/mesaviva/origem-badge";
 import { useState, type ReactNode } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
@@ -116,6 +117,7 @@ export function VinculosView({
         <PageHeader title="Vínculos de produtos" description="Relacione itens externos aos produtos locais." />
         <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
           <Input aria-label="Buscar item externo" placeholder="Buscar item externo" value={busca} onChange={(e) => setBusca(e.target.value)} className="bg-admin-card sm:min-w-56 sm:flex-1" />
+          <span className="inline-flex shrink-0 items-center gap-2 text-sm font-bold"><ChannelLogo origem={conta.provedor} />{conta.provedor === "ifood" ? "iFood" : "99Food"}</span>
           {outrasContas.length > 1 ? (
             <select aria-label="Conta do canal" value={conta.id} onChange={(e) => router.push(`/l/${lojaSlug}/gestao/integracoes/vinculos?conta=${e.target.value}`)} className={cn(selectCls, "sm:w-64")}>
               {outrasContas.map((c) => (

@@ -2,6 +2,7 @@
 
 // Contas da 99Food da loja. Cada loja na 99Food é uma CONTA com o seu identificador de vínculo (`app_shop_id`),
 // que o lojista cadastra no portal da 99Food. A conta antiga usa o id da loja; as novas, o id da própria conta.
+import { ChannelLogo } from "@/components/admin/mesaviva/origem-badge";
 import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { MoreHorizontal } from "lucide-react";
@@ -69,6 +70,7 @@ export function Painel99Food({
     <Panel>
       <PanelHeader
         title="99Food"
+        icone={<ChannelLogo origem="99food" />}
         description={conectadas.length > 1 ? `${conectadas.length} lojas da 99Food neste painel.` : "Receba os pedidos da 99Food no mesmo painel."}
         action={
           <span className="inline-flex items-center rounded-full bg-admin-muted px-2.5 py-1 text-xs font-semibold text-admin-muted-foreground">

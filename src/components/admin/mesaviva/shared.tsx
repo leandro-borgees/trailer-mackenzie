@@ -150,8 +150,10 @@ export function PanelHeader({
   description,
   action,
   eyebrow,
+  icone,
 }: {
   title: string;
+  icone?: ReactNode;
   description?: ReactNode;
   action?: ReactNode;
   eyebrow?: string;
@@ -160,7 +162,7 @@ export function PanelHeader({
     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-admin-border px-4 py-3">
       <div className="min-w-0 flex-1">
         {eyebrow && <p className="text-xs font-semibold text-admin-muted-foreground">{eyebrow}</p>}
-        <h2 className="text-base font-extrabold text-admin-foreground">{title}</h2>
+        <h2 className="flex items-center gap-2 text-base font-extrabold text-admin-foreground">{icone}{title}</h2>
         {description && <p className="mt-0.5 text-xs text-admin-muted-foreground">{description}</p>}
       </div>
       {action && <div className="max-w-full">{action}</div>}

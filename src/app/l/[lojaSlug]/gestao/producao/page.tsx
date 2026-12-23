@@ -1,4 +1,6 @@
 import { BaixarCsv } from "@/components/admin/visoes/BaixarCsv";
+import { origemExibida } from "@/lib/integracoes/origens";
+import { OrigemBadge } from "@/components/admin/mesaviva/origem-badge";
 import Link from "next/link";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { notFound } from "next/navigation";
@@ -78,7 +80,7 @@ export default async function Producao({ params, searchParams }: { params: Promi
                     <Linha
                       key={p.id}
                       href={`${base}?pedido=${p.id}`}
-                      titulo={`${numeroDoPedido(p)} · ${p.cliente_nome}`}
+                      titulo={<span className="inline-flex flex-wrap items-center gap-x-2"><OrigemBadge origem={origemExibida(p)} altura={16} limpo />{numeroDoPedido(p)} · {p.cliente_nome}</span>}
                       detalhe={p.itens.map((i) => `${i.quantidade}× ${i.nome_produto_no_momento}`).join(", ")}
                       fim={resta === null ? "sem prazo" : resta < 0 ? `atrasado ${-resta} min` : `${resta} min`}
                       erro={resta !== null && resta < 0}
@@ -94,7 +96,7 @@ export default async function Producao({ params, searchParams }: { params: Promi
             ) : (
               <ul className={listaCls}>
                 {prontos.map((p) => (
-                  <Linha key={p.id} href={`${base}?pedido=${p.id}`} titulo={`${numeroDoPedido(p)} · ${p.cliente_nome}`} fim={p.pronto_em ? `há ${Math.max(0, Math.round((agora.getTime() - Date.parse(p.pronto_em)) / 60_000))} min` : undefined} />
+                  <Linha key={p.id} href={`${base}?pedido=${p.id}`} titulo={<span className="inline-flex flex-wrap items-center gap-x-2"><OrigemBadge origem={origemExibida(p)} altura={16} limpo />{numeroDoPedido(p)} · {p.cliente_nome}</span>} fim={p.pronto_em ? `há ${Math.max(0, Math.round((agora.getTime() - Date.parse(p.pronto_em)) / 60_000))} min` : undefined} />
                 ))}
               </ul>
             )}

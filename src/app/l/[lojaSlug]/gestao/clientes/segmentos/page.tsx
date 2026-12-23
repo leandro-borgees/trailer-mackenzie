@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { NomeCanal } from "@/components/admin/mesaviva/origem-badge";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { Indicadores, PageHeader } from "@/components/admin/mesaviva/shared";
 import { Bloco, Chips, Linha, Vazio, listaCls } from "@/components/admin/visoes/blocos";
@@ -39,7 +40,7 @@ export default async function Segmentos({ params, searchParams }: { params: Prom
         <Indicadores itens={(Object.keys(SEGMENTOS) as Segmento[]).map((s) => ({ rotulo: SEGMENTOS[s].rotulo, valor: por(s).length }))} />
         <Chips ativo={atual} itens={(Object.keys(SEGMENTOS) as Segmento[]).map((s) => ({ id: s, rotulo: SEGMENTOS[s].rotulo, href: `?s=${s}` }))} />
         {perfil && (
-          <Bloco titulo={perfil.nome} detalhe={`${nomeOrigem(perfil.origem)} · ${perfil.pedidos} pedidos · total ${formatMoney(perfil.total)} · ticket ${formatMoney(perfil.total / Math.max(1, perfil.pedidos))} · último ${formatDataHora(perfil.ultimo)}`}>
+          <Bloco titulo={perfil.nome} detalhe={<><NomeCanal texto={nomeOrigem(perfil.origem)} />{` · ${perfil.pedidos} pedidos · total ${formatMoney(perfil.total)} · ticket ${formatMoney(perfil.total / Math.max(1, perfil.pedidos))} · último ${formatDataHora(perfil.ultimo)}`}</>}>
             {perfil.origem !== "proprio" ? (
               <Vazio>Cliente de marketplace: o canal não fornece contato nem histórico individual aqui.</Vazio>
             ) : (
@@ -70,7 +71,7 @@ export default async function Segmentos({ params, searchParams }: { params: Prom
           ) : (
             <ul className={listaCls}>
               {lista.slice(0, 200).map((c) => (
-                <Linha key={c.id} href={`?s=${atual}&c=${encodeURIComponent(c.id)}`} titulo={c.nome} detalhe={`${nomeOrigem(c.origem)} · ${c.pedidos} pedidos · último ${formatDataHora(c.ultimo)}`} fim={formatMoney(c.total)} />
+                <Linha key={c.id} href={`?s=${atual}&c=${encodeURIComponent(c.id)}`} titulo={c.nome} detalhe={<><NomeCanal texto={nomeOrigem(c.origem)} />{` · ${c.pedidos} pedidos · último ${formatDataHora(c.ultimo)}`}</>} fim={formatMoney(c.total)} />
               ))}
             </ul>
           )}

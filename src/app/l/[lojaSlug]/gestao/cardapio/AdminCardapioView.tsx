@@ -4,6 +4,7 @@
 // Props inalteradas em relação à versão antiga (PhoneShell): continua
 // recebendo dado real via AdminCardapioSupabase, ou mock via
 // AdminCardapioMock, sem precisar mexer nesses dois wrappers.
+import { ChannelLogo } from "@/components/admin/mesaviva/origem-badge";
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
 import { useParams } from "next/navigation";
 import { Boxes, ChevronDown, Eye, Layers, MoreHorizontal, Pencil, Plus, Send, Trash2, UploadCloud } from "lucide-react";
@@ -882,7 +883,7 @@ export function AdminCardapioView({
               {aba === "canais" && ifood && (
                 <div className="space-y-3 rounded-lg border border-admin-border p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-base font-extrabold">iFood</span>
+                    <span className="inline-flex items-center gap-2 text-base font-extrabold"><ChannelLogo origem="ifood" />iFood</span>
                     <Selo cor={ifood.vinculados.includes(atual.id) ? FUNDO_SITUACAO.pronto : FUNDO_SITUACAO.concluido}>
                       {ifood.vinculados.includes(atual.id) ? "No iFood" : "Ainda não enviado"}
                     </Selo>

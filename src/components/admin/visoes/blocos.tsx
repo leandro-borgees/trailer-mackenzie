@@ -47,7 +47,7 @@ export function Linha({ href, titulo, detalhe, fim, erro }: { href?: string; tit
 export const listaCls = "divide-y divide-admin-border";
 
 /** Filtro por link (fica na URL, funciona sem JavaScript). */
-export function Chips({ itens, ativo }: { itens: { id: string; rotulo: string; href: string }[]; ativo: string }) {
+export function Chips({ itens, ativo }: { itens: { id: string; rotulo: ReactNode; href: string }[]; ativo: string }) {
   return (
     <nav className="flex flex-wrap gap-2" aria-label="Filtro">
       {itens.map((i) => (
