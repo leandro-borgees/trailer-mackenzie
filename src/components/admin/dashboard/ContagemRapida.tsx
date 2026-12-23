@@ -117,7 +117,7 @@ export function ContagemRapida({
               ["Disponível", visto.saldo - visto.reservado],
             ].map(([rotulo, n]) => (
               <div key={rotulo} className="rounded-xl bg-admin-muted/60 px-1 py-2">
-                <dt className="text-[11px] font-bold leading-tight text-admin-muted-foreground">{rotulo}</dt>
+                <dt className="text-xs font-bold leading-tight text-admin-muted-foreground">{rotulo}</dt>
                 <dd className="mt-1 text-2xl font-extrabold tabular-nums">{n}</dd>
               </div>
             ))}

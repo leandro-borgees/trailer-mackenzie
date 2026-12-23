@@ -27,7 +27,7 @@ export function ComplementosEditor({ grupos, onChange }: { grupos: GrupoRascunho
   const atualizarOpcao = (gi: number, oi: number, campos: Partial<OpcaoRascunho>) =>
     atualizarGrupo(gi, { opcoes: grupos[gi].opcoes.map((o, idx) => (idx === oi ? { ...o, ...campos } : o)) });
 
-  const rotulo = "mb-1 block text-[11px] font-bold text-admin-muted-foreground";
+  const rotulo = "mb-1 block text-xs font-bold text-admin-muted-foreground";
 
   return (
     <div className="space-y-3">

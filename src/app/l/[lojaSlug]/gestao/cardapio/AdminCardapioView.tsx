@@ -92,7 +92,7 @@ function Erro({ children }: { children: string | null }) {
 }
 
 function Selo({ cor, children }: { cor: string; children: string }) {
-  return <span className={cn("inline-flex items-center whitespace-nowrap rounded-[5px] px-2 py-1 text-[11px] font-bold", cor)}>{children}</span>;
+  return <span className={cn("inline-flex items-center whitespace-nowrap rounded-[5px] px-2 py-1 text-xs font-bold", cor)}>{children}</span>;
 }
 
 // tabela no computador (lg); abaixo disso cada produto vira um cartão com o rótulo de cada campo
@@ -508,7 +508,7 @@ export function AdminCardapioView({
             {e?.ativo && (
               <button type="button" onClick={() => iniciarEdicao(p, "estoque")} aria-label={`Abrir estoque de ${p.nome}`} className="flex min-h-9 flex-wrap items-center justify-end gap-1 rounded-lg text-left hover:bg-admin-muted lg:justify-start">
                 <span className="text-xs font-bold tabular-nums text-admin-foreground">{e.previsao.disponivel} un.</span>
-                <SeloSituacao situacao={e.previsao.situacao} className="rounded-[5px] px-2 text-[11px] font-bold" />
+                <SeloSituacao situacao={e.previsao.situacao} className="rounded-[5px] px-2 text-xs font-bold" />
               </button>
             )}
             {p.rascunho && onPublicar && (
@@ -522,7 +522,7 @@ export function AdminCardapioView({
           <Rotulo>Disponível</Rotulo>
           <label className="flex min-h-11 cursor-pointer items-center gap-2 lg:flex-col lg:items-start lg:justify-center lg:gap-1">
             <Switch aria-label={`${p.nome}: disponível hoje`} checked={p.disponivel_hoje} onCheckedChange={() => onToggleDisponivel(p.id)} />
-            <span className={cn("text-[11px] font-bold", p.disponivel_hoje ? "text-sit-pronto" : "text-sit-erro")}>{p.disponivel_hoje ? "Disponível" : "Pausado"}</span>
+            <span className={cn("text-xs font-bold", p.disponivel_hoje ? "text-sit-pronto" : "text-sit-erro")}>{p.disponivel_hoje ? "Disponível" : "Pausado"}</span>
           </label>
         </div>
         <div className="max-lg:absolute max-lg:right-1.5 max-lg:top-3">
@@ -645,7 +645,7 @@ export function AdminCardapioView({
                 <EmptyState illustration="menu" title="Nada encontrado" description="Ajuste a busca, a categoria ou a situação." />
               ) : (
                 <>
-                  <div aria-hidden className={cn("hidden rounded-t-lg bg-admin-muted py-3 text-[11px] font-bold uppercase tracking-wide text-admin-muted-foreground", COLUNAS)}>
+                  <div aria-hidden className={cn("hidden rounded-t-lg bg-admin-muted py-3 text-xs font-bold uppercase tracking-wide text-admin-muted-foreground", COLUNAS)}>
                     <span>Produto</span>
                     <span>Categoria</span>
                     <span>Preço</span>

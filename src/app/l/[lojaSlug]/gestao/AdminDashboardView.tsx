@@ -133,7 +133,7 @@ export function AdminDashboardView({
     <Panel className="flex min-w-0 flex-col">
       <PanelHeader title="Vendas nos últimos 7 dias" description="Faturamento por dia, só pedidos pagos. Hoje em azul escuro." />
       <div className="h-56 px-2 pt-1 sm:px-4">
-        <ResponsiveContainer width="100%" height="100%">
+        <ResponsiveContainer width="100%" height="100%" debounce={120}>
           <BarChart data={vendasChart} margin={{ top: 12, right: 8, left: -12, bottom: 0 }}>
             <CartesianGrid vertical={false} stroke="var(--admin-border)" />
             <XAxis dataKey="dia" tickLine={false} axisLine={false} fontSize={12} />

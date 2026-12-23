@@ -38,3 +38,18 @@ Logos oficiais entram em `public/canais/` e são registradas em `LOGOS_ORIGEM` (
 Logos, o que foi verificado em 23/12/2026 (nada foi baixado): a página de imprensa da 99 (99app.com/imprensa) oferece brand-99.zip e 99logos.zip, tamanho não informado (servidor respondeu 429), e pode trazer só a marca 99, não a 99Food; a sala de imprensa do iFood respondeu 403; o WhatsApp tem pacote no Meta Brand Resource Center, que exige aceitar termos; da Keeta não se achou kit oficial.
 
 Atualização no mesmo dia: o dono autorizou o download; `99logos.zip` (5 KB, baixado pela página de imprensa) traz a marca 99 em SVG, registrada em `public/canais/99food.svg` para o canal 99Food. iFood, Keeta e WhatsApp seguem sem arquivo.
+
+## Movimento (refinamento de 23/12/2026)
+
+- Tempos e curvas em `tokens.css` (`--mv-dur-*`, `--mv-ease-*`); keyframes em `globals.css`. Sem biblioteca de animação.
+- Toque: botão encolhe para 0,98. Modal aparece com fade e escala; no celular sobe de baixo; gaveta desliza da direita.
+- Menu lateral anima só depois de um clique; a escolha fica no cookie `mv-menu` e o estado vive no `GestaoProvider`
+  (o `AppShell` é remontado a cada tela).
+- Quadro de pedidos: cartão que chega ou muda de etapa entra com animação; o que acabou de chegar ganha um anel vermelho.
+  Quando falta largura, o quadro rola e a borda direita esmaece.
+- Demonstrações do site param fora da tela, com a aba escondida e com movimento reduzido.
+- `prefers-reduced-motion` zera animações e transições.
+
+## Pendências
+
+- Logos oficiais de iFood, Keeta e WhatsApp: sem arquivo que possamos usar; ficam ponto colorido e nome.

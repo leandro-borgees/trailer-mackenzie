@@ -445,7 +445,7 @@ export function Ingredientes({ dados }: { dados: DadosInsumos }) {
                       ["Mínimo", i.minimo === null ? "—" : formatarQtd(i.minimo, i.base)],
                     ].map(([rotulo, valor]) => (
                       <span key={rotulo} className="flex items-baseline justify-between gap-3 pt-1.5">
-                        <span className="text-[11px] text-admin-muted-foreground">{rotulo}</span>
+                        <span className="text-xs text-admin-muted-foreground">{rotulo}</span>
                         <span className="tabular-nums text-admin-foreground">{valor}</span>
                       </span>
                     ))}

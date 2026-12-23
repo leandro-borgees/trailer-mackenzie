@@ -232,7 +232,7 @@ export function Assistente({ lojaSlug, comAudio }: { lojaSlug: string; comAudio:
         {itens.map((item, i) =>
           item.de === "lojista" ? (
             <div key={i} className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-admin-primary px-3.5 py-2 text-sm text-admin-primary-foreground">
-              {item.audio && <span className="mb-0.5 flex items-center gap-1 text-[11px] font-bold opacity-80"><Mic className="size-3" /> Você disse</span>}
+              {item.audio && <span className="mb-0.5 flex items-center gap-1 text-xs font-bold opacity-80"><Mic className="size-3" /> Você disse</span>}
               <span className="whitespace-pre-wrap break-words">{item.texto}</span>
             </div>
           ) : (

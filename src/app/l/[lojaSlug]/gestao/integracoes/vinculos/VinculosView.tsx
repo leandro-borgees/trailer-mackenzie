@@ -28,7 +28,7 @@ const LINHA = "grid gap-3 border-b border-admin-border p-4 text-sm @3xl:grid-col
 function Campo({ rotulo, children }: { rotulo: string; children: ReactNode }) {
   return (
     <div className="min-w-0">
-      <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-admin-muted-foreground @3xl:hidden">{rotulo}</p>
+      <p className="mb-1 text-xs font-bold uppercase tracking-wide text-admin-muted-foreground @3xl:hidden">{rotulo}</p>
       {children}
     </div>
   );
@@ -134,7 +134,7 @@ export function VinculosView({
         {erro && <p role="alert" className="text-sm text-admin-destructive">{erro}</p>}
 
         <Panel className="@container overflow-hidden">
-          <div aria-hidden className="hidden grid-cols-[1.3fr_1.4fr_1.1fr_11rem] gap-3 border-b border-admin-border bg-admin-muted px-4 py-3 text-[11px] font-bold uppercase tracking-wide text-admin-muted-foreground @3xl:grid">
+          <div aria-hidden className="hidden grid-cols-[1.3fr_1.4fr_1.1fr_11rem] gap-3 border-b border-admin-border bg-admin-muted px-4 py-3 text-xs font-bold uppercase tracking-wide text-admin-muted-foreground @3xl:grid">
             <span>Item externo</span>
             <span>Produto local</span>
             <span>Variação</span>

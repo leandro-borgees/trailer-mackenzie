@@ -19,14 +19,33 @@ const sampleOrders: { n: number; name: string; items: string; origin: Origin; se
   { n: 1039, name: "Patrícia", items: "Chicken crispy · Limonada", origin: "site", secs: 905, total: "R$ 46,80" },
 ];
 
-function useTick(enabled = true) {
+/** Relógio das demonstrações: só anda (ele e as animações CSS) com o bloco na tela e a aba visível. */
+function useTick() {
   const [t, setT] = useState(0);
+  const [el, setEl] = useState<HTMLDivElement | null>(null);
   useEffect(() => {
-    if (!enabled || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const id = setInterval(() => setT((v) => v + 1), 1000);
-    return () => clearInterval(id);
-  }, [enabled]);
-  return t;
+    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let naTela = false;
+    let id: ReturnType<typeof setInterval> | undefined;
+    const ajustar = () => {
+      const roda = naTela && !document.hidden;
+      el.toggleAttribute("data-parado", !roda);
+      clearInterval(id);
+      if (roda) id = setInterval(() => setT((v) => v + 1), 1000);
+    };
+    const observador = new IntersectionObserver(([entrada]) => {
+      naTela = entrada.isIntersecting;
+      ajustar();
+    });
+    observador.observe(el);
+    document.addEventListener("visibilitychange", ajustar);
+    return () => {
+      clearInterval(id);
+      observador.disconnect();
+      document.removeEventListener("visibilitychange", ajustar);
+    };
+  }, [el]);
+  return [t, setEl] as const;
 }
 const mmss = (s: number) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 
@@ -77,9 +96,9 @@ const channels = [
 
 /** `escuro`: as linhas e o selo ficam claros, para o bloco navy do topo. */
 export function ChannelConvergence({ className, escuro = false }: { className?: string; escuro?: boolean }) {
-  const tick = useTick();
+  const [tick, ref] = useTick();
   return (
-    <div className={cn("relative mx-auto w-full max-w-[560px] text-admin-foreground", className)} aria-label="Pedidos do cardápio próprio, iFood e balcão chegando numa fila única" role="img">
+    <div ref={ref} className={cn("relative mx-auto w-full max-w-[560px] text-admin-foreground", className)} aria-label="Pedidos do cardápio próprio, iFood e balcão chegando numa fila única" role="img">
       <div className="grid grid-cols-3 gap-2 sm:gap-3">
         {channels.map((c) => (
           <div key={c.id} className="rounded-xl border border-admin-border bg-admin-card p-2.5 text-center shadow-site sm:p-3">
@@ -135,9 +154,9 @@ export function ChannelConvergence({ className, escuro = false }: { className?: 
 
 /* ---------- Painel ao vivo ---------- */
 export function LivePanelMockup() {
-  const tick = useTick();
+  const [tick, ref] = useTick();
   return (
-    <div
+    <div ref={ref}
       className="overflow-hidden rounded-2xl border border-admin-border bg-admin-card shadow-[0_30px_80px_-30px_color-mix(in_oklab,var(--admin-foreground)_35%,transparent)]"
       role="img"
       aria-label="Painel MesaViva com pedidos em preparo e prontos"
@@ -185,7 +204,7 @@ export function LivePanelMockup() {
 
 /* ---------- Tela de celular (sem moldura de aparelho) ---------- */
 export function PhoneScreen() {
-  const tick = useTick();
+  const [tick, ref] = useTick();
   const abas: [typeof Store, string, boolean?][] = [
     [ClipboardList, "Pedidos", true],
     [QrCode, "Cardápio"],
@@ -193,7 +212,7 @@ export function PhoneScreen() {
     [Store, "Loja"],
   ];
   return (
-    <div
+    <div ref={ref}
       className="mx-auto w-full max-w-[300px] overflow-hidden rounded-[28px] border border-admin-border bg-admin-background shadow-[0_30px_70px_-30px_color-mix(in_oklab,var(--admin-foreground)_40%,transparent)]"
       role="img"
       aria-label="Fila de pedidos no celular"
@@ -248,9 +267,9 @@ export function BeforeScene() {
 }
 
 export function AfterScene() {
-  const tick = useTick();
+  const [tick, ref] = useTick();
   return (
-    <div className="grid min-h-[300px] content-start gap-2 rounded-2xl border-2 border-acao bg-admin-card p-4" role="img" aria-label="Depois: todos os pedidos numa fila só, com tempo de preparo">
+    <div ref={ref} className="grid min-h-[300px] content-start gap-2 rounded-2xl border-2 border-acao bg-admin-card p-4" role="img" aria-label="Depois: todos os pedidos numa fila só, com tempo de preparo">
       {sampleOrders.slice(0, 3).map((o) => (
         <OrderCard key={o.n} o={o} tick={tick} />
       ))}

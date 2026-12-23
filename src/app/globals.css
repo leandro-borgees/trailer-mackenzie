@@ -332,6 +332,16 @@ body[data-assistente="aberto"] .embeddables-focus-wrapper {
 .mv-popover[data-state="open"] { animation: mv-entra var(--mv-dur-rapida) var(--mv-ease-entra); }
 .mv-popover[data-state="closed"] { animation: mv-some var(--mv-dur-toque) var(--mv-ease-sai) forwards; }
 
+/* quadro de pedidos: cartão que chega ou muda de etapa */
+.mv-entrou { animation: mv-entra var(--mv-dur-modal) var(--mv-ease-entra); }
+@keyframes mv-anel { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--mv-destaque) 55%, transparent); } to { box-shadow: 0 0 0 10px transparent; } }
+.mv-entrou.mv-chegou { animation: mv-entra var(--mv-dur-modal) var(--mv-ease-entra), mv-anel 900ms ease-out 2; }
+@media (min-width: 1024px) {
+  .mv-rolagem-x[data-tem-mais] { mask-image: linear-gradient(to right, #000 calc(100% - 3rem), transparent); }
+}
+/* demonstrações do site fora da tela: animação parada */
+[data-parado] * { animation-play-state: paused !important; }
+
 /* quem pede menos movimento no aparelho: tudo imediato */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

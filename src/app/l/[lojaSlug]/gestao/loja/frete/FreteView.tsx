@@ -203,7 +203,7 @@ export function FreteView({ lojaId, nomeLoja, demonstracao }: { lojaId: string; 
 
               <table className="mt-4 hidden w-full text-sm xl:table">
                 <thead>
-                  <tr className="bg-admin-muted text-left text-[11px] uppercase tracking-wide text-admin-muted-foreground">
+                  <tr className="bg-admin-muted text-left text-xs uppercase tracking-wide text-admin-muted-foreground">
                     <th className="rounded-l-lg p-2.5">Faixa</th>
                     <th className="p-2.5 text-right">Pedidos</th>
                     <th className="p-2.5 text-right">Frete cobrado</th>

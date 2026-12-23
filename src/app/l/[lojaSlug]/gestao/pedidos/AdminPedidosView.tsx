@@ -207,6 +207,30 @@ function formatarRestante(expiraEm: string | null, agora: number): string {
   return `${String(Math.floor(seg / 60)).padStart(2, "0")}:${String(seg % 60).padStart(2, "0")}`;
 }
 
+/** Contagem regressiva do cancelamento: só este trecho se redesenha a cada segundo, não o quadro. */
+function Contagem({ expiraEm }: { expiraEm: string | null }) {
+  const [agora, setAgora] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setAgora(Date.now()), 1_000);
+    return () => clearInterval(t);
+  }, []);
+  return <span suppressHydrationWarning className="tabular-nums">{formatarRestante(expiraEm, agora)}</span>;
+}
+
+/** Marca a rolagem horizontal do quadro que ainda tem coluna escondida (esmaece a borda direita). */
+function marcarRolagem(el: HTMLDivElement | null) {
+  if (!el) return;
+  const conferir = () => el.toggleAttribute("data-tem-mais", el.scrollWidth - el.clientWidth - el.scrollLeft > 8);
+  const observador = new ResizeObserver(conferir);
+  observador.observe(el);
+  el.addEventListener("scroll", conferir, { passive: true });
+  conferir();
+  return () => {
+    observador.disconnect();
+    el.removeEventListener("scroll", conferir);
+  };
+}
+
 /** Entrega do pedido (própria ou de plataforma) — decide o texto dos botões e o ícone do card. */
 const ehEntrega = (p: PedidoAdmin) => ehEntregaPropria(p) || p.origem_dados?.tipo === "entrega";
 
@@ -309,13 +333,11 @@ export function AdminPedidosView({
   }, [atalho]);
   const autoImpressao = useAutoImpressao(lojaSlug, nomeLoja, pedidos);
 
-  // "há X min" atualiza sozinho sem precisar recarregar a tela; com pedido de
-  // cancelamento pendente, a contagem regressiva anda de segundo em segundo.
-  const temDisputa = disputas.length > 0;
+  // "há X min" atualiza sozinho sem precisar recarregar a tela
   useEffect(() => {
-    const t = setInterval(() => setAgora(Date.now()), temDisputa ? 1_000 : 15_000);
+    const t = setInterval(() => setAgora(Date.now()), 15_000);
     return () => clearInterval(t);
-  }, [temDisputa]);
+  }, []);
 
   const disputaDoPedido = (p: PedidoAdmin) => disputas.find((d) => d.pedido_id === p.id);
 
@@ -331,6 +353,7 @@ export function AdminPedidosView({
   }
 
   const { naoVisto, marcar } = useNaoVistos(lojaSlug, pedidos);
+  const [naAbertura] = useState(() => new Map(pedidos.map((p) => [p.id, etapaDoPedido(p)])));
   function abrir(id: string) {
     detalheEmpilhado.current = !abertoId;
     naUrl({ pedido: id }, !abertoId);
@@ -590,10 +613,14 @@ export function AdminPedidosView({
     const retirada = !ehEntrega(p);
     const texto = grande ? "text-base" : "text-sm";
     const altura = grande ? "h-14 text-base" : "h-11 lg:h-10";
+    const chegou = !naAbertura.has(p.id);
+    const mudou = !chegou && col !== "concluidos" && naAbertura.get(p.id) !== col;
     return (
       <article
         key={p.id}
         className={cn(
+          (chegou || mudou) && "mv-entrou",
+          chegou && "mv-chegou",
           "relative overflow-hidden rounded-[10px] border bg-admin-card text-admin-foreground shadow-(--mv-sombra)",
           disputa || atrasado ? "border-sit-erro" : novo ? "border-navy/50" : "border-admin-border",
           (disputa || atrasado) && "border-l-4",
@@ -637,7 +664,7 @@ export function AdminPedidosView({
 
           {disputa && (
             <p className="mt-2 flex items-center gap-1 rounded bg-sit-erro-suave px-2 py-1 text-xs font-extrabold text-sit-erro">
-              <AlertTriangle className="size-3.5 shrink-0" /> Cliente pediu cancelar · <span suppressHydrationWarning>{formatarRestante(disputa.expira_em, agora)}</span>
+              <AlertTriangle className="size-3.5 shrink-0" /> Cliente pediu cancelar · <Contagem expiraEm={disputa.expira_em} />
             </p>
           )}
 
@@ -737,16 +764,17 @@ export function AdminPedidosView({
               onClick={() => setAbaMobile(col.id)}
             >
               {col.titulo}
-              <span className={cn("min-w-5 rounded-md px-1 text-center text-[11px] tabular-nums", aba === col.id ? cn(col.selo, "text-white") : "bg-coluna")}>
+              <span className={cn("min-w-5 rounded-md px-1 text-center text-xs tabular-nums", aba === col.id ? cn(col.selo, "text-white") : "bg-coluna")}>
                 {colunas[col.id].length}
               </span>
             </button>
           ))}
         </div>
         <div
+          ref={marcarRolagem}
           className={cn(
-            "mt-3 grid grid-cols-1 gap-2.5 lg:mt-0 xl:gap-3",
-            visiveis.length === 2 ? "lg:grid-cols-2" : visiveis.length === 4 ? "lg:grid-cols-4" : "lg:grid-flow-col lg:grid-cols-none lg:auto-cols-[minmax(12.75rem,1fr)] lg:overflow-x-auto lg:pb-1",
+            "mv-rolagem-x mt-3 grid grid-cols-1 gap-2.5 lg:mt-0 xl:gap-3",
+            visiveis.length === 2 ? "lg:grid-cols-2" : visiveis.length === 4 ? "lg:grid-cols-4" : "lg:grid-cols-[repeat(4,minmax(13.5rem,1fr))_minmax(11rem,0.8fr)] lg:overflow-x-auto lg:pb-1",
           )}
         >
           {visiveis.map((col) => {
@@ -763,7 +791,7 @@ export function AdminPedidosView({
                 )}
               >
                 <header className={cn("mb-2 hidden items-center gap-2 rounded-lg border px-2.5 py-2 lg:flex", col.navy ? "border-navy bg-navy text-white" : "border-admin-border bg-admin-card text-titulo")}>
-                  <Icone className="size-5 shrink-0 lg:max-xl:hidden" aria-hidden />
+                  <Icone className={cn("size-5 shrink-0 lg:max-xl:hidden", col.id === "concluidos" && !grande && "lg:max-[1599px]:hidden")} aria-hidden />
                   <h2 className={cn("min-w-0 flex-1 truncate font-extrabold", grande ? "text-xl" : "text-base")}>{col.titulo}</h2>
                   <span className={cn("grid h-7 min-w-8 place-items-center rounded-md px-2 text-sm font-extrabold tabular-nums text-white", col.selo)}>{lista.length}</span>
                 </header>
@@ -1029,7 +1057,7 @@ export function AdminPedidosView({
                 </p>
                 {disputaDoPedido(aberto)!.mensagem && <p className="text-sm">&ldquo;{disputaDoPedido(aberto)!.mensagem}&rdquo;</p>}
                 <p className="text-sm font-semibold">
-                  Responda em <span className="tabular-nums">{formatarRestante(disputaDoPedido(aberto)!.expira_em, agora)}</span>
+                  Responda em <Contagem expiraEm={disputaDoPedido(aberto)!.expira_em} />
                   {disputaDoPedido(aberto)!.acao_timeout ? ` — sem resposta, o iFood ${rotuloTimeout(disputaDoPedido(aberto)!.acao_timeout!)}` : ""}
                 </p>
                 <div className="flex flex-wrap gap-2">

@@ -315,7 +315,7 @@ export function PromocoesView({
                 />
               ) : (
                 <>
-                  <div aria-hidden className={cn("hidden bg-admin-muted px-4 py-3 text-[11px] font-bold uppercase tracking-wide text-admin-muted-foreground lg:grid", COLUNAS)}>
+                  <div aria-hidden className={cn("hidden bg-admin-muted px-4 py-3 text-xs font-bold uppercase tracking-wide text-admin-muted-foreground lg:grid", COLUNAS)}>
                     <span>Promoção</span>
                     <span>Tipo</span>
                     <span>Validade</span>

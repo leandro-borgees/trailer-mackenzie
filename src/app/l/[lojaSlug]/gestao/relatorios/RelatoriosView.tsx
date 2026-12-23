@@ -306,7 +306,7 @@ export function RelatoriosView({
                   <div className="grid gap-1" style={{ gridTemplateColumns: `2.5rem repeat(${horasVisiveis.length}, minmax(0, 1fr))` }}>
                     <span />
                     {horasVisiveis.map((h) => (
-                      <span key={h} className="text-center text-[10px] font-bold text-admin-muted-foreground">
+                      <span key={h} className="text-center text-xs font-bold text-admin-muted-foreground">
                         {h}h
                       </span>
                     ))}
@@ -321,7 +321,7 @@ export function RelatoriosView({
                               <div
                                 key={h}
                                 title={`${nome} ${h}h: ${plural(n, "pedido", "pedidos")}`}
-                                className={cn("grid h-8 place-items-center rounded-md text-[10px] font-extrabold", n === 0 ? "bg-admin-muted" : n / calor.max > 0.55 ? "text-admin-ink-foreground" : "text-admin-foreground")}
+                                className={cn("grid h-8 place-items-center rounded-md text-xs font-extrabold", n === 0 ? "bg-admin-muted" : n / calor.max > 0.55 ? "text-admin-ink-foreground" : "text-admin-foreground")}
                                 style={n === 0 ? undefined : { backgroundColor: `color-mix(in oklch, var(--admin-ink) ${Math.round(12 + (n / calor.max) * 88)}%, transparent)` }}
                               >
                                 {n > 0 ? n : ""}
@@ -369,7 +369,7 @@ function Barras({
             {i.rotulo}: {plural(i.valor, ...unidade)}
           </span>
           <div aria-hidden className="flex w-full flex-1 flex-col items-center justify-end border-b border-admin-border">
-            <span className={cn("mb-1 text-[11px] font-bold tabular-nums text-admin-muted-foreground", muitas && "text-[10px] max-sm:hidden")}>{i.valor}</span>
+            <span className={cn("mb-1 text-xs font-bold tabular-nums text-admin-muted-foreground", muitas && "text-xs max-sm:hidden")}>{i.valor}</span>
             <div className="w-full" style={{ height: `${(i.valor / max) * 85}%` }}>
               <div
                 className={cn("h-full rounded-t-[5px]", i.rotulo === destaque ? "bg-sit-pronto" : "bg-linear-to-b from-(--mv-despachar) to-navy-2")}
@@ -377,7 +377,7 @@ function Barras({
             </div>
           </div>
           {/* com muitas barras, só um rótulo a cada três pra não encavalar */}
-          <span aria-hidden className={cn("h-4 whitespace-nowrap text-[11px] text-admin-muted-foreground", muitas && n % 3 !== 0 && "invisible")}>
+          <span aria-hidden className={cn("h-4 whitespace-nowrap text-xs text-admin-muted-foreground", muitas && n % 3 !== 0 && "invisible")}>
             {i.rotulo}
           </span>
         </li>

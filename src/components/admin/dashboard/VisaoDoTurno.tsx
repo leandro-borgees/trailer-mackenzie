@@ -187,17 +187,17 @@ export function VisaoDoTurno({
                             </span>
                           </div>
                           <p className="text-sm">
-                            <span className="block text-[11px] font-bold text-admin-muted-foreground">Disponível</span>
+                            <span className="block text-xs font-bold text-admin-muted-foreground">Disponível</span>
                             <b className="tabular-nums">{i.disponivel} un.</b>
                           </p>
                           <p className="text-sm">
-                            <span className="block text-[11px] font-bold text-admin-muted-foreground">Demanda prevista</span>
+                            <span className="block text-xs font-bold text-admin-muted-foreground">Demanda prevista</span>
                             <b className="tabular-nums">{i.previsto ? (i.previsto.min === i.previsto.max ? `${i.previsto.min} un.` : `${i.previsto.min}–${i.previsto.max} un.`) : "–"}</b>
                           </p>
                           <Button variant="outline" className="col-span-2 h-11 lg:col-span-1" onClick={() => setContando({ id: i.id, nome: i.nome })}>
                             Conferir saldo
                           </Button>
-                          <p className="col-span-2 text-[11px] leading-snug text-admin-muted-foreground lg:col-span-4">{comoFoiEstimado(i)}</p>
+                          <p className="col-span-2 text-xs leading-snug text-admin-muted-foreground lg:col-span-4">{comoFoiEstimado(i)}</p>
                         </li>
                       );
                     })}

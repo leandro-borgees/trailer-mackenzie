@@ -49,7 +49,7 @@ function Kpi({ rotulo, valor, icone: Icone, href, children }: { rotulo: string; 
         </span>
         <span className="text-xs font-bold text-admin-muted-foreground sm:text-sm">{rotulo}</span>
       </span>
-      <span className="break-words text-2xl font-extrabold leading-none tabular-nums text-titulo sm:text-[1.75rem]">{valor}</span>
+      <span className="break-words text-2xl font-extrabold leading-none tabular-nums text-titulo sm:text-[2rem]">{valor}</span>
       {children}
     </Link>
   );
@@ -169,7 +169,7 @@ export function ResumoDoDia({
             </p>
           </div>
           <div className="mt-2 h-60">
-            <ResponsiveContainer width="100%" height="100%">
+            <ResponsiveContainer width="100%" height="100%" debounce={120}>
               <AreaChart data={r.porHora} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                 <CartesianGrid vertical={false} stroke="var(--mv-borda)" />
                 <XAxis dataKey="hora" tickLine={false} axisLine={false} fontSize={11} />

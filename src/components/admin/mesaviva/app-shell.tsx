@@ -94,7 +94,7 @@ function Menu({ grupos, atual, compacto }: { grupos: AdminNavGroup[]; atual?: st
         return (
           <div key={g.label} className="mb-1">
             {!compacto && g.items.length > 1 && (
-              <button type="button" aria-expanded={aberto} onClick={() => gestao?.alternarGrupo(g.label)} className="flex min-h-8 w-full items-center justify-between rounded-md px-3 text-[11px] font-bold uppercase tracking-wider text-admin-sidebar-muted hover:bg-admin-muted">
+              <button type="button" aria-expanded={aberto} onClick={() => gestao?.alternarGrupo(g.label)} className="flex min-h-8 w-full items-center justify-between rounded-md px-3 text-xs font-bold uppercase tracking-wider text-admin-sidebar-muted hover:bg-admin-muted">
                 {g.label}
                 <ChevronDown className={cn("size-3.5 transition-transform", !aberto && "-rotate-90")} />
               </button>
@@ -292,7 +292,7 @@ function Busca({
                       <Icon className="size-4 shrink-0" />
                       <span className="flex-1">{a.rotulo}</span>
                       {a.atalho && (
-                        <kbd className="rounded border border-admin-border bg-admin-muted px-1.5 text-[11px] font-bold text-admin-muted-foreground">
+                        <kbd className="rounded border border-admin-border bg-admin-muted px-1.5 text-xs font-bold text-admin-muted-foreground">
                           G {a.atalho.toUpperCase()}
                         </kbd>
                       )}
@@ -454,7 +454,7 @@ export function AppShell({
           >
             <Search className="size-4" />
             <span className="min-w-0 flex-1 truncate text-left">Buscar ou executar…</span>
-            <kbd className="flex items-center gap-0.5 rounded border border-admin-border px-1.5 text-[11px] font-bold">
+            <kbd className="flex items-center gap-0.5 rounded border border-admin-border px-1.5 text-xs font-bold">
               <CommandIcon className="size-3" />K
             </kbd>
           </button>
