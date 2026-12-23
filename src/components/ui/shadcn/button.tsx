@@ -8,18 +8,18 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        // primário oliva. Uma ação principal por área.
+        // primário navy. Uma ação principal por área.
         default: "bg-mv-primario text-white hover:bg-acao-hover hover:bg-none",
         outline: "border border-admin-input/50 bg-admin-card text-admin-foreground hover:bg-admin-muted",
         ghost: "text-admin-foreground hover:bg-admin-muted",
         destructive: "bg-admin-destructive text-admin-destructive-foreground hover:brightness-90",
         // ações do pedido: a cor é a função (não trocar)
-        aceitar: "bg-(--mv-aceitar) bg-(image:--mv-grad-aceitar) text-white hover:brightness-125",
+        aceitar: "bg-(--mv-aceitar) bg-(image:--mv-grad-aceitar) text-white hover:brightness-90",
         recusar: "border border-(--mv-recusar-borda) bg-white text-(--mv-recusar) hover:bg-sit-erro-suave",
-        pronto: "bg-(--mv-pronto) text-(--mv-pronto-texto) hover:bg-(--mv-pronto-hover)",
+        pronto: "border border-(--mv-entregar-borda) bg-(--mv-pronto) text-(--mv-pronto-texto) hover:bg-(--mv-pronto-hover)",
         despachar: "bg-(--mv-despachar) text-white hover:bg-(--mv-despachar-hover)",
         entregar: "border border-(--mv-entregar-borda) bg-white text-(--mv-entregar-texto) hover:bg-acao-suave",
-        concluir: "bg-navy text-white hover:bg-acao-press",
+        concluir: "border border-(--mv-entregar-borda) bg-white text-(--mv-entregar-texto) hover:bg-acao-suave",
       },
       size: {
         default: "h-10 px-4 py-2 max-sm:h-11",

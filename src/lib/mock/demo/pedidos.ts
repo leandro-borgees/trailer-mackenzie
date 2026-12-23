@@ -61,13 +61,18 @@ export function demoPedidos(): PedidoAdmin[] {
     pedido("c3d28452", 33, [["Duplo Cheddar", 1, 44.9], ["Suco Natural", 2, 9.9]], { cliente_nome: "Carla Mendes", pronto_estimado_em: ha(13), pagamento_metodo: "credito" }),
     pedido("d4c38454", 6, [["Cheeseburger Clássico", 1, 32.9]], { ...ifood("retirada", "b", "8454"), cliente_nome: "Bruno Almeida", pronto_estimado_em: daqui(9) }),
     pedido("e5b48455", 11, [["Frango Grill", 2, 27.9]], { cliente_id: perfilMock.id, cliente_nome: "Camila Rocha", tipo_entrega: "entrega", entrega_status: "aguardando_despacho", endereco_entrega: endereco, taxa_entrega: 7, distancia_km: 2.3, pronto_estimado_em: daqui(8) }),
+    // Outros canais (conferem filtros e identificação): Keeta, segunda conta e WhatsApp
+    pedido("a3148456", 3, [["Burger Fresh", 1, 22.9]], { origem: "keeta" as PedidoAdmin["origem"], cliente_id: null, origem_codigo: "8456", cliente_nome: "Diego Ramos", pronto_estimado_em: daqui(17) }),
+    pedido("a4248457", 5, [["Brownie", 2, 12.9]], { canal: "whatsapp" as PedidoAdmin["canal"], cliente_nome: "Aline Barros", pronto_estimado_em: daqui(15) }),
     // Prontos: entrega própria, iFood com entrega da loja e retirada no balcão
     pedido("f6a58449", 19, [["Burger da Casa", 1, 49.9]], { ...ifood("entrega", "b", "8449"), status: "finalizado", cliente_nome: "Fernanda Oliveira", pronto_em: ha(3) }),
     pedido("a7958450", 18, [["Cheeseburger Clássico", 1, 32.9]], { status: "finalizado", cliente_id: perfilMock.id, cliente_nome: "Eduardo Silva", pronto_em: ha(2) }),
     pedido("b8868447", 24, [["Burger Fresh", 2, 22.9]], { status: "finalizado", cliente_nome: "Juliana Prado", tipo_entrega: "entrega", entrega_status: "aguardando_despacho", endereco_entrega: endereco, taxa_entrega: 7, pronto_em: ha(9) }),
     // Em entrega
     pedido("c9778448", 41, [["Duplo Bacon", 1, 57.9]], { status: "finalizado", cliente_id: perfilMock.id, cliente_nome: "Renata Souza", tipo_entrega: "entrega", entrega_status: "a_caminho", endereco_entrega: endereco, taxa_entrega: 8, pronto_em: ha(20), saiu_em: ha(8), entrega_dados: { responsavel: "Marcos" } }),
-    // Encerrados (histórico)
+    // Encerrados (histórico), com alguns de ontem pra comparar
+    pedido("d1768431", 1420, [["Cheeseburger Bacon", 2, 31]], { status: "retirado", origem: "99food", cliente_id: null, pronto_em: ha(1398), concluido_em: ha(1380) }),
+    pedido("d2868430", 1460, [["Duplo Cheddar", 2, 44.9]], { ...ifood("entrega", "a", "8430"), status: "retirado", pronto_em: ha(1440), concluido_em: ha(1420) }),
     pedido("d0668440", 190, [["Brownie", 3, 12.9]], { status: "retirado", cliente_id: perfilMock.id, cliente_nome: "Camila Rocha", concluido_em: ha(160) }),
     pedido("e1558432", 1500, [["Refrigerante Lata", 4, 6.5]], { status: "retirado", cliente_nome: "Patrícia Alves", pagamento_metodo: "debito", concluido_em: ha(1470) }),
     pedido("f2448421", 2900, [["Frango Crocante", 1, 25.9]], { status: "cancelado", cliente_id: perfilMock.id, cliente_nome: "Camila Rocha" }),

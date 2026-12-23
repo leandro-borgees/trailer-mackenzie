@@ -1,55 +1,22 @@
-// Selo de origem do pedido (iFood, 99Food, Keeta, WhatsApp, Site). Logos desenhadas em SVG como
-// aproximação da marca (cor + nome); pra usar o arquivo oficial de uma marca, troque só
-// o desenho dela aqui — o resto das telas usa este componente.
-import { Globe, Monitor } from "lucide-react";
+// Identificação do canal (iFood, 99Food, Keeta, WhatsApp, Site) em todo o sistema: logo oficial quando
+// há arquivo registrado em LOGOS_ORIGEM, senão o nome. O Site usa o símbolo da própria plataforma.
 import { cn } from "@/lib/cn";
-import { MARCAS_ORIGEM, nomeOrigem } from "@/lib/integracoes/origens";
+import { LOGOS_ORIGEM, MARCAS_ORIGEM, nomeOrigem } from "@/lib/integracoes/origens";
+import { SimboloMesaViva } from "@/components/ui/SimboloMesaViva";
 
-const LARGURA: Record<string, number> = { ifood: 46, "99food": 60, keeta: 48, whatsapp: 66 };
-
-function LogoMarca({ origem, altura }: { origem: string; altura: number }) {
-  const marca = MARCAS_ORIGEM[origem];
-  const largura = LARGURA[origem] ?? 52;
-  const nome = nomeOrigem(origem);
-  return (
-    <svg
-      role="img"
-      aria-label={nome}
-      width={(largura / 20) * altura}
-      height={altura}
-      viewBox={`0 0 ${largura} 20`}
-      className="shrink-0"
-    >
-      <rect width={largura} height="20" rx="6" fill={marca.fundo} />
-      {origem === "99food" ? (
-        <>
-          <text x="6" y="14.5" fontSize="13" fontWeight="900" fill={marca.texto} fontFamily="system-ui, sans-serif">
-            99
-          </text>
-          <text x="23" y="14" fontSize="10" fontWeight="800" fill={marca.texto} fontFamily="system-ui, sans-serif">
-            food
-          </text>
-        </>
-      ) : (
-        <text
-          x={largura / 2}
-          y="14"
-          textAnchor="middle"
-          fontSize={origem === "ifood" ? 12.5 : 12}
-          fontWeight="900"
-          fontStyle={origem === "ifood" ? "italic" : "normal"}
-          letterSpacing={origem === "keeta" ? "0.2" : "-0.3"}
-          fill={marca.texto}
-          fontFamily="system-ui, sans-serif"
-        >
-          {origem === "ifood" ? "ifood" : nome.toLowerCase()}
-        </text>
-      )}
-    </svg>
-  );
+/** Só a marca (logo, símbolo ou ponto da cor), pra usar ao lado de um texto que já diz o nome. */
+export function ChannelLogo({ origem, altura = 20 }: { origem?: string | null; altura?: number }) {
+  const o = origem ?? "proprio";
+  const logo = LOGOS_ORIGEM[o];
+  if (logo) {
+    // eslint-disable-next-line @next/next/no-img-element -- logo local pequena, sem otimização
+    return <img src={logo.arquivo} alt="" width={Math.round(altura * logo.proporcao)} height={altura} className="shrink-0 object-contain" />;
+  }
+  if (o === "proprio") return <span style={{ width: altura, height: altura }} className="grid shrink-0 place-items-center"><SimboloMesaViva className="size-full text-navy" /></span>;
+  return <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: MARCAS_ORIGEM[o]?.fundo ?? "var(--mv-texto-2)" }} />;
 }
 
-/** Selo da origem; `altura` em px (padrão 20). Site (próprio) usa o ícone neutro da loja. */
+/** Selo da origem; `altura` em px (padrão 20). */
 export function OrigemBadge({
   origem,
   conta,
@@ -62,47 +29,21 @@ export function OrigemBadge({
   conta?: string | null;
   altura?: number;
   className?: string;
-  /** quadro de Pedidos: iFood como logotipo sem fundo e Site sem caixa (a conta é mostrada à parte) */
+  /** sem a caixa em volta (cartões do quadro) */
   limpo?: boolean;
 }) {
   const o = origem ?? "proprio";
-  if (limpo && o === "ifood") {
-    return (
-      <span role="img" aria-label="iFood" className={cn("shrink-0 font-black italic leading-none tracking-tighter", className)} style={{ color: MARCAS_ORIGEM.ifood.fundo, fontSize: altura, fontFamily: "system-ui, sans-serif" }}>
-        ifood
-      </span>
-    );
-  }
-  if (limpo && !MARCAS_ORIGEM[o]) {
-    return (
-      <span className={cn("inline-flex shrink-0 items-center gap-1.5 font-extrabold", className)} style={{ fontSize: altura * 0.7 }}>
-        <Monitor style={{ width: altura * 0.9, height: altura * 0.9 }} aria-hidden />
-        {nomeOrigem(o)}
-      </span>
-    );
-  }
-  if (MARCAS_ORIGEM[o]) {
-    return (
-      <span className={cn("inline-flex min-w-0 items-center gap-1", className)} title={conta ? `${nomeOrigem(o)} · ${conta}` : undefined}>
-        <LogoMarca origem={o} altura={altura} />
-        {conta && (
-          <span
-            className="max-w-[9rem] truncate rounded-md px-1.5 font-bold"
-            style={{ height: altura, lineHeight: `${altura}px`, fontSize: Math.max(10, altura * 0.5), background: MARCAS_ORIGEM[o].fundo + "26", color: "inherit" }}
-          >
-            {conta}
-          </span>
-        )}
-      </span>
-    );
-  }
+  const nome = nomeOrigem(o);
   return (
-    <span
-      className={cn("inline-flex items-center gap-1 rounded-md bg-admin-muted px-1.5 font-bold text-admin-foreground", className)}
-      style={{ height: altura, fontSize: Math.max(10, altura * 0.55) }}
-    >
-      <Globe className="size-3" aria-hidden />
-      {nomeOrigem(o)}
+    <span className={cn("inline-flex min-w-0 shrink-0 items-center gap-1.5", className)} title={conta ? `${nome} · ${conta}` : undefined}>
+      <span
+        className={cn("inline-flex items-center gap-1.5 font-extrabold leading-none text-admin-foreground", !limpo && "rounded-md border border-admin-border bg-admin-card px-2")}
+        style={{ height: altura + (limpo ? 0 : 4), fontSize: Math.max(11, altura * 0.62) }}
+      >
+        <ChannelLogo origem={o} altura={altura} />
+        <span>{nome}</span>
+      </span>
+      {conta && <span className="max-w-[9rem] truncate rounded-md bg-acao-suave px-1.5 py-0.5 text-xs font-bold text-admin-foreground">{conta}</span>}
     </span>
   );
 }

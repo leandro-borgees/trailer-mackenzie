@@ -21,7 +21,7 @@ const CUSTOMIZACAO: Props["customization"] = {
   visual: {
     style: {
       customVariables: {
-        baseColor: "#68734A",
+        baseColor: "#14213D",
         borderRadiusLarge: "14px",
         borderRadiusMedium: "12px",
         borderRadiusSmall: "10px",

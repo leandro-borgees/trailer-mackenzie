@@ -1,20 +1,19 @@
 "use client";
 
 // Início: indicadores do turno e "Antes do pico" com a contagem rápida.
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import Link from "next/link";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, Banknote, CheckCircle2, ChevronRight, CircleHelp, Clock3, TriangleAlert } from "lucide-react";
+import { AlertTriangle, CheckCircle2, CircleHelp, Clock3, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/shadcn/button";
-import { COR_SITUACAO, Panel, type Situacao } from "@/components/admin/mesaviva/shared";
+import { Panel } from "@/components/admin/mesaviva/shared";
 import { useToast } from "@/components/ui/toast/toast-context";
 import { cn } from "@/lib/cn";
-import { aguardandoColeta, etapaDoPedido, itensDeAtencao } from "@/lib/pedidos/quadro";
 import { avaliar, emRisco, faixasDisponiveis, minutoLocal, picoSugerido, rotuloFaixa, MIN_TURNOS, SEMANAS, type Estado, type ItemPico } from "@/lib/estoque/pico";
 import type { DadosPico } from "@/lib/data/pico";
 import type { ServicoContagem } from "@/lib/data/contagem-client";
 import type { Disputa, PedidoAdmin } from "@/lib/types";
 import { ContagemRapida } from "./ContagemRapida";
+import { ResumoDoDia, type ProdutoDoResumo } from "./ResumoDoDia";
 
 const ESTADOS: Record<Estado, { rotulo: string; icone: typeof Clock3; classe: string }> = {
   falta: { rotulo: "Falta provável", icone: TriangleAlert, classe: "bg-admin-destructive-soft text-admin-destructive" },
@@ -45,12 +44,12 @@ export function VisaoDoTurno({
   agoraInicial,
   contagem,
   demonstracao = false,
-  vendasHoje,
+  produtos,
   substituto,
   children,
   depois,
 }: {
-  vendasHoje: { valor: string; nota: string; href: string };
+  produtos: ProdutoDoResumo[];
   substituto?: ReactNode;
   children?: ReactNode;
   depois?: ReactNode;
@@ -74,7 +73,6 @@ export function VisaoDoTurno({
   const [escolhida, setEscolhida] = useState<number | null>(null);
   const [soRisco, setSoRisco] = useState(false);
   const [contando, setContando] = useState<{ id: string; nome: string } | null>(null);
-  const lista = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let ativo = true;
@@ -99,10 +97,6 @@ export function VisaoDoTurno({
     };
   }, [recarregar]);
 
-  const atencao = new Set(itensDeAtencao(pedidos, disputas, {}, agoraMs).map((a) => a.pedidoId)).size;
-  const coleta = pedidos.filter(aguardandoColeta).length;
-  const noBalcao = pedidos.filter((p) => etapaDoPedido(p) === "pronto" && !aguardandoColeta(p)).length;
-
   const agora = minutoLocal(agoraMs, dados.fuso);
   const faixas = useMemo(() => faixasDisponiveis(dados.horario, agora), [dados.horario, agora]);
   const sugerida = useMemo(() => picoSugerido(faixas, dados.pedidos, agora), [faixas, dados.pedidos, agora]);
@@ -114,79 +108,12 @@ export function VisaoDoTurno({
   // sem nenhum produto com estoque não há o que estimar: o bloco some
   const semProdutos = dados.disponivel && dados.produtos.length === 0;
 
-  const verRisco = useCallback(() => {
-    setSoRisco(true);
-    lista.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, []);
-
-  const indicadores: { titulo: string; valor: string; nota: string; icone: typeof Clock3; situacao?: Situacao; href: string | null }[] = [
-    {
-      titulo: "Pedidos em atenção",
-      valor: String(atencao),
-      nota: atencao ? "Ver em Pedidos" : "Nada agora",
-      icone: AlertTriangle,
-      situacao: atencao ? "erro" : undefined,
-      href: `${base}/pedidos?foco=atencao`,
-    },
-    {
-      titulo: "Prontos sem coleta",
-      valor: String(coleta),
-      nota: noBalcao ? `+${noBalcao} esperando o cliente` : "Entregas prontas",
-      icone: Clock3,
-      situacao: coleta ? "preparo" : undefined,
-      href: `${base}/pedidos?filtro=coleta`,
-    },
-  ];
-  if (!semProdutos) {
-    indicadores.push({
-      titulo: "Itens em risco",
-      valor: semEstimativa ? "–" : String(risco.length),
-      nota: semEstimativa ? "Sem estimativa ainda" : faixa ? rotuloFaixa(faixa, agora) : "",
-      icone: TriangleAlert,
-      situacao: !semEstimativa && risco.length ? "preparo" : undefined,
-      href: null,
-    });
-  }
-
-  indicadores.push({ titulo: "Vendas hoje", valor: vendasHoje.valor, nota: vendasHoje.nota, icone: Banknote, situacao: "pronto", href: vendasHoje.href });
-
-  const cartao =
-    "flex min-w-0 flex-col gap-2 rounded-mv border border-admin-border bg-admin-card p-3 text-left shadow-(--mv-sombra) hover:bg-admin-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-admin-ring sm:p-4";
-
   return (
     <section aria-label="Visão do turno" className="space-y-4">
       {substituto ?? (
         <>
           {demonstracao && <span className="inline-block rounded-md bg-admin-muted px-2 py-1 text-xs font-bold text-admin-muted-foreground">Demonstração</span>}
-          <div className={cn("grid grid-cols-2 gap-2 sm:gap-4", indicadores.length === 4 ? "xl:grid-cols-4" : "lg:grid-cols-3")}>
-            {indicadores.map((k, n) => {
-              const cor = k.situacao && COR_SITUACAO[k.situacao];
-              // com três cartões, o último ocupa a linha inteira no celular
-              const classe = cn(cartao, indicadores.length === 3 && n === 2 && "col-span-2 lg:col-span-1");
-              const conteudo = (
-                <>
-                  <span className="flex items-center gap-2">
-                    <k.icone className={cn("size-4 shrink-0", cor ?? "text-admin-muted-foreground")} aria-hidden />
-                    <span className="text-xs font-bold leading-tight text-admin-muted-foreground sm:text-[13px]">{k.titulo}</span>
-                  </span>
-                  <span className="flex items-end justify-between gap-1">
-                    <span className={cn("min-w-0 break-words text-2xl font-extrabold leading-none tabular-nums sm:text-[1.7rem]", cor)}>{k.valor}</span>
-                    <ChevronRight className="size-4 shrink-0 text-admin-muted-foreground" aria-hidden />
-                  </span>
-                  <span className="text-xs leading-tight text-admin-muted-foreground">{k.nota}</span>
-                </>
-              );
-              return k.href ? (
-                <Link key={k.titulo} href={k.href} className={classe}>
-                  {conteudo}
-                </Link>
-              ) : (
-                <button key={k.titulo} type="button" onClick={verRisco} className={classe}>
-                  {conteudo}
-                </button>
-              );
-            })}
-          </div>
+          <ResumoDoDia base={base} pedidos={pedidos} disputas={disputas} produtos={produtos} agora={agoraMs} />
         </>
       )}
 
@@ -196,7 +123,7 @@ export function VisaoDoTurno({
       {!semProdutos && (
       <div className="grid min-w-0 gap-4">
         <Panel className="min-w-0 scroll-mt-20 p-4 sm:p-5">
-          <div ref={lista} className="scroll-mt-24">
+          <div>
             <h3 className="text-lg font-extrabold">Antes do pico</h3>
             {!dados.disponivel ? (
               <p role="status" className="mt-3 text-sm text-admin-muted-foreground">

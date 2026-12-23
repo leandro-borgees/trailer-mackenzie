@@ -43,7 +43,7 @@ export function LojaShell({ children }: { children: ReactNode }) {
                   aria-current={ativo ? "page" : undefined}
                   className={cn(
                     "flex h-11 items-center gap-2 rounded-lg px-4 text-[0.9rem] font-bold text-navy no-underline",
-                    ativo ? "bg-mv-ativo" : "hover:bg-bege",
+                    ativo ? "bg-mv-ativo !text-white" : "hover:bg-bege",
                   )}
                 >
                   <Icon className="h-[18px] w-[18px]" />

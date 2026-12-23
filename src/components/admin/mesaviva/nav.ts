@@ -55,14 +55,9 @@ export function gruposNav(lojaSlug: string): AdminNavGroup[] {
   const um = (caminho: string, label: string, icon: LucideIcon, extra: Partial<AdminNavItem> = {}): AdminNavItem => ({ href: `${base}${caminho}`, label, icon, ...extra });
   return [
     {
-      label: "Geral",
-      items: [
-        um("", "Visão geral", House, { exact: true, atalho: "i" }),
-      ],
-    },
-    {
       label: "Operação",
       items: [
+        um("", "Visão geral", House, { exact: true, atalho: "i" }),
         um("/pedidos", "Pedidos", ReceiptText, {
           atalho: "p",
           abas: [
@@ -77,7 +72,7 @@ export function gruposNav(lojaSlug: string): AdminNavGroup[] {
       ],
     },
     {
-      label: "Catálogo e insumos",
+      label: "Produto",
       items: [
         um("/cardapio", "Cardápio", Utensils, {
           atalho: "c",
@@ -87,7 +82,7 @@ export function gruposNav(lojaSlug: string): AdminNavGroup[] {
           ],
         }),
         um("/estoque", "Estoque", Boxes),
-        um("/fichas", "Fichas e custos", Calculator),
+        um("/fichas", "Fichas técnicas", Calculator),
         um("/compras", "Compras", ShoppingCart),
       ],
     },
@@ -114,11 +109,6 @@ export function gruposNav(lojaSlug: string): AdminNavGroup[] {
             { href: `${base}/relatorios/margem`, label: "Margem", titulo: "Margem por canal, produto e região" },
           ],
         }),
-      ],
-    },
-    {
-      label: "Crescimento",
-      items: [
         um("/clientes", "Clientes", Users, {
           abas: [
             { href: `${base}/clientes`, label: "Lista", titulo: "Clientes", exact: true },
@@ -127,18 +117,13 @@ export function gruposNav(lojaSlug: string): AdminNavGroup[] {
         }),
         um("/promocoes", "Promoções", Tag),
         um("/marketing", "Campanhas", Megaphone),
-        um("/integracoes", "Canais de venda", Plug, {
+        um("/integracoes", "Integrações", Plug, {
           abas: [
             { href: `${base}/integracoes`, label: "Conexões", titulo: "Canais de venda (iFood, 99Food)", exact: true },
             { href: `${base}/integracoes/saude`, label: "Saúde dos canais", titulo: "Saúde dos canais" },
             { href: `${base}/integracoes/vinculos`, label: "Vínculos", titulo: "Vínculos de produtos" },
           ],
         }),
-      ],
-    },
-    {
-      label: "Administração",
-      items: [
         um("/loja", "Ajustes", Settings, {
           lateral: true,
           abas: [

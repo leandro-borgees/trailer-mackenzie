@@ -1,57 +1,64 @@
-/* Identidade MesaViva "Oliva e damasco" (os nomes navy guardam o grafite oliva) (redesenho v2, mockups do dono, 22/12/2026).
-   Fonte única dos valores (--mv-*) para painel, cliente e site. Ver
-   docs/redesign/base-v2.md. Cor é semântica: não usar como decoração. */
+/* Identidade MesaViva "Azul meia-noite e vermelho pimenta" (branco domina,
+   navy estrutura, vermelho só em destaque). Fonte única dos valores (--mv-*)
+   para painel, cliente e site. Ver docs/redesign/base-v2.md. Cor é semântica:
+   não usar como decoração. */
 
 :root {
-  --mv-fundo: #fefdfb;
-  --mv-coluna: #f6f5f3; /* fundo de coluna do quadro e de blocos neutros */
+  --mv-fundo: #fafbfd;
+  --mv-coluna: #f6f8fb; /* fundo de coluna do quadro e de blocos neutros */
   --mv-superficie: #ffffff;
-  --mv-superficie-2: #f6f5f3;
-  --mv-borda: #e7e5e0;
-  --mv-borda-campo: #85877c;
-  --mv-texto: #20241f;
-  /* #637181 passa AA em branco e #F5F7F9, mas não sobre #E9EDF0 (4,2:1):
-     o token usado em texto é um tom mais escuro, que passa nos três. */
-  --mv-texto-2: #696b63;
-  --mv-navy: #444b3b;
-  --mv-navy-2: #444b3b;
-  --mv-acao: #68734a;
-  --mv-acao-hover: #56613d;
-  --mv-acao-press: #363d2f;
-  --mv-acao-suave: #f5e4d5;
-  --mv-foco: #68734a;
-  --mv-grafite: #343a40;
+  --mv-superficie-2: #f6f8fb;
+  --mv-borda: #e2e7ef;
+  --mv-borda-forte: #bfc9d8;
+  --mv-borda-campo: #7a869c; /* 3:1 sobre branco */
+  --mv-texto: #14213d;
+  --mv-titulo: #101a30;
+  --mv-texto-2: #536078;
+  --mv-navy: #14213d;
+  --mv-navy-2: #1e3052;
+  --mv-acao: #14213d;
+  --mv-acao-hover: #1e3052;
+  --mv-acao-press: #0f192e;
+  --mv-acao-suave: #eef2f8; /* selecionado claro, hovers */
+  --mv-foco: #3056a0;
+  --mv-grafite: #14213d;
+  /* vermelho pimenta: #ff3b30 só em detalhe/gráfico (não passa AA com texto
+     branco); botão e contador com texto branco usam o sólido #c62925 */
+  --mv-destaque: #ff3b30;
+  --mv-destaque-solido: #c62925;
+  --mv-destaque-suave: #fff0ef;
+  --mv-creme: #f4eddd; /* apoio raro */
 
   /* ações por função */
-  --mv-aceitar: #343a40;
-  --mv-aceitar-2: #343a40;
-  --mv-recusar: #b91c2c;
-  --mv-recusar-borda: #b91c2c;
-  --mv-pronto: #d0f4c6;
-  --mv-pronto-hover: #bdecb0;
-  --mv-pronto-texto: #17571c;
-  --mv-despachar: #68734a;
-  --mv-despachar-hover: #56613d;
-  --mv-entregar-borda: #444b3b;
-  --mv-entregar-texto: #444b3b;
+  --mv-aceitar: #c62925;
+  --mv-aceitar-2: #c62925;
+  --mv-recusar: #b42318;
+  --mv-recusar-borda: #bfc9d8;
+  --mv-pronto: #ffffff;
+  --mv-pronto-hover: #eef2f8;
+  --mv-pronto-texto: #14213d;
+  --mv-despachar: #14213d;
+  --mv-despachar-hover: #1e3052;
+  --mv-entregar-borda: #14213d;
+  --mv-entregar-texto: #14213d;
 
   /* degradês (só em áreas de marca e ações principais) */
-  --mv-grad-topo: linear-gradient(110deg, #fefdfb, #fefdfb);
-  --mv-grad-lateral: linear-gradient(158deg, #fefdfb, #fefdfb);
-  --mv-grad-ativo: linear-gradient(100deg, #f5e4d5, #f5e4d5);
-  --mv-grad-primario: linear-gradient(120deg, #68734a, #68734a);
-  --mv-grad-aceitar: linear-gradient(120deg, #343a40, #343a40);
+  --mv-grad-topo: linear-gradient(110deg, #ffffff, #ffffff);
+  --mv-grad-lateral: linear-gradient(158deg, #ffffff, #ffffff);
+  --mv-grad-ativo: linear-gradient(100deg, #14213d, #14213d);
+  --mv-grad-primario: linear-gradient(120deg, #14213d, #14213d);
+  --mv-grad-aceitar: linear-gradient(120deg, #c62925, #c62925);
 
-  --mv-sucesso: #17571c;
-  --mv-sucesso-suave: #e6f7e0;
-  --mv-alerta: #ad5808;
-  --mv-alerta-suave: #fff1d9;
-  --mv-erro: #b91c2c;
-  --mv-erro-suave: #fce8e8;
-  --mv-info: #444b3b;
-  --mv-info-suave: #efeeea;
+  --mv-sucesso: #166534;
+  --mv-sucesso-suave: #dcfce7;
+  --mv-alerta: #92400e;
+  --mv-alerta-suave: #fff4d6;
+  --mv-erro: #b42318;
+  --mv-erro-suave: #feeceb;
+  --mv-info: #14213d;
+  --mv-info-suave: #eef2f8;
   --mv-raio: 11px;
-  --mv-sombra: 0 2px 6px rgb(68 75 59 / 5%);
+  --mv-sombra: 0 1px 3px rgb(20 33 61 / 6%);
 
   /* Situações: a cor do texto acompanha o que está acontecendo. Todas passam
      em AA sobre branco e sobre o cinza do fundo; sempre com rótulo junto. */
@@ -79,6 +86,12 @@
   --color-navy-2: var(--mv-navy-2);
   --color-coluna: var(--mv-coluna);
   --color-grafite: var(--mv-grafite);
+  --color-destaque: var(--mv-destaque);
+  --color-destaque-solido: var(--mv-destaque-solido);
+  --color-destaque-suave: var(--mv-destaque-suave);
+  --color-creme: var(--mv-creme);
+  --color-titulo: var(--mv-titulo);
+  --color-borda-forte: var(--mv-borda-forte);
   --color-campo: var(--mv-borda-campo);
   --color-sit-pendente: var(--mv-sit-pendente);
   --color-sit-pendente-suave: var(--mv-sit-pendente-suave);
@@ -155,7 +168,7 @@ body:has(.tema-cliente) [role="status"].fixed {
   box-shadow: inset -1px 0 0 var(--mv-borda);
 }
 @utility bg-mv-ativo {
-  background-color: var(--mv-acao-suave);
+  background-color: var(--mv-navy);
   background-image: var(--mv-grad-ativo);
 }
 @utility bg-mv-primario {

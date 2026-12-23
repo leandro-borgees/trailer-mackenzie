@@ -27,7 +27,7 @@ export function SuperAdminShell({ ativa, acao, children }: { ativa: (typeof NAV)
                 aria-current={i.id === ativa ? "page" : undefined}
                 className={cn(
                   "flex min-h-11 flex-auto items-center justify-center whitespace-nowrap rounded-lg px-3 text-sm font-bold no-underline",
-                  i.id === ativa ? "bg-mv-ativo text-navy" : "text-ink-soft hover:bg-admin-muted hover:text-navy",
+                  i.id === ativa ? "bg-mv-ativo text-white" : "text-ink-soft hover:bg-admin-muted hover:text-navy",
                 )}
               >
                 {i.rotulo}

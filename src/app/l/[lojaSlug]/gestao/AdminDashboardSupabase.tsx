@@ -8,6 +8,7 @@ import { buscarPedidosAdminSupabase } from "@/lib/data/pedidos-actions";
 import { buscarDisputasPendentesSupabase } from "@/lib/data/disputas-client";
 import type { DadosPico } from "@/lib/data/pico";
 import type { Disputa, PedidoAdmin } from "@/lib/types";
+import type { ProdutoDoResumo } from "@/components/admin/dashboard/ResumoDoDia";
 import { AdminDashboardView } from "./AdminDashboardView";
 import type { DashboardStats } from "@/lib/data/dashboard";
 
@@ -18,8 +19,10 @@ export function AdminDashboardSupabase({
   pedidos,
   disputas,
   dadosPico,
+  produtos,
   periodo,
 }: {
+  produtos: ProdutoDoResumo[];
   periodo: ReactNode;
   pedidos: PedidoAdmin[];
   disputas: Disputa[];
@@ -42,7 +45,7 @@ export function AdminDashboardSupabase({
       stats={stats}
       periodo={periodo}
       turno={(encaixes) => (
-        <VisaoDoTurno {...encaixes} lojaSlug={lojaSlug} pedidosIniciais={pedidos} disputasIniciais={disputas} recarregar={recarregar} dados={dadosPico} agoraInicial={agoraInicial} contagem={contagem} />
+        <VisaoDoTurno {...encaixes} produtos={produtos} lojaSlug={lojaSlug} pedidosIniciais={pedidos} disputasIniciais={disputas} recarregar={recarregar} dados={dadosPico} agoraInicial={agoraInicial} contagem={contagem} />
       )}
     />
   );

@@ -6,7 +6,7 @@
 import { useParams } from "next/navigation";
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { ArrowRight, ChevronRight, ClipboardList, Copy, ExternalLink, Lightbulb, TrendingDown, TrendingUp } from "lucide-react";
+import { ArrowRight, ChevronRight, Copy, ExternalLink, Lightbulb, TrendingDown, TrendingUp } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { COR_SITUACAO, PageHeader, Panel, PanelHeader } from "@/components/admin/mesaviva/shared";
@@ -71,8 +71,6 @@ function LinkDoCardapio({ lojaSlug }: { lojaSlug: string }) {
 
 /** Espaços que a visão do turno preenche em volta dos indicadores e do "Antes do pico". */
 export interface EncaixesDoTurno {
-  /** quarto indicador, ao lado dos do turno */
-  vendasHoje: { valor: string; nota: string; href: string };
   /** ocupa o lugar dos indicadores (loja sem vendas) */
   substituto?: ReactNode;
   /** ao lado de "Antes do pico" */
@@ -104,7 +102,7 @@ export function AdminDashboardView({
   const vsOntem = variacao(hoje.atual.faturamento, hoje.anterior.faturamento);
   const vsMedia = variacao(hoje.atual.faturamento, mediaAnteriores);
 
-  const { pedidosEmAberto, cardapio } = stats;
+  const { pedidosEmAberto } = stats;
   const vendasChart = stats.vendas7Dias.map((v, i, todos) => {
     const ehHoje = i === todos.length - 1;
     return { dia: ehHoje ? "Hoje" : v.dia, total: v.total, hoje: ehHoje };
@@ -131,16 +129,10 @@ export function AdminDashboardView({
 
   const vendas = (
     <Panel className="flex min-w-0 flex-col">
-      <PanelHeader title="Vendas nos últimos 7 dias" description="Faturamento por dia, só pedidos pagos. Hoje em verde." />
+      <PanelHeader title="Vendas nos últimos 7 dias" description="Faturamento por dia, só pedidos pagos. Hoje em azul escuro." />
       <div className="h-56 px-2 pt-1 sm:px-4">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={vendasChart} margin={{ top: 12, right: 8, left: -12, bottom: 0 }}>
-            <defs>
-              <linearGradient id="barra-vendas" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="var(--mv-despachar)" />
-                <stop offset="100%" stopColor="var(--mv-navy-2)" />
-              </linearGradient>
-            </defs>
             <CartesianGrid vertical={false} stroke="var(--admin-border)" />
             <XAxis dataKey="dia" tickLine={false} axisLine={false} fontSize={12} />
             <YAxis tickLine={false} axisLine={false} fontSize={11} />
@@ -151,7 +143,7 @@ export function AdminDashboardView({
             />
             <Bar dataKey="total" radius={[5, 5, 0, 0]} maxBarSize={56} isAnimationActive={false}>
               {vendasChart.map((d) => (
-                <Cell key={d.dia} fill={d.hoje ? "var(--mv-sucesso)" : "url(#barra-vendas)"} />
+                <Cell key={d.dia} fill={d.hoje ? "var(--mv-navy)" : "var(--mv-borda-forte)"} />
               ))}
             </Bar>
           </BarChart>
@@ -211,85 +203,18 @@ export function AdminDashboardView({
     </Panel>
   );
 
-  const operacao = (
-    <Panel>
-      <PanelHeader title="Operação agora" />
-      <div className="divide-y divide-admin-border px-4">
-        <div className={linha}>
-          <div className="min-w-0">
-            <p className="font-bold">
-              {pedidosEmAberto.quantidade === 0
-                ? "Nenhum pedido em preparo"
-                : `${pedidosEmAberto.quantidade} ${pedidosEmAberto.quantidade === 1 ? "pedido em preparo" : "pedidos em preparo"}`}
-            </p>
-            {pedidosEmAberto.quantidade > 0 && (
-              <p className="text-xs text-admin-muted-foreground">
-                {formatMoney(pedidosEmAberto.valorTotal)} no total
-                {pedidosEmAberto.maisAntigoMinutos !== null && ` · o mais antigo espera há ${formatMinutos(pedidosEmAberto.maisAntigoMinutos)}`}
-              </p>
-            )}
-          </div>
-          <Button asChild variant="outline" className="h-11">
-            <Link href={`${base}/pedidos`}>Ver fila</Link>
-          </Button>
-        </div>
-        <div className={linha}>
-          <div className="min-w-0">
-            <p className="font-bold">Cardápio hoje</p>
-            <p className="text-xs text-admin-muted-foreground">
-              {cardapio.disponiveisHoje} de {cardapio.ativos} disponíveis
-              {cardapio.indisponiveis.length === 0 && " · nenhum produto em falta"}
-            </p>
-            {cardapio.indisponiveis.length > 0 && (
-              <>
-                <p className={cn("mt-2 text-xs font-bold", COR_SITUACAO.erro)}>
-                  {cardapio.indisponiveis.length} {cardapio.indisponiveis.length === 1 ? "produto em falta hoje" : "produtos em falta hoje"}
-                </p>
-                <ul className="mt-1 max-h-32 overflow-y-auto text-xs">
-                  {cardapio.indisponiveis.map((nome, i) => (
-                    <li key={`${nome}-${i}`} className="break-words py-0.5">
-                      {nome}
-                    </li>
-                  ))}
-                </ul>
-              </>
-            )}
-          </div>
-          <Button asChild variant="outline" className="h-11">
-            <Link href={`${base}/cardapio`}>{cardapio.indisponiveis.length > 0 ? "Reativar no Cardápio" : "Abrir o Cardápio"}</Link>
-          </Button>
-        </div>
-      </div>
-    </Panel>
-  );
-
   return (
     <AppShell lojaSlug={lojaSlug} nomeLoja={nomeLoja}>
       <div className="space-y-4">
         <PageHeader
           title="Visão geral"
-          description={<span suppressHydrationWarning>{dataPorExtenso()}</span>}
-          action={
-            <div className="flex flex-wrap items-center gap-2">
-              <LinkDoCardapio lojaSlug={lojaSlug} />
-              <Button asChild className="h-11">
-                <Link href={`${base}/pedidos`}>
-                  <ClipboardList /> Ver fila de pedidos
-                </Link>
-              </Button>
-            </div>
-          }
+          description={<span suppressHydrationWarning>Sua operação e vendas de hoje, {dataPorExtenso()}.</span>}
+          action={<LinkDoCardapio lojaSlug={lojaSlug} />}
         />
 
         {turno({
-          vendasHoje: {
-            valor: formatMoney(hoje.atual.faturamento),
-            nota: `${hoje.atual.pedidos} ${hoje.atual.pedidos === 1 ? "pedido pago" : "pedidos pagos"}`,
-            href: `${base}/relatorios`,
-          },
           substituto: lojaNova ? primeirosPassos : undefined,
           children: vendas,
-          depois: operacao,
         })}
 
         {maisFraco && (
@@ -307,19 +232,4 @@ export function AdminDashboardView({
       </div>
     </AppShell>
   );
-}
-
-function formatMinutos(min: number): string {
-  if (min < 1) return "menos de 1 min";
-  if (min < 60) return `${min} min`;
-  const horas = Math.floor(min / 60);
-  if (horas < 24) {
-    const resto = min % 60;
-    return resto > 0 ? `${horas}h${resto}min` : `${horas}h`;
-  }
-  // pedido parado há mais de um dia normalmente é um pedido "esquecido" (ex:
-  // nunca foi finalizado/cancelado) — "Nh Nmin" vira ilegível nesse caso, dias
-  // comunica melhor que algo provavelmente precisa de atenção.
-  const dias = Math.floor(horas / 24);
-  return `${dias} dia${dias > 1 ? "s" : ""}`;
 }

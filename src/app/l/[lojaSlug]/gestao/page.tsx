@@ -8,6 +8,7 @@ import { AdminDashboardMock } from "./AdminDashboardMock";
 import { getPedidosAdmin } from "@/lib/data/pedidos";
 import { getDisputasPendentes } from "@/lib/data/disputas";
 import { getDadosPico } from "@/lib/data/pico";
+import { getProdutos } from "@/lib/data/produtos";
 import { Alertas } from "@/components/admin/visoes/Alertas";
 import { PainelDesempenho, type BuscaDesempenho } from "@/components/admin/visoes/PainelDesempenho";
 
@@ -23,12 +24,13 @@ export default async function AdminDashboard({ params, searchParams }: { params:
   );
 
   if (isSupabaseConfigured) {
-    const [stats, pedidos, disputas, dadosPico] = await Promise.all([
+    const [stats, pedidos, disputas, dadosPico, produtos] = await Promise.all([
       getDashboardStats(loja.id),
       // a mesma leitura da tela de Pedidos, pros indicadores baterem com o quadro
       getPedidosAdmin(loja.id),
       getDisputasPendentes(loja.id),
       getDadosPico(loja.id),
+      getProdutos(loja.id),
     ]);
     return (
       <AdminDashboardSupabase
@@ -38,6 +40,7 @@ export default async function AdminDashboard({ params, searchParams }: { params:
         pedidos={pedidos}
         disputas={disputas}
         dadosPico={dadosPico}
+        produtos={produtos.map(({ id, nome, imagem_url, disponivel_hoje }) => ({ id, nome, imagem_url, disponivel_hoje }))}
         periodo={periodo}
       />
     );

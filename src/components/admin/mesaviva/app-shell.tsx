@@ -12,7 +12,6 @@ import {
   ChevronDown,
   ChevronsLeft,
   ChevronsRight,
-  CircleUserRound,
   Command as CommandIcon,
   CornerDownLeft,
   LayoutGrid,
@@ -101,14 +100,14 @@ function Menu({ grupos, atual, compacto }: { grupos: AdminNavGroup[]; atual?: st
     });
 
   return (
-    <nav className="flex-1 overflow-y-auto px-3 py-3" aria-label="Navegação principal">
+    <nav className="flex-1 overflow-y-auto px-3 pb-2 [scrollbar-width:thin]" aria-label="Navegação principal">
       {grupos.map((g) => {
         // o grupo da tela atual nunca fica escondido
         const aberto = compacto || !fechados.includes(g.label) || g.items.some((i) => i.href === atual);
         return (
-          <div key={g.label} className="mb-2">
+          <div key={g.label} className="mb-1">
             {!compacto && g.items.length > 1 && (
-              <button type="button" aria-expanded={aberto} onClick={() => alternar(g.label)} className="flex min-h-8 w-full items-center justify-between rounded-md px-3 text-xs font-bold text-admin-sidebar-muted hover:bg-admin-muted">
+              <button type="button" aria-expanded={aberto} onClick={() => alternar(g.label)} className="flex min-h-8 w-full items-center justify-between rounded-md px-3 text-[11px] font-bold uppercase tracking-wider text-admin-sidebar-muted hover:bg-admin-muted">
                 {g.label}
                 <ChevronDown className={cn("size-3.5 transition-transform", !aberto && "-rotate-90")} />
               </button>
@@ -125,9 +124,11 @@ function Menu({ grupos, atual, compacto }: { grupos: AdminNavGroup[]; atual?: st
                     aria-label={compacto ? item.label : undefined}
                     aria-current={ativo ? "page" : undefined}
                     className={cn(
-                      "flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-[0.95rem] font-semibold transition-colors",
+                      "relative flex min-h-10 w-full items-center gap-3 rounded-lg px-3 text-[0.95rem] font-semibold transition-colors",
                       compacto && "justify-center px-0",
-                      ativo ? "bg-mv-ativo text-navy" : "text-admin-sidebar-foreground hover:bg-admin-muted",
+                      ativo
+                        ? "bg-mv-ativo text-white before:absolute before:inset-y-1.5 before:left-0 before:w-1 before:rounded-r before:bg-destaque"
+                        : "text-admin-sidebar-foreground hover:bg-acao-suave",
                     )}
                   >
                     <Icon className="size-5 shrink-0" strokeWidth={1.8} />
@@ -176,13 +177,23 @@ function AbasArea({ abas, pathname, lateral }: { abas: AdminAba[]; pathname: str
   );
 }
 
+const iniciais = (nome: string) =>
+  nome
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]!.toUpperCase())
+    .join("");
+
 function MenuUsuario({ nomeAdmin, nomeLoja }: { nomeAdmin: string; nomeLoja: string }) {
   const sair = useSair();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button type="button" aria-label="Minha conta" className="grid size-11 shrink-0 place-items-center rounded-lg text-navy hover:bg-admin-muted">
-          <CircleUserRound className="size-6" strokeWidth={1.7} />
+        <button type="button" aria-label="Minha conta" className="flex h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-lg text-navy hover:bg-admin-muted 2xl:px-2">
+          <span className="grid size-9 place-items-center rounded-full bg-creme text-xs font-extrabold" aria-hidden>{iniciais(nomeAdmin)}</span>
+          <span className="hidden max-w-[10rem] truncate text-sm font-bold 2xl:block">{nomeAdmin}</span>
+          <ChevronDown className="hidden size-4 2xl:block" aria-hidden />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent side="bottom" align="end" className="w-56">
@@ -428,14 +439,19 @@ export function AppShell({
 
   return (
     <div className="admin-theme min-h-screen bg-admin-background text-admin-foreground">
-      <header className="mv-navy bg-mv-topo relative z-30 flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-navy md:sticky md:top-0 md:h-[72px] md:flex-nowrap md:gap-x-5 md:px-6 md:py-0">
-        <Link href={todos[0].href} className="flex min-h-11 shrink-0 items-center gap-2.5 no-underline" aria-label="MesaViva, ir para o Início">
+      <header
+        className={cn(
+          "mv-navy bg-mv-topo relative z-30 flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-navy md:sticky md:top-0 md:h-[72px] md:flex-nowrap md:gap-x-4 md:px-6 md:py-0",
+          recolhido ? "md:ml-[68px]" : "md:ml-[248px]",
+        )}
+      >
+        <Link href={todos[0].href} className="flex min-h-11 shrink-0 items-center gap-2.5 text-navy no-underline md:hidden" aria-label="MesaViva, ir para o Início">
           <SimboloMesaViva className="size-7" />
           <span className="text-[1.35rem] font-extrabold tracking-tight text-navy md:text-2xl">MesaViva</span>
         </Link>
         {/* no celular: segunda linha */}
         <div className="order-3 flex w-full min-w-0 items-center gap-2 md:order-none md:w-auto md:gap-3">
-          <span className="flex min-w-0 flex-1 items-center gap-2 font-bold md:flex-none md:border-l md:border-admin-border md:pl-5">
+          <span className="flex min-w-0 flex-1 items-center gap-2 font-bold md:h-11 md:flex-none md:rounded-lg md:border md:border-admin-border md:px-3">
             <Store className="hidden size-5 shrink-0 md:block" aria-hidden />
             <span className="truncate md:max-w-[9rem] lg:max-w-[18rem]">{nomeLoja}</span>
           </span>
@@ -448,10 +464,13 @@ export function AppShell({
           <ChaveLoja aberto={aberto} foraDoHorario={foraDoHorario} onToggle={onToggleAberto} />
         </div>
         <div className="ml-auto flex shrink-0 items-center gap-1 md:gap-2">
+          <span suppressHydrationWarning className="hidden whitespace-nowrap rounded-lg border border-admin-border px-3 py-2.5 text-sm font-semibold first-letter:uppercase min-[1700px]:block">
+            {new Intl.DateTimeFormat("pt-BR", { weekday: "short", day: "2-digit", month: "short", timeZone: "America/Sao_Paulo" }).format(new Date())}
+          </span>
           <button
             type="button"
             onClick={() => setBusca(true)}
-            className="hidden h-10 w-64 items-center gap-2 rounded-lg bg-admin-muted px-3 text-sm text-admin-muted-foreground hover:bg-acao-suave xl:flex"
+            className="hidden h-10 w-56 items-center gap-2 rounded-lg bg-admin-muted px-3 text-sm text-admin-muted-foreground hover:bg-acao-suave min-[1440px]:flex"
           >
             <Search className="size-4" />
             <span className="flex-1 text-left">Buscar ou executar…</span>
@@ -459,7 +478,7 @@ export function AppShell({
               <CommandIcon className="size-3" />K
             </kbd>
           </button>
-          <button type="button" className="grid size-11 place-items-center rounded-lg hover:bg-admin-muted xl:hidden" aria-label="Buscar" onClick={() => setBusca(true)}>
+          <button type="button" className="grid size-11 place-items-center rounded-lg hover:bg-admin-muted min-[1440px]:hidden" aria-label="Buscar" onClick={() => setBusca(true)}>
             <Search className="size-5" />
           </button>
           {gestao?.temAssistente && (
@@ -479,10 +498,14 @@ export function AppShell({
 
       <aside
         className={cn(
-          "mv-navy bg-mv-lateral fixed bottom-0 left-0 top-[72px] z-20 hidden flex-col text-admin-sidebar-foreground md:flex",
+          "mv-navy bg-mv-lateral fixed inset-y-0 left-0 z-30 hidden flex-col text-admin-sidebar-foreground md:flex",
           recolhido ? "w-[68px]" : "w-[248px]",
         )}
       >
+        <Link href={todos[0].href} className={cn("flex h-[72px] shrink-0 items-center gap-2.5 text-navy no-underline", recolhido ? "justify-center" : "px-5")} aria-label="MesaViva, ir para o Início">
+          <SimboloMesaViva className="size-8" />
+          {!recolhido && <span className="text-2xl font-extrabold tracking-tight">MesaViva</span>}
+        </Link>
         <Menu grupos={grupos} atual={rota?.item.href} compacto={recolhido} />
         <div className={cn("flex items-center gap-2 px-3 pb-3", recolhido ? "justify-center" : "justify-between")}>
           {!recolhido && <span className="min-w-0 truncate pl-2 text-xs text-admin-sidebar-muted">{nomeLoja}</span>}
