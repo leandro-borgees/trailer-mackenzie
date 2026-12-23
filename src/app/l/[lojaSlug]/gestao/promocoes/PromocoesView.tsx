@@ -27,7 +27,7 @@ import {
 import type { EscopoPromocao, PromocaoAdmin } from "@/lib/data/promocoes-admin";
 
 const fieldClass =
-  "w-full rounded-md border border-admin-input bg-admin-card px-3 py-2 text-sm text-admin-foreground placeholder:text-admin-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-admin-ring";
+  "w-full rounded-lg border border-admin-input bg-admin-card px-3 py-2 text-base sm:text-sm text-admin-foreground placeholder:text-admin-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-admin-ring";
 
 const ABAS = [
   { id: "lista", rotulo: "Promoções" },
@@ -273,12 +273,14 @@ export function PromocoesView({
 
         {aba === "lista" && (
           <>
-            <div className="grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-4">
-              <KpiCard label="Ativas" value={String(qtd("Ativa"))} caption="Em andamento" situacao="pronto" />
-              <KpiCard label="Agendadas" value={String(qtd("Agendada"))} caption="Próximas" />
-              <KpiCard label="Pausadas" value={String(qtd("Pausada"))} caption="Desligadas" />
-              <KpiCard label="Encerradas" value={String(qtd("Encerrada"))} caption="Fora da validade" />
-            </div>
+            {linhas.length > 0 && (
+              <div className="grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-4">
+                <KpiCard label="Ativas" value={String(qtd("Ativa"))} caption="Em andamento" situacao="pronto" />
+                <KpiCard label="Agendadas" value={String(qtd("Agendada"))} caption="Próximas" />
+                <KpiCard label="Pausadas" value={String(qtd("Pausada"))} caption="Desligadas" />
+                <KpiCard label="Encerradas" value={String(qtd("Encerrada"))} caption="Fora da validade" />
+              </div>
+            )}
 
             {linhas.length > 0 && (
               <div className="flex flex-col gap-2 sm:flex-row">

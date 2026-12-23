@@ -536,11 +536,11 @@ export function SimularOferta({
             </div>
 
             <div className="flex flex-col gap-2 sm:flex-row">
-              <Button className="h-11 flex-1" disabled={ocupado || demonstracao || !salvamentoDisponivel} onClick={guardar}>
+              <Button className="h-11 sm:flex-1" disabled={ocupado || demonstracao || !salvamentoDisponivel} onClick={guardar}>
                 Salvar rascunho
               </Button>
               {promo?.escopo !== "categoria" && (
-                <Button variant="outline" className="h-11 flex-1" disabled={ocupado || demonstracao || percentual === null} onClick={() => { setNome(herdado.nome); setInicio(herdado.inicio); setFim(herdado.fim); setPublicando(true); }}>
+                <Button variant="outline" className="h-11 sm:flex-1" disabled={ocupado || demonstracao || percentual === null} onClick={() => { setNome(herdado.nome); setInicio(herdado.inicio); setFim(herdado.fim); setPublicando(true); }}>
                   {editavel ? "Aplicar nesta promoção" : "Publicar promoção"}
                 </Button>
               )}

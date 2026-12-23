@@ -146,7 +146,7 @@ export function Resultados({ lojaId, demonstracao }: { lojaId: string; demonstra
               <EmptyState illustration="receipt" title="Nenhuma venda com promoção neste período" description="Quando um pedido do site for pago com desconto de promoção, ele aparece aqui." />
             </Panel>
           ) : (
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 lg:grid-cols-2">
               {atual.dados.grupos.map((g) => (
                 <Grupo key={`${g.promocao_id}|${g.percentual}|${g.promocao_nome}|${g.produto_id}|${g.tamanho}|${dias}`} g={g} lojaId={lojaId} de={atual.de} ate={atual.ate} />
               ))}
