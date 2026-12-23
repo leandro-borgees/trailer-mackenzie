@@ -3,9 +3,8 @@
 import { useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import { Download, Lightbulb } from "lucide-react";
-import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
-import { COR_SITUACAO, EmptyState, Indicadores, PageHeader, Panel, PanelHeader, Segmented } from "@/components/admin/mesaviva/shared";
+import { EmptyState, KpiCard, PageHeader, Panel, PanelHeader, Segmented } from "@/components/admin/mesaviva/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { baixarCSV } from "@/lib/csv";
 import { addDias, dataSP, inicioDoDiaSPemUTC } from "@/lib/fuso";
@@ -23,13 +22,6 @@ const variacao = (atual: number, anterior: number) => {
   if (anterior === 0) return atual > 0 ? "+100%" : undefined;
   const pct = ((atual - anterior) / anterior) * 100;
   return `${pct >= 0 ? "+" : ""}${pct.toFixed(1).replace(".", ",")}%`;
-};
-
-const tooltipProps = {
-  contentStyle: { borderRadius: 6, border: "1px solid var(--admin-border)", fontSize: 11, padding: "4px 8px", whiteSpace: "nowrap" as const },
-  itemStyle: { fontSize: 11, padding: 0, whiteSpace: "nowrap" as const },
-  labelStyle: { fontSize: 11, marginBottom: 0 },
-  cursor: { fill: "var(--admin-muted)" },
 };
 
 const MESES_ABREV = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
@@ -57,7 +49,7 @@ export function RelatoriosView({
   const [periodo, setPeriodo] = useState<Periodo>("30 dias");
   const [agora] = useState(() => new Date());
 
-  const { lista, atual, anterior } = useMemo(() => {
+  const { lista, atual, anterior, inicio, fim } = useMemo(() => {
     const dias = DIAS_DO_PERIODO[periodo];
     const fim = addDias(inicioDoDiaSPemUTC(dataSP(agora)), 1);
     const inicio = addDias(fim, -dias);
@@ -69,6 +61,8 @@ export function RelatoriosView({
       });
     const doPeriodo = entre(inicio, fim);
     return {
+      inicio,
+      fim,
       lista: doPeriodo,
       atual: montarRelatorio(doPeriodo),
       // 90 dias não tem período anterior carregado (só guardamos 90 dias)
@@ -132,12 +126,10 @@ export function RelatoriosView({
     ]);
   }
 
-  const delta = (a: number, b: number | undefined) => {
-    const v = b === undefined ? undefined : variacao(a, b);
-    return v ? <span className={cn("font-bold", v.startsWith("-") ? COR_SITUACAO.erro : COR_SITUACAO.pronto)}>{v}</span> : undefined;
-  };
-  // no celular o valor em reais precisa caber em um terço da tela, sem quebrar
-  const dinheiro = (v: string) => <span className="whitespace-nowrap text-[15px] sm:text-2xl">{v}</span>;
+  const delta = (a: number, b: number | undefined) => (b === undefined ? undefined : variacao(a, b));
+  const legenda = (v: string | undefined) => (v ? "vs. anterior" : "No período");
+  // mesma base do gráfico de crescimento: quem entrou dentro do período escolhido
+  const novosClientes = entradasClientes?.filter((e) => new Date(e) >= inicio && new Date(e) < fim).length;
   const complementos = [
     plural(atual.itensVendidos, "item vendido", "itens vendidos"),
     atual.clientesDistintos > 0 ? `${atual.clientesRecorrentes} de ${atual.clientesDistintos} clientes pediram mais de uma vez` : null,
@@ -152,6 +144,22 @@ export function RelatoriosView({
     .sort((a, b) => b.n - a.n)
     .slice(0, 5);
   const evolucao = entradasClientes ? crescimentoDaBase(entradasClientes, agora) : null;
+  // semana começando na segunda, como no resto da leitura; o índice original (0 = domingo) segue valendo na matriz
+  const semana = [1, 2, 3, 4, 5, 6, 0];
+  const barrasDias = semana.map((d) => ({ rotulo: NOMES_DIAS[d], valor: atual.porDiaSemana[d].pedidos }));
+  const barrasHoras = horasVisiveis.map((h) => ({ rotulo: `${h}h`, valor: atual.porHora.find((x) => x.hora === h)?.pedidos ?? 0 }));
+  const horaForte = barrasHoras.reduce<(typeof barrasHoras)[number] | undefined>((m, h) => (h.valor > (m?.valor ?? 0) ? h : m), undefined);
+
+  const crescimento = (
+    <Panel className="min-w-0">
+      <PanelHeader title="Crescimento da base de clientes" description="Total acumulado nos últimos 6 meses (site, integrações e cadastros). Não muda com o período escolhido." />
+      {evolucao ? (
+        <Barras rotulo="Clientes na base por mês" itens={evolucao.map((e) => ({ rotulo: e.label, valor: e.total }))} unidade={["cliente", "clientes"]} />
+      ) : (
+        <p role="status" className="p-4 text-sm text-admin-muted-foreground">Indisponível agora.</p>
+      )}
+    </Panel>
+  );
 
   return (
     <AppShell lojaSlug={lojaSlug} nomeLoja={nomeLoja}>
@@ -172,16 +180,28 @@ export function RelatoriosView({
         />
 
         <div>
-          <Indicadores
-            itens={[
-              { rotulo: "Pedidos", valor: String(atual.pedidos), detalhe: delta(atual.pedidos, anterior?.pedidos) },
-              { rotulo: "Faturamento", valor: dinheiro(formatMoney(atual.faturamento)), detalhe: delta(atual.faturamento, anterior?.faturamento) },
-              { rotulo: "Ticket médio", valor: dinheiro(formatMoney(atual.ticketMedio)), detalhe: delta(atual.ticketMedio, anterior?.ticketMedio) },
-            ]}
-          />
-          <p className="mt-2 text-xs text-admin-muted-foreground">
-            {complementos.join(" · ")}.{anterior && " Percentuais comparam com o período anterior."}
-          </p>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+            <KpiCard label="Pedidos" value={String(atual.pedidos)} change={delta(atual.pedidos, anterior?.pedidos)} caption={legenda(delta(atual.pedidos, anterior?.pedidos))} />
+            <KpiCard
+              label="Ticket médio"
+              value={formatMoney(atual.ticketMedio)}
+              change={delta(atual.ticketMedio, anterior?.ticketMedio)}
+              caption={legenda(delta(atual.ticketMedio, anterior?.ticketMedio))}
+            />
+            <KpiCard
+              label="Faturamento"
+              value={formatMoney(atual.faturamento)}
+              situacao="pronto"
+              change={delta(atual.faturamento, anterior?.faturamento)}
+              caption={legenda(delta(atual.faturamento, anterior?.faturamento))}
+            />
+            <KpiCard
+              label="Novos clientes"
+              value={novosClientes === undefined ? "—" : String(novosClientes)}
+              caption={novosClientes === undefined ? "Indisponível agora" : "No período"}
+            />
+          </div>
+          <p className="mt-2 text-xs text-admin-muted-foreground">{complementos.join(" · ")}.</p>
         </div>
 
         {destaques.length > 0 && (
@@ -204,12 +224,23 @@ export function RelatoriosView({
         )}
 
         {atual.pedidos === 0 ? (
-          <Panel>
-            <EmptyState title="Sem vendas no período" description="Escolha um período maior ou aguarde os primeiros pedidos pagos." />
-          </Panel>
+          <>
+            <Panel>
+              <EmptyState title="Sem vendas no período" description="Escolha um período maior ou aguarde os primeiros pedidos pagos." />
+            </Panel>
+            {crescimento}
+          </>
         ) : (
           <>
             <div className="grid gap-4 lg:grid-cols-2">
+              <Panel className="min-w-0">
+                <PanelHeader
+                  title="Vendas por dia da semana"
+                  description={melhorDia.pedidos > 0 ? `Melhor dia: ${melhorDia.dia} (${plural(melhorDia.pedidos, "pedido", "pedidos")})` : undefined}
+                />
+                <Barras rotulo="Pedidos por dia da semana" itens={barrasDias} unidade={["pedido", "pedidos"]} destaque={melhorDia.dia} />
+              </Panel>
+
               <Panel className="min-w-0">
                 <PanelHeader
                   title="Mais vendidos"
@@ -229,35 +260,28 @@ export function RelatoriosView({
                         </span>
                       </div>
                       <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-admin-muted">
-                        <div className="h-full rounded-full bg-admin-ink" style={{ width: `${((ordem === "Quantidade" ? p.quantidade : p.receita) / maxVendido) * 100}%` }} />
+                        <div className="h-full rounded-full bg-(--mv-despachar)" style={{ width: `${((ordem === "Quantidade" ? p.quantidade : p.receita) / maxVendido) * 100}%` }} />
                       </div>
                     </li>
                   ))}
                 </ol>
               </Panel>
+            </div>
 
+            <div className="grid gap-4 lg:grid-cols-2">
               <Panel className="min-w-0">
                 <PanelHeader
-                  title="Vendas por dia da semana"
-                  description={melhorDia.pedidos > 0 ? `Melhor dia: ${melhorDia.dia} (${plural(melhorDia.pedidos, "pedido", "pedidos")})` : undefined}
+                  title="Horários de pico"
+                  description={horaForte ? `Melhor horário: ${horaForte.rotulo} (${plural(horaForte.valor, "pedido", "pedidos")}), somando os dias. Horário de Brasília.` : undefined}
                 />
-                <div className="h-64 p-5">
-                  <ResponsiveContainer>
-                    <BarChart data={atual.porDiaSemana} margin={{ left: -20, right: 5 }}>
-                      <CartesianGrid vertical={false} stroke="var(--admin-border)" />
-                      <XAxis dataKey="dia" tickLine={false} axisLine={false} fontSize={11} />
-                      <YAxis tickLine={false} axisLine={false} fontSize={11} allowDecimals={false} />
-                      <Tooltip {...tooltipProps} formatter={(v) => [plural(Number(v), "pedido", "pedidos"), ""]} />
-                      <Bar dataKey="pedidos" fill="var(--admin-ink)" radius={[6, 6, 0, 0]} />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
+                <Barras rotulo="Pedidos por hora" itens={barrasHoras} unidade={["pedido", "pedidos"]} destaque={horaForte?.rotulo} />
               </Panel>
+              {crescimento}
             </div>
 
             <Panel>
               <PanelHeader
-                title="Horários de pico"
+                title="Movimento por dia e hora"
                 description={pico ? `Mais movimentado: ${NOMES_DIAS[pico.dia]} às ${pico.hora}h (${plural(pico.n, "pedido", "pedidos")}). Horário de Brasília.` : undefined}
               />
               <ol className="divide-y divide-admin-border px-4 py-1 md:hidden">
@@ -279,7 +303,9 @@ export function RelatoriosView({
                         {h}h
                       </span>
                     ))}
-                    {NOMES_DIAS.map((nome, dia) => (
+                    {semana.map((dia) => {
+                      const nome = NOMES_DIAS[dia];
+                      return (
                       <div key={nome} className="contents">
                         <span className="self-center text-xs font-bold text-admin-muted-foreground">{nome}</span>
                         {horasVisiveis.map((h) => {
@@ -296,7 +322,8 @@ export function RelatoriosView({
                           );
                         })}
                       </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               </div>
@@ -308,27 +335,47 @@ export function RelatoriosView({
             </div>
           </>
         )}
-
-        <Panel className="min-w-0">
-          <PanelHeader title="Crescimento da base de clientes" description="Total acumulado nos últimos 6 meses (site, integrações e cadastros). Não muda com o período escolhido." />
-          {evolucao ? (
-            <div className="h-56 p-4">
-              <ResponsiveContainer>
-                <AreaChart data={evolucao} margin={{ left: -20, right: 5 }}>
-                  <CartesianGrid vertical={false} stroke="var(--admin-border)" />
-                  <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={11} />
-                  <YAxis tickLine={false} axisLine={false} allowDecimals={false} fontSize={11} />
-                  <Tooltip {...tooltipProps} formatter={(v) => [plural(Number(v), "cliente", "clientes"), ""]} />
-                  <Area dataKey="total" stroke="var(--admin-ink)" fill="var(--admin-ink)" fillOpacity={0.08} strokeWidth={2.5} />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
-          ) : (
-            <p role="status" className="p-4 text-sm text-admin-muted-foreground">Indisponível agora.</p>
-          )}
-        </Panel>
       </div>
     </AppShell>
+  );
+}
+
+/** Barras verticais; o maior valor real fica em verde (o texto do painel diz qual é). */
+function Barras({
+  rotulo,
+  itens,
+  unidade,
+  destaque,
+}: {
+  rotulo: string;
+  itens: { rotulo: string; valor: number }[];
+  unidade: [string, string];
+  destaque?: string;
+}) {
+  const max = Math.max(...itens.map((i) => i.valor), 1);
+  const muitas = itens.length > 12;
+  return (
+    <ul aria-label={rotulo} className={cn("flex h-60 items-stretch px-4 pb-3 pt-4", muitas ? "gap-0.5 sm:gap-1" : "gap-2 sm:gap-3")}>
+      {itens.map((i, n) => (
+        <li key={i.rotulo} title={`${i.rotulo}: ${plural(i.valor, ...unidade)}`} className="flex min-w-0 flex-1 flex-col items-center gap-1">
+          <span className="sr-only">
+            {i.rotulo}: {plural(i.valor, ...unidade)}
+          </span>
+          <div aria-hidden className="flex w-full flex-1 flex-col items-center justify-end border-b border-admin-border">
+            <span className={cn("mb-1 text-[11px] font-bold tabular-nums text-admin-muted-foreground", muitas && "text-[10px] max-sm:hidden")}>{i.valor}</span>
+            <div className="w-full" style={{ height: `${(i.valor / max) * 85}%` }}>
+              <div
+                className={cn("h-full rounded-t-[5px]", i.rotulo === destaque ? "bg-sit-pronto" : "bg-linear-to-b from-(--mv-despachar) to-navy-2")}
+              />
+            </div>
+          </div>
+          {/* com muitas barras, só um rótulo a cada três pra não encavalar */}
+          <span aria-hidden className={cn("h-4 whitespace-nowrap text-[11px] text-admin-muted-foreground", muitas && n % 3 !== 0 && "invisible")}>
+            {i.rotulo}
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -360,7 +407,7 @@ function TabelaPartes({
               </div>
               <div className="mt-1.5 flex items-center gap-3">
                 <div className="h-2 flex-1 overflow-hidden rounded-full bg-admin-muted">
-                  <div className="h-full rounded-full bg-admin-ink" style={{ width: `${pct}%` }} />
+                  <div className="h-full rounded-full bg-(--mv-despachar)" style={{ width: `${pct}%` }} />
                 </div>
                 <span className="w-10 text-right text-xs font-bold tabular-nums text-admin-muted-foreground">{total > 0 ? `${pct}%` : "—"}</span>
               </div>
