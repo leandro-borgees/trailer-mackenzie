@@ -28,17 +28,31 @@ export default async function Pagar({ params }: { params: Promise<{ token: strin
 
   return (
     <div className="tema-cliente min-h-dvh">
-      <div className="mx-auto max-w-[560px] px-4 py-8">
-        <p className="text-[0.85rem] font-bold text-ink-soft">{pedido.loja}</p>
-        <h1 className="font-display text-[1.6rem]">Pagar com cartão</h1>
-        <p className="mt-2 text-[1.2rem] font-extrabold">Total: {formatMoney(pedido.total)}</p>
-        {pedido.situacao === "aberto" && chave ? (
-          <PagarCartao token={token} chave={chave} total={pedido.total} />
-        ) : (
-          <p className={`mt-6 rounded-mv px-4 py-6 text-center text-sm font-bold ${situacao.cor}`}>{situacao.texto}</p>
-        )}
+      <header className="mv-navy flex min-h-16 items-center bg-mv-topo px-4 text-white lg:min-h-[72px] lg:px-6">
+        <p className="mx-auto w-full max-w-[960px] truncate font-display text-[1.15rem]">{pedido.loja}</p>
+      </header>
+      <main className="mx-auto max-w-[520px] px-4 pt-6 pb-8 lg:max-w-[1000px] lg:px-6">
+        <h1 className="font-display text-[1.6rem] leading-tight">Pagamento do pedido</h1>
+        <div className="mt-4 flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
+          <section aria-labelledby="resumo" className="rounded-mv border border-line bg-card p-4 shadow-(--mv-sombra) lg:order-2">
+            <h2 id="resumo" className="font-display text-[1.1rem]">Resumo do pedido</h2>
+            <p className="mt-3 flex justify-between border-t border-line pt-3 text-[1.15rem] font-extrabold">
+              <span>Total</span>
+              <span className="tabular-nums">{formatMoney(pedido.total)}</span>
+            </p>
+            <span className="mt-3 inline-block rounded-md bg-acao-suave px-2.5 py-1 text-[0.72rem] font-bold text-sit-entrega">Mercado Pago</span>
+          </section>
+          <section aria-labelledby="cartao" className="min-w-0 rounded-mv border border-line bg-card p-4 shadow-(--mv-sombra) lg:order-1">
+            <h2 id="cartao" className="font-display text-[1.1rem]">Pagar com cartão</h2>
+            {pedido.situacao === "aberto" && chave ? (
+              <PagarCartao token={token} chave={chave} total={pedido.total} />
+            ) : (
+              <p className={`mt-4 rounded-mv px-4 py-6 text-center text-sm font-bold ${situacao.cor}`}>{situacao.texto}</p>
+            )}
+          </section>
+        </div>
         <FeitoComMesaViva className="pt-8" />
-      </div>
+      </main>
     </div>
   );
 }

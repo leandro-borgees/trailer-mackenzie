@@ -12,7 +12,7 @@ import { botaoPrincipal, botaoSecundario, cartao } from "@/components/cliente/bo
 import { IconCart, IconUser } from "@/components/icons";
 import { guardarPixPendente } from "@/lib/cart/pix-pendente";
 import { useCarrinhoPago } from "@/components/cliente/useCarrinhoPago";
-import { chaveDoItem, useCarrinho } from "@/lib/cart/cart-context";
+import { chaveDoItem, precoUnitarioItem, useCarrinho } from "@/lib/cart/cart-context";
 import { usePedidos } from "@/lib/pedidos/pedidos-store";
 import { useLoja } from "@/lib/loja/loja-context";
 import { modoDemo } from "@/lib/mock/demo/modo";
@@ -25,6 +25,10 @@ import type { MetodoPagamento } from "@/lib/pagamento/tipos";
 import { BrickPagamento, type ClienteMercadoPago } from "./BrickPagamento";
 import { LoadingDots } from "@/components/ui/LoadingDots";
 import { EntregaSelecao, SELECAO_RETIRADA, type SelecaoEntrega } from "./EntregaSelecao";
+
+// ação principal no padrão v2 (degradê, cantos de 11px); os botões compartilhados do cliente seguem intactos
+const botaoPagar = cn(botaoPrincipal, "w-full rounded-(--mv-raio) bg-mv-primario hover:brightness-110 disabled:bg-none disabled:hover:brightness-100");
+const painel = cn(cartao, "shadow-(--mv-sombra)");
 
 interface PixEmAndamento {
   pedidoId: string;
@@ -328,39 +332,51 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
   if (pix) {
     return (
       <LojaShell>
-        <div className="mx-auto max-w-[480px] px-4 pt-6 pb-10 text-center lg:max-w-[880px]">
-          <p className="text-[0.85rem] font-bold text-ink-soft">Total a pagar</p>
-          <p className="font-display text-[2.2rem] leading-tight">{formatMoney(totalFinal)}</p>
-          <p role="status" className="mt-2 inline-flex items-center gap-2 rounded-full bg-sit-pendente-suave px-4 py-2 text-[0.85rem] font-extrabold text-sit-pendente">
-            <span aria-hidden className="h-2 w-2 animate-pulse rounded-full bg-sit-pendente motion-reduce:animate-none" />
-            Aguardando pagamento
-          </p>
+        <div className="mx-auto max-w-[480px] px-4 pt-6 pb-10 lg:max-w-[880px] lg:px-6">
+          <h1 className="font-display text-[1.6rem] leading-tight">Pagamento via Pix</h1>
+          <p className="mt-1 text-[0.9rem] text-ink-soft">Aguardando confirmação do pagamento.</p>
 
-          <div className="mt-5 lg:grid lg:grid-cols-2 lg:items-center lg:gap-8 lg:text-left">
-            <div className={cn(cartao, "mx-auto flex h-64 w-64 items-center justify-center p-3")}>
-              {pix.qrCodeImagemUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element -- vem como data URL do gateway, não é asset local.
-                <img src={pix.qrCodeImagemUrl} alt="QR code do Pix" className="h-full w-full object-contain" />
-              ) : (
-                <span className="text-sm text-ink-soft">Gerando QR code...</span>
-              )}
+          <section aria-labelledby="pix-titulo" className={cn(painel, "mt-4 p-4 lg:p-5")}>
+            <h2 id="pix-titulo" className="font-display text-[1.1rem]">Copie o código Pix</h2>
+            <div className="mt-4 lg:grid lg:grid-cols-[256px_minmax(0,1fr)] lg:items-start lg:gap-8">
+              <div className="mx-auto flex h-64 w-64 items-center justify-center rounded-mv border border-line bg-card p-3">
+                {pix.qrCodeImagemUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- vem como data URL do gateway, não é asset local.
+                  <img src={pix.qrCodeImagemUrl} alt="QR code do Pix" className="h-full w-full object-contain" />
+                ) : (
+                  <span className="text-sm text-ink-soft">Gerando QR code...</span>
+                )}
+              </div>
+              <div className="mt-4 lg:mt-0">
+                <p className="mb-1.5 text-[0.85rem] font-bold">Pix copia e cola</p>
+                <p className="rounded-mv border border-line bg-coluna px-3 py-2.5 text-[0.75rem] break-all text-ink-soft select-all">{pix.qrCodeTexto}</p>
+                <button type="button" onClick={copiarCodigoPix} className={cn(botaoPagar, "mt-3")}>
+                  {copiado ? "Código copiado" : "Copiar código Pix"}
+                </button>
+                <p className="mt-4 flex justify-between border-t border-line pt-3 text-[1.1rem] font-extrabold">
+                  <span>Total a pagar</span>
+                  <span className="tabular-nums">{formatMoney(totalFinal)}</span>
+                </p>
+                <p className="mt-2 flex items-center justify-between gap-3 text-[0.9rem]">
+                  <span>Status</span>
+                  <span role="status" className="inline-flex items-center gap-2 rounded-full bg-sit-pendente-suave px-3 py-1.5 text-[0.8rem] font-extrabold text-sit-pendente">
+                    <span aria-hidden className="h-2 w-2 animate-pulse rounded-full bg-sit-pendente motion-reduce:animate-none" />
+                    Aguardando pagamento
+                  </span>
+                </p>
+              </div>
             </div>
-            <div>
-              <button type="button" onClick={copiarCodigoPix} className={cn(botaoPrincipal, "mt-5 w-full lg:mt-0")}>
-                {copiado ? "Código copiado" : "Copiar código Pix"}
-              </button>
-              <p className="mt-2 text-[0.75rem] break-all text-ink-soft select-all">{pix.qrCodeTexto}</p>
-              <ol className="mt-4 list-decimal space-y-1 pl-5 text-left text-[0.9rem]">
-                <li>Abra o app do seu banco e escolha Pix.</li>
-                <li>Escaneie o QR code ou cole o código copiado.</li>
-                <li>Deixe esta tela aberta: o pedido é confirmado sozinho.</li>
-              </ol>
-              <Link href={href(`/pedido/${pix.pedidoId}`)} className={cn(botaoSecundario, "mt-5 w-full")}>
-                Já paguei, ver meu pedido
-              </Link>
-              <p className="mt-2 text-[0.78rem] text-ink-soft">Copie o código antes de sair: ele só aparece nesta tela.</p>
-            </div>
-          </div>
+            <ol className="mt-4 list-decimal space-y-1 border-t border-line pt-4 pl-5 text-[0.9rem]">
+              <li>Abra o app do seu banco e escolha Pix.</li>
+              <li>Escaneie o QR code ou cole o código copiado.</li>
+              <li>Deixe esta tela aberta: o pedido é confirmado sozinho.</li>
+            </ol>
+          </section>
+
+          <Link href={href(`/pedido/${pix.pedidoId}`)} className={cn(botaoSecundario, "mt-4 w-full rounded-(--mv-raio)")}>
+            Já paguei, ver meu pedido
+          </Link>
+          <p className="mt-2 text-center text-[0.78rem] text-ink-soft">Copie o código antes de sair: ele só aparece nesta tela.</p>
         </div>
       </LojaShell>
     );
@@ -372,7 +388,27 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
     cn("flex min-h-16 items-center gap-3 rounded-mv border bg-card px-3.5 py-3 text-left", ativo ? "border-acao ring-1 ring-acao" : "border-line");
 
   const totais = (
-    <div className={cn(cartao, "p-4")}>
+    <div className={cn(painel, "p-4")}>
+      {!resumo && (
+        <>
+          <h2 className="font-display text-[1.1rem]">Resumo do pedido</h2>
+          <ul className="my-3 divide-y divide-line border-b border-line">
+            {itens.map((i) => (
+              <li key={chaveDaLinha(i)} className="flex items-center gap-3 py-2.5 text-[0.88rem]">
+                {i.produto.imagem_url && (
+                  // eslint-disable-next-line @next/next/no-img-element -- foto do catálogo da loja
+                  <img src={i.produto.imagem_url} alt="" className="h-10 w-10 flex-none rounded-lg object-cover" />
+                )}
+                <span className="min-w-0 flex-1">
+                  {i.quantidade}× {i.produto.nome}
+                  {i.tamanho ? ` (${i.tamanho.nome})` : ""}
+                </span>
+                <span className="flex-none tabular-nums">{formatMoney(precoUnitarioItem(i) * i.quantidade)}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       {selecao.modo === "entrega" && (
         <>
           <p className="flex justify-between pb-1.5 text-[0.9rem] text-ink-soft">
@@ -401,7 +437,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
     <LojaShell>
       <div className={cn("mx-auto max-w-[640px]", vazio ? "pb-24" : "pb-28 lg:max-w-[1040px] lg:pb-10")}>
         <Topo
-          titulo={resumo ? "Seu carrinho" : "Pagamento"}
+          titulo={resumo ? "Finalizar pedido" : "Pagamento"}
           voltar={resumo ? href("/cardapio") : () => setEtapa("resumo")}
           acao={
             resumo && !vazio ? (
@@ -411,6 +447,8 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
             ) : undefined
           }
         />
+
+        {!vazio && <p className="-mt-1 px-4 pb-3 text-[0.9rem] text-ink-soft lg:px-6">Confira os dados antes de pagar.</p>}
 
         {confirmarLimpar && !vazio && (
           <div role="alertdialog" aria-label="Esvaziar carrinho" className={cn(cartao, "mx-4 mb-3 flex flex-wrap items-center gap-2 p-3 lg:mx-6")}>
@@ -437,10 +475,10 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
           </div>
         )}
 
-        <div className={cn("flex flex-col gap-3 px-4 lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-5 lg:px-6", vazio && "!hidden")}>
-          <div className="flex min-w-0 flex-col gap-3">
-            {resumo && !vazio && (
-              <div className={cn(cartao, "px-4")}>
+        <div className={cn("flex flex-col gap-3 px-4 lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-5 lg:gap-y-3 lg:px-6", vazio && "!hidden")}>
+          {resumo && !vazio && (
+              <section aria-label="Resumo do pedido" className={cn(painel, "px-4 lg:col-start-2 lg:row-start-1")}>
+                <h2 className="pt-4 font-display text-[1.1rem]">Resumo do pedido</h2>
                 <ul className="divide-y divide-line">
                   {itens.map((i) => (
                     <LinhaItem key={chaveDaLinha(i)} item={i} />
@@ -449,13 +487,15 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
                 <Link href={href("/cardapio")} className="flex min-h-12 items-center border-t border-line text-[0.9rem] font-extrabold text-acao no-underline">
                   + Adicionar mais itens
                 </Link>
-              </div>
-            )}
+              </section>
+          )}
+
+          <div className="flex min-w-0 flex-col gap-3 lg:col-start-1 lg:row-span-2 lg:row-start-1">
 
             {/* fica montado também no pagamento: se o frete mudar, é ele que cota de novo */}
             {!vazio && entrega && (
               <EntregaSelecao
-                className={cn(!resumo && "hidden")}
+                className={cn("shadow-(--mv-sombra)", !resumo && "hidden")}
                 lojaSlug={lojaSlug}
                 subtotal={total}
                 pedidoMinimo={entrega.pedidoMinimo}
@@ -466,7 +506,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
               />
             )}
             {resumo && !entrega && (
-              <div className={cn(cartao, "p-4")}>
+              <div className={cn(painel, "p-4")}>
                 <h2 className="font-display text-[1.1rem]">Retirada no local</h2>
                 <p className="mt-1 text-[0.85rem] text-ink-soft">
                   {enderecoRetirada ? `${enderecoRetirada}. ` : ""}Pronto em cerca de {tempoPreparo} min.
@@ -475,7 +515,11 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
             )}
 
             {!resumo && (
-              <div>
+              <div className={cn(painel, "p-4")}>
+                <div className="mb-3 flex items-center justify-between gap-3">
+                  <h2 className="font-display text-[1.1rem]">Forma de pagamento</h2>
+                  <span className="rounded-md bg-acao-suave px-2.5 py-1 text-[0.72rem] font-bold text-sit-entrega">Mercado Pago</span>
+                </div>
                 <div role="radiogroup" aria-label="Forma de pagamento" className="grid grid-cols-2 gap-2">
                   {(
                     [
@@ -544,7 +588,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
           </div>
 
           {!vazio && (
-            <div className="flex flex-col gap-3 lg:sticky lg:top-20">
+            <div className={cn("flex flex-col gap-3 lg:sticky lg:top-20 lg:col-start-2", resumo ? "lg:row-start-2" : "lg:row-start-1")}>
               {totais}
               {(resumo || metodo === "pix") && (
                 <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-card px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))] lg:static lg:border-0 lg:bg-transparent lg:p-0">
@@ -553,7 +597,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
                       type="button"
                       onClick={irParaPagamento}
                       disabled={verificandoLogin || !selecao.pronta || !aberta}
-                      className={cn(botaoPrincipal, "w-full")}
+                      className={botaoPagar}
                     >
                       {!aberta
                         ? "Loja fechada agora"
@@ -564,7 +608,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
                             : `Continuar · ${formatMoney(totalFinal)}`}
                     </button>
                   ) : (
-                    <button type="button" onClick={pagarPixMercadoPago} disabled={enviando || !selecao.pronta || !aberta} className={cn(botaoPrincipal, "w-full")}>
+                    <button type="button" onClick={pagarPixMercadoPago} disabled={enviando || !selecao.pronta || !aberta} className={botaoPagar}>
                       {enviando ? "Gerando Pix..." : `Gerar Pix · ${formatMoney(totalFinal)}`}
                     </button>
                   )}
@@ -592,7 +636,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
                   setTaxaNova(null);
                   setErro(null);
                 }}
-                className={cn(botaoPrincipal, "w-full")}
+                className={botaoPagar}
               >
                 Aceitar o novo total
               </button>
@@ -626,7 +670,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
               <button
                 type="button"
                 onClick={() => router.push(`/login?next=${encodeURIComponent(href("/pagamento"))}`)}
-                className={cn(botaoPrincipal, "w-full")}
+                className={botaoPagar}
               >
                 Entrar
               </button>

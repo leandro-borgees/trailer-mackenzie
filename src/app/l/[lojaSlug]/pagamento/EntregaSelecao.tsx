@@ -226,7 +226,7 @@ export function EntregaSelecao({
 
   return (
     <div className={cn(cartao, "p-4", className)}>
-      <h2 className="mb-3 font-display text-[1.1rem]">Como você quer receber?</h2>
+      <h2 className="mb-3 font-display text-[1.1rem]">Entrega ou retirada</h2>
       <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Como receber o pedido">
         {(
           [
