@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { AlertTriangle, Bike, CircleCheck, History, Maximize, Package, X } from "lucide-react";
 import { Indicadores, PageHeader } from "@/components/admin/mesaviva/shared";
 import { OrigemBadge } from "@/components/admin/mesaviva/origem-badge";
@@ -54,7 +55,8 @@ export function CentralEntregas({
   itens,
   pontoLoja,
   agora,
-  entreguesHoje,
+  periodo,
+  entregues,
   entreguesOntem,
   mediana,
   amostra,
@@ -65,11 +67,12 @@ export function CentralEntregas({
   itens: ItemEntrega[];
   pontoLoja: { lat: number; lng: number; nome: string } | null;
   agora: number;
-  entreguesHoje: number;
-  entreguesOntem: number;
+  periodo: number;
+  entregues: number;
+  entreguesOntem: number | null;
   mediana: number | null;
   amostra: string;
-  retiradas: number;
+  retiradas: { id: string; numero: string; cliente: string }[];
   csv: (string | number)[][];
 }) {
   const [canal, setCanal] = useState("");
@@ -77,6 +80,7 @@ export function CentralEntregas({
   const [busca, setBusca] = useState("");
   const [escolhido, setEscolhido] = useState<string | null>(null);
   const [aba, setAba] = useState<"lista" | "mapa">("lista");
+  const router = useRouter();
   const base = `/l/${lojaSlug}/gestao/pedidos`;
 
   const termo = busca.trim().toLowerCase();
@@ -105,7 +109,8 @@ export function CentralEntregas({
   const contar = (f: (e: ItemEntrega) => boolean) => itens.filter(f).length;
   const filtrar = (s: Situacao) => () => setSituacao((atual) => (atual === s ? "" : s));
   const atrasadas = contar((e) => e.atrasadaMin > 0);
-  const dif = entreguesHoje - entreguesOntem;
+  const dif = entreguesOntem === null ? null : entregues - entreguesOntem;
+  const nomePeriodo = periodo === 1 ? "hoje" : `em ${periodo} dias`;
 
   return (
     <div className="space-y-4">
@@ -123,7 +128,7 @@ export function CentralEntregas({
           </div>
         }
       />
-      <div className="grid gap-2 sm:grid-cols-[1fr_12rem_12rem]">
+      <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-[1fr_12rem_12rem_11rem]">
         <input type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar pedido, cliente ou entregador" aria-label="Buscar entrega" className={campo} />
         <select value={canal} onChange={(e) => setCanal(e.target.value)} aria-label="Canal" className={campo}>
           <option value="">Todos os canais</option>
@@ -140,6 +145,11 @@ export function CentralEntregas({
           <option value="atrasada">Atrasadas</option>
           <option value="preparo">Atrasadas no preparo</option>
         </select>
+        <select value={periodo} onChange={(e) => router.replace(`?periodo=${e.target.value}`, { scroll: false })} aria-label="Período das entregas concluídas" className={campo}>
+          <option value={1}>Concluídas: hoje</option>
+          <option value={7}>Concluídas: 7 dias</option>
+          <option value={30}>Concluídas: 30 dias</option>
+        </select>
       </div>
 
       <Indicadores
@@ -147,7 +157,7 @@ export function CentralEntregas({
           { rotulo: "Aguardando coleta", valor: contar((e) => e.situacao === "coleta"), ativo: situacao === "coleta", onClick: filtrar("coleta") },
           { rotulo: "Em rota", valor: contar((e) => e.situacao === "rota"), ativo: situacao === "rota", onClick: filtrar("rota") },
           { rotulo: "Atrasadas", valor: atrasadas, detalhe: "já contadas nas outras", situacao: atrasadas ? "erro" : undefined, ativo: situacao === "atrasada", onClick: filtrar("atrasada") },
-          { rotulo: "Entregues hoje", valor: entreguesHoje, detalhe: `${dif >= 0 ? "+" : ""}${dif} que ontem, mesma hora` },
+          { rotulo: `Entregues ${nomePeriodo}`, valor: entregues, detalhe: dif === null ? undefined : dif === 0 ? "igual a ontem, mesma hora" : `${dif > 0 ? "+" : ""}${dif} que ontem, mesma hora` },
         ]}
       />
 
@@ -178,7 +188,7 @@ export function CentralEntregas({
                   <button
                     type="button"
                     aria-pressed={sel?.id === e.id}
-                    onClick={() => escolher(e.id)}
+                    onClick={() => (escolher(e.id), sel?.id !== e.id && setAba("mapa"))}
                     className={cn("w-full rounded-lg border p-3 text-left transition-colors", sel?.id === e.id ? "border-navy bg-admin-muted ring-1 ring-navy" : "border-admin-border hover:bg-admin-muted")}
                   >
                     <span className="flex flex-wrap items-center justify-between gap-2">
@@ -220,9 +230,11 @@ export function CentralEntregas({
             <>
               <button
                 type="button"
+                hidden={typeof document !== "undefined" && !document.fullscreenEnabled}
+                suppressHydrationWarning
                 aria-label="Tela cheia"
                 onClick={(ev) => (document.fullscreenElement ? document.exitFullscreen() : ev.currentTarget.parentElement?.requestFullscreen())}
-                className="absolute right-2.5 top-28 z-[500] grid size-11 place-items-center rounded-lg border border-admin-border bg-white shadow-sm"
+                className="absolute right-2.5 top-28 z-[500] grid size-11 place-items-center rounded-lg border [&[hidden]]:hidden border-admin-border bg-white shadow-sm"
               >
                 <Maximize className="size-5" />
               </button>
@@ -236,7 +248,7 @@ export function CentralEntregas({
             </>
           )}
           {sel && (
-            <div key={sel.id} className="mv-entrou absolute inset-x-2 bottom-2 z-[600] max-h-[70%] overflow-y-auto rounded-mv border border-admin-border bg-admin-card p-4 shadow-lg lg:inset-auto lg:left-3 lg:top-3 lg:w-80">
+            <div key={sel.id} className="mv-entrou fixed inset-x-2 bottom-20 z-[600] max-h-[55dvh] overflow-y-auto rounded-mv border border-admin-border bg-admin-card p-4 shadow-lg lg:absolute lg:inset-auto lg:left-3 lg:top-3 lg:max-h-[70%] lg:w-80">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <p className="flex items-center gap-2 font-extrabold">
@@ -272,12 +284,23 @@ export function CentralEntregas({
 
       <p className="flex flex-wrap items-center gap-x-6 gap-y-1 rounded-mv border border-admin-border bg-admin-card px-4 py-3 text-sm">
         <span>
-          Tempo mediano de entrega hoje: <b>{mediana === null ? "sem dados" : `${mediana} min`}</b> <span className="text-admin-muted-foreground">({amostra})</span>
+          Tempo mediano de entrega {nomePeriodo}: <b>{mediana === null ? "sem dados" : `${mediana} min`}</b> <span className="text-admin-muted-foreground">({amostra})</span>
         </span>
-        <Link href={base} className="inline-flex min-h-11 items-center font-bold underline">
-          Retiradas aguardando: {retiradas}
-        </Link>
       </p>
+      {retiradas.length > 0 && (
+        <details className="rounded-mv border border-admin-border bg-admin-card px-4 text-sm">
+          <summary className="min-h-11 cursor-pointer py-3 font-bold">Retiradas aguardando: {retiradas.length}</summary>
+          <ul className="divide-y divide-admin-border pb-2">
+            {retiradas.map((r) => (
+              <li key={r.id}>
+                <Link href={`${base}?pedido=${r.id}`} className="flex min-h-11 items-center gap-2 underline">
+                  <b>{r.numero}</b> {r.cliente}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
     </div>
   );
 }

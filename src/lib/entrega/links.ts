@@ -116,10 +116,24 @@ const loja = { lat: -23.5329, lng: -46.7493 };
 const casa = { lat: -23.54, lng: -46.74 };
 const demoBase = { numero: "c9778448", loja: "Lanches Demonstração", telefoneLoja: "1140000000", pontoLoja: loja, destino: casa, rota: null, itens: [{ quantidade: 1, nome: "Duplo Bacon" }] };
 
-export function demoAcompanhamento(): Acompanhamento | null {
-  if (!modoDemo) return null;
+/** `demo` é a entrega em rota; `demo-<estado>` mostra os outros estados (só na demonstração). */
+export function demoAcompanhamento(token: string | null): Acompanhamento | null {
+  if (!modoDemo || !token?.startsWith("demo")) return null;
   const ha = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
-  return { ...demoBase, estado: "rota", criadoEm: ha(35), previsao: new Date(Date.now() + 12 * 60_000).toISOString(), saiuEm: ha(8), concluidoEm: null, responsavel: "Marcos", entregador: { lat: -23.5362, lng: -46.7446, atualizado_em: ha(0.2) }, rastreioOficial: null };
+  const d: Acompanhamento = { ...demoBase, estado: "rota", criadoEm: ha(35), previsao: new Date(Date.now() + 12 * 60_000).toISOString(), saiuEm: ha(8), concluidoEm: null, responsavel: "Marcos", entregador: { lat: -23.5362, lng: -46.7446, atualizado_em: ha(0.2) }, rastreioOficial: null };
+  const fim = { pontoLoja: null, destino: null, entregador: null, previsao: null };
+  const casos: Record<string, Partial<Acompanhamento>> = {
+    demo: {},
+    "demo-preparo": { estado: "preparando", saiuEm: null, entregador: null },
+    "demo-entregue": { ...fim, estado: "entregue", concluidoEm: ha(2) },
+    "demo-cancelado": { ...fim, estado: "cancelado" },
+    "demo-sem-gps": { entregador: null },
+    "demo-sem-sinal": { entregador: { lat: -23.5362, lng: -46.7446, atualizado_em: ha(6) } },
+    "demo-sem-mapa": { pontoLoja: null, destino: null, entregador: null },
+    "demo-atrasado": { previsao: ha(20) },
+    "demo-oficial": { entregador: null, rastreioOficial: "https://example.com/rastreio" },
+  };
+  return casos[token] ? { ...d, ...casos[token] } : null;
 }
 
 export function demoEntregador(): DadosEntregador | null {

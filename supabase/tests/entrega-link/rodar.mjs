@@ -33,7 +33,7 @@ await q(`
   grant usage on schema public to anon, authenticated, service_role;
   create function is_admin_da_loja(p uuid) returns boolean language sql stable as $$ select false $$;
   create table pedidos (id uuid primary key default gen_random_uuid(), loja_id uuid default gen_random_uuid(), tipo_entrega text, status text,
-    entrega_status text, entrega_dados jsonb, atualizado_em timestamptz default now());
+    entrega_status text, origem text default 'proprio', entrega_dados jsonb, atualizado_em timestamptz default now());
 `);
 await q(ler("2026-12-30_entrega_link_entregador.sql"));
 let passou = 0; const falhas = [];
@@ -49,6 +49,9 @@ ok("conclui em rota", (await entregar(a)) === "ok");
 ok("vira retirado/entregue", (await q("select status||'/'||entrega_status s from pedidos where id=$1", [a]))[0].s === "retirado/entregue");
 ok("clique duplo", (await entregar(a)) === "ja_entregue");
 ok("problema depois de encerrado é recusado", !(await ocorrencia(a)));
+const deFora = await novo("entrega", "finalizado", "a_caminho");
+await q("update pedidos set origem='ifood' where id=$1", [deFora]);
+ok("pedido do iFood não conclui pelo link", (await entregar(deFora)) === "indisponivel");
 ok("cancelado não conclui", (await entregar(await novo("entrega", "cancelado", "a_caminho"))) === "indisponivel");
 ok("sem sair não conclui", (await entregar(await novo("entrega", "finalizado", "aguardando_despacho"))) === "indisponivel");
 ok("retirada não conclui", (await entregar(await novo("retirada", "finalizado", "a_caminho"))) === "indisponivel");

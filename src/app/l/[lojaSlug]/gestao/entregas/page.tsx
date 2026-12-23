@@ -15,8 +15,9 @@ import { numeroDoPedido, tempos } from "@/lib/operacao/visoes";
 import { addDias, dataSP, inicioDoDiaSPemUTC } from "@/lib/fuso";
 import { CentralEntregas, type ItemEntrega } from "./CentralEntregas";
 
-export default async function Entregas({ params }: { params: Promise<{ lojaSlug: string }> }) {
+export default async function Entregas({ params, searchParams }: { params: Promise<{ lojaSlug: string }>; searchParams: Promise<{ periodo?: string }> }) {
   const { lojaSlug } = await params;
+  const periodo = [7, 30].includes(Number((await searchParams).periodo)) ? Number((await searchParams).periodo) : 1;
   const loja = await getLojaPorSlug(lojaSlug);
   if (!loja) notFound();
 
@@ -30,8 +31,8 @@ export default async function Entregas({ params }: { params: Promise<{ lojaSlug:
 
   const entregues = pedidos.filter((p) => p.status === "retirado" && modalidade(p) !== "retirada" && p.concluido_em);
   const entre = (de: number, ate: number) => entregues.filter((p) => Date.parse(p.concluido_em!) >= de && Date.parse(p.concluido_em!) < ate);
-  const deHoje = entre(hoje, agora + 1);
-  const rotaT = tempos(deHoje.map((p) => [p.saiu_em, p.concluido_em]));
+  const doPeriodo = entre(addDias(new Date(hoje), 1 - periodo).getTime(), agora + 1);
+  const rotaT = tempos(doPeriodo.map((p) => [p.saiu_em, p.concluido_em]));
 
   const itens: ItemEntrega[] = await Promise.all(
     ativas.map(async ({ pedido: p, situacao, prazo, atrasadaMin }) => {
@@ -68,12 +69,13 @@ export default async function Entregas({ params }: { params: Promise<{ lojaSlug:
         itens={itens}
         pontoLoja={posicoes.loja ? { ...posicoes.loja, nome: loja.nome } : null}
         agora={agora}
-        entreguesHoje={deHoje.length}
-        entreguesOntem={entre(ontem, agora - 86_400_000).length}
+        periodo={periodo}
+        entregues={doPeriodo.length}
+        entreguesOntem={periodo === 1 ? entre(ontem, agora - 86_400_000).length : null}
         mediana={rotaT.mediana}
         amostra={`${rotaT.amostra} de ${rotaT.total} com horário`}
-        retiradas={pedidos.filter((p) => etapaDoPedido(p) === "pronto" && modalidade(p) === "retirada").length}
-        csv={[["Pedido", "Cliente", "Situação", "Modalidade", "Criado", "Valor"], ...[...ativas.map((e) => e.pedido), ...deHoje].map((p) => [numeroDoPedido(p), p.cliente_nome, p.status, rotuloModalidade(p), p.criado_em, Number(p.valor_total)])]}
+        retiradas={pedidos.filter((p) => etapaDoPedido(p) === "pronto" && modalidade(p) === "retirada").map((p) => ({ id: p.id, numero: numeroDoPedido(p), cliente: p.cliente_nome }))}
+        csv={[["Pedido", "Cliente", "Situação", "Modalidade", "Criado", "Valor"], ...[...ativas.map((e) => e.pedido), ...doPeriodo].map((p) => [numeroDoPedido(p), p.cliente_nome, p.status, rotuloModalidade(p), p.criado_em, Number(p.valor_total)])]}
       />
     </AppShell>
   );

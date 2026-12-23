@@ -20,6 +20,8 @@ declare
 begin
   select * into p from pedidos where id = p_pedido for update;
   if p.id is null or p.tipo_entrega <> 'entrega' then return 'indisponivel'; end if;
+  -- pedido do iFood/99 se conclui pelo canal, nunca pelo link
+  if coalesce(p.origem, 'proprio') <> 'proprio' then return 'indisponivel'; end if;
   if p.status = 'retirado' and p.entrega_status = 'entregue' then return 'ja_entregue'; end if;
   if p.status <> 'finalizado' or p.entrega_status is distinct from 'a_caminho' then return 'indisponivel'; end if;
   -- entregador do iFood chamado: quem conclui é o iFood

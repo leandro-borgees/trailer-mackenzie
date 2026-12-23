@@ -9,7 +9,7 @@ const semCache = { "Cache-Control": "private, no-store" };
 export async function GET(request: Request) {
   const token = new URL(request.url).searchParams.get("token");
   if (modoDemo) {
-    const d = token === "demo" ? demoAcompanhamento() : null;
+    const d = demoAcompanhamento(token);
     return d ? NextResponse.json(d, { headers: semCache }) : NextResponse.json({ error: "Link inválido ou vencido." }, { status: 410 });
   }
   const pedidoId = lerTokenCliente(token);

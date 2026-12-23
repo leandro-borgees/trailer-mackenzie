@@ -121,6 +121,7 @@ export function AcompanharView({ token }: { token: string }) {
   ];
   const temMapa = !acabou && !d.rastreioOficial && pontos.length > 0;
   const loja = d.telefoneLoja;
+  const passou = !!d.previsao && Date.parse(d.previsao) + 5 * 60_000 < agora;
 
   return (
     <main className={cn("mx-auto min-h-dvh max-w-md bg-white text-navy", temMapa && "lg:max-w-5xl")}>
@@ -152,7 +153,9 @@ export function AcompanharView({ token }: { token: string }) {
               <p className="flex items-center gap-2 text-sm font-bold">
                 <Clock className="size-5" /> Previsão de chegada
               </p>
-              {d.previsao ? (
+              {passou ? (
+                <p className="mt-1 text-lg font-extrabold">Passou do horário previsto. Se precisar, fale com a loja.</p>
+              ) : d.previsao ? (
                 <p className="mt-1 text-4xl font-extrabold tabular-nums tracking-tight">{formatarJanelaHorario(d.previsao).replace(" e ", " – ")}</p>
               ) : (
                 <p className="mt-1 text-lg font-extrabold">Ainda não disponível</p>

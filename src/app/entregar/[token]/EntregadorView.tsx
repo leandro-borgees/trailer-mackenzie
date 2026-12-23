@@ -45,12 +45,14 @@ export function EntregadorView({ token, dados }: { token: string; dados: DadosEn
   const [problema, setProblema] = useState(false);
   const [ocupado, setOcupado] = useState(false);
   const [aviso, setAviso] = useState("");
+  const [registrado, setRegistrado] = useState(false);
   const [entregue, setEntregue] = useState(false);
 
   async function enviarAcao(caminho: string, corpo: object): Promise<boolean> {
     if (ocupado) return false;
     setOcupado(true);
     setAviso("");
+    setRegistrado(false);
     try {
       const r = await fetch(`/api/entrega/rastreio/${caminho}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token, ...corpo }) });
       if (r.ok) return true;
@@ -218,7 +220,7 @@ export function EntregadorView({ token, dados }: { token: string; dados: DadosEn
           <div className="mt-4 flex flex-col gap-2.5">
             {!ligado && (
               <Button type="button" onClick={iniciar} className="h-14 w-full rounded-xl text-base">
-                <Navigation /> Iniciar entrega
+                <Navigation /> Compartilhar localização
               </Button>
             )}
             <Button asChild variant={ligado ? "default" : "outline"} className="h-14 w-full rounded-xl text-base">
@@ -249,6 +251,7 @@ export function EntregadorView({ token, dados }: { token: string; dados: DadosEn
                 </li>
               ))}
             </ul>
+            {registrado && <p role="status" className="mt-3 rounded-lg bg-sit-pronto-suave px-3 py-2 text-sm font-bold">Registrado. Ligue para a loja para combinar o que fazer.</p>}
             {aviso && <p role="alert" className="mt-3 rounded-lg bg-sit-erro-suave px-3 py-2 text-sm font-bold text-sit-erro">{aviso}</p>}
             {dados.podeConcluir ? (
               confirmando ? (
@@ -294,7 +297,7 @@ export function EntregadorView({ token, dados }: { token: string; dados: DadosEn
                         onClick={async () => {
                           if (await enviarAcao("ocorrencia", { motivo })) {
                             setProblema(false);
-                            setAviso("Registrado. Ligue para a loja para combinar o que fazer.");
+                            setRegistrado(true);
                           }
                         }}
                         className="h-auto min-h-12 whitespace-normal rounded-xl py-2"
