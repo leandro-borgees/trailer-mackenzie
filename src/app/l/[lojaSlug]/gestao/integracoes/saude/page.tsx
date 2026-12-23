@@ -32,7 +32,7 @@ export default async function SaudeCanais({ params }: { params: Promise<{ lojaSl
   const taxas = (resumo?.grupos ?? []).map((g) => ({ g, nome: `${nomeOrigem(g.canal)}${g.gateway ? ` · ${g.gateway.startsWith("mercado") ? "Mercado Pago" : g.gateway}` : ""}` }));
   const repasses = [...new Set((conciliacao?.repasses ?? []).map((r) => r.origem))].map((origem) => {
     const l = conciliacao!.repasses.filter((r) => r.origem === origem);
-    const soma = (f: (r: (typeof l)[number]) => number | null) => l.reduce((s, r) => s + (f(r) ?? 0), 0) / 100;
+    const soma = (f: (r: (typeof l)[number]) => number | null) => (l.every((r) => f(r) === null) ? null : l.reduce((s, r) => s + (f(r) ?? 0), 0) / 100);
     return { origem, total: l.length, esperado: soma((r) => r.esperadoCentavos), confirmado: soma((r) => r.confirmadoCentavos), pendentes: l.filter((r) => r.status === "vencido" || r.status === "diferenca").length };
   });
   const canais = [...new Set(pedidos.map((p) => p.origem ?? "proprio"))].map((origem) => {
@@ -89,7 +89,7 @@ export default async function SaudeCanais({ params }: { params: Promise<{ lojaSl
             ) : (
               <ul className={listaCls}>
                 {taxas.map(({ g, nome }) => (
-                  <Linha key={g.chave} titulo={nome} detalhe={g.taxasPendentes ? `${g.taxasPendentes} venda(s) sem taxa informada` : `sobre ${formatMoney(g.brutoCentavos / 100)} em vendas`} fim={formatMoney((g.taxasCentavos + (g.comissaoCentavos ?? 0)) / 100)} />
+                  <Linha key={g.chave} titulo={nome} detalhe={g.taxasPendentes ? `${g.taxasPendentes} venda(s) sem taxa informada` : `sobre ${formatMoney(g.brutoCentavos / 100)} em vendas`} fim={g.taxasPendentes >= g.pedidos && !g.taxasCentavos && !g.comissaoCentavos ? "não informado" : formatMoney((g.taxasCentavos + (g.comissaoCentavos ?? 0)) / 100)} />
                 ))}
               </ul>
             )}
@@ -100,7 +100,7 @@ export default async function SaudeCanais({ params }: { params: Promise<{ lojaSl
             ) : (
               <ul className={listaCls}>
                 {repasses.map((r) => (
-                  <Linha key={r.origem} href={`${base}/financas?aba=conciliacao`} titulo={r.origem === "ifood" ? "iFood" : r.origem === "99food" ? "99Food" : r.origem === "banco" ? "Banco" : "Gateway de pagamento"} detalhe={`${r.total} repasses · confirmado ${formatMoney(r.confirmado)} · ${r.pendentes} a resolver`} fim={formatMoney(r.esperado)} erro={r.pendentes > 0} />
+                  <Linha key={r.origem} href={`${base}/financas?aba=conciliacao`} titulo={r.origem === "ifood" ? "iFood" : r.origem === "99food" ? "99Food" : r.origem === "banco" ? "Banco" : "Gateway de pagamento"} detalhe={`${r.total} repasses · confirmado ${r.confirmado === null ? "não informado" : formatMoney(r.confirmado)} · ${r.pendentes} a resolver`} fim={r.esperado === null ? "não informado" : formatMoney(r.esperado)} erro={r.pendentes > 0} />
                 ))}
               </ul>
             )}
