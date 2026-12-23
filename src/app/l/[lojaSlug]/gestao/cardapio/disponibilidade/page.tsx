@@ -1,3 +1,4 @@
+import { BaixarCsv } from "@/components/admin/visoes/BaixarCsv";
 import { notFound } from "next/navigation";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { Indicadores, PageHeader } from "@/components/admin/mesaviva/shared";
@@ -39,7 +40,7 @@ export default async function Disponibilidade({ params }: { params: Promise<{ lo
   return (
     <AppShell lojaSlug={lojaSlug} nomeLoja={loja.nome}>
       <div className="space-y-6">
-        <PageHeader title="Disponibilidade do cardápio" description="Tudo que está fora do ar ou perto de sair, num lugar só. Pausar e editar continuam em Produtos e Estoque." />
+        <PageHeader title="Disponibilidade do cardápio" description="Tudo que está fora do ar ou perto de sair, num lugar só. Pausar e editar continuam em Produtos e Estoque." action={<BaixarCsv nome="disponibilidade" linhas={[["Situação", "Produto"], ...([["Falta ingrediente", faltaIngrediente.map((p) => p.nome)], ["Sem unidades", semSaldo.map((p) => p.nome)], ["Pausado", pausados.map((p) => p.nome)], ["Acabando", acabando.map((p) => p.nome)], ["Rascunho", rascunhos.map((p) => p.nome)], ["Sem foto", semFoto.map((p) => p.nome)]] as [string, string[]][]).flatMap(([s, l]) => l.map((n) => [s, n]))]} />} />
         <Indicadores
           itens={[
             { rotulo: "Pausados à mão", valor: pausados.length, situacao: pausados.length ? "preparo" : undefined },

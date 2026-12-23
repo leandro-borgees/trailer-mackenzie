@@ -2,7 +2,7 @@
 export function Barras({ itens }: { itens: { rotulo: string; valor: number; legenda: string }[] }) {
   const max = Math.max(1, ...itens.map((i) => i.valor));
   return (
-    <div className="overflow-x-auto">
+    <div className="overflow-x-auto overflow-y-hidden">
       <ul className="flex h-64 min-w-full items-stretch gap-1.5">
         {itens.map((i, n) => (
           <li key={`${i.rotulo}-${n}`} title={`${i.rotulo}: ${i.legenda}`} className="relative flex min-w-9 max-w-20 flex-1 flex-col items-center justify-end gap-1">

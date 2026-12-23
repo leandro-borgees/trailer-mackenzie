@@ -23,7 +23,7 @@ A = rota existente promovida; B = visão nova sobre dados existentes; C = precis
 
 | Tela | Rota (`/gestao/...`) | Tipo | Fonte | Estado |
 |---|---|---|---|---|
-| Desempenho | `desempenho` | B | pedidos pagos de 90 dias | pronta |
+| Desempenho (dentro da Visão geral) | `gestao` | B | pedidos pagos de 90 dias | pronta |
 | Ocorrências | `pedidos/ocorrencias` | B | pedidos, disputas, pendências de estoque | pronta, sem falhas de integração |
 | Histórico | `pedidos/historico` | A | + modalidade, ocorrência e busca por item | pronto |
 | Produção | `producao` | B | pedidos ativos, horários gravados | pronta, sem estações |
@@ -52,10 +52,14 @@ acesso) e um recebimento de compra na `loja-teste` dentro de transação desfeit
 - Demonstração (dados fictícios): 28 rotas em `loja-teste` e `loja-vazia` respondem sem erro; sem estouro de largura nas
   telas medidas em 390, 768 e 1024 px; capturas em 1440 px de parte das telas.
 
+## Complemento (23/12)
+
+- Períodos, canal, conta e comparação agora ficam na Visão geral (`/desempenho` redireciona).
+- Relatórios ganhou Entregas, Clientes e Financeiro.
+- CSV nas telas novas de lista e relatório.
+
 ## Não feito ou não testado
 
-- Nada foi testado com login e dados reais, nem gravação pelas telas novas.
+- Nada foi testado pelas telas com login e dados reais.
 - 1920 px não foi conferido.
-- A Visão geral não mudou: períodos, canal, conta e comparação ficaram em Desempenho.
-- Sem abas de Entregas, Clientes e Financeiro dentro de Relatórios (essas visões ficam nas próprias áreas).
-- CSV só em Histórico, Relatórios, Operação e Consumo.
+- Não há estações de cozinha, mapa de entregas nem rendimento de receita.

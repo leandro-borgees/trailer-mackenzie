@@ -1,0 +1,62 @@
+import { notFound } from "next/navigation";
+import { AppShell } from "@/components/admin/mesaviva/app-shell";
+import { Indicadores, PageHeader } from "@/components/admin/mesaviva/shared";
+import { Bloco, Chips, Linha, Vazio, listaCls } from "@/components/admin/visoes/blocos";
+import { BaixarCsv } from "@/components/admin/visoes/BaixarCsv";
+import { getLojaPorSlug } from "@/lib/data/lojas";
+import { getBaseDeClientes } from "@/lib/data/clientes-base";
+import { SEGMENTOS, segmento, type Segmento } from "@/lib/operacao/analise";
+import { nomeOrigem } from "@/lib/integracoes/origens";
+import { formatMoney } from "@/lib/format";
+
+export default async function RelatorioClientes({ params, searchParams }: { params: Promise<{ lojaSlug: string }>; searchParams: Promise<{ canal?: string }> }) {
+  const { lojaSlug } = await params;
+  const { canal } = await searchParams;
+  const loja = await getLojaPorSlug(lojaSlug);
+  if (!loja) notFound();
+
+  const todos = await getBaseDeClientes(loja.id);
+  const base = canal ? todos.filter((c) => c.origem === canal) : todos;
+  const agora = new Date();
+  const total = base.reduce((s, c) => s + c.total, 0);
+  const voltaram = base.filter((c) => c.pedidos >= 2);
+  const maiores = [...base].sort((a, b) => b.total - a.total).slice(0, 20);
+  const csv = [["Nome", "Canal", "Grupo", "Pedidos", "Total", "Primeiro pedido", "Último pedido"], ...base.map((c) => [c.nome, nomeOrigem(c.origem), SEGMENTOS[segmento(c, agora)].rotulo, c.pedidos, c.total, c.primeiro, c.ultimo])];
+
+  return (
+    <AppShell lojaSlug={lojaSlug} nomeLoja={loja.nome}>
+      <div className="space-y-6">
+        <PageHeader title="Relatório de clientes" description="Todo o histórico registrado, por cliente." action={<BaixarCsv nome="relatorio-clientes" linhas={csv} />} />
+        <Chips ativo={canal ?? ""} itens={["", ...new Set(todos.map((c) => c.origem))].map((o) => ({ id: o, rotulo: o ? nomeOrigem(o) : "Todos os canais", href: o ? `?canal=${o}` : "?" }))} />
+        <Indicadores
+          itens={[
+            { rotulo: "Clientes", valor: base.length },
+            { rotulo: "Voltaram a comprar", valor: base.length ? `${Math.round((voltaram.length / base.length) * 100)}%` : "—", detalhe: `${voltaram.length} com 2 pedidos ou mais` },
+            { rotulo: "Gasto médio por cliente", valor: base.length ? formatMoney(total / base.length) : "—" },
+          ]}
+        />
+        <div className="grid gap-6 lg:grid-cols-2">
+          <Bloco titulo="Por grupo" acao={<a href={`/l/${lojaSlug}/gestao/clientes/segmentos`} className="text-sm font-bold underline">Ver segmentos</a>}>
+            <ul className={listaCls}>
+              {(Object.keys(SEGMENTOS) as Segmento[]).map((s) => {
+                const grupo = base.filter((c) => segmento(c, agora) === s);
+                return <Linha key={s} titulo={SEGMENTOS[s].rotulo} detalhe={`${grupo.length} · ${SEGMENTOS[s].criterio}`} fim={formatMoney(grupo.reduce((n, c) => n + c.total, 0))} />;
+              })}
+            </ul>
+          </Bloco>
+          <Bloco titulo="Quem mais comprou">
+            {maiores.length === 0 ? (
+              <Vazio>Nenhum cliente ainda.</Vazio>
+            ) : (
+              <ul className={listaCls}>
+                {maiores.map((c) => (
+                  <Linha key={c.id} titulo={c.nome} detalhe={`${nomeOrigem(c.origem)} · ${c.pedidos} pedidos`} fim={formatMoney(c.total)} />
+                ))}
+              </ul>
+            )}
+          </Bloco>
+        </div>
+      </div>
+    </AppShell>
+  );
+}

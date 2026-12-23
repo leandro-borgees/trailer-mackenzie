@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { useParams } from "next/navigation";
 import { VisaoDoTurno } from "@/components/admin/dashboard/VisaoDoTurno";
 import { contagemSupabase } from "@/lib/data/contagem-client";
@@ -18,7 +18,9 @@ export function AdminDashboardSupabase({
   pedidos,
   disputas,
   dadosPico,
+  periodo,
 }: {
+  periodo: ReactNode;
   pedidos: PedidoAdmin[];
   disputas: Disputa[];
   dadosPico: DadosPico;
@@ -38,6 +40,7 @@ export function AdminDashboardSupabase({
     <AdminDashboardView
       nomeLoja={nomeLoja}
       stats={stats}
+      periodo={periodo}
       turno={(encaixes) => (
         <VisaoDoTurno {...encaixes} lojaSlug={lojaSlug} pedidosIniciais={pedidos} disputasIniciais={disputas} recarregar={recarregar} dados={dadosPico} agoraInicial={agoraInicial} contagem={contagem} />
       )}

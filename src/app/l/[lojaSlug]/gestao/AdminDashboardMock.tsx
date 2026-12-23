@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
+import type { ReactNode } from "react";
 import { usePedidos } from "@/lib/pedidos/pedidos-store";
 import { useParams } from "next/navigation";
 import { AdminDashboardView } from "./AdminDashboardView";
@@ -41,7 +42,7 @@ function statsParaFaixa(pedidos: PedidoAdmin[], inicio: Date, fim: Date): Period
   return { pedidos: pedidosCount, faturamento, ticketMedio, produtoMaisVendido };
 }
 
-export function AdminDashboardMock({ nomeLoja, pedidosDemo, disputasDemo = [], vazio }: { nomeLoja: string; vazio?: boolean; pedidosDemo?: PedidoAdmin[]; disputasDemo?: Disputa[] }) {
+export function AdminDashboardMock({ nomeLoja, pedidosDemo, disputasDemo = [], vazio, periodo }: { nomeLoja: string; vazio?: boolean; pedidosDemo?: PedidoAdmin[]; disputasDemo?: Disputa[]; periodo?: ReactNode }) {
   const store = usePedidos();
   const pedidos = pedidosDemo ?? store.pedidos;
   const { lojaSlug } = useParams<{ lojaSlug: string }>();
@@ -111,6 +112,7 @@ export function AdminDashboardMock({ nomeLoja, pedidosDemo, disputasDemo = [], v
 
   return (
     <AdminDashboardView
+      periodo={periodo}
       nomeLoja={nomeLoja}
       stats={stats}
       turno={(encaixes) => vazio ? <>{encaixes.substituto}{encaixes.depois}</> : (

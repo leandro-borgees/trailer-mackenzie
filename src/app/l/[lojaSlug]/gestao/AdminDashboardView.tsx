@@ -85,7 +85,10 @@ export function AdminDashboardView({
   nomeLoja,
   stats,
   turno,
+  periodo,
 }: {
+  /** desempenho por período, abaixo da operação */
+  periodo?: ReactNode;
   nomeLoja: string;
   stats: DashboardStats;
   /** visão do turno: Agora e "Antes do pico" */
@@ -300,6 +303,7 @@ export function AdminDashboardView({
             </Link>
           </p>
         )}
+        {periodo}
       </div>
     </AppShell>
   );

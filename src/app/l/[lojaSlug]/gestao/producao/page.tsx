@@ -1,3 +1,4 @@
+import { BaixarCsv } from "@/components/admin/visoes/BaixarCsv";
 import Link from "next/link";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { notFound } from "next/navigation";
@@ -31,7 +32,7 @@ export default async function Producao({ params }: { params: Promise<{ lojaSlug:
     <AppShell lojaSlug={lojaSlug} nomeLoja={loja.nome}>
     <div className="space-y-6">
       <AtualizaSozinho />
-      <PageHeader title="Produção" description="O que a cozinha precisa fazer agora. Atualiza sozinho; marcar pronto continua na fila de Pedidos." />
+      <PageHeader title="Produção" description="O que a cozinha precisa fazer agora. Atualiza sozinho; marcar pronto continua na fila de Pedidos." action={<BaixarCsv nome="itens-a-preparar" linhas={[["Quantidade", "Item", "Detalhes", "Pedidos"], ...itens.map((i) => [i.quantidade, i.nome, i.detalhes.join(" · "), i.pedidos.length])]} />} />
       <Indicadores
         itens={[
           { rotulo: "Em preparo agora", valor: preparo.length, detalhe: `${itens.reduce((s, i) => s + i.quantidade, 0)} itens` },

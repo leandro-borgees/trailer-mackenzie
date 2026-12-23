@@ -1,3 +1,4 @@
+import { BaixarCsv } from "@/components/admin/visoes/BaixarCsv";
 import Link from "next/link";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { notFound } from "next/navigation";
@@ -73,7 +74,7 @@ export default async function Fichas({ params }: { params: Promise<{ lojaSlug: s
       <PageHeader
         title="Fichas e custos"
         description="Margem = preço atual (já com promoção, se houver) menos o custo da ficha técnica ou, sem ela, o custo digitado em Promoções. Não inclui taxas nem mão de obra."
-        action={<Link href={`/l/${lojaSlug}/gestao/estoque`} className="flex min-h-11 items-center rounded-lg border border-admin-border bg-admin-card px-4 text-sm font-bold no-underline">Editar ingredientes</Link>}
+        action={<div className="flex flex-wrap gap-2"><BaixarCsv nome="fichas-e-custos" linhas={[["Produto", "Preço", "Custo", "Margem", "Vendidos em 30 dias"], ...linhas.map((l) => [l.nome, l.preco, l.custo ?? "não informado", l.margem ?? "", l.vendas])]} /><Link href={`/l/${lojaSlug}/gestao/estoque`} className="flex min-h-11 items-center rounded-lg border border-admin-border bg-admin-card px-4 text-sm font-bold no-underline">Editar ingredientes</Link></div>}
       />
       <Indicadores
         itens={[

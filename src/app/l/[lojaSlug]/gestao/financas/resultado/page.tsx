@@ -1,3 +1,4 @@
+import { BaixarCsv } from "@/components/admin/visoes/BaixarCsv";
 import { notFound } from "next/navigation";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { PageHeader } from "@/components/admin/mesaviva/shared";
@@ -47,7 +48,7 @@ export default async function Resultado({ params, searchParams }: { params: Prom
   return (
     <AppShell lojaSlug={lojaSlug} nomeLoja={loja.nome}>
       <div className="space-y-6">
-        <PageHeader title="Resultado e caixa" description="Estimativa gerencial com o que está registrado no sistema. Não substitui a contabilidade." />
+        <PageHeader title="Resultado e caixa" description="Estimativa gerencial com o que está registrado no sistema. Não substitui a contabilidade." action={<BaixarCsv nome="resultado" linhas={[["Linha", "Valor"], ["Vendas pagas", vendas], ["Outras receitas", outras], ["Custo das mercadorias", -custo.total], ...despesas.map((d) => [d.categoria, -d.valor]), ["Resultado estimado", resultado], ["Entradas lançadas", entradas], ["Saídas pagas", -saidas]]} />} />
         <Chips ativo={mes} itens={[retrasado, anterior, atual].map((x) => ({ id: x, rotulo: nomeMes(x), href: `?mes=${x}` }))} />
         <div className="grid gap-6 lg:grid-cols-2">
           <Bloco titulo="Resultado do mês (competência)" detalhe="Vendas pela data do pedido; despesas pela data de vencimento.">

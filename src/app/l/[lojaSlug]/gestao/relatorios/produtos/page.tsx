@@ -1,3 +1,4 @@
+import { BaixarCsv } from "@/components/admin/visoes/BaixarCsv";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { notFound } from "next/navigation";
 import { getLojaPorSlug } from "@/lib/data/lojas";
@@ -44,7 +45,7 @@ export default async function RelatorioProdutos({ params, searchParams }: { para
   return (
     <AppShell lojaSlug={lojaSlug} nomeLoja={loja.nome}>
     <div className="space-y-6">
-      <PageHeader title="Desempenho dos produtos" description="Curva ABC pela receita dos itens em pedidos pagos: A = os que somam 80%, B = os próximos 15%, C = os últimos 5%." />
+      <PageHeader title="Desempenho dos produtos" description="Curva ABC pela receita dos itens em pedidos pagos: A = os que somam 80%, B = os próximos 15%, C = os últimos 5%." action={<BaixarCsv nome="produtos-abc" linhas={[["Classe", "Produto", "Unidades", "Receita"], ...linhas.map((l) => [l.classe, l.nome, l.quantidade, l.receita])]} />} />
       <Chips ativo={dias} itens={Object.entries(PERIODOS).map(([id, rotulo]) => ({ id, rotulo, href: `?dias=${id}` }))} />
       <Indicadores
         itens={[

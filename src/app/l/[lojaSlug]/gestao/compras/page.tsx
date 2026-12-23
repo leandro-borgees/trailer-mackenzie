@@ -1,3 +1,4 @@
+import { BaixarCsv } from "@/components/admin/visoes/BaixarCsv";
 import { notFound } from "next/navigation";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { PageHeader } from "@/components/admin/mesaviva/shared";
@@ -46,7 +47,7 @@ export default async function PaginaCompras({ params, searchParams }: { params: 
   return (
     <AppShell lojaSlug={lojaSlug} nomeLoja={loja.nome}>
       <div className="space-y-6">
-        <PageHeader title="Compras e fornecedores" description="Entradas de mercadoria ligadas ao estoque e sugestão do que repor." />
+        <PageHeader title="Compras e fornecedores" description="Entradas de mercadoria ligadas ao estoque e sugestão do que repor." action={<BaixarCsv nome="compras" linhas={aba === "reposicao" ? [["Item", "Saldo", "Comprar", "Fornecedor"], ...comprar.map((r) => [r.nome, r.qtd(r.saldo), r.qtd(r.quantidade), r.fornecedor ?? ""])] : aba === "fornecedores" ? [["Fornecedor", "Contato", "Prazo em dias"], ...dados.fornecedores.map((f) => [f.nome, f.contato ?? "", f.prazo_dias ?? ""])] : [["Data", "Fornecedor", "Referência", "Situação", "Total"], ...dados.compras.map((c) => [c.data, dados.fornecedores.find((f) => f.id === c.fornecedor_id)?.nome ?? "", c.referencia ?? "", c.status, c.itens.reduce((s, i) => s + Number(i.custo_total ?? 0), 0)])]} />} />
         <Chips ativo={aba} itens={Object.entries(ABAS).map(([id, rotulo]) => ({ id, rotulo, href: `?aba=${id}` }))} />
         {aba === "reposicao" ? (
           <>

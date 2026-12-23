@@ -1,3 +1,4 @@
+import { BaixarCsv } from "@/components/admin/visoes/BaixarCsv";
 import { notFound } from "next/navigation";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { PageHeader } from "@/components/admin/mesaviva/shared";
@@ -30,7 +31,7 @@ export default async function SaudeCanais({ params }: { params: Promise<{ lojaSl
   return (
     <AppShell lojaSlug={lojaSlug} nomeLoja={loja.nome}>
       <div className="space-y-6">
-        <PageHeader title="Saúde dos canais" description="Estado real das contas conectadas e o desempenho de cada canal nos últimos 30 dias." />
+        <PageHeader title="Saúde dos canais" description="Estado real das contas conectadas e o desempenho de cada canal nos últimos 30 dias." action={<BaixarCsv nome="canais" linhas={[["Canal", "Pedidos", "Total", "Cancelados", "Preparo (mediana, min)"], ...canais.map((c) => [nomeOrigem(c.origem), c.pedidos, c.total, c.cancelados, c.preparo ?? ""])]} />} />
         <Bloco titulo="Contas">
           {contas.length === 0 ? (
             <Vazio>Nenhum marketplace conectado. O site próprio não depende de integração.</Vazio>

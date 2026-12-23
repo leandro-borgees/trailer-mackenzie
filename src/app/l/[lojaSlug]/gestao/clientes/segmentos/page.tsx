@@ -3,10 +3,10 @@ import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { Indicadores, PageHeader } from "@/components/admin/mesaviva/shared";
 import { Bloco, Chips, Linha, Vazio, listaCls } from "@/components/admin/visoes/blocos";
 import { getLojaPorSlug } from "@/lib/data/lojas";
-import { getClientesAdmin } from "@/lib/data/clientes-admin";
-import { getClientesExternos } from "@/lib/data/clientes-externos";
+import { getBaseDeClientes } from "@/lib/data/clientes-base";
+import { BaixarCsv } from "@/components/admin/visoes/BaixarCsv";
 import { getPedidosAdmin } from "@/lib/data/pedidos";
-import { SEGMENTOS, segmento, type ClienteBase, type Segmento } from "@/lib/operacao/analise";
+import { SEGMENTOS, segmento, type Segmento } from "@/lib/operacao/analise";
 import { nomeOrigem } from "@/lib/integracoes/origens";
 import { formatDataHora, formatMoney } from "@/lib/format";
 
@@ -16,12 +16,7 @@ export default async function Segmentos({ params, searchParams }: { params: Prom
   const loja = await getLojaPorSlug(lojaSlug);
   if (!loja) notFound();
 
-  const [site, externos] = await Promise.all([getClientesAdmin(loja.id), getClientesExternos(loja.id)]);
-  const base: ClienteBase[] = [
-    ...site.map((c) => ({ id: c.cliente_id, nome: c.nome, celular: c.celular || null, origem: "proprio", pedidos: c.pedidos, total: Number(c.total_gasto), primeiro: c.primeiro_pedido_em, ultimo: c.ultimo_pedido_em })),
-    // telefone de marketplace é virtual: não serve para contato
-    ...externos.map((c) => ({ id: `${c.origem}:${c.chave}`, nome: c.nome, celular: null, origem: c.origem, pedidos: c.pedidos, total: c.total_gasto, primeiro: c.primeiro_pedido_em, ultimo: c.ultimo_pedido_em })),
-  ];
+  const base = await getBaseDeClientes(loja.id);
   const agora = new Date();
   const por = (s: Segmento) => base.filter((c) => segmento(c, agora) === s);
   const atual: Segmento = q.s && q.s in SEGMENTOS ? (q.s as Segmento) : "recorrentes";
@@ -36,7 +31,11 @@ export default async function Segmentos({ params, searchParams }: { params: Prom
   return (
     <AppShell lojaSlug={lojaSlug} nomeLoja={loja.nome}>
       <div className="space-y-6">
-        <PageHeader title="Segmentos de clientes" description="Quem volta, quem sumiu e quem acabou de chegar. Nada é enviado por aqui." />
+        <PageHeader
+          title="Segmentos de clientes"
+          description="Quem volta, quem sumiu e quem acabou de chegar. Nada é enviado por aqui."
+          action={<BaixarCsv nome={`clientes-${atual}`} linhas={[["Nome", "Celular", "Canal", "Pedidos", "Total", "Último pedido"], ...lista.map((c) => [c.nome, c.celular ?? "", nomeOrigem(c.origem), c.pedidos, c.total, c.ultimo])]} />}
+        />
         <Indicadores itens={(Object.keys(SEGMENTOS) as Segmento[]).map((s) => ({ rotulo: SEGMENTOS[s].rotulo, valor: por(s).length }))} />
         <Chips ativo={atual} itens={(Object.keys(SEGMENTOS) as Segmento[]).map((s) => ({ id: s, rotulo: SEGMENTOS[s].rotulo, href: `?s=${s}` }))} />
         {perfil && (

@@ -9,7 +9,6 @@ import {
   ChefHat,
   Coins,
   House,
-  LineChart,
   ShoppingCart,
   Store,
   Megaphone,
@@ -59,7 +58,6 @@ export function gruposNav(lojaSlug: string): AdminNavGroup[] {
       label: "Geral",
       items: [
         um("", "Visão geral", House, { exact: true, atalho: "i" }),
-        um("/desempenho", "Desempenho", LineChart),
       ],
     },
     {
@@ -110,6 +108,9 @@ export function gruposNav(lojaSlug: string): AdminNavGroup[] {
             { href: `${base}/relatorios/produtos`, label: "Produtos", titulo: "Desempenho dos produtos (curva ABC)" },
             { href: `${base}/relatorios/operacao`, label: "Operação", titulo: "Operação e tempos" },
             { href: `${base}/relatorios/estoque`, label: "Estoque", titulo: "Consumo e perdas" },
+            { href: `${base}/relatorios/entregas`, label: "Entregas", titulo: "Relatório de entregas" },
+            { href: `${base}/relatorios/clientes`, label: "Clientes", titulo: "Relatório de clientes" },
+            { href: `${base}/relatorios/financeiro`, label: "Financeiro", titulo: "Relatório financeiro" },
           ],
         }),
       ],

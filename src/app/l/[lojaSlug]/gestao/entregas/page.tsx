@@ -1,3 +1,4 @@
+import { BaixarCsv } from "@/components/admin/visoes/BaixarCsv";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { notFound } from "next/navigation";
 import { getLojaPorSlug } from "@/lib/data/lojas";
@@ -51,7 +52,7 @@ export default async function Entregas({ params, searchParams }: { params: Promi
     <AppShell lojaSlug={lojaSlug} nomeLoja={loja.nome}>
     <div className="space-y-6">
       <AtualizaSozinho />
-      <PageHeader title="Entregas e retiradas" description="O que está pronto, na rua ou esperando no balcão. As ações continuam dentro do pedido." />
+      <PageHeader title="Entregas e retiradas" description="O que está pronto, na rua ou esperando no balcão. As ações continuam dentro do pedido." action={<BaixarCsv nome="entregas" linhas={[["Pedido", "Cliente", "Situação", "Modalidade", "Criado", "Valor"], ...[...coleta, ...rota, ...retiradas, ...concluidos].map((p) => [numeroDoPedido(p), p.cliente_nome, p.status, rotuloModalidade(p), p.criado_em, Number(p.valor_total)])]} />} />
       <div className="grid gap-6 lg:grid-cols-3">
         <Bloco titulo={`Para sair (${coleta.length})`}>{lista(coleta, "Nada esperando entregador.", (p) => desde(p.pronto_em), situacaoPronto)}</Bloco>
         <Bloco titulo={`Na rua (${rota.length})`}>{lista(rota, "Nenhuma entrega em rota.", (p) => desde(p.saiu_em), rotuloModalidade)}</Bloco>
