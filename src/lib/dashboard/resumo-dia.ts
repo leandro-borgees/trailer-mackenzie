@@ -28,7 +28,7 @@ function numeros(lista: PedidoAdmin[]): NumerosDoDia {
     faturamento,
     pedidos: lista.length,
     ticket: lista.length ? faturamento / lista.length : null,
-    preparo: mediana(lista.flatMap((p) => (p.pronto_em ? [(Date.parse(p.pronto_em) - Date.parse(p.criado_em)) / 60_000] : []))),
+    preparo: mediana(lista.flatMap((p) => (p.pronto_em && !p.origem_dados?.agendado_para ? [(Date.parse(p.pronto_em) - Date.parse(p.criado_em)) / 60_000] : []))),
   };
 }
 
@@ -61,7 +61,7 @@ export function resumoDoDia(pedidos: PedidoAdmin[], agora: number) {
     for (const i of p.itens) {
       const nome = i.nome_produto_no_momento;
       const atual = produtos.get(nome) ?? { nome, produtoId: i.produto_id ?? null, quantidade: 0, total: 0 };
-      produtos.set(nome, { ...atual, quantidade: atual.quantidade + i.quantidade, total: atual.total + i.quantidade * i.preco_no_momento });
+      produtos.set(nome, { ...atual, produtoId: atual.produtoId ?? i.produto_id ?? null, quantidade: atual.quantidade + i.quantidade, total: atual.total + i.quantidade * i.preco_no_momento });
     }
   }
 

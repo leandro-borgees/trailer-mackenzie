@@ -172,7 +172,7 @@ export function ConciliacaoView({ lojaSlug, dados, demonstracao }: { lojaSlug: s
                   const celula = "px-4 py-3 tabular-nums max-md:flex max-md:items-center max-md:justify-between max-md:gap-3 max-md:py-1 max-md:before:text-xs max-md:before:text-admin-muted-foreground max-md:before:content-[attr(data-rotulo)]";
                   return (
                     <tr key={o} className="border-t border-admin-border max-md:block max-md:py-2">
-                      <td className="px-4 py-3 font-semibold max-md:block max-md:py-1"><span className="inline-flex items-center gap-2"><OrigemBadge origem={brutoOrigem(o)} />{ROTULO_ORIGEM[o]}</span></td>
+                      <td className="px-4 py-3 font-semibold max-md:block max-md:py-1">{o === "ifood" || o === "99food" ? <OrigemBadge origem={o} limpo /> : <><OrigemBadge origem={brutoOrigem(o)} />{ROTULO_ORIGEM[o]}</>}</td>
                       <td data-rotulo="Esperado" className={celula}>{brl(i.esperado)}</td>
                       <td data-rotulo="Recebido" className={celula}>{brl(i.confirmado)}</td>
                       <td data-rotulo="A receber" className={celula}>{brl(i.aReceber)}</td>

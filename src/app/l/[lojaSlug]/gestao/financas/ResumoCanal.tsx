@@ -16,8 +16,7 @@ const dataBR = (d: string) => d.split("-").reverse().join("/");
 function Nome({ g }: { g: GrupoResumo }) {
   return (
     <span className="inline-flex flex-wrap items-center gap-2">
-      <OrigemBadge origem={g.canal} />
-      <span className="font-medium">{nomeCanal(g.canal)}</span>
+      {g.canal === "banco" ? <span className="font-medium">{nomeCanal(g.canal)}</span> : <OrigemBadge origem={g.canal} limpo />}
       {g.gateway && <span className="rounded bg-admin-muted px-1.5 py-0.5 text-xs text-admin-muted-foreground">{NOME_GATEWAY[g.gateway] ?? g.gateway}</span>}
     </span>
   );

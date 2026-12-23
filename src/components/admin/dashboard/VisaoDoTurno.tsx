@@ -113,7 +113,7 @@ export function VisaoDoTurno({
       {substituto ?? (
         <>
           {demonstracao && <span className="inline-block rounded-md bg-admin-muted px-2 py-1 text-xs font-bold text-admin-muted-foreground">Demonstração</span>}
-          <ResumoDoDia base={base} pedidos={pedidos} disputas={disputas} produtos={produtos} agora={agoraMs} />
+          <ResumoDoDia base={base} pedidos={pedidos} disputas={disputas} produtos={produtos} agora={agoraMs} itensEmRisco={semEstimativa ? 0 : risco.length} onVerRisco={() => setSoRisco(true)} />
         </>
       )}
 
@@ -122,8 +122,8 @@ export function VisaoDoTurno({
 
       {!semProdutos && (
       <div className="grid min-w-0 gap-4">
-        <Panel className="min-w-0 scroll-mt-20 p-4 sm:p-5">
-          <div>
+        <Panel className="min-w-0 p-4 sm:p-5">
+          <div id="antes-do-pico" className="scroll-mt-24">
             <h3 className="text-lg font-extrabold">Antes do pico</h3>
             {!dados.disponivel ? (
               <p role="status" className="mt-3 text-sm text-admin-muted-foreground">

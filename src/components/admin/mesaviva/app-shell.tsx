@@ -473,7 +473,7 @@ export function AppShell({
             className="hidden h-10 w-56 items-center gap-2 rounded-lg bg-admin-muted px-3 text-sm text-admin-muted-foreground hover:bg-acao-suave min-[1440px]:flex"
           >
             <Search className="size-4" />
-            <span className="flex-1 text-left">Buscar ou executar…</span>
+            <span className="min-w-0 flex-1 truncate text-left">Buscar ou executar…</span>
             <kbd className="flex items-center gap-0.5 rounded border border-admin-border px-1.5 text-[11px] font-bold">
               <CommandIcon className="size-3" />K
             </kbd>

@@ -716,23 +716,25 @@ export function AdminPedidosView({
 
   function quadro(grande?: boolean) {
     const visiveis = grande ? colunasDoBalcao : colunasVisiveis;
+    // o Modo Balcão não tem "Concluídos": a aba escolhida fora dele cai na primeira
+    const aba = visiveis.some((c) => c.id === abaMobile) ? abaMobile : visiveis[0]?.id;
     return (
       <div>
-        <div className="flex border-b border-admin-border lg:hidden" role="tablist" aria-label="Etapas do pedido">
+        <div className="flex overflow-x-auto border-b border-admin-border lg:hidden" role="tablist" aria-label="Etapas do pedido">
           {visiveis.map((col) => (
             <button
               key={col.id}
               type="button"
               role="tab"
-              aria-selected={abaMobile === col.id}
+              aria-selected={aba === col.id}
               className={cn(
                 "flex min-h-11 flex-auto items-center justify-center gap-1 whitespace-nowrap border-b-[3px] px-0.5 text-xs font-extrabold sm:text-sm",
-                abaMobile === col.id ? cn(col.borda, col.cor) : "border-transparent text-admin-foreground",
+                aba === col.id ? cn(col.borda, col.cor) : "border-transparent text-admin-foreground",
               )}
               onClick={() => setAbaMobile(col.id)}
             >
               {col.titulo}
-              <span className={cn("min-w-5 rounded-md px-1 text-center text-[11px] tabular-nums", abaMobile === col.id ? cn(col.selo, "text-white") : "bg-coluna")}>
+              <span className={cn("min-w-5 rounded-md px-1 text-center text-[11px] tabular-nums", aba === col.id ? cn(col.selo, "text-white") : "bg-coluna")}>
                 {colunas[col.id].length}
               </span>
             </button>
@@ -754,7 +756,7 @@ export function AdminPedidosView({
                 className={cn(
                   "min-w-0 flex-col lg:rounded-xl lg:bg-coluna lg:p-2",
                   !grande && "lg:min-h-[calc(100dvh-17rem)]",
-                  abaMobile !== col.id ? "hidden lg:flex" : "flex",
+                  aba !== col.id ? "hidden lg:flex" : "flex",
                 )}
               >
                 <header className={cn("mb-2 hidden items-center gap-2 rounded-lg border px-2.5 py-2 lg:flex", col.navy ? "border-navy bg-navy text-white" : cn("border-admin-border bg-admin-card", col.cor))}>

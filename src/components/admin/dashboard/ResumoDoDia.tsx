@@ -74,12 +74,16 @@ export function ResumoDoDia({
   disputas,
   produtos,
   agora,
+  itensEmRisco = 0,
+  onVerRisco,
 }: {
   base: string;
   pedidos: PedidoAdmin[];
   disputas: Disputa[];
   produtos: ProdutoDoResumo[];
   agora: number;
+  itensEmRisco?: number;
+  onVerRisco?: () => void;
 }) {
   const gestao = useGestao();
   const r = resumoDoDia(pedidos, agora);
@@ -91,13 +95,17 @@ export function ResumoDoDia({
   const atencao = new Set(itensDeAtencao(pedidos, disputas, {}, agora).map((a) => a.pedidoId)).size;
   const coleta = pedidos.filter(aguardandoColeta).length;
   const emFalta = produtos.filter((p) => !p.disponivel_hoje);
+  const noBalcao = pedidos.filter((p) => etapaDoPedido(p) === "pronto" && !aguardandoColeta(p)).length;
+  const emAndamento = pedidos.filter((p) => etapaDoPedido(p) === "novos" || etapaDoPedido(p) === "preparo");
+  const esperaMin = emAndamento.length ? Math.floor((agora - Math.min(...emAndamento.map((p) => Date.parse(p.criado_em)))) / 60_000) : null;
   const totalCanais = r.canais.reduce((s, c) => s + c.total, 0);
   const foto = new Map(produtos.map((p) => [p.id, p.imagem_url]));
   const fila = `${base}/pedidos`;
 
   const alertas = [
     atencao > 0 && { icone: AlertTriangle, texto: `${atencao} ${atencao === 1 ? "pedido precisa" : "pedidos precisam"} de atenção`, href: `${fila}?foco=atencao`, erro: true },
-    coleta > 0 && { icone: Clock3, texto: `${coleta} ${coleta === 1 ? "entrega pronta esperando" : "entregas prontas esperando"} coleta`, href: `${fila}?filtro=coleta` },
+    coleta > 0 && { icone: Clock3, texto: `${coleta} ${coleta === 1 ? "entrega pronta esperando" : "entregas prontas esperando"} coleta${noBalcao ? ` · +${noBalcao} esperando o cliente` : ""}`, href: `${fila}?filtro=coleta` },
+    itensEmRisco > 0 && { icone: PackageX, texto: `${itensEmRisco} ${itensEmRisco === 1 ? "item em risco" : "itens em risco"} antes do pico`, href: "#antes-do-pico", aoClicar: onVerRisco },
     emFalta.length > 0 && { icone: PackageX, texto: `${emFalta.length} ${emFalta.length === 1 ? "produto em falta" : "produtos em falta"}: ${emFalta.map((p) => p.nome).join(", ")}`, href: `${base}/cardapio/disponibilidade` },
   ].filter((a) => !!a);
 
@@ -210,6 +218,9 @@ export function ResumoDoDia({
               </li>
             ))}
           </ul>
+          {esperaMin !== null && (
+            <p className="mt-2 text-xs text-admin-muted-foreground">O mais antigo ainda não pronto foi feito há {esperaMin < 60 ? `${esperaMin} min` : esperaMin < 1440 ? `${Math.floor(esperaMin / 60)} h ${esperaMin % 60} min` : `${Math.floor(esperaMin / 1440)} dia(s)`}.</p>
+          )}
         </Panel>
 
         <Panel className="min-w-0 p-4">
@@ -241,13 +252,16 @@ export function ResumoDoDia({
 
         <Panel className="min-w-0 p-4">
           <Titulo texto="Atenção necessária" />
+          <p className="text-xs text-admin-muted-foreground">
+            Cardápio hoje: {produtos.length - emFalta.length} de {produtos.length} disponíveis
+          </p>
           {alertas.length === 0 ? (
             <p className="mt-6 text-sm text-admin-muted-foreground">Nada pedindo atenção agora.</p>
           ) : (
             <ul className="mt-2 space-y-2">
               {alertas.map((a) => (
                 <li key={a.href}>
-                  <Link href={a.href} className={cn("flex min-h-12 items-center gap-3 rounded-lg px-3 py-2 text-sm font-bold", a.erro ? "bg-sit-erro-suave text-sit-erro" : "bg-sit-pendente-suave text-sit-pendente")}>
+                  <Link href={a.href} onClick={"aoClicar" in a ? a.aoClicar : undefined} className={cn("flex min-h-12 items-center gap-3 rounded-lg px-3 py-2 text-sm font-bold", a.erro ? "bg-sit-erro-suave text-sit-erro" : "bg-sit-pendente-suave text-sit-pendente")}>
                     <a.icone className="size-4 shrink-0" aria-hidden />
                     <span className="line-clamp-2 min-w-0 flex-1">{a.texto}</span>
                     <ArrowRight className="size-4 shrink-0" aria-hidden />
