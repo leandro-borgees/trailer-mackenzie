@@ -234,7 +234,7 @@ export function FiscalView({
             </Linha>
           </div>
           <div className="border-t border-admin-border p-4">
-            <Button className="h-11 w-full sm:w-auto" onClick={() => setModalConta(true)}>
+            <Button className="h-11 w-full sm:w-auto" onClick={() => abrir("cadastro")}>
               Dados da empresa
             </Button>
           </div>
