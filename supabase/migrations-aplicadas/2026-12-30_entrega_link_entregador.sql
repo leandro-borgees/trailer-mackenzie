@@ -1,4 +1,4 @@
--- Confirmar entrega e registrar problema pelo link do entregador (só service_role). NÃO APLICADA.
+-- Confirmar entrega e registrar problema pelo link do entregador (só service_role). Aplicada em 23/12/2026.
 create table public.entrega_ocorrencias (
   id bigint generated always as identity primary key,
   pedido_id uuid not null references public.pedidos(id) on delete cascade,

@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 const { PG_BIN, PG_DEPS } = process.env;
 if (!PG_BIN || !PG_DEPS) { console.error("Defina PG_BIN e PG_DEPS."); process.exit(2); }
 const pg = createRequire(join(PG_DEPS, "package.json"))("pg");
-const migs = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "migrations-pendentes");
+const migs = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "migrations-aplicadas");
 const ler = (n) => readFileSync(join(migs, n), "utf8");
 const porta = 54997;
 const dados = mkdtempSync(join(tmpdir(), "entrega-link-pg-"));
