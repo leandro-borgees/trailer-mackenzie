@@ -82,7 +82,12 @@ export function gruposNav(lojaSlug: string): AdminNavGroup[] {
           ],
         }),
         um("/estoque", "Estoque", Boxes),
-        um("/fichas", "Fichas técnicas", Calculator),
+        um("/fichas", "Fichas técnicas", Calculator, {
+          abas: [
+            { href: `${base}/fichas`, label: "Fichas", titulo: "Fichas e custos", exact: true },
+            { href: `${base}/fichas/calculadora`, label: "Calculadora de preço", titulo: "Calculadora de preço" },
+          ],
+        }),
         um("/compras", "Compras", ShoppingCart),
       ],
     },
