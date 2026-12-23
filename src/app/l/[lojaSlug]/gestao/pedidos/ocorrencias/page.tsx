@@ -2,6 +2,8 @@ import { BaixarCsv } from "@/components/admin/visoes/BaixarCsv";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { notFound } from "next/navigation";
 import { getLojaPorSlug } from "@/lib/data/lojas";
+import { getIntegracoesDaLoja } from "@/lib/data/integracoes";
+import { problemaDaConta } from "@/lib/operacao/canais";
 import { getPedidosOperacao } from "@/lib/data/pedidos";
 import { getDisputasPendentes } from "@/lib/data/disputas";
 import { etapaDoPedido, prazoDoPedido } from "@/lib/pedidos/quadro";
@@ -18,8 +20,9 @@ export default async function Ocorrencias({ params }: { params: Promise<{ lojaSl
   const loja = await getLojaPorSlug(lojaSlug);
   if (!loja) notFound();
 
-  const [pedidos, disputas] = await Promise.all([getPedidosOperacao(loja.id), getDisputasPendentes(loja.id)]);
+  const [pedidos, disputas, contas] = await Promise.all([getPedidosOperacao(loja.id), getDisputasPendentes(loja.id), getIntegracoesDaLoja(loja.id)]);
   const agora = new Date();
+  const falhas = contas.map((c) => ({ c, erro: problemaDaConta(c, agora) })).filter((f) => f.erro);
   const inicio = addDias(inicioDoDiaSPemUTC(dataSP(agora)), -29).getTime();
   const base = `/l/${lojaSlug}/gestao/pedidos`;
   const emDisputa = pedidos.filter((p) => disputas.some((d) => d.pedido_id === p.id));
@@ -55,7 +58,18 @@ export default async function Ocorrencias({ params }: { params: Promise<{ lojaSl
         <Bloco titulo="Precisa de resposta">{lista(emDisputa, "Nenhum pedido de cancelamento pendente.", () => "Cancelamento pedido pelo cliente", (p) => formatMoney(Number(p.valor_total)))}</Bloco>
         <Bloco titulo="Atrasados">{lista(atrasados, "Nenhum atraso agora.", () => "Passou do prazo de preparo", (p) => `${Math.round((agora.getTime() - (prazoDoPedido(p) ?? 0)) / 60_000)} min`)}</Bloco>
         <Bloco titulo="Estoque">{lista(estoque, "Nenhuma pendência de estoque nos pedidos.", (p) => [...(p.estoque_pendente ?? []).map((n) => `sem vínculo: ${n}`), ...(p.sem_cobertura ?? []).map((n) => `saldo negativo: ${n}`)].join(" · "), (p) => formatDataHora(p.criado_em))}</Bloco>
-        <Bloco titulo="Cancelados (30 dias)">{lista(cancelados.slice(0, 40), "Nenhum cancelamento no período.", (p) => p.origem_dados?.cancelamento?.motivo || "motivo não informado", (p) => formatDataHora(p.criado_em))}</Bloco>
+        <Bloco titulo="Falhas de integração" detalhe="Estado atual das contas conectadas.">
+          {falhas.length === 0 ? (
+            <Vazio>Nenhuma falha nas integrações.</Vazio>
+          ) : (
+            <ul className={listaCls}>
+              {falhas.map(({ c, erro }) => (
+                <Linha key={c.id} href={`/l/${lojaSlug}/gestao/integracoes`} titulo={`${c.provedor === "ifood" ? "iFood" : "99Food"} · ${c.nome_curto || c.merchant_nome || "conta"}`} detalhe={erro} fim="ver canal" erro />
+              ))}
+            </ul>
+          )}
+        </Bloco>
+        <Bloco titulo="Cancelados e recusados (30 dias)">{lista(cancelados.slice(0, 40), "Nenhum cancelamento no período.", (p) => [p.origem_dados?.cancelamento?.origem && `cancelado por: ${p.origem_dados.cancelamento.origem}`, p.origem_dados?.cancelamento?.motivo || "motivo não informado"].filter(Boolean).join(" · "), (p) => formatDataHora(p.criado_em))}</Bloco>
       </div>
     </div>
     </AppShell>

@@ -6,6 +6,13 @@ import { Bloco, Linha, Vazio, listaCls } from "@/components/admin/visoes/blocos"
 import { getLojaPorSlug } from "@/lib/data/lojas";
 import { getIntegracoesDaLoja } from "@/lib/data/integracoes";
 import { getPedidosOperacao } from "@/lib/data/pedidos";
+import { getDadosConciliacao, getResumoCanais } from "@/lib/data/conciliacao";
+import { problemaDaConta } from "@/lib/operacao/canais";
+import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
+import { mockConciliacao, mockResumo } from "@/lib/mock/financas";
+import { vazia } from "@/lib/mock/demo/modo";
+import { somarDias } from "@/lib/financas/periodo";
+import { dataSP } from "@/lib/fuso";
 import { tempos } from "@/lib/operacao/visoes";
 import { nomeOrigem } from "@/lib/integracoes/origens";
 import { formatDataHora, formatMoney } from "@/lib/format";
@@ -17,16 +24,25 @@ export default async function SaudeCanais({ params }: { params: Promise<{ lojaSl
 
   const [contas, pedidos] = await Promise.all([getIntegracoesDaLoja(loja.id), getPedidosOperacao(loja.id)]);
   const base = `/l/${lojaSlug}/gestao`;
-  const agora = new Date().getTime();
+  const dia = dataSP(new Date());
+  const [resumo, conciliacao] = await Promise.all([
+    isSupabaseConfigured ? getResumoCanais(loja.id, null, somarDias(dia, -29), dia) : vazia(loja.id) ? null : mockResumo(),
+    isSupabaseConfigured ? getDadosConciliacao(loja.id, null) : vazia(loja.id) ? null : mockConciliacao(),
+  ]);
+  const taxas = (resumo?.grupos ?? []).map((g) => ({ g, nome: `${nomeOrigem(g.canal)}${g.gateway ? ` · ${g.gateway.startsWith("mercado") ? "Mercado Pago" : g.gateway}` : ""}` }));
+  const repasses = [...new Set((conciliacao?.repasses ?? []).map((r) => r.origem))].map((origem) => {
+    const l = conciliacao!.repasses.filter((r) => r.origem === origem);
+    const soma = (f: (r: (typeof l)[number]) => number | null) => l.reduce((s, r) => s + (f(r) ?? 0), 0) / 100;
+    return { origem, total: l.length, esperado: soma((r) => r.esperadoCentavos), confirmado: soma((r) => r.confirmadoCentavos), pendentes: l.filter((r) => r.status === "vencido" || r.status === "diferenca").length };
+  });
   const canais = [...new Set(pedidos.map((p) => p.origem ?? "proprio"))].map((origem) => {
     const todos = pedidos.filter((p) => (p.origem ?? "proprio") === origem);
     const validos = todos.filter((p) => p.status !== "cancelado");
     const total = validos.reduce((s, p) => s + Number(p.valor_total), 0);
     return { origem, pedidos: validos.length, total, cancelados: todos.length - validos.length, preparo: tempos(validos.map((p) => [p.criado_em, p.pronto_em])).mediana };
   });
-  // o 99Food não faz consulta periódica (avisa por webhook): só o iFood tem "última consulta"
-  const problema = (c: (typeof contas)[number]) =>
-    c.ultimo_erro || (c.status !== "conectada" ? "conta não conectada" : c.provedor === "ifood" && (!c.ultimo_polling_em || agora - Date.parse(c.ultimo_polling_em) > 3 * 60_000) ? "sem consulta há mais de 3 minutos" : null);
+  const agora = new Date();
+  const problema = (c: (typeof contas)[number]) => problemaDaConta(c, agora);
 
   return (
     <AppShell lojaSlug={lojaSlug} nomeLoja={loja.nome}>
@@ -66,6 +82,30 @@ export default async function SaudeCanais({ params }: { params: Promise<{ lojaSl
             </ul>
           )}
         </Bloco>
+        <div className="grid gap-6 lg:grid-cols-2">
+          <Bloco titulo="Taxas por canal (30 dias)" detalhe="Só taxas e comissões que o canal ou o gateway informaram.">
+            {taxas.length === 0 ? (
+              <Vazio>Sem vendas com dados de taxa.</Vazio>
+            ) : (
+              <ul className={listaCls}>
+                {taxas.map(({ g, nome }) => (
+                  <Linha key={g.chave} titulo={nome} detalhe={g.taxasPendentes ? `${g.taxasPendentes} venda(s) sem taxa informada` : `sobre ${formatMoney(g.brutoCentavos / 100)} em vendas`} fim={formatMoney((g.taxasCentavos + (g.comissaoCentavos ?? 0)) / 100)} />
+                ))}
+              </ul>
+            )}
+          </Bloco>
+          <Bloco titulo="Repasses por origem" detalhe="Do que foi importado na conciliação.">
+            {repasses.length === 0 ? (
+              <Vazio>Nenhum extrato importado ainda.</Vazio>
+            ) : (
+              <ul className={listaCls}>
+                {repasses.map((r) => (
+                  <Linha key={r.origem} href={`${base}/financas?aba=conciliacao`} titulo={r.origem === "ifood" ? "iFood" : r.origem === "99food" ? "99Food" : r.origem === "banco" ? "Banco" : "Gateway de pagamento"} detalhe={`${r.total} repasses · confirmado ${formatMoney(r.confirmado)} · ${r.pendentes} a resolver`} fim={formatMoney(r.esperado)} erro={r.pendentes > 0} />
+                ))}
+              </ul>
+            )}
+          </Bloco>
+        </div>
         <Bloco titulo="Vínculos e pendências">
           <ul className={listaCls}>
             <Linha href={`${base}/integracoes/vinculos`} titulo="Vínculos de produtos, tamanhos e adicionais" fim="abrir" />

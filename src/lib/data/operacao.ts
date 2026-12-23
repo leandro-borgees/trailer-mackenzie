@@ -154,3 +154,26 @@ export async function getCustoRegistrado(lojaId: string, de: string, ate: string
   }
   return { total, itens };
 }
+
+/** Custo unitário gravado na venda, por item de pedido. Item sem custo simplesmente não aparece. */
+export async function getCustosPorItem(lojaId: string, desde: string): Promise<Map<string, number>> {
+  const m = new Map<string, number>();
+  if (!isSupabaseConfigured) return m;
+  const supabase = await banco();
+  for (let ini = 0; ; ini += 1000) {
+    const { data, error } = await supabase
+      .from("pedido_item_custos")
+      .select("pedido_item_id, custo_unitario, pedidos!inner(criado_em)")
+      .eq("loja_id", lojaId)
+      .gte("pedidos.criado_em", desde)
+      .order("pedido_item_id")
+      .range(ini, ini + 999);
+    if (error) {
+      console.error("pedido_item_custos:", error.message);
+      break;
+    }
+    for (const c of data) m.set(c.pedido_item_id as string, Number(c.custo_unitario));
+    if (data.length < 1000) break;
+  }
+  return m;
+}

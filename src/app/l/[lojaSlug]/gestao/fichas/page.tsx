@@ -1,5 +1,6 @@
 import { BaixarCsv } from "@/components/admin/visoes/BaixarCsv";
 import Link from "next/link";
+import { capacidade, linhasDoTamanho } from "@/lib/insumos/calculo";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { notFound } from "next/navigation";
 import { getLojaPorSlug } from "@/lib/data/lojas";
@@ -33,6 +34,15 @@ export default async function Fichas({ params }: { params: Promise<{ lojaSlug: s
     vendidos.set(k, (vendidos.get(k) ?? 0) + i.quantidade);
   }
 
+  const ingredientes = new Map(dados.ingredientes.map((i) => [i.id, i]));
+  // quantas unidades o estoque livre de hoje ainda produz, pelo ingrediente que acaba primeiro
+  const rendimento = (produtoId: string, tamanho: string) => {
+    const ficha = dados.produtos.find((x) => x.id === produtoId);
+    if (!ficha || ficha.modo !== "ficha") return null;
+    const t = ficha.tamanhos.find((x) => x.nome === tamanho);
+    return capacidade(linhasDoTamanho(ficha.linhas, t?.id ?? null), ingredientes);
+  };
+
   const linhas = produtos
     .filter((p) => p.ativo)
     .flatMap((p) => {
@@ -49,6 +59,7 @@ export default async function Fichas({ params }: { params: Promise<{ lojaSlug: s
           preco: t.preco,
           custo,
           semCusto: c?.semCusto ?? [],
+          rende: rendimento(p.id, t.nome),
           temFicha: !!c,
           margem: custo === null ? null : t.preco - custo,
           origemCusto: daFicha !== null ? "ficha" : "digitado",
@@ -105,6 +116,20 @@ export default async function Fichas({ params }: { params: Promise<{ lojaSlug: s
           ))}
         </div>
       )}
+      <Bloco titulo="Rendimento com o estoque atual" detalhe="Quantas unidades ainda dá para fazer, pelo ingrediente que acaba primeiro. Só produtos controlados pela ficha.">
+        {linhas.every((l) => !l.rende) ? (
+          <Vazio>Nenhum produto controlado pela ficha técnica.</Vazio>
+        ) : (
+          <ul className={listaCls}>
+            {linhas
+              .filter((l) => l.rende)
+              .sort((a, b) => a.rende!.unidades - b.rende!.unidades)
+              .map((l) => (
+                <Linha key={l.chave} titulo={l.nome} detalhe={`limitado por ${l.rende!.limitante}`} fim={`${l.rende!.unidades} un`} erro={l.rende!.unidades === 0} />
+              ))}
+          </ul>
+        )}
+      </Bloco>
       <Bloco titulo={`Sem custo informado (${semFicha.length})`} detalhe="Ficam fora das contas até o custo estar completo.">
         {semFicha.length === 0 ? (
           <Vazio>Todos os produtos têm custo.</Vazio>

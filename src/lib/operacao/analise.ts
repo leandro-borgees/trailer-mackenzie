@@ -119,3 +119,43 @@ export function despesasPorCategoria(lancamentos: Lancamento[], mes: string) {
   }
   return [...m].map(([categoria, valor]) => ({ categoria, valor })).sort((a, b) => b.valor - a.valor);
 }
+
+/** Margem sobre os itens: só entra na conta o que tem custo; o resto vira "sem custo", nunca custo zero. */
+export function margemPor(pedidos: PedidoRelatorio[], chave: (p: PedidoRelatorio, i: PedidoRelatorio["itens"][number]) => string) {
+  const m = new Map<string, { nome: string; receita: number; receitaComCusto: number; custo: number }>();
+  for (const p of pedidos)
+    for (const i of p.itens) {
+      const nome = chave(p, i);
+      const g = m.get(nome) ?? { nome, receita: 0, receitaComCusto: 0, custo: 0 };
+      const receita = i.quantidade * i.preco;
+      g.receita += receita;
+      if (i.custo !== undefined) {
+        g.receitaComCusto += receita;
+        g.custo += i.quantidade * i.custo;
+      }
+      m.set(nome, g);
+    }
+  return [...m.values()]
+    .map((g) => ({ ...g, margem: g.receitaComCusto ? g.receitaComCusto - g.custo : null, cobertura: g.receita ? g.receitaComCusto / g.receita : 0 }))
+    .sort((a, b) => b.receita - a.receita);
+}
+
+/** Intervalo médio, em dias, entre o primeiro e o último pedido de quem voltou. */
+export function intervaloMedioDias(clientes: ClienteBase[]): number | null {
+  const v = clientes.filter((c) => c.pedidos >= 2).map((c) => (Date.parse(c.ultimo) - Date.parse(c.primeiro)) / 86_400_000 / (c.pedidos - 1));
+  return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
+}
+
+/** Grupos pelo mês do primeiro pedido (os 6 mais recentes): quantos entraram e quantos voltaram. */
+export function coortes(clientes: ClienteBase[]) {
+  const m = new Map<string, { mes: string; clientes: number; voltaram: number; total: number }>();
+  for (const c of clientes) {
+    const mes = dataSP(new Date(c.primeiro)).slice(0, 7);
+    const g = m.get(mes) ?? { mes, clientes: 0, voltaram: 0, total: 0 };
+    g.clientes++;
+    g.total += c.total;
+    if (c.pedidos >= 2) g.voltaram++;
+    m.set(mes, g);
+  }
+  return [...m.values()].sort((a, b) => b.mes.localeCompare(a.mes)).slice(0, 6);
+}

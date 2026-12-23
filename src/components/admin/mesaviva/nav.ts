@@ -111,6 +111,7 @@ export function gruposNav(lojaSlug: string): AdminNavGroup[] {
             { href: `${base}/relatorios/entregas`, label: "Entregas", titulo: "Relatório de entregas" },
             { href: `${base}/relatorios/clientes`, label: "Clientes", titulo: "Relatório de clientes" },
             { href: `${base}/relatorios/financeiro`, label: "Financeiro", titulo: "Relatório financeiro" },
+            { href: `${base}/relatorios/margem`, label: "Margem", titulo: "Margem por canal, produto e região" },
           ],
         }),
       ],

@@ -38,6 +38,23 @@ export default async function RelatorioProdutos({ params, searchParams }: { para
     }
   }
   const linhas = curvaAbc([...soma.values()]);
+  const noPeriodo = pedidos.filter((p) => Date.parse(p.criado_em) >= inicio);
+  const categoriaDe = new Map(produtos.flatMap((p) => [[p.id, p.categoria], [p.nome, p.categoria]] as [string, string | null][]));
+  const somar = (chave: (i: (typeof pedidos)[number]["itens"][number]) => string[]) => {
+    const m = new Map<string, { quantidade: number; receita: number }>();
+    for (const p of noPeriodo)
+      for (const i of p.itens)
+        for (const k of chave(i)) {
+          const g = m.get(k) ?? { quantidade: 0, receita: 0 };
+          m.set(k, { quantidade: g.quantidade + i.quantidade, receita: g.receita + i.quantidade * i.preco });
+        }
+    return [...m].sort((a, b) => b[1].quantidade - a[1].quantidade).slice(0, 20);
+  };
+  const recortes = [
+    { titulo: "Por categoria", dinheiro: true, itens: somar((i) => [categoriaDe.get(i.produto_id ?? i.nome) || categoriaDe.get(i.nome) || "Sem categoria"]) },
+    { titulo: "Por tamanho", dinheiro: true, itens: somar((i) => (i.tamanho ? [`${i.nome} (${i.tamanho})`] : [])) },
+    { titulo: "Adicionais mais pedidos", dinheiro: false, itens: somar((i) => i.opcoes ?? []) },
+  ];
   const semVenda = produtos.filter((p) => p.ativo && !soma.has(p.id) && !soma.has(p.nome));
   const total = linhas.reduce((s, l) => s + l.receita, 0);
   const classeA = linhas.filter((l) => l.classe === "A");
@@ -83,6 +100,21 @@ export default async function RelatorioProdutos({ params, searchParams }: { para
         )}
       </Bloco>
       {semVinculo > 0 && <p className="text-sm text-admin-muted-foreground">{semVinculo} linha(s) de pedidos de fora não têm produto vinculado e aparecem pelo nome do canal.</p>}
+      <div className="grid gap-6 lg:grid-cols-3">
+        {recortes.map((r) => (
+          <Bloco key={r.titulo} titulo={r.titulo}>
+            {r.itens.length === 0 ? (
+              <Vazio>Sem registros no período.</Vazio>
+            ) : (
+              <ul className={listaCls}>
+                {r.itens.map(([nome, v]) => (
+                  <Linha key={nome} titulo={nome} detalhe={`${v.quantidade} unidades`} fim={r.dinheiro ? formatMoney(v.receita) : undefined} />
+                ))}
+              </ul>
+            )}
+          </Bloco>
+        ))}
+      </div>
       <Bloco titulo="Sem venda no período" detalhe="Vale conferir foto, preço, posição no cardápio ou tirar do ar.">
         {semVenda.length === 0 ? <Vazio>Todos os produtos ativos venderam.</Vazio> : <p className="leading-7">{semVenda.map((p) => p.nome).join(" · ")}</p>}
       </Bloco>

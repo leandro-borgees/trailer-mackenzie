@@ -12,7 +12,8 @@ export interface PedidoRelatorio {
   tipo_entrega?: string | null;
   /** taxa de entrega já somada em valor_total (0 em retirada e iFood) */
   taxa_entrega?: number;
-  itens: { nome: string; quantidade: number; preco: number; preco_original?: number; produto_id?: string | null; tamanho?: string | null }[];
+  bairro?: string | null;
+  itens: { id?: string; opcoes?: string[]; custo?: number; nome: string; quantidade: number; preco: number; preco_original?: number; produto_id?: string | null; tamanho?: string | null }[];
 }
 
 export interface Relatorio {

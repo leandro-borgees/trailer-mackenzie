@@ -58,8 +58,32 @@ acesso) e um recebimento de compra na `loja-teste` dentro de transação desfeit
 - Relatórios ganhou Entregas, Clientes e Financeiro.
 - CSV nas telas novas de lista e relatório.
 
+## Complemento 2 (23/12)
+
+- Relatórios > Margem (canal, produto, região) pelo custo gravado na venda; sem custo aparece "custo não informado".
+- Produtos: recortes por categoria, tamanho e adicional. Fichas: rendimento com o estoque atual.
+- Visão geral: alertas de integração e de repasse. Ocorrências: falhas de integração e quem cancelou.
+- Clientes: intervalo entre pedidos e grupos por mês de entrada. Operação: atrasos por dia.
+- Saúde dos canais: taxas por canal e repasses por origem.
+- Conferido na demonstração em 390 e 1920 px (inclusive com nomes longos trocados na tela): cardápio, produto, pagamento,
+  pedido, perfil, painel, super-admin, site de vendas, login e assinatura, sem estouro de largura.
+
+## Permissões por tela
+
+Não há papéis de equipe: quem é administrador da loja vê o painel inteiro dela.
+
+| Área | Quem acessa | Onde é cobrado |
+|---|---|---|
+| Cardápio do cliente (`/l/loja/cardapio`, `produto`) | qualquer pessoa | RLS só expõe o que é público |
+| Pagamento, pedido, perfil | cliente logado, só o que é dele | RLS e rotas de API |
+| Painel (`/l/loja/gestao/*`, todas as telas, novas inclusive) | administrador daquela loja ou super admin | layout do painel (`requireAdminDaLoja`) e RLS `is_admin_da_loja` |
+| Fornecedores e lançamentos | administrador da loja: ler, criar, alterar (sem apagar) | RLS |
+| Compras | administrador da loja: ler; gravar só pelas funções `compra_*` | RLS e funções que conferem a loja |
+| `/super-admin` | super admin | `requireSuperAdmin` |
+
 ## Não feito ou não testado
 
 - Nada foi testado pelas telas com login e dados reais.
-- 1920 px não foi conferido.
-- Não há estações de cozinha, mapa de entregas nem rendimento de receita.
+- Não há estações de cozinha nem mapa de entregas (não existe o dado). O rendimento é pelo estoque atual; não há
+  rendimento de receita-base cadastrado (preparos intermediários).
+- Margem não desconta taxas nem frete.

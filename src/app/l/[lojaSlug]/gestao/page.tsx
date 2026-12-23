@@ -8,13 +8,19 @@ import { AdminDashboardMock } from "./AdminDashboardMock";
 import { getPedidosAdmin } from "@/lib/data/pedidos";
 import { getDisputasPendentes } from "@/lib/data/disputas";
 import { getDadosPico } from "@/lib/data/pico";
+import { Alertas } from "@/components/admin/visoes/Alertas";
 import { PainelDesempenho, type BuscaDesempenho } from "@/components/admin/visoes/PainelDesempenho";
 
 export default async function AdminDashboard({ params, searchParams }: { params: Promise<{ lojaSlug: string }>; searchParams: Promise<BuscaDesempenho> }) {
   const { lojaSlug } = await params;
   const loja = await getLojaPorSlug(lojaSlug);
   if (!loja) notFound();
-  const periodo = <PainelDesempenho lojaId={loja.id} q={await searchParams} />;
+  const periodo = (
+    <>
+      <Alertas lojaId={loja.id} lojaSlug={lojaSlug} />
+      <PainelDesempenho lojaId={loja.id} q={await searchParams} />
+    </>
+  );
 
   if (isSupabaseConfigured) {
     const [stats, pedidos, disputas, dadosPico] = await Promise.all([

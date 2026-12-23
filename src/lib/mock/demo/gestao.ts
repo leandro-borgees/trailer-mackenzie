@@ -90,7 +90,8 @@ export function demoRelatorio(): PedidoRelatorio[] {
       pagamento_metodo: i % 3 === 0 ? "credito" : i % 7 === 0 ? "debito" : "pix",
       cliente_id: `demo-cliente-${(i % 11) + 1}`,
       taxa_entrega: entrega,
-      itens: [{ nome, quantidade, preco, preco_original: i % 8 === 0 ? preco + 3 : preco }],
+      bairro: entrega ? ["Centro", "Jardim das Flores", "Vila Nova"][i % 3] : null,
+      itens: [{ nome, quantidade, preco, preco_original: i % 8 === 0 ? preco + 3 : preco, custo: nome === "Brownie" ? undefined : Math.round(preco * 38) / 100, tamanho: nome === "Suco Natural" ? (i % 2 ? "300 ml" : "500 ml") : null, opcoes: nome.includes("Burger") && i % 2 ? ["Bacon"] : [] }],
     };
   });
 }

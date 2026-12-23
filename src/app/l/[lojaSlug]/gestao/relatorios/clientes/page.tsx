@@ -5,7 +5,7 @@ import { Bloco, Chips, Linha, Vazio, listaCls } from "@/components/admin/visoes/
 import { BaixarCsv } from "@/components/admin/visoes/BaixarCsv";
 import { getLojaPorSlug } from "@/lib/data/lojas";
 import { getBaseDeClientes } from "@/lib/data/clientes-base";
-import { SEGMENTOS, segmento, type Segmento } from "@/lib/operacao/analise";
+import { SEGMENTOS, segmento, type Segmento, coortes, intervaloMedioDias } from "@/lib/operacao/analise";
 import { nomeOrigem } from "@/lib/integracoes/origens";
 import { formatMoney } from "@/lib/format";
 
@@ -21,6 +21,7 @@ export default async function RelatorioClientes({ params, searchParams }: { para
   const total = base.reduce((s, c) => s + c.total, 0);
   const voltaram = base.filter((c) => c.pedidos >= 2);
   const maiores = [...base].sort((a, b) => b.total - a.total).slice(0, 20);
+  const intervalo = intervaloMedioDias(base);
   const csv = [["Nome", "Canal", "Grupo", "Pedidos", "Total", "Primeiro pedido", "Último pedido"], ...base.map((c) => [c.nome, nomeOrigem(c.origem), SEGMENTOS[segmento(c, agora)].rotulo, c.pedidos, c.total, c.primeiro, c.ultimo])];
 
   return (
@@ -32,9 +33,21 @@ export default async function RelatorioClientes({ params, searchParams }: { para
           itens={[
             { rotulo: "Clientes", valor: base.length },
             { rotulo: "Voltaram a comprar", valor: base.length ? `${Math.round((voltaram.length / base.length) * 100)}%` : "—", detalhe: `${voltaram.length} com 2 pedidos ou mais` },
+            { rotulo: "Intervalo entre pedidos", valor: intervalo === null ? "—" : `${Math.round(intervalo)} dias`, detalhe: "média de quem voltou" },
             { rotulo: "Gasto médio por cliente", valor: base.length ? formatMoney(total / base.length) : "—" },
           ]}
         />
+        <Bloco titulo="Grupos por mês de entrada" detalhe="Pelo mês do primeiro pedido: quantos chegaram e quantos pediram de novo.">
+          {base.length === 0 ? (
+            <Vazio>Nenhum cliente ainda.</Vazio>
+          ) : (
+            <ul className={listaCls}>
+              {coortes(base).map((g) => (
+                <Linha key={g.mes} titulo={g.mes.split("-").reverse().join("/")} detalhe={`${g.clientes} clientes · ${g.voltaram} voltaram (${Math.round((g.voltaram / g.clientes) * 100)}%)`} fim={formatMoney(g.total)} />
+              ))}
+            </ul>
+          )}
+        </Bloco>
         <div className="grid gap-6 lg:grid-cols-2">
           <Bloco titulo="Por grupo" acao={<a href={`/l/${lojaSlug}/gestao/clientes/segmentos`} className="text-sm font-bold underline">Ver segmentos</a>}>
             <ul className={listaCls}>
