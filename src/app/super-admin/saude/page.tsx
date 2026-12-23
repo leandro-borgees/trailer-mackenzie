@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { Indicadores, PageHeader, Panel, PanelHeader } from "@/components/admin/mesaviva/shared";
 import { SuperAdminShell } from "../SuperAdminShell";
+import { Atualizar } from "./Atualizar";
 import { getMetricasShipping, getSaude } from "@/lib/data/saude-admin";
 
 export const dynamic = "force-dynamic";
@@ -31,11 +32,11 @@ export default async function Saude() {
   const parados = polling.filter((p) => p.parado).length;
 
   return (
-    <SuperAdminShell>
+    <SuperAdminShell ativa="saude">
       <Link href="/super-admin" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-admin-muted-foreground no-underline hover:text-admin-foreground">
         <ArrowLeft className="size-4" /> Lojas
       </Link>
-      <PageHeader title="Saúde do sistema" description="Falhas de cobrança, webhooks de pagamento e polling do iFood" />
+      <PageHeader title="Saúde do sistema" description="Falhas de cobrança, webhooks de pagamento e polling do iFood" action={<Atualizar />} />
       <Indicadores
         itens={[
           { rotulo: "Polling parado", valor: parados, situacao: parados ? "erro" : "pronto" },
@@ -44,7 +45,7 @@ export default async function Saude() {
         ]}
       />
 
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <Panel className="lg:order-2">
           <PanelHeader title="Polling do iFood" description="Deveria rodar a cada 30 s" />
           {polling.length === 0 && <p className="px-4 py-4 text-sm text-admin-muted-foreground">Nenhuma loja com iFood conectado.</p>}

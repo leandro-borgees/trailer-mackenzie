@@ -43,14 +43,14 @@ export function ConvidarLojista({ lojaId, lojaNome }: { lojaId: string; lojaNome
 
   if (!aberto) {
     return (
-      <Button type="button" variant="outline" size="sm" onClick={() => setAberto(true)} className="h-11 sm:h-9">
+      <Button type="button" variant="outline" size="sm" onClick={() => setAberto(true)} className="h-11 justify-self-start sm:h-9">
         <UserPlus /> Convidar lojista
       </Button>
     );
   }
 
   return (
-    <div className="w-full basis-full rounded-xl bg-admin-muted p-3">
+    <div className="col-span-full w-full basis-full rounded-xl bg-admin-muted p-3">
       {link ? (
         <>
           <p className="text-sm text-admin-muted-foreground">Mande esse link pro lojista. Vale 7 dias e só serve pra {email}.</p>

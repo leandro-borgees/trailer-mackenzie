@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import { PageHeader, Panel } from "@/components/admin/mesaviva/shared";
+import { PageHeader, Panel, PanelHeader } from "@/components/admin/mesaviva/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { Input } from "@/components/ui/shadcn/input";
 import { Label } from "@/components/ui/shadcn/label";
@@ -54,18 +54,23 @@ export default function NovaLoja() {
   }
 
   return (
-    <SuperAdminShell>
-      <div className="mx-auto w-full max-w-lg space-y-4">
+    <SuperAdminShell ativa="nova">
+      <div className="space-y-4">
         <Link href="/super-admin" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-admin-muted-foreground no-underline hover:text-admin-foreground">
           <ArrowLeft className="size-4" /> Lojas
         </Link>
         <PageHeader title="Nova loja" description="Cadastro manual — o lojista ainda não se cadastra sozinho." />
-        <Panel className="p-4 sm:p-6">
-          <form onSubmit={handleSubmit} noValidate>
+        <Panel>
+          <PanelHeader title="Dados da loja" />
+          <form onSubmit={handleSubmit} noValidate className="p-4 sm:p-5">
+            <div className="grid items-start gap-5 md:grid-cols-2">
+            <div>
             <Label htmlFor="nome" className="text-sm font-bold">Nome da loja</Label>
             <Input id="nome" value={nome} onChange={(e) => onNomeChange(e.target.value)} placeholder="Ex: Pizzaria do João" className="mt-2 h-12 text-base sm:text-base" />
+            </div>
 
-            <Label htmlFor="slug" className="mt-5 block text-sm font-bold">Endereço (/l/&lt;slug&gt;)</Label>
+            <div>
+            <Label htmlFor="slug" className="block text-sm font-bold">Endereço (/l/&lt;slug&gt;)</Label>
             <Input
               id="slug"
               value={slug}
@@ -80,10 +85,12 @@ export default function NovaLoja() {
               Fica em <strong>/l/{slugify(slug) || "…"}</strong>
             </p>
             <p className="mt-1.5 text-xs text-admin-muted-foreground">Só letras minúsculas, números e hífen. Não dá pra mudar depois.</p>
+            </div>
+            </div>
 
             {erro && <p role="alert" className="mt-3 text-sm font-semibold text-sit-erro">{erro}</p>}
 
-            <Button type="submit" disabled={enviando} className="mt-5 h-12 w-full text-base">
+            <Button type="submit" disabled={enviando} className="mt-5 h-12 w-full text-base sm:w-auto sm:min-w-48">
               {enviando ? "Criando..." : "Criar loja"}
             </Button>
           </form>
