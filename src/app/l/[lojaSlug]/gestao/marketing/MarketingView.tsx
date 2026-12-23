@@ -50,15 +50,15 @@ const tipoLabel: Record<TipoCampanha, string> = {
 };
 
 const tomStatus: Record<StatusCampanha, Situacao> = {
-  rascunho: "concluido",
-  agendada: "pendente",
+  rascunho: "preparo",
+  agendada: "entrega",
   ativa: "pronto",
   concluida: "concluido",
   cancelada: "erro",
 };
 
 function Selo({ status }: { status: StatusCampanha }) {
-  return <span className={cn("inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold", FUNDO_SITUACAO[tomStatus[status]])}>{statusLabel[status]}</span>;
+  return <span className={cn("inline-flex whitespace-nowrap rounded-[5px] px-2.5 py-1 text-xs font-bold", FUNDO_SITUACAO[tomStatus[status]])}>{statusLabel[status]}</span>;
 }
 
 // Próximos status possíveis a partir de cada um (ações do detalhe).
@@ -192,6 +192,12 @@ export function MarketingView({
     setPasso(2);
   }
 
+  // atalho dos cartões: abre a nova campanha já no passo da mensagem
+  function novaComModelo(m: (typeof modelos)[number]) {
+    abrirNova();
+    usarModelo(m);
+  }
+
   function abrirEdicao(c: Campanha) {
     setEditandoId(c.id);
     setNome(c.nome);
@@ -279,58 +285,85 @@ export function MarketingView({
           }
         />
 
-        {campanhas.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2">
-            <SearchBox placeholder="Buscar campanha..." value={busca} onChange={setBusca} className="min-w-0 flex-1 sm:w-72 sm:flex-none" />
-            <select className={cn(fieldClass, "order-last h-11 sm:order-none sm:w-48")} aria-label="Filtrar por status" value={filtroStatus} onChange={(e) => setFiltroStatus(e.target.value as typeof filtroStatus)}>
-              <option value="todas">Todos os status</option>
-              {statusFiltraveis.map((s) => (
-                <option key={s} value={s}>
-                  {statusLabel[s]}
-                </option>
-              ))}
-            </select>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="icon" className="size-11 shrink-0" aria-label="Mais ações">
-                  <MoreHorizontal />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem disabled={visiveis.length === 0} className="data-[disabled]:opacity-50" onSelect={exportarCSV}>
-                  <Download /> Exportar CSV
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        )}
+        <section aria-label="Modelos de mensagem" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {modelos.map((m) => (
+            <Panel key={m.titulo} className="flex min-w-0 flex-col items-start p-4 md:p-5">
+              <h2 className="text-lg font-extrabold leading-snug tracking-tight">{m.titulo}</h2>
+              <p className="mt-1 text-xs text-admin-muted-foreground">
+                {tipoLabel[m.tipo]} · {publicoLabel[m.publico]}
+              </p>
+              <p className="mb-4 mt-2 line-clamp-3 text-sm text-admin-muted-foreground">{m.texto}</p>
+              <Button variant="outline" className="mt-auto h-11" aria-label={`Usar modelo ${m.titulo}`} onClick={() => novaComModelo(m)}>
+                Usar modelo
+              </Button>
+            </Panel>
+          ))}
+        </section>
 
-        <Panel>
+        <Panel className="min-w-0 max-lg:border-0 max-lg:bg-transparent max-lg:shadow-none">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-3 lg:px-5 lg:py-4">
+            <h2 className="text-lg font-extrabold tracking-tight">Campanhas recentes</h2>
+            {campanhas.length > 0 && (
+              <div className="flex w-full flex-wrap items-center gap-2 lg:w-auto">
+                <SearchBox placeholder="Buscar campanha..." value={busca} onChange={setBusca} className="sm:w-full lg:w-64" />
+                <select className={cn(fieldClass, "h-11 min-w-0 flex-1 lg:w-48 lg:flex-none")} aria-label="Filtrar por status" value={filtroStatus} onChange={(e) => setFiltroStatus(e.target.value as typeof filtroStatus)}>
+                  <option value="todas">Todos os status</option>
+                  {statusFiltraveis.map((s) => (
+                    <option key={s} value={s}>
+                      {statusLabel[s]}
+                    </option>
+                  ))}
+                </select>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline" size="icon" className="size-11 shrink-0" aria-label="Mais ações">
+                      <MoreHorizontal />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem disabled={visiveis.length === 0} className="data-[disabled]:opacity-50" onSelect={exportarCSV}>
+                      <Download /> Exportar CSV
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
+            )}
+          </div>
           {campanhas.length === 0 ? (
-            <EmptyState illustration="chat" title="Nenhuma campanha ainda" description="Há modelos de mensagem prontos para começar." action={<Button variant="outline" className="h-11" onClick={abrirNova}>Criar a primeira</Button>} />
+            <div className="max-lg:rounded-mv max-lg:border max-lg:border-admin-border max-lg:bg-admin-card">
+              <EmptyState illustration="chat" title="Nenhuma campanha ainda" description="Há modelos de mensagem prontos para começar." action={<Button variant="outline" className="h-11" onClick={abrirNova}>Criar a primeira</Button>} />
+            </div>
           ) : visiveis.length === 0 ? (
-            <EmptyState illustration="chat" title="Nada encontrado" description="Nenhuma campanha bate com a busca ou o filtro." />
+            <div className="max-lg:rounded-mv max-lg:border max-lg:border-admin-border max-lg:bg-admin-card">
+              <EmptyState illustration="chat" title="Nada encontrado" description="Nenhuma campanha bate com a busca ou o filtro." />
+            </div>
           ) : (
             <>
-              <ul className="divide-y divide-admin-border md:hidden">
+              <ul className="space-y-2.5 lg:hidden">
                 {visiveis.map((c) => (
                   <li key={c.id}>
-                    <button type="button" onClick={() => setDetalhe(c)} className="flex w-full items-start justify-between gap-3 px-3 py-3 text-left">
-                      <span className="min-w-0">
-                        <span className="block break-words font-extrabold">{c.nome}</span>
-                        <span className="block text-sm text-admin-muted-foreground">{publicoLabel[c.publico_alvo]}</span>
-                        <span className="block text-xs text-admin-muted-foreground">
-                          {tipoLabel[c.tipo]} · {clientesDe(enviadosDe(c.id))} alcançados · {dataDe(c)}
+                    <button type="button" onClick={() => setDetalhe(c)} className="block w-full rounded-mv border border-admin-border bg-admin-card px-3 py-2 text-left shadow-(--mv-sombra)">
+                      <span className="block break-words border-b border-admin-border pb-2 font-extrabold">{c.nome}</span>
+                      {[
+                        ["Público", publicoLabel[c.publico_alvo]],
+                        ["Tipo", tipoLabel[c.tipo]],
+                        ["Alcançados", clientesDe(enviadosDe(c.id))],
+                        ["Criada em", dataDe(c)],
+                      ].map(([rotulo, valor]) => (
+                        <span key={rotulo} className="flex items-center justify-between gap-3 py-1 text-sm">
+                          <span className="text-xs text-admin-muted-foreground">{rotulo}</span>
+                          <span className="min-w-0 text-right">{valor}</span>
                         </span>
-                      </span>
-                      <span className="shrink-0">
+                      ))}
+                      <span className="flex items-center justify-between gap-3 py-1">
+                        <span className="text-xs text-admin-muted-foreground">Status</span>
                         <Selo status={c.status} />
                       </span>
                     </button>
                   </li>
                 ))}
               </ul>
-              <div className="hidden md:block">
+              <div className="hidden border-t border-admin-border lg:block">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -442,7 +475,7 @@ export function MarketingView({
                       type="button"
                       aria-pressed={publico === p}
                       onClick={() => setPublico(p)}
-                      className={cn("min-h-16 rounded-lg border p-3 text-left", publico === p ? "border-admin-foreground bg-admin-foreground text-admin-card" : "border-admin-border hover:bg-admin-muted")}
+                      className={cn("min-h-16 rounded-lg border p-3 text-left", publico === p ? "border-acao bg-acao text-white" : "border-admin-border hover:bg-admin-muted")}
                     >
                       <span className="block text-sm font-bold">{publicoLabel[p]}</span>
                       <span className="block text-xs">
@@ -505,7 +538,7 @@ export function MarketingView({
                       onClick={() => setCanal(canal === id ? null : id)}
                       className={cn(
                         "flex min-h-11 flex-col items-center gap-1 rounded-md border p-2 text-xs font-bold",
-                        canal === id ? "border-admin-foreground bg-admin-foreground text-admin-card" : "border-admin-border hover:bg-admin-muted",
+                        canal === id ? "border-acao bg-acao text-white" : "border-admin-border hover:bg-admin-muted",
                       )}
                     >
                       <Icon className="size-5" />
