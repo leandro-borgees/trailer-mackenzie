@@ -1,0 +1,95 @@
+// Desenha a arte do post no canvas do navegador, com a foto e o preço reais do produto.
+export interface Arte {
+  formato: "feed" | "story";
+  chamada: string;
+  nome: string;
+  preco: string;
+  precoAntigo: string | null;
+  loja: string;
+  cor: string;
+  foto: HTMLImageElement | null;
+}
+
+export const TAMANHOS = { feed: [1080, 1350], story: [1080, 1920] } as const;
+
+/** Quebra o texto em até `max` linhas que caibam na largura; a última ganha reticências. */
+function linhas(ctx: CanvasRenderingContext2D, texto: string, largura: number, max: number) {
+  const saida: string[] = [];
+  let atual = "";
+  for (const palavra of texto.split(/\s+/).filter(Boolean)) {
+    const tentativa = atual ? `${atual} ${palavra}` : palavra;
+    if (ctx.measureText(tentativa).width <= largura || !atual) atual = tentativa;
+    else {
+      saida.push(atual);
+      atual = palavra;
+    }
+  }
+  if (atual) saida.push(atual);
+  if (saida.length > max) return [...saida.slice(0, max - 1), `${saida[max - 1]}…`];
+  return saida;
+}
+
+export function desenhar(canvas: HTMLCanvasElement, a: Arte) {
+  const [w, h] = TAMANHOS[a.formato];
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  const fonte = (peso: number, px: number) => `${peso} ${px}px system-ui, "Segoe UI", Roboto, sans-serif`;
+
+  ctx.fillStyle = a.cor;
+  ctx.fillRect(0, 0, w, h);
+
+  const alturaFoto = Math.round(h * 0.64);
+  if (a.foto) {
+    // corta a foto para preencher o espaço, sem esticar
+    const escala = Math.max(w / a.foto.width, alturaFoto / a.foto.height);
+    const [lw, lh] = [a.foto.width * escala, a.foto.height * escala];
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, w, alturaFoto);
+    ctx.clip();
+    ctx.drawImage(a.foto, (w - lw) / 2, (alturaFoto - lh) / 2, lw, lh);
+    ctx.restore();
+  } else {
+    ctx.fillStyle = "rgba(255,255,255,.12)";
+    ctx.fillRect(0, 0, w, alturaFoto);
+  }
+
+  ctx.textAlign = "center";
+  ctx.textBaseline = "alphabetic";
+
+  if (a.chamada) {
+    ctx.font = fonte(800, 46);
+    const largura = Math.min(ctx.measureText(a.chamada.toUpperCase()).width + 80, w - 80);
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.roundRect((w - largura) / 2, alturaFoto - 46, largura, 92, 46);
+    ctx.fill();
+    ctx.fillStyle = "#14213d";
+    ctx.fillText(a.chamada.toUpperCase(), w / 2, alturaFoto + 16, w - 160);
+  }
+
+  const resto = h - alturaFoto;
+  ctx.fillStyle = "#ffffff";
+  ctx.font = fonte(800, 72);
+  let y = alturaFoto + resto * 0.27;
+  for (const l of linhas(ctx, a.nome, w - 120, 2)) {
+    ctx.fillText(l, w / 2, y, w - 100);
+    y += 82;
+  }
+  if (a.precoAntigo) {
+    ctx.font = fonte(500, 44);
+    const t = `de ${a.precoAntigo}`;
+    ctx.fillText(t, w / 2, y + 4);
+    const lw = ctx.measureText(t).width;
+    ctx.fillRect((w - lw) / 2, y - 10, lw, 4);
+    y += 64;
+  }
+  if (a.preco) {
+    ctx.font = fonte(900, 110);
+    ctx.fillText(a.preco, w / 2, y + 62);
+  }
+  ctx.font = fonte(700, 36);
+  ctx.fillText(`Peça online · ${a.loja}`, w / 2, h - 50, w - 100);
+}
