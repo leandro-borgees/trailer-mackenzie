@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { AuthShell } from "@/components/ui/AuthShell";
+import { AuthShell, tituloConta } from "@/components/ui/AuthShell";
 import { BackendNotice } from "@/components/auth/BackendNotice";
 import { PasswordInput } from "@/components/marketing/PasswordInput";
 import { Button } from "@/components/ui/shadcn/button";
@@ -81,8 +81,8 @@ export function RedefinirSenhaForm() {
 
   return (
     <AuthShell>
-      <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Nova senha</h1>
-      <p className="mt-2 mb-6 text-admin-muted-foreground">Escolha uma senha nova para a sua conta.</p>
+      <h1 className={tituloConta}>Redefinir senha</h1>
+      <p className="mt-2 mb-6 text-admin-muted-foreground">Escolha uma nova senha para sua conta.</p>
 
       {status === "verificando" && (
         <p role="status" className="py-4 text-center text-sm text-admin-muted-foreground">Verificando o link...</p>

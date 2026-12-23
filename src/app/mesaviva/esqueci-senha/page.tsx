@@ -5,7 +5,7 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { ArrowLeft, MailCheck } from "lucide-react";
-import { AuthSplitLayout } from "@/components/marketing/AuthLayout";
+import { AuthShell, linkConta, tituloConta } from "@/components/ui/AuthShell";
 import { Button } from "@/components/ui/shadcn/button";
 import { Input } from "@/components/ui/shadcn/input";
 import { Label } from "@/components/ui/shadcn/label";
@@ -45,13 +45,13 @@ export default function EsqueciSenhaLojista() {
   }
 
   return (
-    <AuthSplitLayout>
+    <AuthShell nav>
       {enviado ? (
         <div role="status">
           <span className="grid size-14 place-items-center rounded-2xl bg-sit-pronto-suave text-sit-pronto">
             <MailCheck className="size-7" />
           </span>
-          <h1 className="mt-6 text-3xl font-extrabold tracking-tight">Confira sua caixa de entrada.</h1>
+          <h1 className={`mt-5 ${tituloConta}`}>Confira sua caixa de entrada.</h1>
           <p className="mt-3 text-admin-muted-foreground">Se houver uma conta com esse contato, enviamos um link para criar uma nova senha. Olhe também o spam.</p>
           <Button asChild variant="outline" className="mt-8 h-12 w-full rounded-lg font-bold">
             <Link href="/mesaviva/entrar" className="no-underline">
@@ -62,13 +62,9 @@ export default function EsqueciSenhaLojista() {
         </div>
       ) : (
         <>
-          <Link href="/mesaviva/entrar" className="mb-4 inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-admin-muted-foreground no-underline hover:text-admin-foreground">
-            <ArrowLeft className="size-4" />
-            Voltar para entrar
-          </Link>
-          <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Esqueceu a senha?</h1>
-          <p className="mt-3 text-admin-muted-foreground">Informe seu e-mail ou celular e enviamos um link para você criar outra.</p>
-          <form onSubmit={handleSubmit} noValidate className="mt-8 space-y-5">
+          <h1 className={tituloConta}>Recuperar acesso</h1>
+          <p className="mt-2 text-admin-muted-foreground">Informe seu e-mail ou celular e enviamos um link para você criar outra.</p>
+          <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-5">
             <div>
               <Label htmlFor="contato" className="text-sm font-bold text-admin-foreground">E-mail ou celular</Label>
               <Input
@@ -89,8 +85,12 @@ export default function EsqueciSenhaLojista() {
               {enviando ? "Enviando..." : "Enviar link"}
             </Button>
           </form>
+          <Link href="/mesaviva/entrar" className={`${linkConta} mt-3 w-full`}>
+            <ArrowLeft className="size-4" />
+            Voltar para entrar
+          </Link>
         </>
       )}
-    </AuthSplitLayout>
+    </AuthShell>
   );
 }

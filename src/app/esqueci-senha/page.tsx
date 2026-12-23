@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, MailCheck } from "lucide-react";
-import { AuthShell } from "@/components/ui/AuthShell";
+import { AuthShell, linkConta, tituloConta } from "@/components/ui/AuthShell";
 import { BackendNotice } from "@/components/auth/BackendNotice";
 import { Button } from "@/components/ui/shadcn/button";
 import { Input } from "@/components/ui/shadcn/input";
@@ -54,22 +54,19 @@ export default function EsqueciSenha() {
 
   return (
     <AuthShell>
-      <button type="button" onClick={() => router.back()} className="-ml-1 mb-4 flex min-h-11 items-center gap-1.5 text-sm font-bold text-admin-muted-foreground">
-        <ArrowLeft className="size-4" /> Voltar
-      </button>
       {enviado ? (
         <div role="status">
           <span className="grid size-14 place-items-center rounded-2xl bg-sit-pronto-suave text-sit-pronto">
             <MailCheck className="size-7" />
           </span>
-          <h1 className="mt-5 text-2xl font-extrabold tracking-tight">Confira sua caixa de entrada.</h1>
+          <h1 className={`mt-5 ${tituloConta}`}>Confira sua caixa de entrada.</h1>
           <p className="mt-2 text-admin-muted-foreground">
             Se esse e-mail/celular estiver cadastrado, você vai receber um link em instantes. Confira também a caixa de spam.
           </p>
         </div>
       ) : (
         <>
-          <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Esqueceu a senha?</h1>
+          <h1 className={tituloConta}>Recuperar senha</h1>
           <p className="mt-2 mb-6 text-admin-muted-foreground">
             Informe o e-mail ou celular cadastrado: se existir uma conta, mandamos um link pra você criar uma senha nova.
           </p>
@@ -92,6 +89,9 @@ export default function EsqueciSenha() {
           </form>
         </>
       )}
+      <button type="button" onClick={() => router.back()} className={`${linkConta} mt-3 w-full`}>
+        <ArrowLeft className="size-4" /> Voltar
+      </button>
     </AuthShell>
   );
 }

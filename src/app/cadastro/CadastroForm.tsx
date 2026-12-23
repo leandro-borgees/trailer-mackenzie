@@ -1,9 +1,11 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { CampoConta, TelaConta } from "@/components/cliente/TelaConta";
-import { botaoPrincipal } from "@/components/cliente/botoes";
+import { linkConta } from "@/components/ui/AuthShell";
+import { Button } from "@/components/ui/shadcn/button";
 import { BackendNotice } from "@/components/auth/BackendNotice";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 import { emailValido, celularValido, formatarCelular } from "@/lib/validacao";
@@ -71,7 +73,7 @@ export function CadastroForm({ loja }: { loja: Loja | null }) {
   }
 
   return (
-    <TelaConta loja={loja} titulo="Criar conta" voltar={`/login${comLojaENext(loja?.slug, proximo)}`}>
+    <TelaConta loja={loja} titulo="Crie sua conta" subtitulo="Informe seus dados para fazer pedidos." voltar={`/login${comLojaENext(loja?.slug, proximo)}`}>
       <form onSubmit={handleSubmit} noValidate>
         <BackendNotice />
         <CampoConta label="Nome" id="nome" value={nome} onChange={setNome} autoComplete="given-name" />
@@ -80,10 +82,16 @@ export function CadastroForm({ loja }: { loja: Loja | null }) {
         <CampoConta label="Celular" id="celular" type="tel" value={celular} onChange={(v) => setCelular(formatarCelular(v))} placeholder="(11) 99999-9999" autoComplete="tel" />
         <CampoConta label="Criar senha (mínimo de 6 caracteres)" id="senha" type="password" value={senha} onChange={setSenha} autoComplete="new-password" />
         {erro && <p role="alert" className="mb-3 text-[0.85rem] font-bold text-sit-erro">{erro}</p>}
-        <button type="submit" disabled={enviando} className={`${botaoPrincipal} w-full`}>
+        <Button type="submit" disabled={enviando} className="h-12 w-full rounded-lg text-base font-bold">
           {enviando ? "Criando conta..." : "Criar conta"}
-        </button>
+        </Button>
       </form>
+      <p className="mt-3 flex flex-wrap items-center justify-center gap-x-1.5 text-sm text-admin-muted-foreground">
+        Já tem uma conta?
+        <Link href={`/login${comLojaENext(loja?.slug, proximo)}`} className={linkConta}>
+          Entrar
+        </Link>
+      </p>
     </TelaConta>
   );
 }

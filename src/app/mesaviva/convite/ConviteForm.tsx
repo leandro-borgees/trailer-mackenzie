@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { AuthShell } from "@/components/ui/AuthShell";
+import { AuthShell, tituloConta } from "@/components/ui/AuthShell";
 import { Button } from "@/components/ui/shadcn/button";
 import { Input } from "@/components/ui/shadcn/input";
 import { cn } from "@/lib/cn";
@@ -87,19 +87,20 @@ export function ConviteForm() {
   );
 
   return (
-    <AuthShell>
+    <AuthShell nav>
       {invalido ? (
         <div role="alert">
-          <h1 className="text-2xl font-extrabold tracking-tight">Convite inválido</h1>
+          <h1 className={tituloConta}>Convite inválido</h1>
           <p className="mt-3 rounded-xl bg-sit-erro-suave p-4 text-sm font-semibold text-sit-erro">{invalido}</p>
         </div>
       ) : !convite ? (
         <p role="status" className="py-4 text-center text-sm text-admin-muted-foreground">Verificando o convite...</p>
       ) : (
         <form onSubmit={enviar} noValidate>
-          <p className="text-sm font-semibold text-admin-muted-foreground">{temConta ? "Entre pra assumir o painel dessa loja." : "Crie seu acesso ao painel da loja."}</p>
-          <h1 className="mt-1 break-words text-2xl font-extrabold tracking-tight sm:text-3xl">{convite.loja}</h1>
-          <p className="mt-4 mb-6 rounded-xl bg-admin-muted px-4 py-3 text-sm">
+          <h1 className={tituloConta}>Aceite seu convite</h1>
+          <p className="mt-2 text-admin-muted-foreground">{temConta ? "Entre pra assumir o painel dessa loja." : "Crie seu acesso ao painel da loja."}</p>
+          <p className="mt-4 text-lg font-extrabold break-words">{convite.loja}</p>
+          <p className="mt-2 mb-6 rounded-xl bg-admin-muted px-4 py-3 text-sm">
             E-mail: <strong className="break-all">{convite.email}</strong>
           </p>
           <div className="grid grid-cols-2 gap-4">

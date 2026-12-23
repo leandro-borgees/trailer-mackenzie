@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight } from "lucide-react";
-import { AuthSplitLayout } from "@/components/marketing/AuthLayout";
+import { AuthShell, linkConta, tituloConta } from "@/components/ui/AuthShell";
 import { HREF_ASSINAR } from "@/components/marketing/SiteHeader";
 import { PasswordInput } from "@/components/marketing/PasswordInput";
 import { Button } from "@/components/ui/shadcn/button";
@@ -77,10 +77,10 @@ export function EntrarClient() {
   }
 
   return (
-    <AuthSplitLayout>
-      <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Bem-vindo de volta.</h1>
-      <p className="mt-3 text-admin-muted-foreground">Entre para ver sua fila de pedidos.</p>
-      <form onSubmit={handleSubmit} noValidate className="mt-8 space-y-5">
+    <AuthShell nav>
+      <h1 className={tituloConta}>Entre no MesaViva</h1>
+      <p className="mt-2 text-admin-muted-foreground">Acesse o painel de gestão da sua loja.</p>
+      <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-5">
         <div>
           <Label htmlFor="login" className="text-sm font-bold text-admin-foreground">E-mail ou celular</Label>
           <Input
@@ -93,12 +93,7 @@ export function EntrarClient() {
           />
         </div>
         <div>
-          <div className="flex items-center justify-between gap-3">
-            <Label htmlFor="senha" className="text-sm font-bold text-admin-foreground">Senha</Label>
-            <Link href="/mesaviva/esqueci-senha" className="flex min-h-11 items-center text-sm font-bold underline">
-              Esqueci minha senha
-            </Link>
-          </div>
+          <Label htmlFor="senha" className="text-sm font-bold text-admin-foreground">Senha</Label>
           <PasswordInput id="senha" placeholder="Sua senha" autoComplete="current-password" value={senha} onChange={setSenha} />
         </div>
         {erro && (
@@ -110,12 +105,14 @@ export function EntrarClient() {
           {enviando ? "Entrando..." : "Entrar"} {!enviando && <ArrowRight />}
         </Button>
       </form>
-      <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-admin-border pt-6">
-        <p className="text-sm font-semibold text-admin-muted-foreground">Ainda não usa a MesaViva?</p>
-        <Button asChild variant="outline" className="h-11 rounded-lg">
-          <Link href={HREF_ASSINAR} className="no-underline">Assinar agora</Link>
-        </Button>
+      <div className="mt-3 flex flex-wrap items-center justify-center gap-x-5">
+        <Link href="/mesaviva/esqueci-senha" className={linkConta}>
+          Esqueci minha senha
+        </Link>
+        <Link href={HREF_ASSINAR} className={linkConta}>
+          Conhecer planos e assinar
+        </Link>
       </div>
-    </AuthSplitLayout>
+    </AuthShell>
   );
 }
