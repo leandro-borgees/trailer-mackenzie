@@ -81,9 +81,17 @@ Não há papéis de equipe: quem é administrador da loja vê o painel inteiro d
 | Compras | administrador da loja: ler; gravar só pelas funções `compra_*` | RLS e funções que conferem a loja |
 | `/super-admin` | super admin | `requireSuperAdmin` |
 
+## Complemento 3 (23/12)
+
+- Estações da cozinha (Produção): cada produto recebe uma estação; dá para filtrar a fila. Coluna `produtos.estacao`.
+- Mapa em Entregas: loja, endereços pendentes e posição do entregador quando o rastreio está ligado.
+- Rendimento da receita na ficha técnica: quantidades da receita inteira, baixa por unidade. Coluna `produtos.receita_rende`.
+- Margem desconta taxas informadas e o custo real da entrega além do frete cobrado.
+- Ocorrências separa recusados pela loja dos cancelados pelo cliente ou canal.
+- Conferido no ar, logado, na `loja-teste`: telas do painel abrem sem erro; estação gravou e filtrou; ficha gravou 250 g
+  para 1000 g com rendimento 4 (dados de teste apagados depois). Mapa conferido na demonstração.
+
 ## Não feito ou não testado
 
-- Nada foi testado pelas telas com login e dados reais.
-- Não há estações de cozinha nem mapa de entregas (não existe o dado). O rendimento é pelo estoque atual; não há
-  rendimento de receita-base cadastrado (preparos intermediários).
-- Margem não desconta taxas nem frete.
+- Mapa com entregador real na rua e compras/repasses feitos pela tela não foram testados.
+- Os dados de margem da `loja-teste` não têm custo cadastrado, então a margem com taxas só foi testada por teste automático.
