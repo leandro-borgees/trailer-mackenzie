@@ -8,18 +8,25 @@ import { etapaDoPedido, prazoDoPedido } from "@/lib/pedidos/quadro";
 import { itensAPreparar, numeroDoPedido, tempos } from "@/lib/operacao/visoes";
 import { Indicadores, PageHeader } from "@/components/admin/mesaviva/shared";
 import { AtualizaSozinho } from "@/components/admin/visoes/AtualizaSozinho";
-import { Bloco, Linha, Vazio, listaCls } from "@/components/admin/visoes/blocos";
+import { Estacoes } from "@/components/admin/visoes/Estacoes";
+import { getEstacoes } from "@/lib/data/operacao";
+import { Bloco, Chips, Linha, Vazio, listaCls } from "@/components/admin/visoes/blocos";
 import { dataSP } from "@/lib/fuso";
 
-export default async function Producao({ params }: { params: Promise<{ lojaSlug: string }> }) {
+export default async function Producao({ params, searchParams }: { params: Promise<{ lojaSlug: string }>; searchParams: Promise<{ estacao?: string }> }) {
   const { lojaSlug } = await params;
+  const escolhida = (await searchParams).estacao ?? "";
   const loja = await getLojaPorSlug(lojaSlug);
   if (!loja) notFound();
 
-  const pedidos = await getPedidosOperacao(loja.id);
+  const [pedidos, produtos] = await Promise.all([getPedidosOperacao(loja.id), getEstacoes(loja.id)]);
+  const estacoes = [...new Set(produtos.flatMap((p) => (p.estacao ? [p.estacao] : [])))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+  const estacaoDe = new Map(produtos.flatMap((p) => [[p.id, p.estacao], [p.nome, p.estacao]] as [string, string | null][]));
   const agora = new Date();
   const preparo = pedidos
     .filter((p) => etapaDoPedido(p) === "preparo")
+    .map((p) => (escolhida ? { ...p, itens: p.itens.filter((i) => (estacaoDe.get(i.produto_id ?? "") ?? estacaoDe.get(i.nome_produto_no_momento)) === escolhida) } : p))
+    .filter((p) => p.itens.length > 0 || !escolhida)
     .sort((a, b) => (prazoDoPedido(a) ?? Date.parse(a.criado_em)) - (prazoDoPedido(b) ?? Date.parse(b.criado_em)));
   const prontos = pedidos.filter((p) => etapaDoPedido(p) === "pronto");
   const atrasados = preparo.filter((p) => (prazoDoPedido(p) ?? Infinity) < agora.getTime());
@@ -40,6 +47,7 @@ export default async function Producao({ params }: { params: Promise<{ lojaSlug:
           { rotulo: "Do pedido ao pronto, hoje", valor: tempo.mediana === null ? "—" : `${tempo.mediana} min`, detalhe: tempo.amostra ? `mediana de ${tempo.amostra}; 9 em 10 em até ${tempo.p90} min` : "sem horários hoje" },
         ]}
       />
+      {estacoes.length > 0 && <Chips ativo={escolhida} itens={[{ id: "", rotulo: "Todas as estações", href: "?" }, ...estacoes.map((e) => ({ id: e, rotulo: e, href: `?estacao=${encodeURIComponent(e)}` }))]} />}
       <div className="grid gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <Bloco titulo="Itens a preparar" detalhe="Somados entre os pedidos em preparo. Tamanho, adicional ou observação diferentes ficam separados.">
           {itens.length === 0 ? (
@@ -93,6 +101,7 @@ export default async function Producao({ params }: { params: Promise<{ lojaSlug:
           </Bloco>
         </div>
       </div>
+      {produtos.length > 0 && <Estacoes produtos={produtos} sugestoes={estacoes} />}
     </div>
     </AppShell>
   );

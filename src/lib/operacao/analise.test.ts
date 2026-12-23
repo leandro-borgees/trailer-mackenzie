@@ -1,3 +1,4 @@
+import { margemPor, quemCancelou } from "./analise";
 import { describe, expect, it } from "vitest";
 import { despesasPorCategoria, janela, segmento, sugestaoDeCompra, variacao, type ClienteBase, type Lancamento } from "./analise";
 
@@ -34,5 +35,21 @@ describe("análise", () => {
   it("DRE não conta compra de insumo como despesa", () => {
     const l = (categoria: string, valor: number, extra: Partial<Lancamento> = {}) => ({ tipo: "despesa", categoria, valor, vencimento: "2026-12-05", cancelado_em: null, ...extra }) as Lancamento;
     expect(despesasPorCategoria([l("Aluguel", 100), l("Insumos e mercadorias", 500), l("Aluguel", 9, { cancelado_em: "x" })], "2026-12")).toEqual([{ categoria: "Aluguel", valor: 100 }]);
+  });
+});
+
+describe("margem com taxa e entrega", () => {
+  const pedido: Parameters<typeof margemPor>[0][number] = { id: "1", valor_total: 25, criado_em: "2026-12-01T12:00:00Z", origem: "proprio", pagamento_metodo: "pix", cliente_id: null, taxa: 1, taxa_entrega: 5, custo_entrega: 8, itens: [{ nome: "A", quantidade: 2, preco: 10, custo: 4 }] };
+  it("desconta taxa e a diferença da entrega", () => {
+    expect(margemPor([pedido], () => "x")[0].margem).toBe(20 - 8 - 1 - 3);
+  });
+  it("sem taxa informada não vira zero escondido", () => {
+    expect(margemPor([{ ...pedido, taxa: null }], () => "x")[0].semTaxa).toBe(1);
+  });
+  it("separa quem cancelou", () => {
+    expect(quemCancelou({ origem: "proprio" })).toBe("loja");
+    expect(quemCancelou({ origem: "99food", origem_dados: { cancelamento: { origem: "COURIER" } } })).toBe("outros");
+    expect(quemCancelou({ origem: "ifood", origem_dados: { cancelamento: { origem: "RESTAURANT" } } })).toBe("loja");
+    expect(quemCancelou({ origem: "ifood" })).toBe("outros");
   });
 });

@@ -41,7 +41,7 @@ export async function getDadosInsumos(lojaId: string): Promise<DadosInsumos> {
       todas((a, b) =>
         supabase
           .from("produtos")
-          .select("id, nome, disponivel_hoje, produto_tamanhos(id, nome, ordem), produto_grupos(produto_opcoes(id, nome, ordem))")
+          .select("id, nome, disponivel_hoje, receita_rende, produto_tamanhos(id, nome, ordem), produto_grupos(produto_opcoes(id, nome, ordem))")
           .eq("loja_id", lojaId)
           .or("ativo.eq.true,rascunho.eq.true")
           .order("id")
@@ -101,6 +101,7 @@ export async function getDadosInsumos(lojaId: string): Promise<DadosInsumos> {
             id,
             nome: p.nome as string,
             pausado: !p.disponivel_hoje,
+            rende: (p.receita_rende as number | null) ?? null,
             modo: ativos.has(id) ? ("ficha" as const) : unidades.has(id) ? ("pronto" as const) : ("sem" as const),
             unidadesProntas: unidades.get(id) ?? null,
             tamanhos: [...((p.produto_tamanhos ?? []) as Ordenado[])].sort((a, b) => a.ordem - b.ordem).map(({ id, nome }) => ({ id, nome })),

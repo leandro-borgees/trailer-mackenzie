@@ -5021,3 +5021,8 @@ revoke all on function compra_cancelar(uuid) from public, anon;
 grant execute on function compra_salvar(uuid, uuid, uuid, date, text, jsonb) to authenticated;
 grant execute on function compra_receber(uuid, boolean, date, boolean) to authenticated;
 grant execute on function compra_cancelar(uuid) to authenticated;
+
+-- 2026-12-31
+alter table public.produtos
+  add column estacao text check (char_length(estacao) between 1 and 30),
+  add column receita_rende integer check (receita_rende between 1 and 1000);

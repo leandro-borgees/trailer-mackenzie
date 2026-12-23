@@ -67,3 +67,9 @@ export async function listarMovimentosIngrediente(id: string): Promise<Movimento
     criadoEm: m.criado_em,
   }));
 }
+
+export async function salvarRendimento(produtoId: string, rende: number | null) {
+  const { createClient } = await import("@/lib/supabase/client");
+  const { error } = await createClient().from("produtos").update({ receita_rende: rende }).eq("id", produtoId).select("id").single();
+  if (error) throw new Error("A ficha foi salva, mas o rendimento não. Tente salvar de novo.");
+}

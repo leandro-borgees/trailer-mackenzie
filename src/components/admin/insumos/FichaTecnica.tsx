@@ -8,7 +8,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/shadcn/button";
 import { Input } from "@/components/ui/shadcn/input";
 import { useToast } from "@/components/ui/toast/toast-context";
-import { definirControle, salvarFicha } from "@/lib/data/insumos-actions";
+import { definirControle, salvarFicha, salvarRendimento } from "@/lib/data/insumos-actions";
 import { formatMoney } from "@/lib/format";
 import { capacidade, custoDaFicha, lerNumero, linhasDoTamanho, paraBase, simbolo, UNIDADES, type LinhaFicha, type Unidade } from "@/lib/insumos/calculo";
 import type { DadosInsumos, ProdutoFicha } from "@/lib/insumos/tipos";
@@ -25,12 +25,13 @@ interface Rascunho {
   unidade: Unidade;
 }
 
-const rascunhoDe = (l: LinhaFicha, dados: DadosInsumos): Rascunho => ({
+const rascunhoDe = (l: LinhaFicha, dados: DadosInsumos, rende: number): Rascunho => ({
   chave: crypto.randomUUID(),
   ingredienteId: l.ingredienteId,
   tamanhoId: l.tamanhoId,
   opcaoId: l.opcaoId,
-  quantidade: String(l.quantidade).replace(".", ","),
+  // adicional é sempre por unidade; o resto volta na medida da receita inteira
+  quantidade: String(Math.round(l.quantidade * (l.opcaoId ? 1 : rende) * 100) / 100).replace(".", ","),
   unidade: dados.ingredientes.find((i) => i.id === l.ingredienteId)?.base ?? "g",
 });
 
@@ -103,7 +104,9 @@ export function FichaTecnica({ produtoId, dados }: { produtoId: string; dados: D
   const router = useRouter();
   const { mostrarToast } = useToast();
   const produto = dados.produtos.find((p) => p.id === produtoId);
-  const [linhas, setLinhas] = useState<Rascunho[]>(() => (produto?.linhas ?? []).map((l) => rascunhoDe(l, dados)));
+  const [linhas, setLinhas] = useState<Rascunho[]>(() => (produto?.linhas ?? []).map((l) => rascunhoDe(l, dados, produto?.rende ?? 1)));
+  const [rendeTexto, setRendeTexto] = useState(String(produto?.rende ?? 1));
+  const rende = Math.min(1000, Math.max(1, Math.floor(Number(rendeTexto)) || 1));
   const [parte, setParte] = useState("base");
   const [erro, setErro] = useState<string | null>(null);
   const [salvando, setSalvando] = useState(false);
@@ -128,7 +131,7 @@ export function FichaTecnica({ produtoId, dados }: { produtoId: string; dados: D
     const ing = porId.get(l.ingredienteId);
     const n = lerNumero(l.quantidade);
     const q = ing && n !== null ? paraBase(n, l.unidade, ing.base) : null;
-    return q !== null && q > 0 ? [{ ingredienteId: l.ingredienteId, tamanhoId: l.tamanhoId, opcaoId: l.opcaoId, quantidade: q }] : [];
+    return q !== null && q > 0 ? [{ ingredienteId: l.ingredienteId, tamanhoId: l.tamanhoId, opcaoId: l.opcaoId, quantidade: q / (l.opcaoId ? 1 : rende) }] : [];
   });
   const linhasCalculo = opcaoId ? convertidas.filter((l) => l.opcaoId === opcaoId) : linhasDoTamanho(convertidas, tamanhoId);
   const custo = custoDaFicha(linhasCalculo, porId);
@@ -146,12 +149,13 @@ export function FichaTecnica({ produtoId, dados }: { produtoId: string; dados: D
     for (const l of linhas) {
       const n = lerNumero(l.quantidade);
       if (!l.ingredienteId || n === null || n <= 0) return setErro("Preencha o ingrediente e uma quantidade maior que zero em todas as linhas.");
-      envio.push({ ingrediente_id: l.ingredienteId, tamanho_id: l.tamanhoId, opcao_id: l.opcaoId, quantidade: n, unidade: l.unidade });
+      envio.push({ ingrediente_id: l.ingredienteId, tamanho_id: l.tamanhoId, opcao_id: l.opcaoId, quantidade: n / (l.opcaoId ? 1 : rende), unidade: l.unidade });
     }
     setSalvando(true);
     setErro(null);
     try {
       await salvarFicha(produtoId, envio);
+      await salvarRendimento(produtoId, rende > 1 ? rende : null);
       mostrarToast("Ficha técnica salva");
       router.refresh();
     } catch (e) {
@@ -183,6 +187,14 @@ export function FichaTecnica({ produtoId, dados }: { produtoId: string; dados: D
         {opcaoId ? "O que este adicional gasta, por unidade escolhida. Soma com a ficha do produto." : tamanhoId ? "O que uma unidade deste tamanho gasta. Se tiver linhas aqui, elas substituem a ficha do produto; sem linhas, vale a do produto." : "O que uma unidade vendida gasta. Num combo, coloque tudo que vai no combo."}
       </p>
 
+      {!opcaoId && (
+        <div>
+          <label htmlFor="ficha-rende" className={rotuloCampo}>Esta receita rende quantas unidades?</label>
+          <Input id="ficha-rende" inputMode="numeric" value={rendeTexto} onChange={(e) => setRendeTexto(e.target.value.replace(/\D/g, ""))} className="h-11" />
+          <p className="mt-1 text-xs text-admin-muted-foreground">{rende > 1 ? `Escreva as quantidades da receita inteira. Cada venda desconta 1/${rende} delas.` : "Deixe 1 se as quantidades são de uma unidade só."}</p>
+        </div>
+      )}
+
       {daParte.length === 0 ? (
         <p className="rounded-lg bg-admin-muted p-4 text-sm text-admin-muted-foreground">Nenhum ingrediente nesta parte.</p>
       ) : (
@@ -210,7 +222,7 @@ export function FichaTecnica({ produtoId, dados }: { produtoId: string; dados: D
                   </Button>
                 </div>
                 <p className="flex justify-between text-xs text-admin-muted-foreground">
-                  Custo desta linha
+                  {rende > 1 && !l.opcaoId ? "Custo desta linha na receita" : "Custo desta linha"}
                   <b className="tabular-nums text-admin-foreground">{!ing || q === null ? "—" : ing.custo === null ? "sem custo" : formatMoney(ing.custo * q)}</b>
                 </p>
               </li>
@@ -235,7 +247,7 @@ export function FichaTecnica({ produtoId, dados }: { produtoId: string; dados: D
 
       <div className="rounded-lg bg-admin-muted p-4">
         <div className="flex items-baseline justify-between gap-3">
-          <span className="text-sm font-bold text-admin-foreground">Custo dos ingredientes</span>
+          <span className="text-sm font-bold text-admin-foreground">{rende > 1 && !opcaoId ? "Custo por unidade" : "Custo dos ingredientes"}</span>
           <span className="text-lg font-extrabold tabular-nums text-admin-foreground">
             {linhasCalculo.length === 0 ? "—" : formatMoney(custo.centavos / 100)}
             {custo.semCusto.length > 0 && <span className="ml-1 text-xs font-bold text-admin-muted-foreground">(parcial)</span>}

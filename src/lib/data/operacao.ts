@@ -177,3 +177,54 @@ export async function getCustosPorItem(lojaId: string, desde: string): Promise<M
   }
   return m;
 }
+
+export interface ProdutoEstacao {
+  id: string;
+  nome: string;
+  estacao: string | null;
+}
+
+export async function getEstacoes(lojaId: string): Promise<ProdutoEstacao[]> {
+  if (!isSupabaseConfigured) return [];
+  const { data, error } = await (await banco()).from("produtos").select("id, nome, estacao").eq("loja_id", lojaId).eq("ativo", true).order("nome");
+  if (error) {
+    console.error("estacoes:", error.message);
+    return [];
+  }
+  return data as ProdutoEstacao[];
+}
+
+/** Taxas conhecidas e custo real de entrega por pedido. Taxa ausente fica `null`, nunca zero. */
+export async function getCustosDoPedido(lojaId: string, desde: string): Promise<{ taxas: Map<string, number | null>; entregas: Map<string, number> }> {
+  const taxas = new Map<string, number | null>();
+  const entregas = new Map<string, number>();
+  if (!isSupabaseConfigured) return { taxas, entregas };
+  const supabase = await banco();
+  for (let ini = 0; ; ini += 1000) {
+    const { data, error } = await supabase.from("transacoes").select("pedido_id, taxa_gateway, comissao_plataforma, taxa_pendente").eq("loja_id", lojaId).gte("criado_em", desde).order("pedido_id").range(ini, ini + 999);
+    if (error) {
+      console.error("transacoes:", error.message);
+      break;
+    }
+    for (const t of data) taxas.set(t.pedido_id as string, t.taxa_pendente ? null : Number(t.taxa_gateway ?? 0) + Number(t.comissao_plataforma ?? 0));
+    if (data.length < 1000) break;
+  }
+  const { data, error } = await supabase.from("pedido_entrega_custos").select("pedido_id, custo, pedidos!inner(criado_em)").eq("loja_id", lojaId).gte("pedidos.criado_em", desde).limit(1000);
+  if (error) console.error("pedido_entrega_custos:", error.message);
+  for (const c of data ?? []) entregas.set(c.pedido_id as string, Number(c.custo));
+  return { taxas, entregas };
+}
+
+/** Posição da loja e última posição dos entregadores que estão na rua. */
+export async function getPosicoesEntrega(lojaId: string, emRota: string[]) {
+  const nada = { loja: null as { lat: number; lng: number } | null, entregadores: new Map<string, { lat: number; lng: number }>() };
+  if (!isSupabaseConfigured) return nada;
+  const supabase = await banco();
+  const [config, rastreio] = await Promise.all([
+    supabase.from("loja_config").select("loja_lat, loja_lng").eq("loja_id", lojaId).maybeSingle(),
+    emRota.length ? supabase.from("entrega_rastreio").select("pedido_id, lat, lng").in("pedido_id", emRota) : Promise.resolve({ data: [], error: null }),
+  ]);
+  if (config.data?.loja_lat != null && config.data.loja_lng != null) nada.loja = { lat: Number(config.data.loja_lat), lng: Number(config.data.loja_lng) };
+  for (const r of rastreio.data ?? []) nada.entregadores.set(r.pedido_id as string, { lat: Number(r.lat), lng: Number(r.lng) });
+  return nada;
+}

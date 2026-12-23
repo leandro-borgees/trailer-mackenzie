@@ -7,6 +7,9 @@ import { etapaDoPedido } from "@/lib/pedidos/quadro";
 import { modalidade, rotuloModalidade, situacaoPronto } from "@/lib/pedidos/expedicao";
 import { numeroDoPedido, tempos } from "@/lib/operacao/visoes";
 import { Indicadores, PageHeader } from "@/components/admin/mesaviva/shared";
+import { MapaEntregasCliente } from "@/components/admin/visoes/MapaEntregasCliente";
+import type { PontoMapa } from "@/components/admin/visoes/MapaEntregas";
+import { getPosicoesEntrega } from "@/lib/data/operacao";
 import { AtualizaSozinho } from "@/components/admin/visoes/AtualizaSozinho";
 import { Bloco, Chips, Linha, Vazio, listaCls } from "@/components/admin/visoes/blocos";
 import { addDias, dataSP, inicioDoDiaSPemUTC } from "@/lib/fuso";
@@ -35,6 +38,15 @@ export default async function Entregas({ params, searchParams }: { params: Promi
   const rotaT = tempos(entregues.map((p) => [p.saiu_em, p.concluido_em]));
   const frete = concluidos.reduce((s, p) => s + Number(p.taxa_entrega ?? 0), 0);
   const base = `/l/${lojaSlug}/gestao/pedidos`;
+  const posicoes = await getPosicoesEntrega(loja.id, rota.map((p) => p.id));
+  const pontos: PontoMapa[] = [...coleta, ...rota].flatMap((p) => {
+    const e = p.endereco_entrega;
+    const titulo = `${numeroDoPedido(p)} · ${p.cliente_nome}`;
+    const destino: PontoMapa[] = typeof e?.lat === "number" && typeof e.lng === "number" ? [{ lat: e.lat, lng: e.lng, tipo: "destino", rotulo: titulo }] : [];
+    const moto = posicoes.entregadores.get(p.id);
+    return moto ? [...destino, { ...moto, tipo: "entregador" as const, rotulo: `Entregador de ${titulo}` }] : destino;
+  });
+  if (posicoes.loja && pontos.length) pontos.unshift({ ...posicoes.loja, tipo: "loja", rotulo: loja.nome });
   const desde = (iso?: string | null) => (iso ? `há ${Math.max(0, Math.round((agora.getTime() - Date.parse(iso)) / 60_000))} min` : undefined);
 
   const lista = (itens: PedidoAdmin[], vazio: string, fim: (p: PedidoAdmin) => string | undefined, detalhe: (p: PedidoAdmin) => string) =>
@@ -58,6 +70,9 @@ export default async function Entregas({ params, searchParams }: { params: Promi
         <Bloco titulo={`Na rua (${rota.length})`}>{lista(rota, "Nenhuma entrega em rota.", (p) => desde(p.saiu_em), rotuloModalidade)}</Bloco>
         <Bloco titulo={`Retirada no balcão (${retiradas.length})`}>{lista(retiradas, "Ninguém para retirar agora.", (p) => desde(p.pronto_em), () => "Aguardando cliente")}</Bloco>
       </div>
+      <Bloco titulo="Mapa das entregas" detalhe="Loja, endereços que faltam entregar e a posição do entregador quando o rastreio está ligado.">
+        {pontos.length === 0 ? <Vazio>Nenhuma entrega com localização para mostrar agora.</Vazio> : <MapaEntregasCliente pontos={pontos} />}
+      </Bloco>
       <Chips ativo={dias} itens={Object.entries(PERIODOS).map(([id, rotulo]) => ({ id, rotulo, href: `?dias=${id}` }))} />
       <Indicadores
         itens={[

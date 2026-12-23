@@ -120,24 +120,41 @@ export function despesasPorCategoria(lancamentos: Lancamento[], mes: string) {
   return [...m].map(([categoria, valor]) => ({ categoria, valor })).sort((a, b) => b.valor - a.valor);
 }
 
-/** Margem sobre os itens: só entra na conta o que tem custo; o resto vira "sem custo", nunca custo zero. */
+/**
+ * Margem sobre os itens menos o que se conhece de taxas e de entrega (custo real menos frete cobrado), rateados pela
+ * receita do item no pedido. Só entra na conta o que tem custo; o resto vira "sem custo", nunca custo zero.
+ */
 export function margemPor(pedidos: PedidoRelatorio[], chave: (p: PedidoRelatorio, i: PedidoRelatorio["itens"][number]) => string) {
-  const m = new Map<string, { nome: string; receita: number; receitaComCusto: number; custo: number }>();
-  for (const p of pedidos)
+  const m = new Map<string, { nome: string; receita: number; receitaComCusto: number; custo: number; taxas: number; entrega: number; semTaxa: Set<string> }>();
+  for (const p of pedidos) {
+    const totalItens = p.itens.reduce((s, i) => s + i.quantidade * i.preco, 0);
+    const entrega = p.custo_entrega === undefined ? 0 : p.custo_entrega - (p.taxa_entrega ?? 0);
     for (const i of p.itens) {
       const nome = chave(p, i);
-      const g = m.get(nome) ?? { nome, receita: 0, receitaComCusto: 0, custo: 0 };
+      const g = m.get(nome) ?? { nome, receita: 0, receitaComCusto: 0, custo: 0, taxas: 0, entrega: 0, semTaxa: new Set<string>() };
       const receita = i.quantidade * i.preco;
       g.receita += receita;
       if (i.custo !== undefined) {
+        const parte = totalItens ? receita / totalItens : 0;
         g.receitaComCusto += receita;
         g.custo += i.quantidade * i.custo;
+        g.entrega += entrega * parte;
+        if (p.taxa == null) g.semTaxa.add(p.id);
+        else g.taxas += p.taxa * parte;
       }
       m.set(nome, g);
     }
+  }
   return [...m.values()]
-    .map((g) => ({ ...g, margem: g.receitaComCusto ? g.receitaComCusto - g.custo : null, cobertura: g.receita ? g.receitaComCusto / g.receita : 0 }))
+    .map((g) => ({ ...g, semTaxa: g.semTaxa.size, margem: g.receitaComCusto ? g.receitaComCusto - g.custo - g.taxas - g.entrega : null, cobertura: g.receita ? g.receitaComCusto / g.receita : 0 }))
     .sort((a, b) => b.receita - a.receita);
+}
+
+/** Quem encerrou o pedido cancelado. Pedido do site só a loja cancela; no marketplace vale o que o canal informou. */
+export function quemCancelou(p: { origem?: string | null; origem_dados?: { cancelamento?: { origem?: string | null } | null } | null }): "loja" | "outros" {
+  const informado = p.origem_dados?.cancelamento?.origem;
+  if (informado) return /restaurant|merchant|loja/i.test(informado) ? "loja" : "outros";
+  return !p.origem || p.origem === "proprio" ? "loja" : "outros";
 }
 
 /** Intervalo médio, em dias, entre o primeiro e o último pedido de quem voltou. */

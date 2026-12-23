@@ -7,6 +7,7 @@ import { problemaDaConta } from "@/lib/operacao/canais";
 import { getPedidosOperacao } from "@/lib/data/pedidos";
 import { getDisputasPendentes } from "@/lib/data/disputas";
 import { etapaDoPedido, prazoDoPedido } from "@/lib/pedidos/quadro";
+import { quemCancelou } from "@/lib/operacao/analise";
 import { numeroDoPedido } from "@/lib/operacao/visoes";
 import { Indicadores, PageHeader } from "@/components/admin/mesaviva/shared";
 import { AtualizaSozinho } from "@/components/admin/visoes/AtualizaSozinho";
@@ -30,6 +31,9 @@ export default async function Ocorrencias({ params }: { params: Promise<{ lojaSl
   const estoque = pedidos.filter((p) => p.estoque_pendente?.length || p.sem_cobertura?.length);
   const cancelados = pedidos.filter((p) => p.status === "cancelado" && Date.parse(p.criado_em) >= inicio);
 
+  const daLoja = cancelados.filter((p) => quemCancelou(p) === "loja");
+  const deFora = cancelados.filter((p) => quemCancelou(p) === "outros");
+  const motivo = (p: PedidoAdmin) => p.origem_dados?.cancelamento?.motivo || "motivo não informado";
   const lista = (itens: PedidoAdmin[], vazio: string, detalhe: (p: PedidoAdmin) => string, fim: (p: PedidoAdmin) => string) =>
     itens.length === 0 ? (
       <Vazio>{vazio}</Vazio>
@@ -45,7 +49,7 @@ export default async function Ocorrencias({ params }: { params: Promise<{ lojaSl
     <AppShell lojaSlug={lojaSlug} nomeLoja={loja.nome}>
     <div className="space-y-6">
       <AtualizaSozinho />
-      <PageHeader title="Ocorrências" description="O que saiu do normal. Cada linha abre o pedido, com as ações permitidas." action={<BaixarCsv nome="ocorrencias" linhas={[["Ocorrência", "Pedido", "Cliente", "Criado", "Valor"], ...([["Pediu cancelar", emDisputa], ["Atrasado", atrasados], ["Estoque", estoque], ["Cancelado", cancelados]] as const).flatMap(([tipo, l]) => l.map((p) => [tipo, numeroDoPedido(p), p.cliente_nome, p.criado_em, Number(p.valor_total)]))]} />} />
+      <PageHeader title="Ocorrências" description="O que saiu do normal. Cada linha abre o pedido, com as ações permitidas." action={<BaixarCsv nome="ocorrencias" linhas={[["Ocorrência", "Pedido", "Cliente", "Criado", "Valor"], ...([["Pediu cancelar", emDisputa], ["Atrasado", atrasados], ["Estoque", estoque], ["Recusado pela loja", daLoja], ["Cancelado", deFora]] as const).flatMap(([tipo, l]) => l.map((p) => [tipo, numeroDoPedido(p), p.cliente_nome, p.criado_em, Number(p.valor_total)]))]} />} />
       <Indicadores
         itens={[
           { rotulo: "Cliente pediu cancelar", valor: emDisputa.length, situacao: emDisputa.length ? "erro" : undefined },
@@ -69,7 +73,8 @@ export default async function Ocorrencias({ params }: { params: Promise<{ lojaSl
             </ul>
           )}
         </Bloco>
-        <Bloco titulo="Cancelados e recusados (30 dias)">{lista(cancelados.slice(0, 40), "Nenhum cancelamento no período.", (p) => [p.origem_dados?.cancelamento?.origem && `cancelado por: ${p.origem_dados.cancelamento.origem}`, p.origem_dados?.cancelamento?.motivo || "motivo não informado"].filter(Boolean).join(" · "), (p) => formatDataHora(p.criado_em))}</Bloco>
+        <Bloco titulo={`Recusados pela loja (${daLoja.length})`} detalhe="Cancelados pelo seu painel ou pela loja no canal, nos últimos 30 dias.">{lista(daLoja.slice(0, 40), "Nenhum nos últimos 30 dias.", motivo, (p) => formatDataHora(p.criado_em))}</Bloco>
+        <Bloco titulo={`Cancelados pelo cliente ou canal (${deFora.length})`} detalhe="Inclui os que o canal não disse quem cancelou.">{lista(deFora.slice(0, 40), "Nenhum nos últimos 30 dias.", motivo, (p) => formatDataHora(p.criado_em))}</Bloco>
       </div>
     </div>
     </AppShell>

@@ -11,6 +11,8 @@ export interface ProdutoFicha {
   tamanhos: { id: string; nome: string }[];
   opcoes: { id: string; nome: string }[];
   linhas: LinhaFicha[];
+  /** quantas unidades a receita escrita na ficha rende; as linhas continuam guardadas por unidade */
+  rende?: number | null;
 }
 
 export interface DadosInsumos {
