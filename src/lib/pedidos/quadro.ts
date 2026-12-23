@@ -156,3 +156,16 @@ export function lembreteEmbalagem(p: Pick<PedidoAdmin, "itens">): string | null 
   if (sobremesas) partes.push(`${sobremesas} ${sobremesas === 1 ? "sobremesa" : "sobremesas"}`);
   return partes.length ? `Conferir ${partes.join(" e ")}` : null;
 }
+
+export type Novidade = "chegou" | "mudou";
+
+/** Entre duas leituras da fila: quem apareceu e quem trocou de etapa (id → etapa). */
+export function novidades(antes: Map<string, Etapa | null>, depois: Map<string, Etapa | null>): Map<string, Novidade> {
+  const saida = new Map<string, Novidade>();
+  depois.forEach((etapa, id) => {
+    if (!etapa) return;
+    if (!antes.has(id)) saida.set(id, "chegou");
+    else if (antes.get(id) !== etapa) saida.set(id, "mudou");
+  });
+  return saida;
+}

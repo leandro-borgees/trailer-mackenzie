@@ -66,7 +66,7 @@ export function Indicadores({
 }) {
   return (
     <div
-      className="grid grid-cols-2 gap-px overflow-hidden rounded-mv border border-admin-border bg-admin-border shadow-(--mv-sombra) sm:[grid-template-columns:var(--colunas)]"
+      className="grid grid-cols-2 gap-px overflow-hidden rounded-mv border border-admin-border bg-admin-border shadow-(--mv-sombra) lg:[grid-template-columns:var(--colunas)]"
       style={{ "--colunas": `repeat(${itens.length}, minmax(0, 1fr))` } as CSSProperties}
     >
       {itens.map((i) => {
@@ -75,10 +75,10 @@ export function Indicadores({
           <Caixa
             key={i.rotulo}
             {...(i.onClick ? { type: "button" as const, onClick: i.onClick, "aria-pressed": !!i.ativo } : {})}
-            className={cn("min-w-0 bg-admin-card px-2.5 py-2.5 text-left max-sm:last:odd:col-span-2 sm:px-4", i.onClick && "hover:bg-admin-muted focus-visible:-outline-offset-2", i.ativo && "bg-admin-muted")}
+            className={cn("min-w-0 bg-admin-card px-2.5 py-2.5 text-left max-lg:last:odd:col-span-2 sm:px-4", i.onClick && "hover:bg-admin-muted focus-visible:-outline-offset-2", i.ativo && "bg-admin-muted")}
           >
             <span className="block w-0 min-w-full truncate text-xs font-semibold text-admin-muted-foreground">{i.rotulo}</span>
-            <span className={cn("block whitespace-nowrap text-base font-extrabold tabular-nums sm:text-2xl", i.situacao && COR_SITUACAO[i.situacao])}>{i.valor}</span>
+            <span className={cn("block whitespace-nowrap text-base font-extrabold tabular-nums sm:text-xl xl:text-2xl", i.situacao && COR_SITUACAO[i.situacao])}>{i.valor}</span>
             {i.detalhe && <span className="block w-0 min-w-full truncate text-xs text-admin-muted-foreground">{i.detalhe}</span>}
           </Caixa>
         );

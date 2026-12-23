@@ -33,7 +33,7 @@ import { EntregaIfoodPlataforma } from "./EntregaIfoodPlataforma";
 import { modalidade, responsavelDoPedido, rotuloModalidade, situacaoPronto } from "@/lib/pedidos/expedicao";
 import { DetalhePedidoCorpo, formatarDecorrido, painelLateral, SeloStatus, situacaoDoPedido } from "./pedido-comum";
 import { ehEntregaPropria, rotuloStatusPedido, temEtapaDeEntrega } from "@/lib/entrega/pedido";
-import { combinaBusca, etapaDoPedido, aguardandoColeta, itensDeAtencao, lembreteEmbalagem, ordenarEtapa, type Etapa } from "@/lib/pedidos/quadro";
+import { combinaBusca, etapaDoPedido, aguardandoColeta, itensDeAtencao, lembreteEmbalagem, novidades, ordenarEtapa, type Etapa, type Novidade } from "@/lib/pedidos/quadro";
 import { motivosPara } from "@/lib/99food/motivos";
 import { buscarMotivosCancelamentoIfood, type MotivoCancelamentoIfood } from "@/lib/data/pedidos-actions";
 import { cancelarEntregaDoIfood, motivosCancelarEntregaIfood } from "@/lib/data/integracoes-actions";
@@ -340,7 +340,20 @@ export function AdminPedidosView({
   }
 
   const { naoVisto, marcar } = useNaoVistos(lojaSlug, pedidos);
-  const [naAbertura] = useState(() => new Map(pedidos.map((p) => [p.id, etapaDoPedido(p)])));
+  // o que chegou ou mudou de etapa agora há pouco: a marca some sozinha, pra não animar de novo ao trocar de aba ou filtro
+  const etapasAntes = useRef<Map<string, Etapa | null> | null>(null);
+  const [recentes, setRecentes] = useState<Map<string, Novidade>>(() => new Map());
+  useEffect(() => {
+    const agoraSao = new Map(pedidos.map((p) => [p.id, etapaDoPedido(p)]));
+    const novas = etapasAntes.current ? novidades(etapasAntes.current, agoraSao) : new Map<string, Novidade>();
+    etapasAntes.current = agoraSao;
+    if (novas.size) setRecentes(novas);
+  }, [pedidos]);
+  useEffect(() => {
+    if (!recentes.size) return;
+    const t = setTimeout(() => setRecentes(new Map()), 2_500);
+    return () => clearTimeout(t);
+  }, [recentes]);
   function abrir(id: string) {
     detalheEmpilhado.current = !abertoId;
     naUrl({ pedido: id }, !abertoId);
@@ -600,14 +613,13 @@ export function AdminPedidosView({
     const retirada = !ehEntrega(p);
     const texto = grande ? "text-base" : "text-sm";
     const altura = grande ? "h-14 text-base" : "h-11 lg:h-10";
-    const chegou = !naAbertura.has(p.id);
-    const mudou = !chegou && col !== "concluidos" && naAbertura.get(p.id) !== col;
+    const novidade = col === "concluidos" ? undefined : recentes.get(p.id);
     return (
       <article
         key={p.id}
         className={cn(
-          (chegou || mudou) && "mv-entrou",
-          chegou && "mv-chegou",
+          novidade && "mv-entrou",
+          novidade === "chegou" && "mv-chegou",
           "relative overflow-hidden rounded-[10px] border bg-admin-card text-admin-foreground shadow-(--mv-sombra)",
           disputa || atrasado ? "border-sit-erro" : novo ? "border-navy/50" : "border-admin-border",
           (disputa || atrasado) && "border-l-4",
