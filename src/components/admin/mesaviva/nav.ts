@@ -102,7 +102,7 @@ export function gruposNav(lojaSlug: string): AdminNavGroup[] {
           icon: Settings,
           lateral: true,
           abas: [
-            { href: `${base}/loja`, label: "Loja", titulo: "Configurações da loja", exact: true },
+            { href: `${base}/loja`, label: "Loja", titulo: "Ajustes da loja", exact: true },
             { href: `${base}/loja/frete`, label: "Frete e margem", titulo: "Frete e margem por região" },
             { href: `${base}/pagamentos`, label: "Pagamentos", titulo: "Pagamentos" },
             { href: `${base}/integracoes`, label: "Canais", titulo: "Integrações (iFood, 99Food)" },

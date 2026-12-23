@@ -250,7 +250,7 @@ export function PassoConta({ escolha }: { escolha: EscolhaAssinatura }) {
           <fieldset className="mt-4 rounded-mv border border-admin-border bg-admin-card p-4 shadow-site sm:p-5">
             <legend className="px-1 text-base font-extrabold">Seu negócio</legend>
             <div className="grid gap-5 sm:grid-cols-2">
-              <Campo id="negocio" label="Nome do negócio" placeholder="Ex.: Trailer do Erivan" className="sm:col-span-2" />
+              <Campo id="negocio" label="Nome do negócio" placeholder="Ex.: Lanchonete da Praça" className="sm:col-span-2" />
               <div>
                 <Label htmlFor="tipo" className="text-sm font-bold text-admin-foreground">Tipo</Label>
                 <select

@@ -5,16 +5,16 @@ export function PageLoading({ formato = "lista" }: { formato?: "cardapio" | "lis
   const bloco = "rounded-mv bg-bege";
   return (
     <div role="status" aria-label="Carregando" className="tema-cliente min-h-dvh animate-pulse motion-reduce:animate-none">
-      <div className="h-16 border-b border-line bg-card" />
+      <div className="mv-navy bg-mv-topo h-16 lg:h-[72px]" />
       {formato === "cardapio" && (
         <div className="mx-auto w-full max-w-[640px] px-4 pt-4 lg:grid lg:max-w-[1200px] lg:grid-cols-[200px_1fr_320px] lg:gap-6 lg:px-6">
           <div className={`${bloco} hidden h-64 lg:block`} />
           <div>
-            <div className="h-12 rounded-full bg-bege" />
+            <div className="h-12 rounded-lg bg-bege" />
             <div className="mt-3 flex gap-2 lg:hidden">
-              <div className="h-11 w-24 rounded-full bg-bege" />
-              <div className="h-11 w-24 rounded-full bg-bege" />
-              <div className="h-11 w-24 rounded-full bg-bege" />
+              <div className="h-11 w-24 rounded-lg bg-bege" />
+              <div className="h-11 w-24 rounded-lg bg-bege" />
+              <div className="h-11 w-24 rounded-lg bg-bege" />
             </div>
             <div className="mt-5 grid gap-3 lg:grid-cols-2">
               {Array.from({ length: 6 }, (_, i) => (
@@ -49,7 +49,7 @@ export function PageLoading({ formato = "lista" }: { formato?: "cardapio" | "lis
           <div className={`${bloco} h-8 w-40`} />
           <div className={`${bloco} h-12`} />
           <div className={`${bloco} h-12`} />
-          <div className="h-13 rounded-full bg-bege" />
+          <div className="h-13 rounded-lg bg-bege" />
         </div>
       )}
     </div>

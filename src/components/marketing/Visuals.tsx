@@ -147,7 +147,7 @@ export function LivePanelMockup() {
       <div className="p-3 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <p className="text-xs text-admin-muted-foreground">Trailer do Erivan · Aberta</p>
+            <p className="text-xs text-admin-muted-foreground">Lanchonete da Praça · Aberta</p>
             <p className="text-lg font-extrabold">Pedidos</p>
           </div>
           <span className="site-ring inline-flex items-center gap-2 rounded-lg bg-acao-suave px-3 py-2 text-xs font-bold text-acao">

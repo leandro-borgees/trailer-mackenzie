@@ -3,7 +3,7 @@
 // (bg-primary -> bg-admin-primary etc, tokens em globals.css / .admin-theme).
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { AlertTriangle, ArrowDownRight, ArrowUpRight, RotateCw, Search } from "lucide-react";
 import { Button } from "@/components/ui/shadcn/button";
 import { Input } from "@/components/ui/shadcn/input";
@@ -87,6 +87,20 @@ export function Indicadores({
   );
 }
 
+/** Numa fileira de abas rolável, traz a ativa pra dentro da vista (só a fileira rola). */
+export function useMostrarAbaAtiva<T extends HTMLElement>(chave: string) {
+  const ref = useRef<T>(null);
+  useEffect(() => {
+    const fileira = ref.current;
+    const ativa = fileira?.querySelector('[aria-selected="true"], [aria-current="page"]');
+    if (!fileira || !ativa) return;
+    const f = fileira.getBoundingClientRect();
+    const a = ativa.getBoundingClientRect();
+    if (a.left < f.left || a.right > f.right) fileira.scrollLeft += a.left - f.left - (f.width - a.width) / 2;
+  }, [chave]);
+  return ref;
+}
+
 /** Abas dentro de uma tela (as abas entre telas vêm do menu, pelo AppShell). */
 export function Abas({
   itens,
@@ -97,8 +111,9 @@ export function Abas({
   valor: string;
   onChange: (v: string) => void;
 }) {
+  const fileira = useMostrarAbaAtiva<HTMLDivElement>(valor);
   return (
-    <div role="tablist" className="flex max-w-full gap-1 overflow-x-auto [scrollbar-width:none] shadow-[inset_0_-1px_0_var(--admin-border)]">
+    <div ref={fileira} role="tablist" className="flex max-w-full gap-1 overflow-x-auto [scrollbar-width:none] shadow-[inset_0_-1px_0_var(--admin-border)]">
       {itens.map((i) => {
         const ativo = i.valor === valor;
         return (

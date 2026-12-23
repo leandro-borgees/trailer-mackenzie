@@ -39,6 +39,7 @@ import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 import { AvisoPagamento } from "@/components/admin/AvisoPagamento";
 import { EVENTO_ABRIR_ASSISTENTE, useGestao } from "./gestao-context";
 import { abaAtiva, gruposNav, localizarRota, type AdminAba, type AdminNavItem } from "./nav";
+import { useMostrarAbaAtiva } from "./shared";
 
 export type { AdminNavItem } from "./nav";
 
@@ -112,8 +113,10 @@ function Menu({ itens, atual, compacto }: { itens: AdminNavItem[]; atual?: strin
 
 /** Abas da área atual: fileira rolável; em "Ajustes" vira sub-menu à esquerda no computador. */
 function AbasArea({ abas, pathname, lateral }: { abas: AdminAba[]; pathname: string; lateral?: boolean }) {
+  const fileira = useMostrarAbaAtiva<HTMLElement>(pathname);
   return (
     <nav
+      ref={fileira}
       aria-label="Seções desta área"
       className={cn(
         "flex gap-1 overflow-x-auto border-b border-admin-border bg-admin-card px-3 [scrollbar-width:none] sm:px-5",

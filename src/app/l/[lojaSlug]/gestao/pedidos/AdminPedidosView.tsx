@@ -590,7 +590,7 @@ export function AdminPedidosView({
 
           {disputa && (
             <p className="mt-2 flex items-center gap-1 rounded bg-sit-erro-suave px-2 py-1 text-xs font-extrabold text-sit-erro">
-              <AlertTriangle className="size-3.5 shrink-0" /> Cliente pediu cancelar · {formatarRestante(disputa.expira_em, agora)}
+              <AlertTriangle className="size-3.5 shrink-0" /> Cliente pediu cancelar · <span suppressHydrationWarning>{formatarRestante(disputa.expira_em, agora)}</span>
             </p>
           )}
 
