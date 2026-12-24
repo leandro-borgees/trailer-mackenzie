@@ -754,11 +754,11 @@ Reaproveita o app Meta já aprovado (o do Depox) com override de webhook por nú
 ## iFood Catalog: itens do checklist de homologação (22/12, publicado e testado na loja-teste)
 Checklist recebido no chamado 38307465. Feito: foto de produto e de complemento sobe ao iFood (`/image/upload`, só JPG/PNG até 5 MB) no "Enviar ao iFood"; preço e pausa de complemento salvos no Cardápio vão por `PATCH /options/price|status`; nome e foto pedem "Reenviar item". Coluna `produto_opcoes.imagem_url` aplicada; envio com fotos, PATCH de opção e de item e reenvio responderam ok na `loja-teste`. Falta gravar os 3 vídeos e juntar os logs. Sobrou o "Produto Ensaio 2" na loja-teste e no iFood de teste.
 
-## Sorteios, calculadora de preço, criar post e avisos do assistente (23/12/2026) — commits locais, NÃO publicados
+## Sorteios, calculadora de preço, criar post e avisos do assistente (23/12/2026) — publicado em 23/12
 - Fichas técnicas > Calculadora de preço (`src/lib/precificacao`). Marketing > Criar post (arte em canvas + legenda por IA, `/api/conteudo/legenda`) e > Sorteios (`src/lib/sorteio`, `/api/sorteios`; sorteio no servidor, lista congelada).
-- Migration `migrations-pendentes/2026-12-31_sorteios.sql` NÃO aplicada (sem ela a tela só mostra a prévia). Teste: `supabase/tests/sorteios/rodar.mjs` (9 casos).
+- Migration `migrations-aplicadas/2026-12-31_sorteios.sql` aplicada e publicado em 23/12. Teste: `supabase/tests/sorteios/rodar.mjs` (9 casos).
 - Avisos proativos: regras fixas sem modelo (`src/lib/assistente/avisos.ts`, `/api/avisos`, `Sexta.tsx`); nada executa sozinho.
 - Pendente no radar: avaliações de pedido, fidelidade/cupom, paridade com o Consumer (`docs/comparativo-consumer.md`, local) e divulgação no Instagram (`docs/divulgacao.md`).
 
-## Avaliações do pedido (23/12/2026) — commit local, NÃO publicado
-Cliente avalia pedido retirado; média no cardápio; Marketing > Avaliações (loja só esconde o texto). Migration `migrations-pendentes/2026-12-31_avaliacoes.sql` NÃO aplicada. Teste: `supabase/tests/avaliacoes/rodar.mjs` (16 casos). Paridade com o Consumer: mesas e garçom fora (decisão do dono).
+## Avaliações do pedido (23/12/2026) — publicado em 23/12
+Cliente avalia pedido retirado; média no cardápio; Marketing > Avaliações (loja só esconde o texto). Migration `migrations-aplicadas/2026-12-31_avaliacoes.sql` aplicada. Teste: `supabase/tests/avaliacoes/rodar.mjs` (16 casos). Paridade com o Consumer: mesas e garçom fora (decisão do dono).

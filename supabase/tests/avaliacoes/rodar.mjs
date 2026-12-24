@@ -1,6 +1,6 @@
 // Regressão da migration 2026-12-31_avaliacoes num Postgres 17 descartável.
 // Uso: PG_BIN=<pasta com postgres/initdb/pg_ctl> PG_DEPS=<pasta com o pacote npm `pg`> node supabase/tests/sorteios/rodar.mjs
-import { readFileSync, mkdtempSync, rmSync, existsSync } from "node:fs";
+import { readFileSync, mkdtempSync, rmSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
@@ -12,7 +12,7 @@ if (!PG_BIN || !PG_DEPS) { console.error("Defina PG_BIN e PG_DEPS."); process.ex
 const pg = createRequire(join(PG_DEPS, "package.json"))("pg");
 const sup = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const nome = "2026-12-31_avaliacoes.sql";
-const pasta = existsSync(join(sup, "migrations-aplicadas", nome)) ? "migrations-aplicadas" : "migrations-pendentes";
+const pasta = "migrations-aplicadas";
 const porta = 54997;
 const dados = mkdtempSync(join(tmpdir(), "avaliacoes-pg-"));
 execFileSync(join(PG_BIN, "initdb"), ["-D", dados, "-U", "postgres", "-A", "trust", "-E", "UTF8", "--locale=C"], { stdio: "ignore" });
