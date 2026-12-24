@@ -1,6 +1,6 @@
 "use client";
 
-import type { LojaFiscal, ProdutoFiscal } from "./fiscal";
+import type { LojaFiscal, PadraoFiscalLoja, ProdutoFiscal } from "./fiscal";
 
 const vazioParaNull = (v: string | null | undefined) => (v && v.trim() ? v.trim() : null);
 
@@ -45,7 +45,7 @@ export async function salvarTiposNotaSupabase(
 
 export async function salvarProdutoFiscalSupabase(
   id: string,
-  dados: Pick<ProdutoFiscal, "ncm" | "cfop" | "unidade_comercial" | "origem_mercadoria" | "cst_csosn">,
+  dados: Pick<ProdutoFiscal, "ncm" | "cfop" | "unidade_comercial" | "origem_mercadoria" | "cst_csosn" | "cest" | "pis_situacao" | "cofins_situacao">,
 ): Promise<void> {
   const { createClient } = await import("@/lib/supabase/client");
   const supabase = createClient();
@@ -57,7 +57,18 @@ export async function salvarProdutoFiscalSupabase(
       unidade_comercial: vazioParaNull(dados.unidade_comercial)?.toUpperCase() ?? null,
       origem_mercadoria: vazioParaNull(dados.origem_mercadoria),
       cst_csosn: vazioParaNull(dados.cst_csosn),
+      cest: vazioParaNull(dados.cest)?.replace(/\D/g, "") ?? null,
+      pis_situacao: vazioParaNull(dados.pis_situacao),
+      cofins_situacao: vazioParaNull(dados.cofins_situacao),
     })
     .eq("id", id);
   if (error) throw error;
+}
+
+export async function salvarPadraoFiscalSupabase(lojaId: string, padrao: PadraoFiscalLoja): Promise<void> {
+  const { createClient } = await import("@/lib/supabase/client");
+  const linha = Object.fromEntries(Object.entries(padrao).map(([k, v]) => [k, vazioParaNull(v)?.toUpperCase() ?? null]));
+  const { data, error } = await createClient().from("loja_fiscal").update(linha).eq("loja_id", lojaId).select("loja_id");
+  if (error) throw error;
+  if (!data?.length) throw new Error("Salve os dados da empresa primeiro.");
 }

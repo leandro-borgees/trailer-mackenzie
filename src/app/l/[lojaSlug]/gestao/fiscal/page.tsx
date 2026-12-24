@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { getLojaPorSlug } from "@/lib/data/lojas";
-import { getLojaFiscal } from "@/lib/data/fiscal";
+import { getLojaFiscal, getPadraoFiscal, getProdutosFiscal } from "@/lib/data/fiscal";
 import { getPedidosAdmin } from "@/lib/data/pedidos";
 import { FiscalView } from "./FiscalView";
 
@@ -9,9 +9,9 @@ export default async function GestaoFiscal({ params }: { params: Promise<{ lojaS
   const loja = await getLojaPorSlug(lojaSlug);
   if (!loja) notFound();
 
-  const [fiscal, pedidos] = await Promise.all([getLojaFiscal(loja.id), getPedidosAdmin(loja.id)]);
-  // pedidos pagos e não cancelados são os candidatos a receber nota
-  const pedidosParaNota = pedidos.filter((p) => p.status !== "cancelado").slice(0, 200);
+  const [fiscal, pedidos, { produtos }, padrao] = await Promise.all([getLojaFiscal(loja.id), getPedidosAdmin(loja.id), getProdutosFiscal(loja.id), getPadraoFiscal(loja.id)]);
+  // pedidos pagos do site e do balcão (cancelados seguem na lista para a nota poder ser cancelada)
+  const pedidosParaNota = pedidos.filter((p) => (!p.origem || p.origem === "proprio" || p.origem === "balcao") && p.status !== "aguardando_pagamento").slice(0, 60);
 
-  return <FiscalView lojaId={loja.id} nomeLoja={loja.nome} fiscalInicial={fiscal} pedidos={pedidosParaNota} />;
+  return <FiscalView lojaId={loja.id} nomeLoja={loja.nome} fiscalInicial={fiscal} pedidos={pedidosParaNota} produtos={produtos} padrao={padrao} />;
 }

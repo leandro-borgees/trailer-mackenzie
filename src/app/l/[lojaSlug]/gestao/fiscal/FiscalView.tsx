@@ -1,28 +1,22 @@
 "use client";
 
-// Fiscal, fase 1: cadastro da empresa, dados fiscais dos produtos e fila de
-// pedidos que poderão receber nota. A EMISSÃO ainda não existe (depende de
-// conta no provedor fiscal e certificado digital) — nenhum valor tributário
-// é preenchido por nós: NCM, CFOP e CST/CSOSN vêm do lojista/contador.
-// Layout do modal "Conta" (seções em acordeão) espelha o mesmo padrão usado
-// no DepoX, só com a paleta do admin (cores --admin-*) e sem a integração
-// real com emissor fiscal (Focus NFe) — isso ainda não existe aqui.
+// Fiscal: cadastro da empresa, certificado, impostos dos produtos e NFC-e pelo emissor. Nenhum valor tributário
+// é preenchido por nós: NCM, CFOP e CST/CSOSN vêm da loja.
 import { useState, type ReactNode } from "react";
 import { useParams } from "next/navigation";
-import { AlertTriangle, Building2, Check, ChevronDown, FileCheck2, Landmark, ShieldCheck } from "lucide-react";
+import { Building2, Check, ChevronDown, FileCheck2, Landmark, ShieldCheck } from "lucide-react";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
-import { EmptyState, FUNDO_SITUACAO, PageHeader, Panel, PanelHeader, StatusBadge, type Situacao } from "@/components/admin/mesaviva/shared";
+import { FUNDO_SITUACAO, PageHeader, Panel, PanelHeader, type Situacao } from "@/components/admin/mesaviva/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
 import { Input } from "@/components/ui/shadcn/input";
 import { Label } from "@/components/ui/shadcn/label";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/shadcn/table";
 import { useToast } from "@/components/ui/toast/toast-context";
 import { cn } from "@/lib/cn";
 import { cnpjValido, soDigitos } from "@/lib/documento";
-import { formatDataHora, formatMoney } from "@/lib/format";
+import { AvisoEmissor, CertificadoCsc, DadosDosProdutos, NotasDosPedidos, useEmissor } from "./Emissao";
 import { salvarLojaFiscalSupabase, salvarTiposNotaSupabase } from "@/lib/data/fiscal-client";
-import type { LojaFiscal, RegimeTributario } from "@/lib/data/fiscal";
+import type { LojaFiscal, PadraoFiscalLoja, ProdutoFiscal, RegimeTributario } from "@/lib/data/fiscal";
 import type { PedidoAdmin } from "@/lib/types";
 
 const fieldClass =
@@ -108,14 +102,19 @@ export function FiscalView({
   nomeLoja,
   fiscalInicial,
   pedidos,
+  produtos,
+  padrao,
 }: {
   lojaId: string;
   nomeLoja: string;
   fiscalInicial: LojaFiscal | null;
   pedidos: PedidoAdmin[];
+  produtos: ProdutoFiscal[];
+  padrao: PadraoFiscalLoja;
 }) {
   const { lojaSlug } = useParams<{ lojaSlug: string }>();
   const { mostrarToast } = useToast();
+  const emissor = useEmissor(lojaSlug);
   const [fiscal, setFiscal] = useState<LojaFiscal>(fiscalInicial ?? vazia);
   // o que está gravado: os resumos da página leem daqui, não do que se digita no modal
   const [salvo, setSalvo] = useState<LojaFiscal>(fiscalInicial ?? vazia);
@@ -174,6 +173,8 @@ export function FiscalView({
       setCadastroSalvo(!!fiscal.razao_social);
       setSalvo(fiscal);
       mostrarToast("Dados salvos");
+      // com o regime escolhido, o cadastro segue para o emissor
+      if (emissor.estado?.ativo && fiscal.regime_tributario) await emissor.acao({ acao: "sincronizar" });
     } catch (e) {
       console.error(e);
       mostrarToast("Não deu pra salvar. Tente de novo.", "erro");
@@ -192,6 +193,7 @@ export function FiscalView({
       });
       setSalvo((s) => ({ ...s, habilita_nfe: fiscal.habilita_nfe, habilita_nfce: fiscal.habilita_nfce, habilita_nfse: fiscal.habilita_nfse }));
       mostrarToast("Tipos de nota salvos");
+      if (emissor.estado?.ativo && fiscal.regime_tributario) await emissor.acao({ acao: "sincronizar" });
     } catch (e) {
       console.error(e);
       mostrarToast("Não deu pra salvar. Tente de novo.", "erro");
@@ -215,16 +217,17 @@ export function FiscalView({
   return (
     <AppShell lojaSlug={lojaSlug} nomeLoja={nomeLoja}>
       <div className="space-y-4">
-        <PageHeader title="Fiscal" description="A emissão de notas ainda não está disponível. Por enquanto, dá para deixar o cadastro pronto." />
+        <PageHeader title="Fiscal" description="Nota fiscal de consumidor (NFC-e) dos pedidos do site e do balcão." />
+        <AvisoEmissor emissor={emissor} />
 
         <Panel>
           <PanelHeader title="Conexão fiscal" />
           <div className="divide-y divide-admin-border px-4">
-            <Linha rotulo="Provedor de emissão">
-              <Selo situacao="preparo">Não configurado</Selo>
+            <Linha rotulo="Emissor de notas">
+              <Selo situacao={emissor.estado?.cadastrada ? "pronto" : "preparo"}>{!emissor.estado ? "Consultando" : !emissor.estado.ativo ? "Não ativado" : emissor.estado.cadastrada ? "Empresa cadastrada" : "Falta cadastrar"}</Selo>
             </Linha>
             <Linha rotulo="Certificado digital">
-              <Selo situacao="concluido">Indisponível</Selo>
+              <Selo situacao={emissor.estado?.certificadoValidade ? "pronto" : "preparo"}>{emissor.estado?.certificadoValidade ? "Enviado" : "Falta enviar"}</Selo>
             </Linha>
             <Linha rotulo="Ambiente" detalhe={salvo.ambiente === "producao" ? "valor fiscal real" : "sem valor fiscal"}>
               {salvo.ambiente === "producao" ? "Produção" : "Teste"}
@@ -269,78 +272,24 @@ export function FiscalView({
           <Panel>
             <PanelHeader title="Documentos fiscais" />
             <div className="divide-y divide-admin-border px-4">
-              {(
-                [
-                  ["NF-e", salvo.habilita_nfe],
-                  ["NFC-e", salvo.habilita_nfce],
-                  ["NFS-e", salvo.habilita_nfse],
-                ] as const
-              ).map(([nome, ligado]) => (
-                <Linha key={nome} rotulo={nome}>
-                  <Selo situacao={ligado ? "entrega" : "concluido"}>{ligado ? "Selecionada" : "Não selecionada"}</Selo>
-                </Linha>
-              ))}
+              <Linha rotulo="NFC-e">
+                <Selo situacao={salvo.habilita_nfce ? "entrega" : "concluido"}>{salvo.habilita_nfce ? "Selecionada" : "Não selecionada"}</Selo>
+              </Linha>
+              <Linha rotulo="NF-e e NFS-e">Ainda não disponíveis</Linha>
             </div>
             <div className="space-y-2 border-t border-admin-border p-4">
-              <div className="flex flex-wrap gap-2">
-                <Button variant="outline" className="h-11 max-sm:w-full" onClick={() => abrir("tipo_nota")}>
-                  Escolher tipos
-                </Button>
-                <Button variant="outline" className="h-11 max-sm:w-full" disabled>
-                  Emitir nota
-                </Button>
-              </div>
-              <p className="text-xs text-admin-muted-foreground">A emissão de notas será liberada quando o emissor fiscal e o certificado digital estiverem conectados.</p>
+              <Button variant="outline" className="h-11 max-sm:w-full" onClick={() => abrir("tipo_nota")}>
+                Escolher tipo
+              </Button>
+              <Button variant="outline" className="ml-2 h-11 max-sm:ml-0 max-sm:w-full" onClick={() => abrir("certificado")}>
+                Certificado e CSC
+              </Button>
             </div>
           </Panel>
         </div>
 
-        <Panel>
-          <PanelHeader title="Pedidos" description="Pedidos pagos que poderão receber nota fiscal" />
-          {pedidos.length === 0 ? (
-            <EmptyState illustration="receipt" title="Nenhum pedido pago" description="Os pedidos aprovados aparecem aqui." />
-          ) : (
-            <>
-            <ul className="divide-y divide-admin-border md:hidden">
-              {pedidos.map((p) => (
-                <li key={p.id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
-                  <div className="min-w-0">
-                    <p className="truncate font-bold">{formatMoney(p.valor_total)} · {p.cliente_nome}</p>
-                    <p className="text-xs text-admin-muted-foreground">#{p.id.slice(0, 8)} · {formatDataHora(p.criado_em)}</p>
-                  </div>
-                  <StatusBadge status="Não emitida" />
-                </li>
-              ))}
-            </ul>
-            <div className="hidden overflow-x-auto md:block">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="pl-5">Pedido</TableHead>
-                    <TableHead>Data</TableHead>
-                    <TableHead>Cliente</TableHead>
-                    <TableHead>Total</TableHead>
-                    <TableHead className="pr-5">Nota</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {pedidos.map((p) => (
-                    <TableRow key={p.id}>
-                      <TableCell className="pl-5 font-bold">#{p.id.slice(0, 8)}</TableCell>
-                      <TableCell className="whitespace-nowrap text-admin-muted-foreground">{formatDataHora(p.criado_em)}</TableCell>
-                      <TableCell>{p.cliente_nome}</TableCell>
-                      <TableCell className="whitespace-nowrap font-semibold">{formatMoney(p.valor_total)}</TableCell>
-                      <TableCell className="pr-5">
-                        <StatusBadge status="Não emitida" />
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-            </>
-          )}
-        </Panel>
+        <NotasDosPedidos pedidos={pedidos} emissor={emissor} />
+        <DadosDosProdutos lojaId={lojaId} produtos={produtos} padrao={padrao} />
       </div>
 
       {/* Modal "Conta": dados da empresa, regime, tipos de nota e certificado — mesmo padrão do DepoX, em acordeão. */}
@@ -421,11 +370,7 @@ export function FiscalView({
                 <>
                   <div className="grid gap-3 sm:grid-cols-3">
                     {(
-                      [
-                        { campo: "habilita_nfe" as const, titulo: "NF-e", descricao: "Venda com destinatário identificado." },
-                        { campo: "habilita_nfce" as const, titulo: "NFC-e", descricao: "Consumidor final, venda de balcão." },
-                        { campo: "habilita_nfse" as const, titulo: "NFS-e", descricao: "Serviços, como frete ou instalação." },
-                      ]
+                      [{ campo: "habilita_nfce" as const, titulo: "NFC-e", descricao: "Consumidor final, venda de balcão e site." }]
                     ).map((op) => (
                       <label
                         key={op.campo}
@@ -459,25 +404,7 @@ export function FiscalView({
 
             <SecaoConta icon={<ShieldCheck className="size-4.5" />} titulo="Certificado Digital A1" aberto={secaoAberta === "certificado"} onToggle={() => alternarSecao("certificado")}>
               {cadastroIniciado ? (
-                <>
-                  <p className="flex items-start gap-2 text-xs text-admin-muted-foreground">
-                    <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-admin-warning-foreground" />
-                    Disponível quando o emissor fiscal estiver conectado. Por enquanto, nada enviado aqui é salvo.
-                  </p>
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <div>
-                      <Label htmlFor="certificado">Arquivo (.pfx ou .p12)</Label>
-                      <input id="certificado" type="file" accept=".pfx,.p12" disabled className={cn(fieldClass, "mt-2 cursor-not-allowed opacity-60")} />
-                    </div>
-                    <div>
-                      <Label htmlFor="senha_certificado">Senha do certificado</Label>
-                      <Input id="senha_certificado" className="mt-2 h-11" type="password" autoComplete="off" disabled placeholder="Indisponível por enquanto" />
-                    </div>
-                  </div>
-                  <Button className="h-11" disabled>
-                    Salvar certificado
-                  </Button>
-                </>
+                <CertificadoCsc emissor={emissor} />
               ) : (
                 <p className="text-sm text-admin-muted-foreground">Salve a seção &ldquo;Identificação e endereço&rdquo; primeiro.</p>
               )}
