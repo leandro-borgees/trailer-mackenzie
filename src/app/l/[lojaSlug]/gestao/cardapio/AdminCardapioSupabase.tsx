@@ -69,13 +69,15 @@ export function AdminCardapioSupabase({
       }
       setProdutos((atual) => [...atual, produtoFinal]);
       if (complementosOk) mostrarToast("Produto cadastrado!");
-      // avisa quem ativou "novidades do cardápio" — falha aqui não deve
+      // se o lojista pediu, avisa quem ativou "novidades do cardápio"; falha aqui não deve
       // travar o cadastro do produto, só fica sem notificar dessa vez.
-      fetch("/api/notificar-cardapio", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ nomeProduto: novo.nome, lojaId }),
-      }).catch((e) => console.error("notificar-cardapio:", e));
+      if (input.avisarClientes) {
+        fetch("/api/notificar-cardapio", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ nomeProduto: novo.nome, lojaId }),
+        }).catch((e) => console.error("notificar-cardapio:", e));
+      }
       return null;
     } catch (e) {
       console.error(e);

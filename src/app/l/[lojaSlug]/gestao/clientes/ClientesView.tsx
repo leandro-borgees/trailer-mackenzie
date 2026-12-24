@@ -19,6 +19,7 @@ import { formatMoney } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import type { ClienteAdmin } from "@/lib/data/clientes-admin";
 import { statusCliente } from "@/lib/data/clientes-status";
+import { clienteRepetido } from "@/lib/duplicados";
 import type { ClienteExterno } from "@/lib/data/clientes-externos";
 import { nomeOrigem } from "@/lib/integracoes/origens";
 import type { ClienteManual } from "@/lib/data/clientes-manuais";
@@ -197,6 +198,8 @@ export function ClientesView({
         : null;
     setErroForm(problema);
     if (problema) return;
+    const repetido = clienteRepetido(editandoId ? manuais.filter((x) => x.id !== editandoId) : [...clientes, ...manuais], nome, celular);
+    if (repetido && !window.confirm(`Já existe o cliente "${repetido.nome}" com esse nome ou celular. Salvar mesmo assim?`)) return;
     setSalvando(true);
     try {
       const dados = { nome, celular, email, observacoes };

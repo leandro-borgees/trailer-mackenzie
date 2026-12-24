@@ -4,7 +4,8 @@
 import { createClient } from "@/lib/supabase/client";
 
 function conferir(error: { message: string; code?: string } | null) {
-  if (error) throw new Error(error.message);
+  // só a mensagem dos nossos `raise exception` (P0001) é texto para o lojista
+  if (error) throw new Error(error.code === "P0001" ? error.message : "Não foi possível salvar. Confira os campos e tente de novo.");
 }
 
 export async function salvarFornecedor(lojaId: string, f: { id?: string; nome: string; contato: string | null; prazo_dias: number | null; ativo: boolean }) {

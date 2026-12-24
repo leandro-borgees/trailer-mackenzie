@@ -8,6 +8,7 @@ import { Campo, campo, useGravar } from "@/components/admin/visoes/forms";
 import { atualizarLancamento, criarLancamento } from "@/lib/data/operacao-client";
 import { CATEGORIA_INSUMOS, situacaoDoLancamento, type Lancamento } from "@/lib/operacao/analise";
 import { formatMoney } from "@/lib/format";
+import { numeroDigitado } from "@/lib/numero";
 
 const CATEGORIAS = ["Aluguel", "Energia e água", "Equipe", "Embalagens", "Marketing", "Impostos e taxas", "Manutenção", "Entrega", CATEGORIA_INSUMOS, "Outras despesas", "Outras receitas"];
 const ROTULO = { aberto: "A vencer", vencido: "Vencido", pago: "Pago", cancelado: "Cancelado" };
@@ -17,6 +18,7 @@ export function ContasView({ lojaId, demo, lancamentos, hoje }: { lojaId: string
   const { gravar, ocupado, mensagem } = useGravar(demo);
   const inicial = { tipo: "despesa", categoria: CATEGORIAS[0], descricao: "", valor: "", vencimento: hoje, pago: false };
   const [f, setF] = useState(inicial);
+  const [erro, setErro] = useState("");
   const [filtro, setFiltro] = useState<"abertos" | "pagos" | "todos">("abertos");
   const comSituacao = lancamentos.map((l) => ({ ...l, situacao: situacaoDoLancamento(l, hoje) }));
   const soma = (cond: (l: (typeof comSituacao)[number]) => boolean) => comSituacao.filter(cond).reduce((s, l) => s + l.valor, 0);
@@ -26,8 +28,9 @@ export function ContasView({ lojaId, demo, lancamentos, hoje }: { lojaId: string
 
   async function salvar(e: React.FormEvent) {
     e.preventDefault();
-    const valor = Number(f.valor.replace(/\./g, "").replace(",", "."));
-    if (!(valor > 0)) return;
+    const valor = f.valor.includes("-") ? 0 : numeroDigitado(f.valor);
+    if (!(valor > 0)) return setErro("O valor precisa ser um número maior que zero.");
+    setErro("");
     if (await gravar(() => criarLancamento(lojaId, { tipo: f.tipo, categoria: f.categoria, descricao: f.descricao.trim(), valor, vencimento: f.vencimento, pago_em: f.pago ? f.vencimento : null }), "Lançamento salvo.")) setF(inicial);
   }
 
@@ -57,12 +60,13 @@ export function ContasView({ lojaId, demo, lancamentos, hoje }: { lojaId: string
             </select>
           </Campo>
           <Campo rotulo="Descrição" className="xl:col-span-2"><input required maxLength={160} className={campo} value={f.descricao} onChange={(e) => setF({ ...f, descricao: e.target.value })} /></Campo>
-          <Campo rotulo="Valor (R$)"><input required inputMode="decimal" className={campo} value={f.valor} onChange={(e) => setF({ ...f, valor: e.target.value })} /></Campo>
+          <Campo rotulo="Valor (R$)"><input required inputMode="decimal" className={campo} value={f.valor} onChange={(e) => { setF({ ...f, valor: e.target.value }); setErro(""); }} /></Campo>
           <Campo rotulo="Vencimento"><input required type="date" className={campo} value={f.vencimento} onChange={(e) => setF({ ...f, vencimento: e.target.value })} /></Campo>
           <label className="flex min-h-11 items-center gap-2 text-sm font-bold">
             <input type="checkbox" className="size-5 accent-(--mv-acao)" checked={f.pago} onChange={(e) => setF({ ...f, pago: e.target.checked })} /> Já pago
           </label>
           <Button type="submit" className="h-11" disabled={ocupado}>Lançar</Button>
+          {erro && <p role="alert" className="text-sm font-bold text-sit-erro md:col-span-3 xl:col-span-6">{erro}</p>}
         </form>
       </Bloco>
       <Bloco

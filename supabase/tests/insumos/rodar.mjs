@@ -334,7 +334,29 @@ const alheio = must(await rpc(B, "ingrediente_salvar", { p_loja_id: L2, p_id: nu
 ok("ficha não aceita ingrediente de outra loja", /não existe nesta loja/.test((await ficha(PRATO, [{ ingrediente_id: alheio, quantidade: 1, unidade: "g" }])).error?.message ?? ""));
 ok("insert direto na tabela é negado ao admin", !!(await sel(A, `insert into ingredientes (loja_id, nome, base) values ($1,'direto','g')`, [L])).error);
 
-grupo("15. rollback da Fase 8");
+grupo("15. remover ingrediente de produto removido (pendente 2027-01-04)");
+const P = (n) => ler(repo + "/supabase/migrations-pendentes/" + n);
+const preso = must(await rpc(A, "ingrediente_salvar", { p_loja_id: L, p_id: null, p_nome: "Preso", p_unidade: "g", p_contagem: 10, p_minimo: null, p_custo: null }), "preso");
+const [VIVO, MORTO] = [randomUUID(), randomUUID()];
+await q(`insert into produtos (id, loja_id, nome, preco) values ($1,$3,'Vivo',1), ($2,$3,'Morto',1)`, [VIVO, MORTO, L]);
+for (const prod of [VIVO, MORTO]) must(await ficha(prod, [{ ingrediente_id: preso, quantidade: 1, unidade: "g" }]), "ficha preso");
+await q(`update produtos set ativo = false, rascunho = false where id = $1`, [MORTO]);
+const remover = (quem) => rpc(quem, "ingrediente_remover", { p_id: preso });
+const linhasPreso = () => um(`select count(*)::int from ficha_linhas where ingrediente_id = $1`, [preso]);
+const mig = await erro(() => db.exec(P("2027-01-04_ingrediente_remover_produto_removido.sql")));
+ok("migration aplica", mig === null, mig);
+ok("outra loja não remove", !!(await remover(B)).error);
+ok("produto ativo continua bloqueando, sem apagar nada", /ficha técnica/.test((await remover(A)).error?.message ?? "") && (await linhasPreso()) === 2);
+await q(`update produtos set ativo = false, rascunho = true where id = $1`, [VIVO]);
+ok("rascunho também bloqueia", /ficha técnica/.test((await remover(A)).error?.message ?? ""));
+await q(`update produtos set rascunho = false where id = $1`, [VIVO]);
+const volta = await erro(() => db.exec(P("_rollback_2027-01-04_ingrediente_remover_produto_removido.sql")));
+ok("rollback volta a bloquear", volta === null && /ficha técnica/.test((await remover(A)).error?.message ?? ""), volta);
+await db.exec(P("2027-01-04_ingrediente_remover_produto_removido.sql"));
+const rem = await remover(A);
+ok("só produtos removidos: remove e limpa as linhas", !rem.error && (await linhasPreso()) === 0 && (await um(`select ativo from ingredientes where id = $1`, [preso])) === false, rem.error);
+
+grupo("16. rollback da Fase 8");
 const rb = await erro(() => db.exec(M("_rollback_2026-12-22_ingredientes.sql")));
 ok("rollback executa sem erro", rb === null, rb);
 

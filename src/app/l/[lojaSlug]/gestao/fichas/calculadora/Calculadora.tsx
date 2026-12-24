@@ -82,8 +82,10 @@ export function Calculadora({ lojaSlug, itens }: { lojaSlug: string; itens: Item
     margemPct: numeroDigitado(margem),
   };
   const r = calcular(entrada);
+  // numeroDigitado trata negativo como zero: sem este aviso o preço sairia errado em silêncio
+  const negativo = [ingredientes, embalagem, outros, fixo, unidades, taxa, margem].some((v) => v.includes("-"));
   // sem o custo dos ingredientes não há preço: campo vazio não é custo zero
-  const temCusto = ingredientes.trim() !== "";
+  const temCusto = ingredientes.trim() !== "" && !negativo;
   const hoje = item && temCusto ? lucroNoPreco(item.preco, r.custoUnidade, entrada.taxaPct) : null;
 
   return (
@@ -123,7 +125,7 @@ export function Calculadora({ lojaSlug, itens }: { lojaSlug: string; itens: Item
         <div>
           <p className="text-sm font-bold text-admin-muted-foreground">Preço sugerido</p>
           <p className="text-3xl font-extrabold tabular-nums">{!temCusto || r.precoSugerido === null ? "—" : reais(r.precoSugerido)}</p>
-          {!temCusto && <p className="text-sm text-admin-muted-foreground">Informe o custo dos ingredientes.</p>}
+          {negativo ? <p role="alert" className="text-sm font-bold text-sit-erro">Não use valores negativos.</p> : !temCusto && <p className="text-sm text-admin-muted-foreground">Informe o custo dos ingredientes.</p>}
           {temCusto && r.precoSugerido === null && <p className="text-sm font-bold text-sit-erro">Taxa mais lucro chegam a 100% ou mais. Reduza um dos dois.</p>}
         </div>
         <dl className="space-y-1.5 text-sm tabular-nums">

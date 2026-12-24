@@ -28,6 +28,7 @@ import { cn } from "@/lib/cn";
 import type { Produto } from "@/lib/types";
 import { paraRascunho, validarGrupos, type GrupoRascunho } from "@/lib/complementos";
 import { ComplementosEditor } from "./ComplementosEditor";
+import { nomeRepetido } from "@/lib/duplicados";
 import { DialogoCardapioIfood, DialogoEnviarIfood, DialogoEnviarTodos, DialogoLoteIfood } from "./IfoodCardapio";
 
 const categorias = ["Lanches", "Pratos", "Espetinhos", "Porções", "Bebidas", "Sobremesas", "Promoções"];
@@ -39,6 +40,8 @@ export interface NovoProdutoInput {
   descricao: string;
   imagemArquivo: File | null;
   tamanhos: { nome: string; preco: number }[];
+  /** push "Novidade no cardápio" pros clientes; desligado por padrão */
+  avisarClientes: boolean;
   // presente só quando o editor de complementos está disponível
   grupos?: GrupoRascunho[];
 }
@@ -250,6 +253,7 @@ export function AdminCardapioView({
   const [filtroCategoria, setFiltroCategoria] = useState("Todas");
   const [situacao, setSituacao] = useState<FiltroSituacao>("todos");
   const inputArquivoRef = useRef<HTMLInputElement>(null);
+  const [avisarClientes, setAvisarClientes] = useState(false);
   const filtrosRef = useRef<HTMLDivElement>(null);
 
   const preview = useMemo(() => (imagemArquivo ? URL.createObjectURL(imagemArquivo) : null), [imagemArquivo]);
@@ -316,6 +320,12 @@ export function AdminCardapioView({
       return;
     }
     const tamanhosEditados = editTamanhos.map((t) => ({ ...(t.id ? { id: t.id } : {}), nome: t.nome.trim(), preco: Number(t.preco) }));
+    if (!semTamanhos && nomeRepetido(tamanhosEditados.map((t) => t.nome))) {
+      setErroComplementos(null);
+      setErroTamanhos("Há dois tamanhos com o mesmo nome.");
+      setAba("preco");
+      return;
+    }
     if (!semTamanhos && tamanhosEditados.some((t) => !t.nome || !(t.preco > 0))) {
       setErroComplementos(null);
       setErroTamanhos("Cada tamanho precisa de nome e preço maior que zero.");
@@ -323,6 +333,7 @@ export function AdminCardapioView({
       return;
     }
     setErroTamanhos(null);
+    if (nomeLimpo !== editando.nome && nomeRepetido([nomeLimpo, ...produtos.filter((p) => p.id !== editando.id).map((p) => p.nome)], nomeLimpo) && !window.confirm(`Já existe um produto chamado "${nomeLimpo}". Salvar mesmo assim?`)) return;
     if (comComplementos) {
       const problema = validarGrupos(editGrupos);
       if (problema) {
@@ -394,7 +405,9 @@ export function AdminCardapioView({
       : temTamanhos
         ? tamanhoRuim || tamanhosValidos.length === 0
           ? "Cada tamanho precisa de nome e preço maior que zero."
-          : null
+          : nomeRepetido(tamanhosValidos.map((t) => t.nome))
+            ? "Há dois tamanhos com o mesmo nome."
+            : null
         : !(Number(preco) > 0)
           ? "O preço precisa ser maior que zero."
           : null;
@@ -413,6 +426,8 @@ export function AdminCardapioView({
       }
     }
 
+    if (nomeRepetido([nome, ...produtos.map((p) => p.nome)], nome) && !window.confirm(`Já existe um produto chamado "${nome.trim()}". Cadastrar mesmo assim?`)) return;
+
     const erro = await onAdicionar({
       nome: nome.trim(),
       categoria,
@@ -420,6 +435,7 @@ export function AdminCardapioView({
       descricao,
       imagemArquivo,
       tamanhos: temTamanhos ? tamanhosValidos : [],
+      avisarClientes,
       ...(comComplementos ? { grupos: novosGrupos } : {}),
     });
     if (erro) {
@@ -439,6 +455,7 @@ export function AdminCardapioView({
   }
 
   const abrirCadastro = () => {
+    setAvisarClientes(false);
     setAbaNovo("basico");
     setModalAberto(true);
   };
@@ -756,6 +773,10 @@ export function AdminCardapioView({
                     <Erro>{erroNovosComplementos}</Erro>
                   </div>
                 )}
+                <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-lg bg-admin-muted px-3 py-2.5">
+                  <span className="text-sm font-semibold text-admin-foreground">Avisar os clientes por notificação</span>
+                  <Switch aria-label="Avisar os clientes por notificação" checked={avisarClientes} onCheckedChange={setAvisarClientes} />
+                </label>
                 <p className="text-xs text-admin-muted-foreground">Quer controlar as unidades? Depois de cadastrar, abra o produto em Estoque.</p>
               </div>
             </div>
