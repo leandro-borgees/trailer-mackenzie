@@ -7,6 +7,7 @@ import { Campo, campo, useGravar } from "@/components/admin/visoes/forms";
 import { cancelarCompra, receberCompra, salvarCompra, salvarFornecedor } from "@/lib/data/operacao-client";
 import type { Compra, Fornecedor } from "@/lib/data/operacao";
 import { formatMoney } from "@/lib/format";
+import { lerNumero } from "@/lib/insumos/calculo";
 
 export interface ItemComprável {
   id: string;
@@ -44,15 +45,26 @@ export function Compras({ lojaId, demo, itens, fornecedores, compras, hoje }: { 
 
   async function salvar(e: React.FormEvent) {
     e.preventDefault();
-    const corpo = linhas
-      .filter((l) => l.item)
-      .map((l) => ({
-        [porId.get(l.item)!.tipo === "ingrediente" ? "ingrediente_id" : "produto_id"]: l.item,
-        quantidade: numero(l.quantidade),
-        unidade: l.unidade || porId.get(l.item)!.unidades[0],
-        custo_total: l.custo.trim() ? numero(l.custo) : null,
-      }));
-    if (await gravar(() => salvarCompra(lojaId, id, { fornecedor_id: fornecedor || null, data, referencia, itens: corpo }), "Rascunho salvo. Confira e dê a entrada na lista abaixo.")) limpar();
+    const enviar = async () => {
+      const corpo = linhas
+        .filter((l) => l.item)
+        .map((l) => {
+          const item = porId.get(l.item)!;
+          const quantidade = lerNumero(l.quantidade) === null ? NaN : numero(l.quantidade);
+          if (!(quantidade > 0)) throw new Error(`${item.nome}: a quantidade precisa ser um número maior que zero.`);
+          if (item.tipo === "produto" && !Number.isInteger(quantidade)) throw new Error(`${item.nome}: entra em unidades inteiras.`);
+          const custo = l.custo.trim() ? (lerNumero(l.custo) === null ? NaN : numero(l.custo)) : null;
+          if (custo !== null && !(custo >= 0)) throw new Error(`${item.nome}: o valor total não pode ser negativo.`);
+          return {
+            [item.tipo === "ingrediente" ? "ingrediente_id" : "produto_id"]: l.item,
+            quantidade,
+            unidade: l.unidade || item.unidades[0],
+            custo_total: custo,
+          };
+        });
+      await salvarCompra(lojaId, id, { fornecedor_id: fornecedor || null, data, referencia, itens: corpo });
+    };
+    if (await gravar(enviar, "Rascunho salvo. Confira e dê a entrada na lista abaixo.")) limpar();
   }
 
   function editar(c: Compra) {

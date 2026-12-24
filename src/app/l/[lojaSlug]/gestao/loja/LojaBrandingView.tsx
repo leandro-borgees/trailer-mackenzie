@@ -36,6 +36,7 @@ import { EntregaPanel } from "./EntregaPanel";
 import { NOMES_DIAS, validarHorario, type DiaHorario } from "@/lib/loja/horario";
 import { Switch } from "@/components/ui/shadcn/switch";
 import { cn } from "@/lib/cn";
+import { celularValido } from "@/lib/validacao";
 import { derivarTema } from "@/lib/loja/cores";
 
 type Aba = "loja" | "entrega" | "aparencia";
@@ -114,8 +115,9 @@ export function LojaBrandingView({
   }
 
   async function salvarEndereco() {
-    if (end.uf && !/^[A-Za-z]{2}$/.test(end.uf)) {
-      setMsgEnd({ tipo: "erro", texto: "Estado: use a sigla com 2 letras (ex.: SP)." });
+    const problema = erroTelefone() ?? erroUf();
+    if (problema) {
+      setMsgEnd({ tipo: "erro", texto: problema });
       return;
     }
     setSalvandoEnd(true);
@@ -186,8 +188,9 @@ export function LojaBrandingView({
 
   async function salvarTempoPreparo() {
     const minutos = Number(tempoPreparo);
-    if (!Number.isInteger(minutos) || minutos <= 0 || minutos > 240) {
-      setMensagemTempo({ tipo: "erro", texto: "Digite os minutos em número inteiro, de 1 a 240." });
+    const problema = erroTempo();
+    if (problema) {
+      setMensagemTempo({ tipo: "erro", texto: problema });
       return;
     }
     setSalvandoTempo(true);
@@ -213,7 +216,23 @@ export function LojaBrandingView({
   };
   const pendenteLoja = mudou.contato || mudou.horario || mudou.tempo;
   const salvandoLoja = salvandoEnd || salvandoHor || salvandoTempo;
+  const erroTelefone = () => (telefone.trim() && !celularValido(telefone) ? "Telefone inválido. Use DDD + número, ex.: (11) 99999-9999, ou deixe em branco." : null);
+  const erroUf = () => (end.uf && !/^[A-Za-z]{2}$/.test(end.uf) ? "Estado: use a sigla com 2 letras (ex.: SP)." : null);
+  const erroTempo = () => {
+    const m = Number(tempoPreparo);
+    return Number.isInteger(m) && m > 0 && m <= 240 ? null : "Digite os minutos em número inteiro, de 1 a 240.";
+  };
   const salvarAbaLoja = () => {
+    // confere todos os blocos alterados antes de gravar qualquer um
+    const contato = mudou.contato ? (erroTelefone() ?? erroUf()) : null;
+    const hor = mudou.horario && auto ? validarHorario(horario) : null;
+    const tempo = mudou.tempo ? erroTempo() : null;
+    if (contato || hor || tempo) {
+      setMsgEnd(contato ? { tipo: "erro", texto: contato } : null);
+      setMsgHor(hor ? { tipo: "erro", texto: hor } : null);
+      setMensagemTempo(tempo ? { tipo: "erro", texto: tempo } : null);
+      return;
+    }
     if (mudou.contato) void salvarEndereco();
     if (mudou.horario) void salvarHorario();
     if (mudou.tempo) void salvarTempoPreparo();

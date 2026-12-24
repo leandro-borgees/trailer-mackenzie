@@ -71,11 +71,13 @@ export default async function Fichas({ params }: { params: Promise<{ lojaSlug: s
   const media = (v: number[]) => (v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0);
   const mMargem = media(com.map((l) => l.margem!));
   const mVendas = media(com.map((l) => l.vendas));
+  // sem venda nenhuma a média é zero: item parado não vira carro-chefe
+  const sai = (l: (typeof com)[number]) => l.vendas > 0 && l.vendas >= mVendas;
   const grupos = [
-    { titulo: "Carros-chefe", itens: com.filter((l) => l.vendas >= mVendas && l.margem! >= mMargem) },
-    { titulo: "Vendem muito, deixam pouco", itens: com.filter((l) => l.vendas >= mVendas && l.margem! < mMargem) },
-    { titulo: "Margem boa, pouca saída", itens: com.filter((l) => l.vendas < mVendas && l.margem! >= mMargem) },
-    { titulo: "Pouca saída e pouca margem", itens: com.filter((l) => l.vendas < mVendas && l.margem! < mMargem) },
+    { titulo: "Carros-chefe", itens: com.filter((l) => sai(l) && l.margem! >= mMargem) },
+    { titulo: "Vendem muito, deixam pouco", itens: com.filter((l) => sai(l) && l.margem! < mMargem) },
+    { titulo: "Margem boa, pouca saída", itens: com.filter((l) => !sai(l) && l.margem! >= mMargem) },
+    { titulo: "Pouca saída e pouca margem", itens: com.filter((l) => !sai(l) && l.margem! < mMargem) },
   ];
   const semFicha = linhas.filter((l) => l.margem === null);
 
@@ -125,7 +127,7 @@ export default async function Fichas({ params }: { params: Promise<{ lojaSlug: s
               .filter((l) => l.rende)
               .sort((a, b) => a.rende!.unidades - b.rende!.unidades)
               .map((l) => (
-                <Linha key={l.chave} titulo={l.nome} detalhe={`limitado por ${l.rende!.limitante}`} fim={`${l.rende!.unidades} un`} erro={l.rende!.unidades === 0} />
+                <Linha key={l.chave} titulo={l.nome} detalhe={`limitado por ${ingredientes.get(l.rende!.limitante)?.nome ?? "ingrediente removido"}`} fim={`${l.rende!.unidades} un`} erro={l.rende!.unidades === 0} />
               ))}
           </ul>
         )}

@@ -11,6 +11,7 @@ import { buscarPedidosAdminSupabase } from "@/lib/data/pedidos-actions";
 import { formatDataHora, formatMoney } from "@/lib/format";
 import { imprimirComanda } from "@/lib/impressao/comanda";
 import { numeroDigitado } from "@/lib/numero";
+import { clienteRepetido } from "@/lib/duplicados";
 import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 import type { Produto, ProdutoTamanho } from "@/lib/types";
@@ -75,7 +76,10 @@ export function Caixa({ lojaId, lojaSlug, nomeLoja, dados, produtos }: { lojaId:
           O caixa está fechado. <button type="button" className="min-h-11 underline" onClick={() => setAba("caixa")}>Abrir o caixa</button>
         </p>
       )}
-      {aba === "vender" && <Vender lojaId={lojaId} lojaSlug={lojaSlug} nomeLoja={nomeLoja} d={d} produtos={produtos} ocupado={ocupado} executar={executar} setAviso={setAviso} />}
+      {/* fica montada: trocar de aba não apaga a venda em andamento */}
+      <div hidden={aba !== "vender"}>
+        <Vender lojaId={lojaId} lojaSlug={lojaSlug} nomeLoja={nomeLoja} d={d} produtos={produtos} ocupado={ocupado} executar={executar} setAviso={setAviso} />
+      </div>
       {aba === "caixa" && <Gaveta lojaId={lojaId} d={d} gaveta={gaveta} ocupado={ocupado} executar={executar} />}
       {aba === "fiado" && <Fiado lojaId={lojaId} d={d} ocupado={ocupado} executar={executar} setAviso={setAviso} setDemo={setDemo} />}
     </div>
@@ -457,6 +461,8 @@ function Fiado({ lojaId, d, ocupado, executar, setAviso, setDemo }: Comum & { se
   const [forma, setForma] = useState<Forma>("dinheiro");
 
   async function cadastrar() {
+    const repetido = clienteRepetido(d.clientes, nome, celular);
+    if (repetido && !window.confirm(`Já existe o cliente "${repetido.nome}". Cadastrar mesmo assim?`)) return;
     if (!isSupabaseConfigured) setDemo((x) => ({ ...x, clientes: [...x.clientes, { id: crypto.randomUUID(), nome: nome.trim(), celular: celular || null, deve: 0 }] }));
     else {
       const { error } = await createClient().from("clientes_manuais").insert({ loja_id: lojaId, nome: nome.trim(), celular: celular.trim() || null });

@@ -1,7 +1,7 @@
 // Leituras das telas gerenciais (só servidor). Toda consulta filtra por loja_id.
 import { modoDemo, vazia } from "@/lib/mock/demo/modo";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
-import type { Lancamento } from "@/lib/operacao/analise";
+import { somarConsumo, type Lancamento, type MovimentoConsumo } from "@/lib/operacao/analise";
 
 async function banco() {
   const { createClient } = await import("@/lib/supabase/server");
@@ -108,21 +108,21 @@ export async function getConsumo(lojaId: string, dias = 15): Promise<Consumo> {
   if (!isSupabaseConfigured) return { porItem, perdas };
   const supabase = await banco();
   const desde = new Date(Date.now() - dias * 86_400_000).toISOString();
+  const movimentos: MovimentoConsumo[] = [];
   for (const [tabela, coluna] of [["ingrediente_movimentos", "ingrediente_id"], ["estoque_movimentos", "produto_id"]] as const) {
     for (let de = 0; ; de += 1000) {
-      const { data, error } = await supabase.from(tabela).select(`${coluna}, tipo, delta`).eq("loja_id", lojaId).in("tipo", ["venda", "perda"]).gte("criado_em", desde).order("id").range(de, de + 999);
+      const { data, error } = await supabase.from(tabela).select(`${coluna}, tipo, delta, pedido_id`).eq("loja_id", lojaId).in("tipo", ["venda", "perda", "retorno"]).gte("criado_em", desde).order("id").range(de, de + 999);
       if (error) {
         console.error(tabela, error.message);
         break;
       }
-      for (const m of data as unknown as Record<string, string | number>[]) {
-        const alvo = m.tipo === "venda" ? porItem : perdas;
-        alvo.set(String(m[coluna]), (alvo.get(String(m[coluna])) ?? 0) + Math.abs(Number(m.delta)));
+      for (const m of data as unknown as Record<string, string | number | null>[]) {
+        movimentos.push({ item: String(m[coluna]), tipo: String(m.tipo), delta: Number(m.delta), pedidoId: m.pedido_id as string | null });
       }
       if (data.length < 1000) break;
     }
   }
-  return { porItem, perdas };
+  return somarConsumo(movimentos);
 }
 
 /** CMV registrado na venda (custo dos itens gravado no momento) entre duas datas. */

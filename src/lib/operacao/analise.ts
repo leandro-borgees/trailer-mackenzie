@@ -176,3 +176,23 @@ export function coortes(clientes: ClienteBase[]) {
   }
   return [...m.values()].sort((a, b) => b.mes.localeCompare(a.mes)).slice(0, 6);
 }
+
+export interface MovimentoConsumo {
+  item: string;
+  tipo: string;
+  delta: number;
+  pedidoId: string | null;
+}
+
+/** Consumo e perdas por item. Venda cancelada que voltou ao estoque ("retorno") não é consumo. */
+export function somarConsumo(movimentos: MovimentoConsumo[]) {
+  const voltou = new Set(movimentos.filter((m) => m.tipo === "retorno").map((m) => `${m.pedidoId}|${m.item}`));
+  const porItem = new Map<string, number>();
+  const perdas = new Map<string, number>();
+  for (const m of movimentos) {
+    if (m.tipo === "retorno" || (m.tipo === "venda" && voltou.has(`${m.pedidoId}|${m.item}`))) continue;
+    const alvo = m.tipo === "venda" ? porItem : perdas;
+    alvo.set(m.item, (alvo.get(m.item) ?? 0) + Math.abs(m.delta));
+  }
+  return { porItem, perdas };
+}
