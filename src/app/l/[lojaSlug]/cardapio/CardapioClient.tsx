@@ -173,7 +173,7 @@ export function CardapioClient({
           )}
         </header>
         {entrega && (
-          <div className="mt-2 rounded-mv border border-line bg-card px-4 py-3">
+          <div className="mt-2 rounded-mv border border-line bg-card px-4 py-1.5">
             <TaxaPorCep lojaSlug={loja.slug} acrescimoMin={entrega.acrescimoMin} preparoMin={tempoPreparo} />
           </div>
         )}

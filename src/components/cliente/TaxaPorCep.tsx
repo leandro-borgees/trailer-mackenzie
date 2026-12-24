@@ -10,6 +10,8 @@ type Resultado = { erro: string } | { taxa: number; km: number; minimo: number }
 
 /** Estimativa da taxa só pelo CEP, no topo do cardápio. O valor cobrado é o do checkout, com o número. */
 export function TaxaPorCep({ lojaSlug, acrescimoMin, preparoMin }: { lojaSlug: string; acrescimoMin: number; preparoMin: number }) {
+  // fechado no começo: o cardápio aparece já na primeira tela do celular
+  const [aberto, setAberto] = useState(false);
   const [cep, setCep] = useState("");
   const [buscando, setBuscando] = useState(false);
   const [r, setR] = useState<Resultado | null>(null);
@@ -38,6 +40,14 @@ export function TaxaPorCep({ lojaSlug, acrescimoMin, preparoMin }: { lojaSlug: s
     }
   }
 
+  if (!aberto) {
+    return (
+      <button type="button" onClick={() => setAberto(true)} className="flex min-h-11 items-center text-[0.85rem] font-extrabold text-acao">
+        Calcular a entrega pelo CEP
+      </button>
+    );
+  }
+
   return (
     <form onSubmit={calcular} className="max-w-sm">
       <label htmlFor="cep-topo" className="mb-1.5 block text-[0.85rem] font-bold">
@@ -45,6 +55,7 @@ export function TaxaPorCep({ lojaSlug, acrescimoMin, preparoMin }: { lojaSlug: s
       </label>
       <div className="flex gap-2">
         <input
+          autoFocus
           id="cep-topo"
           inputMode="numeric"
           autoComplete="postal-code"
