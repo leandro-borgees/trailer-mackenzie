@@ -8,6 +8,7 @@ import { Campo, campo, useGravar } from "@/components/admin/visoes/forms";
 import { atualizarLancamento, criarLancamento } from "@/lib/data/operacao-client";
 import { CATEGORIA_INSUMOS, situacaoDoLancamento, type Lancamento } from "@/lib/operacao/analise";
 import { formatMoney } from "@/lib/format";
+import { numeroDigitado } from "@/lib/numero";
 
 const CATEGORIAS = ["Aluguel", "Energia e água", "Equipe", "Embalagens", "Marketing", "Impostos e taxas", "Manutenção", "Entrega", CATEGORIA_INSUMOS, "Outras despesas", "Outras receitas"];
 const ROTULO = { aberto: "A vencer", vencido: "Vencido", pago: "Pago", cancelado: "Cancelado" };
@@ -27,7 +28,7 @@ export function ContasView({ lojaId, demo, lancamentos, hoje }: { lojaId: string
 
   async function salvar(e: React.FormEvent) {
     e.preventDefault();
-    const valor = Number(f.valor.replace(/\./g, "").replace(",", "."));
+    const valor = f.valor.includes("-") ? 0 : numeroDigitado(f.valor);
     if (!(valor > 0)) return setErro("O valor precisa ser um número maior que zero.");
     setErro("");
     if (await gravar(() => criarLancamento(lojaId, { tipo: f.tipo, categoria: f.categoria, descricao: f.descricao.trim(), valor, vencimento: f.vencimento, pago_em: f.pago ? f.vencimento : null }), "Lançamento salvo.")) setF(inicial);

@@ -198,7 +198,7 @@ export function ClientesView({
         : null;
     setErroForm(problema);
     if (problema) return;
-    const repetido = clienteRepetido(manuais.filter((x) => x.id !== editandoId), nome, celular);
+    const repetido = clienteRepetido(editandoId ? manuais.filter((x) => x.id !== editandoId) : [...clientes, ...manuais], nome, celular);
     if (repetido && !window.confirm(`Já existe o cliente "${repetido.nome}" com esse nome ou celular. Salvar mesmo assim?`)) return;
     setSalvando(true);
     try {

@@ -7,7 +7,7 @@ import { Campo, campo, useGravar } from "@/components/admin/visoes/forms";
 import { cancelarCompra, receberCompra, salvarCompra, salvarFornecedor } from "@/lib/data/operacao-client";
 import type { Compra, Fornecedor } from "@/lib/data/operacao";
 import { formatMoney } from "@/lib/format";
-import { lerNumero } from "@/lib/insumos/calculo";
+import { numeroDigitado } from "@/lib/numero";
 
 export interface ItemComprável {
   id: string;
@@ -16,7 +16,8 @@ export interface ItemComprável {
   unidades: string[];
 }
 
-const numero = (t: string) => Number(t.replace(/\./g, "").replace(",", "."));
+// sinal ou letra vira NaN (erro na tela); "1.5" é um e meio, "1.250,5" é mil duzentos e cinquenta e meio
+const numero = (t: string) => (/^\s*\d[\d.]*(,\d+)?\s*$/.test(t) ? numeroDigitado(t) : NaN);
 const dataBr = (d: string) => d.split("-").reverse().join("/");
 const total = (c: Compra) => c.itens.reduce((s, i) => s + (i.custo_total ?? 0), 0);
 
@@ -50,11 +51,11 @@ export function Compras({ lojaId, demo, itens, fornecedores, compras, hoje }: { 
         .filter((l) => l.item)
         .map((l) => {
           const item = porId.get(l.item)!;
-          const quantidade = lerNumero(l.quantidade) === null ? NaN : numero(l.quantidade);
+          const quantidade = numero(l.quantidade);
           if (!(quantidade > 0)) throw new Error(`${item.nome}: a quantidade precisa ser um número maior que zero.`);
           if (item.tipo === "produto" && !Number.isInteger(quantidade)) throw new Error(`${item.nome}: entra em unidades inteiras.`);
-          const custo = l.custo.trim() ? (lerNumero(l.custo) === null ? NaN : numero(l.custo)) : null;
-          if (custo !== null && !(custo >= 0)) throw new Error(`${item.nome}: o valor total não pode ser negativo.`);
+          const custo = l.custo.trim() ? numero(l.custo) : null;
+          if (custo !== null && !(custo >= 0)) throw new Error(`${item.nome}: o valor total precisa ser um número, sem sinal.`);
           return {
             [item.tipo === "ingrediente" ? "ingrediente_id" : "produto_id"]: l.item,
             quantidade,
