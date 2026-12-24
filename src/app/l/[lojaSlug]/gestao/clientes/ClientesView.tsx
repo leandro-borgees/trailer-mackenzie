@@ -4,7 +4,7 @@ import { SeletorCanal } from "@/components/admin/mesaviva/seletor-canal";
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { baixarCSV } from "@/lib/csv";
 import { Download, MessageCircle, MoreHorizontal, Pencil, SlidersHorizontal, Trash2, UserPlus } from "lucide-react";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import { OrigemBadge } from "@/components/admin/mesaviva/origem-badge";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { ConfirmarExclusao } from "@/components/admin/mesaviva/confirmar-exclusao";
@@ -105,7 +105,14 @@ export function ClientesView({
 }) {
   const { lojaSlug } = useParams<{ lojaSlug: string }>();
   const { mostrarToast } = useToast();
-  const [query, setQuery] = useState("");
+  // ?q= vem da busca Ctrl+K
+  const q = useSearchParams().get("q") ?? "";
+  const [query, setQuery] = useState(q);
+  const [qVisto, setQVisto] = useState(q);
+  if (qVisto !== q) {
+    setQVisto(q);
+    setQuery(q);
+  }
   const [filter, setFilter] = useState("Todos");
   const [origemFiltro, setOrigemFiltro] = useState("todas");
   const [ordem, setOrdem] = useState<"recente" | "gasto" | "nome" | "entrada">("recente");

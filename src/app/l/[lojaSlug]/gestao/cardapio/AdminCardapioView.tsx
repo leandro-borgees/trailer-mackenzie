@@ -6,7 +6,7 @@
 // AdminCardapioMock, sem precisar mexer nesses dois wrappers.
 import { ChannelLogo } from "@/components/admin/mesaviva/origem-badge";
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import { Boxes, ChevronDown, Eye, Layers, MoreHorizontal, Pencil, Plus, Send, Trash2, UploadCloud } from "lucide-react";
 import { EstoqueProduto } from "@/components/admin/estoque/EstoqueProduto";
 import { SeloSituacao } from "@/components/admin/estoque/SeloSituacao";
@@ -249,7 +249,14 @@ export function AdminCardapioView({
   const [erroTamanhos, setErroTamanhos] = useState<string | null>(null);
   const [erroCadastro, setErroCadastro] = useState<string | null>(null);
   const [erroEdicao, setErroEdicao] = useState<string | null>(null);
-  const [busca, setBusca] = useState("");
+  // ?q= vem da busca Ctrl+K
+  const q = useSearchParams().get("q") ?? "";
+  const [busca, setBusca] = useState(q);
+  const [qVisto, setQVisto] = useState(q);
+  if (qVisto !== q) {
+    setQVisto(q);
+    setBusca(q);
+  }
   const [filtroCategoria, setFiltroCategoria] = useState("Todas");
   const [situacao, setSituacao] = useState<FiltroSituacao>("todos");
   const inputArquivoRef = useRef<HTMLInputElement>(null);

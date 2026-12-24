@@ -19,8 +19,11 @@ import {
   Power,
   Radio,
   Search,
+  ShoppingBag,
   Sparkles,
   Store,
+  Users,
+  UtensilsCrossed,
 } from "lucide-react";
 import { Button } from "@/components/ui/shadcn/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/shadcn/dialog";
@@ -38,6 +41,7 @@ import { SimboloMesaViva } from "@/components/ui/SimboloMesaViva";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 import { AvisoPagamento } from "@/components/admin/AvisoPagamento";
 import { marcarRolagem } from "@/lib/rolagem";
+import { useAchados } from "@/lib/busca-painel";
 import { EVENTO_ABRIR_ASSISTENTE, useGestao } from "./gestao-context";
 import { abaAtiva, gruposNav, localizarRota, type AdminAba, type AdminNavGroup, type AdminNavItem } from "./nav";
 import { useMostrarAbaAtiva } from "./shared";
@@ -212,17 +216,27 @@ function Busca({
   aberta,
   onOpenChange,
   acoes,
+  lojaSlug,
 }: {
+  lojaSlug: string;
   aberta: boolean;
   onOpenChange: (v: boolean) => void;
   acoes: AcaoBusca[];
 }) {
   const [consulta, setConsulta] = useState("");
   const [indice, setIndice] = useState(0);
+  // pedido, cliente e produto vêm do banco (o filtro de texto abaixo é só das telas e ações)
+  const achados = useAchados(lojaSlug, aberta ? consulta : "");
+  const router = useRouter();
   const filtradas = useMemo(() => {
     const q = normalizar(consulta.trim());
-    return q ? acoes.filter((a) => normalizar(`${a.rotulo} ${a.grupo}`).includes(q)) : acoes;
-  }, [acoes, consulta]);
+    if (!q) return acoes;
+    const icones = { Pedidos: ShoppingBag, Clientes: Users, Produtos: UtensilsCrossed };
+    return [
+      ...acoes.filter((a) => normalizar(`${a.rotulo} ${a.grupo}`).includes(q)),
+      ...achados.map((r): AcaoBusca => ({ id: r.id, rotulo: r.rotulo, grupo: r.grupo, icon: icones[r.grupo], executar: () => router.push(r.href) })),
+    ];
+  }, [acoes, consulta, achados, router]);
 
   function mudar(v: boolean) {
     if (!v) {
@@ -263,7 +277,7 @@ function Busca({
                 rodar(filtradas[indice]);
               }
             }}
-            placeholder="Ir para uma tela ou executar uma ação…"
+            placeholder="Buscar pedido, cliente, produto ou tela…"
             aria-label="Buscar"
             className="h-14 flex-1 bg-transparent text-sm outline-none placeholder:text-admin-muted-foreground"
           />
@@ -598,7 +612,7 @@ export function AppShell({
         </DialogContent>
       </Dialog>
 
-      <Busca aberta={busca} onOpenChange={setBusca} acoes={acoes} />
+      <Busca aberta={busca} onOpenChange={setBusca} acoes={acoes} lojaSlug={lojaSlug} />
     </div>
   );
 }
