@@ -11,6 +11,7 @@ import { ehEntregaPropria } from "@/lib/entrega/pedido";
 import { formatMoney, formatDataHora, formatNomeItemPedido } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import { TituloPagina } from "./TituloPagina";
+import { PedirDeNovo } from "./PedirDeNovo";
 import type { PedidoComItens } from "@/lib/types";
 
 const encerrado = (p: PedidoComItens) => p.status === "retirado" || p.status === "cancelado";
@@ -76,7 +77,8 @@ function Pedido({ pedido: p }: { pedido: PedidoComItens }) {
   const taxa = entrega ? Number(p.taxa_entrega ?? 0) : 0;
   const acompanhar = !encerrado(p) && !semPagar(p);
   return (
-    <Link href={href(`/pedido/${p.id}`)} className={cn(cartao, "block p-4 text-inherit no-underline shadow-(--mv-sombra) lg:p-5")}>
+    <div className={cn(cartao, "shadow-(--mv-sombra)")}>
+    <Link href={href(`/pedido/${p.id}`)} className="block rounded-[inherit] p-4 text-inherit no-underline lg:p-5">
       <span className="flex flex-wrap items-center justify-between gap-2">
         <span className="font-display text-[1.15rem]">Pedido #{p.id.slice(0, 8)}</span>
         <span className={cn("rounded-md px-2.5 py-1 text-[0.75rem] font-extrabold", COR_SITUACAO[situacao].selo)}>{rotulo}</span>
@@ -104,5 +106,11 @@ function Pedido({ pedido: p }: { pedido: PedidoComItens }) {
         {acompanhar ? "Acompanhar pedido" : "Ver detalhes"}
       </span>
     </Link>
+      {encerrado(p) && p.itens.some((i) => i.produto_id) && (
+        <div className="px-4 pb-4 lg:px-5 lg:pb-5">
+          <PedirDeNovo itens={p.itens} />
+        </div>
+      )}
+    </div>
   );
 }
