@@ -14,6 +14,7 @@ import { Estacoes } from "@/components/admin/visoes/Estacoes";
 import { getEstacoes } from "@/lib/data/operacao";
 import { Bloco, Chips, Linha, Vazio, listaCls } from "@/components/admin/visoes/blocos";
 import { dataSP } from "@/lib/fuso";
+import { BotaoPronto } from "./BotaoPronto";
 
 export default async function Producao({ params, searchParams }: { params: Promise<{ lojaSlug: string }>; searchParams: Promise<{ estacao?: string }> }) {
   const { lojaSlug } = await params;
@@ -41,7 +42,7 @@ export default async function Producao({ params, searchParams }: { params: Promi
     <AppShell lojaSlug={lojaSlug} nomeLoja={loja.nome}>
     <div className="space-y-6">
       <AtualizaSozinho />
-      <PageHeader title="Produção" description="O que a cozinha precisa fazer agora. Atualiza sozinho; marcar pronto continua na fila de Pedidos." action={<BaixarCsv nome="itens-a-preparar" linhas={[["Quantidade", "Item", "Detalhes", "Pedidos"], ...itens.map((i) => [i.quantidade, i.nome, i.detalhes.join(" · "), i.pedidos.length])]} />} />
+      <PageHeader title="Produção" description="O que a cozinha precisa fazer agora. Atualiza sozinho; marque Pronto em Ordem de saída." action={<BaixarCsv nome="itens-a-preparar" linhas={[["Quantidade", "Item", "Detalhes", "Pedidos"], ...itens.map((i) => [i.quantidade, i.nome, i.detalhes.join(" · "), i.pedidos.length])]} />} />
       <Indicadores
         itens={[
           { rotulo: "Em preparo agora", valor: preparo.length, detalhe: `${itens.reduce((s, i) => s + i.quantidade, 0)} itens` },
@@ -84,6 +85,8 @@ export default async function Producao({ params, searchParams }: { params: Promi
                       detalhe={p.itens.map((i) => `${i.quantidade}× ${i.nome_produto_no_momento}`).join(", ")}
                       fim={resta === null ? "sem prazo" : resta < 0 ? `atrasado ${-resta} min` : `${resta} min`}
                       erro={resta !== null && resta < 0}
+                      // com filtro de estação os itens estão cortados: não dá pra dizer que o pedido inteiro ficou pronto
+                      acao={escolhida ? undefined : <BotaoPronto pedidoId={p.id} origem={p.origem} rotulo={`${numeroDoPedido(p)} ${p.cliente_nome}`} />}
                     />
                   );
                 })}

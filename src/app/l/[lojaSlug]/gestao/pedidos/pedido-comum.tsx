@@ -11,6 +11,7 @@ import type { PedidoAdmin, StatusPedido } from "@/lib/types";
 import { ehEntregaPropria, formatarEndereco, linkMapa, rotuloStatusPedido } from "@/lib/entrega/pedido";
 import { textoCupom } from "@/lib/integracoes/cupom";
 import { CustoEntregaCampo } from "./CustoEntregaCampo";
+import { MotivoCancelamento } from "./MotivoCancelamento";
 import { nomeOrigem } from "@/lib/integracoes/origens";
 
 export const statusLabel: Record<StatusPedido, string> = {
@@ -267,6 +268,7 @@ export function DetalhePedidoCorpo({
           <span>Total</span>
           <span>{formatMoney(pedido.valor_total)}</span>
         </div>
+        {pedido.status === "cancelado" && !externo && <MotivoCancelamento pedidoId={pedido.id} />}
       </section>
 
       {temDadosCanal && (

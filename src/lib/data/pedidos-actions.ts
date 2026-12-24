@@ -35,6 +35,13 @@ export async function buscarMotivosCancelamentoIfood(pedidoId: string): Promise<
   return dados.motivos as MotivoCancelamentoIfood[];
 }
 
+/** Guarda o motivo do cancelamento de pedido do site ou do balcão. Melhor esforço: o pedido já foi cancelado. */
+export async function registrarMotivoCancelamento(pedidoId: string, motivo: string): Promise<void> {
+  const { createClient } = await import("@/lib/supabase/client");
+  const { error } = await createClient().rpc("pedido_motivo_cancelamento", { p_pedido_id: pedidoId, p_motivo: motivo });
+  if (error) console.error("motivo do cancelamento:", error.message);
+}
+
 export async function avancarStatusSupabase(
   pedidoId: string,
   novoStatus: StatusPedido,
@@ -77,6 +84,7 @@ export async function avancarStatusSupabase(
     p_novo_status: novoStatus,
   });
   if (error) throw error;
+  if (novoStatus === "cancelado" && motivoCancelamento) await registrarMotivoCancelamento(pedidoId, motivoCancelamento);
 }
 
 /** Entrega própria: marca "saiu para entrega" / "entregue" (a função do banco confere a ordem e que quem chama é admin da loja). */

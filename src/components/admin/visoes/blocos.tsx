@@ -20,7 +20,7 @@ export function Vazio({ children }: { children: ReactNode }) {
   return <p className="rounded-lg bg-admin-muted p-4 text-sm text-admin-muted-foreground">{children}</p>;
 }
 
-export function Linha({ href, titulo, detalhe, fim, erro }: { href?: string; titulo: ReactNode; detalhe?: ReactNode; fim?: ReactNode; erro?: boolean }) {
+export function Linha({ href, titulo, detalhe, fim, erro, acao }: { href?: string; titulo: ReactNode; detalhe?: ReactNode; fim?: ReactNode; erro?: boolean; /** botão fora do link */ acao?: ReactNode }) {
   const corpo = (
     <>
       <span className="min-w-40 flex-1 basis-0">
@@ -40,6 +40,7 @@ export function Linha({ href, titulo, detalhe, fim, erro }: { href?: string; tit
       ) : (
         <div className={cls}>{corpo}</div>
       )}
+      {acao && <div className="flex justify-end pb-2.5">{acao}</div>}
     </li>
   );
 }

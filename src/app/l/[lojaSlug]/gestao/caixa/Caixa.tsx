@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/shadcn/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
 import { FORMAS, calcularDesconto, dinheiroNaGaveta, dividir, porForma, somar, type Forma, type TipoDesconto } from "@/lib/caixa/calculo";
 import type { DadosCaixa } from "@/lib/caixa/dados";
-import { buscarPedidosAdminSupabase } from "@/lib/data/pedidos-actions";
+import { buscarPedidosAdminSupabase, registrarMotivoCancelamento } from "@/lib/data/pedidos-actions";
 import { formatDataHora, formatMoney } from "@/lib/format";
 import { imprimirComanda } from "@/lib/impressao/comanda";
 import { numeroDigitado } from "@/lib/numero";
@@ -487,12 +487,14 @@ function Gaveta({ lojaId, d, gaveta, ocupado, executar }: Comum & { gaveta: numb
     }));
     if (ok) setContado("");
   };
+  const [motivoCancelar, setMotivoCancelar] = useState("");
   const cancelar = async (id: string, destino: "retorno" | "perda") => {
-    await executar("balcao_cancelar", { p_pedido_id: id, p_destino: destino }, (x) => ({
+    const ok = await executar("balcao_cancelar", { p_pedido_id: id, p_destino: destino }, (x) => ({
       ...x,
       vendas: x.vendas.map((v) => (v.id === id ? { ...v, status: "cancelado" } : v)),
       movimentos: [...x.movimentos.filter((m) => m.id.startsWith(id)).map((m) => ({ ...m, id: "e" + m.id, tipo: "estorno" as const, valor: -m.valor })), ...x.movimentos],
     }));
+    if (ok && isSupabaseConfigured) await registrarMotivoCancelamento(id, motivoCancelar.trim());
     setCancelando(null);
   };
   const receber = (id: string) =>
@@ -565,12 +567,16 @@ function Gaveta({ lojaId, d, gaveta, ocupado, executar }: Comum & { gaveta: numb
                 <div className="flex w-full flex-wrap items-center gap-2">
                   {v.metodo !== "dinheiro" && v.metodo !== "fiado" && <p className="w-full text-xs font-semibold">O que foi pago em Pix ou cartão você devolve na maquininha ou no banco.</p>}
                   <p className="w-full text-xs">Se já emitiu a nota, cancele também em Fiscal (só até 30 minutos).</p>
-                  <Button variant="destructive" className="min-h-11" disabled={ocupado} onClick={() => cancelar(v.id, "retorno")}>Cancelar e voltar ao estoque</Button>
-                  <Button variant="outline" className="min-h-11" disabled={ocupado} onClick={() => cancelar(v.id, "perda")}>Cancelar como perda</Button>
+                  <label className="w-full text-sm font-medium">
+                    Por que está cancelando?
+                    <input value={motivoCancelar} onChange={(e) => setMotivoCancelar(e.target.value)} maxLength={300} className={campo} />
+                  </label>
+                  <Button variant="destructive" className="min-h-11" disabled={ocupado || !motivoCancelar.trim()} onClick={() => cancelar(v.id, "retorno")}>Cancelar e voltar ao estoque</Button>
+                  <Button variant="outline" className="min-h-11" disabled={ocupado || !motivoCancelar.trim()} onClick={() => cancelar(v.id, "perda")}>Cancelar como perda</Button>
                   <Button variant="ghost" className="min-h-11" onClick={() => setCancelando(null)}>Voltar</Button>
                 </div>
               ) : (
-                <Button variant="ghost" className="min-h-11" onClick={() => setCancelando(v.id)}>Cancelar</Button>
+                <Button variant="ghost" className="min-h-11" onClick={() => { setCancelando(v.id); setMotivoCancelar(""); }}>Cancelar</Button>
               ))}
           </div>
         ))}

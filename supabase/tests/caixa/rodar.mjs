@@ -83,6 +83,7 @@ const P = (n) => { const d = repo + "/supabase/migrations-aplicadas/" + n; try {
 await db.exec(P("2027-01-02_caixa_fiado.sql"));
 await db.exec(P("2027-01-05_balcao_desconto.sql"));
 await db.exec(P("2027-01-06_balcao_entrega.sql"));
+await db.exec(P("2027-01-07_motivo_cancelamento.sql"));
 
 const FIADO = id(30);
 await db.exec(`insert into clientes_manuais (id, loja_id, nome) values ('${FIADO}','${L}','Seu João');`);
@@ -241,6 +242,17 @@ ok("cancelar sem ter recebido não estorna", (await chamar(ADM1, "balcao_cancela
 ok("cancelada não é recebida", /cancelada/.test((await chamar(ADM1, "balcao_receber", { p_pedido_id: nr.data.id })).error));
 ok("anônimo sem acesso", (await um(`select bool_or(has_function_privilege('anon', oid, 'execute')) from pg_proc where proname in ('balcao_vender','balcao_receber')`)) === false);
 ok("existe uma única balcao_vender", Number(await um(`select count(*) from pg_proc where proname='balcao_vender'`)) === 1);
+
+grupo("motivo do cancelamento");
+const vm = (await vender()).data.id;
+const motivo = (uid, m = "cliente desistiu") => chamar(uid, "pedido_motivo_cancelamento", { p_pedido_id: vm, p_motivo: m });
+ok("pedido não cancelado é recusado", /não está cancelado/.test((await motivo(ADM1)).error));
+await chamar(ADM1, "balcao_cancelar", { p_pedido_id: vm });
+ok("outra loja e cliente não gravam", /não encontrado/.test((await motivo(ADM2)).error) && /não encontrado/.test((await motivo(C1)).error));
+ok("vazio é recusado", /motivo/.test((await motivo(ADM1, "  ")).error));
+ok("grava com autor", (await motivo(ADM1)).error === null && (await um(`select criado_por from pedido_cancelamentos where pedido_id='${vm}'`)) === ADM1);
+ok("anônimo sem acesso", (await um(`select has_function_privilege('anon','pedido_motivo_cancelamento(uuid,text)','execute')`)) === false && (await um(`select has_table_privilege('anon','pedido_cancelamentos','select')`)) === false);
+ok("desfaz o motivo", (await erro(() => db.exec(P("_rollback_2027-01-07_motivo_cancelamento.sql")))) === null);
 
 grupo("rollback");
 ok("desfaz a entrega", (await erro(() => db.exec(P("_rollback_2027-01-06_balcao_entrega.sql")))) === null);

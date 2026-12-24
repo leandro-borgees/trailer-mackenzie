@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { tocarAlertaPedido } from "@/lib/som-alerta";
@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useLoja } from "@/lib/loja/loja-context";
 import { useGestao } from "@/components/admin/mesaviva/gestao-context";
 import { EVENTO_PENDENCIA_ESTOQUE } from "@/lib/estoque/eventos";
+import { EVENTO_PEDIDO_ABERTO } from "@/lib/pedidos/eventos";
 
 /** true só na primeira vez que este aparelho vê o pedido: evento repetido, atualização de
  * um pedido já avisado ou recarga da tela não tocam o alerta de novo. */
@@ -40,6 +41,26 @@ export function AdminRealtimeAlerta({ lojaId }: { lojaId: string }) {
   const pathname = usePathname();
   const { href } = useLoja();
   const setAoVivo = useGestao()?.setAoVivo;
+  // pedidos novos ainda não abertos: enquanto houver algum, o alerta repete
+  const pendentes = useRef(new Set<string>());
+  const [tocando, setTocando] = useState(false);
+  const atender = useCallback((id?: string) => {
+    if (id) pendentes.current.delete(id);
+    else pendentes.current.clear();
+    if (!pendentes.current.size) setTocando(false);
+  }, []);
+
+  useEffect(() => {
+    if (!tocando) return;
+    const t = setInterval(tocarAlertaPedido, 8000);
+    return () => clearInterval(t);
+  }, [tocando]);
+
+  useEffect(() => {
+    const aoAbrir = (e: Event) => atender((e as CustomEvent<string>).detail);
+    window.addEventListener(EVENTO_PEDIDO_ABERTO, aoAbrir);
+    return () => window.removeEventListener(EVENTO_PEDIDO_ABERTO, aoAbrir);
+  }, [atender]);
 
   useEffect(() => {
     if (!isSupabaseConfigured) return;
@@ -77,11 +98,15 @@ export function AdminRealtimeAlerta({ lojaId }: { lojaId: string }) {
               setVisivel(true);
               tocarAlertaPedido();
             }
+            // saiu do preparo (pronto, cancelado...): alguém já viu
+            if (id && status !== "recebido" && status !== "em_preparo") atender(id);
             if ((status === "recebido" || status === "em_preparo") && linha.origem !== "balcao" && id && primeiroAviso(lojaId, id, avisados)) {
               setMensagem("🔔 Novo pedido chegou!");
               setDestino("/gestao/pedidos");
               setVisivel(true);
               tocarAlertaPedido();
+              pendentes.current.add(id);
+              setTocando(true);
             }
           },
         )
@@ -105,7 +130,7 @@ export function AdminRealtimeAlerta({ lojaId }: { lojaId: string }) {
       setAoVivo?.(false);
       if (canal) supabase.removeChannel(canal);
     };
-  }, [lojaId, setAoVivo]);
+  }, [lojaId, setAoVivo, atender]);
 
   // ao navegar pra dentro de pedidos, o aviso já cumpriu o papel de chamar atenção.
   const mostrar = visivel && pathname !== href(destino);
@@ -119,14 +144,20 @@ export function AdminRealtimeAlerta({ lojaId }: { lojaId: string }) {
         <div className="flex items-center gap-3">
           <Link
             href={href(destino)}
-            onClick={() => setVisivel(false)}
+            onClick={() => {
+              setVisivel(false);
+              atender();
+            }}
             className="rounded-full bg-white px-3 py-1.5 text-[0.78rem] font-extrabold text-[#111216]"
           >
             Ver
           </Link>
           <button
             type="button"
-            onClick={() => setVisivel(false)}
+            onClick={() => {
+              setVisivel(false);
+              atender();
+            }}
             aria-label="Fechar aviso"
             className="text-[0.9rem] text-white/70"
           >

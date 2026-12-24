@@ -23,6 +23,7 @@ import { formatHora, formatMoney, formatNomeItemPedido } from "@/lib/format";
 import { dataSP } from "@/lib/fuso";
 import { cn } from "@/lib/cn";
 import { marcarRolagem } from "@/lib/rolagem";
+import { EVENTO_PEDIDO_ABERTO } from "@/lib/pedidos/eventos";
 import { nomeOrigem, origemExibida } from "@/lib/integracoes/origens";
 import { NOME_CONTA_NAO_IDENTIFICADA, opcoesFiltroConta, pedidoPassaNoFiltroConta, rotuloDaOrigem, type ContaParaNome } from "@/lib/integracoes/nomes";
 import type { Disputa, PedidoAdmin, StatusPedido } from "@/lib/types";
@@ -294,6 +295,7 @@ export function AdminPedidosView({
   const [erroMotivos, setErroMotivos] = useState<string | null>(null);
   const [recusando, setRecusando] = useState<Disputa | null>(null);
   const [motivoRecusa, setMotivoRecusa] = useState("");
+  const [motivoLivre, setMotivoLivre] = useState("");
   const [respondendo, setRespondendo] = useState(false);
   const [agora, setAgora] = useState(() => Date.now());
   // o item "Balcão" do menu abre a fila já no Modo Balcão (?modo=balcao)
@@ -340,6 +342,10 @@ export function AdminPedidosView({
   }
 
   const { naoVisto, marcar } = useNaoVistos(lojaSlug, pedidos);
+  // pedido aberto na tela (clique ou link): o alerta sonoro para de repetir
+  useEffect(() => {
+    if (abertoId) window.dispatchEvent(new CustomEvent(EVENTO_PEDIDO_ABERTO, { detail: abertoId }));
+  }, [abertoId]);
   // o que chegou ou mudou de etapa agora há pouco: a marca some sozinha, pra não animar de novo ao trocar de aba ou filtro
   const etapasAntes = useRef<Map<string, Etapa | null> | null>(null);
   const [recentes, setRecentes] = useState<Map<string, Novidade>>(() => new Map());
@@ -450,6 +456,7 @@ export function AdminPedidosView({
     setCancelando(p);
     setMotivosIfood(null);
     setMotivoEscolhido("");
+    setMotivoLivre("");
     setErroMotivos(null);
     pedidoDosMotivos.current = p.id;
     if (p.origem === "99food") {
@@ -483,7 +490,7 @@ export function AdminPedidosView({
       }
       setCancelandoOcupado(false);
     }
-    onAvancar(cancelando.id, "cancelado", cancelandoIfood ? motivoEscolhido : undefined);
+    onAvancar(cancelando.id, "cancelado", cancelandoIfood ? motivoEscolhido : motivoLivre.trim());
     setCancelando(null);
   }
 
@@ -1197,6 +1204,12 @@ export function AdminPedidosView({
               ))}
             </fieldset>
           )}
+          {!cancelandoIfood && (
+            <label className="block text-sm font-semibold text-admin-foreground">
+              Por que está cancelando?
+              <textarea value={motivoLivre} onChange={(e) => setMotivoLivre(e.target.value)} maxLength={300} rows={2} className="mt-1 w-full rounded-md border border-admin-input bg-admin-card px-3 py-2 text-base font-normal md:text-sm" />
+            </label>
+          )}
           {cancelando?.origem === "proprio" && cancelando.pagamento_gateway === "mercado_pago" && cancelando.status !== "aguardando_pagamento" && (
             <p role="alert" className="rounded-md border border-admin-destructive px-3 py-2 text-sm font-semibold text-admin-destructive">
               Este pedido foi pago: devolva {formatMoney(cancelando.valor_total)} no Mercado Pago. O MesaViva não devolve sozinho. O estorno fica pendente em Estoque até você confirmar.
@@ -1210,7 +1223,7 @@ export function AdminPedidosView({
             <Button
               variant="destructive"
                     className="h-11"
-              disabled={cancelandoOcupado || (cancelandoEntrega && motivosIfood === null) || ((cancelandoIfood || (cancelandoEntrega && !!motivosIfood?.length)) && !motivoEscolhido)}
+              disabled={(!cancelandoIfood && !motivoLivre.trim()) || cancelandoOcupado || (cancelandoEntrega && motivosIfood === null) || ((cancelandoIfood || (cancelandoEntrega && !!motivosIfood?.length)) && !motivoEscolhido)}
               onClick={confirmarCancelamento}
             >
               {recusaDeNovo ? "Recusar pedido" : "Cancelar pedido"}
