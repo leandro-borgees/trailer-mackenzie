@@ -28,7 +28,7 @@ vi.mock("@/lib/supabase/service-role", () => ({
   }),
 }));
 
-import { retomarPedido } from "./retomar";
+import { chaveDaCobranca, retomarPedido } from "./retomar";
 
 const pedir = (acao: "pix" | "cancelar", userId = "u") => retomarPedido({ pedidoId: "p", acao, userId, email: "a@b.c" });
 
@@ -50,7 +50,16 @@ describe("retomar pedido aguardando pagamento", () => {
   it("Pix vencido gera outro no mesmo pedido", async () => {
     m.cobranca = { estado: "morta" };
     expect(await pedir("pix")).toMatchObject({ estado: "pix", qrCodeTexto: "QR2" });
-    expect(m.cobrar).toHaveBeenCalledWith(expect.objectContaining({ pedidoId: "p", chaveIdempotencia: "site-p-ORD1" }));
+    expect(m.cobrar).toHaveBeenCalledWith(expect.objectContaining({ pedidoId: "p", chaveIdempotencia: chaveDaCobranca("p", "ORD1") }));
+  });
+  it("pago e cancelado são respostas diferentes, sem cobrar", async () => {
+    m.pedido.status = "em_preparo";
+    expect(await pedir("pix")).toEqual({ estado: "pago" });
+    expect(await pedir("cancelar")).toEqual({ estado: "pago" });
+    m.pedido.status = "cancelado";
+    expect(await pedir("pix")).toEqual({ estado: "cancelado" });
+    expect(m.cobrar).not.toHaveBeenCalled();
+    expect(m.gravado).not.toHaveBeenCalled();
   });
   it("só o dono do pedido", async () => {
     expect(await pedir("cancelar", "outro")).toMatchObject({ estado: "recusado", status: 404 });

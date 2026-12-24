@@ -322,21 +322,28 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
     };
     const assinatura = JSON.stringify(pedidoBase);
 
-    // o mesmo carrinho já tem um Pix esperando: mostra aquele pedido, sem criar outro
-    const anterior = payload.metodo === "pix" ? lerPixPendentes(lojaId).find((x) => x.assinatura === assinatura) : undefined;
+    // o mesmo carrinho já tem um Pix esperando: mostra aquele pedido (ou cancela, se agora for no cartão)
+    const anterior = lerPixPendentes(lojaId).find((x) => x.assinatura === assinatura);
     if (anterior) {
-      const r = await fetch("/api/pagamento/pedido", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pedidoId: anterior.id, acao: "pix" }) });
+      const acao = payload.metodo === "pix" ? "pix" : "cancelar";
+      const r = await fetch("/api/pagamento/pedido", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pedidoId: anterior.id, acao }) });
       const d = await r.json();
       if (r.ok && d.estado === "pix") {
         setPix({ pedidoId: anterior.id, qrCodeTexto: d.qrCodeTexto, qrCodeImagemUrl: d.qrCodeImagemUrl, total: d.total });
         return;
       }
-      if (r.ok && d.estado === "confirmando") {
+      if (r.ok && (d.estado === "pago" || d.estado === "confirmando")) {
+        if (d.estado === "pago") aplicarPago({ id: anterior.id, status: "em_preparo" });
         router.push(href(`/pedido/${anterior.id}`));
         return;
       }
-      if (!r.ok && !d.refazer && r.status !== 404) throw new Error(d.error ?? "Não deu pra conferir o Pix anterior. Tente de novo.");
-      // cancelado, apagado ou vencido demais: segue com um pedido novo
+      if (!r.ok && !d.refazer && r.status !== 404) throw new Error(d.error ?? "Não deu pra conferir o Pix anterior. Nada foi cobrado. Tente de novo.");
+      // pedido com cupom ou antigo demais: cancela antes de abrir outro
+      if (!r.ok && d.refazer) {
+        const c = await fetch("/api/pagamento/pedido", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pedidoId: anterior.id, acao: "cancelar" }) });
+        if (!c.ok) throw new Error((await c.json()).error ?? "Não deu pra cancelar o pedido anterior. Tente de novo.");
+      }
+      // cancelado ou apagado: segue com um pedido novo
       esquecerPixPendente(lojaId, anterior.id);
     }
 

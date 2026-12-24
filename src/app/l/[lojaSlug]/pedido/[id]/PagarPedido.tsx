@@ -30,6 +30,7 @@ export function PagarPedido({ pedidoId, onCancelado }: { pedidoId: string; onCan
         setAviso(d.error ?? "Não deu certo agora. Tente de novo.");
       } else if (d.estado === "pix") setPix(d);
       else if (d.estado === "cancelado") onCancelado();
+      else if (d.estado === "pago") window.location.reload();
       else setAviso("Estamos conferindo este pedido. Atualize a tela em instantes.");
     } catch {
       setAviso("Sem conexão. Tente de novo.");
