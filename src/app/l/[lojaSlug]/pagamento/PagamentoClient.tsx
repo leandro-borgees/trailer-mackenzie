@@ -235,7 +235,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
     setCartaoAberto(false);
     setMetodo("pix");
     if (!isSupabaseConfigured) {
-      setEtapa("pagamento");
+      abrirPagamento();
       return;
     }
     setVerificandoLogin(true);
@@ -251,11 +251,25 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
       // mudou alguma coisa: fica no resumo para o cliente ver o novo total
       if (await conferirCarrinho()) return;
       setAvisos([]);
-      setEtapa("pagamento");
+      abrirPagamento();
     } finally {
       setVerificandoLogin(false);
     }
   }
+
+  // a etapa de pagamento entra no histórico: o "voltar" do navegador volta ao resumo
+  function abrirPagamento() {
+    window.history.pushState(null, "");
+    setEtapa("pagamento");
+  }
+  useEffect(() => {
+    const voltou = () => {
+      setEtapa("resumo");
+      setPix(null);
+    };
+    window.addEventListener("popstate", voltou);
+    return () => window.removeEventListener("popstate", voltou);
+  }, []);
 
   function esvaziarCarrinho() {
     limpar();
@@ -345,7 +359,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
     if (resposta.status === 409 && dados.codigo === "cupom_mudou") setCorrigido({ chave: chaveTotal, desconto: Number(dados.desconto) });
     if (resposta.status === 409 && dados.codigo === "preco_mudou") {
       await conferirCarrinho();
-      setEtapa("resumo");
+      window.history.back();
       setAvisos((a) => (a.length ? a : [dados.error]));
     }
     if (!resposta.ok) {
@@ -539,7 +553,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
       <div className={cn("mx-auto max-w-[640px]", vazio ? "pb-24" : "pb-28 lg:max-w-[1040px] lg:pb-10")}>
         <Topo
           titulo={resumo ? "Finalizar pedido" : "Pagamento"}
-          voltar={resumo ? href("/cardapio") : () => setEtapa("resumo")}
+          voltar={resumo ? href("/cardapio") : () => window.history.back()}
           acao={
             resumo && !vazio ? (
               <button type="button" onClick={() => setConfirmarLimpar(true)} className="min-h-11 px-2 text-[0.9rem] font-extrabold text-sit-erro">

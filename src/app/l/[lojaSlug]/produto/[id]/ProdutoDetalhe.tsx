@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { useCarrinho, type OpcaoEscolhida } from "@/lib/cart/cart-context";
 import { useToast } from "@/components/ui/toast/toast-context";
@@ -52,6 +52,7 @@ export function ProdutoDetalhe({
   const [observacoes, setObservacoes] = useState("");
   const [tamanhoId, setTamanhoId] = useState(produto.tamanhos[0]?.id ?? null);
   const [escolhas, setEscolhas] = useState<Escolhas>({});
+  const adicionadoEm = useRef(-Infinity);
 
   const grupos = useMemo(() => (produto.grupos ?? []).filter((g) => g.opcoes.length > 0), [produto.grupos]);
   const tamanhoSelecionado = produto.tamanhos.find((t) => t.id === tamanhoId) ?? null;
@@ -95,7 +96,7 @@ export function ProdutoDetalhe({
     });
   }
 
-  function adicionar() {
+  function adicionar(e: { timeStamp: number }) {
     if (!podeAdicionar) return;
     const pendente = gruposPendentes[0];
     if (pendente) {
@@ -104,6 +105,9 @@ export function ProdutoDetalhe({
       document.getElementById(`grupo-${pendente.id}`)?.scrollIntoView({ behavior: calmo ? "auto" : "smooth", block: "center" });
       return;
     }
+    // duplo toque não soma duas vezes
+    if (e.timeStamp - adicionadoEm.current < 800) return;
+    adicionadoEm.current = e.timeStamp;
     adicionarItem(
       produto,
       tamanhoSelecionado ? { id: tamanhoSelecionado.id, nome: tamanhoSelecionado.nome, preco: tamanhoSelecionado.preco } : null,

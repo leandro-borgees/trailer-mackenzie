@@ -1,5 +1,5 @@
 // Servidor: cota a entrega de uma loja para um CEP. A taxa SEMPRE nasce aqui (nunca vem do client).
-import { geocodificarEndereco, type EnderecoEntrada, type EnderecoGeocodificado } from "./geocodificar";
+import { cepNaoExiste, geocodificarEndereco, type EnderecoEntrada, type EnderecoGeocodificado } from "./geocodificar";
 import { distanciaKm, faixaPorDistancia, minimoDaFaixa, normalizarFaixas, taxaPorDistancia, type FaixaEntrega } from "./faixas";
 
 export interface ConfigEntrega {
@@ -48,7 +48,10 @@ export async function cotarEntrega(cfg: ConfigEntrega, entrada: EnderecoEntrada)
     return { ok: false, motivo: "loja_sem_localizacao", mensagem: "A loja ainda não configurou a área de entrega." };
   }
   const endereco = await geocodificarEndereco(entrada);
-  if (!endereco) return { ok: false, motivo: "cep_nao_encontrado", mensagem: "Não conseguimos localizar esse endereço. Confira o CEP e o número." };
+  if (!endereco) {
+    const mensagem = (await cepNaoExiste(entrada.cep)) ? "CEP não encontrado. Confira os números." : "Não conseguimos localizar esse endereço. Confira o CEP e o número.";
+    return { ok: false, motivo: "cep_nao_encontrado", mensagem };
+  }
 
   const km = Math.round(distanciaKm({ lat: cfg.loja_lat, lng: cfg.loja_lng }, { lat: endereco.lat, lng: endereco.lng }) * 100) / 100;
   const faixas: FaixaEntrega[] = normalizarFaixas(cfg.faixas_entrega);

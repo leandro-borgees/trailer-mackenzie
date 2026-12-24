@@ -332,6 +332,8 @@ function ProdutoCard({
 }) {
   const { itens, adicionarItem, decrementarItem } = useCarrinho();
   const { href } = useLoja();
+  // o segundo toque de um duplo toque cai no "+" do contador que acabou de aparecer
+  const primeiroEm = useRef(-Infinity);
   // tamanho ou complemento obrigatório: precisa abrir o produto pra escolher.
   const temTamanhos = p.tamanhos.length > 0;
   const precisaEscolher = temTamanhos || (p.grupos ?? []).some((g) => g.minimo > 0 && g.opcoes.length > 0);
@@ -347,7 +349,10 @@ function ProdutoCard({
       + Adicionar
     </Link>
   ) : quantidade === 0 ? (
-    <button type="button" aria-label={`Adicionar ${p.nome}`} onClick={() => adicionarItem(p, null, 1, "")} className={mais}>
+    <button type="button" aria-label={`Adicionar ${p.nome}`} onClick={(e) => {
+        primeiroEm.current = e.timeStamp;
+        adicionarItem(p, null, 1, "");
+      }} className={mais}>
       + Adicionar
     </button>
   ) : (
@@ -357,7 +362,9 @@ function ProdutoCard({
       valor={quantidade}
       nome={p.nome}
       onMenos={() => decrementarItem(p.id, null, "")}
-      onMais={() => adicionarItem(p, null, 1, "")}
+      onMais={() => {
+        if (performance.now() - primeiroEm.current > 500) adicionarItem(p, null, 1, "");
+      }}
     />
   );
 

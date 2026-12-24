@@ -81,11 +81,49 @@ export function EntregaSelecao({
   const [salvos, setSalvos] = useState<EnderecoSalvo[] | null>(null);
   const [resposta, setResposta] = useState<{ chave: string; cot: Cotacao } | null>(null);
 
+  // a escolha e o endereço sobrevivem ao login e ao recarregar a página
+  const guardado = `trailler:entrega:${lojaSlug}`;
+  const [restaurado, setRestaurado] = useState(false);
+  const [cepInexistente, setCepInexistente] = useState<string | null>(null);
+  useEffect(() => {
+    try {
+      const s = JSON.parse(window.localStorage.getItem(guardado) ?? "null") as (EntregaPayload & { modo: "retirada" | "entrega" }) | null;
+      if (s) {
+        /* eslint-disable react-hooks/set-state-in-effect -- lê o que ficou no aparelho só depois da hidratação */
+        setModo(s.modo === "entrega" ? "entrega" : "retirada");
+        setCep(formatarCep(s.cep ?? ""));
+        setNumero(s.numero ?? "");
+        setLogradouro(s.logradouro ?? "");
+        setBairro(s.bairro ?? "");
+        setComplemento(s.complemento ?? "");
+        setReferencia(s.referencia ?? "");
+        /* eslint-enable react-hooks/set-state-in-effect */
+      }
+    } catch {
+      // sem localStorage: começa em retirada
+    }
+    setRestaurado(true);
+  }, [guardado]);
+  useEffect(() => {
+    if (!restaurado) return;
+    try {
+      window.localStorage.setItem(guardado, JSON.stringify({ modo, cep, numero, logradouro, bairro, complemento, referencia }));
+    } catch {
+      // idem
+    }
+  }, [restaurado, guardado, modo, cep, numero, logradouro, bairro, complemento, referencia]);
+
   const cepLimpo = cep.replace(/\D/g, "");
   const incompleto = cepLimpo.length !== 8 || !numero.trim();
   const chave = `${versao}|${cepLimpo}|${numero.trim()}|${logradouro.trim()}|${bairro.trim()}`;
   const cotacao: Cotacao =
-    modo !== "entrega" || incompleto ? { estado: "vazio" } : resposta?.chave === chave ? resposta.cot : { estado: "carregando" };
+    modo === "entrega" && cepLimpo.length === 8 && cepInexistente === cepLimpo
+      ? { estado: "erro", mensagem: "CEP não encontrado. Confira os números." }
+      : modo !== "entrega" || incompleto
+        ? { estado: "vazio" }
+        : resposta?.chave === chave
+          ? resposta.cot
+          : { estado: "carregando" };
 
   // endereços usados em compras anteriores (RLS: só os do próprio cliente); melhor esforço
   useEffect(() => {
@@ -136,7 +174,11 @@ export function EntregaSelecao({
     fetch(`https://viacep.com.br/ws/${cepLimpo}/json/`)
       .then((r) => r.json())
       .then((j) => {
-        if (cancelado || j.erro) return;
+        if (cancelado) return;
+        if (j.erro) {
+          setCepInexistente(cepLimpo);
+          return;
+        }
         setLogradouro((atual) => atual || j.logradouro || "");
         setBairro((atual) => atual || j.bairro || "");
       })
@@ -276,6 +318,11 @@ export function EntregaSelecao({
               onChange={(e) => {
                 const v = formatarCep(e.target.value);
                 setCep(v);
+                // outro CEP: rua e bairro do anterior não valem mais
+                if (v !== cep) {
+                  setLogradouro("");
+                  setBairro("");
+                }
                 if (v.length === 9 && !numero) document.getElementById("ent-numero")?.focus();
               }}
               className={campoTexto}

@@ -84,6 +84,16 @@ async function consultarCep(cep: string): Promise<DadosCep | null> {
   }
 }
 
+/** true só quando o ViaCEP responde que o CEP não existe (falha de rede não conta). */
+export async function cepNaoExiste(cep: string): Promise<boolean> {
+  try {
+    const r = await fetch(`https://viacep.com.br/ws/${soDigitos(cep)}/json/`, { signal: AbortSignal.timeout(8000), cache: "no-store" });
+    return r.ok && !!((await r.json()) as { erro?: unknown }).erro;
+  } catch {
+    return false;
+  }
+}
+
 // cache em memória (por instância do servidor) pra não repetir consulta do mesmo endereço
 const cache = new Map<string, { em: number; v: { lat: number; lng: number } | null }>();
 const CACHE_MS = 24 * 3600_000;
