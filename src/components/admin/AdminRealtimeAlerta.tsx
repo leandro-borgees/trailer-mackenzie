@@ -11,6 +11,21 @@ import { useGestao } from "@/components/admin/mesaviva/gestao-context";
 import { EVENTO_PENDENCIA_ESTOQUE } from "@/lib/estoque/eventos";
 import { EVENTO_PEDIDO_ABERTO } from "@/lib/pedidos/eventos";
 
+function ler(chave: string): string[] {
+  try {
+    return JSON.parse(localStorage.getItem(chave) ?? "[]") as string[];
+  } catch {
+    return [];
+  }
+}
+function guardar(chave: string, ids: Set<string>) {
+  try {
+    localStorage.setItem(chave, JSON.stringify([...ids]));
+  } catch {
+    // sem localStorage: vale só nesta aba
+  }
+}
+
 /** true só na primeira vez que este aparelho vê o pedido: evento repetido, atualização de
  * um pedido já avisado ou recarga da tela não tocam o alerta de novo. */
 function primeiroAviso(lojaId: string, id: string, memoria: Set<string>): boolean {
@@ -41,14 +56,49 @@ export function AdminRealtimeAlerta({ lojaId }: { lojaId: string }) {
   const pathname = usePathname();
   const { href } = useLoja();
   const setAoVivo = useGestao()?.setAoVivo;
-  // pedidos novos ainda não abertos: enquanto houver algum, o alerta repete
+  // pedidos novos ainda não abertos: enquanto houver algum, o alerta repete (e continua depois de recarregar)
+  const chavePendentes = `trailler:por-abrir:${lojaId}`;
   const pendentes = useRef(new Set<string>());
   const [tocando, setTocando] = useState(false);
-  const atender = useCallback((id?: string) => {
-    if (id) pendentes.current.delete(id);
-    else pendentes.current.clear();
-    if (!pendentes.current.size) setTocando(false);
-  }, []);
+  const atender = useCallback(
+    (id?: string) => {
+      if (id) {
+        if (!pendentes.current.delete(id)) return;
+      } else pendentes.current.clear();
+      guardar(chavePendentes, pendentes.current);
+      if (!pendentes.current.size) setTocando(false);
+    },
+    [chavePendentes],
+  );
+
+  useEffect(() => {
+    if (!isSupabaseConfigured) return;
+    const ids = ler(chavePendentes);
+    if (ids.length) {
+      // só volta a tocar para o que ainda está em preparo
+      createClient()
+        .from("pedidos")
+        .select("id")
+        .in("id", ids)
+        .in("status", ["recebido", "em_preparo"])
+        .then(({ data }) => {
+          if (!data) return;
+          // outro aparelho pode ter adiantado o pedido; o que chegou durante a consulta continua
+          const vivos = new Set(data.map((p) => p.id as string));
+          for (const id of ids) if (vivos.has(id) && ler(chavePendentes).includes(id)) pendentes.current.add(id);
+          guardar(chavePendentes, pendentes.current);
+          if (pendentes.current.size) setTocando(true);
+        });
+    }
+    // aberto em outra aba deste aparelho: aqui também para
+    const aoMudar = (e: StorageEvent) => {
+      if (e.key !== chavePendentes) return;
+      pendentes.current = new Set(ler(chavePendentes));
+      setTocando(pendentes.current.size > 0);
+    };
+    window.addEventListener("storage", aoMudar);
+    return () => window.removeEventListener("storage", aoMudar);
+  }, [chavePendentes]);
 
   useEffect(() => {
     if (!tocando) return;
@@ -106,6 +156,7 @@ export function AdminRealtimeAlerta({ lojaId }: { lojaId: string }) {
               setVisivel(true);
               tocarAlertaPedido();
               pendentes.current.add(id);
+              guardar(chavePendentes, pendentes.current);
               setTocando(true);
             }
           },
@@ -130,7 +181,7 @@ export function AdminRealtimeAlerta({ lojaId }: { lojaId: string }) {
       setAoVivo?.(false);
       if (canal) supabase.removeChannel(canal);
     };
-  }, [lojaId, setAoVivo, atender]);
+  }, [lojaId, setAoVivo, atender, chavePendentes]);
 
   // ao navegar pra dentro de pedidos, o aviso já cumpriu o papel de chamar atenção.
   const mostrar = visivel && pathname !== href(destino);

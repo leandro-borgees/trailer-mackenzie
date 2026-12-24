@@ -235,6 +235,9 @@ ok("paga na entrega não mexe no caixa", np.error === null && (await gaveta()) =
 ok("outra loja não recebe", /não encontrada/.test((await chamar(ADM2, "balcao_receber", { p_pedido_id: np.data.id })).error));
 const dois = await Promise.all([await conectar(), await conectar()].map(async (c) => { const r = await chamar(ADM1, "balcao_receber", { p_pedido_id: np.data.id }, c); await c.end(); return r; }));
 ok("receber duas vezes entra uma", dois.every((r) => !r.error) && (await gaveta()) === g0 + 35, [dois, await gaveta()]);
+await db.exec(`update pedidos set status='finalizado' where id='${e1.data.id}'`);
+const resp = await chamar(ADM1, "pedido_definir_responsavel", { p_id: e1.data.id, p_nome: "Zé", p_visto: null });
+ok("dá para definir o entregador", resp.error === null, resp);
 ok("saiu para entrega e entregue funcionam", (await chamar(ADM1, "atualizar_entrega_pedido", { p_id: np.data.id, p_entrega_status: "a_caminho" })).error === null && (await chamar(ADM1, "atualizar_entrega_pedido", { p_id: np.data.id, p_entrega_status: "entregue" })).error === null);
 const nr = await entrega({ p_pagar_na_entrega: true });
 g0 = await gaveta();
