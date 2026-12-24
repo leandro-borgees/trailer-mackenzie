@@ -6,6 +6,7 @@ const NOMES: Record<string, string> = {
   "99food": "99Food",
   keeta: "Keeta",
   whatsapp: "WhatsApp",
+  balcao: "Balcão",
 };
 
 export function nomeOrigem(origem: string): string {

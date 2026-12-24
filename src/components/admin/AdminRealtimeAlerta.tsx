@@ -68,7 +68,7 @@ export function AdminRealtimeAlerta({ lojaId }: { lojaId: string }) {
             // outras mudanças de status (pronto/cancelado) não disparam o alerta.
             const status = payload.new && "status" in payload.new ? payload.new.status : null;
             const id = payload.new && "id" in payload.new ? String(payload.new.id) : null;
-            const linha = (payload.new ?? {}) as { estoque_pendente_em?: string | null; estorno_pendente_em?: string | null };
+            const linha = (payload.new ?? {}) as { estoque_pendente_em?: string | null; estorno_pendente_em?: string | null; origem?: string | null };
             // as faixas de estoque se atualizam por este evento (o canal é um só pra Gestão inteira)
             if (linha.estoque_pendente_em || linha.estorno_pendente_em) window.dispatchEvent(new Event(EVENTO_PENDENCIA_ESTOQUE));
             if (status === "aguardando_pagamento" && linha.estoque_pendente_em && id && primeiroAviso(lojaId, `estoque:${id}`, avisados)) {
@@ -77,7 +77,7 @@ export function AdminRealtimeAlerta({ lojaId }: { lojaId: string }) {
               setVisivel(true);
               tocarAlertaPedido();
             }
-            if ((status === "recebido" || status === "em_preparo") && id && primeiroAviso(lojaId, id, avisados)) {
+            if ((status === "recebido" || status === "em_preparo") && linha.origem !== "balcao" && id && primeiroAviso(lojaId, id, avisados)) {
               setMensagem("🔔 Novo pedido chegou!");
               setDestino("/gestao/pedidos");
               setVisivel(true);

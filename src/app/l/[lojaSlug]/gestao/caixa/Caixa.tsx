@@ -1,0 +1,462 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Abas, Panel } from "@/components/admin/mesaviva/shared";
+import { Button } from "@/components/ui/shadcn/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
+import { FORMAS, dinheiroNaGaveta, dividir, porForma, somar, type Forma } from "@/lib/caixa/calculo";
+import type { DadosCaixa } from "@/lib/caixa/dados";
+import { formatDataHora, formatMoney } from "@/lib/format";
+import { numeroDigitado } from "@/lib/numero";
+import { createClient } from "@/lib/supabase/client";
+import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
+import type { Produto, ProdutoTamanho } from "@/lib/types";
+
+type Linha = { chave: string; produtoId: string; tamanhoId: string | null; nome: string; preco: number; quantidade: number; opcoes: { opcao_id: string; quantidade: number }[] };
+
+const campo = "mt-1 h-11 w-full rounded-md border bg-card px-3 tabular-nums";
+const agora = () => new Date().toISOString();
+
+export function Caixa({ lojaId, dados, produtos }: { lojaId: string; dados: DadosCaixa; produtos: Produto[] }) {
+  const router = useRouter();
+  const [demo, setDemo] = useState(dados);
+  const d = isSupabaseConfigured ? dados : demo;
+  const [aba, setAba] = useState("vender");
+  const [aviso, setAviso] = useState("");
+  const [ocupado, setOcupado] = useState(false);
+
+  /** Na demonstração só muda a tela; de verdade, chama o banco e recarrega. */
+  async function executar(funcao: string, args: Record<string, unknown>, simular: (x: DadosCaixa) => DadosCaixa) {
+    setOcupado(true);
+    setAviso("");
+    try {
+      if (!isSupabaseConfigured) {
+        setDemo(simular);
+        return true;
+      }
+      const { error } = await createClient().rpc(funcao, args);
+      if (error) {
+        setAviso(error.message);
+        return false;
+      }
+      router.refresh();
+      return true;
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  const gaveta = d.sessao ? dinheiroNaGaveta(d.sessao.valor_inicial, d.movimentos) : 0;
+
+  return (
+    <div className="space-y-4">
+      <Abas
+        itens={[{ valor: "vender", rotulo: "Vender" }, { valor: "caixa", rotulo: "Caixa" }, { valor: "fiado", rotulo: "Fiado" }]}
+        valor={aba}
+        onChange={(v) => { setAba(v); setAviso(""); }}
+      />
+      {aviso && <p role="status" className="rounded-md bg-admin-muted px-3 py-2 text-sm font-semibold">{aviso}</p>}
+      {!d.sessao && aba !== "caixa" && (
+        <p className="text-sm font-semibold">
+          O caixa está fechado. <button type="button" className="min-h-11 underline" onClick={() => setAba("caixa")}>Abrir o caixa</button>
+        </p>
+      )}
+      {aba === "vender" && <Vender lojaId={lojaId} d={d} produtos={produtos} ocupado={ocupado} executar={executar} setAviso={setAviso} />}
+      {aba === "caixa" && <Gaveta lojaId={lojaId} d={d} gaveta={gaveta} ocupado={ocupado} executar={executar} />}
+      {aba === "fiado" && <Fiado lojaId={lojaId} d={d} ocupado={ocupado} executar={executar} setAviso={setAviso} setDemo={setDemo} />}
+    </div>
+  );
+}
+
+type Executar = (funcao: string, args: Record<string, unknown>, simular: (x: DadosCaixa) => DadosCaixa) => Promise<boolean>;
+type Comum = { lojaId: string; d: DadosCaixa; ocupado: boolean; executar: Executar };
+
+function Vender({ lojaId, d, produtos, ocupado, executar, setAviso }: Comum & { produtos: Produto[]; setAviso: (t: string) => void }) {
+  const [busca, setBusca] = useState("");
+  const [linhas, setLinhas] = useState<Linha[]>([]);
+  const [escolhendo, setEscolhendo] = useState<Produto | null>(null);
+  const [forma, setForma] = useState<Forma>("dinheiro");
+  const [segunda, setSegunda] = useState<Forma | "">("");
+  const [valorPrimeira, setValorPrimeira] = useState("");
+  const [recebido, setRecebido] = useState("");
+  const [nome, setNome] = useState("");
+  const [cliente, setCliente] = useState("");
+  const [entregue, setEntregue] = useState(false);
+  // a mesma venda reenviada leva a mesma chave: o banco não cobra duas vezes
+  const tentativa = useRef<{ assinatura: string; chave: string } | null>(null);
+
+  const total = somar(linhas.map((l) => l.preco * l.quantidade));
+  const pagamentos = dividir(total, forma, numeroDigitado(valorPrimeira), segunda || null);
+  const dinheiro = somar((pagamentos ?? []).filter((p) => p.forma === "dinheiro").map((p) => p.valor));
+  const troco = numeroDigitado(recebido) - dinheiro;
+  const temFiado = forma === "fiado" || segunda === "fiado";
+
+  function somarLinha(nova: Linha) {
+    setLinhas((atual) =>
+      atual.some((l) => l.chave === nova.chave) ? atual.map((l) => (l.chave === nova.chave ? { ...l, quantidade: l.quantidade + 1 } : l)) : [...atual, nova],
+    );
+  }
+  function tocar(p: Produto) {
+    if (p.tamanhos.length || p.grupos?.length) setEscolhendo(p);
+    else somarLinha({ chave: p.id, produtoId: p.id, tamanhoId: null, nome: p.nome, preco: p.preco, quantidade: 1, opcoes: [] });
+  }
+
+  async function vender() {
+    if (!pagamentos) return setAviso("Confira o valor da primeira forma de pagamento.");
+    if (temFiado && !cliente) return setAviso("Escolha o cliente do fiado.");
+    if (dinheiro > 0 && recebido && troco < 0) return setAviso("O valor recebido é menor que o cobrado em dinheiro.");
+    const args = {
+      p_loja_id: lojaId,
+      p_itens: linhas.map((l) => ({ produto_id: l.produtoId, tamanho_id: l.tamanhoId, quantidade: l.quantidade, opcoes: l.opcoes })),
+      p_pagamentos: pagamentos,
+      p_total: total,
+      p_nome: nome || d.clientes.find((c) => c.id === cliente)?.nome || null,
+      p_cliente_fiado: temFiado ? cliente : null,
+      p_entregue: entregue,
+      p_recebido: dinheiro > 0 && recebido ? numeroDigitado(recebido) : null,
+    };
+    const assinatura = JSON.stringify(args);
+    if (tentativa.current?.assinatura !== assinatura) tentativa.current = { assinatura, chave: crypto.randomUUID() };
+    const trocoFinal = dinheiro > 0 && recebido ? troco : 0;
+    const ok = await executar("balcao_vender", { ...args, p_chave: tentativa.current.chave }, (x) => {
+      const id = crypto.randomUUID();
+      const fiado = somar(pagamentos.filter((p) => p.forma === "fiado").map((p) => p.valor));
+      return {
+        ...x,
+        vendas: [{ id, criado_em: agora(), nome: args.p_nome || "Balcão", total, metodo: pagamentos.length > 1 ? "misto" : forma, status: entregue ? "retirado" : "em_preparo" }, ...x.vendas],
+        movimentos: [...pagamentos.filter((p) => p.forma !== "fiado").map((p) => ({ id: id + p.forma, tipo: "venda" as const, forma: p.forma, valor: p.valor, motivo: null, criado_em: agora() })), ...x.movimentos],
+        clientes: x.clientes.map((c) => (c.id === cliente ? { ...c, deve: somar([c.deve, fiado]) } : c)),
+      };
+    });
+    if (!ok) return;
+    tentativa.current = null;
+    setLinhas([]);
+    setRecebido("");
+    setValorPrimeira("");
+    setSegunda("");
+    setForma("dinheiro");
+    setNome("");
+    setCliente("");
+    setAviso(`Venda de ${formatMoney(total)} registrada${trocoFinal > 0 ? `. Troco: ${formatMoney(trocoFinal)}` : ""}.`);
+  }
+
+  const visiveis = produtos.filter((p) => p.nome.toLowerCase().includes(busca.trim().toLowerCase()));
+
+  return (
+    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="space-y-3">
+        <input aria-label="Buscar produto" placeholder="Buscar produto" value={busca} onChange={(e) => setBusca(e.target.value)} className={campo} />
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
+          {visiveis.map((p) => (
+            <button key={p.id} type="button" onClick={() => tocar(p)} className="min-h-20 rounded-lg border bg-card p-3 text-left hover:bg-admin-muted">
+              <span className="block text-sm font-bold">{p.nome}</span>
+              <span className="text-sm tabular-nums text-muted-foreground">{p.tamanhos.length ? "Escolher tamanho" : formatMoney(p.preco)}</span>
+            </button>
+          ))}
+        </div>
+        {visiveis.length === 0 && <p className="text-sm text-muted-foreground">Nenhum produto disponível.</p>}
+      </div>
+
+      <Panel className="space-y-3 p-4">
+        <p className="text-sm font-extrabold">Venda atual</p>
+        {linhas.length === 0 && <p className="text-sm text-muted-foreground">Toque num produto para começar.</p>}
+        {linhas.map((l) => (
+          <div key={l.chave} className="flex items-center gap-2 text-sm">
+            <span className="min-w-0 flex-1">{l.nome}</span>
+            {[-1, 1].map((n) => (
+              <button key={n} type="button" aria-label={`${n > 0 ? "Mais um" : "Menos um"}: ${l.nome}`} className="h-11 w-11 flex-none rounded-md border font-bold" onClick={() => setLinhas((a) => a.map((x) => (x.chave === l.chave ? { ...x, quantidade: x.quantidade + n } : x)).filter((x) => x.quantidade > 0))}>
+                {n > 0 ? "+" : "−"}
+              </button>
+            ))}
+            <span className="w-6 text-center font-bold tabular-nums">{l.quantidade}</span>
+            <span className="w-20 flex-none text-right tabular-nums">{formatMoney(l.preco * l.quantidade)}</span>
+          </div>
+        ))}
+        <p className="flex justify-between border-t pt-3 text-lg font-extrabold">
+          <span>Total</span>
+          <span className="tabular-nums">{formatMoney(total)}</span>
+        </p>
+        <label className="block text-sm font-medium">
+          Pagamento
+          <select value={forma} onChange={(e) => setForma(e.target.value as Forma)} className={campo}>
+            {Object.entries(FORMAS).map(([v, r]) => <option key={v} value={v}>{r}</option>)}
+          </select>
+        </label>
+        <label className="block text-sm font-medium">
+          Dividir com
+          <select value={segunda} onChange={(e) => setSegunda(e.target.value as Forma | "")} className={campo}>
+            <option value="">Não dividir</option>
+            {Object.entries(FORMAS).filter(([v]) => v !== forma).map(([v, r]) => <option key={v} value={v}>{r}</option>)}
+          </select>
+        </label>
+        {segunda && (
+          <label className="block text-sm font-medium">
+            Quanto em {FORMAS[forma]} (R$)
+            <input inputMode="decimal" value={valorPrimeira} onChange={(e) => setValorPrimeira(e.target.value)} className={campo} />
+          </label>
+        )}
+        {dinheiro > 0 && (
+          <label className="block text-sm font-medium">
+            Valor recebido em dinheiro (para o troco)
+            <input inputMode="decimal" value={recebido} onChange={(e) => setRecebido(e.target.value)} className={campo} />
+          </label>
+        )}
+        {dinheiro > 0 && recebido && troco >= 0 && <p className="text-sm font-bold">Troco: {formatMoney(troco)}</p>}
+        {(forma === "pix" || forma === "debito" || forma === "credito" || (segunda && segunda !== "dinheiro" && segunda !== "fiado")) && (
+          <p className="text-xs text-muted-foreground">Cobre na maquininha ou no seu Pix. O sistema só anota.</p>
+        )}
+        {temFiado && (
+          <label className="block text-sm font-medium">
+            Cliente do fiado
+            <select value={cliente} onChange={(e) => setCliente(e.target.value)} className={campo}>
+              <option value="">Escolha (cadastre na aba Fiado)</option>
+              {d.clientes.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
+            </select>
+          </label>
+        )}
+        <label className="block text-sm font-medium">
+          Nome na comanda (opcional)
+          <input value={nome} onChange={(e) => setNome(e.target.value)} maxLength={80} className={campo} />
+        </label>
+        <label className="flex min-h-11 items-center gap-3 text-sm font-semibold">
+          <input type="checkbox" className="h-5 w-5" checked={entregue} onChange={(e) => setEntregue(e.target.checked)} />
+          Já entreguei (não vai para a fila de preparo)
+        </label>
+        <Button className="min-h-11 w-full" disabled={ocupado || !d.sessao || linhas.length === 0} onClick={vender}>
+          {ocupado ? "Registrando..." : `Registrar venda · ${formatMoney(total)}`}
+        </Button>
+      </Panel>
+
+      {escolhendo && <Escolha produto={escolhendo} fechar={() => setEscolhendo(null)} adicionar={(l) => { somarLinha(l); setEscolhendo(null); }} />}
+    </div>
+  );
+}
+
+function Escolha({ produto, fechar, adicionar }: { produto: Produto; fechar: () => void; adicionar: (l: Linha) => void }) {
+  const [tamanho, setTamanho] = useState<ProdutoTamanho | null>(produto.tamanhos[0] ?? null);
+  const [qtd, setQtd] = useState<Record<string, number>>({});
+  const grupos = produto.grupos ?? [];
+  const escolhidas = grupos.flatMap((g) => g.opcoes).filter((o) => qtd[o.id] > 0);
+  const doGrupo = (ids: string[]) => ids.reduce((s, id) => s + (qtd[id] ?? 0), 0);
+  const falta = grupos.find((g) => doGrupo(g.opcoes.map((o) => o.id)) < g.minimo);
+  const preco = somar([tamanho?.preco ?? produto.preco, ...escolhidas.map((o) => o.preco * qtd[o.id])]);
+
+  return (
+    <Dialog open onOpenChange={(a) => !a && fechar()}>
+      <DialogContent className="max-h-[85dvh] overflow-y-auto">
+        <DialogHeader><DialogTitle>{produto.nome}</DialogTitle></DialogHeader>
+        {produto.tamanhos.map((t) => (
+          <label key={t.id} className="flex min-h-11 items-center gap-3 text-sm">
+            <input type="radio" name="tamanho" className="h-5 w-5" checked={tamanho?.id === t.id} onChange={() => setTamanho(t)} />
+            <span className="flex-1">{t.nome}</span>
+            <span className="tabular-nums">{formatMoney(t.preco)}</span>
+          </label>
+        ))}
+        {grupos.map((g) => (
+          <div key={g.id}>
+            <p className="text-sm font-extrabold">{g.nome} <span className="font-medium text-muted-foreground">(de {g.minimo} a {g.maximo})</span></p>
+            {g.opcoes.filter((o) => o.disponivel).map((o) => {
+              const atual = qtd[o.id] ?? 0;
+              const cheio = doGrupo(g.opcoes.map((x) => x.id)) >= g.maximo;
+              return (
+                <div key={o.id} className="flex items-center gap-2 py-0.5 text-sm">
+                  <span className="flex-1">{o.nome}{o.preco > 0 && ` (+ ${formatMoney(o.preco)})`}</span>
+                  <button type="button" aria-label={`Menos um: ${o.nome}`} disabled={!atual} className="h-11 w-11 rounded-md border font-bold disabled:opacity-40" onClick={() => setQtd({ ...qtd, [o.id]: atual - 1 })}>−</button>
+                  <span className="w-5 text-center tabular-nums">{atual}</span>
+                  <button type="button" aria-label={`Mais um: ${o.nome}`} disabled={cheio} className="h-11 w-11 rounded-md border font-bold disabled:opacity-40" onClick={() => setQtd({ ...qtd, [o.id]: atual + 1 })}>+</button>
+                </div>
+              );
+            })}
+          </div>
+        ))}
+        <Button
+          className="min-h-11"
+          disabled={!!falta}
+          onClick={() =>
+            adicionar({
+              chave: [produto.id, tamanho?.id, ...escolhidas.map((o) => `${o.id}x${qtd[o.id]}`)].join("|"),
+              produtoId: produto.id,
+              tamanhoId: tamanho?.id ?? null,
+              nome: [produto.nome, tamanho?.nome, ...escolhidas.map((o) => o.nome)].filter(Boolean).join(", "),
+              preco,
+              quantidade: 1,
+              opcoes: escolhidas.map((o) => ({ opcao_id: o.id, quantidade: qtd[o.id] })),
+            })
+          }
+        >
+          {falta ? `Falta: ${falta.nome}` : `Adicionar · ${formatMoney(preco)}`}
+        </Button>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function Gaveta({ lojaId, d, gaveta, ocupado, executar }: Comum & { gaveta: number }) {
+  const [valor, setValor] = useState("");
+  const [tipo, setTipo] = useState("sangria");
+  const [motivo, setMotivo] = useState("");
+  const [contado, setContado] = useState("");
+  const [cancelando, setCancelando] = useState<string | null>(null);
+
+  const abrir = async () => {
+    const v = numeroDigitado(valor);
+    if (await executar("caixa_abrir", { p_loja_id: lojaId, p_valor: v }, (x) => ({ ...x, sessao: { id: "demo", aberto_em: agora(), valor_inicial: v }, movimentos: [] }))) setValor("");
+  };
+  const movimentar = async () => {
+    const v = numeroDigitado(valor);
+    const ok = await executar("caixa_movimentar", { p_loja_id: lojaId, p_tipo: tipo, p_valor: v, p_motivo: motivo }, (x) => ({
+      ...x,
+      movimentos: [{ id: crypto.randomUUID(), tipo: tipo as "sangria", forma: "dinheiro", valor: tipo === "sangria" ? -v : v, motivo, criado_em: agora() }, ...x.movimentos],
+    }));
+    if (ok) { setValor(""); setMotivo(""); }
+  };
+  const fechar = async () => {
+    const v = numeroDigitado(contado);
+    const ok = await executar("caixa_fechar", { p_loja_id: lojaId, p_contado: v }, (x) => ({
+      ...x,
+      sessao: null,
+      movimentos: [],
+      fechamentos: [{ id: crypto.randomUUID(), fechado_em: agora(), valor_esperado: gaveta, valor_contado: v }, ...x.fechamentos],
+    }));
+    if (ok) setContado("");
+  };
+  const cancelar = async (id: string) => {
+    await executar("balcao_cancelar", { p_pedido_id: id }, (x) => ({
+      ...x,
+      vendas: x.vendas.map((v) => (v.id === id ? { ...v, status: "cancelado" } : v)),
+      movimentos: [...x.movimentos.filter((m) => m.id.startsWith(id)).map((m) => ({ ...m, id: "e" + m.id, tipo: "estorno" as const, valor: -m.valor })), ...x.movimentos],
+    }));
+    setCancelando(null);
+  };
+
+  return (
+    <div className="grid items-start gap-4 lg:grid-cols-2">
+      <Panel className="space-y-3 p-4">
+        {!d.sessao ? (
+          <>
+            <p className="text-sm font-extrabold">Abrir o caixa</p>
+            <label className="block text-sm font-medium">Dinheiro na gaveta agora (R$)<input inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} className={campo} /></label>
+            <Button className="min-h-11" disabled={ocupado || !valor.trim()} onClick={abrir}>Abrir caixa</Button>
+          </>
+        ) : (
+          <>
+            <p className="text-sm text-muted-foreground">Aberto em {formatDataHora(d.sessao.aberto_em)} com {formatMoney(d.sessao.valor_inicial)}</p>
+            <p className="text-sm font-extrabold">Dinheiro que deve estar na gaveta</p>
+            <p className="text-3xl font-extrabold tabular-nums">{formatMoney(gaveta)}</p>
+            <div className="grid grid-cols-2 gap-2 text-sm">
+              {porForma(d.movimentos).map((f) => (
+                <p key={f.forma} className="rounded-md bg-admin-muted p-2">{FORMAS[f.forma]}<br /><b className="tabular-nums">{formatMoney(f.valor)}</b></p>
+              ))}
+            </div>
+            <div className="grid gap-2 border-t pt-3 sm:grid-cols-2">
+              <label className="text-sm font-medium">Movimento<select value={tipo} onChange={(e) => setTipo(e.target.value)} className={campo}><option value="sangria">Sangria (tirar)</option><option value="suprimento">Suprimento (colocar)</option></select></label>
+              <label className="text-sm font-medium">Valor (R$)<input inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} className={campo} /></label>
+              <label className="text-sm font-medium sm:col-span-2">Motivo<input value={motivo} onChange={(e) => setMotivo(e.target.value)} maxLength={200} className={campo} /></label>
+              <Button variant="outline" className="min-h-11 sm:col-span-2" disabled={ocupado || !valor.trim() || !motivo.trim()} onClick={movimentar}>Lançar</Button>
+            </div>
+            <div className="space-y-2 border-t pt-3">
+              <label className="block text-sm font-medium">Fechar: quanto você contou em dinheiro? (R$)<input inputMode="decimal" value={contado} onChange={(e) => setContado(e.target.value)} className={campo} /></label>
+              {contado.trim() && <p className="text-sm font-bold">Diferença: {formatMoney(somar([numeroDigitado(contado), -gaveta]))}</p>}
+              <Button className="min-h-11" disabled={ocupado || !contado.trim()} onClick={fechar}>Fechar caixa</Button>
+            </div>
+          </>
+        )}
+        {d.fechamentos.length > 0 && (
+          <div className="border-t pt-3 text-sm">
+            <p className="font-extrabold">Últimos fechamentos</p>
+            {d.fechamentos.map((f) => (
+              <p key={f.id} className="flex justify-between gap-2 py-1 tabular-nums">
+                <span>{formatDataHora(f.fechado_em)}</span>
+                <span>contado {formatMoney(f.valor_contado)} ({formatMoney(somar([f.valor_contado, -f.valor_esperado]))})</span>
+              </p>
+            ))}
+          </div>
+        )}
+      </Panel>
+
+      <Panel className="space-y-2 p-4">
+        <p className="text-sm font-extrabold">Últimas vendas do balcão</p>
+        {d.vendas.length === 0 && <p className="text-sm text-muted-foreground">Nenhuma venda ainda.</p>}
+        {d.vendas.map((v) => (
+          <div key={v.id} className="flex flex-wrap items-center gap-2 border-t py-2 text-sm">
+            <span className="min-w-0 flex-1">
+              <b>{v.nome}</b> · {FORMAS[v.metodo as Forma] ?? "Dividido"}
+              <span className="block text-xs text-muted-foreground">{formatDataHora(v.criado_em)}{v.status === "cancelado" && " · cancelada"}</span>
+            </span>
+            <span className={v.status === "cancelado" ? "tabular-nums line-through" : "font-bold tabular-nums"}>{formatMoney(v.total)}</span>
+            {v.status !== "cancelado" &&
+              (cancelando === v.id ? (
+                <Button variant="destructive" className="min-h-11" disabled={ocupado} onClick={() => cancelar(v.id)}>Confirmar cancelamento</Button>
+              ) : (
+                <Button variant="ghost" className="min-h-11" onClick={() => setCancelando(v.id)}>Cancelar</Button>
+              ))}
+          </div>
+        ))}
+        {d.movimentos.filter((m) => m.tipo === "sangria" || m.tipo === "suprimento").map((m) => (
+          <p key={m.id} className="flex justify-between gap-2 border-t py-2 text-sm"><span>{m.tipo === "sangria" ? "Sangria" : "Suprimento"}: {m.motivo}</span><span className="tabular-nums">{formatMoney(m.valor)}</span></p>
+        ))}
+      </Panel>
+    </div>
+  );
+}
+
+function Fiado({ lojaId, d, ocupado, executar, setAviso, setDemo }: Comum & { setAviso: (t: string) => void; setDemo: React.Dispatch<React.SetStateAction<DadosCaixa>> }) {
+  const router = useRouter();
+  const [nome, setNome] = useState("");
+  const [celular, setCelular] = useState("");
+  const [recebendo, setRecebendo] = useState<string | null>(null);
+  const [valor, setValor] = useState("");
+  const [forma, setForma] = useState<Forma>("dinheiro");
+
+  async function cadastrar() {
+    if (!isSupabaseConfigured) setDemo((x) => ({ ...x, clientes: [...x.clientes, { id: crypto.randomUUID(), nome: nome.trim(), celular: celular || null, deve: 0 }] }));
+    else {
+      const { error } = await createClient().from("clientes_manuais").insert({ loja_id: lojaId, nome: nome.trim(), celular: celular.trim() || null });
+      if (error) return setAviso("Não foi possível cadastrar o cliente.");
+      router.refresh();
+    }
+    setNome("");
+    setCelular("");
+  }
+  async function receber(id: string) {
+    const v = numeroDigitado(valor);
+    const ok = await executar("fiado_receber", { p_loja_id: lojaId, p_cliente_id: id, p_valor: v, p_forma: forma }, (x) => ({
+      ...x,
+      clientes: x.clientes.map((c) => (c.id === id ? { ...c, deve: somar([c.deve, -v]) } : c)),
+      movimentos: [{ id: crypto.randomUUID(), tipo: "recebimento_fiado", forma, valor: v, motivo: null, criado_em: agora() }, ...x.movimentos],
+    }));
+    if (ok) { setRecebendo(null); setValor(""); }
+  }
+
+  const ordenados = [...d.clientes].sort((a, b) => b.deve - a.deve);
+  return (
+    <div className="max-w-2xl space-y-4">
+      <p className="text-sm font-bold">A receber: <span className="tabular-nums">{formatMoney(somar(d.clientes.map((c) => Math.max(0, c.deve))))}</span></p>
+      <Panel className="grid gap-2 p-4 sm:grid-cols-[1fr_180px_auto] sm:items-end">
+        <label className="text-sm font-medium">Novo cliente<input value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Nome" className={campo} /></label>
+        <label className="text-sm font-medium">Celular<input inputMode="tel" value={celular} onChange={(e) => setCelular(e.target.value)} className={campo} /></label>
+        <Button variant="outline" className="min-h-11" disabled={!nome.trim()} onClick={cadastrar}>Cadastrar</Button>
+      </Panel>
+      <Panel className="p-4">
+        {ordenados.length === 0 && <p className="text-sm text-muted-foreground">Nenhum cliente cadastrado.</p>}
+        {ordenados.map((c) => (
+          <div key={c.id} className="border-t py-2 text-sm first:border-t-0">
+            <div className="flex items-center gap-2">
+              <span className="min-w-0 flex-1"><b>{c.nome}</b>{c.celular && <span className="block text-xs text-muted-foreground">{c.celular}</span>}</span>
+              <span className="font-bold tabular-nums">{c.deve < 0 ? `crédito ${formatMoney(-c.deve)}` : formatMoney(c.deve)}</span>
+              {c.deve > 0 && <Button variant="outline" className="min-h-11" onClick={() => { setRecebendo(c.id); setValor(String(c.deve).replace(".", ",")); }}>Receber</Button>}
+            </div>
+            {recebendo === c.id && (
+              <div className="mt-2 grid gap-2 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+                <label className="text-sm font-medium">Valor (R$)<input inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} className={campo} /></label>
+                <label className="text-sm font-medium">Forma<select value={forma} onChange={(e) => setForma(e.target.value as Forma)} className={campo}>{Object.entries(FORMAS).filter(([k]) => k !== "fiado").map(([k, r]) => <option key={k} value={k}>{r}</option>)}</select></label>
+                <Button className="min-h-11" disabled={ocupado || !d.sessao} onClick={() => receber(c.id)}>Confirmar</Button>
+              </div>
+            )}
+          </div>
+        ))}
+      </Panel>
+    </div>
+  );
+}

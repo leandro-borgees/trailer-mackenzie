@@ -11,6 +11,7 @@ import {
   House,
   ShoppingCart,
   Store,
+  Wallet,
   Megaphone,
   Plug,
   ReceiptText,
@@ -69,6 +70,7 @@ export function gruposNav(lojaSlug: string): AdminNavGroup[] {
         um("/producao", "Produção", ChefHat),
         um("/entregas", "Entregas", Bike),
         um("/pedidos?modo=balcao", "Balcão", Store),
+        um("/caixa", "Caixa", Wallet),
       ],
     },
     {

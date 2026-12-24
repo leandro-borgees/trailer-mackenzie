@@ -152,9 +152,9 @@ export async function getResumoCanais(lojaId: string, uf: string | null, de: str
     }
     const dados = (p.origem_dados ?? {}) as { taxa_entrega?: number };
     const frete = canal === "ifood" || canal === "99food" ? c(dados.taxa_entrega) : c(p.taxa_entrega as number);
-    const taxa = canal === "proprio" && taxas.has(p.id as string) ? taxas.get(p.id as string)! : null;
+    const taxa = canal === "balcao" ? 0 : canal === "proprio" && taxas.has(p.id as string) ? taxas.get(p.id as string)! : null;
     const comissao = comissoes.get(p.id as string) ?? 0;
-    const linha: LinhaPedidoResumo = { comissaoCentavos: comissao, id: p.id as string, codigo: ((p.origem_codigo as string) ?? (p.id as string).slice(0, 8)).toString(), data: dia(criado), canal, gateway, brutoCentavos: bruto, descontoCentavos: desconto, freteCentavos: frete, taxaCentavos: taxa, cancelado, origemTaxa: canal === "ifood" ? "iFood (comissão não informada)" : canal === "99food" ? "99Food (comissão não informada)" : taxa === null ? "pendente no gateway" : "gateway" };
+    const linha: LinhaPedidoResumo = { comissaoCentavos: comissao, id: p.id as string, codigo: ((p.origem_codigo as string) ?? (p.id as string).slice(0, 8)).toString(), data: dia(criado), canal, gateway, brutoCentavos: bruto, descontoCentavos: desconto, freteCentavos: frete, taxaCentavos: taxa, cancelado, origemTaxa: canal === "balcao" ? "balcão (não informada)" : canal === "ifood" ? "iFood (comissão não informada)" : canal === "99food" ? "99Food (comissão não informada)" : taxa === null ? "pendente no gateway" : "gateway" };
     if (linha.data < de || linha.data > ate) continue;
     g.linhas.push(linha);
     if (cancelado) g.canceladosCentavos += bruto;
@@ -194,6 +194,7 @@ export async function getResumoCanais(lojaId: string, uf: string | null, de: str
   }
   for (const g of grupos.values()) {
     if (g.canal === "99food") g.motivoSemLiquido = "Comissão e repasse da 99Food só aparecem depois de importar o extrato.";
+    else if (g.canal === "balcao") g.motivoSemLiquido = "Venda de balcão: o dinheiro está no Caixa; a taxa da maquininha não passa pelo sistema.";
     else if (g.canal === "ifood") g.motivoSemLiquido = "Comissão e repasse do iFood só aparecem depois de importar o extrato.";
     else if (g.taxasPendentes > 0) g.motivoSemLiquido = `${g.taxasPendentes} ${g.taxasPendentes === 1 ? "venda" : "vendas"} com taxa ainda não informada pelo gateway.`;
     else if (g.canal === "banco") g.motivoSemLiquido = "Lançamentos de banco não pertencem a um canal de venda.";

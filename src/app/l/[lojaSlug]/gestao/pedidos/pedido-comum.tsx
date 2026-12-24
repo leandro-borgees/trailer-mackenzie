@@ -58,6 +58,9 @@ export function Recolhido({ titulo, children }: { titulo: string; children: Reac
 }
 
 export const metodoLabel: Record<string, string> = {
+  dinheiro: "Dinheiro",
+  fiado: "Fiado",
+  misto: "Dividido",
   pix: "Pix",
   debito: "Débito",
   credito: "Crédito",

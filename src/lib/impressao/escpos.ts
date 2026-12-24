@@ -10,7 +10,7 @@ import type { PedidoAdmin } from "@/lib/types";
 import { ehEntregaPropria, formatarEndereco } from "@/lib/entrega/pedido";
 import { textoCupom } from "@/lib/integracoes/cupom";
 
-const metodoLabel: Record<string, string> = { pix: "Pix", debito: "Débito", credito: "Crédito" };
+const metodoLabel: Record<string, string> = { pix: "Pix", debito: "Débito", credito: "Crédito", dinheiro: "Dinheiro", fiado: "Fiado", misto: "Dividido" };
 
 // tira caracteres de controle: nome/observação vêm do cliente e não podem
 // injetar comando na impressora.

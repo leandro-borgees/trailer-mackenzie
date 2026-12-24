@@ -112,7 +112,7 @@ export interface OpcaoItem {
 
 import type { EnderecoEntrega, EntregaStatus } from "@/lib/entrega/pedido";
 
-export type OrigemPedido = "proprio" | "ifood" | "99food" | "keeta";
+export type OrigemPedido = "proprio" | "ifood" | "99food" | "keeta" | "balcao";
 
 /** Dados extras de pedido vindo de fora, já formatados pra tela/comanda. */
 export interface OrigemDados {
@@ -157,7 +157,7 @@ export interface Pedido {
   cupom_desconto?: number | null;
   valor_total: number;
   pagamento_gateway: string;
-  pagamento_metodo: "pix" | "debito" | "credito" | null;
+  pagamento_metodo: "pix" | "debito" | "credito" | "dinheiro" | "fiado" | "misto" | null;
   pagamento_referencia: string | null;
   criado_em: string;
   atualizado_em: string;

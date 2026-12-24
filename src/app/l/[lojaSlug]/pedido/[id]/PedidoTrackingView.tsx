@@ -111,7 +111,7 @@ export function PedidoTrackingView({
   const horarios = pedido as { pronto_em?: string | null; saiu_em?: string | null; concluido_em?: string | null };
   // só afirma pagamento quando o pedido já passou dele
   const pago = !cancelado && (pedido.status !== "aguardando_pagamento" || semEstoque);
-  const selo = pago && pedido.pagamento_metodo ? { pix: "Pix confirmado", credito: "Crédito confirmado", debito: "Débito confirmado" }[pedido.pagamento_metodo] : null;
+  const selo = pago && pedido.pagamento_metodo ? ({ pix: "Pix confirmado", credito: "Crédito confirmado", debito: "Débito confirmado" } as Record<string, string>)[pedido.pagamento_metodo] ?? null : null;
   const frase = pronto
     ? entrega
       ? aCaminho

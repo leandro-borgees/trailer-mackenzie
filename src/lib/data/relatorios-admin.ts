@@ -10,8 +10,8 @@ interface LinhaPedido {
   id: string;
   valor_total: number | string;
   criado_em: string;
-  origem: "proprio" | "ifood";
-  pagamento_metodo: "pix" | "debito" | "credito" | null;
+  origem: "proprio" | "ifood" | "99food" | "keeta" | "balcao";
+  pagamento_metodo: "pix" | "debito" | "credito" | "dinheiro" | "fiado" | "misto" | null;
   cliente_id: string | null;
   integracao_id: string | null;
   tipo_entrega: string | null;

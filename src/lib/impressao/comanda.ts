@@ -7,7 +7,7 @@ import type { PedidoAdmin } from "@/lib/types";
 import { ehEntregaPropria, formatarEndereco } from "@/lib/entrega/pedido";
 import { textoCupom } from "@/lib/integracoes/cupom";
 
-const metodoLabel: Record<string, string> = { pix: "Pix", debito: "Débito", credito: "Crédito" };
+const metodoLabel: Record<string, string> = { pix: "Pix", debito: "Débito", credito: "Crédito", dinheiro: "Dinheiro", fiado: "Fiado", misto: "Dividido" };
 
 /** Escapa texto vindo do cliente (nome, observações) antes de virar HTML —
  * a comanda é montada como HTML e aberta num iframe do mesmo domínio. */

@@ -19,7 +19,7 @@ import { INICIO_DE_TUDO, Periodo } from "./Periodo";
 import { ResumoCanal } from "./ResumoCanal";
 
 const MESES_ABREV = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
-const metodoLabel: Record<string, string> = { pix: "Pix", debito: "Débito", credito: "Crédito" };
+const metodoLabel: Record<string, string> = { pix: "Pix", debito: "Débito", credito: "Crédito", dinheiro: "Dinheiro", fiado: "Fiado", misto: "Dividido" };
 const situacaoDe = (status: string) => (status === "cancelado" ? "Cancelada" : "Aprovada");
 const metodoDe = (t: Transacao) => (t.metodo ? (metodoLabel[t.metodo] ?? t.metodo) : t.gateway);
 const codigoDe = (t: Transacao) => `#${t.pedido_id.slice(0, 8)}`;

@@ -1,3 +1,4 @@
+import { nomeOrigem } from "@/lib/integracoes/origens";
 // Agregações da página Relatórios (puras: sem acesso a banco, testáveis com node).
 // Horários sempre no fuso de São Paulo, como o resto do painel (src/lib/fuso.ts).
 
@@ -5,8 +6,8 @@ export interface PedidoRelatorio {
   id: string;
   valor_total: number;
   criado_em: string;
-  origem: "proprio" | "ifood";
-  pagamento_metodo: "pix" | "debito" | "credito" | null;
+  origem: "proprio" | "ifood" | "99food" | "keeta" | "balcao";
+  pagamento_metodo: "pix" | "debito" | "credito" | "dinheiro" | "fiado" | "misto" | null;
   cliente_id: string | null;
   integracao_id?: string | null;
   tipo_entrega?: string | null;
@@ -42,7 +43,7 @@ export interface Relatorio {
 }
 
 const DIAS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
-const METODOS: Record<string, string> = { pix: "Pix", debito: "Débito", credito: "Crédito" };
+const METODOS: Record<string, string> = { pix: "Pix", debito: "Débito", credito: "Crédito", dinheiro: "Dinheiro", fiado: "Fiado", misto: "Dividido" };
 
 const fmt = new Intl.DateTimeFormat("en-US", {
   timeZone: "America/Sao_Paulo",
@@ -84,7 +85,7 @@ export function montarRelatorio(pedidos: PedidoRelatorio[]): Relatorio {
     descontoDado += p.cupom_desconto ?? 0;
     horas.set(hora, (horas.get(hora) ?? 0) + 1);
 
-    const origem = p.origem === "ifood" ? "iFood" : "Site";
+    const origem = p.origem ? nomeOrigem(p.origem) : "Site";
     const o = origens.get(origem) ?? { pedidos: 0, receita: 0 };
     origens.set(origem, { pedidos: o.pedidos + 1, receita: o.receita + p.valor_total });
 

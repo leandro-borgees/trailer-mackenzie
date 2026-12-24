@@ -35,7 +35,7 @@ export async function PainelDesempenho({ lojaId, q }: { lojaId: string; q: Busca
   const fmt = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", ...(porDia ? { day: "2-digit", month: "2-digit" } : { hour: "2-digit" }) });
   const serie = agrupar([...atual].sort((x, y) => (porDia ? Date.parse(x.criado_em) - Date.parse(y.criado_em) : fmt.format(new Date(x.criado_em)).localeCompare(fmt.format(new Date(y.criado_em))))), (p) => fmt.format(new Date(p.criado_em)));
   const canais = agrupar(atual, (p) => nomeOrigem(p.origem)).sort((x, y) => y.total - x.total);
-  const modos = agrupar(atual, (p) => (p.origem === "proprio" ? (p.tipo_entrega === "entrega" ? "Entrega própria" : "Retirada") : "Pedidos de marketplace")).sort((x, y) => y.total - x.total);
+  const modos = agrupar(atual, (p) => (p.origem === "proprio" ? (p.tipo_entrega === "entrega" ? "Entrega própria" : "Retirada") : p.origem === "balcao" ? "Balcão" : "Pedidos de marketplace")).sort((x, y) => y.total - x.total);
   const prods = new Map<string, { qtd: number; total: number }>();
   for (const p of atual)
     for (const i of p.itens) {

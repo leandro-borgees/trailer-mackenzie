@@ -1,0 +1,166 @@
+// Caixa, venda de balcão e fiado (migration 2027-01-02) num Postgres 17 descartável. Mesmas variáveis e fixture de ../estoque (ver o README de lá).
+import { readFileSync, mkdtempSync, rmSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { randomUUID } from "node:crypto";
+
+const { PG_BIN, PG_DEPS } = process.env;
+if (!PG_BIN || !PG_DEPS) {
+  console.error("Defina PG_BIN (pasta com postgres/initdb/pg_ctl) e PG_DEPS (pasta onde o pacote npm `pg` está instalado).");
+  process.exit(2);
+}
+const pg = createRequire(join(PG_DEPS, "package.json"))("pg");
+const aqui = dirname(fileURLToPath(import.meta.url));
+const dir = join(aqui, "..", "estoque", "fixture");
+const repo = join(aqui, "..", "..", "..");
+const ler = (p) => readFileSync(p, "utf8");
+
+const porta = 54997;
+const dados = mkdtempSync(join(tmpdir(), "caixa-pg-"));
+execFileSync(join(PG_BIN, "initdb"), ["-D", dados, "-U", "postgres", "-A", "trust", "-E", "UTF8", "--locale=C"], { stdio: "ignore" });
+execFileSync(join(PG_BIN, "pg_ctl"), ["-D", dados, "-w", "-l", join(dados, "log.txt"), "-o", `-p ${porta} -c max_connections=60 -c deadlock_timeout=50ms -c fsync=off`, "start"], { stdio: "ignore" });
+process.on("exit", () => {
+  try { execFileSync(join(PG_BIN, "pg_ctl"), ["-D", dados, "-m", "immediate", "stop"], { stdio: "ignore" }); } catch {}
+  try { rmSync(dados, { recursive: true, force: true }); } catch {}
+});
+const conectar = async () => {
+  const c = new pg.Client({ host: "127.0.0.1", port: porta, user: "postgres", database: "postgres" });
+  await c.connect();
+  await c.query("set statement_timeout = '15s'");
+  return c;
+};
+const principal = await conectar();
+const db = {
+  query: (sql, p = []) => principal.query(sql, p),
+  exec: async (sql) => {
+    try { await principal.query(sql); } catch (e) { await principal.query("rollback").catch(() => {}); throw e; }
+  },
+};
+const q = async (sql, p = []) => (await db.query(sql, p)).rows;
+const um = async (sql, p = []) => Object.values((await q(sql, p))[0] ?? { x: undefined })[0];
+
+await db.exec(`
+  create role anon; create role authenticated; create role service_role bypassrls;
+  create schema auth;
+  create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
+  grant usage on schema auth, public to anon, authenticated, service_role;
+  grant execute on function auth.uid() to anon, authenticated, service_role;
+  set check_function_bodies = off;
+`);
+await db.exec(ler(dir + "/tabelas.sql"));
+await db.exec(ler(dir + "/funcoes.sql"));
+await db.exec(ler(repo + "/supabase/migrations-aplicadas/_backup_ifood_registrar_pedido_antes_estoque.sql"));
+
+
+const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+const [L, L2, ADM1, ADM2, C1, PRATO, COMBO] = [1, 2, 3, 4, 5, 10, 11].map(id);
+await db.exec(`
+  insert into lojas (id, slug, nome) values ('${L}','loja-a','A'), ('${L2}','loja-b','B');
+  insert into loja_config (loja_id, aberto, abertura_automatica) values ('${L}', true, false), ('${L2}', true, false);
+  insert into perfis (id, nome, sobrenome, celular) values ('${ADM1}','Adm','Um','1'),('${ADM2}','Adm','Dois','2'),('${C1}','Cli','Um','3');
+  insert into loja_admins values ('${L}','${ADM1}'), ('${L2}','${ADM2}');
+  insert into produtos (id, loja_id, nome, preco) values ('${PRATO}','${L}','X-Bacon',30), ('${COMBO}','${L}','Combo Bacon',50);
+`);
+
+let passou = 0;
+const falhas = [];
+const grupo = (t) => console.log(`\n== ${t}`);
+const ok = (nome, cond, obtido = "") => {
+  if (cond) { passou++; console.log("  passou  " + nome); }
+  else { falhas.push(nome); console.log("  FALHOU  " + nome + "  -> " + JSON.stringify(obtido)); }
+};
+const erro = async (f) => { try { await f(); return null; } catch (e) { return e.message; } };
+
+const M = (n) => ler(repo + "/supabase/migrations-aplicadas/" + n);
+for (const m of ["2026-12-17_estoque.sql", "2026-12-17_estoque_99food.sql", "2026-12-18_estoque_contagem.sql", "2026-12-19_expedicao.sql", "2026-12-20_promocoes_margem.sql", "2026-12-21_frete_margem.sql"]) await db.exec(M(m));
+await db.exec("set check_function_bodies = on;");
+for (const m of ["2026-12-22_ingredientes.sql", "2026-12-22_ingredientes_checkout.sql"]) await db.exec(M(m));
+await db.exec(`create table if not exists clientes_manuais (id uuid primary key default gen_random_uuid(), loja_id uuid not null references lojas(id), nome text not null, celular text);`);
+const P = (n) => { const d = repo + "/supabase/migrations-aplicadas/" + n; try { return ler(d); } catch { return ler(repo + "/supabase/migrations-pendentes/" + n); } };
+await db.exec(P("2027-01-02_caixa_fiado.sql"));
+
+const FIADO = id(30);
+await db.exec(`insert into clientes_manuais (id, loja_id, nome) values ('${FIADO}','${L}','Seu João');`);
+const chamar = async (uid, fn, args, cli = principal) => {
+  const ks = Object.keys(args);
+  const vals = ks.map((k) => (args[k] !== null && typeof args[k] === "object" ? JSON.stringify(args[k]) : args[k]));
+  try {
+    await cli.query(`set test.uid = '${uid}'; set role authenticated;`);
+    return { data: (await cli.query(`select ${fn}(${ks.map((k, i) => `${k} => $${i + 1}`).join(", ")}) as r`, vals)).rows[0].r, error: null };
+  } catch (e) { return { data: null, error: e.message }; }
+  finally { await cli.query(`reset role; set test.uid = '';`).catch(() => {}); }
+};
+const vender = (extra = {}, cli, uid = ADM1) => chamar(uid, "balcao_vender", { p_loja_id: L, p_chave: randomUUID(), p_itens: [{ produto_id: PRATO, quantidade: 1 }], p_pagamentos: [{ forma: "dinheiro", valor: 30 }], p_total: 30, ...extra }, cli);
+const gaveta = () => um(`select _caixa_dinheiro(id) from caixa_sessoes where loja_id='${L}' and fechado_em is null`).then(Number);
+const deve = () => um(`select coalesce(sum(valor),0) from fiado_lancamentos where cliente_id='${FIADO}'`).then(Number);
+
+grupo("caixa e venda");
+ok("sem caixa aberto não vende", /Abra o caixa/.test((await vender()).error));
+ok("cliente comum não abre caixa", /Acesso negado/.test((await chamar(C1, "caixa_abrir", { p_loja_id: L, p_valor: 10 })).error));
+ok("admin de outra loja não abre", /Acesso negado/.test((await chamar(ADM2, "caixa_abrir", { p_loja_id: L, p_valor: 10 })).error));
+ok("abre", (await chamar(ADM1, "caixa_abrir", { p_loja_id: L, p_valor: 100 })).error === null);
+ok("não abre duas vezes", /já está aberto/.test((await chamar(ADM1, "caixa_abrir", { p_loja_id: L, p_valor: 1 })).error));
+await db.exec(`insert into estoque_produtos (produto_id, loja_id, ativo, saldo) values ('${PRATO}','${L}',true,10)`);
+const chave = randomUUID();
+const v1 = await vender({ p_chave: chave, p_recebido: 50 });
+ok("vende e dá troco", v1.error === null && Number(v1.data.troco) === 20, v1);
+ok("baixa o estoque", Number(await um(`select saldo from estoque_produtos where produto_id='${PRATO}'`)) === 9);
+ok("sem reserva sobrando", Number(await um(`select count(*) from estoque_reservas`)) === 0);
+const rep = await vender({ p_chave: chave, p_recebido: 50 });
+ok("clique repetido não duplica", rep.data?.repetida === true && rep.data.id === v1.data.id && (await gaveta()) === 130, rep);
+ok("total diferente é recusado", /total mudou/.test((await vender({ p_total: 25 })).error));
+ok("pagamento que não fecha é recusado", /não fecham/.test((await vender({ p_pagamentos: [{ forma: "pix", valor: 10 }] })).error));
+ok("recebido menor é recusado", /menor/.test((await vender({ p_recebido: 5 })).error));
+ok("fiado sem cliente é recusado", /cliente do fiado/.test((await vender({ p_pagamentos: [{ forma: "fiado", valor: 30 }] })).error));
+ok("recusa não deixa pedido nem estoque", Number(await um(`select count(*) from pedidos where origem='balcao'`)) === 1);
+const misto = await vender({ p_pagamentos: [{ forma: "dinheiro", valor: 10 }, { forma: "pix", valor: 5 }, { forma: "fiado", valor: 15 }], p_cliente_fiado: FIADO, p_entregue: true });
+ok("pagamento dividido", misto.error === null && (await gaveta()) === 140 && (await deve()) === 15, misto);
+ok("venda entregue já sai como retirada", (await um(`select status||'/'||pagamento_metodo from pedidos where id='${misto.data.id}'`)) === "retirado/misto");
+ok("balcão não vira transação do site", Number(await um(`select count(*) from information_schema.tables where table_name='transacoes'`)) === 0 || Number(await um(`select count(*) from transacoes`)) === 0);
+
+grupo("receita de ingrediente");
+const g = id(40);
+await db.exec(`insert into ingredientes (id, loja_id, nome, base, saldo) values ('${g}','${L}','Carne','g',1000); insert into produto_ficha (produto_id, loja_id, ativa) values ('${COMBO}','${L}',true); insert into ficha_linhas (loja_id, produto_id, ingrediente_id, quantidade) values ('${L}','${COMBO}','${g}',200);`);
+const comb = await vender({ p_itens: [{ produto_id: COMBO, quantidade: 2 }], p_pagamentos: [{ forma: "credito", valor: 100 }], p_total: 100 });
+ok("baixa o ingrediente", comb.error === null && Number(await um(`select saldo from ingredientes where id='${g}'`)) === 600, comb);
+
+grupo("caixa: sangria, fiado, cancelamento e fechamento");
+ok("sangria maior que o dinheiro é recusada", /Não há esse valor/.test((await chamar(ADM1, "caixa_movimentar", { p_loja_id: L, p_tipo: "sangria", p_valor: 1000, p_motivo: "x" })).error));
+await chamar(ADM1, "caixa_movimentar", { p_loja_id: L, p_tipo: "sangria", p_valor: 40, p_motivo: "gelo" });
+ok("sangria sai do dinheiro", (await gaveta()) === 100);
+const db2 = await conectar(), db3 = await conectar();
+const rec = await Promise.all([db2, db3].map((c) => chamar(ADM1, "fiado_receber", { p_loja_id: L, p_cliente_id: FIADO, p_valor: 15, p_forma: "dinheiro" }, c)));
+ok("dois recebimentos juntos: só um passa", rec.filter((r) => !r.error).length === 1 && (await deve()) === 0 && (await gaveta()) === 115, rec);
+const c1 = await chamar(ADM1, "balcao_cancelar", { p_pedido_id: v1.data.id });
+ok("cancela e devolve o dinheiro", c1.error === null && (await gaveta()) === 85, c1);
+await chamar(ADM1, "balcao_cancelar", { p_pedido_id: v1.data.id });
+ok("cancelar de novo não devolve outra vez", (await gaveta()) === 85);
+ok("outra loja não cancela", /não encontrada/.test((await chamar(ADM2, "balcao_cancelar", { p_pedido_id: comb.data.id })).error));
+const corrida = await Promise.all([vender({}, db2), chamar(ADM1, "caixa_fechar", { p_loja_id: L, p_contado: 80 }, db3)]);
+const sessao = (await q(`select valor_esperado, (select _caixa_dinheiro(id)) as real from caixa_sessoes where loja_id='${L}'`))[0];
+ok("venda junto com fechamento não desencontra", corrida[1].error === null && Number(sessao.valor_esperado) === Number(sessao.real), [corrida, sessao]);
+ok("cancelar com caixa fechado pede para abrir", /Abra o caixa/.test((await chamar(ADM1, "balcao_cancelar", { p_pedido_id: misto.data.id })).error));
+const antes = Number(sessao.real);
+await chamar(ADM1, "caixa_abrir", { p_loja_id: L, p_valor: 50 });
+ok("cancela no caixa de hoje", (await chamar(ADM1, "balcao_cancelar", { p_pedido_id: misto.data.id })).error === null && (await gaveta()) === 40);
+ok("o caixa fechado não muda", Number(await um(`select _caixa_dinheiro(id) from caixa_sessoes where fechado_em is not null`)) === antes);
+ok("cliente pago e venda cancelada fica com crédito", (await deve()) === -15);
+ok("cliente com fiado não pode ser apagado", !!(await erro(() => db.query(`delete from clientes_manuais where id='${FIADO}'`))));
+ok("admin não grava direto nas tabelas", !!(await erro(async () => { try { await db.query("set role authenticated"); await db.query(`update caixa_sessoes set valor_inicial = 0`); } finally { await db.query("reset role"); } })));
+await db2.end(); await db3.end();
+
+grupo("pedido do site continua igual");
+const site = await um(`select _criar_pedido_core('${C1}','${L}','[{"produto_id":"${PRATO}","quantidade":1}]','mercado_pago','pix')`);
+const saldoAntes = Number(await um(`select saldo from estoque_produtos where produto_id='${PRATO}'`));
+await db.exec(`update pedidos set status='em_preparo' where id='${site}'`);
+ok("pago pelo site baixa o estoque", Number(await um(`select saldo from estoque_produtos where produto_id='${PRATO}'`)) === saldoAntes - 1);
+
+grupo("rollback");
+await db.exec(`delete from fiado_lancamentos; delete from caixa_movimentos; delete from pedido_itens where pedido_id in (select id from pedidos where origem='balcao'); delete from pedidos where origem='balcao';`).catch(() => {});
+ok("desfaz", (await erro(() => db.exec(P("_rollback_2027-01-02_caixa_fiado.sql")))) === null);
+
+console.log(`\n${passou} passaram, ${falhas.length} falharam`);
+process.exit(falhas.length ? 1 : 0);
