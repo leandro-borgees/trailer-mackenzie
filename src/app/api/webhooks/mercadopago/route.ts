@@ -142,7 +142,7 @@ async function confirmarPedido(
   const supabase = createServiceRoleClient();
   const { data: pedido, error: erroPedido } = await supabase
     .from("pedidos")
-    .select("loja_id, valor_total")
+    .select("loja_id, valor_total, status")
     .eq("id", aprovada.pedidoId)
     .maybeSingle();
   if (erroPedido) return tentarDeNovo();
@@ -152,6 +152,11 @@ async function confirmarPedido(
   const detalhe = { pedidoId: aprovada.pedidoId, gateway: "mercado_pago" };
   if (!valorConfere(aprovada.totalCentavos, pedido.valor_total)) {
     await registrarFalha({ tipo: "webhook_pagamento", lojaId: pedido.loja_id, mensagem: "Valor pago no Mercado Pago difere do pedido; não confirmei.", detalhe });
+    return ignorar();
+  }
+
+  if (pedido.status === "cancelado") {
+    await registrarFalha({ tipo: "webhook_pagamento", lojaId: pedido.loja_id, mensagem: "Pagamento aprovado de um pedido já cancelado: devolva o valor no Mercado Pago.", detalhe });
     return ignorar();
   }
 

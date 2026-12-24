@@ -221,7 +221,7 @@ export function EstoqueView({ lojaId, nomeLoja, dados, insumos }: { lojaId: stri
               <div className={cn("rounded-mv p-4", FUNDO_SITUACAO.erro)}>
                 <p className="text-sm font-extrabold">Estorno manual pendente</p>
                 <p className="mt-1 text-xs text-admin-foreground">
-                  Estes pedidos foram pagos e cancelados por falta de estoque. O MesaViva não devolve o dinheiro sozinho: faça o estorno no painel do seu meio de pagamento e só depois marque aqui.
+                  Estes pedidos foram pagos e depois cancelados. O MesaViva não devolve o dinheiro sozinho: faça o estorno no painel do seu meio de pagamento e só depois marque aqui.
                 </p>
                 <ul className="mt-2 divide-y divide-admin-destructive/20">
                   {dados.estornosPendentes.map((p) => (
