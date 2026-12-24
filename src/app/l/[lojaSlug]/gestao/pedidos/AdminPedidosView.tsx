@@ -1197,6 +1197,11 @@ export function AdminPedidosView({
               ))}
             </fieldset>
           )}
+          {cancelando?.origem === "proprio" && cancelando.pagamento_gateway === "mercado_pago" && cancelando.status !== "aguardando_pagamento" && (
+            <p role="alert" className="rounded-md border border-admin-destructive px-3 py-2 text-sm font-semibold text-admin-destructive">
+              Este pedido foi pago: devolva {formatMoney(cancelando.valor_total)} no Mercado Pago. O MesaViva não devolve sozinho. O estorno fica pendente em Estoque até você confirmar.
+            </p>
+          )}
           <p className="text-xs text-admin-muted-foreground">Se este pedido já tem nota fiscal, cancele a nota em Fiscal (só até 30 minutos).</p>
           <DialogFooter className="gap-2">
             <Button variant="outline" className="h-11" onClick={() => setCancelando(null)}>

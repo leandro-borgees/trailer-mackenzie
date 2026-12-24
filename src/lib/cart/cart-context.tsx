@@ -53,6 +53,8 @@ interface CarrinhoContextValue {
   carregado: boolean;
   /** tira do carrinho as quantidades que um Pix já pagou */
   descontar: (pagos: Record<string, number>) => void;
+  /** troca o carrinho inteiro (preços e disponibilidade conferidos no cardápio de agora) */
+  substituir: (itens: ItemCarrinho[]) => void;
 }
 
 const CarrinhoContext = createContext<CarrinhoContextValue | null>(null);
@@ -143,7 +145,7 @@ export function CarrinhoProvider({ lojaId, children }: { lojaId: string; childre
     const total = itens.reduce((soma, i) => soma + precoUnitarioItem(i) * i.quantidade, 0);
     const quantidadeTotal = itens.reduce((soma, i) => soma + i.quantidade, 0);
 
-    return { itens, adicionarItem, removerItem, decrementarItem, limpar, total, quantidadeTotal, carregado, descontar };
+    return { itens, adicionarItem, removerItem, decrementarItem, limpar, total, quantidadeTotal, carregado, descontar, substituir: setItens };
   }, [itens, carregado, limpar, descontar]);
 
   return <CarrinhoContext.Provider value={value}>{children}</CarrinhoContext.Provider>;

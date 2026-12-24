@@ -7,6 +7,8 @@ const chave = (lojaId: string) => `trailler:pix-pendente:${lojaId}`;
 export interface PixPendente {
   id: string;
   itens: Record<string, number>;
+  /** o que foi pedido ao servidor: o mesmo carrinho reaproveita o mesmo Pix */
+  assinatura?: string;
 }
 
 export function lerPixPendentes(lojaId: string): PixPendente[] {

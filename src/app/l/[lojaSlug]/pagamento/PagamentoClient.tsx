@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ComponentProps } from "react";
+import { useCallback, useEffect, useRef, useState, type ComponentProps } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { initMercadoPago, type Payment } from "@mercadopago/sdk-react";
@@ -10,7 +10,8 @@ import { Topo } from "@/components/cliente/Topo";
 import { LinhaItem, chaveDaLinha } from "@/components/cliente/LinhaItem";
 import { botaoPrincipal, botaoSecundario, cartao } from "@/components/cliente/botoes";
 import { IconCart, IconUser } from "@/components/icons";
-import { guardarPixPendente } from "@/lib/cart/pix-pendente";
+import { esquecerPixPendente, guardarPixPendente, lerPixPendentes } from "@/lib/cart/pix-pendente";
+import { reconciliarCarrinho } from "@/lib/cart/reconciliar";
 import { useCarrinhoPago } from "@/components/cliente/useCarrinhoPago";
 import { chaveDoItem, precoUnitarioItem, useCarrinho } from "@/lib/cart/cart-context";
 import { usePedidos } from "@/lib/pedidos/pedidos-store";
@@ -35,6 +36,8 @@ interface PixEmAndamento {
   pedidoId: string;
   qrCodeTexto: string;
   qrCodeImagemUrl: string | null;
+  /** o valor cobrado, como o servidor informou */
+  total: number;
 }
 
 interface PagamentoClientProps {
@@ -51,7 +54,7 @@ interface PagamentoClientProps {
 export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entrega, aberta, enderecoRetirada, tempoPreparo }: PagamentoClientProps) {
   const router = useRouter();
   const { href } = useLoja();
-  const { itens, total, quantidadeTotal, limpar } = useCarrinho();
+  const { itens, total, quantidadeTotal, limpar, carregado, substituir } = useCarrinho();
   const aplicarPago = useCarrinhoPago();
   const { criarPedido } = usePedidos();
   const { mostrarToast } = useToast();
@@ -104,6 +107,31 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
     isSupabaseConfigured ? undefined : null,
   );
   const buscandoCliente = clienteMercadoPago === undefined;
+
+  // preço, tamanho e disponibilidade de agora: o carrinho salvo pode ser antigo
+  const [avisos, setAvisos] = useState<string[]>([]);
+  const itensRef = useRef(itens);
+  useEffect(() => {
+    itensRef.current = itens;
+  });
+  const conferirCarrinho = useCallback(async () => {
+    if (!isSupabaseConfigured || itensRef.current.length === 0) return false;
+    try {
+      const resposta = await fetch(`/api/carrinho/produtos?lojaId=${lojaId}`, { cache: "no-store" });
+      if (!resposta.ok) return false;
+      const { produtos } = await resposta.json();
+      const r = reconciliarCarrinho(itensRef.current, produtos);
+      substituir(r.itens);
+      if (r.avisos.length) setAvisos(r.avisos);
+      return r.avisos.length > 0;
+    } catch {
+      // sem rede: o servidor confere o total antes de cobrar
+      return false;
+    }
+  }, [lojaId, substituir]);
+  useEffect(() => {
+    if (carregado) void conferirCarrinho();
+  }, [carregado, conferirCarrinho]);
 
   // busca o customer/cartões salvos só quando chega na etapa de pagamento —
   // se o cliente nunca pagou com cartão antes, vem tudo vazio e o Brick
@@ -220,6 +248,9 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
         setAvisoLoginVisivel(true);
         return;
       }
+      // mudou alguma coisa: fica no resumo para o cliente ver o novo total
+      if (await conferirCarrinho()) return;
+      setAvisos([]);
       setEtapa("pagamento");
     } finally {
       setVerificandoLogin(false);
@@ -253,7 +284,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
   }) {
     // demonstração: a espera do Pix com um código que não é pagável
     if (modoDemo && payload.metodo === "pix") {
-      setPix({ pedidoId: "a9999999", qrCodeTexto: "DEMONSTRACAO-CODIGO-PIX-NAO-PAGAVEL", qrCodeImagemUrl: "" });
+      setPix({ pedidoId: "a9999999", qrCodeTexto: "DEMONSTRACAO-CODIGO-PIX-NAO-PAGAVEL", qrCodeImagemUrl: "", total: totalFinal });
       return;
     }
     if (!isSupabaseConfigured) {
@@ -263,19 +294,43 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
       return;
     }
 
+    const pedidoBase = {
+      lojaId,
+      itens: itens.map((i) => ({
+        produto_id: i.produto.id,
+        tamanho_id: i.tamanho?.id ?? null,
+        quantidade: i.quantidade,
+        observacoes: i.observacoes,
+        opcoes: (i.opcoes ?? []).map((o) => ({ opcao_id: o.id, quantidade: o.quantidade })),
+      })),
+      entrega: selecao.modo === "entrega" && selecao.payload ? { ...selecao.payload, taxaVista: selecao.taxa } : undefined,
+      totalVisto: totalFinal,
+    };
+    const assinatura = JSON.stringify(pedidoBase);
+
+    // o mesmo carrinho já tem um Pix esperando: mostra aquele pedido, sem criar outro
+    const anterior = payload.metodo === "pix" ? lerPixPendentes(lojaId).find((x) => x.assinatura === assinatura) : undefined;
+    if (anterior) {
+      const r = await fetch("/api/pagamento/pedido", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pedidoId: anterior.id, acao: "pix" }) });
+      const d = await r.json();
+      if (r.ok && d.estado === "pix") {
+        setPix({ pedidoId: anterior.id, qrCodeTexto: d.qrCodeTexto, qrCodeImagemUrl: d.qrCodeImagemUrl, total: d.total });
+        return;
+      }
+      if (r.ok && d.estado === "confirmando") {
+        router.push(href(`/pedido/${anterior.id}`));
+        return;
+      }
+      if (!r.ok && !d.refazer && r.status !== 404) throw new Error(d.error ?? "Não deu pra conferir o Pix anterior. Tente de novo.");
+      // cancelado, apagado ou vencido demais: segue com um pedido novo
+      esquecerPixPendente(lojaId, anterior.id);
+    }
+
     const resposta = await fetch("/api/pagamento/criar", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        lojaId,
-        itens: itens.map((i) => ({
-          produto_id: i.produto.id,
-          tamanho_id: i.tamanho?.id ?? null,
-          quantidade: i.quantidade,
-          observacoes: i.observacoes,
-          opcoes: (i.opcoes ?? []).map((o) => ({ opcao_id: o.id, quantidade: o.quantidade })),
-        })),
-        entrega: selecao.modo === "entrega" && selecao.payload ? { ...selecao.payload, taxaVista: selecao.taxa } : undefined,
+        ...pedidoBase,
         metodo: payload.metodo,
         cpf: payload.cpf,
         cartao: payload.cartao,
@@ -288,17 +343,23 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
       setTaxaNova(Number(dados.taxa));
     }
     if (resposta.status === 409 && dados.codigo === "cupom_mudou") setCorrigido({ chave: chaveTotal, desconto: Number(dados.desconto) });
+    if (resposta.status === 409 && dados.codigo === "preco_mudou") {
+      await conferirCarrinho();
+      setEtapa("resumo");
+      setAvisos((a) => (a.length ? a : [dados.error]));
+    }
     if (!resposta.ok) {
       throw new Error(dados.error ?? "Não deu pra confirmar o pagamento agora. Tente de novo.");
     }
     if (dados.resultado.tipo === "pix") {
       const cobrados: Record<string, number> = {};
       for (const i of itens) cobrados[chaveDoItem(i)] = (cobrados[chaveDoItem(i)] ?? 0) + i.quantidade;
-      guardarPixPendente(lojaId, { id: dados.pedidoId, itens: cobrados });
+      guardarPixPendente(lojaId, { id: dados.pedidoId, itens: cobrados, assinatura });
       setPix({
         pedidoId: dados.pedidoId,
         qrCodeTexto: dados.resultado.qrCodeTexto,
         qrCodeImagemUrl: dados.resultado.qrCodeImagemUrl,
+        total: dados.total,
       });
       return;
     }
@@ -384,7 +445,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
                 </button>
                 <p className="mt-4 flex justify-between border-t border-line pt-3 text-[1.1rem] font-extrabold">
                   <span>Total a pagar</span>
-                  <span className="tabular-nums">{formatMoney(totalFinal)}</span>
+                  <span className="tabular-nums">{formatMoney(pix.total)}</span>
                 </p>
                 <p className="mt-2 flex items-center justify-between gap-3 text-[0.9rem]">
                   <span>Status</span>
@@ -405,7 +466,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
           <Link href={href(`/pedido/${pix.pedidoId}`)} className={cn(botaoSecundario, "mt-4 w-full rounded-(--mv-raio)")}>
             Já paguei, ver meu pedido
           </Link>
-          <p className="mt-2 text-center text-[0.78rem] text-ink-soft">Copie o código antes de sair: ele só aparece nesta tela.</p>
+          <p className="mt-2 text-center text-[0.78rem] text-ink-soft">Se você sair, o código continua na tela do pedido, em Meus pedidos.</p>
         </div>
       </LojaShell>
     );
@@ -489,6 +550,14 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
         />
 
         {!vazio && <p className="-mt-1 px-4 pb-3 text-[0.9rem] text-ink-soft lg:px-6">Confira os dados antes de pagar.</p>}
+
+        {avisos.length > 0 && (
+          <div role="alert" className="mx-4 mb-3 rounded-mv bg-sit-pendente-suave px-4 py-3 text-[0.9rem] font-bold text-sit-pendente lg:mx-6">
+            {avisos.map((a) => (
+              <p key={a}>{a}</p>
+            ))}
+          </div>
+        )}
 
         {confirmarLimpar && !vazio && (
           <div role="alertdialog" aria-label="Esvaziar carrinho" className={cn(cartao, "mx-4 mb-3 flex flex-wrap items-center gap-2 p-3 lg:mx-6")}>

@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ErroPagamento } from "@/lib/pagamento/tipos";
 
-const m = vi.hoisted(() => ({ criarCobranca: vi.fn(), registrarFalha: vi.fn(), rpcServico: vi.fn(async () => ({ error: null })), itensErro: false }));
+const m = vi.hoisted(() => ({ criarCobranca: vi.fn(), registrarFalha: vi.fn(), rpcServico: vi.fn(async () => ({ error: null })), apagar: vi.fn(), ref: vi.fn(), itensErro: false }));
 
 const consulta = (tabela: string) => {
   const dados: Record<string, unknown> = {
@@ -26,15 +26,27 @@ vi.mock("@/lib/supabase/server", () => ({
     rpc: async () => ({ data: "PED", error: null }),
   }),
 }));
-vi.mock("@/lib/supabase/service-role", () => ({ createServiceRoleClient: () => ({ rpc: m.rpcServico }) }));
+vi.mock("@/lib/supabase/service-role", () => ({
+  createServiceRoleClient: () => ({
+    rpc: m.rpcServico,
+    from: () => {
+      const q: Record<string, unknown> = {};
+      q.delete = () => (m.apagar(), q);
+      q.update = (c: unknown) => (m.ref(c), q);
+      q.eq = () => q;
+      q.then = (ok: (v: unknown) => void) => ok({ error: null });
+      return q;
+    },
+  }),
+}));
 vi.mock("@/lib/pagamento/gateway", () => ({ criarCobranca: m.criarCobranca }));
 vi.mock("@/lib/pagamento/configuracao", () => ({ lojaRecebePagamento: async () => true, getConfiguracaoPagamentoSecreta: async () => ({ mercadoPagoAccessToken: null }) }));
 vi.mock("@/lib/saude/registrar", () => ({ registrarFalha: m.registrarFalha }));
 
 import { POST } from "./route";
 
-const pedir = async (metodo = "pix") => {
-  const corpo = { lojaId: "L", itens: [{ produto_id: "p", quantidade: 2 }], metodo, cpf: "", cartao: metodo === "pix" ? undefined : { criptografado: "tok", parcelas: 1 } };
+const pedir = async (metodo = "pix", totalVisto = 47.5) => {
+  const corpo = { totalVisto, lojaId: "L", itens: [{ produto_id: "p", quantidade: 2 }], metodo, cpf: "", cartao: metodo === "pix" ? undefined : { criptografado: "tok", parcelas: 1 } };
   const r = await POST(new Request("http://x", { method: "POST", body: JSON.stringify(corpo) }));
   return { status: r.status, corpo: await r.json() };
 };
@@ -49,7 +61,8 @@ describe("/api/pagamento/criar", () => {
   it("cobra o total do banco e devolve o Pix", async () => {
     const pix = { tipo: "pix", referenciaGateway: "o", qrCodeTexto: "qr", qrCodeImagemUrl: null };
     m.criarCobranca.mockResolvedValue(pix);
-    expect(await pedir()).toEqual({ status: 200, corpo: { pedidoId: "PED", resultado: pix } });
+    expect(await pedir()).toEqual({ status: 200, corpo: { pedidoId: "PED", resultado: pix, total: 47.5 } });
+    expect(m.ref).toHaveBeenCalledWith({ pagamento_referencia: "o" });
     expect(m.criarCobranca).toHaveBeenCalledWith("L", {
       pedidoId: "PED",
       nomeLoja: "Loja",
@@ -60,6 +73,14 @@ describe("/api/pagamento/criar", () => {
       cartao: undefined,
     });
     expect(m.rpcServico).not.toHaveBeenCalled();
+  });
+
+  it("total diferente do mostrado: não cobra e descarta o pedido", async () => {
+    const r = await pedir("pix", 40);
+    expect(r.status).toBe(409);
+    expect(r.corpo.codigo).toBe("preco_mudou");
+    expect(m.apagar).toHaveBeenCalledOnce();
+    expect(m.criarCobranca).not.toHaveBeenCalled();
   });
 
   it("cartão recusado solta a reserva e responde 200", async () => {

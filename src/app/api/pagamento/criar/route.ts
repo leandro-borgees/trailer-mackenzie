@@ -84,6 +84,8 @@ interface CorpoRequisicao {
   cartao?: { criptografado: string; parcelas: number; bandeira?: string; salvo?: boolean };
   // desconto que o cliente viu; o valor de verdade é calculado no banco
   cupom?: { id: string; desconto: number } | null;
+  // total que o cliente viu: nada é cobrado por um valor diferente
+  totalVisto?: number;
 }
 
 const limpar = (s: string | undefined, max: number) => (s ?? "").replace(/\s+/g, " ").trim().slice(0, max);
@@ -113,6 +115,14 @@ async function salvarEndereco(supabase: SupabaseClient, userId: string, e: Recor
     uf: e.uf,
     referencia: e.referencia,
   });
+}
+
+/** Pedido recém-criado que não vai ser cobrado: some, levando a reserva de estoque e soltando o cupom. */
+async function descartarPedido(pedidoId: string) {
+  const db = createServiceRoleClient();
+  await db.rpc("cupom_soltar", { p_pedido_id: pedidoId });
+  const { error } = await db.from("pedidos").delete().eq("id", pedidoId).eq("status", "aguardando_pagamento");
+  if (error) console.error("pagamento/criar: não descartei o pedido", pedidoId, error.message);
 }
 
 export async function POST(request: Request) {
@@ -254,7 +264,17 @@ export async function POST(request: Request) {
   if (corpo.cupom) {
     const r = await aplicarCupom(createServiceRoleClient(), pedidoId, corpo.cupom);
     // nada é cobrado por um total que o cliente não viu
-    if (!r.ok) return NextResponse.json({ codigo: "cupom_mudou", desconto: r.desconto, error: "O desconto do cupom mudou. Confira o novo total antes de pagar." }, { status: 409 });
+    if (!r.ok) {
+      await descartarPedido(pedidoId);
+      return NextResponse.json({ codigo: "cupom_mudou", desconto: r.desconto, error: "O desconto do cupom mudou. Confira o novo total antes de pagar." }, { status: 409 });
+    }
+  }
+
+  const { data: criado, error: erroTotal } = await supabase.from("pedidos").select("valor_total").eq("id", pedidoId).maybeSingle();
+  const total = Number(criado?.valor_total);
+  if (erroTotal || !Number.isFinite(total) || Math.round(total * 100) !== Math.round(Number(corpo.totalVisto) * 100)) {
+    await descartarPedido(pedidoId);
+    return NextResponse.json({ codigo: "preco_mudou", error: "Os preços mudaram. Confira o carrinho e o novo total antes de pagar. Nada foi cobrado." }, { status: 409 });
   }
 
   // cartão salvo: o customer vem do banco, nunca do navegador
@@ -288,6 +308,12 @@ export async function POST(request: Request) {
   }
   const { resultado } = cobranca;
 
+  // a referência permite mostrar o mesmo Pix depois e cancelar com segurança
+  if (resultado.tipo === "pix" || resultado.status !== "recusado") {
+    const { error } = await createServiceRoleClient().from("pedidos").update({ pagamento_referencia: resultado.referenciaGateway }).eq("id", pedidoId).eq("status", "aguardando_pagamento");
+    if (error) console.error("pagamento/criar: não guardei a referência", pedidoId, error.message);
+  }
+
   // dispara sem esperar — nunca deve atrasar nem quebrar a resposta pro
   // cliente. Só vale a pena salvar um cartão que realmente funcionou.
   if (resultado.tipo === "cartao" && resultado.status !== "recusado" && corpo.cartao) {
@@ -299,5 +325,5 @@ export async function POST(request: Request) {
   // guarda o endereço nos "endereços salvos" do cliente (melhor esforço, nunca atrasa a resposta)
   if (enderecoEntrega) salvarEndereco(supabase, user.id, enderecoEntrega).catch((e) => console.error("salvar endereço:", e));
 
-  return NextResponse.json({ pedidoId, resultado });
+  return NextResponse.json({ pedidoId, resultado, total });
 }

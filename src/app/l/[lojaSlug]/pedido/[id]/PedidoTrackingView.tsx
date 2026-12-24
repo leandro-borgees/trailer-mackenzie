@@ -18,11 +18,12 @@ import { cn } from "@/lib/cn";
 import type { PedidoComItens, StatusPedido } from "@/lib/types";
 import { ehEntregaPropria, formatarEndereco, type EntregaStatus } from "@/lib/entrega/pedido";
 import { AvisoDoPedido, RastreioEntrega } from "./RastreioEntrega";
+import { PagarPedido } from "./PagarPedido";
 import { AvaliarPedido } from "@/components/cliente/AvaliarPedido";
 import { entregaIfoodAtiva, rotuloEntregaIfood } from "@/lib/ifood/shipping-tipos";
 
 const mensagens: Record<string, string> = {
-  aguardando_pagamento: "Confirmando seu pagamento...",
+  aguardando_pagamento: "Aguardando o pagamento.",
   recebido: "Recebemos seu pedido!",
   em_preparo: "Seu pedido está sendo preparado com carinho.",
   finalizado: "Seu pedido está pronto! Pode vir buscar.",
@@ -167,6 +168,10 @@ export function PedidoTrackingView({
                 </div>
               )}
             </section>
+
+            {isSupabaseConfigured && pedido.status === "aguardando_pagamento" && !semEstoque && pedido.origem === "proprio" && (
+              <PagarPedido pedidoId={pedido.id} onCancelado={() => setPedido((a) => ({ ...a, status: "cancelado" }))} />
+            )}
 
             {aCaminho && pedido.status === "finalizado" && <RastreioEntrega pedidoId={pedido.id} endereco={pedido.endereco_entrega ?? null} />}
             {entrega && entregaIfoodAtiva(pedido.entrega_dados?.ifood) && pedido.entrega_dados?.ifood?.trackingUrl && pedido.status !== "retirado" && (
