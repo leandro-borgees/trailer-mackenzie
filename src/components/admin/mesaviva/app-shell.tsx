@@ -430,7 +430,7 @@ export function AppShell({
       >
         <Link href={todos[0].href} className="flex min-h-11 shrink-0 items-center gap-2.5 text-navy no-underline md:hidden" aria-label="MesaViva, ir para o Início">
           <SimboloMesaViva className="size-7" />
-          <span className="text-[1.35rem] font-extrabold tracking-tight text-navy md:text-2xl">MesaViva</span>
+          <span className="text-[1.35rem] font-extrabold tracking-tight text-navy max-[419px]:hidden md:text-2xl">MesaViva</span>
         </Link>
         {/* no celular: segunda linha */}
         <div className="order-3 flex w-full min-w-0 items-center gap-2 md:order-none md:w-auto md:gap-3">
@@ -549,7 +549,7 @@ export function AppShell({
               )}
             >
               <Icon className="size-5" />
-              {item.label}
+              {item.label === "Visão geral" ? "Início" : item.label}
             </Link>
           );
         })}
