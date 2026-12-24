@@ -81,6 +81,7 @@ for (const m of ["2026-12-22_ingredientes.sql", "2026-12-22_ingredientes_checkou
 await db.exec(`create table if not exists clientes_manuais (id uuid primary key default gen_random_uuid(), loja_id uuid not null references lojas(id), nome text not null, celular text);`);
 const P = (n) => { const d = repo + "/supabase/migrations-aplicadas/" + n; try { return ler(d); } catch { return ler(repo + "/supabase/migrations-pendentes/" + n); } };
 await db.exec(P("2027-01-02_caixa_fiado.sql"));
+await db.exec(P("2027-01-05_balcao_desconto.sql"));
 
 const FIADO = id(30);
 await db.exec(`insert into clientes_manuais (id, loja_id, nome) values ('${FIADO}','${L}','Seu João');`);
@@ -193,7 +194,27 @@ const saldoAntes = Number(await um(`select saldo from estoque_produtos where pro
 await db.exec(`update pedidos set status='em_preparo' where id='${site}'`);
 ok("pago pelo site baixa o estoque", Number(await um(`select saldo from estoque_produtos where produto_id='${PRATO}'`)) === saldoAntes - 1);
 
+grupo("desconto");
+await db.exec(`update estoque_produtos set saldo = 100 where produto_id='${PRATO}'`);
+const comDesconto = (tipo, valor, total, extra = {}) => vender({ p_desconto_tipo: tipo, p_desconto: valor, p_total: total, p_pagamentos: [{ forma: "pix", valor: total }], ...extra });
+const dv = await comDesconto("valor", 5.5, 24.5);
+const lido = async (idp) => (await q(`select valor_total, origem_dados->'desconto' as d from pedidos where id='${idp}'`))[0];
+ok("desconto em valor", dv.error === null && Number((await lido(dv.data.id)).valor_total) === 24.5, dv);
+ok("fica registrado com quem deu", (await lido(dv.data.id)).d.por === ADM1 && Number((await lido(dv.data.id)).d.subtotal) === 30);
+ok("o item guarda o preço cheio", Number(await um(`select preco_no_momento from pedido_itens where pedido_id='${dv.data.id}'`)) === 30);
+const dp = await comDesconto("percentual", 33.33, 20);
+ok("percentual arredonda no centavo", dp.error === null && Number((await lido(dp.data.id)).d.valor) === 10, dp);
+ok("tela não inventa o total", /total mudou/.test((await comDesconto("valor", 5, 20)).error));
+ok("desconto de 100% é recusado", /menor que o total/.test((await comDesconto("percentual", 100, 1)).error));
+ok("desconto maior que os itens é recusado", /menor que o total/.test((await comDesconto("valor", 1e12, 1)).error));
+ok("negativo e tipo errado são recusados", /inválido/.test((await comDesconto("valor", -5, 35)).error) && /inválido/.test((await comDesconto("x", 5, 25)).error));
+ok("sem desconto não grava a chave", (await um(`select origem_dados ? 'desconto' from pedidos where id='${(await vender()).data.id}'`)) === false);
+ok("anônimo não vende", (await um(`select has_function_privilege('anon', oid, 'execute') from pg_proc where proname='balcao_vender'`)) === false);
+ok("existe uma única balcao_vender", Number(await um(`select count(*) from pg_proc where proname='balcao_vender'`)) === 1);
+
 grupo("rollback");
+ok("desfaz o desconto", (await erro(() => db.exec(P("_rollback_2027-01-05_balcao_desconto.sql")))) === null);
+ok("venda normal segue depois de desfazer", (await vender()).error === null);
 await db.exec(`delete from fiado_lancamentos; delete from caixa_movimentos; delete from pedido_itens where pedido_id in (select id from pedidos where origem='balcao'); delete from pedidos where origem='balcao';`).catch(() => {});
 ok("desfaz", (await erro(() => db.exec(P("_rollback_2027-01-02_caixa_fiado.sql")))) === null);
 

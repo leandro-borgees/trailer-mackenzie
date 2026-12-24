@@ -9,6 +9,19 @@ export const dinheiroNaGaveta = (inicial: number, movimentos: Movimento[]) => so
 export const porForma = (movimentos: Movimento[]) =>
   (["dinheiro", "pix", "debito", "credito"] as Forma[]).map((f) => ({ forma: f, valor: somar(movimentos.filter((m) => m.forma === f && (m.tipo === "venda" || m.tipo === "estorno" || m.tipo === "recebimento_fiado")).map((m) => m.valor)) }));
 
+export type TipoDesconto = "valor" | "percentual";
+
+/** Mesma conta do banco (`balcao_vender`): percentual arredondado no centavo, sempre sobre os itens. 0 = sem desconto; null = inválido. */
+export function calcularDesconto(itens: number, tipo: TipoDesconto, informado: string | number): number | null {
+  const texto = String(informado).trim();
+  if (!texto) return 0;
+  const v = typeof informado === "number" ? informado : /^\d+([.,]\d{1,2})?$/.test(texto) ? Number(texto.replace(",", ".")) : NaN;
+  if (!Number.isFinite(v) || v < 0 || (tipo === "percentual" && v > 100)) return null;
+  const centavos = tipo === "valor" ? c(v) : Math.round((c(itens) * c(v)) / 10000);
+  if (centavos === 0) return 0;
+  return centavos < c(itens) ? centavos / 100 : null;
+}
+
 /** Uma forma só, ou duas: o resto do total vai na segunda. null = o valor da primeira não faz sentido. */
 export function dividir(total: number, primeira: Forma, valorPrimeira: number | null, segunda: Forma | null): { forma: Forma; valor: number }[] | null {
   if (!segunda) return [{ forma: primeira, valor: total }];

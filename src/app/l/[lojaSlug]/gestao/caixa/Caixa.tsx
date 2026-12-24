@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Abas, Panel } from "@/components/admin/mesaviva/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
-import { FORMAS, dinheiroNaGaveta, dividir, porForma, somar, type Forma } from "@/lib/caixa/calculo";
+import { FORMAS, calcularDesconto, dinheiroNaGaveta, dividir, porForma, somar, type Forma, type TipoDesconto } from "@/lib/caixa/calculo";
 import type { DadosCaixa } from "@/lib/caixa/dados";
 import { buscarPedidosAdminSupabase } from "@/lib/data/pedidos-actions";
 import { formatDataHora, formatMoney } from "@/lib/format";
@@ -50,7 +50,8 @@ export function Caixa({ lojaId, lojaSlug, nomeLoja, dados, produtos }: { lojaId:
       }
       const { error } = await createClient().rpc(funcao, args);
       if (error) {
-        setAviso(error.message);
+        // PGRST202: o banco ainda não tem a função com esses dados (atualização pendente)
+        setAviso(error.code === "PGRST202" ? "Esta opção ainda não está liberada no sistema. Tire o desconto ou a entrega e tente de novo." : error.message);
         router.refresh(); // o preço ou o caixa podem ter mudado
         return false;
       }
@@ -105,7 +106,11 @@ function Vender({ lojaId, lojaSlug, nomeLoja, d, produtos, ocupado, executar, se
 
   // item que saiu do cardápio some da conta
   const itens = linhas.map((l) => detalhar(l, produtos)).filter((l) => l !== null);
-  const total = somar(itens.map((l) => l.preco * l.quantidade));
+  const [tipoDesconto, setTipoDesconto] = useState<TipoDesconto>("valor");
+  const [desconto, setDesconto] = useState("");
+  const subtotal = somar(itens.map((l) => l.preco * l.quantidade));
+  const abatido = calcularDesconto(subtotal, tipoDesconto, itens.length ? desconto : "");
+  const total = somar([subtotal, -(abatido ?? 0)]);
   const pagamentos = dividir(total, forma, numeroDigitado(valorPrimeira), segunda || null);
   const dinheiro = somar((pagamentos ?? []).filter((p) => p.forma === "dinheiro").map((p) => p.valor));
   const troco = numeroDigitado(recebido) - dinheiro;
@@ -133,6 +138,7 @@ function Vender({ lojaId, lojaSlug, nomeLoja, d, produtos, ocupado, executar, se
   }
 
   async function vender() {
+    if (abatido === null) return setAviso("Confira o desconto: ele precisa ser menor que o total dos itens.");
     if (!pagamentos) return setAviso("Confira o valor da primeira forma de pagamento.");
     if (temFiado && !cliente) return setAviso("Escolha o cliente do fiado.");
     if (dinheiro > 0 && recebido && troco < 0) return setAviso("O valor recebido é menor que o cobrado em dinheiro.");
@@ -145,6 +151,8 @@ function Vender({ lojaId, lojaSlug, nomeLoja, d, produtos, ocupado, executar, se
       p_cliente_fiado: temFiado ? cliente : null,
       p_entregue: entregue,
       p_recebido: dinheiro > 0 && recebido ? numeroDigitado(recebido) : null,
+      // só vai quando há desconto: venda normal continua funcionando sem a atualização do banco
+      ...(abatido > 0 ? { p_desconto_tipo: tipoDesconto, p_desconto: Number(desconto.trim().replace(",", ".")) } : {}),
     };
     const assinatura = JSON.stringify(args);
     if (tentativa.current?.assinatura !== assinatura) tentativa.current = { assinatura, chave: crypto.randomUUID() };
@@ -177,6 +185,7 @@ function Vender({ lojaId, lojaSlug, nomeLoja, d, produtos, ocupado, executar, se
     tentativa.current = null;
     setLinhas([]);
     setRecebido("");
+    setDesconto("");
     setValorPrimeira("");
     setSegunda("");
     setForma("dinheiro");
@@ -224,7 +233,25 @@ function Vender({ lojaId, lojaSlug, nomeLoja, d, produtos, ocupado, executar, se
             )}
           </div>
         ))}
-        <p className="flex justify-between border-t pt-3 text-lg font-extrabold">
+        <div className="border-t pt-3">
+          <p className="text-sm font-medium">Desconto</p>
+          <div className="mt-1 flex gap-2">
+            {(["valor", "percentual"] as const).map((t) => (
+              <button key={t} type="button" aria-pressed={tipoDesconto === t} onClick={() => setTipoDesconto(t)} className="h-11 w-12 flex-none rounded-md border font-bold aria-pressed:border-navy aria-pressed:bg-navy aria-pressed:text-white">
+                {t === "valor" ? "R$" : "%"}
+              </button>
+            ))}
+            <input inputMode="decimal" aria-label={tipoDesconto === "valor" ? "Desconto em reais" : "Desconto em porcentagem"} placeholder="0" value={desconto} onChange={(e) => setDesconto(e.target.value)} className={campo.replace("mt-1 ", "")} />
+          </div>
+          {abatido === null && <p className="mt-1 text-sm font-semibold">Desconto inválido.</p>}
+          {(abatido ?? 0) > 0 && (
+            <p className="mt-1 flex justify-between text-sm tabular-nums">
+              <span>Itens {formatMoney(subtotal)}</span>
+              <span>-{formatMoney(abatido!)}</span>
+            </p>
+          )}
+        </div>
+        <p className="flex justify-between text-lg font-extrabold">
           <span>Total</span>
           <span className="tabular-nums">{formatMoney(total)}</span>
         </p>
