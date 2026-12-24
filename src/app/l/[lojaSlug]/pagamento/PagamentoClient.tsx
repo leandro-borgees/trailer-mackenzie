@@ -27,6 +27,7 @@ import type { MetodoPagamento } from "@/lib/pagamento/tipos";
 import { BrickPagamento, type ClienteMercadoPago } from "./BrickPagamento";
 import { LoadingDots } from "@/components/ui/LoadingDots";
 import { EntregaSelecao, SELECAO_RETIRADA, type SelecaoEntrega } from "./EntregaSelecao";
+import { CampoCupom } from "./CampoCupom";
 
 // ação principal no padrão v2 (degradê, cantos de 11px); os botões compartilhados do cliente seguem intactos
 const botaoPagar = cn(botaoPrincipal, "w-full rounded-(--mv-raio) bg-mv-primario hover:brightness-110 disabled:bg-none disabled:hover:brightness-100");
@@ -62,10 +63,13 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
   const [etapa, setEtapa] = useState<"resumo" | "pagamento">("resumo");
   // retirada ou entrega (com a taxa já calculada pelo servidor); a cobrança usa totalFinal
   const [selecao, setSelecao] = useState<SelecaoEntrega>(SELECAO_RETIRADA);
-  const [cupom, setCupom] = useState<Cupom | null>(null);
+  const [cupomFidelidade, setCupom] = useState<Cupom | null>(null);
+  // o código digitado toma o lugar do cupom de fidelidade: é um cupom por pedido
+  const [cupomCodigo, setCupomCodigo] = useState<Cupom | null>(null);
+  const cupom = cupomCodigo ?? cupomFidelidade;
   // o banco disse um desconto diferente: vale o dele, enquanto o carrinho não mudar
   const [corrigido, setCorrigido] = useState<{ chave: string; desconto: number } | null>(null);
-  const chaveTotal = `${total}|${selecao.taxa}`;
+  const chaveTotal = `${total}|${selecao.taxa}|${cupom?.id ?? ""}`;
   useEffect(() => {
     if (modoDemo) {
       // demonstração: um cupom fictício para ver o checkout
@@ -355,7 +359,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
         metodo: payload.metodo,
         cpf: payload.cpf,
         cartao: payload.cartao,
-        cupom: cupom && desconto > 0 ? { id: cupom.id, desconto } : undefined,
+        cupom: cupom && desconto > 0 ? { id: cupom.id, codigo: cupom.codigo, desconto } : undefined,
       }),
     });
     const dados = await resposta.json();
@@ -534,15 +538,16 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
       )}
       {desconto > 0 && (
         <p className="flex justify-between pb-2 text-[0.9rem] font-extrabold text-sit-pronto">
-          <span>Seu cupom</span>
+          <span>{cupom?.codigo ? `Cupom ${cupom.codigo}` : "Seu cupom"}</span>
           <span>-{formatMoney(desconto)}</span>
         </p>
       )}
       {cupom && desconto === 0 && (
         <p className="pb-2 text-[0.82rem] text-ink-soft">
-          Você tem um cupom de {formatMoney(cupom.valor)}. Ele vale a partir de {formatMoney(cupom.minimo)} em itens fora de promoção.
+          {cupom.codigo ? `O cupom ${cupom.codigo}` : `Seu cupom de ${formatMoney(cupom.valor)}`} vale a partir de {formatMoney(cupom.minimo)} em itens fora de promoção.
         </p>
       )}
+      {resumo && <CampoCupom lojaId={lojaId} aplicado={cupomCodigo} onChange={setCupomCodigo} />}
       <p className="flex justify-between text-[1.15rem] font-extrabold">
         <span>Total</span>
         <span>{formatMoney(totalFinal)}</span>
