@@ -237,13 +237,19 @@ create trigger pedidos_balcao_cancelado after update of status on pedidos for ea
   when (new.origem = 'balcao' and new.status = 'cancelado' and old.status is distinct from 'cancelado')
   execute function _balcao_ao_cancelar();
 
-create function balcao_cancelar(p_pedido_id uuid) returns void language plpgsql security definer set search_path = public as $$
-declare v_loja uuid; v_status text;
+create function balcao_cancelar(p_pedido_id uuid, p_destino text default 'retorno') returns void language plpgsql security definer set search_path = public as $$
+declare v_loja uuid; v_status text; r record;
 begin
+  if p_destino not in ('retorno', 'perda') then raise exception 'Destino inválido.'; end if;
   select loja_id, status into v_loja, v_status from pedidos where id = p_pedido_id and origem = 'balcao' for update;
   if v_loja is null or not coalesce(is_admin_da_loja(v_loja), false) then raise exception 'Venda não encontrada.'; end if;
   if v_status = 'cancelado' then return; end if;
   update pedidos set status = 'cancelado', atualizado_em = now() where id = p_pedido_id;
+  -- já resolve o estoque: o que saiu volta, ou fica como perda
+  for r in select distinct produto_id from estoque_movimentos where pedido_id = p_pedido_id and tipo = 'venda' loop
+    perform estoque_resolver_cancelamento(p_pedido_id, r.produto_id, p_destino);
+  end loop;
+  perform insumos_resolver_cancelamento(p_pedido_id, p_destino);
 end $$;
 
 create function fiado_receber(p_loja_id uuid, p_cliente_id uuid, p_valor numeric, p_forma text) returns numeric language plpgsql security definer set search_path = public as $$
@@ -262,9 +268,9 @@ end $$;
 
 revoke all on function _caixa_aberto(uuid), _caixa_dinheiro(uuid), _balcao_ao_cancelar() from public, anon, authenticated;
 revoke all on function caixa_abrir(uuid,numeric), caixa_movimentar(uuid,text,numeric,text), caixa_fechar(uuid,numeric,text),
-  balcao_vender(uuid,uuid,jsonb,jsonb,numeric,text,uuid,boolean,numeric), balcao_cancelar(uuid), fiado_receber(uuid,uuid,numeric,text) from public, anon, authenticated;
+  balcao_vender(uuid,uuid,jsonb,jsonb,numeric,text,uuid,boolean,numeric), balcao_cancelar(uuid,text), fiado_receber(uuid,uuid,numeric,text) from public, anon, authenticated;
 grant execute on function caixa_abrir(uuid,numeric), caixa_movimentar(uuid,text,numeric,text), caixa_fechar(uuid,numeric,text),
-  balcao_vender(uuid,uuid,jsonb,jsonb,numeric,text,uuid,boolean,numeric), balcao_cancelar(uuid), fiado_receber(uuid,uuid,numeric,text) to authenticated;
+  balcao_vender(uuid,uuid,jsonb,jsonb,numeric,text,uuid,boolean,numeric), balcao_cancelar(uuid,text), fiado_receber(uuid,uuid,numeric,text) to authenticated;
 
 -- balcão também baixa estoque e ingredientes
 create or replace function _estoque_ao_mudar_status() returns trigger language plpgsql security definer set search_path to 'public' as $$

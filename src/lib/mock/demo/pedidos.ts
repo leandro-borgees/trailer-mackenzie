@@ -63,6 +63,7 @@ export function demoPedidos(): PedidoAdmin[] {
     pedido("e5b48455", 11, [["Frango Grill", 2, 27.9]], { cliente_id: perfilMock.id, cliente_nome: "Camila Rocha", tipo_entrega: "entrega", entrega_status: "aguardando_despacho", endereco_entrega: endereco, taxa_entrega: 7, distancia_km: 2.3, pronto_estimado_em: daqui(8) }),
     // Outros canais (conferem filtros e identificação): Keeta, segunda conta e WhatsApp
     pedido("a3148456", 3, [["Burger Fresh", 1, 22.9]], { origem: "keeta" as PedidoAdmin["origem"], cliente_id: null, origem_codigo: "8456", cliente_nome: "Diego Ramos", pronto_estimado_em: daqui(17) }),
+    pedido("b5248458", 2, [["Frango Grill", 2, 27.9]], { origem: "balcao", cliente_id: null, cliente_nome: "Mesa do João", pagamento_metodo: "dinheiro", pronto_estimado_em: daqui(18) }),
     pedido("a4248457", 5, [["Brownie", 2, 12.9]], { canal: "whatsapp" as PedidoAdmin["canal"], cliente_nome: "Aline Barros", pronto_estimado_em: daqui(15) }),
     // Prontos: entrega própria, iFood com entrega da loja e retirada no balcão
     pedido("f6a58449", 19, [["Burger da Casa", 1, 49.9]], { ...ifood("entrega", "b", "8449"), status: "finalizado", cliente_nome: "Fernanda Oliveira", pronto_em: ha(3) }),

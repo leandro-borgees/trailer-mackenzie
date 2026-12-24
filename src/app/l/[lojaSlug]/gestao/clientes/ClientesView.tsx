@@ -228,7 +228,7 @@ export function ClientesView({
     } catch (err) {
       setManuais(anterior);
       console.error(err);
-      mostrarToast("Não deu pra remover o cliente. Tente de novo.", "erro");
+      mostrarToast((err as { code?: string }).code === "23503" ? "Este cliente tem fiado no Caixa e não pode ser removido." : "Não deu pra remover o cliente. Tente de novo.", "erro");
     }
   }
 

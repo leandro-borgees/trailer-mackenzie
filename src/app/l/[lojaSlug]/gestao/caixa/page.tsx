@@ -17,7 +17,7 @@ export default async function PaginaCaixa({ params }: { params: Promise<{ lojaSl
       <div className="space-y-6">
         <PageHeader title="Caixa" description="Venda no balcão, abertura e fechamento do caixa e fiado." />
         {dados ? (
-          <Caixa lojaId={loja.id} dados={dados} produtos={produtos.filter((p) => p.ativo && p.disponivel_hoje)} />
+          <Caixa lojaId={loja.id} lojaSlug={lojaSlug} nomeLoja={loja.nome} dados={dados} produtos={produtos.filter((p) => p.ativo && p.disponivel_hoje)} />
         ) : (
           <p className="text-sm">Caixa indisponível por enquanto.</p>
         )}

@@ -1,6 +1,6 @@
 -- desfaz 2027-01-02_caixa_fiado.sql. Só antes de haver venda de balcão (os check falham se houver).
 drop trigger if exists pedidos_balcao_cancelado on pedidos;
-drop function if exists balcao_vender(uuid,uuid,jsonb,jsonb,numeric,text,uuid,boolean,numeric), balcao_cancelar(uuid), _balcao_ao_cancelar(),
+drop function if exists balcao_vender(uuid,uuid,jsonb,jsonb,numeric,text,uuid,boolean,numeric), balcao_cancelar(uuid,text), _balcao_ao_cancelar(),
   fiado_receber(uuid,uuid,numeric,text), caixa_fechar(uuid,numeric,text), caixa_movimentar(uuid,text,numeric,text), caixa_abrir(uuid,numeric), _caixa_aberto(uuid), _caixa_dinheiro(uuid);
 drop table if exists fiado_lancamentos, caixa_movimentos, caixa_sessoes;
 alter table pedidos drop column if exists balcao_chave;

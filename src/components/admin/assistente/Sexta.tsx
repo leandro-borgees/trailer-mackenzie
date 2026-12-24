@@ -2,6 +2,7 @@
 
 // O assistente puxando assunto: um cartão por vez, com o que merece atenção agora.
 // Nada é executado aqui; o botão só leva à tela certa.
+import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Sparkles, Volume2, VolumeX, X } from "lucide-react";
@@ -37,6 +38,8 @@ function saudacao() {
 
 export function Sexta({ lojaSlug }: { lojaSlug: string }) {
   const comConversa = useGestao()?.temAssistente;
+  // no Caixa o cartão cobriria o botão de registrar a venda
+  const noCaixa = usePathname()?.endsWith("/caixa");
   const [dados, setDados] = useState<Resposta | null>(null);
   const [adiados, setAdiados] = useState<Record<string, number>>({});
   const [voz, setVoz] = useState(false);
@@ -118,7 +121,7 @@ export function Sexta({ lojaSlug }: { lojaSlug: string }) {
         <Sparkles className="size-5" />
       </button>
     );
-  if (!mostrar) return null;
+  if (!mostrar || noCaixa) return null;
 
   const falar = () => {
     const novo = !voz;

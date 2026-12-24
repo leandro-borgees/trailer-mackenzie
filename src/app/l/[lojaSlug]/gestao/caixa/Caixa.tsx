@@ -7,18 +7,30 @@ import { Button } from "@/components/ui/shadcn/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
 import { FORMAS, dinheiroNaGaveta, dividir, porForma, somar, type Forma } from "@/lib/caixa/calculo";
 import type { DadosCaixa } from "@/lib/caixa/dados";
+import { buscarPedidosAdminSupabase } from "@/lib/data/pedidos-actions";
 import { formatDataHora, formatMoney } from "@/lib/format";
+import { imprimirComanda } from "@/lib/impressao/comanda";
 import { numeroDigitado } from "@/lib/numero";
 import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 import type { Produto, ProdutoTamanho } from "@/lib/types";
 
-type Linha = { chave: string; produtoId: string; tamanhoId: string | null; nome: string; preco: number; quantidade: number; opcoes: { opcao_id: string; quantidade: number }[] };
+// o carrinho guarda só o que foi escolhido; nome e preço vêm sempre do cardápio atual
+type Escolhido = { chave: string; produtoId: string; tamanhoId: string | null; quantidade: number; opcoes: { opcao_id: string; quantidade: number }[] };
+
+function detalhar(l: Escolhido, produtos: Produto[]) {
+  const p = produtos.find((x) => x.id === l.produtoId);
+  const t = p?.tamanhos.find((x) => x.id === l.tamanhoId);
+  if (!p || (l.tamanhoId && !t)) return null;
+  const extras = l.opcoes.map((e) => ({ o: p.grupos?.flatMap((g) => g.opcoes).find((o) => o.id === e.opcao_id), qtd: e.quantidade }));
+  if (extras.some((e) => !e.o?.disponivel)) return null;
+  return { ...l, nome: [p.nome, t?.nome, ...extras.map((e) => e.o!.nome)].filter(Boolean).join(", "), preco: somar([t?.preco ?? p.preco, ...extras.map((e) => e.o!.preco * e.qtd)]) };
+}
 
 const campo = "mt-1 h-11 w-full rounded-md border bg-card px-3 tabular-nums";
 const agora = () => new Date().toISOString();
 
-export function Caixa({ lojaId, dados, produtos }: { lojaId: string; dados: DadosCaixa; produtos: Produto[] }) {
+export function Caixa({ lojaId, lojaSlug, nomeLoja, dados, produtos }: { lojaId: string; lojaSlug: string; nomeLoja: string; dados: DadosCaixa; produtos: Produto[] }) {
   const router = useRouter();
   const [demo, setDemo] = useState(dados);
   const d = isSupabaseConfigured ? dados : demo;
@@ -38,6 +50,7 @@ export function Caixa({ lojaId, dados, produtos }: { lojaId: string; dados: Dado
       const { error } = await createClient().rpc(funcao, args);
       if (error) {
         setAviso(error.message);
+        router.refresh(); // o preço ou o caixa podem ter mudado
         return false;
       }
       router.refresh();
@@ -62,7 +75,7 @@ export function Caixa({ lojaId, dados, produtos }: { lojaId: string; dados: Dado
           O caixa está fechado. <button type="button" className="min-h-11 underline" onClick={() => setAba("caixa")}>Abrir o caixa</button>
         </p>
       )}
-      {aba === "vender" && <Vender lojaId={lojaId} d={d} produtos={produtos} ocupado={ocupado} executar={executar} setAviso={setAviso} />}
+      {aba === "vender" && <Vender lojaId={lojaId} lojaSlug={lojaSlug} nomeLoja={nomeLoja} d={d} produtos={produtos} ocupado={ocupado} executar={executar} setAviso={setAviso} />}
       {aba === "caixa" && <Gaveta lojaId={lojaId} d={d} gaveta={gaveta} ocupado={ocupado} executar={executar} />}
       {aba === "fiado" && <Fiado lojaId={lojaId} d={d} ocupado={ocupado} executar={executar} setAviso={setAviso} setDemo={setDemo} />}
     </div>
@@ -72,9 +85,9 @@ export function Caixa({ lojaId, dados, produtos }: { lojaId: string; dados: Dado
 type Executar = (funcao: string, args: Record<string, unknown>, simular: (x: DadosCaixa) => DadosCaixa) => Promise<boolean>;
 type Comum = { lojaId: string; d: DadosCaixa; ocupado: boolean; executar: Executar };
 
-function Vender({ lojaId, d, produtos, ocupado, executar, setAviso }: Comum & { produtos: Produto[]; setAviso: (t: string) => void }) {
+function Vender({ lojaId, lojaSlug, nomeLoja, d, produtos, ocupado, executar, setAviso }: Comum & { lojaSlug: string; nomeLoja: string; produtos: Produto[]; setAviso: (t: string) => void }) {
   const [busca, setBusca] = useState("");
-  const [linhas, setLinhas] = useState<Linha[]>([]);
+  const [linhas, setLinhas] = useState<Escolhido[]>([]);
   const [escolhendo, setEscolhendo] = useState<Produto | null>(null);
   const [forma, setForma] = useState<Forma>("dinheiro");
   const [segunda, setSegunda] = useState<Forma | "">("");
@@ -86,20 +99,29 @@ function Vender({ lojaId, d, produtos, ocupado, executar, setAviso }: Comum & { 
   // a mesma venda reenviada leva a mesma chave: o banco não cobra duas vezes
   const tentativa = useRef<{ assinatura: string; chave: string } | null>(null);
 
-  const total = somar(linhas.map((l) => l.preco * l.quantidade));
+  // item que saiu do cardápio some da conta
+  const itens = linhas.map((l) => detalhar(l, produtos)).filter((l) => l !== null);
+  const total = somar(itens.map((l) => l.preco * l.quantidade));
   const pagamentos = dividir(total, forma, numeroDigitado(valorPrimeira), segunda || null);
   const dinheiro = somar((pagamentos ?? []).filter((p) => p.forma === "dinheiro").map((p) => p.valor));
   const troco = numeroDigitado(recebido) - dinheiro;
   const temFiado = forma === "fiado" || segunda === "fiado";
 
-  function somarLinha(nova: Linha) {
+  function somarLinha(nova: Escolhido) {
     setLinhas((atual) =>
       atual.some((l) => l.chave === nova.chave) ? atual.map((l) => (l.chave === nova.chave ? { ...l, quantidade: l.quantidade + 1 } : l)) : [...atual, nova],
     );
   }
   function tocar(p: Produto) {
     if (p.tamanhos.length || p.grupos?.length) setEscolhendo(p);
-    else somarLinha({ chave: p.id, produtoId: p.id, tamanhoId: null, nome: p.nome, preco: p.preco, quantidade: 1, opcoes: [] });
+    else somarLinha({ chave: p.id, produtoId: p.id, tamanhoId: null, quantidade: 1, opcoes: [] });
+  }
+
+  const [ultima, setUltima] = useState<string | null>(null);
+  async function imprimir(id: string) {
+    const pedido = (await buscarPedidosAdminSupabase(lojaId)).find((p) => p.id === id);
+    if (pedido) await imprimirComanda(pedido, nomeLoja);
+    else setAviso("Não achei a venda para imprimir. Abra em Pedidos.");
   }
 
   async function vender() {
@@ -108,7 +130,7 @@ function Vender({ lojaId, d, produtos, ocupado, executar, setAviso }: Comum & { 
     if (dinheiro > 0 && recebido && troco < 0) return setAviso("O valor recebido é menor que o cobrado em dinheiro.");
     const args = {
       p_loja_id: lojaId,
-      p_itens: linhas.map((l) => ({ produto_id: l.produtoId, tamanho_id: l.tamanhoId, quantidade: l.quantidade, opcoes: l.opcoes })),
+      p_itens: itens.map((l) => ({ produto_id: l.produtoId, tamanho_id: l.tamanhoId, quantidade: l.quantidade, opcoes: l.opcoes })),
       p_pagamentos: pagamentos,
       p_total: total,
       p_nome: nome || d.clientes.find((c) => c.id === cliente)?.nome || null,
@@ -119,7 +141,8 @@ function Vender({ lojaId, d, produtos, ocupado, executar, setAviso }: Comum & { 
     const assinatura = JSON.stringify(args);
     if (tentativa.current?.assinatura !== assinatura) tentativa.current = { assinatura, chave: crypto.randomUUID() };
     const trocoFinal = dinheiro > 0 && recebido ? troco : 0;
-    const ok = await executar("balcao_vender", { ...args, p_chave: tentativa.current.chave }, (x) => {
+    const chave = tentativa.current.chave;
+    const ok = await executar("balcao_vender", { ...args, p_chave: chave }, (x) => {
       const id = crypto.randomUUID();
       const fiado = somar(pagamentos.filter((p) => p.forma === "fiado").map((p) => p.valor));
       return {
@@ -130,6 +153,19 @@ function Vender({ lojaId, d, produtos, ocupado, executar, setAviso }: Comum & { 
       };
     });
     if (!ok) return;
+    if (isSupabaseConfigured) {
+      // a chave identifica a venda: busca o id para a comanda
+      const { data } = await createClient().from("pedidos").select("id").eq("balcao_chave", chave).maybeSingle();
+      if (data) {
+        setUltima(data.id);
+        // mesma preferência da tela de Pedidos; marca como impresso para ela não repetir
+        if (!entregue && localStorage.getItem(`trailler:autoimprimir:${lojaSlug}`) === "1") {
+          const impressos: string[] = JSON.parse(localStorage.getItem(`trailler:impressos:${lojaSlug}`) ?? "[]");
+          localStorage.setItem(`trailler:impressos:${lojaSlug}`, JSON.stringify([...impressos, data.id].slice(-200)));
+          await imprimir(data.id);
+        }
+      }
+    }
     tentativa.current = null;
     setLinhas([]);
     setRecebido("");
@@ -160,8 +196,8 @@ function Vender({ lojaId, d, produtos, ocupado, executar, setAviso }: Comum & { 
 
       <Panel className="space-y-3 p-4">
         <p className="text-sm font-extrabold">Venda atual</p>
-        {linhas.length === 0 && <p className="text-sm text-muted-foreground">Toque num produto para começar.</p>}
-        {linhas.map((l) => (
+        {itens.length === 0 && <p className="text-sm text-muted-foreground">Toque num produto para começar.</p>}
+        {itens.map((l) => (
           <div key={l.chave} className="flex items-center gap-2 text-sm">
             <span className="min-w-0 flex-1">{l.nome}</span>
             {[-1, 1].map((n) => (
@@ -223,7 +259,8 @@ function Vender({ lojaId, d, produtos, ocupado, executar, setAviso }: Comum & { 
           <input type="checkbox" className="h-5 w-5" checked={entregue} onChange={(e) => setEntregue(e.target.checked)} />
           Já entreguei (não vai para a fila de preparo)
         </label>
-        <Button className="min-h-11 w-full" disabled={ocupado || !d.sessao || linhas.length === 0} onClick={vender}>
+        {ultima && <Button variant="outline" className="min-h-11 w-full" onClick={() => imprimir(ultima)}>Imprimir comanda da última venda</Button>}
+        <Button className="min-h-11 w-full" disabled={ocupado || !d.sessao || itens.length === 0} onClick={vender}>
           {ocupado ? "Registrando..." : `Registrar venda · ${formatMoney(total)}`}
         </Button>
       </Panel>
@@ -233,7 +270,7 @@ function Vender({ lojaId, d, produtos, ocupado, executar, setAviso }: Comum & { 
   );
 }
 
-function Escolha({ produto, fechar, adicionar }: { produto: Produto; fechar: () => void; adicionar: (l: Linha) => void }) {
+function Escolha({ produto, fechar, adicionar }: { produto: Produto; fechar: () => void; adicionar: (l: Escolhido) => void }) {
   const [tamanho, setTamanho] = useState<ProdutoTamanho | null>(produto.tamanhos[0] ?? null);
   const [qtd, setQtd] = useState<Record<string, number>>({});
   const grupos = produto.grupos ?? [];
@@ -278,8 +315,6 @@ function Escolha({ produto, fechar, adicionar }: { produto: Produto; fechar: () 
               chave: [produto.id, tamanho?.id, ...escolhidas.map((o) => `${o.id}x${qtd[o.id]}`)].join("|"),
               produtoId: produto.id,
               tamanhoId: tamanho?.id ?? null,
-              nome: [produto.nome, tamanho?.nome, ...escolhidas.map((o) => o.nome)].filter(Boolean).join(", "),
-              preco,
               quantidade: 1,
               opcoes: escolhidas.map((o) => ({ opcao_id: o.id, quantidade: qtd[o.id] })),
             })
@@ -298,6 +333,8 @@ function Gaveta({ lojaId, d, gaveta, ocupado, executar }: Comum & { gaveta: numb
   const [motivo, setMotivo] = useState("");
   const [contado, setContado] = useState("");
   const [cancelando, setCancelando] = useState<string | null>(null);
+  const [confirmarFechar, setConfirmarFechar] = useState(false);
+  const contadoValido = /^\s*\d[\d.]*(,\d{1,2})?\s*$/.test(contado);
 
   const abrir = async () => {
     const v = numeroDigitado(valor);
@@ -321,8 +358,8 @@ function Gaveta({ lojaId, d, gaveta, ocupado, executar }: Comum & { gaveta: numb
     }));
     if (ok) setContado("");
   };
-  const cancelar = async (id: string) => {
-    await executar("balcao_cancelar", { p_pedido_id: id }, (x) => ({
+  const cancelar = async (id: string, destino: "retorno" | "perda") => {
+    await executar("balcao_cancelar", { p_pedido_id: id, p_destino: destino }, (x) => ({
       ...x,
       vendas: x.vendas.map((v) => (v.id === id ? { ...v, status: "cancelado" } : v)),
       movimentos: [...x.movimentos.filter((m) => m.id.startsWith(id)).map((m) => ({ ...m, id: "e" + m.id, tipo: "estorno" as const, valor: -m.valor })), ...x.movimentos],
@@ -356,9 +393,12 @@ function Gaveta({ lojaId, d, gaveta, ocupado, executar }: Comum & { gaveta: numb
               <Button variant="outline" className="min-h-11 sm:col-span-2" disabled={ocupado || !valor.trim() || !motivo.trim()} onClick={movimentar}>Lançar</Button>
             </div>
             <div className="space-y-2 border-t pt-3">
-              <label className="block text-sm font-medium">Fechar: quanto você contou em dinheiro? (R$)<input inputMode="decimal" value={contado} onChange={(e) => setContado(e.target.value)} className={campo} /></label>
-              {contado.trim() && <p className="text-sm font-bold">Diferença: {formatMoney(somar([numeroDigitado(contado), -gaveta]))}</p>}
-              <Button className="min-h-11" disabled={ocupado || !contado.trim()} onClick={fechar}>Fechar caixa</Button>
+              <label className="block text-sm font-medium">Fechar: quanto você contou em dinheiro? (R$)<input inputMode="decimal" value={contado} onChange={(e) => { setContado(e.target.value); setConfirmarFechar(false); }} className={campo} /></label>
+              {contado.trim() && !contadoValido && <p className="text-sm font-semibold">Digite só o valor, como 155,80.</p>}
+              {contadoValido && <p className="text-sm font-bold">Diferença: {formatMoney(somar([numeroDigitado(contado), -gaveta]))}</p>}
+              <Button className="min-h-11" disabled={ocupado || !contadoValido} onClick={() => (confirmarFechar ? fechar() : setConfirmarFechar(true))}>
+                {confirmarFechar ? "Confirmar fechamento (não dá para desfazer)" : "Fechar caixa"}
+              </Button>
             </div>
           </>
         )}
@@ -377,6 +417,7 @@ function Gaveta({ lojaId, d, gaveta, ocupado, executar }: Comum & { gaveta: numb
 
       <Panel className="space-y-2 p-4">
         <p className="text-sm font-extrabold">Últimas vendas do balcão</p>
+        <p className="text-xs text-muted-foreground">Estas vendas não entram em Financeiro &gt; Receita nem em Resultado e caixa.</p>
         {d.vendas.length === 0 && <p className="text-sm text-muted-foreground">Nenhuma venda ainda.</p>}
         {d.vendas.map((v) => (
           <div key={v.id} className="flex flex-wrap items-center gap-2 border-t py-2 text-sm">
@@ -387,7 +428,12 @@ function Gaveta({ lojaId, d, gaveta, ocupado, executar }: Comum & { gaveta: numb
             <span className={v.status === "cancelado" ? "tabular-nums line-through" : "font-bold tabular-nums"}>{formatMoney(v.total)}</span>
             {v.status !== "cancelado" &&
               (cancelando === v.id ? (
-                <Button variant="destructive" className="min-h-11" disabled={ocupado} onClick={() => cancelar(v.id)}>Confirmar cancelamento</Button>
+                <div className="flex w-full flex-wrap items-center gap-2">
+                  {v.metodo !== "dinheiro" && v.metodo !== "fiado" && <p className="w-full text-xs font-semibold">O que foi pago em Pix ou cartão você devolve na maquininha ou no banco.</p>}
+                  <Button variant="destructive" className="min-h-11" disabled={ocupado} onClick={() => cancelar(v.id, "retorno")}>Cancelar e voltar ao estoque</Button>
+                  <Button variant="outline" className="min-h-11" disabled={ocupado} onClick={() => cancelar(v.id, "perda")}>Cancelar como perda</Button>
+                  <Button variant="ghost" className="min-h-11" onClick={() => setCancelando(null)}>Voltar</Button>
+                </div>
               ) : (
                 <Button variant="ghost" className="min-h-11" onClick={() => setCancelando(v.id)}>Cancelar</Button>
               ))}

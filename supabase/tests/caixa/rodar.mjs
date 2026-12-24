@@ -152,6 +152,41 @@ ok("cliente com fiado não pode ser apagado", !!(await erro(() => db.query(`dele
 ok("admin não grava direto nas tabelas", !!(await erro(async () => { try { await db.query("set role authenticated"); await db.query(`update caixa_sessoes set valor_inicial = 0`); } finally { await db.query("reset role"); } })));
 await db2.end(); await db3.end();
 
+grupo("estoque no cancelamento");
+const estoque = () => um(`select saldo from estoque_produtos where produto_id='${PRATO}'`).then(Number);
+const carne = () => um(`select saldo from ingredientes where id='${g}'`).then(Number);
+let e0 = await estoque(), k0 = await carne();
+const va = await vender(), vb = await vender({ p_itens: [{ produto_id: COMBO, quantidade: 1 }], p_pagamentos: [{ forma: "pix", valor: 50 }], p_total: 50 });
+await chamar(ADM1, "balcao_cancelar", { p_pedido_id: va.data.id });
+await chamar(ADM1, "balcao_cancelar", { p_pedido_id: vb.data.id });
+ok("cancelar devolve produto e ingrediente", (await estoque()) === e0 && (await carne()) === k0, [await estoque(), e0, await carne(), k0]);
+const vc = await vender();
+ok("perda não devolve", (await chamar(ADM1, "balcao_cancelar", { p_pedido_id: vc.data.id, p_destino: "perda" })).error === null && (await estoque()) === e0 - 1);
+
+grupo("mesmo preço do site (tamanho, adicional, promoção, ficha)");
+const [PZ, TAM, GRP, OPC] = [50, 51, 52, 53].map(id);
+await db.exec(`
+  insert into produtos (id, loja_id, nome, preco, categoria) values ('${PZ}','${L}','Suco',10,'Bebidas');
+  insert into produto_tamanhos (id, produto_id, nome, preco) values ('${TAM}','${PZ}','500 ml',17.99);
+  insert into produto_grupos (id, produto_id, nome, minimo, maximo) values ('${GRP}','${PZ}','Extra',1,3);
+  insert into produto_opcoes (id, grupo_id, nome, preco) values ('${OPC}','${GRP}','Gengibre',2.35);
+  insert into promocoes (loja_id, nome, escopo, percentual, produto_id) values ('${L}','Oferta','produto',33,'${PZ}');
+  insert into produto_ficha (produto_id, loja_id, ativa) values ('${PZ}','${L}',true);
+  insert into ficha_linhas (loja_id, produto_id, tamanho_id, ingrediente_id, quantidade) values ('${L}','${PZ}','${TAM}','${g}',7);
+  insert into ficha_linhas (loja_id, produto_id, opcao_id, ingrediente_id, quantidade) values ('${L}','${PZ}','${OPC}','${g}',3);
+`);
+const carrinho = [{ produto_id: PZ, tamanho_id: TAM, quantidade: 3, opcoes: [{ opcao_id: OPC, quantidade: 2 }] }, { produto_id: PRATO, quantidade: 1 }];
+const doSite = await um(`select _criar_pedido_core('${C1}','${L}',$1,'mercado_pago','pix')`, [JSON.stringify(carrinho)]);
+const totalSite = Number(await um(`select valor_total from pedidos where id='${doSite}'`));
+k0 = await carne();
+const par = await vender({ p_itens: carrinho, p_total: totalSite, p_pagamentos: [{ forma: "pix", valor: totalSite }] });
+const linhas = (p) => q(`select produto_id, tamanho_id, quantidade, preco_no_momento, preco_original, opcoes::text from pedido_itens where pedido_id='${p}' order by produto_id`);
+ok("total igual ao do site", par.error === null && Number(par.data.total) === totalSite, [par, totalSite]);
+ok("itens iguais aos do site", JSON.stringify(await linhas(par.data.id)) === JSON.stringify(await linhas(doSite)));
+ok("ficha com tamanho e adicional baixa", (await carne()) === k0 - (7 * 3 + 3 * 2 * 3), [k0, await carne()]);
+ok("complemento obrigatório vale no balcão", /complementos/.test((await vender({ p_itens: [{ produto_id: PZ, tamanho_id: TAM, quantidade: 1 }] })).error));
+await db.exec(`update estoque_reservas set expira_em = now() - interval '1 minute'`);
+
 grupo("pedido do site continua igual");
 const site = await um(`select _criar_pedido_core('${C1}','${L}','[{"produto_id":"${PRATO}","quantidade":1}]','mercado_pago','pix')`);
 const saldoAntes = Number(await um(`select saldo from estoque_produtos where produto_id='${PRATO}'`));
