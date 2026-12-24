@@ -550,7 +550,7 @@ function Gaveta({ lojaId, d, gaveta, ocupado, executar }: Comum & { gaveta: numb
 
       <Panel className="space-y-2 p-4">
         <p className="text-sm font-extrabold">Últimas vendas do balcão</p>
-        <p className="text-xs text-muted-foreground">Estas vendas não entram em Financeiro &gt; Receita nem em Resultado e caixa.</p>
+        <p className="text-xs text-muted-foreground">Estas vendas aparecem em Relatórios e Resultado, mas não em Financeiro &gt; Receita.</p>
         {d.vendas.length === 0 && <p className="text-sm text-muted-foreground">Nenhuma venda ainda.</p>}
         {d.vendas.map((v) => (
           <div key={v.id} className="flex flex-wrap items-center gap-2 border-t py-2 text-sm">
