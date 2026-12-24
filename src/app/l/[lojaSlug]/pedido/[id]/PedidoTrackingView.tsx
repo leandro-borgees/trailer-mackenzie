@@ -18,6 +18,7 @@ import { cn } from "@/lib/cn";
 import type { PedidoComItens, StatusPedido } from "@/lib/types";
 import { ehEntregaPropria, formatarEndereco, type EntregaStatus } from "@/lib/entrega/pedido";
 import { AvisoDoPedido, RastreioEntrega } from "./RastreioEntrega";
+import { AvaliarPedido } from "@/components/cliente/AvaliarPedido";
 import { entregaIfoodAtiva, rotuloEntregaIfood } from "@/lib/ifood/shipping-tipos";
 
 const mensagens: Record<string, string> = {
@@ -249,6 +250,8 @@ export function PedidoTrackingView({
                 </div>
               </section>
             )}
+
+            {pedido.status === "retirado" && <AvaliarPedido pedidoId={pedido.id} clienteId={pedido.cliente_id ?? null} />}
 
             <Link href={href("/cardapio")} className={cn(botaoPrincipal, "w-full")}>
               Voltar ao cardápio

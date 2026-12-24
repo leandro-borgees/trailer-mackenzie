@@ -26,7 +26,11 @@ const OUTROS = "Outros";
 const semAcento = (t: string) => t.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 const comportamento = (): ScrollBehavior => (window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
 
+import { NotasDaLoja } from "@/components/cliente/NotasDaLoja";
+import type { ResumoAvaliacoes } from "@/lib/avaliacoes/tipos";
+
 interface CardapioClientProps {
+  avaliacoes?: ResumoAvaliacoes | null;
   produtos: Produto[];
   nome: string | null;
   aberta: boolean;
@@ -44,6 +48,7 @@ export function CardapioClient({
   proximoHorario,
   tempoPreparo,
   enderecoResumo,
+  avaliacoes,
   telefone,
   comEntrega,
   recebePagamento = true,
@@ -125,6 +130,7 @@ export function CardapioClient({
               {aberta && <span>~{tempoPreparo} min</span>}
               <span>{comEntrega ? "Retirada ou entrega" : "Retirada no local"}</span>
             </p>
+            {avaliacoes && <NotasDaLoja resumo={avaliacoes} />}
             {temInfo && (
               <button type="button" onClick={() => setInfoAberta((v) => !v)} aria-expanded={infoAberta} className="mt-1 flex min-h-11 items-center text-[0.85rem] font-extrabold text-navy underline underline-offset-4">
                 Informações da loja

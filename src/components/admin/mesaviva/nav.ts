@@ -126,6 +126,7 @@ export function gruposNav(lojaSlug: string): AdminNavGroup[] {
             { href: `${base}/marketing`, label: "Campanhas", titulo: "Campanhas", exact: true },
             { href: `${base}/marketing/conteudo`, label: "Criar post", titulo: "Criar post para redes sociais" },
             { href: `${base}/marketing/sorteios`, label: "Sorteios", titulo: "Sorteios" },
+            { href: `${base}/marketing/avaliacoes`, label: "Avaliações", titulo: "Avaliações dos clientes" },
           ],
         }),
         um("/integracoes", "Integrações", Plug, {

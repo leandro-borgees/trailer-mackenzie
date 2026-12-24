@@ -9,6 +9,7 @@ import { getLojaPorSlug } from "@/lib/data/lojas";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 import { lojaRecebePagamento } from "@/lib/pagamento/configuracao";
 import { viewportCliente } from "@/components/cliente/viewport";
+import { getAvaliacoesPublicas } from "@/lib/avaliacoes/dados";
 import { CardapioClient } from "./CardapioClient";
 
 // O cardápio é público — navegar e montar o carrinho não exige login, só
@@ -33,6 +34,7 @@ export default async function Cardapio({ params }: { params: Promise<{ lojaSlug:
   // mesma regra da tela de pagamento: entrega só aparece se a loja ligou, é própria e tem localização
   const comEntrega = (modoDemo && loja.id !== ID_VAZIO) || !!cfgEntrega && cfgEntrega.entrega_ativa && cfgEntrega.entrega_modo === "propria" && cfgEntrega.loja_lat != null;
 
+  const avaliacoes = await getAvaliacoesPublicas(loja.id);
   const e = dados?.endereco;
   const enderecoResumo = e?.logradouro
     ? [[e.logradouro, e.numero].filter(Boolean).join(", "), e.bairro, e.cidade].filter(Boolean).join(" · ")
@@ -49,6 +51,7 @@ export default async function Cardapio({ params }: { params: Promise<{ lojaSlug:
       proximoHorario={proximoHorario}
       tempoPreparo={tempoPreparo}
       enderecoResumo={enderecoResumo}
+      avaliacoes={avaliacoes}
       telefone={dados?.telefone || null}
       comEntrega={comEntrega}
     />

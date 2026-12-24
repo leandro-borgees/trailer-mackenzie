@@ -759,3 +759,6 @@ Checklist recebido no chamado 38307465. Feito: foto de produto e de complemento 
 - Migration `migrations-pendentes/2026-12-31_sorteios.sql` NÃO aplicada (sem ela a tela só mostra a prévia). Teste: `supabase/tests/sorteios/rodar.mjs` (9 casos).
 - Avisos proativos: regras fixas sem modelo (`src/lib/assistente/avisos.ts`, `/api/avisos`, `Sexta.tsx`); nada executa sozinho.
 - Pendente no radar: avaliações de pedido, fidelidade/cupom, paridade com o Consumer (`docs/comparativo-consumer.md`, local) e divulgação no Instagram (`docs/divulgacao.md`).
+
+## Avaliações do pedido (23/12/2026) — commit local, NÃO publicado
+Cliente avalia pedido retirado; média no cardápio; Marketing > Avaliações (loja só esconde o texto). Migration `migrations-pendentes/2026-12-31_avaliacoes.sql` NÃO aplicada. Teste: `supabase/tests/avaliacoes/rodar.mjs` (16 casos). Paridade com o Consumer: mesas e garçom fora (decisão do dono).
