@@ -10,12 +10,12 @@ import { getCustosDoPedido, getCustosPorItem } from "@/lib/data/operacao";
 import { margemPor } from "@/lib/operacao/analise";
 import { addDias, dataSP, inicioDoDiaSPemUTC } from "@/lib/fuso";
 import { nomeOrigem } from "@/lib/integracoes/origens";
-import { formatMoney } from "@/lib/format";
+import { formatMoney, plural } from "@/lib/format";
 
 export default async function RelatorioMargem({ params, searchParams }: { params: Promise<{ lojaSlug: string }>; searchParams: Promise<{ dias?: string }> }) {
   const { lojaSlug } = await params;
   const q = (await searchParams).dias;
-  const dias = q === "7" || q === "90" ? Number(q) : 30;
+  const dias = q === "1" || q === "7" || q === "90" ? Number(q) : 30;
   const loja = await getLojaPorSlug(lojaSlug);
   if (!loja) notFound();
 
@@ -39,7 +39,7 @@ export default async function RelatorioMargem({ params, searchParams }: { params
           description="Receita dos itens menos o custo gravado na venda, as taxas informadas e o que a entrega custou além do frete cobrado. Não desconta mão de obra."
           action={<BaixarCsv nome={`margem-${dias}-dias`} linhas={csv} />}
         />
-        <Chips ativo={String(dias)} itens={[7, 30, 90].map((d) => ({ id: String(d), rotulo: `${d} dias`, href: `?dias=${d}` }))} />
+        <Chips ativo={String(dias)} itens={[1, 7, 30, 90].map((d) => ({ id: String(d), rotulo: d === 1 ? "Hoje" : `${d} dias`, href: `?dias=${d}` }))} />
         <div className="grid gap-6 2xl:grid-cols-3">
           {grupos.map((g) => (
             <Bloco key={g.titulo} titulo={g.titulo}>
@@ -56,7 +56,7 @@ export default async function RelatorioMargem({ params, searchParams }: { params
                         l.margem === null ? "sem custo registrado" : `custo cobre ${Math.round(l.cobertura * 100)}% · margem ${Math.round((l.margem / l.receitaComCusto) * 100)}%`,
                         l.taxas ? `taxas ${formatMoney(l.taxas)}` : "",
                         l.entrega ? `entrega ${formatMoney(l.entrega)}` : "",
-                        l.semTaxa ? `${l.semTaxa} pedido(s) sem taxa informada` : "",
+                        l.semTaxa ? `${plural(l.semTaxa, "pedido", "pedidos")} sem taxa informada` : "",
                       ].filter(Boolean).join(" · ")}
                       fim={l.margem === null ? "custo não informado" : formatMoney(l.margem)}
                       erro={l.margem !== null && l.margem < 0}

@@ -8,7 +8,7 @@ import { getLojaPorSlug } from "@/lib/data/lojas";
 import { getBaseDeClientes } from "@/lib/data/clientes-base";
 import { SEGMENTOS, segmento, type Segmento, coortes, intervaloMedioDias } from "@/lib/operacao/analise";
 import { nomeOrigem } from "@/lib/integracoes/origens";
-import { formatMoney } from "@/lib/format";
+import { formatMoney, plural } from "@/lib/format";
 
 export default async function RelatorioClientes({ params, searchParams }: { params: Promise<{ lojaSlug: string }>; searchParams: Promise<{ canal?: string }> }) {
   const { lojaSlug } = await params;
@@ -34,7 +34,7 @@ export default async function RelatorioClientes({ params, searchParams }: { para
           itens={[
             { rotulo: "Clientes", valor: base.length },
             { rotulo: "Voltaram a comprar", valor: base.length ? `${Math.round((voltaram.length / base.length) * 100)}%` : "—", detalhe: `${voltaram.length} com 2 pedidos ou mais` },
-            { rotulo: "Intervalo entre pedidos", valor: intervalo === null ? "—" : `${Math.round(intervalo)} dias`, detalhe: "média de quem voltou" },
+            { rotulo: "Intervalo entre pedidos", valor: intervalo === null ? "—" : plural(Math.round(intervalo), "dia", "dias"), detalhe: "média de quem voltou" },
             { rotulo: "Gasto médio por cliente", valor: base.length ? formatMoney(total / base.length) : "—" },
           ]}
         />
@@ -44,7 +44,7 @@ export default async function RelatorioClientes({ params, searchParams }: { para
           ) : (
             <ul className={listaCls}>
               {coortes(base).map((g) => (
-                <Linha key={g.mes} titulo={g.mes.split("-").reverse().join("/")} detalhe={`${g.clientes} clientes · ${g.voltaram} voltaram (${Math.round((g.voltaram / g.clientes) * 100)}%)`} fim={formatMoney(g.total)} />
+                <Linha key={g.mes} titulo={g.mes.split("-").reverse().join("/")} detalhe={`${plural(g.clientes, "cliente", "clientes")} · ${plural(g.voltaram, "voltou", "voltaram")} (${Math.round((g.voltaram / g.clientes) * 100)}%)`} fim={formatMoney(g.total)} />
               ))}
             </ul>
           )}
@@ -64,7 +64,7 @@ export default async function RelatorioClientes({ params, searchParams }: { para
             ) : (
               <ul className={listaCls}>
                 {maiores.map((c) => (
-                  <Linha key={c.id} titulo={c.nome} detalhe={<><NomeCanal texto={nomeOrigem(c.origem)} />{` · ${c.pedidos} pedidos`}</>} fim={formatMoney(c.total)} />
+                  <Linha key={c.id} titulo={c.nome} detalhe={<><NomeCanal texto={nomeOrigem(c.origem)} />{` · ${plural(c.pedidos, "pedido", "pedidos")}`}</>} fim={formatMoney(c.total)} />
                 ))}
               </ul>
             )}

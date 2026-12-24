@@ -12,7 +12,7 @@ import { formatMoney } from "@/lib/format";
 export default async function RelatorioEstoque({ params, searchParams }: { params: Promise<{ lojaSlug: string }>; searchParams: Promise<{ dias?: string }> }) {
   const { lojaSlug } = await params;
   const { dias: q } = await searchParams;
-  const dias = q === "7" || q === "30" ? Number(q) : 15;
+  const dias = q === "1" || q === "7" ? Number(q) : 30;
   const loja = await getLojaPorSlug(lojaSlug);
   if (!loja) notFound();
 
@@ -35,7 +35,7 @@ export default async function RelatorioEstoque({ params, searchParams }: { param
           description="Do que as movimentações registraram no período. Valores pelo custo atual do ingrediente (estimativa)."
           action={<BaixarCsv nome="consumo-estoque" linhas={[["Item", "Consumo por venda (unidade base)", "Perdas (unidade base)", "Saldo (unidade base)"], ...linhas.map((l) => [l.nome, l.vendido, l.perdido, l.saldo])]} />}
         />
-        <Chips ativo={String(dias)} itens={[7, 15, 30].map((d) => ({ id: String(d), rotulo: `${d} dias`, href: `?dias=${d}` }))} />
+        <Chips ativo={String(dias)} itens={[1, 7, 30].map((d) => ({ id: String(d), rotulo: d === 1 ? "Hoje" : `${d} dias`, href: `?dias=${d}` }))} />
         <div className="grid gap-6 lg:grid-cols-2">
           <Bloco titulo="Consumo por venda">
             {linhas.every((l) => !l.vendido) ? (

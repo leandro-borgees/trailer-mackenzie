@@ -10,11 +10,12 @@ import { modalidade, rotuloModalidade } from "@/lib/pedidos/expedicao";
 import { numeroDoPedido, tempos } from "@/lib/operacao/visoes";
 import { addDias, dataSP, inicioDoDiaSPemUTC } from "@/lib/fuso";
 import { nomeOrigem } from "@/lib/integracoes/origens";
-import { formatMoney } from "@/lib/format";
+import { formatMoney, plural } from "@/lib/format";
 
 export default async function RelatorioEntregas({ params, searchParams }: { params: Promise<{ lojaSlug: string }>; searchParams: Promise<{ dias?: string }> }) {
   const { lojaSlug } = await params;
-  const dias = (await searchParams).dias === "7" ? 7 : 30;
+  const q = (await searchParams).dias;
+  const dias = q === "1" || q === "7" ? Number(q) : 30;
   const loja = await getLojaPorSlug(lojaSlug);
   if (!loja) notFound();
 
@@ -37,7 +38,7 @@ export default async function RelatorioEntregas({ params, searchParams }: { para
       ) : (
         <ul className={listaCls}>
           {itens.map(([nome, g]) => (
-            <Linha key={nome} titulo={<NomeCanal texto={nome} />} detalhe={`${g.pedidos} ${g.pedidos === 1 ? "entrega" : "entregas"}`} fim={formatMoney(g.total)} />
+            <Linha key={nome} titulo={<NomeCanal texto={nome} />} detalhe={plural(g.pedidos, "entrega", "entregas")} fim={formatMoney(g.total)} />
           ))}
         </ul>
       )}
@@ -52,7 +53,7 @@ export default async function RelatorioEntregas({ params, searchParams }: { para
     <AppShell lojaSlug={lojaSlug} nomeLoja={loja.nome}>
       <div className="space-y-6">
         <PageHeader title="Relatório de entregas" action={<BaixarCsv nome={`entregas-${dias}-dias`} linhas={csv} />} />
-        <Chips ativo={String(dias)} itens={[7, 30].map((d) => ({ id: String(d), rotulo: `${d} dias`, href: `?dias=${d}` }))} />
+        <Chips ativo={String(dias)} itens={[1, 7, 30].map((d) => ({ id: String(d), rotulo: d === 1 ? "Hoje" : `${d} dias`, href: `?dias=${d}` }))} />
         <Indicadores
           itens={[
             { rotulo: "Entregas", valor: entregas.length },

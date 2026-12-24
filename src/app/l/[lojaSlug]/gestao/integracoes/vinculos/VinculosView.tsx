@@ -10,6 +10,7 @@ import { FUNDO_SITUACAO, PageHeader, Panel, type Situacao } from "@/components/a
 import { Button } from "@/components/ui/shadcn/button";
 import { Input } from "@/components/ui/shadcn/input";
 import { cn } from "@/lib/cn";
+import { plural } from "@/lib/format";
 import { useToast } from "@/components/ui/toast/toast-context";
 import type { VinculosDaConta, PendenciaItem } from "@/lib/integracoes/vinculos";
 
@@ -150,7 +151,7 @@ export function VinculosView({
                 <div key={k} className={LINHA}>
                   <Campo rotulo="Item externo">
                     <p className="font-semibold text-admin-foreground">{p.nome}</p>
-                    <p className="text-xs text-admin-muted-foreground">{p.pedidos} pedido(s), {p.quantidade} un.</p>
+                    <p className="text-xs text-admin-muted-foreground">{plural(p.pedidos, "pedido", "pedidos")}, {p.quantidade} un.</p>
                     {p.itemExternoId ? <p className="break-all text-xs text-admin-muted-foreground">Código no marketplace: {p.itemExternoId}</p> : <p className="text-xs text-admin-warning-foreground">Sem código do marketplace: só dá para regularizar o pedido item a item.</p>}
                   </Campo>
                   <Campo rotulo="Produto local">

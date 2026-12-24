@@ -14,6 +14,7 @@ import { Estacoes } from "@/components/admin/visoes/Estacoes";
 import { getEstacoes } from "@/lib/data/operacao";
 import { Bloco, Chips, Linha, Vazio, listaCls } from "@/components/admin/visoes/blocos";
 import { dataSP } from "@/lib/fuso";
+import { plural } from "@/lib/format";
 
 export default async function Producao({ params, searchParams }: { params: Promise<{ lojaSlug: string }>; searchParams: Promise<{ estacao?: string }> }) {
   const { lojaSlug } = await params;
@@ -41,10 +42,10 @@ export default async function Producao({ params, searchParams }: { params: Promi
     <AppShell lojaSlug={lojaSlug} nomeLoja={loja.nome}>
     <div className="space-y-6">
       <AtualizaSozinho />
-      <PageHeader title="Produção" description="O que a cozinha precisa fazer agora. Atualiza sozinho; marcar pronto continua na fila de Pedidos." action={<BaixarCsv nome="itens-a-preparar" linhas={[["Quantidade", "Item", "Detalhes", "Pedidos"], ...itens.map((i) => [i.quantidade, i.nome, i.detalhes.join(" · "), i.pedidos.length])]} />} />
+      <PageHeader title="Produção" description="Atualiza sozinho. Marque como pronto na fila de Pedidos." action={<BaixarCsv nome="itens-a-preparar" linhas={[["Quantidade", "Item", "Detalhes", "Pedidos"], ...itens.map((i) => [i.quantidade, i.nome, i.detalhes.join(" · "), i.pedidos.length])]} />} />
       <Indicadores
         itens={[
-          { rotulo: "Em preparo agora", valor: preparo.length, detalhe: `${itens.reduce((s, i) => s + i.quantidade, 0)} itens` },
+          { rotulo: "Em preparo agora", valor: preparo.length, detalhe: plural(itens.reduce((s, i) => s + i.quantidade, 0), "item", "itens") },
           { rotulo: "Atrasados agora", valor: atrasados.length, situacao: atrasados.length ? "erro" : undefined },
           { rotulo: "Do pedido ao pronto, hoje", valor: tempo.mediana === null ? "—" : `${tempo.mediana} min`, detalhe: tempo.amostra ? `mediana de ${tempo.amostra}; 9 em 10 em até ${tempo.p90} min` : "sem horários hoje" },
         ]}

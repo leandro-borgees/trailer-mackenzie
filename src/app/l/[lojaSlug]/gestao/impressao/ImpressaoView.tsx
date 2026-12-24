@@ -23,6 +23,7 @@ import {
 import { montarComandaEscPos } from "@/lib/impressao/escpos";
 import { imprimirQz, listarImpressoras, MSG_QZ_OFF } from "@/lib/impressao/qz";
 import { cn } from "@/lib/cn";
+import { plural } from "@/lib/format";
 import type { PedidoAdmin } from "@/lib/types";
 
 const pedidoExemplo: PedidoAdmin = {
@@ -120,7 +121,7 @@ export function ImpressaoView({ nomeLoja }: { nomeLoja: string }) {
       setImpressoras(lista);
       const escolhida = impressora && lista.includes(impressora) ? impressora : lista.includes(padrao) ? padrao : (lista[0] ?? "");
       escolherImpressora(escolhida);
-      setAvisoQz({ tipo: "ok", texto: lista.length ? `${lista.length} impressora(s) encontrada(s).` : "Nenhuma impressora encontrada." });
+      setAvisoQz({ tipo: "ok", texto: lista.length ? `${plural(lista.length, "impressora encontrada", "impressoras encontradas")}.` : "Nenhuma impressora encontrada." });
     } catch (e) {
       setAvisoQz({ tipo: "erro", texto: e instanceof Error ? e.message : MSG_QZ_OFF });
     } finally {

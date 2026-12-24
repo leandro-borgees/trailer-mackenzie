@@ -36,6 +36,7 @@ import { Switch } from "@/components/ui/shadcn/switch";
 import { cn } from "@/lib/cn";
 import { SimboloMesaViva } from "@/components/ui/SimboloMesaViva";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
+import { Sexta } from "@/components/admin/assistente/Sexta";
 import { AvisoPagamento } from "@/components/admin/AvisoPagamento";
 import { marcarRolagem } from "@/lib/rolagem";
 import { EVENTO_ABRIR_ASSISTENTE, useGestao } from "./gestao-context";
@@ -144,7 +145,7 @@ function AbasArea({ abas, pathname, lateral }: { abas: AdminAba[]; pathname: str
         lateral && "lg:sticky lg:top-[88px] lg:flex-col lg:gap-0.5 lg:self-start lg:overflow-visible lg:rounded-xl lg:border lg:p-2",
       )}
     >
-      {abas.map((aba) => {
+      {abas.filter((a) => !a.oculta).map((aba) => {
         const ativo = abaAtiva(aba, pathname);
         const classe = cn(
           "flex min-h-11 shrink-0 items-center whitespace-nowrap border-b-[3px] px-3 text-sm font-bold focus-visible:-outline-offset-2",
@@ -414,8 +415,8 @@ export function AppShell({
     return lista;
   }, [grupos, aberto, onToggleAberto, sair, router]);
 
-  // Início, Pedidos, Cardápio
-  const barra = ["Visão geral", "Pedidos", "Cardápio"].map((l) => todos.find((i) => i.label === l)!);
+  // Início, Pedidos, Caixa, Cardápio
+  const barra = ["Visão geral", "Pedidos", "Caixa", "Cardápio"].map((l) => todos.find((i) => i.label === l)!);
   const naBarra = barra.some((a) => a.href === rota?.item.href);
 
   return (
@@ -429,7 +430,7 @@ export function AppShell({
       >
         <Link href={todos[0].href} className="flex min-h-11 shrink-0 items-center gap-2.5 text-navy no-underline md:hidden" aria-label="MesaViva, ir para o Início">
           <SimboloMesaViva className="size-7" />
-          <span className="text-[1.35rem] font-extrabold tracking-tight text-navy md:text-2xl">MesaViva</span>
+          <span className="text-[1.35rem] font-extrabold tracking-tight text-navy max-[419px]:hidden md:text-2xl">MesaViva</span>
         </Link>
         {/* no celular: segunda linha */}
         <div className="order-3 flex w-full min-w-0 items-center gap-2 md:order-none md:w-auto md:gap-3">
@@ -474,6 +475,7 @@ export function AppShell({
               <span className="hidden lg:inline">Assistente</span>
             </button>
           )}
+          {gestao && <Sexta lojaSlug={lojaSlug} />}
           <MenuUsuario nomeAdmin={nomeAdmin} nomeLoja={nomeLoja} />
         </div>
       </header>
@@ -531,7 +533,7 @@ export function AppShell({
 
       <nav
         aria-label="Navegação rápida"
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 gap-1 border-t border-admin-border bg-admin-card p-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 gap-1 border-t border-admin-border bg-admin-card p-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] md:hidden"
       >
         {barra.map((item) => {
           const ativo = item.href === rota?.item.href;
@@ -547,7 +549,7 @@ export function AppShell({
               )}
             >
               <Icon className="size-5" />
-              {item.label}
+              {item.label === "Visão geral" ? "Início" : item.label}
             </Link>
           );
         })}
@@ -572,7 +574,7 @@ export function AppShell({
               <p className="mb-1 text-xs font-semibold text-admin-muted-foreground">{g.label}</p>
               <div className="divide-y divide-admin-border rounded-xl border border-admin-border">
                 {g.items.flatMap((item) =>
-                  (item.abas ?? [{ href: item.href, titulo: item.label, exact: item.exact, emBreve: false }]).map((destino) => {
+                  (item.abas?.filter((a) => !a.oculta) ?? [{ href: item.href, titulo: item.label, exact: item.exact, emBreve: false }]).map((destino) => {
                     const Icon = item.icon;
                     const ativo = abaAtiva(destino, pathname);
                     const classe = cn("flex min-h-12 items-center gap-3 px-3 text-sm font-bold", ativo && "bg-acao-suave");

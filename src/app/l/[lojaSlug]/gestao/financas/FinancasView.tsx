@@ -196,7 +196,7 @@ export function FinancasView({
   return (
     <AppShell lojaSlug={lojaSlug} nomeLoja={nomeLoja}>
       <div className="space-y-6">
-        <PageHeader title="Dinheiro" description="Acompanhe vendas, recebimentos e conciliação." action={<Periodo de={de} ate={ate} hoje={hoje} />} />
+        <PageHeader title="Financeiro" action={<Periodo de={de} ate={ate} hoje={hoje} />} />
         <AbasFinancas lojaSlug={lojaSlug} ativa={aba} />
 
         {aba === "resumo" && (
@@ -207,7 +207,7 @@ export function FinancasView({
           </h2>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <KpiCard label="Vendido" value={formatMoney(faturamento)} caption={`${aprovadas.length} ${aprovadas.length === 1 ? "pedido" : "pedidos"}`} />
-            <KpiCard label="Taxas" value={taxas + comissoes > 0 ? `- ${formatMoney(taxas + comissoes)}` : formatMoney(0)} situacao={taxas + comissoes > 0 ? "erro" : undefined} />
+            <KpiCard label="Taxas" value={formatMoney(-(taxas + comissoes))} situacao={taxas + comissoes > 0 ? "erro" : undefined} />
             <KpiCard label="Líquido" value={formatMoney(receitaLiquida)} situacao={semTaxa > 0 ? "pendente" : "pronto"} caption={semTaxa > 0 ? "parcial" : undefined} />
             <KpiCard
               label="Ticket médio"

@@ -1,18 +1,16 @@
 "use client";
 
 // Início: o que fazer agora e como foi o dia. Só mostra o que dá pra calcular com
-// dado real (DashboardStats). Comparação por período e mais vendidos ficam em Relatórios.
+// dado real. Comparação por período, canal e datas ficam em Relatórios (/gestao/desempenho).
 // Dado real via AdminDashboardSupabase, mock via AdminDashboardMock.
 import { useParams } from "next/navigation";
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { ArrowRight, ChevronRight, Copy, ExternalLink, Lightbulb, TrendingDown, TrendingUp } from "lucide-react";
-import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { ArrowRight, Copy, ExternalLink, Lightbulb } from "lucide-react";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
-import { COR_SITUACAO, PageHeader, Panel, PanelHeader } from "@/components/admin/mesaviva/shared";
+import { PageHeader, Panel, PanelHeader } from "@/components/admin/mesaviva/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { useToast } from "@/components/ui/toast/toast-context";
-import { cn } from "@/lib/cn";
 import { formatMoney } from "@/lib/format";
 import type { DashboardStats } from "@/lib/data/dashboard";
 
@@ -30,13 +28,6 @@ const nomeDia: Record<string, string> = {
 
 function dataPorExtenso(): string {
   return new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long", timeZone: FUSO }).format(new Date());
-}
-
-/** Variação percentual em texto, ou null quando a base é zero. */
-function variacao(atual: number, anterior: number): { texto: string; positiva: boolean } | null {
-  if (anterior === 0) return atual > 0 ? { texto: "novo", positiva: true } : null;
-  const pct = Math.round(((atual - anterior) / anterior) * 100);
-  return { texto: pct === 0 ? "0%" : `${pct > 0 ? "+" : ""}${pct}%`, positiva: pct >= 0 };
 }
 
 /** Link público do cardápio da loja, pra copiar e mandar aos clientes. */
@@ -75,20 +66,17 @@ export interface EncaixesDoTurno {
   substituto?: ReactNode;
   /** título e ações da página, na linha da faixa da operação */
   cabecalho: ReactNode;
-  /** ao lado de "Antes do pico" */
-  children?: ReactNode;
-  /** bloco abaixo dos dois */
-  depois?: ReactNode;
+  /** falhas de canal e de repasse, no topo */
+  alertas?: ReactNode;
 }
 
 export function AdminDashboardView({
   nomeLoja,
   stats,
   turno,
-  periodo,
+  alertas,
 }: {
-  /** desempenho por período, abaixo da operação */
-  periodo?: ReactNode;
+  alertas?: ReactNode;
   nomeLoja: string;
   stats: DashboardStats;
   /** visão do turno: Agora e "Antes do pico" */
@@ -96,21 +84,10 @@ export function AdminDashboardView({
 }) {
   const { lojaSlug } = useParams<{ lojaSlug: string }>();
   const base = `/l/${lojaSlug}/gestao`;
-  const hoje = stats.periodos.hoje;
-
-  // hoje contra ontem e contra a média dos 6 dias anteriores (inclui dias sem venda)
+  // dias que já fecharam, pra apontar o mais fraco
   const diasAnteriores = stats.vendas7Dias.slice(0, -1);
-  const mediaAnteriores = diasAnteriores.length ? diasAnteriores.reduce((s, d) => s + d.total, 0) / diasAnteriores.length : 0;
-  const vsOntem = variacao(hoje.atual.faturamento, hoje.anterior.faturamento);
-  const vsMedia = variacao(hoje.atual.faturamento, mediaAnteriores);
 
   const { pedidosEmAberto } = stats;
-  const vendasChart = stats.vendas7Dias.map((v, i, todos) => {
-    const ehHoje = i === todos.length - 1;
-    return { dia: ehHoje ? "Hoje" : v.dia, total: v.total, hoje: ehHoje };
-  });
-  const totalSemana = stats.vendas7Dias.reduce((s, d) => s + d.total, 0);
-
   // dia mais fraco da semana (entre os que já fecharam), pra sugerir uma promoção
   const temVendaNaSemana = diasAnteriores.some((d) => d.total > 0);
   const maisFraco = temVendaNaSemana ? diasAnteriores.reduce((min, d) => (d.total < min.total ? d : min)) : null;
@@ -122,71 +99,6 @@ export function AdminDashboardView({
     ["3", "Conecte o pagamento", `${base}/pagamentos`],
     ["4", "Compartilhe seu link", `/l/${lojaSlug}`],
   ];
-
-  const comparacoes = [
-    { rotulo: "ontem", v: vsOntem },
-    { rotulo: "média dos 6 dias anteriores", v: vsMedia },
-  ];
-  const linha = "flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-3";
-
-  const vendas = (
-    <Panel className="flex min-w-0 flex-col">
-      <PanelHeader title="Vendas nos últimos 7 dias" />
-      <div className="h-56 px-2 pt-1 sm:px-4">
-        <ResponsiveContainer width="100%" height="100%" debounce={120}>
-          <BarChart data={vendasChart} margin={{ top: 12, right: 8, left: -12, bottom: 0 }}>
-            <CartesianGrid vertical={false} stroke="var(--admin-border)" />
-            <XAxis dataKey="dia" tickLine={false} axisLine={false} fontSize={12} />
-            <YAxis tickLine={false} axisLine={false} fontSize={11} />
-            <Tooltip
-              cursor={{ fill: "var(--admin-muted)" }}
-              formatter={(v) => [formatMoney(Number(v)), "Faturamento"]}
-              contentStyle={{ borderRadius: 11, border: "1px solid var(--admin-border)", boxShadow: "none" }}
-            />
-            <Bar dataKey="total" radius={[5, 5, 0, 0]} maxBarSize={56} isAnimationActive={false}>
-              {vendasChart.map((d) => (
-                <Cell key={d.dia} fill={d.hoje ? "var(--mv-navy)" : "var(--mv-borda-forte)"} />
-              ))}
-            </Bar>
-          </BarChart>
-        </ResponsiveContainer>
-      </div>
-      <div className="mt-2 divide-y divide-admin-border border-t border-admin-border px-4 text-sm">
-        <p className={linha}>
-          <b>Total dos 7 dias</b>
-          <span className="font-bold tabular-nums">{formatMoney(totalSemana)}</span>
-        </p>
-        <p className={linha}>
-          <b>Ticket médio hoje</b>
-          <span className="font-bold tabular-nums">{hoje.atual.pedidos > 0 ? formatMoney(hoje.atual.ticketMedio) : "–"}</span>
-        </p>
-        {comparacoes.map(({ rotulo, v }) =>
-          v ? (
-            <p key={rotulo} className={linha}>
-              <b>Hoje vs. {rotulo}</b>
-              <span className={cn("flex items-center gap-1.5 font-bold", v.positiva ? COR_SITUACAO.pronto : COR_SITUACAO.erro)}>
-                {v.positiva ? <TrendingUp className="size-4" aria-hidden /> : <TrendingDown className="size-4" aria-hidden />}
-                {v.texto}
-              </span>
-            </p>
-          ) : null,
-        )}
-        {hoje.atual.ifood && hoje.atual.ifood.pedidos > 0 && (
-          <p className={linha}>
-            <b>Hoje via iFood</b>
-            <span className="font-bold tabular-nums">
-              {hoje.atual.ifood.pedidos} · {formatMoney(hoje.atual.ifood.faturamento)}
-            </span>
-          </p>
-        )}
-      </div>
-      <Button asChild variant="ghost" className="m-2 mt-auto h-11 justify-between">
-        <Link href={`${base}/relatorios`}>
-          Ver relatórios <ChevronRight />
-        </Link>
-      </Button>
-    </Panel>
-  );
 
   const primeirosPassos = (
     <Panel>
@@ -220,7 +132,7 @@ export function AdminDashboardView({
             </div>
           ),
           substituto: lojaNova ? primeirosPassos : undefined,
-          children: vendas,
+          alertas,
         })}
 
         {maisFraco && (
@@ -234,7 +146,6 @@ export function AdminDashboardView({
             </Link>
           </p>
         )}
-        {periodo}
       </div>
     </AppShell>
   );

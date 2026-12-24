@@ -16,7 +16,7 @@ import { somarDias } from "@/lib/financas/periodo";
 import { dataSP } from "@/lib/fuso";
 import { tempos } from "@/lib/operacao/visoes";
 import { nomeOrigem } from "@/lib/integracoes/origens";
-import { formatDataHora, formatMoney } from "@/lib/format";
+import { formatDataHora, formatMoney, plural } from "@/lib/format";
 
 export default async function SaudeCanais({ params }: { params: Promise<{ lojaSlug: string }> }) {
   const { lojaSlug } = await params;
@@ -76,7 +76,7 @@ export default async function SaudeCanais({ params }: { params: Promise<{ lojaSl
                 <Linha
                   key={c.origem}
                   titulo={<NomeCanal texto={nomeOrigem(c.origem)} />}
-                  detalhe={`${c.pedidos} pedidos · ticket ${c.pedidos ? formatMoney(c.total / c.pedidos) : "—"} · ${c.cancelados} cancelados · ${c.preparo === null ? "tempo de preparo sem dados" : `preparo ${c.preparo} min (mediana)`}`}
+                  detalhe={`${plural(c.pedidos, "pedido", "pedidos")} · ticket ${c.pedidos ? formatMoney(c.total / c.pedidos) : "—"} · ${plural(c.cancelados, "cancelado", "cancelados")} · ${c.preparo === null ? "tempo de preparo sem dados" : `preparo ${c.preparo} min (mediana)`}`}
                   fim={formatMoney(c.total)}
                 />
               ))}
@@ -90,7 +90,7 @@ export default async function SaudeCanais({ params }: { params: Promise<{ lojaSl
             ) : (
               <ul className={listaCls}>
                 {taxas.map(({ g, nome }) => (
-                  <Linha key={g.chave} titulo={<NomeCanal texto={nome} />} detalhe={g.taxasPendentes ? `${g.taxasPendentes} venda(s) sem taxa informada` : `sobre ${formatMoney(g.brutoCentavos / 100)} em vendas`} fim={g.taxasPendentes >= g.pedidos && !g.taxasCentavos && !g.comissaoCentavos ? "não informado" : formatMoney((g.taxasCentavos + (g.comissaoCentavos ?? 0)) / 100)} />
+                  <Linha key={g.chave} titulo={<NomeCanal texto={nome} />} detalhe={g.taxasPendentes ? `${plural(g.taxasPendentes, "venda", "vendas")} sem taxa informada` : `sobre ${formatMoney(g.brutoCentavos / 100)} em vendas`} fim={g.taxasPendentes >= g.pedidos && !g.taxasCentavos && !g.comissaoCentavos ? "não informado" : formatMoney((g.taxasCentavos + (g.comissaoCentavos ?? 0)) / 100)} />
                 ))}
               </ul>
             )}

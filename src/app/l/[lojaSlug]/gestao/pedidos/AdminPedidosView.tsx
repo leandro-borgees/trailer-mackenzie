@@ -19,7 +19,7 @@ import { AvisoEstoquePedidos } from "@/components/admin/estoque/AvisoEstoquePedi
 import { ChannelLogo, OrigemBadge } from "@/components/admin/mesaviva/origem-badge";
 import { COR_SITUACAO, FUNDO_SITUACAO, SearchBox } from "@/components/admin/mesaviva/shared";
 import { useGestao } from "@/components/admin/mesaviva/gestao-context";
-import { formatHora, formatMoney, formatNomeItemPedido } from "@/lib/format";
+import { duracao, formatHora, formatMoney, formatNomeItemPedido } from "@/lib/format";
 import { dataSP } from "@/lib/fuso";
 import { cn } from "@/lib/cn";
 import { marcarRolagem } from "@/lib/rolagem";
@@ -107,7 +107,7 @@ function estadoSla(p: PedidoAdmin, agora: number) {
   const total = Math.max(fim - inicio, 60_000);
   const decorrido = agora - inicio;
   const razao = decorrido / total;
-  if (agora > fim) return { tom: "atrasado" as const, texto: `Atrasado ${Math.max(minutos(agora - fim), 1)} min`, razao: 1 };
+  if (agora > fim) return { tom: "atrasado" as const, texto: `Atrasado ${duracao(Math.max(minutos(agora - fim), 1))}`, razao: 1 };
   return { tom: razao > 0.7 ? ("atencao" as const) : ("ok" as const), texto: `${Math.max(minutos(fim - agora), 1)} min restantes`, razao };
 }
 

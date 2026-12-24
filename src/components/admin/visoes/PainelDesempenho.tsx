@@ -9,15 +9,15 @@ import { getPedidosParaRelatorio } from "@/lib/data/relatorios-admin";
 import { contasParaNome, getIntegracoesDaLoja } from "@/lib/data/integracoes";
 import { agrupar, janela, resumo, variacao } from "@/lib/operacao/analise";
 import { nomeOrigem } from "@/lib/integracoes/origens";
-import { formatMoney } from "@/lib/format";
+import { formatMoney, plural } from "@/lib/format";
 import { dataSP } from "@/lib/fuso";
 
 export type BuscaDesempenho = { periodo?: string; datas?: string; de?: string; ate?: string; canal?: string; conta?: string };
 
-/** Desempenho comercial por período, canal e conta (bloco da Visão geral). */
+/** Desempenho comercial por período, canal, conta e datas (Relatórios). */
 export async function PainelDesempenho({ lojaId, q }: { lojaId: string; q: BuscaDesempenho }) {
   const [todos, integracoes] = await Promise.all([getPedidosParaRelatorio(lojaId), getIntegracoesDaLoja(lojaId)]);
-  const j = janela(q.datas ? "custom" : (q.periodo ?? "hoje"), new Date(), q.de, q.ate);
+  const j = janela(q.datas ? "custom" : (q.periodo ?? "30"), new Date(), q.de, q.ate);
   const contas = contasParaNome(integracoes);
   const filtrados = todos.filter((p) => (!q.canal || p.origem === q.canal) && (!q.conta || p.integracao_id === q.conta));
   const entre = (de: number, ate: number) => filtrados.filter((p) => Date.parse(p.criado_em) >= de && Date.parse(p.criado_em) < ate);
@@ -50,7 +50,7 @@ export async function PainelDesempenho({ lojaId, q }: { lojaId: string; q: Busca
     ) : (
       <ul className={listaCls}>
         {lista.map((c) => (
-          <Linha key={c.nome} titulo={<NomeCanal texto={c.nome} />} detalhe={`${c.pedidos} pedidos · ticket ${formatMoney(c.total / c.pedidos)}`} fim={formatMoney(c.total)} />
+          <Linha key={c.nome} titulo={<NomeCanal texto={c.nome} />} detalhe={`${plural(c.pedidos, "pedido", "pedidos")} · ticket ${formatMoney(c.total / c.pedidos)}`} fim={formatMoney(c.total)} />
         ))}
       </ul>
     );
@@ -58,10 +58,10 @@ export async function PainelDesempenho({ lojaId, q }: { lojaId: string; q: Busca
   const csv = [["Dia", "Pedido (hora)", "Canal", "Valor"], ...atual.map((p) => [dataSP(new Date(p.criado_em)), p.criado_em, nomeOrigem(p.origem), p.valor_total])];
 
   return (
-      <section className="space-y-6 border-t border-admin-border pt-6" aria-labelledby="desempenho">
+      <section className="space-y-6" aria-labelledby="desempenho">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 id="desempenho" className="text-2xl font-extrabold">Desempenho comercial</h2>
+            <h1 id="desempenho" className="text-2xl font-extrabold">Desempenho comercial</h1>
             <p className="text-sm text-admin-muted-foreground">Pedidos pagos, sem cancelados, no período escolhido.</p>
           </div>
           <BaixarCsv nome={`desempenho-${j.periodo}`} linhas={csv} />
@@ -77,7 +77,7 @@ export async function PainelDesempenho({ lojaId, q }: { lojaId: string; q: Busca
               name="canal"
               className="w-full"
               defaultValue={q.canal ?? ""}
-              opcoes={[{ valor: "", rotulo: "Todos" }, { valor: "proprio", rotulo: "Site próprio", origem: "proprio" }, { valor: "ifood", rotulo: "iFood", origem: "ifood" }, { valor: "99food", rotulo: "99Food", origem: "99food" }]}
+              opcoes={[{ valor: "", rotulo: "Todos" }, { valor: "proprio", rotulo: "Site próprio", origem: "proprio" }, { valor: "ifood", rotulo: "iFood", origem: "ifood" }, ...(integracoes.some((i) => i.provedor === "99food") || todos.some((p) => p.origem === "99food") ? [{ valor: "99food", rotulo: "99Food", origem: "99food" }] : [])]}
             />
           </Campo>
           {contas.length > 1 && (
@@ -113,7 +113,7 @@ export async function PainelDesempenho({ lojaId, q }: { lojaId: string; q: Busca
             ) : (
               <ul className={listaCls}>
                 {top.map(([nome, v]) => (
-                  <Linha key={nome} titulo={nome} detalhe={`${v.qtd} unidades`} fim={formatMoney(v.total)} />
+                  <Linha key={nome} titulo={nome} detalhe={plural(v.qtd, "unidade", "unidades")} fim={formatMoney(v.total)} />
                 ))}
               </ul>
             )}
