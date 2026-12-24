@@ -15,7 +15,7 @@ const originMeta: Record<Origin, { label: string; className: string }> = {
 const sampleOrders: { n: number; name: string; items: string; origin: Origin; secs: number; total: string }[] = [
   { n: 1042, name: "Juliana", items: "2× Smash duplo · Fritas", origin: "site", secs: 95, total: "R$ 68,70" },
   { n: 1041, name: "Marcos", items: "X-Bacon · Coca 350 ml", origin: "ifood", secs: 412, total: "R$ 41,90" },
-  { n: 1040, name: "Mesa 3", items: "Combo da casa", origin: "balcao", secs: 640, total: "R$ 54,00" },
+  { n: 1040, name: "Rafael", items: "Combo da casa", origin: "balcao", secs: 640, total: "R$ 54,00" },
   { n: 1039, name: "Patrícia", items: "Chicken crispy · Limonada", origin: "site", secs: 905, total: "R$ 46,80" },
 ];
 
@@ -243,7 +243,7 @@ export function BeforeScene() {
   const cartoes: [string, string, string][] = [
     ["iFood", "3 novos", "-rotate-2"],
     ["Cardápio", "Loja fechada?", "rotate-1"],
-    ["Anotações", "Mesa 2… sem cebola?", "-rotate-1"],
+    ["Anotações", "Sem cebola, de quem?", "-rotate-1"],
   ];
   return (
     <div className="relative grid min-h-[300px] gap-3 rounded-2xl border border-admin-border bg-admin-muted/60 p-4 sm:grid-cols-3" role="img" aria-label="Antes: um aparelho para cada app, anotações e pedidos perdidos">

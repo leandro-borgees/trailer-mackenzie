@@ -124,10 +124,10 @@ export const faq: [string, string][] = [
   ["Preciso instalar alguma coisa?", "Não. O painel abre no navegador do celular, do tablet ou do computador. É só entrar com seu e-mail e senha."],
   [
     "Como os pedidos do iFood chegam?",
-    "Você conecta sua loja do iFood uma vez. Depois disso, os pedidos entram sozinhos na mesma fila, o cardápio é importado e a loja abre e fecha junto.",
+    "Você conecta sua loja do iFood uma vez. Depois disso, os pedidos entram sozinhos na mesma fila e o iFood é avisado quando ficam prontos.",
   ],
   ["Onde cai o dinheiro do Pix e do cartão?", "Direto na conta da sua loja, pelo seu gateway de pagamento. A MesaViva não segura o seu dinheiro."],
-  ["Funciona com impressora?", "Sim. O painel imprime comanda em impressoras térmicas de 80 mm."],
+  ["Funciona com impressora?", "Sim, em impressoras térmicas de 80 mm, pela janela de impressão do navegador. Para imprimir direto, sem janela, use o programa gratuito QZ Tray no computador."],
   ["Dá para fazer entrega?", "Sim. Você atende retirada no balcão e entrega própria, com taxa por faixa de distância em km."],
   ["E outras plataformas além do iFood?", "Estão no nosso caminho. Novas integrações vão chegar à mesma fila, sem custo extra de configuração."],
 ];

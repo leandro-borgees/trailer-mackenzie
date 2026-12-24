@@ -7,8 +7,8 @@ import { MarcaIfood } from "./MarcaIfood";
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import {
-  ArrowRight, BarChart3, Bell, Bike, Check, ClipboardList, Copy, CreditCard, Layers, Link2, MonitorSmartphone,
-  Percent, Printer, QrCode, SearchX, ShoppingBag, Smartphone, Store, Tablet, Tag, Timer, ToggleLeft, UserX, Users, Utensils,
+  ArrowRight, BarChart3, Bell, Bike, Boxes, Check, ClipboardList, CreditCard, Gift, Layers, Link2, MessageCircle, MonitorSmartphone,
+  Percent, Printer, QrCode, SearchX, ShoppingBag, Smartphone, Store, Tablet, Tag, Ticket, Timer, ToggleLeft, UserX, Users, Utensils, Wallet,
 } from "lucide-react";
 import { Button } from "@/components/ui/shadcn/button";
 import { cn } from "@/lib/cn";
@@ -41,18 +41,18 @@ const proofs = [
 const pains = [
   { icon: Tablet, fix: "Uma tela só para todos os canais", title: "Em vez de um tablet para cada app" },
   { icon: SearchX, fix: "Alerta sonoro e cronômetro em cada pedido", title: "Em vez de pedido que se perde no caos" },
-  { icon: ToggleLeft, fix: "Abriu aqui, abriu em todo lugar", title: "Em vez de aberta no iFood e fechada no site" },
-  { icon: Copy, fix: "Cardápio do iFood importado em minutos", title: "Em vez de cadastrar o cardápio duas vezes" },
+  { icon: Wallet, fix: "Caixa com abertura, venda no balcão e fechamento", title: "Em vez de somar o dia na calculadora" },
+  { icon: Boxes, fix: "Estoque que baixa a cada venda", title: "Em vez de descobrir que acabou no meio do pico" },
   { icon: UserX, fix: "Clientes do site e do iFood numa lista só", title: "Em vez de cliente que pede uma vez e some" },
   { icon: Percent, fix: "Seu cardápio próprio com Pix e cartão na sua conta", title: "Em vez de a comissão comer a sua margem" },
 ];
 const channelDetails = {
   site: { icon: Link2, label: "Cardápio próprio", points: ["Link e QR com a cara da sua loja", "Pix e cartão caindo na sua conta", "Retirada no balcão ou entrega por km"] },
-  ifood: { icon: MarcaIfood, label: "iFood", points: ["Pedidos entram sozinhos na fila", "Cardápio importado, sem redigitar", "Loja abre e fecha junto", "Chat com o cliente pelo painel"] },
+  ifood: { icon: MarcaIfood, label: "iFood", points: ["Pedidos entram sozinhos na fila", "Marcou pronto aqui, o iFood é avisado", "Chat com o cliente pelo painel"] },
   balcao: { icon: Store, label: "Balcão", points: ["Lance o pedido de quem chegou", "Mesma comanda, mesmo cronômetro", "Tudo conta nos seus relatórios"] },
 };
 const steps = [
-  { icon: Smartphone, title: "O cliente pede", text: "Pelo seu link, pelo QR na mesa ou pelo iFood." },
+  { icon: Smartphone, title: "O cliente pede", text: "Pelo seu link, pelo QR do cardápio ou pelo iFood." },
   { icon: Bell, title: "Toca no seu painel", text: "Alerta sonoro, origem do pedido e itens claros." },
   { icon: Timer, title: "Você prepara", text: "Cronômetro de preparo e comanda de 80 mm impressa." },
   { icon: Bike, title: "Retira ou entrega", text: "No balcão ou com entrega própria por faixa de km." },
@@ -60,16 +60,20 @@ const steps = [
 const features = [
   { icon: ClipboardList, title: "Fila em tempo real", text: "Todos os pedidos, de todos os canais, em ordem." },
   { icon: Tablet, title: "Modo Balcão", text: "Tela grande e toque fácil no tablet da cozinha." },
-  { icon: Printer, title: "Comanda de 80 mm", text: "Impressão direto do painel, sem programa extra." },
+  { icon: Printer, title: "Comanda de 80 mm", text: "Imprima pelo navegador ou direto na impressora com o QZ Tray." },
   { icon: Layers, title: "Complementos", text: "Tamanhos, adicionais e observações do jeito certo." },
   { icon: Tag, title: "Promoções", text: "Preço de oferta por produto e por período." },
   { icon: Users, title: "Clientes unificados", text: "Quem pede no site e no iFood, numa lista só." },
   { icon: BarChart3, title: "Relatórios", text: "Mais vendidos, horários de pico e ticket médio." },
   { icon: Bike, title: "Retirada e entrega", text: "Taxa de entrega por faixa de distância em km." },
+  { icon: Wallet, title: "Caixa", text: "Venda no balcão, fechamento do dia e fiado." },
+  { icon: Boxes, title: "Estoque", text: "Saldo de produtos e ingredientes, com ficha técnica." },
+  { icon: Gift, title: "Fidelidade", text: "Cupom para quem volta a comprar no seu site." },
+  { icon: Ticket, title: "Sorteios", text: "Sorteie entre os clientes que compraram no período." },
 ];
 const benefitsPhone: [string, typeof Bell][] = [
-  ["Aceite e acompanhe pedidos de onde estiver", Bell],
-  ["Abra e feche a loja em todos os canais com um toque", ToggleLeft],
+  ["Acompanhe os pedidos de onde estiver", Bell],
+  ["Abra e feche seu cardápio com um toque", ToggleLeft],
   ["Veja quanto vendeu hoje em segundos", BarChart3],
 ];
 const liveNotes: [typeof Bell, string][] = [
@@ -78,6 +82,20 @@ const liveNotes: [typeof Bell, string][] = [
   [Printer, "Comanda de 80 mm"],
   [ShoppingBag, "Origem de cada pedido"],
 ];
+
+// número do atendimento (com DDI), definido no ambiente; vazio esconde os botões
+const whatsapp = (process.env.NEXT_PUBLIC_CONTATO_WHATSAPP ?? "").replace(/\D/g, "");
+
+function BotaoWhatsapp({ className }: { className?: string }) {
+  if (!whatsapp) return null;
+  return (
+    <Button asChild variant="ghost" className={cn("h-12 rounded-[7px] px-6 font-bold", className)}>
+      <a href={`https://wa.me/${whatsapp}`} target="_blank" rel="noreferrer" className="no-underline">
+        <MessageCircle /> Falar no WhatsApp
+      </a>
+    </Button>
+  );
+}
 
 export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
   const [channel, setChannel] = useState<keyof typeof channelDetails>("ifood");
@@ -111,6 +129,7 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
                     Ver como funciona <ArrowRight />
                   </a>
                 </Button>
+                <BotaoWhatsapp className="border border-navy/40 text-navy hover:bg-white/60" />
                 <Button asChild variant="ghost" className="h-12 rounded-[7px] border border-navy/40 px-6 font-bold text-navy hover:bg-white/60">
                   <Link href="/mesaviva/entrar" className="no-underline">Já sou cliente</Link>
                 </Button>
@@ -217,9 +236,9 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
             <div className="min-w-0 rounded-mv bg-coluna p-4 sm:p-6">
               <ChannelConvergence />
               <div className="mt-5 grid grid-cols-2 gap-2 text-xs font-bold sm:grid-cols-4">
-                {["Fila", "Status da loja", "Cardápio", "Clientes"].map((t) => (
+                {["Fila única", "Alerta sonoro", "Clientes juntos", "Relatórios juntos"].map((t) => (
                   <span key={t} className="rounded-lg border border-admin-border bg-admin-card px-2 py-2 text-center">
-                    {t} unificado
+                    {t}
                   </span>
                 ))}
               </div>
@@ -348,6 +367,7 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
             <h2 className="relative mx-auto max-w-3xl text-2xl leading-tight font-extrabold tracking-tight sm:text-[28px]">Seu próximo pico pode ser organizado.</h2>
             <p className="relative mx-auto mt-3 max-w-xl text-base text-white/80">Cardápio próprio, iFood e balcão chegando numa fila só.</p>
             <div className="relative mt-6 flex flex-col justify-center gap-3 sm:flex-row">
+              <BotaoWhatsapp className="bg-destaque-solido text-white hover:bg-destaque-solido/90 hover:text-white" />
               <Button asChild variant="ghost" className="h-12 rounded-[7px] bg-white px-8 font-bold text-navy hover:bg-creme">
                 <Link href="/mesaviva/entrar" className="no-underline">Já sou cliente</Link>
               </Button>

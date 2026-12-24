@@ -14,6 +14,11 @@ import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 import { Assistente } from "@/components/admin/assistente/Assistente";
 import { assistenteLigado } from "@/lib/assistente/acesso";
 
+// atalho instalado a partir do painel abre o painel, não o cardápio
+export async function generateMetadata({ params }: { params: Promise<{ lojaSlug: string }> }) {
+  return { manifest: `/l/${(await params).lojaSlug}/manifest.webmanifest?app=painel` };
+}
+
 export default async function GestaoLayout({
   children,
   params,
