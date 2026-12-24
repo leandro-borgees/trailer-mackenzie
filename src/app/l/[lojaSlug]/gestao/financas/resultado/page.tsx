@@ -8,7 +8,7 @@ import { getCustoRegistrado, getLancamentos } from "@/lib/data/operacao";
 import { CATEGORIA_INSUMOS, despesasPorCategoria } from "@/lib/operacao/analise";
 import { getPedidosParaRelatorio } from "@/lib/data/relatorios-admin";
 import { addDias, dataSP, inicioDoDiaSPemUTC } from "@/lib/fuso";
-import { formatMoney } from "@/lib/format";
+import { formatMoney, plural } from "@/lib/format";
 
 const mesDe = (d: Date) => dataSP(d).slice(0, 7);
 
@@ -48,16 +48,16 @@ export default async function Resultado({ params, searchParams }: { params: Prom
   return (
     <AppShell lojaSlug={lojaSlug} nomeLoja={loja.nome}>
       <div className="space-y-6">
-        <PageHeader title="Resultado e caixa" description="Estimativa gerencial com o que está registrado no sistema. Não substitui a contabilidade." action={<BaixarCsv nome="resultado" linhas={[["Linha", "Valor"], ["Vendas pagas", vendas], ["Outras receitas", outras], ["Custo das mercadorias", -custo.total], ...despesas.map((d) => [d.categoria, -d.valor]), ["Resultado estimado", resultado], ["Entradas lançadas", entradas], ["Saídas pagas", -saidas]]} />} />
+        <PageHeader title="Resultado" description="Estimativa gerencial com o que está registrado no sistema. Não substitui a contabilidade." action={<BaixarCsv nome="resultado" linhas={[["Linha", "Valor"], ["Vendas pagas", vendas], ["Outras receitas", outras], ["Custo das mercadorias", -custo.total], ...despesas.map((d) => [d.categoria, -d.valor]), ["Resultado estimado", resultado], ["Entradas lançadas", entradas], ["Saídas pagas", -saidas]]} />} />
         <Chips ativo={mes} itens={[retrasado, anterior, atual].map((x) => ({ id: x, rotulo: nomeMes(x), href: `?mes=${x}` }))} />
         <div className="grid gap-6 lg:grid-cols-2">
           <Bloco titulo="Resultado do mês (competência)" detalhe="Vendas pela data do pedido; despesas pela data de vencimento.">
             <ul className={listaCls}>
-              <Linha titulo="Vendas pagas" detalhe={`${doMes.length} pedidos, com ${formatMoney(frete)} de frete cobrado; antes das taxas de pagamento`} fim={formatMoney(vendas)} />
+              <Linha titulo="Vendas pagas" detalhe={`${plural(doMes.length, "pedido", "pedidos")}, com ${formatMoney(frete)} de frete cobrado; antes das taxas de pagamento`} fim={formatMoney(vendas)} />
               {outras > 0 && <Linha titulo="Outras receitas lançadas" fim={formatMoney(outras)} />}
-              <Linha titulo="Custo das mercadorias (registrado na venda)" detalhe={itens ? `cobre ${Math.round(cobertura * 100)}% dos itens vendidos` : "sem vendas"} fim={custo.itens ? `− ${formatMoney(custo.total)}` : "custo não informado"} />
+              <Linha titulo="Custo das mercadorias (registrado na venda)" detalhe={itens ? `cobre ${Math.round(cobertura * 100)}% dos itens vendidos` : "sem vendas"} fim={custo.itens ? formatMoney(-custo.total) : "custo não informado"} />
               {despesas.map((d) => (
-                <Linha key={d.categoria} titulo={d.categoria} fim={`− ${formatMoney(d.valor)}`} />
+                <Linha key={d.categoria} titulo={d.categoria} fim={formatMoney(-d.valor)} />
               ))}
               <Linha titulo="Resultado estimado" detalhe={cobertura < 0.95 ? "Parcial: falta custo em parte dos itens, o valor real é menor." : "Não inclui taxas de marketplace e de pagamento que não foram lançadas."} fim={<span className="text-xl font-extrabold">{formatMoney(resultado)}</span>} erro={resultado < 0} />
             </ul>
@@ -68,7 +68,7 @@ export default async function Resultado({ params, searchParams }: { params: Prom
             ) : (
               <ul className={listaCls}>
                 <Linha titulo="Entradas lançadas" fim={formatMoney(entradas)} />
-                <Linha titulo="Saídas pagas" detalhe={compras ? `inclui ${formatMoney(compras)} em compras de mercadoria` : undefined} fim={`− ${formatMoney(saidas)}`} />
+                <Linha titulo="Saídas pagas" detalhe={compras ? `inclui ${formatMoney(compras)} em compras de mercadoria` : undefined} fim={formatMoney(-saidas)} />
                 <Linha titulo="Saldo dos lançamentos" fim={<span className="text-xl font-extrabold">{formatMoney(entradas - saidas)}</span>} erro={entradas < saidas} />
               </ul>
             )}

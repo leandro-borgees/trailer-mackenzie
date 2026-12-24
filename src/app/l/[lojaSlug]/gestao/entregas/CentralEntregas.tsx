@@ -14,7 +14,7 @@ import { estadoRastreio } from "@/lib/pedidos/expedicao";
 import { nomeOrigem } from "@/lib/integracoes/origens";
 import type { SituacaoEntrega } from "@/lib/entrega/central";
 import type { PedidoAdmin } from "@/lib/types";
-import { formatHora } from "@/lib/format";
+import { duracao, formatHora } from "@/lib/format";
 import { cn } from "@/lib/cn";
 
 export interface ItemEntrega {
@@ -42,7 +42,7 @@ type Situacao = "" | SituacaoEntrega | "atrasada";
 const campo = "h-11 min-w-0 rounded-lg border border-admin-border bg-admin-card px-3 text-sm font-bold";
 
 const hora = (ms: number) => formatHora(new Date(ms).toISOString());
-const quando = (e: ItemEntrega) => (e.atrasadaMin ? `Atrasada ${e.atrasadaMin} min` : e.prazo ? `Prometido ${hora(e.prazo)}` : "Sem prazo");
+const quando = (e: ItemEntrega) => (e.atrasadaMin ? `Atrasada ${duracao(e.atrasadaMin)}` : e.prazo ? `Prometido ${hora(e.prazo)}` : "Sem prazo");
 
 function gps(e: ItemEntrega, agora: number): string | null {
   if (e.situacao !== "rota" || !e.rastreioProprio) return null;

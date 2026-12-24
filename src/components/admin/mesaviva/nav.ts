@@ -10,7 +10,6 @@ import {
   Coins,
   House,
   ShoppingCart,
-  Store,
   Wallet,
   Megaphone,
   Plug,
@@ -31,6 +30,8 @@ export interface AdminAba {
   exact?: boolean;
   /** tela ainda não liberada: sem navegação */
   emBreve?: boolean;
+  /** sem aba nem item no "Mais": chega-se por link ou pela busca */
+  oculta?: boolean;
 }
 
 export interface AdminNavItem {
@@ -69,7 +70,6 @@ export function gruposNav(lojaSlug: string): AdminNavGroup[] {
         }),
         um("/producao", "Produção", ChefHat),
         um("/entregas", "Entregas", Bike),
-        um("/pedidos?modo=balcao", "Balcão", Store),
         um("/caixa", "Caixa", Wallet),
       ],
     },
@@ -98,21 +98,21 @@ export function gruposNav(lojaSlug: string): AdminNavGroup[] {
       items: [
         um("/financas", "Financeiro", Coins, {
           abas: [
-            { href: `${base}/financas`, label: "Canais e conciliação", titulo: "Financeiro por canal", exact: true },
+            { href: `${base}/financas`, label: "Vendas e repasses", titulo: "Financeiro por canal", exact: true },
             { href: `${base}/financas/contas`, label: "Contas e despesas", titulo: "Contas a pagar e receber" },
-            { href: `${base}/financas/resultado`, label: "Resultado e caixa", titulo: "Resultado do mês e caixa" },
+            { href: `${base}/financas/resultado`, label: "Resultado", titulo: "Resultado do mês" },
           ],
         }),
         um("/relatorios", "Relatórios", BarChart3, {
           atalho: "r",
           abas: [
             { href: `${base}/relatorios`, label: "Vendas", titulo: "Relatório de vendas", exact: true },
+            { href: `${base}/desempenho`, label: "Canais e datas", titulo: "Desempenho por canal e datas", oculta: true },
             { href: `${base}/relatorios/produtos`, label: "Produtos", titulo: "Desempenho dos produtos (curva ABC)" },
             { href: `${base}/relatorios/operacao`, label: "Operação", titulo: "Operação e tempos" },
             { href: `${base}/relatorios/estoque`, label: "Estoque", titulo: "Consumo e perdas" },
             { href: `${base}/relatorios/entregas`, label: "Entregas", titulo: "Relatório de entregas" },
             { href: `${base}/relatorios/clientes`, label: "Clientes", titulo: "Relatório de clientes" },
-            { href: `${base}/relatorios/financeiro`, label: "Financeiro", titulo: "Relatório financeiro" },
             { href: `${base}/relatorios/margem`, label: "Margem", titulo: "Margem por canal, produto e região" },
           ],
         }),
@@ -134,7 +134,7 @@ export function gruposNav(lojaSlug: string): AdminNavGroup[] {
         }),
         um("/integracoes", "Integrações", Plug, {
           abas: [
-            { href: `${base}/integracoes`, label: "Conexões", titulo: "Canais de venda (iFood, 99Food)", exact: true },
+            { href: `${base}/integracoes`, label: "Conexões", titulo: "Canais de venda", exact: true },
             { href: `${base}/integracoes/saude`, label: "Saúde dos canais", titulo: "Saúde dos canais" },
             { href: `${base}/integracoes/vinculos`, label: "Vínculos", titulo: "Vínculos de produtos" },
           ],
@@ -145,7 +145,8 @@ export function gruposNav(lojaSlug: string): AdminNavGroup[] {
             { href: `${base}/loja`, label: "Loja", titulo: "Ajustes da loja", exact: true },
             { href: `${base}/loja/frete`, label: "Frete e margem", titulo: "Frete e margem por região" },
             { href: `${base}/pagamentos`, label: "Pagamentos", titulo: "Pagamentos" },
-            { href: `${base}/whatsapp`, label: "WhatsApp", titulo: "WhatsApp", emBreve: lojaSlug !== "loja-teste" },
+            // o WhatsApp só aparece onde já funciona
+            ...(lojaSlug === "loja-teste" ? [{ href: `${base}/whatsapp`, label: "WhatsApp", titulo: "WhatsApp" }] : []),
             { href: `${base}/impressao`, label: "Este aparelho", titulo: "Este aparelho (impressão)" },
             { href: `${base}/fiscal`, label: "Fiscal", titulo: "Fiscal" },
           ],

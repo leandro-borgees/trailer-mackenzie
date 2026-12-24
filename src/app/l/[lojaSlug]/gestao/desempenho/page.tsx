@@ -1,8 +1,16 @@
-import { redirect } from "next/navigation";
+import { notFound } from "next/navigation";
+import { AppShell } from "@/components/admin/mesaviva/app-shell";
+import { PainelDesempenho, type BuscaDesempenho } from "@/components/admin/visoes/PainelDesempenho";
+import { getLojaPorSlug } from "@/lib/data/lojas";
 
-/** O desempenho por período mora na Visão geral; o link antigo continua funcionando. */
-export default async function Desempenho({ params, searchParams }: { params: Promise<{ lojaSlug: string }>; searchParams: Promise<Record<string, string>> }) {
+/** Desempenho por período, canal, conta e datas. */
+export default async function Desempenho({ params, searchParams }: { params: Promise<{ lojaSlug: string }>; searchParams: Promise<BuscaDesempenho> }) {
   const { lojaSlug } = await params;
-  const q = new URLSearchParams(await searchParams).toString();
-  redirect(`/l/${lojaSlug}/gestao${q ? `?${q}` : ""}`);
+  const loja = await getLojaPorSlug(lojaSlug);
+  if (!loja) notFound();
+  return (
+    <AppShell lojaSlug={lojaSlug} nomeLoja={loja.nome}>
+      <PainelDesempenho lojaId={loja.id} q={await searchParams} />
+    </AppShell>
+  );
 }

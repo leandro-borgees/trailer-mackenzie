@@ -6,7 +6,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/shadcn/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
 import { Input } from "@/components/ui/shadcn/input";
-import { formatMoney } from "@/lib/format";
+import { formatMoney, plural } from "@/lib/format";
 import type { Produto } from "@/lib/types";
 import { DIAS_SEMANA, NOME_DO_DIA, type DiaSemanaIfood } from "@/lib/ifood/catalogo-escrita";
 import { atualizarLoteIfood, definirCanaisIfood, enviarProdutoAoIfood, lerCardapioDoIfoodNaTela, type CanalIfood, type CardapioDoIfood, type ResultadoLoteIfood } from "@/lib/data/integracoes-actions";
@@ -182,7 +182,7 @@ export function DialogoLoteIfood({ lojaId, produtos, aberto, onFechar }: { lojaI
             <div className="flex items-center gap-4 text-sm">
               <button type="button" className="min-h-11 font-bold underline" onClick={() => setMarcados(new Set(produtos.map((p) => p.id)))}>Marcar todos</button>
               <button type="button" className="min-h-11 font-bold underline" onClick={() => setMarcados(new Set())}>Limpar</button>
-              <span className="text-admin-muted-foreground">{marcados.size} marcado(s)</span>
+              <span className="text-admin-muted-foreground">{plural(marcados.size, "marcado", "marcados")}</span>
             </div>
             <ul className="max-h-64 space-y-1 overflow-y-auto rounded-md border border-admin-border p-2">
               {produtos.map((p) => (
@@ -217,7 +217,7 @@ export function DialogoLoteIfood({ lojaId, produtos, aberto, onFechar }: { lojaI
         {erro && <p role="alert" className="rounded-md bg-admin-destructive-soft px-3 py-2 text-sm font-semibold text-admin-destructive">{erro}</p>}
         {resultado && (
           <p className="rounded-md bg-admin-success-soft px-3 py-2 text-sm font-semibold text-admin-success">
-            {ok} atualizado(s){falhas > 0 ? `, ${falhas} com falha` : ""}
+            {plural(ok, "atualizado", "atualizados")}{falhas > 0 ? `, ${falhas} com falha` : ""}
             {resultado.ignorados.length > 0 ? `. ${resultado.ignorados.length} fora do lote (envie ao iFood antes).` : "."}
           </p>
         )}
@@ -256,7 +256,7 @@ export function DialogoCardapioIfood({ lojaId, aberto, onFechar }: { lojaId: str
         {erro && <p role="alert" className="rounded-md bg-admin-destructive-soft px-3 py-2 text-sm font-semibold text-admin-destructive">{erro}</p>}
         {dados && (
           <div className="space-y-4">
-            <p className="text-sm text-admin-muted-foreground">Conta {dados.conta} · {dados.catalogos.length} catálogo(s){dados.catalogos[0] ? ` (${dados.catalogos.map((c) => c.contextos.join("/")).join(", ")})` : ""}</p>
+            <p className="text-sm text-admin-muted-foreground">Conta {dados.conta} · {plural(dados.catalogos.length, "catálogo", "catálogos")}{dados.catalogos[0] ? ` (${dados.catalogos.map((c) => c.contextos.join("/")).join(", ")})` : ""}</p>
             {dados.categorias.length === 0 && <p className="text-sm">Nenhuma categoria no iFood.</p>}
             {dados.categorias.map((c) => (
               <section key={c.id}>
@@ -317,12 +317,12 @@ export function DialogoEnviarTodos({ lojaId, produtos, aberto, onFechar, aoVincu
         <DialogHeader className="text-left">
           <DialogTitle>Enviar todos ao iFood</DialogTitle>
           <DialogDescription>
-            Vai criar no cardápio do iFood os {produtos.length} produto(s) ativo(s) que ainda não estão lá, um por vez, cada um na sua categoria. O cardápio da MesaViva não muda. Pode levar alguns minutos: mantenha esta janela aberta.
+            Vai criar no cardápio do iFood os produtos ativos que ainda não estão lá ({produtos.length}), um por vez, cada um na sua categoria. O cardápio da MesaViva não muda. Pode levar alguns minutos: mantenha esta janela aberta.
           </DialogDescription>
         </DialogHeader>
         {(rodando || terminou) && (
           <p className="text-sm font-semibold" aria-live="polite">
-            {feitos} de {total} processado(s){falhas.length > 0 ? `, ${falhas.length} com falha` : ""}
+            {feitos} de {total} processados{falhas.length > 0 ? `, ${falhas.length} com falha` : ""}
             {terminou ? ". Concluído." : "…"}
           </p>
         )}
@@ -335,7 +335,7 @@ export function DialogoEnviarTodos({ lojaId, produtos, aberto, onFechar, aoVincu
         )}
         <DialogFooter className="gap-2 sm:gap-2">
           <Button variant="ghost" onClick={onFechar} disabled={rodando}>Fechar</Button>
-          <Button onClick={enviar} disabled={rodando || produtos.length === 0}>{rodando ? "Enviando…" : terminou ? "Enviar de novo os que faltam" : `Enviar ${produtos.length} produto(s)`}</Button>
+          <Button onClick={enviar} disabled={rodando || produtos.length === 0}>{rodando ? "Enviando…" : terminou ? "Enviar de novo os que faltam" : `Enviar ${plural(produtos.length, "produto", "produtos")}`}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

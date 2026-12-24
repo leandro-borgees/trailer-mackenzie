@@ -47,14 +47,12 @@ export function VisaoDoTurno({
   produtos,
   substituto,
   cabecalho,
-  children,
-  depois,
+  alertas,
 }: {
   produtos: ProdutoDoResumo[];
   substituto?: ReactNode;
   cabecalho?: ReactNode;
-  children?: ReactNode;
-  depois?: ReactNode;
+  alertas?: ReactNode;
   lojaSlug: string;
   pedidosIniciais: PedidoAdmin[];
   disputasIniciais: Disputa[];
@@ -115,17 +113,15 @@ export function VisaoDoTurno({
       {substituto ? (
         <>
           {cabecalho}
+          {alertas}
           {substituto}
         </>
       ) : (
         <>
-          <ResumoDoDia cabecalho={cabecalho} base={base} pedidos={pedidos} disputas={disputas} produtos={produtos} agora={agoraMs} itensEmRisco={semEstimativa ? 0 : risco.length} onVerRisco={() => setSoRisco(true)} />
+          <ResumoDoDia cabecalho={cabecalho} alertas={alertas} base={base} pedidos={pedidos} disputas={disputas} produtos={produtos} agora={agoraMs} itensEmRisco={semEstimativa ? 0 : risco.length} onVerRisco={() => setSoRisco(true)} />
           {demonstracao && <span className="inline-block rounded-md bg-admin-muted px-2 py-1 text-xs font-bold text-admin-muted-foreground">Demonstração</span>}
         </>
       )}
-
-      <div className={cn("grid items-start gap-4", !semProdutos && "xl:grid-cols-2")}>
-        {children}
 
       {!semProdutos && (
       <div className="grid min-w-0 gap-4">
@@ -238,9 +234,6 @@ export function VisaoDoTurno({
         )}
       </div>
       )}
-      </div>
-
-      {depois}
     </section>
   );
 }

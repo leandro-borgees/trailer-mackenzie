@@ -10,7 +10,7 @@ import { derivarTema, temaCssVars } from "@/lib/loja/cores";
 export async function generateMetadata({ params }: { params: Promise<{ lojaSlug: string }> }): Promise<Metadata> {
   const loja = await getLojaPorSlug((await params).lojaSlug);
   if (!loja) return {};
-  return { title: loja.nome, appleWebApp: { capable: true, statusBarStyle: "black-translucent", title: loja.nome } };
+  return { title: loja.nome, manifest: `/l/${loja.slug}/manifest.webmanifest`, appleWebApp: { capable: true, statusBarStyle: "black-translucent", title: loja.nome } };
 }
 
 export default async function LojaLayout({

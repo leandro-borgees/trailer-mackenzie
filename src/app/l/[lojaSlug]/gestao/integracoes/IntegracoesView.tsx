@@ -1,27 +1,18 @@
 "use client";
 
 // Integrações com apps de delivery. O iFood é real (conexão por código de
-// vínculo, ver src/lib/ifood); os demais apps ainda só registram interesse.
+// vínculo, ver src/lib/ifood). Canal que ainda não funciona nesta loja fica escondido.
 import { Painel99Food } from "./Painel99Food";
 import { useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Bike, ShoppingBag, Users, type LucideIcon } from "lucide-react";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { OrigemBadge } from "@/components/admin/mesaviva/origem-badge";
 import { FUNDO_SITUACAO, PageHeader, Panel, PanelHeader, type Situacao } from "@/components/admin/mesaviva/shared";
 import { Button } from "@/components/ui/shadcn/button";
-import { useToast } from "@/components/ui/toast/toast-context";
 import { cn } from "@/lib/cn";
 import type { IntegracaoLoja } from "@/lib/data/integracoes";
 import { haQuanto, PainelIfood } from "./PainelIfood";
-
-// Apps que ainda não têm integração — clicar só manda um "pedido de interesse".
-const outrosApps: { nome: string; Icone: LucideIcon }[] = [
-  { nome: "Bigdim", Icone: ShoppingBag },
-  { nome: "Consumer", Icone: Users },
-  { nome: "Rappi", Icone: Bike },
-];
 
 type Canal = "ifood" | "99food" | "keeta";
 
@@ -123,7 +114,6 @@ export function IntegracoesView({
   comMerchant?: boolean;
 }) {
   const { lojaSlug } = useParams<{ lojaSlug: string }>();
-  const { mostrarToast } = useToast();
 
   const [canal, setCanal] = useState<Canal | null>(null);
   const detalhe = useRef<HTMLDivElement>(null);
@@ -142,6 +132,7 @@ export function IntegracoesView({
     { id: "99food", nome: "99Food", contas: food99?.contas ?? [], emPreparo: !food99 },
     { id: "keeta", nome: "Keeta", contas: [], emPreparo: true },
   ];
+  const visiveis = cartoes.filter((c) => !c.emPreparo);
 
   return (
     <AppShell lojaSlug={lojaSlug} nomeLoja={nomeLoja}>
@@ -150,7 +141,7 @@ export function IntegracoesView({
 
         <div className="@container">
           <div className="grid gap-4 @lg:grid-cols-2 @3xl:grid-cols-3">
-            {cartoes.map((c) => (
+            {visiveis.map((c) => (
               <CartaoCanal key={c.id} {...c} nomeLoja={nomeLoja} aberto={canal === c.id} onAbrir={() => abrir(c.id)} hrefVinculos={hrefVinculos} />
             ))}
           </div>
@@ -221,22 +212,6 @@ export function IntegracoesView({
             </div>
           </Panel>
 
-          <Panel>
-            <PanelHeader title="Outros apps de delivery" description="Toque no app para solicitar a integração" />
-            <div className="grid grid-cols-3 gap-2 p-4">
-              {outrosApps.map(({ nome, Icone }) => (
-                <button
-                  key={nome}
-                  type="button"
-                  onClick={() => mostrarToast(`Solicitação de integração com ${nome} enviada!`)}
-                  className="flex min-h-11 flex-col items-center gap-1 rounded-lg border border-admin-border p-3 text-center transition-colors hover:border-admin-primary hover:bg-admin-muted/50"
-                >
-                  <Icone className="size-5 text-acao" />
-                  <span className="text-sm font-semibold text-admin-foreground">{nome}</span>
-                </button>
-              ))}
-            </div>
-          </Panel>
         </div>
       </div>
     </AppShell>

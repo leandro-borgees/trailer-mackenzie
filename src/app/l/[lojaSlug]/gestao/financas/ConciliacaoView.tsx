@@ -12,7 +12,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from "@/components/ui/shadcn/input";
 import { dataSP } from "@/lib/fuso";
 import { somarDias } from "@/lib/financas/periodo";
-import { formatMoney } from "@/lib/format";
+import { formatMoney, plural } from "@/lib/format";
 import { baixarCSV } from "@/lib/csv";
 import { indicadores, ROTULO_STATUS, type Repasse, type StatusRepasse } from "@/lib/financas/conciliacao";
 import { MODELO_CSV, ORIGENS, ROTULO_ORIGEM, type OrigemExtrato } from "@/lib/financas/extrato";
@@ -378,7 +378,7 @@ function ImportarExtrato({ lojaSlug, contas, aberto, fechar }: { lojaSlug: strin
                 <p><b>{previa.novas}</b> novas · <b>{previa.duplicadas}</b> já importadas (ignoradas){previa.possiveis_duplicidades > 0 ? ` · ${previa.possiveis_duplicidades} possível(is) duplicidade (linhas iguais sem id)` : ""}</p>
                 {previa.arquivo_ja_importado && <p className="text-sit-pendente">Este mesmo arquivo já foi importado: nada será gravado de novo.</p>}
                 {previa.erros.length > 0 && (
-                  <div><p className="font-semibold text-sit-erro">{previa.erros.length} linha(s) com erro (não serão importadas)</p>
+                  <div><p className="font-semibold text-sit-erro">{plural(previa.erros.length, "linha com erro (não será importada)", "linhas com erro (não serão importadas)")}</p>
                     <ul className="max-h-40 overflow-y-auto text-xs">{previa.erros.slice(0, 100).map((e, i) => <li key={i}>Linha {e.linha}: {e.motivo}</li>)}</ul></div>
                 )}
                 <Button disabled={ocupado || previa.novas === 0 || previa.arquivo_ja_importado} onClick={() => void enviar(true)}>4. Confirmar importação de {previa.novas} linhas</Button>

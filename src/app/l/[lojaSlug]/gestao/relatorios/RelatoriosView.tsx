@@ -3,21 +3,20 @@
 import { NomeCanal } from "@/components/admin/mesaviva/origem-badge";
 import { useMemo, useState } from "react";
 import { useParams } from "next/navigation";
+import Link from "next/link";
 import { Download, Lightbulb } from "lucide-react";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { EmptyState, KpiCard, PageHeader, Panel, PanelHeader, Segmented } from "@/components/admin/mesaviva/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { baixarCSV } from "@/lib/csv";
 import { addDias, dataSP, inicioDoDiaSPemUTC } from "@/lib/fuso";
-import { formatMoney } from "@/lib/format";
+import { formatMoney, plural } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import { mapaDeCalor, montarRelatorio, NOMES_DIAS, type PedidoRelatorio } from "@/lib/relatorios";
 
 type Periodo = "Hoje" | "7 dias" | "30 dias" | "90 dias";
 const periodos: Periodo[] = ["Hoje", "7 dias", "30 dias", "90 dias"];
 const DIAS_DO_PERIODO: Record<Periodo, number> = { Hoje: 1, "7 dias": 7, "30 dias": 30, "90 dias": 90 };
-
-const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
 
 const variacao = (atual: number, anterior: number) => {
   if (anterior === 0) return atual > 0 ? "+100%" : undefined;
@@ -173,7 +172,7 @@ export function RelatoriosView({
       <div className="space-y-4">
         <PageHeader
           title="Relatórios"
-          description="Só pedidos pagos entram."
+          description={<>Só pedidos pagos entram. <Link href={`/l/${lojaSlug}/gestao/desempenho`} className="font-bold underline">Filtrar por canal e datas</Link></>}
           action={
             <div className="flex flex-wrap items-center gap-2">
               <Segmented items={periodos} value={periodo} onChange={(v) => setPeriodo(v as Periodo)} />

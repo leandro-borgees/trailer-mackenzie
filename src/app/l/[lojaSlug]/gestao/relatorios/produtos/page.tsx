@@ -8,16 +8,16 @@ import { curvaAbc } from "@/lib/operacao/visoes";
 import { Indicadores, PageHeader } from "@/components/admin/mesaviva/shared";
 import { Bloco, Chips, Linha, Vazio, listaCls } from "@/components/admin/visoes/blocos";
 import { addDias, dataSP, inicioDoDiaSPemUTC } from "@/lib/fuso";
-import { formatMoney } from "@/lib/format";
+import { formatMoney, plural } from "@/lib/format";
 import { cn } from "@/lib/cn";
 
-const PERIODOS = { "7": "7 dias", "30": "30 dias", "90": "90 dias" } as const;
+const PERIODOS = { "1": "Hoje", "7": "7 dias", "30": "30 dias", "90": "90 dias" } as const;
 const pct = (v: number) => `${(v * 100).toFixed(1).replace(".", ",")}%`;
 
 export default async function RelatorioProdutos({ params, searchParams }: { params: Promise<{ lojaSlug: string }>; searchParams: Promise<{ dias?: string }> }) {
   const { lojaSlug } = await params;
   const { dias: q } = await searchParams;
-  const dias = q === "7" || q === "90" ? q : "30";
+  const dias = q === "1" || q === "7" || q === "90" ? q : "30";
   const loja = await getLojaPorSlug(lojaSlug);
   if (!loja) notFound();
 
@@ -99,7 +99,7 @@ export default async function RelatorioProdutos({ params, searchParams }: { para
           </ul>
         )}
       </Bloco>
-      {semVinculo > 0 && <p className="text-sm text-admin-muted-foreground">{semVinculo} linha(s) de pedidos de fora não têm produto vinculado e aparecem pelo nome do canal.</p>}
+      {semVinculo > 0 && <p className="text-sm text-admin-muted-foreground">{plural(semVinculo, "linha de pedido de fora não tem produto vinculado e aparece", "linhas de pedidos de fora não têm produto vinculado e aparecem")} pelo nome do canal.</p>}
       <div className="grid gap-6 lg:grid-cols-3">
         {recortes.map((r) => (
           <Bloco key={r.titulo} titulo={r.titulo}>

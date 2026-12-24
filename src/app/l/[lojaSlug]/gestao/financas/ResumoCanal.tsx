@@ -7,7 +7,7 @@ import { OrigemBadge } from "@/components/admin/mesaviva/origem-badge";
 import { Panel, PanelHeader } from "@/components/admin/mesaviva/shared";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
 import type { GrupoResumo, ResumoCanais } from "@/lib/data/conciliacao";
-import { formatMoney } from "@/lib/format";
+import { formatMoney, plural } from "@/lib/format";
 
 const brl = (c: number) => formatMoney(c / 100);
 const NOME_GATEWAY: Record<string, string> = { mercado_pago: "Mercado Pago", pagbank: "PagBank" };
@@ -39,7 +39,7 @@ function Taxas({ g }: { g: GrupoResumo }) {
     <>
       <span className={g.taxasCentavos + comissao > 0 ? "text-sit-erro" : ""}>{brl(g.taxasCentavos + comissao)}</span>
       {!!comissao && <span className="block text-xs text-admin-muted-foreground">gateway {brl(g.taxasCentavos)} + MesaViva {brl(comissao)}</span>}
-      {g.taxasPendentes > 0 && <span className="block text-xs text-sit-pendente">{g.taxasPendentes} pendente(s)</span>}
+      {g.taxasPendentes > 0 && <span className="block text-xs text-sit-pendente">{plural(g.taxasPendentes, "pendente", "pendentes")}</span>}
     </>
   );
 }
@@ -75,7 +75,7 @@ export function ResumoCanal({ resumo }: { resumo: ResumoCanais }) {
               rotulo="Filtrar"
               value={filtro}
               onChange={setFiltro}
-              opcoes={[{ valor: "todos", rotulo: "Todos" }, { valor: "ifood", rotulo: "iFood", origem: "ifood" }, { valor: "99food", rotulo: "99Food", origem: "99food" }, ...gateways.map((g) => ({ valor: g, rotulo: NOME_GATEWAY[g] ?? g }))]}
+              opcoes={[{ valor: "todos", rotulo: "Todos" }, { valor: "ifood", rotulo: "iFood", origem: "ifood" }, ...(resumo.grupos.some((g) => g.canal === "99food") ? [{ valor: "99food", rotulo: "99Food", origem: "99food" }] : []), ...gateways.map((g) => ({ valor: g, rotulo: NOME_GATEWAY[g] ?? g }))]}
             />
           </label>
         )}
@@ -114,13 +114,13 @@ export function ResumoCanal({ resumo }: { resumo: ResumoCanais }) {
             </DialogHeader>
             <ul className="space-y-1 text-sm">
               <li className="flex justify-between"><span>Vendas brutas (pedidos, incluindo frete)</span><b>{brl(aberto.brutoCentavos)}</b></li>
-              <li className="flex justify-between"><span>Desconto pago pela loja <i className="text-xs">(pedido)</i></span><span>{brl(aberto.descontoCentavos)}{aberto.descontoDesconhecido > 0 ? ` · ${aberto.descontoDesconhecido} pedido(s) sem preço original` : ""}</span></li>
+              <li className="flex justify-between"><span>Desconto pago pela loja <i className="text-xs">(pedido)</i></span><span>{brl(aberto.descontoCentavos)}{aberto.descontoDesconhecido > 0 ? ` · ${plural(aberto.descontoDesconhecido, "pedido", "pedidos")} sem preço original` : ""}</span></li>
               <li className="flex justify-between"><span>Frete cobrado <i className="text-xs">(pedido)</i></span><span>{brl(aberto.freteCentavos)}</span></li>
-              <li className="flex justify-between"><span>Taxas do gateway <i className="text-xs">(gateway)</i></span><span>{brl(aberto.taxasCentavos)}{aberto.taxasPendentes > 0 ? ` · ${aberto.taxasPendentes} pendente(s), não contadas como zero` : ""}</span></li>
+              <li className="flex justify-between"><span>Taxas do gateway <i className="text-xs">(gateway)</i></span><span>{brl(aberto.taxasCentavos)}{aberto.taxasPendentes > 0 ? ` · ${plural(aberto.taxasPendentes, "pendente", "pendentes")}, fora da soma` : ""}</span></li>
               {!!aberto.comissaoCentavos && <li className="flex justify-between"><span>Taxa MesaViva <i className="text-xs">(retida na venda)</i></span><span>{brl(aberto.comissaoCentavos)}</span></li>}
               {aberto.canceladosCentavos > 0 && <li className="flex justify-between"><span>Cancelados/estornados (fora do bruto)</span><span>{brl(aberto.canceladosCentavos)}</span></li>}
               <li className="flex justify-between border-t border-admin-border pt-1"><span>Líquido esperado (vendas do período)</span><Liquido g={aberto} /></li>
-              <li className="flex justify-between"><span>Ajustes do extrato <i className="text-xs">(extrato, pela data do lançamento)</i></span><span>{aberto.ajustesLinhas > 0 ? `${brl(aberto.ajustesCentavos)} · ${aberto.ajustesLinhas} lançamento(s)` : "nenhum"}</span></li>
+              <li className="flex justify-between"><span>Ajustes do extrato <i className="text-xs">(extrato, pela data do lançamento)</i></span><span>{aberto.ajustesLinhas > 0 ? `${brl(aberto.ajustesCentavos)} · ${plural(aberto.ajustesLinhas, "lançamento", "lançamentos")}` : "nenhum"}</span></li>
               {aberto.liquidoComAjustesCentavos !== null && aberto.ajustesLinhas > 0 && <li className="flex justify-between font-semibold"><span>Líquido com ajustes</span><span>{brl(aberto.liquidoComAjustesCentavos)}</span></li>}
               <li className="text-xs text-admin-muted-foreground">Taxa e estorno do extrato não são somados aqui: já aparecem como taxa do gateway e como cancelados dos pedidos.</li>
             </ul>
