@@ -8,7 +8,7 @@ import { Building2, Check, ChevronDown, FileCheck2, Landmark, ShieldCheck } from
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { FUNDO_SITUACAO, PageHeader, Panel, PanelHeader, type Situacao } from "@/components/admin/mesaviva/shared";
 import { Button } from "@/components/ui/shadcn/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
 import { Input } from "@/components/ui/shadcn/input";
 import { Label } from "@/components/ui/shadcn/label";
 import { useToast } from "@/components/ui/toast/toast-context";
@@ -217,7 +217,7 @@ export function FiscalView({
   return (
     <AppShell lojaSlug={lojaSlug} nomeLoja={nomeLoja}>
       <div className="space-y-4">
-        <PageHeader title="Fiscal" description="Nota fiscal de consumidor (NFC-e) dos pedidos do site e do balcão." />
+        <PageHeader title="Fiscal" />
         <AvisoEmissor emissor={emissor} />
 
         <Panel>
@@ -297,13 +297,12 @@ export function FiscalView({
         <DialogContent className="max-h-[92vh] max-w-3xl overflow-y-auto">
           <DialogHeader className="text-left">
             <DialogTitle>Dados da empresa</DialogTitle>
-            <DialogDescription>Dados da empresa, regime tributário, tipos de nota e certificado.</DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
             <SecaoConta
               icon={<Building2 className="size-4.5" />}
               titulo="Identificação e endereço"
-              descricao="Como constam no CNPJ"
+             
               aberto={secaoAberta === "cadastro"}
               onToggle={() => alternarSecao("cadastro")}
             >
@@ -362,7 +361,7 @@ export function FiscalView({
             <SecaoConta
               icon={<FileCheck2 className="size-4.5" />}
               titulo="Tipo de nota"
-              descricao="Marque só os que sua empresa emite"
+             
               aberto={secaoAberta === "tipo_nota"}
               onToggle={() => alternarSecao("tipo_nota")}
             >
@@ -370,7 +369,7 @@ export function FiscalView({
                 <>
                   <div className="grid gap-3 sm:grid-cols-3">
                     {(
-                      [{ campo: "habilita_nfce" as const, titulo: "NFC-e", descricao: "Consumidor final, venda de balcão e site." }]
+                      [{ campo: "habilita_nfce" as const, titulo: "NFC-e" }]
                     ).map((op) => (
                       <label
                         key={op.campo}
@@ -388,7 +387,7 @@ export function FiscalView({
                         </span>
                         <span>
                           <span className="block text-sm font-bold text-admin-foreground">{op.titulo}</span>
-                          <span className="mt-0.5 block text-xs leading-5 text-admin-muted-foreground">{op.descricao}</span>
+                          
                         </span>
                       </label>
                     ))}

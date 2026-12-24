@@ -146,7 +146,7 @@ export function IntegracoesView({
   return (
     <AppShell lojaSlug={lojaSlug} nomeLoja={nomeLoja}>
       <div className="space-y-4">
-        <PageHeader title="Canais de venda" description="Conecte e gerencie as contas dos marketplaces." />
+        <PageHeader title="Canais de venda" />
 
         <div className="@container">
           <div className="grid gap-4 @lg:grid-cols-2 @3xl:grid-cols-3">
@@ -172,7 +172,7 @@ export function IntegracoesView({
         <Panel>
           <PanelHeader
             title="99Food"
-            description="Receba os pedidos da 99Food no mesmo painel."
+           
             action={<span className="inline-flex items-center rounded-full bg-admin-muted px-2.5 py-1 text-xs font-semibold text-admin-muted-foreground">Em preparação</span>}
           />
           <div className="space-y-2 p-5">
@@ -192,7 +192,7 @@ export function IntegracoesView({
         <Panel>
           <PanelHeader
             title="Keeta"
-            description="Receba os pedidos da Keeta no mesmo painel."
+           
             action={<span className="inline-flex items-center rounded-full bg-admin-muted px-2.5 py-1 text-xs font-semibold text-admin-muted-foreground">Em preparação</span>}
           />
           <div className="space-y-2 p-5">

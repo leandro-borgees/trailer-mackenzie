@@ -131,7 +131,7 @@ export function AdminDashboardView({
 
   const vendas = (
     <Panel className="flex min-w-0 flex-col">
-      <PanelHeader title="Vendas nos últimos 7 dias" description="Faturamento por dia, só pedidos pagos. Hoje em azul escuro." />
+      <PanelHeader title="Vendas nos últimos 7 dias" />
       <div className="h-56 px-2 pt-1 sm:px-4">
         <ResponsiveContainer width="100%" height="100%" debounce={120}>
           <BarChart data={vendasChart} margin={{ top: 12, right: 8, left: -12, bottom: 0 }}>
@@ -214,7 +214,7 @@ export function AdminDashboardView({
             <div className="min-w-0 flex-1">
               <PageHeader
                 title="Visão geral"
-                description={<span suppressHydrationWarning>Sua operação e vendas de hoje, {dataPorExtenso()}.</span>}
+                description={<span suppressHydrationWarning>{dataPorExtenso()}</span>}
                 action={<LinkDoCardapio lojaSlug={lojaSlug} />}
               />
             </div>

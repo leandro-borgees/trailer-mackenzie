@@ -40,7 +40,7 @@ export default async function Disponibilidade({ params }: { params: Promise<{ lo
   return (
     <AppShell lojaSlug={lojaSlug} nomeLoja={loja.nome}>
       <div className="space-y-6">
-        <PageHeader title="Disponibilidade do cardápio" description="Tudo que está fora do ar ou perto de sair, num lugar só. Pausar e editar continuam em Produtos e Estoque." action={<BaixarCsv nome="disponibilidade" linhas={[["Situação", "Produto"], ...([["Falta ingrediente", faltaIngrediente.map((p) => p.nome)], ["Sem unidades", semSaldo.map((p) => p.nome)], ["Pausado", pausados.map((p) => p.nome)], ["Acabando", acabando.map((p) => p.nome)], ["Rascunho", rascunhos.map((p) => p.nome)], ["Sem foto", semFoto.map((p) => p.nome)]] as [string, string[]][]).flatMap(([s, l]) => l.map((n) => [s, n]))]} />} />
+        <PageHeader title="Disponibilidade do cardápio" action={<BaixarCsv nome="disponibilidade" linhas={[["Situação", "Produto"], ...([["Falta ingrediente", faltaIngrediente.map((p) => p.nome)], ["Sem unidades", semSaldo.map((p) => p.nome)], ["Pausado", pausados.map((p) => p.nome)], ["Acabando", acabando.map((p) => p.nome)], ["Rascunho", rascunhos.map((p) => p.nome)], ["Sem foto", semFoto.map((p) => p.nome)]] as [string, string[]][]).flatMap(([s, l]) => l.map((n) => [s, n]))]} />} />
         <Indicadores
           itens={[
             { rotulo: "Pausados à mão", valor: pausados.length, situacao: pausados.length ? "preparo" : undefined },
@@ -49,12 +49,12 @@ export default async function Disponibilidade({ params }: { params: Promise<{ lo
           ]}
         />
         <div className="grid gap-6 lg:grid-cols-2">
-          {bloco("Falta ingrediente", "O cardápio do cliente já mostra como indisponível.", faltaIngrediente, `${base}/estoque`, "Nenhum produto sem ingrediente.")}
-          {bloco("Sem unidades", "Controle por produto pronto, saldo livre zerado.", semSaldo.map((p) => ({ id: p.produtoId, nome: p.nome, fim: `${p.saldo - p.reservado} un` })), `${base}/estoque`, "Nenhum produto zerado.")}
+          {bloco("Falta ingrediente", "", faltaIngrediente, `${base}/estoque`, "Nenhum produto sem ingrediente.")}
+          {bloco("Sem unidades", "", semSaldo.map((p) => ({ id: p.produtoId, nome: p.nome, fim: `${p.saldo - p.reservado} un` })), `${base}/estoque`, "Nenhum produto zerado.")}
           {bloco("Pausados à mão", "Voltam quando alguém reativar.", pausados, `${base}/cardapio`, "Nada pausado.")}
           {bloco("Acabando", "No estoque mínimo ou abaixo.", acabando.map((p) => ({ id: p.produtoId, nome: p.nome, fim: `${p.saldo} un` })), `${base}/compras?aba=reposicao`, "Nada no mínimo.")}
-          {bloco("Rascunhos", "Ainda não aparecem para o cliente.", rascunhos, `${base}/cardapio`, "Nenhum rascunho.")}
-          {bloco("Sem foto", "Produto com foto costuma vender mais.", semFoto, `${base}/cardapio`, "Todos com foto.")}
+          {bloco("Rascunhos", "", rascunhos, `${base}/cardapio`, "Nenhum rascunho.")}
+          {bloco("Sem foto", "", semFoto, `${base}/cardapio`, "Todos com foto.")}
         </div>
       </div>
     </AppShell>

@@ -34,7 +34,7 @@ export default async function Segmentos({ params, searchParams }: { params: Prom
       <div className="space-y-6">
         <PageHeader
           title="Segmentos de clientes"
-          description="Quem volta, quem sumiu e quem acabou de chegar. Nada é enviado por aqui."
+         
           action={<BaixarCsv nome={`clientes-${atual}`} linhas={[["Nome", "Celular", "Canal", "Pedidos", "Total", "Último pedido"], ...lista.map((c) => [c.nome, c.celular ?? "", nomeOrigem(c.origem), c.pedidos, c.total, c.ultimo])]} />}
         />
         <Indicadores itens={(Object.keys(SEGMENTOS) as Segmento[]).map((s) => ({ rotulo: SEGMENTOS[s].rotulo, valor: por(s).length }))} />

@@ -72,10 +72,10 @@ export default async function Fichas({ params }: { params: Promise<{ lojaSlug: s
   const mMargem = media(com.map((l) => l.margem!));
   const mVendas = media(com.map((l) => l.vendas));
   const grupos = [
-    { titulo: "Carros-chefe", texto: "Vendem bem e deixam boa margem. Mantenha em destaque.", itens: com.filter((l) => l.vendas >= mVendas && l.margem! >= mMargem) },
-    { titulo: "Vendem muito, deixam pouco", texto: "Vale rever preço, porção ou fornecedor.", itens: com.filter((l) => l.vendas >= mVendas && l.margem! < mMargem) },
-    { titulo: "Margem boa, pouca saída", texto: "Vale foto melhor, destaque ou promoção.", itens: com.filter((l) => l.vendas < mVendas && l.margem! >= mMargem) },
-    { titulo: "Pouca saída e pouca margem", texto: "Candidatos a mudar ou sair.", itens: com.filter((l) => l.vendas < mVendas && l.margem! < mMargem) },
+    { titulo: "Carros-chefe", itens: com.filter((l) => l.vendas >= mVendas && l.margem! >= mMargem) },
+    { titulo: "Vendem muito, deixam pouco", itens: com.filter((l) => l.vendas >= mVendas && l.margem! < mMargem) },
+    { titulo: "Margem boa, pouca saída", itens: com.filter((l) => l.vendas < mVendas && l.margem! >= mMargem) },
+    { titulo: "Pouca saída e pouca margem", itens: com.filter((l) => l.vendas < mVendas && l.margem! < mMargem) },
   ];
   const semFicha = linhas.filter((l) => l.margem === null);
 
@@ -102,7 +102,7 @@ export default async function Fichas({ params }: { params: Promise<{ lojaSlug: s
       ) : (
         <div className="grid gap-6 lg:grid-cols-2">
           {grupos.map((g) => (
-            <Bloco key={g.titulo} titulo={`${g.titulo} (${g.itens.length})`} detalhe={g.texto}>
+            <Bloco key={g.titulo} titulo={`${g.titulo} (${g.itens.length})`}>
               {g.itens.length === 0 ? (
                 <Vazio>Nenhum produto neste grupo.</Vazio>
               ) : (

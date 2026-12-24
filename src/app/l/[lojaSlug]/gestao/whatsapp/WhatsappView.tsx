@@ -147,7 +147,7 @@ export function WhatsappView({ lojaId, nomeLoja, configInicial, conexao }: { loj
   return (
     <AppShell lojaSlug={lojaSlug} nomeLoja={nomeLoja}>
       <div className="space-y-4">
-        <PageHeader title="WhatsApp" description="Configure avisos e automação de atendimento." />
+        <PageHeader title="WhatsApp" />
 
         <Panel>
           <PanelHeader title="Conexão" description={conexao ? "Conexão oficial do WhatsApp Business" : "Número que vai atender os clientes"} action={<SeloConexao conectado={!!conexao?.conectado} />} />

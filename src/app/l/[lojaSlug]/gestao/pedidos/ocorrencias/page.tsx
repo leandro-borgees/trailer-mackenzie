@@ -50,7 +50,7 @@ export default async function Ocorrencias({ params }: { params: Promise<{ lojaSl
     <AppShell lojaSlug={lojaSlug} nomeLoja={loja.nome}>
     <div className="space-y-6">
       <AtualizaSozinho />
-      <PageHeader title="Ocorrências" description="O que saiu do normal. Cada linha abre o pedido, com as ações permitidas." action={<BaixarCsv nome="ocorrencias" linhas={[["Ocorrência", "Pedido", "Cliente", "Criado", "Valor"], ...([["Pediu cancelar", emDisputa], ["Atrasado", atrasados], ["Estoque", estoque], ["Recusado pela loja", daLoja], ["Cancelado", deFora]] as const).flatMap(([tipo, l]) => l.map((p) => [tipo, numeroDoPedido(p), p.cliente_nome, p.criado_em, Number(p.valor_total)]))]} />} />
+      <PageHeader title="Ocorrências" action={<BaixarCsv nome="ocorrencias" linhas={[["Ocorrência", "Pedido", "Cliente", "Criado", "Valor"], ...([["Pediu cancelar", emDisputa], ["Atrasado", atrasados], ["Estoque", estoque], ["Recusado pela loja", daLoja], ["Cancelado", deFora]] as const).flatMap(([tipo, l]) => l.map((p) => [tipo, numeroDoPedido(p), p.cliente_nome, p.criado_em, Number(p.valor_total)]))]} />} />
       <Indicadores
         itens={[
           { rotulo: "Cliente pediu cancelar", valor: emDisputa.length, situacao: emDisputa.length ? "erro" : undefined },

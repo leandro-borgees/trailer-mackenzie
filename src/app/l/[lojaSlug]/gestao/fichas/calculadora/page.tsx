@@ -44,7 +44,7 @@ export default async function PaginaCalculadora({ params }: { params: Promise<{ 
   return (
     <AppShell lojaSlug={lojaSlug} nomeLoja={loja.nome}>
       <div className="space-y-6">
-        <PageHeader title="Calculadora de preço" description="Some o que o produto custa, diga quanto quer ganhar e veja o preço. Nada aqui muda o cardápio." />
+        <PageHeader title="Calculadora de preço" />
         <Calculadora lojaSlug={lojaSlug} itens={itens} />
       </div>
     </AppShell>

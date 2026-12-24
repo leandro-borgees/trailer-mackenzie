@@ -17,7 +17,7 @@ export default async function PaginaSorteios({ params }: { params: Promise<{ loj
   return (
     <AppShell lojaSlug={lojaSlug} nomeLoja={loja.nome}>
       <div className="space-y-6">
-        <PageHeader title="Sorteios" description="Sorteie um prêmio entre quem comprou no período. Você define as regras." />
+        <PageHeader title="Sorteios" />
         <Sorteios lojaSlug={lojaSlug} nomeLoja={loja.nome} iniciais={sorteios} inicio={mesAtras} fim={hoje} />
       </div>
     </AppShell>

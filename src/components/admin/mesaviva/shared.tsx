@@ -315,7 +315,7 @@ export function EmptyState({
   action,
 }: {
   title: string;
-  description: string;
+  description?: string;
   illustration?: IllustrationName;
   action?: ReactNode;
 }) {
@@ -324,7 +324,7 @@ export function EmptyState({
       <div className="flex flex-col items-center">
         <Illustration name={illustration} />
         <p className="mt-3 text-base font-extrabold">{title}</p>
-        <p className="mt-1 max-w-sm text-sm text-admin-muted-foreground">{description}</p>
+        {description && <p className="mt-1 max-w-sm text-sm text-admin-muted-foreground">{description}</p>}
         {action && <div className="mt-5">{action}</div>}
       </div>
     </div>

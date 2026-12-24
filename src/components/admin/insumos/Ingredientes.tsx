@@ -473,7 +473,6 @@ export function Ingredientes({ dados }: { dados: DadosInsumos }) {
           <DialogContent className="max-h-[92vh] max-w-md overflow-y-auto">
             <DialogHeader className="text-left">
               <DialogTitle>Novo ingrediente</DialogTitle>
-              <DialogDescription>Peso em g ou kg, volume em mL ou L, ou unidades.</DialogDescription>
             </DialogHeader>
             <FormIngrediente lojaId={dados.lojaId} ingrediente={null} demo={!!dados.demonstracao} onSalvo={() => setCriando(false)} />
           </DialogContent>

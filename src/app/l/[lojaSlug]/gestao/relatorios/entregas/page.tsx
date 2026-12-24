@@ -51,7 +51,7 @@ export default async function RelatorioEntregas({ params, searchParams }: { para
   return (
     <AppShell lojaSlug={lojaSlug} nomeLoja={loja.nome}>
       <div className="space-y-6">
-        <PageHeader title="Relatório de entregas" description="Pedidos de entrega pagos, sem cancelados." action={<BaixarCsv nome={`entregas-${dias}-dias`} linhas={csv} />} />
+        <PageHeader title="Relatório de entregas" action={<BaixarCsv nome={`entregas-${dias}-dias`} linhas={csv} />} />
         <Chips ativo={String(dias)} itens={[7, 30].map((d) => ({ id: String(d), rotulo: `${d} dias`, href: `?dias=${d}` }))} />
         <Indicadores
           itens={[

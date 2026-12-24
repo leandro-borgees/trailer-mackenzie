@@ -165,7 +165,7 @@ export function FreteView({ lojaId, nomeLoja, demonstracao }: { lojaId: string; 
   return (
     <AppShell lojaSlug={lojaSlug} nomeLoja={nomeLoja}>
     <div className="space-y-5">
-      <PageHeader title="Frete e margem" description="Entrega própria: quanto cada faixa cobra, custa e deixa por pedido." />
+      <PageHeader title="Frete e margem" />
       {demonstracao && <p className="w-fit rounded-md bg-admin-muted px-3 py-1 text-xs font-semibold">Demonstração</p>}
 
       {dados === null ? (

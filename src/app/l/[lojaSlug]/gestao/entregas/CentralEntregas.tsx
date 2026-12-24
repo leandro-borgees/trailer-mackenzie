@@ -116,7 +116,7 @@ export function CentralEntregas({
     <div className="space-y-4">
       <PageHeader
         title="Entregas"
-        description="O que está pronto, atrasado ou na rua agora."
+       
         action={
           <div className="flex flex-wrap gap-2">
             <BaixarCsv nome="entregas" linhas={csv} />

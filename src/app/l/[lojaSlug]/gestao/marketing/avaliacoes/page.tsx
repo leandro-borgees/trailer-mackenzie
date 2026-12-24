@@ -14,7 +14,7 @@ export default async function PaginaAvaliacoes({ params }: { params: Promise<{ l
   return (
     <AppShell lojaSlug={lojaSlug} nomeLoja={loja.nome}>
       <div className="space-y-6">
-        <PageHeader title="Avaliações" description="O que os clientes acharam dos pedidos. A nota e o primeiro nome aparecem no seu cardápio." />
+        <PageHeader title="Avaliações" />
         <Avaliacoes iniciais={avaliacoes} />
       </div>
     </AppShell>

@@ -14,7 +14,7 @@ export default async function PaginaFidelidade({ params }: { params: Promise<{ l
   return (
     <AppShell lojaSlug={lojaSlug} nomeLoja={loja.nome}>
       <div className="space-y-6">
-        <PageHeader title="Fidelidade" description="Quem compra várias vezes pelo seu site ganha um cupom de desconto." />
+        <PageHeader title="Fidelidade" />
         <Fidelidade lojaId={loja.id} dados={dados} />
       </div>
     </AppShell>

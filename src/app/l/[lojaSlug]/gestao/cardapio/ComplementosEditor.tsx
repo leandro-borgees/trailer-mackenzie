@@ -34,7 +34,7 @@ export function ComplementosEditor({ grupos, onChange }: { grupos: GrupoRascunho
       <div>
         <span className="block text-sm font-semibold text-admin-foreground">Complementos</span>
         <span className="block text-xs text-admin-muted-foreground">
-          Opções que o cliente escolhe ao pedir (adicionais, molhos, ponto da carne...). Mínimo 0 = opcional; mínimo 1 ou mais = obrigatório.
+          Mínimo 0 = opcional.
         </span>
       </div>
 

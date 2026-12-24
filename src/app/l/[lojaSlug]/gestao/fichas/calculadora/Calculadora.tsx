@@ -112,9 +112,9 @@ export function Calculadora({ lojaSlug, itens }: { lojaSlug: string; itens: Item
           <Campo id="out" rotulo="Outros por unidade (R$)" valor={outros} mudar={setOutros} />
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Campo id="fixo" rotulo="Custos fixos do mês (R$)" valor={fixo} mudar={guardar("fixo", setFixo)} ajuda="Aluguel, energia, salários. Opcional." />
-          <Campo id="uni" rotulo="Unidades vendidas no mês" valor={unidades} mudar={guardar("unidades", setUnidades)} ajuda="Divide os custos fixos por unidade." />
-          <Campo id="taxa" rotulo="Taxa de pagamento ou canal (%)" valor={taxa} mudar={guardar("taxa", setTaxa)} ajuda="Use a taxa do seu contrato." />
+          <Campo id="fixo" rotulo="Custos fixos do mês (R$)" valor={fixo} mudar={guardar("fixo", setFixo)} />
+          <Campo id="uni" rotulo="Unidades vendidas no mês" valor={unidades} mudar={guardar("unidades", setUnidades)} />
+          <Campo id="taxa" rotulo="Taxa de pagamento ou canal (%)" valor={taxa} mudar={guardar("taxa", setTaxa)} />
           <Campo id="margem" rotulo="Lucro que você quer (%)" valor={margem} mudar={guardar("margem", setMargem)} />
         </div>
       </Panel>

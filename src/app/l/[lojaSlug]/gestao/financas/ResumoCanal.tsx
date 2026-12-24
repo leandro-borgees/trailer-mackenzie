@@ -5,7 +5,7 @@ import { useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { OrigemBadge } from "@/components/admin/mesaviva/origem-badge";
 import { Panel, PanelHeader } from "@/components/admin/mesaviva/shared";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
 import type { GrupoResumo, ResumoCanais } from "@/lib/data/conciliacao";
 import { formatMoney } from "@/lib/format";
 
@@ -111,7 +111,6 @@ export function ResumoCanal({ resumo }: { resumo: ResumoCanais }) {
           <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
             <DialogHeader className="text-left">
               <DialogTitle>{nomeCanal(aberto.canal)}{aberto.gateway ? ` · ${NOME_GATEWAY[aberto.gateway] ?? aberto.gateway}` : ""}</DialogTitle>
-              <DialogDescription>Como o valor foi formado e de onde vem cada parte.</DialogDescription>
             </DialogHeader>
             <ul className="space-y-1 text-sm">
               <li className="flex justify-between"><span>Vendas brutas (pedidos, incluindo frete)</span><b>{brl(aberto.brutoCentavos)}</b></li>

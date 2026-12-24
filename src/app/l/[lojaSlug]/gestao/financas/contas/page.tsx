@@ -17,7 +17,7 @@ export default async function Contas({ params }: { params: Promise<{ lojaSlug: s
   return (
     <AppShell lojaSlug={lojaSlug} nomeLoja={loja.nome}>
       <div className="space-y-6">
-        <PageHeader title="Contas e despesas" description="O que a loja tem a pagar e a receber fora das vendas." action={<BaixarCsv nome="contas" linhas={[["Tipo", "Categoria", "Descrição", "Valor", "Vencimento", "Pago em", "Cancelado em"], ...lancamentos.map((l) => [l.tipo, l.categoria, l.descricao, l.valor, l.vencimento, l.pago_em ?? "", l.cancelado_em ?? ""])]} />} />
+        <PageHeader title="Contas e despesas" action={<BaixarCsv nome="contas" linhas={[["Tipo", "Categoria", "Descrição", "Valor", "Vencimento", "Pago em", "Cancelado em"], ...lancamentos.map((l) => [l.tipo, l.categoria, l.descricao, l.valor, l.vencimento, l.pago_em ?? "", l.cancelado_em ?? ""])]} />} />
         {disponivel ? (
           <ContasView lojaId={loja.id} demo={modoDemo} lancamentos={lancamentos} hoje={dataSP(new Date())} />
         ) : (

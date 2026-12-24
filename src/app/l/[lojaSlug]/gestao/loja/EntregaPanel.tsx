@@ -87,7 +87,7 @@ export function EntregaPanel({ lojaId, inicial }: { lojaId: string; inicial: Con
   return (
     <div className="space-y-4">
       <Panel>
-        <PanelHeader title="Entrega" description="A taxa é calculada pela distância até o cliente, que paga online junto com o pedido." />
+        <PanelHeader title="Entrega" />
         <div className="space-y-4 p-4">
           <label className="flex items-center justify-between gap-4 rounded-lg bg-admin-muted p-3">
             <span>
@@ -152,7 +152,6 @@ export function EntregaPanel({ lojaId, inicial }: { lojaId: string; inicial: Con
                 <label className="block space-y-1.5">
                   <span className="text-sm font-bold">Tempo extra (min)</span>
                   <Input inputMode="numeric" value={acrescimo} onChange={(e) => setAcrescimo(e.target.value)} />
-                  <span className="block text-xs text-admin-muted-foreground">Soma à previsão de preparo nos pedidos de entrega.</span>
                 </label>
               </div>
             </div>

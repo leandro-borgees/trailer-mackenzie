@@ -237,7 +237,7 @@ export function ClientesView({
       <div className="space-y-4">
         <PageHeader
           title="Clientes"
-          description="Conheça sua base e acompanhe o histórico."
+         
           action={
             <Button className="h-11" onClick={() => abrirFormulario(null)}>
               <UserPlus /> Cadastrar cliente
@@ -482,7 +482,6 @@ export function ClientesView({
         <DialogContent className="max-w-md">
           <DialogHeader className="text-left">
             <DialogTitle>{editandoId ? "Editar cliente" : "Cadastrar cliente"}</DialogTitle>
-            <DialogDescription>Para clientes do balcão, telefone ou indicação. Só o nome é obrigatório.</DialogDescription>
           </DialogHeader>
           <form onSubmit={salvarCliente} className="grid gap-4">
             <div>

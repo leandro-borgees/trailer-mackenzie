@@ -227,7 +227,7 @@ export function LojaBrandingView({
       <div className="space-y-4">
         <PageHeader
           title="Ajustes da loja"
-          description="Configure as informações da sua operação."
+         
           action={
             aba !== "entrega" && (
               <Button
@@ -247,7 +247,7 @@ export function LojaBrandingView({
           <div className="grid items-start gap-4 xl:grid-cols-2">
             <div className="min-w-0 space-y-4">
             <Panel id="contato">
-              <PanelHeader title="Contato" description="O cliente vê isso no cardápio e na tela do pedido." />
+              <PanelHeader title="Contato" />
               <div className="p-4">
                 <CampoTexto label="Telefone / WhatsApp da loja" value={telefone} onChange={setTelefone} placeholder="(11) 91234-5678" inputMode="tel" />
               </div>
@@ -329,7 +329,6 @@ export function LojaBrandingView({
                     <Input id="tempo-preparo" type="number" min={1} value={tempoPreparo} onChange={(e) => setTempoPreparo(e.target.value)} className="w-24" />
                     <span className="text-sm text-admin-muted-foreground">minutos</span>
                   </div>
-                  <p className="mt-1 text-xs text-admin-muted-foreground">Calcula a previsão mostrada ao cliente quando o pedido entra em preparo.</p>
                   {mensagemTempo && <Mensagem m={mensagemTempo} />}
                   <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-admin-border pt-3">
                     <span className="text-sm font-bold">Entrega</span>
@@ -350,7 +349,7 @@ export function LojaBrandingView({
 
         <div hidden={aba !== "aparencia"} className="space-y-4">
           <Panel id="marca">
-            <PanelHeader title="Cor da sua loja" description="Usada nos botões e destaques do cardápio que o seu cliente vê." />
+            <PanelHeader title="Cor da sua loja" />
             <div className="grid items-start gap-5 p-4 lg:grid-cols-2">
               <div className="space-y-4">
                 <div role="radiogroup" aria-label="Cores prontas" className="grid grid-cols-4 gap-2">

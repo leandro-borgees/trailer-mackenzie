@@ -215,7 +215,7 @@ export function PainelIfood({
 
   return (
     <Panel>
-      <PanelHeader title="iFood" icone={<ChannelLogo origem="ifood" />} description={conectadas.length > 1 ? `${conectadas.length} lojas do iFood neste painel.` : "Traga sua loja do iFood para o painel."} />
+      <PanelHeader title="iFood" icone={<ChannelLogo origem="ifood" />} description={conectadas.length > 1 ? `${conectadas.length} lojas do iFood neste painel.` : undefined} />
       <div className="space-y-4 p-4">
         {abas.length > 1 && <Abas itens={abas} valor={abaAtual} onChange={setAba} />}
         {erro && (

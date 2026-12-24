@@ -233,7 +233,7 @@ export function RelatoriosView({
         {atual.pedidos === 0 ? (
           <>
             <Panel>
-              <EmptyState title="Sem vendas no período" description="Escolha um período maior ou aguarde os primeiros pedidos pagos." />
+              <EmptyState title="Sem vendas no período" />
             </Panel>
             {crescimento}
           </>

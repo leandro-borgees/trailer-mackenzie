@@ -28,7 +28,7 @@ export default async function RelatorioClientes({ params, searchParams }: { para
   return (
     <AppShell lojaSlug={lojaSlug} nomeLoja={loja.nome}>
       <div className="space-y-6">
-        <PageHeader title="Relatório de clientes" description="Todo o histórico registrado, por cliente." action={<BaixarCsv nome="relatorio-clientes" linhas={csv} />} />
+        <PageHeader title="Relatório de clientes" action={<BaixarCsv nome="relatorio-clientes" linhas={csv} />} />
         <Chips ativo={canal ?? ""} itens={["", ...new Set(todos.map((c) => c.origem))].map((o) => ({ id: o, rotulo: o ? <NomeCanal texto={nomeOrigem(o)} /> : "Todos os canais", href: o ? `?canal=${o}` : "?" }))} />
         <Indicadores
           itens={[

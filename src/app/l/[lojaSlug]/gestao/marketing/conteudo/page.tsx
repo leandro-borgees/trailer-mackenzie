@@ -28,7 +28,7 @@ export default async function PaginaConteudo({ params }: { params: Promise<{ loj
   return (
     <AppShell lojaSlug={lojaSlug} nomeLoja={loja.nome}>
       <div className="space-y-6">
-        <PageHeader title="Criar post" description="Monte a arte e a legenda com a foto e o preço do seu cardápio. Depois é só postar no Instagram." />
+        <PageHeader title="Criar post" />
         <CriarPost lojaSlug={lojaSlug} nomeLoja={loja.nome} cor={loja.cor_primaria} produtos={produtos} comIa={assistenteLigado()} />
       </div>
     </AppShell>

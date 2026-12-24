@@ -390,7 +390,6 @@ export function SimularOferta({
             Contribuição por unidade
             {antes && usaEstimativa(itens) && <span className="ml-2 rounded-full bg-admin-warning-soft px-2 py-0.5 text-xs font-semibold text-admin-warning-foreground">com estimativas</span>}
           </p>
-          <p className="mt-0.5 text-xs text-admin-muted-foreground">O que sobra do preço depois dos custos variáveis.</p>
           <div className="mt-3 grid grid-cols-2 gap-3">
             <Cartao titulo="Sem oferta" u={antes} />
             <Cartao titulo="Com oferta" u={depois} />

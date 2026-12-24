@@ -100,10 +100,10 @@ export function EstoqueProduto({
 
   const camposOpcionais = (
     <div className="grid gap-4 sm:grid-cols-2">
-      <Campo id="estoque-minimo" rotulo="Estoque mínimo (opcional)" ajuda="Avisa quando o disponível chegar aqui.">
+      <Campo id="estoque-minimo" rotulo="Estoque mínimo (opcional)">
         <Input id="estoque-minimo" inputMode="numeric" value={minimo} onChange={(e) => setMinimo(e.target.value)} placeholder="Ex: 10" className="h-11" />
       </Campo>
-      <Campo id="estoque-prazo" rotulo="Prazo de reposição, em dias (opcional)" ajuda="Tempo entre pedir ao fornecedor e receber.">
+      <Campo id="estoque-prazo" rotulo="Prazo de reposição, em dias (opcional)">
         <Input id="estoque-prazo" inputMode="numeric" value={prazo} onChange={(e) => setPrazo(e.target.value)} placeholder="Ex: 3" className="h-11" />
       </Campo>
     </div>

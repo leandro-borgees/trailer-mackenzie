@@ -132,7 +132,6 @@ function CamposBasicos({
         </span>
         <span className="min-w-0">
           <span className="block text-sm font-bold text-admin-foreground">{foto ? "Trocar foto" : "Escolher foto"}</span>
-          <span className="block text-xs text-admin-muted-foreground">Foto do produto no cardápio</span>
         </span>
         <input ref={inputRef} type="file" accept="image/*" className="sr-only" onChange={(e) => onFoto(e.target.files?.[0] ?? null)} />
       </label>
@@ -564,7 +563,7 @@ export function AdminCardapioView({
       <div className="space-y-4">
         <PageHeader
           title="Cardápio"
-          description="Gerencie produtos, categorias e disponibilidade."
+         
           action={
             <div className="flex flex-wrap gap-2">
               {ifood && (
@@ -713,7 +712,6 @@ export function AdminCardapioView({
         <DialogContent className={PAINEL}>
           <DialogHeader className="px-4 pt-4 text-left sm:px-6">
             <DialogTitle>Cadastrar produto</DialogTitle>
-            <DialogDescription>Aparece no cardápio assim que for cadastrado.</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
             <div className="px-4 pt-2 sm:px-6 [&>[role=tablist]]:overflow-y-hidden [&>[role=tablist]]:[scrollbar-width:none]">
@@ -733,7 +731,6 @@ export function AdminCardapioView({
                 <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-lg bg-admin-muted px-3 py-2.5">
                   <span>
                     <span className="block text-sm font-semibold text-admin-foreground">Tem tamanhos diferentes?</span>
-                    <span className="block text-xs text-admin-muted-foreground">Ex: P, M e G, cada um com seu preço</span>
                   </span>
                   <Switch aria-label="Produto com tamanhos" checked={temTamanhos} onCheckedChange={() => setTemTamanhos((v) => !v)} />
                 </label>

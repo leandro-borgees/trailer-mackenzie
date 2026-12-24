@@ -150,7 +150,7 @@ export function ImpressaoView({ nomeLoja }: { nomeLoja: string }) {
   return (
     <AppShell lojaSlug={lojaSlug} nomeLoja={nomeLoja}>
       <div className="space-y-4">
-        <PageHeader title="Este aparelho" description="Configure impressoras e comandas. Vale só para este aparelho (a impressora é a do balcão)." />
+        <PageHeader title="Este aparelho" />
 
         <div className="grid items-start gap-4 xl:grid-cols-2">
           <Panel>

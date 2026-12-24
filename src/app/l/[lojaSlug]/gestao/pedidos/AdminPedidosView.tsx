@@ -833,7 +833,6 @@ export function AdminPedidosView({
           <div className="flex flex-1 items-center justify-between gap-3 md:flex-none">
             <div>
               <h1 className="text-2xl font-extrabold leading-tight tracking-tight text-titulo md:text-[1.75rem]">Pedidos</h1>
-              <p className="text-sm text-admin-muted-foreground max-md:hidden">Acompanhe sua operação em tempo real.</p>
             </div>
             <Button variant="outline" className="h-11 md:hidden" aria-expanded={filtrosVisiveis} onClick={() => setFiltrosAbertos(!filtrosVisiveis)}>
               <SlidersHorizontal /> Filtros

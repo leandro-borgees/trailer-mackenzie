@@ -169,7 +169,7 @@ export function Sorteios({ lojaSlug, nomeLoja, iniciais, inicio: inicioPadrao, f
       </Panel>
 
       {lista.length === 0 ? (
-        <EmptyState illustration="receipt" title="Nenhum sorteio ainda" description="Os resultados ficam guardados aqui, com o período e o ganhador." />
+        <EmptyState illustration="receipt" title="Nenhum sorteio ainda" />
       ) : (
         <div className="space-y-3">
           {lista.map((s) => (

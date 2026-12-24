@@ -228,7 +228,7 @@ export function PromocoesView({
       <div className="space-y-4">
         <PageHeader
           title="Promoções"
-          description="Descontos por produto ou categoria do seu cardápio."
+         
           action={
             aba === "lista" && (
               <Button className="h-11" onClick={abrirNova}>
@@ -301,7 +301,7 @@ export function PromocoesView({
 
             <Panel className="overflow-hidden">
               {linhas.length === 0 ? (
-                <EmptyState illustration="receipt" title="Nenhuma promoção ainda" description="Que tal começar por um dia fraco da semana?" action={<Button variant="outline" className="h-11" onClick={abrirNova}>Criar a primeira</Button>} />
+                <EmptyState illustration="receipt" title="Nenhuma promoção ainda" action={<Button variant="outline" className="h-11" onClick={abrirNova}>Criar a primeira</Button>} />
               ) : visiveis.length === 0 ? (
                 <EmptyState
                   illustration="receipt"
