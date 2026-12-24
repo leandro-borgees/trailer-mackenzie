@@ -1,5 +1,10 @@
 "use client";
 
+import { useState } from "react";
+import Image from "next/image";
+import { useLoja } from "@/lib/loja/loja-context";
+import type { Produto } from "@/lib/types";
+import { JanelaProduto } from "./JanelaProduto";
 import { precoUnitarioItem, useCarrinho, type ItemCarrinho } from "@/lib/cart/cart-context";
 import { formatMoney } from "@/lib/format";
 import { Quantidade } from "./Quantidade";
@@ -10,10 +15,38 @@ export const chaveDaLinha = (i: ItemCarrinho) =>
 /** Item do carrinho com complementos, observação e ajuste de quantidade. */
 export function LinhaItem({ item: i }: { item: ItemCarrinho }) {
   const { adicionarItem, decrementarItem } = useCarrinho();
+  const { loja } = useLoja();
+  const [editando, setEditando] = useState<Produto | null>(null);
+  const [aviso, setAviso] = useState("");
+  const [buscando, setBuscando] = useState(false);
+
+  // edita com o produto de agora, não com o que ficou salvo no aparelho
+  async function editar() {
+    setBuscando(true);
+    setAviso("");
+    try {
+      const r = await fetch(`/api/carrinho/produtos?lojaId=${loja.id}`, { cache: "no-store" });
+      if (!r.ok) throw new Error();
+      const atual = ((await r.json()).produtos as Produto[]).find((p) => p.id === i.produto.id);
+      if (atual) setEditando(atual);
+      else setAviso("Este item saiu do cardápio.");
+    } catch {
+      // sem rede (ou sem banco): edita com o que está salvo
+      setEditando(i.produto);
+    } finally {
+      setBuscando(false);
+    }
+  }
+
   return (
     <li className="py-3.5">
       <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
+        {i.produto.imagem_url && (
+          <div className="relative size-14 flex-none overflow-hidden rounded-lg bg-bege">
+            <Image src={i.produto.imagem_url} alt="" fill sizes="56px" className="object-cover" />
+          </div>
+        )}
+        <div className="min-w-0 flex-1">
           <p className="text-[0.95rem] leading-snug font-extrabold">
             {i.produto.nome}
             {i.tamanho && <span className="font-medium text-ink-soft"> ({i.tamanho.nome})</span>}
@@ -28,14 +61,24 @@ export function LinhaItem({ item: i }: { item: ItemCarrinho }) {
         </div>
         <span className="flex-none text-[0.95rem] font-extrabold">{formatMoney(precoUnitarioItem(i) * i.quantidade)}</span>
       </div>
+      <div className="mt-2 flex items-center justify-between gap-3">
       <Quantidade
-        className="mt-2"
         lixeira
         valor={i.quantidade}
         nome={i.produto.nome}
         onMenos={() => decrementarItem(i.produto.id, i.tamanho?.nome ?? null, i.observacoes, i.opcoes)}
         onMais={() => adicionarItem(i.produto, i.tamanho, 1, i.observacoes, i.opcoes)}
       />
+        <button type="button" onClick={editar} disabled={buscando} aria-label={`Editar ${i.produto.nome}`} className="min-h-11 px-2 text-[0.85rem] font-extrabold text-acao">
+          {buscando ? "Abrindo..." : "Editar"}
+        </button>
+      </div>
+      {aviso && (
+        <p role="alert" className="mt-1 text-[0.8rem] font-bold text-sit-erro">
+          {aviso}
+        </p>
+      )}
+      {editando && <JanelaProduto produto={editando} aberta editar={i} onFechar={() => setEditando(null)} />}
     </li>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { descontarPagos } from "@/lib/cart/pix-pendente";
+import { trocarLinha } from "@/lib/cart/trocar";
 import {
   createContext,
   useCallback,
@@ -47,6 +48,8 @@ interface CarrinhoContextValue {
   removerItem: (produtoId: string, tamanhoNome: string | null, observacoes: string, opcoes?: OpcaoEscolhida[]) => void;
   decrementarItem: (produtoId: string, tamanhoNome: string | null, observacoes: string, opcoes?: OpcaoEscolhida[]) => void;
   limpar: () => void;
+  /** grava a edição de uma linha (chave de antes da edição) */
+  trocarItem: (chaveAntiga: string, novo: ItemCarrinho) => void;
   total: number;
   quantidadeTotal: number;
   /** o carrinho salvo no aparelho já foi lido */
@@ -145,7 +148,9 @@ export function CarrinhoProvider({ lojaId, children }: { lojaId: string; childre
     const total = itens.reduce((soma, i) => soma + precoUnitarioItem(i) * i.quantidade, 0);
     const quantidadeTotal = itens.reduce((soma, i) => soma + i.quantidade, 0);
 
-    return { itens, adicionarItem, removerItem, decrementarItem, limpar, total, quantidadeTotal, carregado, descontar, substituir: setItens };
+    const trocarItem = (chaveAntiga: string, novo: ItemCarrinho) => setItens((atual) => trocarLinha(atual, chaveAntiga, novo));
+
+    return { trocarItem, itens, adicionarItem, removerItem, decrementarItem, limpar, total, quantidadeTotal, carregado, descontar, substituir: setItens };
   }, [itens, carregado, limpar, descontar]);
 
   return <CarrinhoContext.Provider value={value}>{children}</CarrinhoContext.Provider>;
