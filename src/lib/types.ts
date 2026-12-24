@@ -118,6 +118,9 @@ export type OrigemPedido = "proprio" | "ifood" | "99food" | "keeta" | "balcao";
 export interface OrigemDados {
   // venda de balcão: desconto dado no caixa (gravado por balcao_vender)
   desconto?: { valor: number } | null;
+  // pedido por telefone que paga na entrega, e o troco a levar
+  a_receber?: boolean;
+  troco?: number;
   tipo?: "entrega" | "retirada" | "local";
   // iFood: delivery.deliveredBy (MERCHANT = entrega da própria loja)
   entregue_por?: string | null;

@@ -261,6 +261,7 @@ export function DetalhePedidoCorpo({
             : pedido.pagamento_metodo
               ? metodoLabel[pedido.pagamento_metodo]
               : pedido.pagamento_gateway}
+          {dados?.a_receber && pedido.status !== "cancelado" && <b className="text-admin-foreground">· receber na entrega (Caixa)</b>}
         </p>
         <div className="flex justify-between border-t border-admin-border pt-2 text-lg font-extrabold tabular-nums">
           <span>Total</span>
@@ -281,7 +282,7 @@ export function DetalhePedidoCorpo({
           )}
         </Recolhido>
       )}
-      {entregaPropria && pedido.loja_id && pedido.status !== "aguardando_pagamento" && (
+      {entregaPropria && pedido.origem !== "balcao" && pedido.loja_id && pedido.status !== "aguardando_pagamento" && (
         <Recolhido titulo="Dados internos">
           <CustoEntregaCampo lojaId={pedido.loja_id} pedidoId={pedido.id} />
         </Recolhido>

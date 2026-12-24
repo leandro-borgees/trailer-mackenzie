@@ -86,7 +86,7 @@ export function montarComandaHtml(pedido: PedidoAdmin, nomeLoja: string, config:
   ${obsPedido}
   <div class="linha"></div>
   <div class="total"><span>TOTAL</span><span>${formatMoney(pedido.valor_total)}</span></div>
-  <div>${externo ? "" : "Pago via "}${escaparHtml(pagamento)}</div>`;
+  <div>${externo ? "" : dados?.a_receber ? "<b>RECEBER NA ENTREGA</b> · " : "Pago via "}${escaparHtml(pagamento)}</div>${dados?.a_receber && Number(dados.troco ?? 0) > 0 ? `<div><b>Levar troco: ${formatMoney(Number(dados.troco))}</b></div>` : ""}`;
 
   return `<!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><title>Pedido ${codigo}</title>

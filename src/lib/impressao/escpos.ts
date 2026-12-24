@@ -111,7 +111,8 @@ function montarUmaVia(pedido: PedidoAdmin, nomeLoja: string, config: ConfigImpre
   if (externo && dados?.cupom) for (const l of quebrar(textoCupom(dados.cupom), colunas)) e.line(l);
   e.line(traco);
   e.bold(true).line(doisLados("TOTAL", formatMoney(pedido.valor_total), colunas)).bold(false);
-  e.line(externo ? pagamento : `Pago via ${pagamento}`);
+  e.line(externo ? pagamento : dados?.a_receber ? `RECEBER NA ENTREGA - ${pagamento}` : `Pago via ${pagamento}`);
+  if (dados?.a_receber && Number(dados.troco ?? 0) > 0) e.line(`Levar troco: ${formatMoney(Number(dados.troco))}`);
   e.align("left");
 }
 

@@ -82,6 +82,7 @@ await db.exec(`create table if not exists clientes_manuais (id uuid primary key 
 const P = (n) => { const d = repo + "/supabase/migrations-aplicadas/" + n; try { return ler(d); } catch { return ler(repo + "/supabase/migrations-pendentes/" + n); } };
 await db.exec(P("2027-01-02_caixa_fiado.sql"));
 await db.exec(P("2027-01-05_balcao_desconto.sql"));
+await db.exec(P("2027-01-06_balcao_entrega.sql"));
 
 const FIADO = id(30);
 await db.exec(`insert into clientes_manuais (id, loja_id, nome) values ('${FIADO}','${L}','Seu João');`);
@@ -212,7 +213,37 @@ ok("sem desconto não grava a chave", (await um(`select origem_dados ? 'desconto
 ok("anônimo não vende", (await um(`select has_function_privilege('anon', oid, 'execute') from pg_proc where proname='balcao_vender'`)) === false);
 ok("existe uma única balcao_vender", Number(await um(`select count(*) from pg_proc where proname='balcao_vender'`)) === 1);
 
+grupo("pedido por telefone com entrega");
+await db.exec(`update loja_config set entrega_ativa = true, raio_max_km = 10, entrega_acrescimo_min = 15, faixas_entrega = '[{"ate_km":3,"taxa":5},{"ate_km":8,"taxa":9}]' where loja_id='${L}'`);
+const END = { cep: "74000000", logradouro: "Rua 1", numero: "10", cidade: "Goiânia", uf: "GO" };
+const entrega = (extra = {}, uid) => vender({ p_entrega: END, p_taxa: 5, p_distancia: 2, p_nome: "Ana", p_telefone: "(62) 99999-0000", p_total: 35, p_pagamentos: [{ forma: "dinheiro", valor: 35 }], ...extra }, undefined, uid);
+let g0 = await gaveta();
+const e1 = await entrega();
+const linha = async (idp) => (await q(`select tipo_entrega, entrega_status, taxa_entrega, valor_total, cliente_celular_externo, origem_dados from pedidos where id='${idp}'`))[0];
+ok("registra com taxa da regra", e1.error === null && Number((await linha(e1.data.id)).taxa_entrega) === 5 && (await linha(e1.data.id)).entrega_status === "aguardando_despacho" && (await gaveta()) === g0 + 35, e1);
+ok("taxa forjada é recusada", /taxa de entrega mudou/.test((await entrega({ p_taxa: 1, p_total: 31, p_pagamentos: [{ forma: "pix", valor: 31 }] })).error));
+ok("fora da área é recusado", /fora da área/.test((await entrega({ p_distancia: 9 })).error));
+ok("sem telefone é recusado", /telefone/.test((await entrega({ p_telefone: "" })).error));
+ok("endereço incompleto é recusado", /endereço/.test((await entrega({ p_entrega: { cep: "1" } })).error));
+ok("outra loja não vende nesta", /Acesso negado/.test((await entrega({}, ADM2)).error));
+const ed = await entrega({ p_desconto_tipo: "percentual", p_desconto: 50, p_total: 20, p_pagamentos: [{ forma: "pix", valor: 20 }] });
+ok("desconto não pega a taxa", ed.error === null && Number((await linha(ed.data.id)).valor_total) === 20, ed);
+g0 = await gaveta();
+const np = await entrega({ p_pagar_na_entrega: true, p_recebido: 50 });
+ok("paga na entrega não mexe no caixa", np.error === null && (await gaveta()) === g0 && (await linha(np.data.id)).origem_dados.a_receber === true && Number(np.data.troco) === 15, np);
+ok("outra loja não recebe", /não encontrada/.test((await chamar(ADM2, "balcao_receber", { p_pedido_id: np.data.id })).error));
+const dois = await Promise.all([await conectar(), await conectar()].map(async (c) => { const r = await chamar(ADM1, "balcao_receber", { p_pedido_id: np.data.id }, c); await c.end(); return r; }));
+ok("receber duas vezes entra uma", dois.every((r) => !r.error) && (await gaveta()) === g0 + 35, [dois, await gaveta()]);
+ok("saiu para entrega e entregue funcionam", (await chamar(ADM1, "atualizar_entrega_pedido", { p_id: np.data.id, p_entrega_status: "a_caminho" })).error === null && (await chamar(ADM1, "atualizar_entrega_pedido", { p_id: np.data.id, p_entrega_status: "entregue" })).error === null);
+const nr = await entrega({ p_pagar_na_entrega: true });
+g0 = await gaveta();
+ok("cancelar sem ter recebido não estorna", (await chamar(ADM1, "balcao_cancelar", { p_pedido_id: nr.data.id })).error === null && (await gaveta()) === g0);
+ok("cancelada não é recebida", /cancelada/.test((await chamar(ADM1, "balcao_receber", { p_pedido_id: nr.data.id })).error));
+ok("anônimo sem acesso", (await um(`select bool_or(has_function_privilege('anon', oid, 'execute')) from pg_proc where proname in ('balcao_vender','balcao_receber')`)) === false);
+ok("existe uma única balcao_vender", Number(await um(`select count(*) from pg_proc where proname='balcao_vender'`)) === 1);
+
 grupo("rollback");
+ok("desfaz a entrega", (await erro(() => db.exec(P("_rollback_2027-01-06_balcao_entrega.sql")))) === null);
 ok("desfaz o desconto", (await erro(() => db.exec(P("_rollback_2027-01-05_balcao_desconto.sql")))) === null);
 ok("venda normal segue depois de desfazer", (await vender()).error === null);
 await db.exec(`delete from fiado_lancamentos; delete from caixa_movimentos; delete from pedido_itens where pedido_id in (select id from pedidos where origem='balcao'); delete from pedidos where origem='balcao';`).catch(() => {});

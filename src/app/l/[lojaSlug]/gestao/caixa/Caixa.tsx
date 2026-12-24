@@ -15,6 +15,7 @@ import { clienteRepetido } from "@/lib/duplicados";
 import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 import type { Produto, ProdutoTamanho } from "@/lib/types";
+import { chaveDaEntrega, EntregaBalcao, ENTREGA_VAZIA, type CamposEntrega, type Cotacao } from "./EntregaBalcao";
 
 // o carrinho guarda só o que foi escolhido; nome e preço vêm sempre do cardápio atual
 type Escolhido = { chave: string; produtoId: string; tamanhoId: string | null; quantidade: number; opcoes: { opcao_id: string; quantidade: number }[]; obs?: string };
@@ -111,7 +112,13 @@ function Vender({ lojaId, lojaSlug, nomeLoja, d, produtos, ocupado, executar, se
   const [desconto, setDesconto] = useState("");
   const subtotal = somar(itens.map((l) => l.preco * l.quantidade));
   const abatido = calcularDesconto(subtotal, tipoDesconto, itens.length ? desconto : "");
-  const total = somar([subtotal, -(abatido ?? 0)]);
+  const [comEntrega, setComEntrega] = useState(false);
+  const [campos, setCampos] = useState<CamposEntrega>(ENTREGA_VAZIA);
+  const [cotacao, setCotacao] = useState<Cotacao | null>(null);
+  const [naEntrega, setNaEntrega] = useState(true);
+  const cotada = comEntrega && cotacao?.chave === chaveDaEntrega(campos) ? cotacao : null;
+  const taxa = cotada?.taxa ?? 0;
+  const total = somar([subtotal, -(abatido ?? 0), taxa]);
   const pagamentos = dividir(total, forma, numeroDigitado(valorPrimeira), segunda || null);
   const dinheiro = somar((pagamentos ?? []).filter((p) => p.forma === "dinheiro").map((p) => p.valor));
   const troco = numeroDigitado(recebido) - dinheiro;
@@ -140,6 +147,9 @@ function Vender({ lojaId, lojaSlug, nomeLoja, d, produtos, ocupado, executar, se
 
   async function vender() {
     if (abatido === null) return setAviso("Confira o desconto: ele precisa ser menor que o total dos itens.");
+    if (comEntrega && (!nome.trim() || campos.telefone.replace(/\D/g, "").length < 8)) return setAviso("Informe o nome e o telefone de quem pediu.");
+    if (comEntrega && !cotada) return setAviso("Calcule a taxa de entrega.");
+    if (comEntrega && naEntrega && temFiado) return setAviso("Fiado não é cobrado na entrega.");
     if (!pagamentos) return setAviso("Confira o valor da primeira forma de pagamento.");
     if (temFiado && !cliente) return setAviso("Escolha o cliente do fiado.");
     if (dinheiro > 0 && recebido && troco < 0) return setAviso("O valor recebido é menor que o cobrado em dinheiro.");
@@ -150,10 +160,19 @@ function Vender({ lojaId, lojaSlug, nomeLoja, d, produtos, ocupado, executar, se
       p_total: total,
       p_nome: nome || d.clientes.find((c) => c.id === cliente)?.nome || null,
       p_cliente_fiado: temFiado ? cliente : null,
-      p_entregue: entregue,
+      p_entregue: comEntrega ? false : entregue,
       p_recebido: dinheiro > 0 && recebido ? numeroDigitado(recebido) : null,
       // só vai quando há desconto: venda normal continua funcionando sem a atualização do banco
       ...(abatido > 0 ? { p_desconto_tipo: tipoDesconto, p_desconto: Number(desconto.trim().replace(",", ".")) } : {}),
+      ...(cotada
+        ? {
+            p_entrega: { ...cotada.endereco, complemento: campos.complemento.trim() || null, referencia: campos.referencia.trim() || null },
+            p_taxa: cotada.taxa,
+            p_distancia: cotada.km,
+            p_telefone: campos.telefone,
+            p_pagar_na_entrega: naEntrega,
+          }
+        : {}),
     };
     const assinatura = JSON.stringify(args);
     if (tentativa.current?.assinatura !== assinatura) tentativa.current = { assinatura, chave: crypto.randomUUID() };
@@ -164,8 +183,8 @@ function Vender({ lojaId, lojaSlug, nomeLoja, d, produtos, ocupado, executar, se
       const fiado = somar(pagamentos.filter((p) => p.forma === "fiado").map((p) => p.valor));
       return {
         ...x,
-        vendas: [{ id, criado_em: agora(), nome: args.p_nome || "Balcão", total, metodo: pagamentos.length > 1 ? "misto" : forma, status: entregue ? "retirado" : "em_preparo" }, ...x.vendas],
-        movimentos: [...pagamentos.filter((p) => p.forma !== "fiado").map((p) => ({ id: id + p.forma, tipo: "venda" as const, forma: p.forma, valor: p.valor, motivo: null, criado_em: agora() })), ...x.movimentos],
+        vendas: [{ id, criado_em: agora(), nome: args.p_nome || "Balcão", total, metodo: pagamentos.length > 1 ? "misto" : forma, status: args.p_entregue ? "retirado" : "em_preparo", receber: !!cotada && naEntrega }, ...x.vendas],
+        movimentos: [...pagamentos.filter((p) => p.forma !== "fiado" && !(cotada && naEntrega)).map((p) => ({ id: id + p.forma, tipo: "venda" as const, forma: p.forma, valor: p.valor, motivo: null, criado_em: agora() })), ...x.movimentos],
         clientes: x.clientes.map((c) => (c.id === cliente ? { ...c, deve: somar([c.deve, fiado]) } : c)),
       };
     });
@@ -176,7 +195,7 @@ function Vender({ lojaId, lojaSlug, nomeLoja, d, produtos, ocupado, executar, se
       if (data) {
         setUltima(data.id);
         // mesma preferência da tela de Pedidos; marca como impresso para ela não repetir
-        if (!entregue && localStorage.getItem(`trailler:autoimprimir:${lojaSlug}`) === "1") {
+        if (!args.p_entregue && localStorage.getItem(`trailler:autoimprimir:${lojaSlug}`) === "1") {
           const impressos: string[] = JSON.parse(localStorage.getItem(`trailler:impressos:${lojaSlug}`) ?? "[]");
           localStorage.setItem(`trailler:impressos:${lojaSlug}`, JSON.stringify([...impressos, data.id].slice(-200)));
           await imprimir(data.id);
@@ -192,6 +211,9 @@ function Vender({ lojaId, lojaSlug, nomeLoja, d, produtos, ocupado, executar, se
     setForma("dinheiro");
     setNome("");
     setCliente("");
+    setComEntrega(false);
+    setCampos(ENTREGA_VAZIA);
+    setCotacao(null);
     setAviso(`Venda de ${formatMoney(total)} registrada${trocoFinal > 0 ? `. Troco: ${formatMoney(trocoFinal)}` : ""}.`);
   }
 
@@ -307,14 +329,33 @@ function Vender({ lojaId, lojaSlug, nomeLoja, d, produtos, ocupado, executar, se
             </select>
           </label>
         )}
+        <label className="flex min-h-11 items-center gap-3 text-sm font-semibold">
+          <input type="checkbox" className="h-5 w-5" checked={comEntrega} onChange={(e) => setComEntrega(e.target.checked)} />
+          Pedido por telefone, com entrega
+        </label>
+        {comEntrega && (
+          <>
+            <EntregaBalcao lojaSlug={lojaSlug} campos={campos} mudar={setCampos} cotacao={cotacao} aoCotar={setCotacao} itens={somar([subtotal, -(abatido ?? 0)])} classe={campo} />
+            <div className="grid grid-cols-2 gap-2">
+              {[true, false].map((v) => (
+                <button key={String(v)} type="button" aria-pressed={naEntrega === v} onClick={() => setNaEntrega(v)} className={escolha}>
+                  {v ? "Paga na entrega" : "Já pagou"}
+                </button>
+              ))}
+            </div>
+            {naEntrega && <p className="text-xs text-muted-foreground">O dinheiro só entra no caixa quando você tocar em Receber, na aba Caixa. Em &quot;valor recebido&quot;, ponha para quanto o cliente quer troco.</p>}
+          </>
+        )}
         <label className="block text-sm font-medium">
-          Nome na comanda (opcional)
+          {comEntrega ? "Nome de quem pediu" : "Nome na comanda (opcional)"}
           <input value={nome} onChange={(e) => setNome(e.target.value)} maxLength={80} className={campo} />
         </label>
-        <label className="flex min-h-11 items-center gap-3 text-sm font-semibold">
-          <input type="checkbox" className="h-5 w-5" checked={entregue} onChange={(e) => setEntregue(e.target.checked)} />
-          Já entreguei (não vai para a fila de preparo)
-        </label>
+        {!comEntrega && (
+          <label className="flex min-h-11 items-center gap-3 text-sm font-semibold">
+            <input type="checkbox" className="h-5 w-5" checked={entregue} onChange={(e) => setEntregue(e.target.checked)} />
+            Já entreguei (não vai para a fila de preparo)
+          </label>
+        )}
         {ultima && <Button variant="outline" className="min-h-11 w-full" onClick={() => imprimir(ultima)}>Imprimir comanda da última venda</Button>}
         <Button className="min-h-11 w-full" disabled={ocupado || !d.sessao || itens.length === 0} onClick={vender}>
           {ocupado ? "Registrando..." : `Registrar venda · ${formatMoney(total)}`}
@@ -454,6 +495,8 @@ function Gaveta({ lojaId, d, gaveta, ocupado, executar }: Comum & { gaveta: numb
     }));
     setCancelando(null);
   };
+  const receber = (id: string) =>
+    executar("balcao_receber", { p_pedido_id: id }, (x) => ({ ...x, vendas: x.vendas.map((v) => (v.id === id ? { ...v, receber: false } : v)) }));
 
   return (
     <div className="grid items-start gap-4 lg:grid-cols-2">
@@ -511,9 +554,12 @@ function Gaveta({ lojaId, d, gaveta, ocupado, executar }: Comum & { gaveta: numb
           <div key={v.id} className="flex flex-wrap items-center gap-2 border-t py-2 text-sm">
             <span className="min-w-0 flex-1">
               <b>{v.nome}</b> · {FORMAS[v.metodo as Forma] ?? "Dividido"}
-              <span className="block text-xs text-muted-foreground">{formatDataHora(v.criado_em)}{v.status === "cancelado" && " · cancelada"}</span>
+              <span className="block text-xs text-muted-foreground">{formatDataHora(v.criado_em)}{v.status === "cancelado" && " · cancelada"}{v.receber && v.status !== "cancelado" && " · a receber na entrega"}</span>
             </span>
             <span className={v.status === "cancelado" ? "tabular-nums line-through" : "font-bold tabular-nums"}>{formatMoney(v.total)}</span>
+            {v.status !== "cancelado" && v.receber && (
+              <Button variant="outline" className="min-h-11" disabled={ocupado || !d.sessao} onClick={() => receber(v.id)}>Receber</Button>
+            )}
             {v.status !== "cancelado" &&
               (cancelando === v.id ? (
                 <div className="flex w-full flex-wrap items-center gap-2">
