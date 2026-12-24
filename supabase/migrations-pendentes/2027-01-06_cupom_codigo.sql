@@ -81,6 +81,8 @@ begin
   for v_velho in select u.pedido_id from cupom_codigo_usos u where u.codigo_id = c.id and u.pedido_id <> p_pedido_id and _cupom_livre(u.pedido_id) loop
     perform cupom_soltar(v_velho);
   end loop;
+  -- o pedido antigo pode ter sido pago no meio do caminho: aí ele não solta e o limite vale
+  if _cupom_codigo_recusa(c, p.cliente_id) is not null then return 0; end if;
   insert into cupom_codigo_usos (pedido_id, codigo_id, cliente_id) values (p_pedido_id, c.id, p.cliente_id)
     on conflict (pedido_id) do update set codigo_id = excluded.codigo_id, criado_em = now();
   update pedidos set valor_total = valor_total - v_desc, cupom_desconto = v_desc where id = p_pedido_id;

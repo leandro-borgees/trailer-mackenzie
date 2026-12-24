@@ -12,7 +12,8 @@ import { viewportCliente } from "@/components/cliente/viewport";
 import { getAvaliacoesPublicas } from "@/lib/avaliacoes/dados";
 import { getMidiaLoja } from "@/lib/loja/midia";
 import { getProgresso } from "@/lib/fidelidade/progresso";
-import { minimoDaFaixa, normalizarFaixas } from "@/lib/entrega/faixas";
+import { normalizarFaixas } from "@/lib/entrega/faixas";
+import { textosDaEntrega } from "@/lib/entrega/resumo";
 import { CardapioClient } from "./CardapioClient";
 
 // O cardápio é público — navegar e montar o carrinho não exige login, só
@@ -42,12 +43,8 @@ export default async function Cardapio({ params }: { params: Promise<{ lojaSlug:
   const entrega = !comEntrega
     ? null
     : modoDemo
-      ? { taxaMinima: 5, minimo: 20, acrescimoMin: 20 }
-      : {
-          taxaMinima: faixas.length ? Math.min(...faixas.map((f) => f.taxa)) : null,
-          minimo: faixas.length ? Math.min(...faixas.map((f) => minimoDaFaixa(f, cfgEntrega!.pedido_minimo_entrega))) : cfgEntrega!.pedido_minimo_entrega,
-          acrescimoMin: cfgEntrega!.entrega_acrescimo_min,
-        };
+      ? { taxa: "Entrega a partir de R$ 5,00", minimo: "Pedido mínimo R$ 20,00", acrescimoMin: 20 }
+      : { ...textosDaEntrega(faixas, cfgEntrega!.pedido_minimo_entrega), acrescimoMin: cfgEntrega!.entrega_acrescimo_min };
 
   const [avaliacoes, midia, fidelidade] = await Promise.all([
     getAvaliacoesPublicas(loja.id),

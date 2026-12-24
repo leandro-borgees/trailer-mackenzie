@@ -44,7 +44,7 @@ interface CardapioClientProps {
   enderecoResumo?: string | null;
   telefone?: string | null;
   /** null = a loja não entrega */
-  entrega?: { taxaMinima: number | null; minimo: number; acrescimoMin: number } | null;
+  entrega?: { taxa: string | null; minimo: string; acrescimoMin: number } | null;
   midia?: MidiaLoja | null;
   fidelidade?: Progresso | null;
   recebePagamento?: boolean;
@@ -154,9 +154,9 @@ export function CardapioClient({
             </p>
             {entrega && (
               <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[0.85rem] tabular-nums">
-                {entrega.taxaMinima != null && <span>Entrega {entrega.taxaMinima > 0 ? `a partir de ${formatMoney(entrega.taxaMinima)}` : "a partir de grátis"}</span>}
+                {entrega.taxa && <span>{entrega.taxa}</span>}
                 {aberta && <span>Chega em ~{tempoPreparo + entrega.acrescimoMin} min</span>}
-                <span>{entrega.minimo > 0 ? `Pedido mínimo ${formatMoney(entrega.minimo)}` : "Sem pedido mínimo"}</span>
+                <span>{entrega.minimo}</span>
               </p>
             )}
             {avaliacoes && <NotasDaLoja resumo={avaliacoes} />}

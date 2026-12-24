@@ -26,8 +26,9 @@ export function PedirDeNovo({ itens }: { itens: PedidoItem[] }) {
       const r = pedirDeNovo(itens, (await resposta.json()).produtos);
       // soma ao que já está no carrinho
       for (const i of r.itens) adicionarItem(i.produto, i.tamanho, i.quantidade, i.observacoes, i.opcoes);
-      if (r.itens.length && r.avisos.length === 0) return router.push(href("/pagamento"));
+      // marca antes de navegar: o botão some e um segundo toque não soma de novo
       setResultado({ avisos: r.avisos, somou: r.itens.length > 0 });
+      if (r.itens.length && r.avisos.length === 0) router.push(href("/pagamento"));
     } catch {
       setResultado({ avisos: ["Não deu pra conferir o cardápio agora. Tente de novo."], somou: false });
     } finally {
@@ -38,7 +39,7 @@ export function PedirDeNovo({ itens }: { itens: PedidoItem[] }) {
   // depois de somar, o botão vira o link do carrinho: tocar de novo duplicaria os itens
   return (
     <div>
-      {resultado && (
+      {resultado && resultado.avisos.length > 0 && (
         <div role="alert" className="mb-2 rounded-mv bg-sit-pendente-suave px-3 py-2.5 text-[0.85rem] font-bold text-sit-pendente">
           {resultado.avisos.map((a) => (
             <p key={a}>{a}</p>
