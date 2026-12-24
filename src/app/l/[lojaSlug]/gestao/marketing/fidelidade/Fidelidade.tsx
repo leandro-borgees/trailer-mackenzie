@@ -21,6 +21,7 @@ export function Fidelidade({ lojaId, dados }: { lojaId: string; dados: DadosFide
   const [campos, setCampos] = useState<Record<string, string>>(() => Object.fromEntries(CAMPOS.map((c) => [c.chave, String(dados?.regra[c.chave] ?? "").replace(".", ",")])));
   const [aviso, setAviso] = useState("");
   const [salvando, setSalvando] = useState(false);
+  const [salvaLigada, setSalvaLigada] = useState(dados?.regra.ativa ?? false);
 
   if (!dados) return <p className="text-sm">Fidelidade indisponível por enquanto.</p>;
 
@@ -35,10 +36,11 @@ export function Fidelidade({ lojaId, dados }: { lojaId: string; dados: DadosFide
     let erro = null;
     if (isSupabaseConfigured) {
       // ligar de novo recomeça a contagem: pedidos de antes não contam
-      const ligou = ativa && !dados!.regra.ativa;
+      const ligou = ativa && !salvaLigada;
       erro = (await createClient().from("fidelidade_regras").upsert({ loja_id: lojaId, ...regra, ...(ligou && { ativa_desde: new Date().toISOString() }) })).error;
     }
     setSalvando(false);
+    if (!erro) setSalvaLigada(ativa);
     setAviso(erro ? "Não foi possível salvar. Tente de novo." : "Regra salva.");
   }
 
@@ -58,13 +60,13 @@ export function Fidelidade({ lojaId, dados }: { lojaId: string; dados: DadosFide
         ))}
       </div>
       <p className="text-sm text-muted-foreground">
-        A cada {v("pedidos")} pedidos pagos pelo site e retirados em {v("dias")} dias, o cliente ganha um cupom. O desconto vale só nos produtos, não na entrega, e não soma com promoção. Pedidos do iFood e da 99Food não contam. A contagem começa quando você liga.
+        A cada {v("pedidos")} pedidos pagos pelo site e concluídos em {v("dias")} dias, o cliente ganha um cupom. O desconto vale só nos produtos, não na entrega, e não soma com promoção. Pedidos do iFood e da 99Food não contam. A contagem começa quando você liga.
       </p>
       {aviso && <p role="status" className="text-sm font-semibold">{aviso}</p>}
       <Button className="min-h-11" disabled={salvando} onClick={salvar}>{salvando ? "Salvando..." : "Salvar"}</Button>
       <p className="text-sm tabular-nums">
         {dados.emitidos} {dados.emitidos === 1 ? "cupom entregue" : "cupons entregues"} · {dados.usados} {dados.usados === 1 ? "usado" : "usados"}
-        {dados.emitidos > 0 && ` · ${formatMoney(dados.usados * dados.regra.valor)} em desconto (aproximado)`}
+        {dados.usados > 0 && ` · ${formatMoney(dados.desconto)} em desconto`}
       </p>
     </div>
   );

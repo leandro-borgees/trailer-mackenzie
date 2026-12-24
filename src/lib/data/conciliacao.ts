@@ -99,7 +99,7 @@ async function pedidosDaLoja(lojaId: string, desdeUTC: string, ateUTC?: string) 
   for (let i = 0; i < 10; i++) {
     let consulta = servico
       .from("pedidos")
-      .select("id, status, valor_total, taxa_entrega, pagamento_gateway, pagamento_referencia, origem, origem_pedido_id, origem_codigo, origem_dados, criado_em, estoque_pendente_em, integracao_id, pedido_itens(quantidade, preco_no_momento, preco_original)")
+      .select("id, status, valor_total, cupom_desconto, taxa_entrega, pagamento_gateway, pagamento_referencia, origem, origem_pedido_id, origem_codigo, origem_dados, criado_em, estoque_pendente_em, integracao_id, pedido_itens(quantidade, preco_no_momento, preco_original)")
       .eq("loja_id", lojaId)
       .gte("criado_em", desdeUTC);
     if (ateUTC) consulta = consulta.lt("criado_em", ateUTC);
@@ -145,7 +145,7 @@ export async function getResumoCanais(lojaId: string, uf: string | null, de: str
     const chave = `${canal}|${gateway ?? ""}`;
     const g = grupos.get(chave) ?? { chave, canal, gateway, pedidos: 0, brutoCentavos: 0, descontoCentavos: 0, descontoDesconhecido: 0, freteCentavos: 0, taxasCentavos: 0, taxasPendentes: 0, canceladosCentavos: 0, liquidoEsperadoCentavos: null, ajustesCentavos: 0, ajustesLinhas: 0, liquidoComAjustesCentavos: null, motivoSemLiquido: null, linhas: [] };
     const bruto = c(p.valor_total as number);
-    let desconto: number | null = 0;
+    let desconto: number | null = c(p.cupom_desconto as number);
     for (const it of p.pedido_itens ?? []) {
       if (it.preco_original == null) { desconto = null; break; }
       desconto += Math.max(0, c(it.preco_original) - c(it.preco_no_momento)) * it.quantidade;

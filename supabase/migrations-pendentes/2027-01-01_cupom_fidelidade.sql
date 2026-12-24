@@ -73,11 +73,13 @@ create trigger pedidos_fidelidade after update of status on pedidos for each row
   when (new.status = 'retirado' and old.status is distinct from 'retirado' and new.cliente_id is not null)
   execute function _fidelidade_ao_retirar();
 
--- livre = nunca usado, ou preso num pedido cancelado, ou num pedido não pago há mais de 60 min (o Pix vence em 15)
+-- livre = nunca usado, preso em pedido cancelado, Pix não pago há mais de 20 min (vence em 15)
+-- ou qualquer pagamento parado há mais de 3 dias. Cartão em análise segura o cupom.
 create function _cupom_livre(p_pedido_id uuid) returns boolean language sql stable security definer set search_path = public as $$
   select p_pedido_id is null or exists (
     select 1 from pedidos p where p.id = p_pedido_id
-      and (p.status = 'cancelado' or (p.status = 'aguardando_pagamento' and p.estoque_pendente_em is null and p.criado_em < now() - interval '60 minutes')))
+      and (p.status = 'cancelado' or (p.status = 'aguardando_pagamento' and p.estoque_pendente_em is null
+        and p.criado_em < now() - case when p.pagamento_metodo = 'pix' then interval '20 minutes' else interval '3 days' end)))
 $$;
 revoke all on function _cupom_livre(uuid) from public, anon, authenticated;
 
@@ -89,12 +91,14 @@ $$;
 revoke all on function cupom_disponivel(uuid) from public, anon, authenticated;
 grant execute on function cupom_disponivel(uuid) to authenticated;
 
--- desfaz o desconto de um pedido ainda não pago e devolve o cupom
-create function cupom_soltar(p_pedido_id uuid) returns void language plpgsql security definer set search_path = public as $$
+-- desfaz o desconto de um pedido ainda não pago e devolve o cupom; false = não soltou (ex.: foi pago)
+create function cupom_soltar(p_pedido_id uuid) returns boolean language plpgsql security definer set search_path = public as $$
 begin
   update pedidos set valor_total = valor_total + cupom_desconto, cupom_desconto = 0
     where id = p_pedido_id and status = 'aguardando_pagamento' and estoque_pendente_em is null and cupom_desconto > 0;
-  if found then update cupons set pedido_id = null where pedido_id = p_pedido_id; end if;
+  if not found then return false; end if;
+  update cupons set pedido_id = null where pedido_id = p_pedido_id;
+  return true;
 end $$;
 
 -- devolve o desconto aplicado (0 = não aplicou). Não soma com promoção: só vale sobre itens a preço cheio.
@@ -110,8 +114,9 @@ begin
   if v_base < c.minimo_produtos then return 0; end if;
   v_desc := least(c.valor, v_base, p.valor_total - 1);
   if v_desc <= 0 then return 0; end if;
-  if c.pedido_id is not null then
-    perform cupom_soltar(c.pedido_id);
+  if c.pedido_id is not null and not cupom_soltar(c.pedido_id)
+     and not exists (select 1 from pedidos where id = c.pedido_id and status = 'cancelado') then
+    return 0; -- o pedido antigo foi pago enquanto isso
   end if;
   update cupons set pedido_id = p_pedido_id where id = c.id;
   update pedidos set valor_total = valor_total - v_desc, cupom_desconto = v_desc where id = p_pedido_id;

@@ -1,3 +1,4 @@
+import { aplicarCupom, devolverCupom } from "@/lib/fidelidade/servidor";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { cobrarPedido } from "@/lib/pagamento/cobrar-pedido";
@@ -251,15 +252,9 @@ export async function POST(request: Request) {
   }
 
   if (corpo.cupom) {
-    const service = createServiceRoleClient();
-    const { data, error } = await service.rpc("cupom_aplicar", { p_pedido_id: pedidoId, p_cupom_id: corpo.cupom.id });
-    if (error || Math.round(Number(data) * 100) !== Math.round(Number(corpo.cupom.desconto) * 100)) {
-      if (error) console.error("cupom_aplicar:", error.message);
-      // nada é cobrado por um total que o cliente não viu
-      await service.rpc("cupom_soltar", { p_pedido_id: pedidoId });
-      await service.rpc("estoque_liberar_reserva", { p_pedido_id: pedidoId });
-      return NextResponse.json({ codigo: "cupom_mudou", error: "Não deu pra usar o cupom neste pedido. Confira o total e tente de novo." }, { status: 409 });
-    }
+    const r = await aplicarCupom(createServiceRoleClient(), pedidoId, corpo.cupom);
+    // nada é cobrado por um total que o cliente não viu
+    if (!r.ok) return NextResponse.json({ codigo: "cupom_mudou", desconto: r.desconto, error: "O desconto do cupom mudou. Confira o novo total antes de pagar." }, { status: 409 });
   }
 
   // cartão salvo: o customer vem do banco, nunca do navegador
@@ -286,10 +281,7 @@ export async function POST(request: Request) {
     // o site cria um pedido novo a cada tentativa: a reserva deste pode ser solta
     liberarReservaNaFalha: true,
   });
-  // cobrança que com certeza não aconteceu devolve o cupom (na dúvida ele fica preso por até 60 min)
-  if (corpo.cupom && (cobranca.ok ? cobranca.resultado.tipo === "cartao" && cobranca.resultado.status === "recusado" : !cobranca.incerta)) {
-    await createServiceRoleClient().rpc("cupom_soltar", { p_pedido_id: pedidoId });
-  }
+  if (corpo.cupom && devolverCupom(cobranca)) await createServiceRoleClient().rpc("cupom_soltar", { p_pedido_id: pedidoId });
   if (!cobranca.ok) {
     // pedido fica "aguardando_pagamento" — o cliente pode tentar de novo pelo /pedido/[id].
     return NextResponse.json(cobranca.status === 500 ? { error: cobranca.erro } : { pedidoId, error: cobranca.erro }, { status: cobranca.status });

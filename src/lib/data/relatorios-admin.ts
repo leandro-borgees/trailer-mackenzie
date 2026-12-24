@@ -16,6 +16,7 @@ interface LinhaPedido {
   integracao_id: string | null;
   tipo_entrega: string | null;
   taxa_entrega: number | string | null;
+  cupom_desconto: number | string | null;
   endereco_entrega: { bairro?: string | null } | null;
   pedido_itens: { id: string; opcoes: { nome: string; quantidade?: number }[] | null; produto_id: string | null; tamanho_nome: string | null; nome_produto_no_momento: string; quantidade: number; preco_no_momento: number | string; preco_original: number | string | null }[] | null;
 }
@@ -32,7 +33,7 @@ export async function getPedidosParaRelatorio(lojaId: string): Promise<PedidoRel
     const { data, error } = await supabase
       .from("pedidos")
       .select(
-        "id, valor_total, criado_em, origem, pagamento_metodo, cliente_id, integracao_id, tipo_entrega, taxa_entrega, endereco_entrega, pedido_itens(id, opcoes, produto_id, tamanho_nome, nome_produto_no_momento, quantidade, preco_no_momento, preco_original)",
+        "id, valor_total, criado_em, origem, pagamento_metodo, cliente_id, integracao_id, tipo_entrega, taxa_entrega, cupom_desconto, endereco_entrega, pedido_itens(id, opcoes, produto_id, tamanho_nome, nome_produto_no_momento, quantidade, preco_no_momento, preco_original)",
       )
       .eq("loja_id", lojaId)
       .in("status", STATUS_PAGOS)
@@ -55,6 +56,7 @@ export async function getPedidosParaRelatorio(lojaId: string): Promise<PedidoRel
     integracao_id: p.integracao_id,
     tipo_entrega: p.tipo_entrega,
     taxa_entrega: Number(p.taxa_entrega ?? 0),
+    cupom_desconto: Number(p.cupom_desconto ?? 0),
     bairro: p.endereco_entrega?.bairro ?? null,
     itens: (p.pedido_itens ?? []).map((i) => ({
       id: i.id,

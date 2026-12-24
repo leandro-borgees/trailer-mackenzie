@@ -55,7 +55,7 @@ const retirar = (id) => q("update pedidos set status='retirado' where id=$1", [i
 const cupons = async (cli = ana) => q("select * from cupons where cliente_id=$1", [cli]);
 const total = async (id) => Number((await q("select valor_total from pedidos where id=$1", [id]))[0].valor_total);
 const aplicar = async (p, c) => Number((await q("select cupom_aplicar($1,$2) v", [p, c]))[0].v);
-const solto = (cli = ana) => novo(cli, 50, [[1, 50, 50]], "aguardando_pagamento");
+const solto = async (cli = ana, metodo = "pix") => { const id = await novo(cli, 50, [[1, 50, 50]], "aguardando_pagamento"); await q("update pedidos set pagamento_metodo=$2 where id=$1", [id, metodo]); return id; };
 
 await retirar(await novo()); await retirar(await novo());
 ok("2 de 3 pedidos não dão cupom", (await cupons()).length === 0);
@@ -79,6 +79,25 @@ await q("update pedidos set criado_em = now() - interval '2 hours' where id=$1",
 const p3 = await solto();
 ok("pagamento abandonado libera e o antigo volta ao valor cheio", (await aplicar(p3, c)) === 25 && (await total(p2)) === 50);
 await q("update pedidos set status='cancelado' where id=$1", [p3]);
+const cartao = await solto(ana, "credito");
+await aplicar(cartao, c);
+await q("update pedidos set criado_em = now() - interval '2 hours' where id=$1", [cartao]);
+ok("cartão em análise segura o cupom", (await aplicar(await solto(), c)) === 0 && (await total(cartao)) === 25);
+await q("update pedidos set status='em_preparo' where id=$1", [cartao]);
+ok("pago depois: cupom gasto e total mantido", (await aplicar(await solto(), c)) === 0 && !(await q("select cupom_soltar($1) v", [cartao]))[0].v && (await total(cartao)) === 25);
+await q("update cupons set pedido_id = null");
+// duas conexões usando o mesmo cupom ao mesmo tempo
+const x = await solto(), y = await solto();
+const db2 = new pg.Client({ host: "127.0.0.1", port: porta, user: "postgres", database: "postgres" });
+await db2.connect();
+await q("begin");
+const um = await aplicar(x, c);
+const dois = db2.query("select cupom_aplicar($1,$2) v", [y, c]);
+await new Promise((r) => setTimeout(r, 300));
+await q("commit");
+ok("concorrência: só um leva o desconto", um === 25 && Number((await dois).rows[0].v) === 0);
+await db2.end();
+await q("select cupom_soltar($1)", [x]);
 const promo = await novo(ana, 80, [[1, 20, 40], [2, 30, 30]], "aguardando_pagamento");
 ok("só os itens a preço cheio contam", (await aplicar(promo, c)) === 25 && (await total(promo)) === 55);
 await q("select cupom_soltar($1)", [promo]);

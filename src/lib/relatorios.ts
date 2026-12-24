@@ -12,6 +12,7 @@ export interface PedidoRelatorio {
   tipo_entrega?: string | null;
   /** taxa de entrega já somada em valor_total (0 em retirada e iFood) */
   taxa_entrega?: number;
+  cupom_desconto?: number;
   bairro?: string | null;
   /** taxa do gateway + comissão; null = ainda não informada */
   taxa?: number | null;
@@ -80,6 +81,7 @@ export function montarRelatorio(pedidos: PedidoRelatorio[]): Relatorio {
       taxasEntrega += p.taxa_entrega!;
       pedidosEntrega += 1;
     }
+    descontoDado += p.cupom_desconto ?? 0;
     horas.set(hora, (horas.get(hora) ?? 0) + 1);
 
     const origem = p.origem === "ifood" ? "iFood" : "Site";

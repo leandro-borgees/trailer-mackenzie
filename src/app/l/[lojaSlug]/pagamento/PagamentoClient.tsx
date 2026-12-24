@@ -60,15 +60,23 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
   // retirada ou entrega (com a taxa já calculada pelo servidor); a cobrança usa totalFinal
   const [selecao, setSelecao] = useState<SelecaoEntrega>(SELECAO_RETIRADA);
   const [cupom, setCupom] = useState<Cupom | null>(null);
-  const [buscaCupom, setBuscaCupom] = useState(0);
+  // o banco disse um desconto diferente: vale o dele, enquanto o carrinho não mudar
+  const [corrigido, setCorrigido] = useState<{ chave: string; desconto: number } | null>(null);
+  const chaveTotal = `${total}|${selecao.taxa}`;
   useEffect(() => {
+    if (modoDemo) {
+      // demonstração: um cupom fictício para ver o checkout
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setCupom({ id: "demo", valor: 25, minimo: 30, expira_em: "2099-01-01" });
+      return;
+    }
     if (!isSupabaseConfigured) return;
     // sem login ou sem a função no banco, fica sem cupom
     createClient()
       .rpc("cupom_disponivel", { p_loja_id: lojaId })
       .then(({ data }) => setCupom(data ? { ...(data as Cupom), valor: Number((data as Cupom).valor), minimo: Number((data as Cupom).minimo) } : null));
-  }, [lojaId, buscaCupom]);
-  const desconto = cupom
+  }, [lojaId]);
+  const calculado = cupom
     ? descontoDoCupom(
         cupom,
         // promoção é do produto (vale para todos os tamanhos)
@@ -76,6 +84,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
         total + selecao.taxa,
       )
     : 0;
+  const desconto = corrigido?.chave === chaveTotal ? corrigido.desconto : calculado;
   const totalFinal = Math.round((total + selecao.taxa - desconto) * 100) / 100;
   // a loja mudou o frete com o checkout aberto: o cliente confirma o novo total antes de qualquer cobrança
   const [taxaNova, setTaxaNova] = useState<number | null>(null);
@@ -278,7 +287,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
     if (resposta.status === 409 && dados.codigo === "entrega_regra_mudou") {
       setTaxaNova(Number(dados.taxa));
     }
-    if (resposta.status === 409 && dados.codigo === "cupom_mudou") setBuscaCupom((n) => n + 1);
+    if (resposta.status === 409 && dados.codigo === "cupom_mudou") setCorrigido({ chave: chaveTotal, desconto: Number(dados.desconto) });
     if (!resposta.ok) {
       throw new Error(dados.error ?? "Não deu pra confirmar o pagamento agora. Tente de novo.");
     }
