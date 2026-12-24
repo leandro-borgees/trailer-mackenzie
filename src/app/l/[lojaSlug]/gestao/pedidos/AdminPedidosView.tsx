@@ -1198,6 +1198,7 @@ export function AdminPedidosView({
               ))}
             </fieldset>
           )}
+          <p className="text-xs text-admin-muted-foreground">Se este pedido já tem nota fiscal, cancele a nota em Fiscal (só até 30 minutos).</p>
           <DialogFooter className="gap-2">
             <Button variant="outline" className="h-11" onClick={() => setCancelando(null)}>
               {recusaDeNovo ? "Voltar" : "Manter pedido"}

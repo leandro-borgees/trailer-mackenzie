@@ -1,8 +1,16 @@
 "use client";
 
+import { validarCampoFiscal } from "@/lib/fiscal/produto";
 import type { LojaFiscal, PadraoFiscalLoja, ProdutoFiscal } from "./fiscal";
 
 const vazioParaNull = (v: string | null | undefined) => (v && v.trim() ? v.trim() : null);
+
+/** Formata e confere um campo de imposto; vazio vira null. */
+function imposto(tipo: Parameters<typeof validarCampoFiscal>[0], v: string | null | undefined): string | null {
+  const r = validarCampoFiscal(tipo, v ?? "");
+  if (r.erro) throw new Error(r.erro);
+  return r.valor;
+}
 
 export async function salvarLojaFiscalSupabase(lojaId: string, dados: LojaFiscal): Promise<void> {
   const { createClient } = await import("@/lib/supabase/client");
@@ -52,14 +60,14 @@ export async function salvarProdutoFiscalSupabase(
   const { error } = await supabase
     .from("produtos")
     .update({
-      ncm: vazioParaNull(dados.ncm)?.replace(/\D/g, "") ?? null,
-      cfop: vazioParaNull(dados.cfop)?.replace(/\D/g, "") ?? null,
-      unidade_comercial: vazioParaNull(dados.unidade_comercial)?.toUpperCase() ?? null,
-      origem_mercadoria: vazioParaNull(dados.origem_mercadoria),
-      cst_csosn: vazioParaNull(dados.cst_csosn),
-      cest: vazioParaNull(dados.cest)?.replace(/\D/g, "") ?? null,
-      pis_situacao: vazioParaNull(dados.pis_situacao),
-      cofins_situacao: vazioParaNull(dados.cofins_situacao),
+      ncm: imposto("ncm", dados.ncm),
+      cfop: imposto("cfop", dados.cfop),
+      unidade_comercial: imposto("unidade", dados.unidade_comercial),
+      origem_mercadoria: imposto("origem", dados.origem_mercadoria),
+      cst_csosn: imposto("situacaoTributaria", dados.cst_csosn),
+      cest: imposto("cest", dados.cest),
+      pis_situacao: imposto("pis", dados.pis_situacao),
+      cofins_situacao: imposto("cofins", dados.cofins_situacao),
     })
     .eq("id", id);
   if (error) throw error;
@@ -67,7 +75,14 @@ export async function salvarProdutoFiscalSupabase(
 
 export async function salvarPadraoFiscalSupabase(lojaId: string, padrao: PadraoFiscalLoja): Promise<void> {
   const { createClient } = await import("@/lib/supabase/client");
-  const linha = Object.fromEntries(Object.entries(padrao).map(([k, v]) => [k, vazioParaNull(v)?.toUpperCase() ?? null]));
+  const linha = {
+    padrao_cfop: imposto("cfop", padrao.padrao_cfop),
+    padrao_origem: imposto("origem", padrao.padrao_origem),
+    padrao_situacao: imposto("situacaoTributaria", padrao.padrao_situacao),
+    padrao_unidade: imposto("unidade", padrao.padrao_unidade),
+    padrao_pis: imposto("pis", padrao.padrao_pis),
+    padrao_cofins: imposto("cofins", padrao.padrao_cofins),
+  };
   const { data, error } = await createClient().from("loja_fiscal").update(linha).eq("loja_id", lojaId).select("loja_id");
   if (error) throw error;
   if (!data?.length) throw new Error("Salve os dados da empresa primeiro.");

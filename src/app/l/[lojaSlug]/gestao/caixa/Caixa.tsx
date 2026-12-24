@@ -430,6 +430,7 @@ function Gaveta({ lojaId, d, gaveta, ocupado, executar }: Comum & { gaveta: numb
               (cancelando === v.id ? (
                 <div className="flex w-full flex-wrap items-center gap-2">
                   {v.metodo !== "dinheiro" && v.metodo !== "fiado" && <p className="w-full text-xs font-semibold">O que foi pago em Pix ou cartão você devolve na maquininha ou no banco.</p>}
+                  <p className="w-full text-xs">Se já emitiu a nota, cancele também em Fiscal (só até 30 minutos).</p>
                   <Button variant="destructive" className="min-h-11" disabled={ocupado} onClick={() => cancelar(v.id, "retorno")}>Cancelar e voltar ao estoque</Button>
                   <Button variant="outline" className="min-h-11" disabled={ocupado} onClick={() => cancelar(v.id, "perda")}>Cancelar como perda</Button>
                   <Button variant="ghost" className="min-h-11" onClick={() => setCancelando(null)}>Voltar</Button>

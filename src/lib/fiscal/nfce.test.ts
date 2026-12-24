@@ -20,9 +20,9 @@ const montar = (e: EntradaNfce) => {
   if (!r.ok) throw new Error(r.erros.join(" "));
   return r.payload as { items: Record<string, number | string>[]; formas_pagamento: { forma_pagamento: string; valor_pagamento: number }[]; presenca_comprador: string; cpf_destinatario?: string };
 };
-/** soma da nota = itens - descontos + fretes */
+/** soma da nota = itens - descontos */
 const soma = (p: ReturnType<typeof montar>) =>
-  p.items.reduce((a, i) => a + Math.round(100 * (Number(i.valor_bruto) - Number(i.valor_desconto ?? 0) + Number(i.valor_frete ?? 0))), 0) / 100;
+  p.items.reduce((a, i) => a + Math.round(100 * (Number(i.valor_bruto) - Number(i.valor_desconto ?? 0))), 0) / 100;
 
 describe("montarPayloadNfce", () => {
   it("venda simples", () => {
@@ -31,11 +31,15 @@ describe("montarPayloadNfce", () => {
     expect(p.presenca_comprador).toBe("1");
     expect(p.items[0].valor_desconto).toBeUndefined();
   });
-  it("entrega com cupom fecha com o total", () => {
-    const p = montar(base({ frete: 7, total: 17.3, pagamentos: [{ forma: "pix", valor: 17.3 }] }));
-    expect(soma(p)).toBe(17.3);
-    expect(p.presenca_comprador).toBe("4");
-    expect(p.formas_pagamento[0].forma_pagamento).toBe("99");
+  it("cupom fecha com o total e Pix leva descrição", () => {
+    const p = montar(base({ total: 10.3, pagamentos: [{ forma: "pix", valor: 10.3 }] }));
+    expect(soma(p)).toBe(10.3);
+    expect(p.formas_pagamento[0]).toMatchObject({ forma_pagamento: "99", descricao_pagamento: "Pix" });
+  });
+  it("item de graça não recebe desconto", () => {
+    const p = montar(base({ itens: [...base().itens, { nome: "Brinde", quantidade: 1, precoUnitario: 0, produto }], total: 25.31, pagamentos: [{ forma: "dinheiro", valor: 25.31 }] }));
+    expect(soma(p)).toBe(25.31);
+    expect(p.items[2].valor_desconto).toBeUndefined();
   });
   it("pagamento dividido com fiado e CPF", () => {
     const p = montar(base({ pagamentos: [{ forma: "credito", valor: 20 }, { forma: "fiado", valor: 15.3 }], documentoConsumidor: "123.456.789-09" }));

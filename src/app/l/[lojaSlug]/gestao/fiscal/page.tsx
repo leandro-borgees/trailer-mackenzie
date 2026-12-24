@@ -11,7 +11,7 @@ export default async function GestaoFiscal({ params }: { params: Promise<{ lojaS
 
   const [fiscal, pedidos, { produtos }, padrao] = await Promise.all([getLojaFiscal(loja.id), getPedidosAdmin(loja.id), getProdutosFiscal(loja.id), getPadraoFiscal(loja.id)]);
   // pedidos pagos do site e do balcão (cancelados seguem na lista para a nota poder ser cancelada)
-  const pedidosParaNota = pedidos.filter((p) => (!p.origem || p.origem === "proprio" || p.origem === "balcao") && p.status !== "aguardando_pagamento").slice(0, 60);
+  const pedidosParaNota = pedidos.filter((p) => (!p.origem || p.origem === "proprio" || p.origem === "balcao") && p.status !== "aguardando_pagamento").slice(0, 120);
 
   return <FiscalView lojaId={loja.id} nomeLoja={loja.nome} fiscalInicial={fiscal} pedidos={pedidosParaNota} produtos={produtos} padrao={padrao} />;
 }

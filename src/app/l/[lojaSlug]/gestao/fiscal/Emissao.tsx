@@ -99,7 +99,7 @@ export function CertificadoCsc({ emissor }: { emissor: Emissor }) {
   const [idToken, setIdToken] = useState("");
   const { estado, ocupado, acao } = emissor;
 
-  if (!estado?.ativo) return <p className="text-sm text-admin-muted-foreground">O emissor de notas ainda não foi ativado pelo MesaViva.</p>;
+  if (!estado?.ativo) return <p className="text-sm text-admin-muted-foreground">O emissor de notas ainda não foi ativado para esta loja.</p>;
 
   return (
     <div className="space-y-4">
@@ -192,7 +192,7 @@ export function DadosDosProdutos({ lojaId, produtos, padrao }: { lojaId: string;
       router.refresh();
     } catch (e) {
       console.error(e);
-      mostrarToast("Não deu pra salvar. Confira o formato dos campos.", "erro");
+      mostrarToast(e instanceof Error && e.message ? e.message : "Não deu pra salvar.", "erro");
     }
   }
 
@@ -261,13 +261,14 @@ export function NotasDosPedidos({ pedidos, emissor }: { pedidos: PedidoAdmin[]; 
 
   return (
     <Panel>
-      <PanelHeader title="Notas dos pedidos" description="NFC-e de pedidos pagos do site e do balcão. A emissão é sempre no botão." />
+      <PanelHeader title="Notas dos pedidos" description="NFC-e de pedidos pagos para retirada, do site e do balcão. A emissão é sempre no botão." />
       {pedidos.length === 0 && <p className="p-4 text-sm text-admin-muted-foreground">Os pedidos pagos aparecem aqui.</p>}
       <ul className="divide-y divide-admin-border">
         {pedidos.map((p) => {
           const nota = estado?.notas.find((n) => n.pedido_id === p.id);
           const viva = nota && ["pendente", "processando", "autorizada"].includes(nota.status);
           const cancelado = p.status === "cancelado";
+          if (cancelado && !nota) return null;
           return (
             <li key={p.id} className="space-y-2 px-4 py-3 text-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -294,7 +295,7 @@ export function NotasDosPedidos({ pedidos, emissor }: { pedidos: PedidoAdmin[]; 
                     </Button>
                   </>
                 )}
-                {nota && ["pendente", "processando"].includes(nota.status) && (
+                {nota && viva && (
                   <Button variant="outline" className="h-11" disabled={ocupado} onClick={() => acao({ acao: "atualizar", notaId: nota.id })}>
                     Atualizar
                   </Button>

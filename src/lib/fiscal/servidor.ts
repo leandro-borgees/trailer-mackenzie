@@ -18,7 +18,20 @@ export class ErroFiscal extends Error {
 const BASE_ARQUIVOS: Record<Ambiente, string> = { homologacao: "https://homologacao.focusnfe.com.br", producao: "https://api.focusnfe.com.br" };
 const COLUNAS_NOTA = "id, pedido_id, ambiente, status, numero, serie, motivo_rejeicao, caminho_danfe, autorizada_em, criado_em";
 const hoje = () => new Date().toISOString().slice(0, 10);
-const emissorAtivo = () => !!process.env.FOCUS_NFE_TOKEN_PRINCIPAL;
+
+// Liberação por loja (FISCAL_LOJAS, padrão loja-teste) e nota com valor fiscal só com FISCAL_PRODUCAO=1.
+const lojasLiberadas = () => (process.env.FISCAL_LOJAS ?? "loja-teste").split(",").map((s) => s.trim());
+async function lojaLiberada(db: Banco, lojaId: string) {
+  if (!process.env.FOCUS_NFE_TOKEN_PRINCIPAL) return false;
+  const { data } = await db.from("lojas").select("slug").eq("id", lojaId).maybeSingle();
+  return !!data && lojasLiberadas().includes(data.slug);
+}
+async function exigirLiberada(db: Banco, lojaId: string) {
+  if (!(await lojaLiberada(db, lojaId))) throw new ErroFiscal("O emissor de notas ainda não foi ativado para esta loja.");
+}
+function exigirAmbiente(ambiente: string) {
+  if (ambiente === "producao" && process.env.FISCAL_PRODUCAO !== "1") throw new ErroFiscal("A nota com valor fiscal ainda não foi liberada. Use o ambiente de teste.");
+}
 
 async function lerEmpresa(db: Banco, lojaId: string) {
   const { data, error } = await db.from("fiscal_empresas").select("*").eq("loja_id", lojaId).maybeSingle();
@@ -31,7 +44,7 @@ export async function estadoFiscal(lojaId: string): Promise<EstadoFiscal> {
   const empresa = await lerEmpresa(db, lojaId);
   const { data: notas } = await db.from("notas_fiscais").select(COLUNAS_NOTA).eq("loja_id", lojaId).order("criado_em", { ascending: false }).limit(300);
   return {
-    ativo: emissorAtivo(),
+    ativo: await lojaLiberada(db, lojaId),
     cadastrada: !!empresa?.focus_empresa_id,
     certificadoValidade: empresa?.certificado_validade ?? null,
     cscProducao: !!empresa?.csc_producao,
@@ -50,6 +63,7 @@ export async function sincronizarEmpresa(lojaId: string, certificado: DadosEmpre
   const tokenPrincipal = process.env.FOCUS_NFE_TOKEN_PRINCIPAL;
   if (!tokenPrincipal) throw new ErroFiscal("O emissor de notas ainda não foi ativado pelo MesaViva.");
   const db = createServiceRoleClient();
+  await exigirLiberada(db, lojaId);
   const { data: loja } = await db.from("loja_fiscal").select("*").eq("loja_id", lojaId).maybeSingle();
   if (!loja?.razao_social) throw new ErroFiscal("Preencha os dados da empresa primeiro.");
   if (!loja.regime_tributario) throw new ErroFiscal("Escolha o regime tributário.");
@@ -148,10 +162,11 @@ async function aplicar(db: Banco, lojaId: string, notaId: string, r: ResultadoNo
       caminho_xml: r.caminhoXml,
       caminho_danfe: r.caminhoDanfe,
       motivo_rejeicao: r.erros.join(" | ") || null,
-      ...(r.status === "autorizada" ? { autorizada_em: new Date().toISOString() } : {}),
       ...(r.status === "cancelada" ? { cancelada_em: new Date().toISOString() } : {}),
     })
     .eq("id", notaId);
+  // a hora da autorização é gravada uma vez só: é dela que contam os 30 minutos
+  if (r.status === "autorizada") await db.from("notas_fiscais").update({ autorizada_em: new Date().toISOString() }).eq("id", notaId).is("autorizada_em", null);
   await db.from("notas_fiscais_eventos").insert({ loja_id: lojaId, nota_id: notaId, tipo, payload: r.bruto });
 }
 
@@ -159,6 +174,7 @@ const registrarErro = (db: Banco, lojaId: string, notaId: string, mensagem: stri
   db.from("notas_fiscais_eventos").insert({ loja_id: lojaId, nota_id: notaId, tipo: "erro", payload: { mensagem } });
 
 async function clienteDaLoja(db: Banco, lojaId: string, ambiente: Ambiente) {
+  await exigirLiberada(db, lojaId);
   const empresa = await lerEmpresa(db, lojaId);
   const token: string | null = empresa?.[`token_${ambiente}`] ?? null;
   if (!token) throw new ErroFiscal("A empresa ainda não está cadastrada no emissor. Salve o cadastro em Fiscal.");
@@ -170,6 +186,7 @@ export async function emitirNfce(lojaId: string, pedidoId: string, documento: st
   const { data: loja } = await db.from("loja_fiscal").select("*").eq("loja_id", lojaId).maybeSingle();
   if (!loja?.habilita_nfce) throw new ErroFiscal("Marque NFC-e em Fiscal > Tipo de nota.");
   const ambiente = loja.ambiente as Ambiente;
+  exigirAmbiente(ambiente);
   const { empresa, focus } = await clienteDaLoja(db, lojaId, ambiente);
   if (!empresa.certificado_validade || empresa.certificado_validade < hoje()) throw new ErroFiscal("Envie um certificado digital A1 válido em Fiscal.");
 
@@ -178,12 +195,13 @@ export async function emitirNfce(lojaId: string, pedidoId: string, documento: st
 
   const { data: pedido } = await db
     .from("pedidos")
-    .select("id, status, origem, valor_total, taxa_entrega, pagamento_metodo, origem_dados")
+    .select("id, status, origem, tipo_entrega, valor_total, pagamento_metodo, origem_dados")
     .eq("id", pedidoId)
     .eq("loja_id", lojaId)
     .maybeSingle();
   if (!pedido) throw new ErroFiscal("Pedido não encontrado.");
   if (pedido.origem !== "proprio" && pedido.origem !== "balcao") throw new ErroFiscal("Por enquanto a nota sai só para pedidos do site e do balcão.");
+  if (pedido.tipo_entrega === "entrega") throw new ErroFiscal("A nota de pedido com entrega ainda não está disponível.");
   if (!["recebido", "em_preparo", "finalizado", "retirado"].includes(pedido.status)) throw new ErroFiscal("Só pedido pago e não cancelado recebe nota.");
 
   const { data: linhas, error: erroItens } = await db
@@ -219,10 +237,9 @@ export async function emitirNfce(lojaId: string, pedidoId: string, documento: st
     padrao: { cfop: loja.padrao_cfop, origem: loja.padrao_origem, situacaoTributaria: loja.padrao_situacao, unidade: loja.padrao_unidade, pisSituacao: loja.padrao_pis, cofinsSituacao: loja.padrao_cofins },
     pagamentos:
       pedido.origem === "balcao" && divididos?.length
-        ? divididos.map((p) => ({ forma: p.forma, valor: Number(p.valor) }))
+        ? divididos.map((p) => ({ forma: p.forma, valor: Number(p.valor), maquininha: true }))
         : [{ forma: pedido.pagamento_metodo ?? "", valor: total }],
     total,
-    frete: Number(pedido.taxa_entrega ?? 0),
     documentoConsumidor: doc || null,
   });
   if (!montado.ok) throw new ErroFiscal("Não deu para montar a nota:", montado.erros);
@@ -264,7 +281,7 @@ async function lerNota(db: Banco, lojaId: string, notaId: string) {
 export async function atualizarNota(lojaId: string, notaId: string): Promise<string> {
   const db = createServiceRoleClient();
   const nota = await lerNota(db, lojaId, notaId);
-  if (!["pendente", "processando"].includes(nota.status)) return "Nada a atualizar.";
+  if (!["pendente", "processando", "autorizada"].includes(nota.status)) return "Nada a atualizar.";
   const { focus } = await clienteDaLoja(db, lojaId, nota.ambiente as Ambiente);
   try {
     await aplicar(db, lojaId, nota.id, await focus.consultar("nfce", nota.referencia), "consulta");
@@ -295,6 +312,11 @@ export async function cancelarNota(lojaId: string, notaId: string, justificativa
     return "Nota cancelada.";
   } catch (e) {
     if (e instanceof ErroFiscal) throw e;
-    throw new ErroFiscal(e instanceof ErroFocus ? e.message : "Sem resposta do emissor. Confira o status antes de tentar de novo.");
+    if (e instanceof ErroFocus) throw new ErroFiscal(e.message);
+    // sem resposta: o cancelamento pode ter acontecido, então pergunta ao emissor
+    const r = await focus.consultar("nfce", nota.referencia).catch(() => null);
+    if (r) await aplicar(db, lojaId, nota.id, r, "consulta");
+    if (r?.status === "cancelada") return "Nota cancelada.";
+    throw new ErroFiscal("Sem resposta do emissor. Use Atualizar na nota para conferir o cancelamento.");
   }
 }
