@@ -83,7 +83,7 @@ interface CorpoRequisicao {
   cpf: string;
   cartao?: { criptografado: string; parcelas: number; bandeira?: string; salvo?: boolean };
   // desconto que o cliente viu; o valor de verdade é calculado no banco
-  cupom?: { id: string; desconto: number } | null;
+  cupom?: { id: string; desconto: number; codigo?: string } | null;
   // total que o cliente viu: nada é cobrado por um valor diferente
   totalVisto?: number;
 }

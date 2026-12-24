@@ -1,0 +1,123 @@
+"use client";
+
+import { useState } from "react";
+import { Button } from "@/components/ui/shadcn/button";
+import { formatMoney } from "@/lib/format";
+import { numeroDigitado } from "@/lib/numero";
+import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
+import { createClient } from "@/lib/supabase/client";
+import { modoDemo } from "@/lib/mock/demo/modo";
+import type { CupomCodigo } from "@/lib/fidelidade/codigos";
+
+const VAZIO = { codigo: "", tipo: "valor", valor: "", minimo: "0", validade: "", total: "", cliente: "1" };
+const campo = "mt-1 h-11 w-full rounded-md border bg-card px-3 tabular-nums";
+
+export function CuponsCodigo({ lojaId, iniciais }: { lojaId: string; iniciais: CupomCodigo[] | null }) {
+  const [lista, setLista] = useState(iniciais);
+  const [f, setF] = useState(VAZIO);
+  const [aviso, setAviso] = useState("");
+  const [salvando, setSalvando] = useState(false);
+
+  if (!lista) return <p className="text-sm">Cupons com código indisponíveis por enquanto.</p>;
+  const semBanco = !isSupabaseConfigured || modoDemo;
+
+  async function criar(e: React.FormEvent) {
+    e.preventDefault();
+    const codigo = f.codigo.trim().toUpperCase();
+    const valor = numeroDigitado(f.valor);
+    const minimo = numeroDigitado(f.minimo || "0");
+    const limiteTotal = f.total.trim() ? Number(f.total) : null;
+    const porCliente = Number(f.cliente);
+    if (!/^[A-Z0-9]{3,20}$/.test(codigo)) return setAviso("O código usa de 3 a 20 letras ou números, sem espaço.");
+    if (f.tipo === "percentual" ? !(Number.isInteger(valor) && valor >= 1 && valor <= 90) : !(valor > 0 && valor <= 500))
+      return setAviso(f.tipo === "percentual" ? "Use um percentual inteiro de 1 a 90." : "Use um valor de até R$ 500.");
+    if (!(minimo >= 0)) return setAviso("Confira o mínimo em produtos.");
+    // vale até o fim do dia escolhido, no horário de Brasília
+    const expira = new Date(`${f.validade}T23:59:59-03:00`);
+    if (!f.validade || !(expira.getTime() > Date.now())) return setAviso("Escolha a validade, a partir de hoje.");
+    if (limiteTotal != null && !(Number.isInteger(limiteTotal) && limiteTotal > 0)) return setAviso("Confira o limite total.");
+    if (!(Number.isInteger(porCliente) && porCliente >= 1 && porCliente <= 100)) return setAviso("Usos por cliente: de 1 a 100.");
+
+    const novo = { codigo, tipo: f.tipo as CupomCodigo["tipo"], valor, minimo_produtos: minimo, expira_em: expira.toISOString(), limite_total: limiteTotal, limite_por_cliente: porCliente, ativo: true };
+    setSalvando(true);
+    let id: string = crypto.randomUUID();
+    if (!semBanco) {
+      const { data, error } = await createClient().from("cupom_codigos").insert({ loja_id: lojaId, ...novo }).select("id").single();
+      if (error) {
+        setSalvando(false);
+        return setAviso(error.code === "23505" ? "Já existe um cupom com este código." : "Não foi possível criar. Tente de novo.");
+      }
+      id = data.id;
+    }
+    setSalvando(false);
+    setLista((l) => [{ id, usados: 0, ...novo }, ...(l ?? [])]);
+    setF(VAZIO);
+    setAviso(`Cupom ${codigo} criado.`);
+  }
+
+  async function alternar(c: CupomCodigo) {
+    if (!semBanco) {
+      const { error } = await createClient().from("cupom_codigos").update({ ativo: !c.ativo }).eq("id", c.id);
+      if (error) return setAviso("Não foi possível mudar o cupom. Tente de novo.");
+    }
+    setLista((l) => (l ?? []).map((x) => (x.id === c.id ? { ...x, ativo: !c.ativo } : x)));
+  }
+
+  const texto = (k: keyof typeof VAZIO, rotulo: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
+    <label className="text-sm font-medium">
+      {rotulo}
+      <input value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} className={campo} {...props} />
+    </label>
+  );
+
+  return (
+    <section className="max-w-xl space-y-4">
+      <h2 className="text-lg font-semibold">Cupons com código</h2>
+      <form onSubmit={criar} className="grid gap-3 sm:grid-cols-2">
+        {texto("codigo", "Código", { maxLength: 20, autoCapitalize: "characters", placeholder: "BEMVINDO10" })}
+        <label className="text-sm font-medium">
+          Tipo de desconto
+          <select value={f.tipo} onChange={(e) => setF({ ...f, tipo: e.target.value })} className={campo}>
+            <option value="valor">Valor em reais</option>
+            <option value="percentual">Percentual</option>
+          </select>
+        </label>
+        {texto("valor", f.tipo === "percentual" ? "Desconto (%)" : "Desconto (R$)", { inputMode: "decimal" })}
+        {texto("minimo", "Mínimo em produtos (R$)", { inputMode: "decimal" })}
+        {texto("validade", "Vale até", { type: "date" })}
+        {texto("total", "Limite total de usos (vazio = sem limite)", { inputMode: "numeric" })}
+        {texto("cliente", "Usos por cliente", { inputMode: "numeric" })}
+        <div className="flex items-end">
+          <Button type="submit" className="min-h-11" disabled={salvando}>
+            {salvando ? "Criando..." : "Criar cupom"}
+          </Button>
+        </div>
+      </form>
+      <p className="text-sm text-muted-foreground">O desconto vale só nos produtos, não na entrega, e não soma com promoção nem com outro cupom. Só no pedido pelo site.</p>
+      {aviso && (
+        <p role="status" className="text-sm font-semibold">
+          {aviso}
+        </p>
+      )}
+      <ul className="divide-y">
+        {lista.map((c) => (
+          <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+            <div className="min-w-0 text-sm">
+              <p className="font-semibold break-all">
+                {c.codigo} · {c.tipo === "percentual" ? `${c.valor}%` : formatMoney(c.valor)}
+              </p>
+              <p className="text-muted-foreground tabular-nums">
+                Até {new Date(c.expira_em).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })} · {c.usados}
+                {c.limite_total ? ` de ${c.limite_total}` : ""} {c.usados === 1 ? "uso" : "usos"}
+                {c.minimo_produtos > 0 ? ` · mínimo ${formatMoney(c.minimo_produtos)}` : ""}
+              </p>
+            </div>
+            <Button variant="outline" className="min-h-11" onClick={() => alternar(c)}>
+              {c.ativo ? "Desativar" : "Ativar"}
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

@@ -10,6 +10,10 @@ import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 import { lojaRecebePagamento } from "@/lib/pagamento/configuracao";
 import { viewportCliente } from "@/components/cliente/viewport";
 import { getAvaliacoesPublicas } from "@/lib/avaliacoes/dados";
+import { getMidiaLoja } from "@/lib/loja/midia";
+import { getProgresso } from "@/lib/fidelidade/progresso";
+import { normalizarFaixas } from "@/lib/entrega/faixas";
+import { textosDaEntrega } from "@/lib/entrega/resumo";
 import { CardapioClient } from "./CardapioClient";
 
 // O cardápio é público — navegar e montar o carrinho não exige login, só
@@ -34,7 +38,19 @@ export default async function Cardapio({ params }: { params: Promise<{ lojaSlug:
   // mesma regra da tela de pagamento: entrega só aparece se a loja ligou, é própria e tem localização
   const comEntrega = (modoDemo && loja.id !== ID_VAZIO) || !!cfgEntrega && cfgEntrega.entrega_ativa && cfgEntrega.entrega_modo === "propria" && cfgEntrega.loja_lat != null;
 
-  const avaliacoes = await getAvaliacoesPublicas(loja.id);
+  // só valores derivados vão para o navegador (nada de coordenadas da loja)
+  const faixas = normalizarFaixas(cfgEntrega?.faixas_entrega);
+  const entrega = !comEntrega
+    ? null
+    : modoDemo
+      ? { taxa: "Entrega a partir de R$ 5,00", minimo: "Pedido mínimo R$ 20,00", acrescimoMin: 20 }
+      : { ...textosDaEntrega(faixas, cfgEntrega!.pedido_minimo_entrega), acrescimoMin: cfgEntrega!.entrega_acrescimo_min };
+
+  const [avaliacoes, midia, fidelidade] = await Promise.all([
+    getAvaliacoesPublicas(loja.id),
+    getMidiaLoja(loja.id),
+    getProgresso(loja.id, perfil?.id ?? null),
+  ]);
   const e = dados?.endereco;
   const enderecoResumo = e?.logradouro
     ? [[e.logradouro, e.numero].filter(Boolean).join(", "), e.bairro, e.cidade].filter(Boolean).join(" · ")
@@ -53,7 +69,9 @@ export default async function Cardapio({ params }: { params: Promise<{ lojaSlug:
       enderecoResumo={enderecoResumo}
       avaliacoes={avaliacoes}
       telefone={dados?.telefone || null}
-      comEntrega={comEntrega}
+      entrega={entrega}
+      midia={midia}
+      fidelidade={fidelidade}
     />
   );
 }

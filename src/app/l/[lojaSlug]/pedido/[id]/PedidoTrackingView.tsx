@@ -14,6 +14,7 @@ import { formatMoney, formatNomeItemPedido } from "@/lib/format";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 import { createClient } from "@/lib/supabase/client";
 import { useLoja } from "@/lib/loja/loja-context";
+import { linkWhatsapp } from "@/lib/loja/whatsapp-link";
 import { cn } from "@/lib/cn";
 import type { PedidoComItens, StatusPedido } from "@/lib/types";
 import { ehEntregaPropria, formatarEndereco, type EntregaStatus } from "@/lib/entrega/pedido";
@@ -108,7 +109,8 @@ export function PedidoTrackingView({
   const taxaEntrega = entrega ? Number(pedido.taxa_entrega ?? 0) : 0;
   const previsao = pedido.status === "em_preparo" && pedido.pronto_estimado_em;
   const numero = pedido.id.slice(0, 8);
-  const whatsapp = retirada?.telefone?.replace(/\D/g, "");
+  const telefone = retirada?.telefone?.replace(/\D/g, "");
+  const whatsapp = linkWhatsapp(telefone, `Olá! Sobre o meu pedido #${numero} em ${nomeLoja}.`);
   const horarios = pedido as { pronto_em?: string | null; saiu_em?: string | null; concluido_em?: string | null };
   // só afirma pagamento quando o pedido já passou dele
   const pago = !cancelado && (pedido.status !== "aguardando_pagamento" || semEstoque);
@@ -238,7 +240,7 @@ export function PedidoTrackingView({
               {selo && <p className="mt-3 w-fit rounded-md bg-sit-pronto-suave px-2.5 py-1 text-[0.75rem] font-extrabold text-sit-pronto">{selo}</p>}
             </section>
 
-            {!entrega && !cancelado && pedido.status !== "retirado" && (retirada?.endereco || whatsapp) && (
+            {!entrega && !cancelado && pedido.status !== "retirado" && (retirada?.endereco || telefone) && (
               <section className={painel}>
                 <h2 className="font-display text-[1.2rem]">Retire em</h2>
                 {retirada?.endereco && <p className="mt-1 text-[0.9rem] text-ink-soft">{retirada.endereco}</p>}
@@ -253,13 +255,19 @@ export function PedidoTrackingView({
                       Abrir no mapa
                     </a>
                   )}
-                  {whatsapp && (
-                    <a href={`tel:${whatsapp}`} className={cn(botaoSecundario, "min-h-11")}>
+                  {telefone && (
+                    <a href={`tel:${telefone}`} className={cn(botaoSecundario, "min-h-11")}>
                       Ligar para a loja
                     </a>
                   )}
                 </div>
               </section>
+            )}
+
+            {whatsapp && (
+              <a href={whatsapp} target="_blank" rel="noreferrer" className={cn(botaoSecundario, "min-h-11 w-full")}>
+                Falar com a loja no WhatsApp
+              </a>
             )}
 
             {pedido.status === "retirado" && <AvaliarPedido pedidoId={pedido.id} clienteId={pedido.cliente_id ?? null} />}

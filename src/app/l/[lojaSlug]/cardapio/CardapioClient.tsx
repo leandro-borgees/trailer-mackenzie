@@ -18,7 +18,7 @@ import { formatMoney } from "@/lib/format";
 import { marcarRolagem } from "@/lib/rolagem";
 import { cn } from "@/lib/cn";
 import type { Produto } from "@/lib/types";
-import { ProdutoDetalhe } from "../produto/[id]/ProdutoDetalhe";
+import { JanelaProduto } from "@/components/cliente/JanelaProduto";
 
 const ORDEM_CATEGORIAS = ["Promoções", "Pratos", "Espetinhos", "Lanches", "Porções", "Bebidas", "Sobremesas"];
 const OUTROS = "Outros";
@@ -27,6 +27,11 @@ const semAcento = (t: string) => t.normalize("NFD").replace(/\p{Diacritic}/gu, "
 const comportamento = (): ScrollBehavior => (window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
 
 import { NotasDaLoja } from "@/components/cliente/NotasDaLoja";
+import { TaxaPorCep } from "@/components/cliente/TaxaPorCep";
+import { linkWhatsapp } from "@/lib/loja/whatsapp-link";
+import type { MidiaLoja } from "@/lib/loja/midia";
+import { CartaoFidelidade } from "@/components/cliente/CartaoFidelidade";
+import type { Progresso } from "@/lib/fidelidade/progresso";
 import type { ResumoAvaliacoes } from "@/lib/avaliacoes/tipos";
 
 interface CardapioClientProps {
@@ -38,7 +43,10 @@ interface CardapioClientProps {
   tempoPreparo: number;
   enderecoResumo?: string | null;
   telefone?: string | null;
-  comEntrega?: boolean;
+  /** null = a loja não entrega */
+  entrega?: { taxa: string | null; minimo: string; acrescimoMin: number } | null;
+  midia?: MidiaLoja | null;
+  fidelidade?: Progresso | null;
   recebePagamento?: boolean;
 }
 
@@ -50,7 +58,9 @@ export function CardapioClient({
   enderecoResumo,
   avaliacoes,
   telefone,
-  comEntrega,
+  entrega,
+  midia,
+  fidelidade,
   recebePagamento = true,
 }: CardapioClientProps) {
   const [busca, setBusca] = useState("");
@@ -106,15 +116,27 @@ export function CardapioClient({
     }
   }
 
+  const whatsapp = linkWhatsapp(telefone, `Olá! Vim pelo cardápio de ${loja.nome}.`);
   const temInfo = !!(enderecoResumo || telefone || proximoHorario);
-  const capa = produtos.find((p) => p.imagem_url)?.imagem_url;
+  // sem capa enviada, a foto de um produto faz as vezes dela no computador
+  const fotoLateral = midia?.capa ? null : produtos.find((p) => p.imagem_url)?.imagem_url;
 
   return (
     <LojaShell>
       <span aria-hidden className="block h-1.5 bg-loja" />
       <div className="mx-auto max-w-[720px] px-4 pt-4 lg:max-w-[1120px] lg:px-6 lg:pt-6">
+        {midia?.capa && (
+          <div className="relative mb-2 aspect-[16/6] w-full overflow-hidden rounded-[14px] bg-bege md:aspect-[16/5]">
+            <Image src={midia.capa} alt="" fill priority sizes="(min-width: 1024px) 1072px, 100vw" className="object-cover" />
+          </div>
+        )}
         <header className="flex items-center gap-4 rounded-[14px] border border-line bg-card p-4 text-navy md:p-8">
           <div className="min-w-0 flex-1">
+            {midia?.logo && (
+              <div className="relative mb-3 size-16 overflow-hidden rounded-full border border-line bg-card md:size-20">
+                <Image src={midia.logo} alt="" fill sizes="80px" className="object-cover" />
+              </div>
+            )}
             <h1 className="font-display text-[1.5rem] leading-[1.15] break-words md:text-[2.4rem]">{loja.nome}</h1>
             {enderecoResumo && <p className="mt-2 text-[0.9rem] text-ink-soft">{enderecoResumo}</p>}
             <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-[0.85rem]">
@@ -127,9 +149,16 @@ export function CardapioClient({
                 <span aria-hidden>● </span>
                 {aberta ? "Aberto" : "Fechado"}
               </span>
-              {aberta && <span>~{tempoPreparo} min</span>}
-              <span>{comEntrega ? "Retirada ou entrega" : "Retirada no local"}</span>
+              {aberta && <span>Retirada em ~{tempoPreparo} min</span>}
+              <span>{entrega ? "Retirada ou entrega" : "Retirada no local"}</span>
             </p>
+            {entrega && (
+              <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[0.85rem] tabular-nums">
+                {entrega.taxa && <span>{entrega.taxa}</span>}
+                {aberta && <span>Chega em ~{tempoPreparo + entrega.acrescimoMin} min</span>}
+                <span>{entrega.minimo}</span>
+              </p>
+            )}
             {avaliacoes && <NotasDaLoja resumo={avaliacoes} />}
             {temInfo && (
               <button type="button" onClick={() => setInfoAberta((v) => !v)} aria-expanded={infoAberta} className="mt-1 flex min-h-11 items-center text-[0.85rem] font-extrabold text-navy underline underline-offset-4">
@@ -137,12 +166,18 @@ export function CardapioClient({
               </button>
             )}
           </div>
-          {capa && (
+          {fotoLateral && (
             <div className="relative hidden h-[200px] w-[200px] flex-none overflow-hidden rounded-lg md:block">
-              <Image src={capa} alt="" fill sizes="200px" className="object-cover" />
+              <Image src={fotoLateral} alt="" fill sizes="200px" className="object-cover" />
             </div>
           )}
         </header>
+        {entrega && (
+          <div className="mt-2 rounded-mv border border-line bg-card px-4 py-1.5">
+            <TaxaPorCep lojaSlug={loja.slug} acrescimoMin={entrega.acrescimoMin} preparoMin={tempoPreparo} />
+          </div>
+        )}
+        {fidelidade && <CartaoFidelidade progresso={fidelidade} className="mt-2" />}
         {infoAberta && (
           <div className="mt-2 space-y-1 rounded-mv border border-line bg-card px-4 py-3 text-[0.85rem]">
             {enderecoResumo && <p>{enderecoResumo}</p>}
@@ -150,6 +185,11 @@ export function CardapioClient({
             {telefone && (
               <a href={`tel:${telefone.replace(/\D/g, "")}`} className="inline-block py-1 font-extrabold text-acao">
                 Ligar: {telefone}
+              </a>
+            )}
+            {whatsapp && (
+              <a href={whatsapp} target="_blank" rel="noreferrer" className="ml-4 inline-block py-1 font-extrabold text-acao">
+                Chamar no WhatsApp
               </a>
             )}
           </div>
@@ -276,46 +316,6 @@ function CarrinhoLateral({ aberta }: { aberta: boolean }) {
         </>
       )}
     </aside>
-  );
-}
-
-function JanelaProduto({ produto, aberta, onFechar }: { produto: Produto; aberta: boolean; onFechar: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const janela = ref.current;
-    janela?.showModal();
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = "";
-      janela?.close();
-    };
-  }, []);
-  return (
-    <dialog
-      ref={ref}
-      aria-label={produto.nome}
-      onCancel={(e) => {
-        e.preventDefault();
-        onFechar();
-      }}
-      onClick={(e) => e.target === e.currentTarget && onFechar()}
-      className={cn(
-        "mv-janela m-auto max-h-[85dvh] w-[calc(100%-3rem)] overflow-hidden rounded-mv bg-card p-0 text-dark backdrop:bg-black/50",
-        produto.imagem_url ? "max-w-[900px]" : "max-w-[520px]",
-      )}
-    >
-      <div className="relative flex max-h-[85dvh] flex-col">
-        <button
-          type="button"
-          onClick={onFechar}
-          aria-label="Fechar"
-          className="absolute top-3 right-3 z-10 flex h-11 w-11 items-center justify-center rounded-full border border-line bg-card text-xl"
-        >
-          ×
-        </button>
-        <ProdutoDetalhe produto={produto} aberta={aberta} emJanela onAdicionado={onFechar} />
-      </div>
-    </dialog>
   );
 }
 

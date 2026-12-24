@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import Image from "next/image";
-import { useCarrinho, type OpcaoEscolhida } from "@/lib/cart/cart-context";
+import { chaveDoItem, useCarrinho, type ItemCarrinho, type OpcaoEscolhida } from "@/lib/cart/cart-context";
 import { useToast } from "@/components/ui/toast/toast-context";
 import { Quantidade } from "@/components/cliente/Quantidade";
 import { botaoPrincipal, campoTexto } from "@/components/cliente/botoes";
@@ -38,20 +38,32 @@ export function ProdutoDetalhe({
   produto,
   aberta,
   emJanela = false,
+  editar,
   onAdicionado,
 }: {
   produto: Produto;
   aberta: boolean;
   emJanela?: boolean;
+  /** linha do carrinho sendo editada: o botão grava em vez de somar */
+  editar?: ItemCarrinho;
   onAdicionado: () => void;
 }) {
-  const { adicionarItem } = useCarrinho();
+  const { adicionarItem, trocarItem } = useCarrinho();
   const { mostrarToast } = useToast();
   const [destacado, setDestacado] = useState<string | null>(null);
-  const [quantidade, setQuantidade] = useState(1);
-  const [observacoes, setObservacoes] = useState("");
-  const [tamanhoId, setTamanhoId] = useState(produto.tamanhos[0]?.id ?? null);
-  const [escolhas, setEscolhas] = useState<Escolhas>({});
+  const [quantidade, setQuantidade] = useState(editar?.quantidade ?? 1);
+  const [observacoes, setObservacoes] = useState(editar?.observacoes ?? "");
+  const [tamanhoId, setTamanhoId] = useState(
+    produto.tamanhos.find((t) => t.id === editar?.tamanho?.id)?.id ?? produto.tamanhos[0]?.id ?? null,
+  );
+  const [escolhas, setEscolhas] = useState<Escolhas>(() => {
+    const inicial: Escolhas = {};
+    for (const o of editar?.opcoes ?? []) {
+      const grupo = (produto.grupos ?? []).find((g) => g.opcoes.some((x) => x.id === o.id && x.disponivel));
+      if (grupo) (inicial[grupo.id] ??= {})[o.id] = o.quantidade;
+    }
+    return inicial;
+  });
   const adicionadoEm = useRef(-Infinity);
 
   const grupos = useMemo(() => (produto.grupos ?? []).filter((g) => g.opcoes.length > 0), [produto.grupos]);
@@ -108,14 +120,10 @@ export function ProdutoDetalhe({
     // duplo toque não soma duas vezes
     if (e.timeStamp - adicionadoEm.current < 800) return;
     adicionadoEm.current = e.timeStamp;
-    adicionarItem(
-      produto,
-      tamanhoSelecionado ? { id: tamanhoSelecionado.id, nome: tamanhoSelecionado.nome, preco: tamanhoSelecionado.preco } : null,
-      quantidade,
-      observacoes,
-      opcoesEscolhidas,
-    );
-    mostrarToast("Adicionado ao carrinho");
+    const tamanho = tamanhoSelecionado ? { id: tamanhoSelecionado.id, nome: tamanhoSelecionado.nome, preco: tamanhoSelecionado.preco } : null;
+    if (editar) trocarItem(chaveDoItem(editar), { produto, tamanho, quantidade, observacoes, opcoes: opcoesEscolhidas });
+    else adicionarItem(produto, tamanho, quantidade, observacoes, opcoesEscolhidas);
+    mostrarToast(editar ? "Item atualizado" : "Adicionado ao carrinho");
     onAdicionado();
   }
 
@@ -141,7 +149,7 @@ export function ProdutoDetalhe({
         disabled={!podeAdicionar}
         className={cn(botaoPrincipal, "min-w-0 flex-1 rounded-lg", podeAdicionar && "bg-mv-primario")}
       >
-        {!produto.disponivel_hoje ? "Indisponível hoje" : !aberta ? "Loja fechada" : `Adicionar · ${formatMoney(precoUnitario * quantidade)}`}
+        {!produto.disponivel_hoje ? "Indisponível hoje" : !aberta ? "Loja fechada" : `${editar ? "Salvar" : "Adicionar"} · ${formatMoney(precoUnitario * quantidade)}`}
       </button>
     </div>
   );
@@ -301,8 +309,8 @@ export function ProdutoDetalhe({
 
   if (emJanela) {
     return (
-      <div className={cn("flex max-h-[inherit] min-h-0", foto && "h-[min(640px,85dvh)]")}>
-        {foto && <div className="relative w-[440px] flex-none bg-bege">{foto}</div>}
+      <div className={cn("flex max-h-[inherit] min-h-0", foto && "lg:h-[min(640px,85dvh)]")}>
+        {foto && <div className="relative hidden w-[440px] flex-none bg-bege lg:block">{foto}</div>}
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <div className="min-h-0 flex-1 overflow-y-auto">{corpo}</div>
           {barra}

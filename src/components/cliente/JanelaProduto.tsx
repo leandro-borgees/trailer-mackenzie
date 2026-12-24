@@ -1,0 +1,48 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import { cn } from "@/lib/cn";
+import type { ItemCarrinho } from "@/lib/cart/cart-context";
+import type { Produto } from "@/lib/types";
+import { ProdutoDetalhe } from "@/app/l/[lojaSlug]/produto/[id]/ProdutoDetalhe";
+
+/** O produto numa janela: escolher no cardápio (computador) ou editar uma linha do carrinho. */
+export function JanelaProduto({ produto, aberta, editar, onFechar }: { produto: Produto; aberta: boolean; editar?: ItemCarrinho; onFechar: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const janela = ref.current;
+    janela?.showModal();
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = "";
+      janela?.close();
+    };
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      aria-label={editar ? `Editar ${produto.nome}` : produto.nome}
+      onCancel={(e) => {
+        e.preventDefault();
+        onFechar();
+      }}
+      onClick={(e) => e.target === e.currentTarget && onFechar()}
+      className={cn(
+        "mv-janela m-auto max-h-[85dvh] w-[calc(100%-1.5rem)] overflow-hidden rounded-mv bg-card p-0 text-dark backdrop:bg-black/50 lg:w-[calc(100%-3rem)]",
+        produto.imagem_url ? "max-w-[900px]" : "max-w-[520px]",
+      )}
+    >
+      <div className="relative flex max-h-[85dvh] flex-col">
+        <button
+          type="button"
+          onClick={onFechar}
+          aria-label="Fechar"
+          className="absolute top-3 right-3 z-10 flex h-11 w-11 items-center justify-center rounded-full border border-line bg-card text-xl"
+        >
+          ×
+        </button>
+        <ProdutoDetalhe produto={produto} aberta={aberta} emJanela editar={editar} onAdicionado={onFechar} />
+      </div>
+    </dialog>
+  );
+}

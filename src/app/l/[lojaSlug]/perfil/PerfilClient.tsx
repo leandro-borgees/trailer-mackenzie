@@ -14,17 +14,21 @@ import { ativarNotificacoesCardapio, desativarNotificacoesCardapio } from "@/lib
 import { cn } from "@/lib/cn";
 import { useLoja } from "@/lib/loja/loja-context";
 import type { Perfil } from "@/lib/types";
+import { CartaoFidelidade } from "@/components/cliente/CartaoFidelidade";
+import type { Progresso } from "@/lib/fidelidade/progresso";
 
 export function PerfilClient({
   perfil,
   email,
   isAdminDaLoja,
   lojaId,
+  fidelidade,
 }: {
   perfil: Perfil;
   email: string;
   isAdminDaLoja: boolean;
   lojaId: string;
+  fidelidade?: Progresso | null;
 }) {
   const router = useRouter();
   const { href, loja } = useLoja();
@@ -74,6 +78,7 @@ export function PerfilClient({
         <TituloPagina titulo="Meu perfil" apoio={`Sua conta em ${loja.nome}`} voltar={href("/cardapio")} />
 
         <div className="flex flex-col gap-3 px-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 lg:px-6">
+          {fidelidade && <CartaoFidelidade progresso={fidelidade} className="lg:col-span-2" />}
           <section className={painel}>
             <div className="mb-4 flex items-center justify-between gap-3">
               <h2 className="font-display text-[1.2rem]">Informações pessoais</h2>

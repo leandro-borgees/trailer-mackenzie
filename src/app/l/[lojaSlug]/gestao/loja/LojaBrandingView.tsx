@@ -33,6 +33,8 @@ import {
 } from "@/lib/data/loja-config-actions";
 import type { ConfigEntregaAdmin, LojaDadosPublicos } from "@/lib/data/loja-config";
 import { EntregaPanel } from "./EntregaPanel";
+import { MidiaLoja } from "./MidiaLoja";
+import type { MidiaLoja as Midia } from "@/lib/loja/midia";
 import { NOMES_DIAS, validarHorario, type DiaHorario } from "@/lib/loja/horario";
 import { Switch } from "@/components/ui/shadcn/switch";
 import { cn } from "@/lib/cn";
@@ -55,6 +57,7 @@ export function LojaBrandingView({
   tempoPreparoMinutosInicial,
   dadosIniciais,
   entregaInicial,
+  midiaInicial,
 }: {
   lojaId: string;
   nomeLoja: string;
@@ -62,6 +65,7 @@ export function LojaBrandingView({
   tempoPreparoMinutosInicial: number;
   dadosIniciais: LojaDadosPublicos;
   entregaInicial: ConfigEntregaAdmin;
+  midiaInicial: Midia | null;
 }) {
   const { lojaSlug } = useParams<{ lojaSlug: string }>();
   const [aba, setAba] = useState<Aba>("loja");
@@ -367,6 +371,7 @@ export function LojaBrandingView({
         </div>
 
         <div hidden={aba !== "aparencia"} className="space-y-4">
+          <MidiaLoja lojaId={lojaId} inicial={midiaInicial} />
           <Panel id="marca">
             <PanelHeader title="Cor da sua loja" />
             <div className="grid items-start gap-5 p-4 lg:grid-cols-2">

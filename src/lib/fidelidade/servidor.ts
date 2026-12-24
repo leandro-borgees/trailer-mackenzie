@@ -2,8 +2,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 /** Se o desconto do banco não for o que o cliente viu, desfaz tudo e devolve o valor real (0 = sem cupom). */
-export async function aplicarCupom(service: SupabaseClient, pedidoId: string, cupom: { id: string; desconto: number }): Promise<{ ok: true } | { ok: false; desconto: number }> {
-  const { data, error } = await service.rpc("cupom_aplicar", { p_pedido_id: pedidoId, p_cupom_id: cupom.id });
+export async function aplicarCupom(service: SupabaseClient, pedidoId: string, cupom: { id: string; desconto: number; codigo?: string }): Promise<{ ok: true } | { ok: false; desconto: number }> {
+  const { data, error } = cupom.codigo
+    ? await service.rpc("cupom_codigo_aplicar", { p_pedido_id: pedidoId, p_codigo: String(cupom.codigo).slice(0, 20) })
+    : await service.rpc("cupom_aplicar", { p_pedido_id: pedidoId, p_cupom_id: cupom.id });
   if (error) console.error("cupom_aplicar:", error.message);
   const real = error ? 0 : Number(data) || 0;
   if (real > 0 && Math.round(real * 100) === Math.round(Number(cupom.desconto) * 100)) return { ok: true };
