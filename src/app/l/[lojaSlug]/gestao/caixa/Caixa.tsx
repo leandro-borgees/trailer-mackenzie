@@ -30,6 +30,7 @@ function detalhar(l: Escolhido, produtos: Produto[]) {
 
 const campo = "mt-1 h-11 w-full rounded-md border bg-card px-3 tabular-nums";
 const agora = () => new Date().toISOString();
+const escolha = "min-h-12 rounded-md border px-2 text-sm font-bold aria-pressed:border-navy aria-pressed:bg-navy aria-pressed:text-white";
 
 export function Caixa({ lojaId, lojaSlug, nomeLoja, dados, produtos }: { lojaId: string; lojaSlug: string; nomeLoja: string; dados: DadosCaixa; produtos: Produto[] }) {
   const router = useRouter();
@@ -197,7 +198,7 @@ function Vender({ lojaId, lojaSlug, nomeLoja, d, produtos, ocupado, executar, se
   const visiveis = produtos.filter((p) => p.nome.toLowerCase().includes(busca.trim().toLowerCase()));
 
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
+    <div className="grid items-start gap-4 max-md:pb-20 lg:grid-cols-[minmax(0,1fr)_380px]">
       <div className="space-y-3">
         <input aria-label="Buscar produto" placeholder="Buscar produto" value={busca} onChange={(e) => setBusca(e.target.value)} className={campo} />
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
@@ -211,7 +212,7 @@ function Vender({ lojaId, lojaSlug, nomeLoja, d, produtos, ocupado, executar, se
         {visiveis.length === 0 && <p className="text-sm text-muted-foreground">Nenhum produto disponível.</p>}
       </div>
 
-      <Panel className="space-y-3 p-4">
+      <Panel id="venda-atual" className="scroll-mt-20 space-y-3 p-4">
         <p className="text-sm font-extrabold">Venda atual</p>
         {itens.length === 0 && <p className="text-sm text-muted-foreground">Toque num produto para começar.</p>}
         {itens.map((l) => (
@@ -255,12 +256,16 @@ function Vender({ lojaId, lojaSlug, nomeLoja, d, produtos, ocupado, executar, se
           <span>Total</span>
           <span className="tabular-nums">{formatMoney(total)}</span>
         </p>
-        <label className="block text-sm font-medium">
-          Pagamento
-          <select value={forma} onChange={(e) => setForma(e.target.value as Forma)} className={campo}>
-            {Object.entries(FORMAS).map(([v, r]) => <option key={v} value={v}>{r}</option>)}
-          </select>
-        </label>
+        <div>
+          <p className="text-sm font-medium">Pagamento</p>
+          <div className="mt-1 grid grid-cols-3 gap-2">
+            {(Object.keys(FORMAS) as Forma[]).map((v) => (
+              <button key={v} type="button" aria-pressed={forma === v} onClick={() => { setForma(v); if (segunda === v) setSegunda(""); }} className={escolha}>
+                {FORMAS[v]}
+              </button>
+            ))}
+          </div>
+        </div>
         <label className="block text-sm font-medium">
           Dividir com
           <select value={segunda} onChange={(e) => setSegunda(e.target.value as Forma | "")} className={campo}>
@@ -279,6 +284,15 @@ function Vender({ lojaId, lojaSlug, nomeLoja, d, produtos, ocupado, executar, se
             Valor recebido em dinheiro (para o troco)
             <input inputMode="decimal" value={recebido} onChange={(e) => setRecebido(e.target.value)} className={campo} />
           </label>
+        )}
+        {dinheiro > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {[dinheiro, ...[10, 20, 50, 100, 200].filter((n) => n > dinheiro)].slice(0, 5).map((n, i) => (
+              <button key={n} type="button" onClick={() => setRecebido(n.toFixed(2).replace(".", ","))} className="h-11 rounded-md border px-3 text-sm font-bold tabular-nums">
+                {i === 0 ? "Exato" : formatMoney(n)}
+              </button>
+            ))}
+          </div>
         )}
         {dinheiro > 0 && recebido && troco >= 0 && <p className="text-sm font-bold">Troco: {formatMoney(troco)}</p>}
         {(forma === "pix" || forma === "debito" || forma === "credito" || (segunda && segunda !== "dinheiro" && segunda !== "fiado")) && (
@@ -307,6 +321,17 @@ function Vender({ lojaId, lojaSlug, nomeLoja, d, produtos, ocupado, executar, se
         </Button>
       </Panel>
 
+      {/* celular: total sempre à vista, acima da barra de navegação */}
+      {itens.length > 0 && (
+        <div className="fixed inset-x-0 bottom-[calc(4.35rem+env(safe-area-inset-bottom))] z-20 flex items-center gap-3 border-t bg-card p-3 md:hidden">
+          <p className="min-w-0 flex-1 text-sm">
+            {itens.reduce((s, l) => s + l.quantidade, 0)} {itens.reduce((s, l) => s + l.quantidade, 0) === 1 ? "item" : "itens"}
+            <b className="block text-lg tabular-nums">{formatMoney(total)}</b>
+          </p>
+          <Button className="min-h-12" onClick={() => document.getElementById("venda-atual")?.scrollIntoView({ behavior: "smooth" })}>Cobrar</Button>
+        </div>
+      )}
+
       {escolhendo && <Escolha produto={escolhendo} fechar={() => setEscolhendo(null)} adicionar={(l) => { somarLinha(l); setEscolhendo(null); }} />}
     </div>
   );
@@ -320,6 +345,16 @@ function Escolha({ produto, fechar, adicionar }: { produto: Produto; fechar: () 
   const doGrupo = (ids: string[]) => ids.reduce((s, id) => s + (qtd[id] ?? 0), 0);
   const falta = grupos.find((g) => doGrupo(g.opcoes.map((o) => o.id)) < g.minimo);
   const preco = somar([tamanho?.preco ?? produto.preco, ...escolhidas.map((o) => o.preco * qtd[o.id])]);
+  // um grupo de uma escolha só e sem tamanho: tocar na opção já adiciona
+  const umToque = !produto.tamanhos.length && grupos.length === 1 && grupos[0].maximo === 1;
+  const adicionarCom = (ids: [string, number][]) =>
+    adicionar({
+      chave: [produto.id, tamanho?.id, ...ids.map(([id, n]) => `${id}x${n}`)].join("|"),
+      produtoId: produto.id,
+      tamanhoId: tamanho?.id ?? null,
+      quantidade: 1,
+      opcoes: ids.map(([id, n]) => ({ opcao_id: id, quantidade: n })),
+    });
 
   return (
     <Dialog open onOpenChange={(a) => !a && fechar()}>
@@ -335,7 +370,26 @@ function Escolha({ produto, fechar, adicionar }: { produto: Produto; fechar: () 
         {grupos.map((g) => (
           <div key={g.id}>
             <p className="text-sm font-extrabold">{g.nome} <span className="font-medium text-muted-foreground">(de {g.minimo} a {g.maximo})</span></p>
-            {g.opcoes.filter((o) => o.disponivel).map((o) => {
+            {g.maximo === 1 ? (
+              <div className="mt-1 grid gap-2">
+                {g.opcoes.filter((o) => o.disponivel).map((o) => (
+                  <button
+                    key={o.id}
+                    type="button"
+                    aria-pressed={!!qtd[o.id]}
+                    className={`${escolha} flex items-center justify-between gap-3 text-left`}
+                    onClick={() =>
+                      umToque
+                        ? adicionarCom([[o.id, 1]])
+                        : setQtd({ ...qtd, ...Object.fromEntries(g.opcoes.map((x) => [x.id, 0])), [o.id]: qtd[o.id] ? 0 : 1 })
+                    }
+                  >
+                    <span>{o.nome}</span>
+                    {o.preco > 0 && <span className="tabular-nums">+ {formatMoney(o.preco)}</span>}
+                  </button>
+                ))}
+              </div>
+            ) : g.opcoes.filter((o) => o.disponivel).map((o) => {
               const atual = qtd[o.id] ?? 0;
               const cheio = doGrupo(g.opcoes.map((x) => x.id)) >= g.maximo;
               return (
@@ -352,15 +406,7 @@ function Escolha({ produto, fechar, adicionar }: { produto: Produto; fechar: () 
         <Button
           className="min-h-11"
           disabled={!!falta}
-          onClick={() =>
-            adicionar({
-              chave: [produto.id, tamanho?.id, ...escolhidas.map((o) => `${o.id}x${qtd[o.id]}`)].join("|"),
-              produtoId: produto.id,
-              tamanhoId: tamanho?.id ?? null,
-              quantidade: 1,
-              opcoes: escolhidas.map((o) => ({ opcao_id: o.id, quantidade: qtd[o.id] })),
-            })
-          }
+          onClick={() => adicionarCom(escolhidas.map((o) => [o.id, qtd[o.id]]))}
         >
           {falta ? `Falta: ${falta.nome}` : `Adicionar · ${formatMoney(preco)}`}
         </Button>
