@@ -17,7 +17,7 @@ import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 import type { Produto, ProdutoTamanho } from "@/lib/types";
 
 // o carrinho guarda só o que foi escolhido; nome e preço vêm sempre do cardápio atual
-type Escolhido = { chave: string; produtoId: string; tamanhoId: string | null; quantidade: number; opcoes: { opcao_id: string; quantidade: number }[] };
+type Escolhido = { chave: string; produtoId: string; tamanhoId: string | null; quantidade: number; opcoes: { opcao_id: string; quantidade: number }[]; obs?: string };
 
 function detalhar(l: Escolhido, produtos: Produto[]) {
   const p = produtos.find((x) => x.id === l.produtoId);
@@ -112,10 +112,14 @@ function Vender({ lojaId, lojaSlug, nomeLoja, d, produtos, ocupado, executar, se
   const temFiado = forma === "fiado" || segunda === "fiado";
 
   function somarLinha(nova: Escolhido) {
-    setLinhas((atual) =>
-      atual.some((l) => l.chave === nova.chave) ? atual.map((l) => (l.chave === nova.chave ? { ...l, quantidade: l.quantidade + 1 } : l)) : [...atual, nova],
-    );
+    setLinhas((atual) => {
+      // linha com observação não junta: a próxima unidade entra numa linha limpa
+      const igual = atual.find((l) => l.chave.split("#")[0] === nova.chave && l.obs === undefined);
+      if (igual) return atual.map((l) => (l === igual ? { ...l, quantidade: l.quantidade + 1 } : l));
+      return [...atual, atual.some((l) => l.chave === nova.chave) ? { ...nova, chave: `${nova.chave}#${Date.now()}` } : nova];
+    });
   }
+  const anotar = (chave: string, obs: string | undefined) => setLinhas((a) => a.map((x) => (x.chave === chave ? { ...x, obs } : x)));
   function tocar(p: Produto) {
     if (p.tamanhos.length || p.grupos?.length) setEscolhendo(p);
     else somarLinha({ chave: p.id, produtoId: p.id, tamanhoId: null, quantidade: 1, opcoes: [] });
@@ -134,7 +138,7 @@ function Vender({ lojaId, lojaSlug, nomeLoja, d, produtos, ocupado, executar, se
     if (dinheiro > 0 && recebido && troco < 0) return setAviso("O valor recebido é menor que o cobrado em dinheiro.");
     const args = {
       p_loja_id: lojaId,
-      p_itens: itens.map((l) => ({ produto_id: l.produtoId, tamanho_id: l.tamanhoId, quantidade: l.quantidade, opcoes: l.opcoes })),
+      p_itens: itens.map((l) => ({ produto_id: l.produtoId, tamanho_id: l.tamanhoId, quantidade: l.quantidade, opcoes: l.opcoes, observacoes: l.obs?.trim() || null })),
       p_pagamentos: pagamentos,
       p_total: total,
       p_nome: nome || d.clientes.find((c) => c.id === cliente)?.nome || null,
@@ -202,7 +206,8 @@ function Vender({ lojaId, lojaSlug, nomeLoja, d, produtos, ocupado, executar, se
         <p className="text-sm font-extrabold">Venda atual</p>
         {itens.length === 0 && <p className="text-sm text-muted-foreground">Toque num produto para começar.</p>}
         {itens.map((l) => (
-          <div key={l.chave} className="flex items-center gap-2 text-sm">
+          <div key={l.chave} className="space-y-1">
+          <div className="flex items-center gap-2 text-sm">
             <span className="min-w-0 flex-1">{l.nome}</span>
             {[-1, 1].map((n) => (
               <button key={n} type="button" aria-label={`${n > 0 ? "Mais um" : "Menos um"}: ${l.nome}`} className="h-11 w-11 flex-none rounded-md border font-bold" onClick={() => setLinhas((a) => a.map((x) => (x.chave === l.chave ? { ...x, quantidade: x.quantidade + n } : x)).filter((x) => x.quantidade > 0))}>
@@ -211,6 +216,12 @@ function Vender({ lojaId, lojaSlug, nomeLoja, d, produtos, ocupado, executar, se
             ))}
             <span className="w-6 text-center font-bold tabular-nums">{l.quantidade}</span>
             <span className="w-20 flex-none text-right tabular-nums">{formatMoney(l.preco * l.quantidade)}</span>
+          </div>
+            {l.obs === undefined ? (
+              <button type="button" className="min-h-11 text-xs font-semibold underline" onClick={() => anotar(l.chave, "")}>Observação</button>
+            ) : (
+              <input autoFocus={!l.obs} aria-label={`Observação: ${l.nome}`} placeholder="Ex.: sem cebola" maxLength={140} value={l.obs} onChange={(e) => anotar(l.chave, e.target.value)} onBlur={() => !l.obs?.trim() && anotar(l.chave, undefined)} className={campo} />
+            )}
           </div>
         ))}
         <p className="flex justify-between border-t pt-3 text-lg font-extrabold">
