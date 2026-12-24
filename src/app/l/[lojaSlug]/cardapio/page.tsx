@@ -11,6 +11,7 @@ import { lojaRecebePagamento } from "@/lib/pagamento/configuracao";
 import { viewportCliente } from "@/components/cliente/viewport";
 import { getAvaliacoesPublicas } from "@/lib/avaliacoes/dados";
 import { getMidiaLoja } from "@/lib/loja/midia";
+import { getProgresso } from "@/lib/fidelidade/progresso";
 import { minimoDaFaixa, normalizarFaixas } from "@/lib/entrega/faixas";
 import { CardapioClient } from "./CardapioClient";
 
@@ -48,7 +49,11 @@ export default async function Cardapio({ params }: { params: Promise<{ lojaSlug:
           acrescimoMin: cfgEntrega!.entrega_acrescimo_min,
         };
 
-  const [avaliacoes, midia] = await Promise.all([getAvaliacoesPublicas(loja.id), getMidiaLoja(loja.id)]);
+  const [avaliacoes, midia, fidelidade] = await Promise.all([
+    getAvaliacoesPublicas(loja.id),
+    getMidiaLoja(loja.id),
+    getProgresso(loja.id, perfil?.id ?? null),
+  ]);
   const e = dados?.endereco;
   const enderecoResumo = e?.logradouro
     ? [[e.logradouro, e.numero].filter(Boolean).join(", "), e.bairro, e.cidade].filter(Boolean).join(" · ")
@@ -69,6 +74,7 @@ export default async function Cardapio({ params }: { params: Promise<{ lojaSlug:
       telefone={dados?.telefone || null}
       entrega={entrega}
       midia={midia}
+      fidelidade={fidelidade}
     />
   );
 }

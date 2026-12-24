@@ -30,6 +30,8 @@ import { NotasDaLoja } from "@/components/cliente/NotasDaLoja";
 import { TaxaPorCep } from "@/components/cliente/TaxaPorCep";
 import { linkWhatsapp } from "@/lib/loja/whatsapp-link";
 import type { MidiaLoja } from "@/lib/loja/midia";
+import { CartaoFidelidade } from "@/components/cliente/CartaoFidelidade";
+import type { Progresso } from "@/lib/fidelidade/progresso";
 import type { ResumoAvaliacoes } from "@/lib/avaliacoes/tipos";
 
 interface CardapioClientProps {
@@ -44,6 +46,7 @@ interface CardapioClientProps {
   /** null = a loja não entrega */
   entrega?: { taxaMinima: number | null; minimo: number; acrescimoMin: number } | null;
   midia?: MidiaLoja | null;
+  fidelidade?: Progresso | null;
   recebePagamento?: boolean;
 }
 
@@ -57,6 +60,7 @@ export function CardapioClient({
   telefone,
   entrega,
   midia,
+  fidelidade,
   recebePagamento = true,
 }: CardapioClientProps) {
   const [busca, setBusca] = useState("");
@@ -173,6 +177,7 @@ export function CardapioClient({
             <TaxaPorCep lojaSlug={loja.slug} acrescimoMin={entrega.acrescimoMin} preparoMin={tempoPreparo} />
           </div>
         )}
+        {fidelidade && <CartaoFidelidade progresso={fidelidade} className="mt-2" />}
         {infoAberta && (
           <div className="mt-2 space-y-1 rounded-mv border border-line bg-card px-4 py-3 text-[0.85rem]">
             {enderecoResumo && <p>{enderecoResumo}</p>}
