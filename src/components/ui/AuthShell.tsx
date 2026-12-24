@@ -4,7 +4,6 @@ import { Logo } from "@/components/marketing/SiteHeader";
 
 const NAV = [
   { href: "/mesaviva#recursos", label: "Recursos" },
-  { href: "/mesaviva#planos", label: "Planos" },
   { href: "/mesaviva#duvidas", label: "Dúvidas" },
   { href: "/mesaviva/entrar", label: "Entrar" },
 ];

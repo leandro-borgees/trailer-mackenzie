@@ -119,17 +119,16 @@ export const faq: [string, string][] = [
   // TODO(dono): confirmar esta promessa comercial sobre comissão antes de divulgar o site.
   [
     "A MesaViva cobra comissão por pedido?",
-    "O valor é o da assinatura. A MesaViva não fica com percentual dos pedidos do seu cardápio próprio. Nos pedidos que vêm do iFood, o iFood continua cobrando a taxa dele normalmente.",
+    "A MesaViva não fica com percentual dos pedidos do seu cardápio próprio. Nos pedidos que vêm do iFood, o iFood continua cobrando a taxa dele normalmente.",
   ],
   ["Preciso instalar alguma coisa?", "Não. O painel abre no navegador do celular, do tablet ou do computador. É só entrar com seu e-mail e senha."],
   [
     "Como os pedidos do iFood chegam?",
-    "Você conecta sua loja do iFood uma vez. Depois disso, os pedidos entram sozinhos na mesma fila, o cardápio é importado e a loja abre e fecha junto. Todos os planos incluem a integração.",
+    "Você conecta sua loja do iFood uma vez. Depois disso, os pedidos entram sozinhos na mesma fila, o cardápio é importado e a loja abre e fecha junto.",
   ],
   ["Onde cai o dinheiro do Pix e do cartão?", "Direto na conta da sua loja, pelo seu gateway de pagamento. A MesaViva não segura o seu dinheiro."],
   ["Funciona com impressora?", "Sim. O painel imprime comanda em impressoras térmicas de 80 mm."],
   ["Dá para fazer entrega?", "Sim. Você atende retirada no balcão e entrega própria, com taxa por faixa de distância em km."],
-  ["Posso cancelar a assinatura?", "Pode. Sem multa no plano mensal. Nos planos semestral e anual, o acesso segue até o fim do período pago."],
   ["E outras plataformas além do iFood?", "Estão no nosso caminho. Novas integrações vão chegar à mesma fila, sem custo extra de configuração."],
 ];
 
@@ -139,7 +138,7 @@ export function faqComTaxa(centavos: number): [string, string][] {
   const valor = (centavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   return faq.map(([pergunta, resposta]) =>
     pergunta === "A MesaViva cobra comissão por pedido?"
-      ? [pergunta, `Não cobramos percentual. Além da assinatura, há uma taxa fixa de ${valor} por venda paga online no seu cardápio próprio (Pix ou cartão), retida no próprio pagamento. A taxa do Mercado Pago é à parte. Nos pedidos do iFood, o iFood continua cobrando a taxa dele normalmente.`]
+      ? [pergunta, `Não cobramos percentual. Há uma taxa fixa de ${valor} por venda paga online no seu cardápio próprio (Pix ou cartão), retida no próprio pagamento. A taxa do Mercado Pago é à parte. Nos pedidos do iFood, o iFood continua cobrando a taxa dele normalmente.`]
       : [pergunta, resposta],
   );
 }

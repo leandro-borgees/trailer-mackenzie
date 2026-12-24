@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { AuthShell, linkConta, tituloConta } from "@/components/ui/AuthShell";
-import { HREF_ASSINAR } from "@/components/marketing/SiteHeader";
 import { PasswordInput } from "@/components/marketing/PasswordInput";
 import { Button } from "@/components/ui/shadcn/button";
 import { Input } from "@/components/ui/shadcn/input";
@@ -108,9 +107,6 @@ export function EntrarClient() {
       <div className="mt-3 flex flex-wrap items-center justify-center gap-x-5">
         <Link href="/mesaviva/esqueci-senha" className={linkConta}>
           Esqueci minha senha
-        </Link>
-        <Link href={HREF_ASSINAR} className={linkConta}>
-          Conhecer planos e assinar
         </Link>
       </div>
     </AuthShell>

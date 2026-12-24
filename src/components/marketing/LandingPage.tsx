@@ -7,15 +7,14 @@ import { MarcaIfood } from "./MarcaIfood";
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import {
-  ArrowRight, BarChart3, Bell, Bike, Check, ClipboardList, Copy, CreditCard, Layers, Link2, MessageCircle, MonitorSmartphone,
+  ArrowRight, BarChart3, Bell, Bike, Check, ClipboardList, Copy, CreditCard, Layers, Link2, MonitorSmartphone,
   Percent, Printer, QrCode, SearchX, ShoppingBag, Smartphone, Store, Tablet, Tag, Timer, ToggleLeft, UserX, Users, Utensils,
 } from "lucide-react";
 import { Button } from "@/components/ui/shadcn/button";
 import { cn } from "@/lib/cn";
-import { planos, type PeriodId } from "@/lib/marketing/planos";
-import { HREF_ASSINAR, SiteFooter, SiteHeader } from "./SiteHeader";
+import { SiteFooter, SiteHeader } from "./SiteHeader";
 import { AfterScene, BeforeScene, ChannelConvergence, LivePanelMockup, PhoneScreen } from "./Visuals";
-import { BillingToggle, FaqAccordion, PlanCard, PlanComparison } from "./Pricing";
+import { FaqAccordion } from "./Pricing";
 
 function Eyebrow({ children, className }: { children: ReactNode; className?: string }) {
   return <p className={cn("inline-block rounded-md bg-acao-suave px-2 py-0.5 text-sm font-extrabold text-acao", className)}>{children}</p>;
@@ -81,7 +80,6 @@ const liveNotes: [typeof Bell, string][] = [
 ];
 
 export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
-  const [period, setPeriod] = useState<PeriodId>("anual");
   const [channel, setChannel] = useState<keyof typeof channelDetails>("ifood");
   const [after, setAfter] = useState(true);
   const detail = channelDetails[channel];
@@ -109,12 +107,12 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
               </p>
               <div className="mt-6 flex flex-col gap-3 sm:flex-row">
                 <Button asChild variant="default" className="h-12 rounded-[7px] px-6 font-bold">
-                  <Link href={HREF_ASSINAR} className="no-underline">
-                    Assinar agora <ArrowRight />
-                  </Link>
+                  <a href="#recursos" className="no-underline">
+                    Ver como funciona <ArrowRight />
+                  </a>
                 </Button>
                 <Button asChild variant="ghost" className="h-12 rounded-[7px] border border-navy/40 px-6 font-bold text-navy hover:bg-white/60">
-                  <a href="#planos" className="no-underline">Ver planos</a>
+                  <Link href="/mesaviva/entrar" className="no-underline">Já sou cliente</Link>
                 </Button>
               </div>
               <p className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold text-admin-muted-foreground">
@@ -332,34 +330,11 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
           </div>
         </section>
 
-        {/* PLANOS */}
-        <section id="planos" className="scroll-mt-20 border-t border-admin-border bg-admin-card py-12 sm:py-16">
-          <div className={wrap}>
-            <SectionHeading center eyebrow="Planos" title="Escolha o ritmo da sua operação." text="Todos os planos incluem iFood, cardápio próprio e Pix e cartão. Valores ilustrativos." />
-            <div className="mt-6 flex justify-center">
-              <BillingToggle value={period} onChange={setPeriod} />
-            </div>
-            <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {planos.map((p) => (
-                <PlanCard key={p.id} plano={p} periodo={period} />
-              ))}
-            </div>
-            <div className="mt-12">
-              <h3 className="mb-4 text-xl font-extrabold">Compare os planos</h3>
-              <PlanComparison />
-            </div>
-          </div>
-        </section>
-
         {/* FAQ */}
         <section id="duvidas" className="scroll-mt-20 py-12 sm:py-16">
           <div className={cn(wrap, "grid gap-10 lg:grid-cols-[.7fr_1.3fr]")}>
             <div>
               <SectionHeading eyebrow="Dúvidas" title="Antes de começar." />
-              <p className="mt-4 flex items-center gap-2 text-sm text-admin-muted-foreground">
-                <MessageCircle className="size-4" />
-                Ficou alguma? Fale com a gente depois de assinar.
-              </p>
             </div>
             <FaqAccordion perguntas={perguntas} />
           </div>
@@ -371,14 +346,9 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
             <Utensils aria-hidden className="absolute -top-6 -right-6 size-40 opacity-10" />
             <CreditCard aria-hidden className="absolute -bottom-8 -left-6 size-40 opacity-10" />
             <h2 className="relative mx-auto max-w-3xl text-2xl leading-tight font-extrabold tracking-tight sm:text-[28px]">Seu próximo pico pode ser organizado.</h2>
-            <p className="relative mx-auto mt-3 max-w-xl text-base text-white/80">Assine hoje e veja todos os seus pedidos chegando numa fila só.</p>
+            <p className="relative mx-auto mt-3 max-w-xl text-base text-white/80">Cardápio próprio, iFood e balcão chegando numa fila só.</p>
             <div className="relative mt-6 flex flex-col justify-center gap-3 sm:flex-row">
               <Button asChild variant="ghost" className="h-12 rounded-[7px] bg-white px-8 font-bold text-navy hover:bg-creme">
-                <Link href={HREF_ASSINAR} className="no-underline">
-                  Assinar agora <ArrowRight />
-                </Link>
-              </Button>
-              <Button asChild variant="ghost" className="h-12 rounded-[7px] border border-white/40 px-8 font-bold text-white hover:bg-white/10 hover:text-white">
                 <Link href="/mesaviva/entrar" className="no-underline">Já sou cliente</Link>
               </Button>
             </div>

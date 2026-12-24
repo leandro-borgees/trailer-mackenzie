@@ -1,6 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // planos e assinatura desativados (24/12/2026); as telas seguem no código para reativar
+  async redirects() {
+    return [{ source: "/mesaviva/assinar/:caminho*", destination: "/mesaviva", permanent: false }];
+  },
   // o servidor de demonstração (scripts/demo.mjs) usa outra pasta de build, para
   // conviver com um `next dev` normal; sem MV_DEMO nada muda
   ...(process.env.MV_DEMO === "1" ? { distDir: ".next-demo" } : {}),

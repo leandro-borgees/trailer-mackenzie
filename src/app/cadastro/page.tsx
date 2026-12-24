@@ -10,7 +10,7 @@ export const viewport = viewportCliente;
 export default async function Cadastro({ searchParams }: { searchParams: Promise<{ loja?: string; next?: string }> }) {
   const { loja: lojaSlug, next } = await searchParams;
   // Cadastro de CLIENTE precisa de uma loja; sem ela, quem quer criar conta é lojista.
-  if (!lojaSlug && !next?.startsWith("/l/")) redirect("/mesaviva/assinar");
+  if (!lojaSlug && !next?.startsWith("/l/")) redirect("/mesaviva/entrar");
   const slug = lojaSlug ?? slugDoNext(next);
   const loja = slug ? await getLojaPorSlug(slug) : null;
 

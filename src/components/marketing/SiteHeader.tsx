@@ -2,14 +2,10 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Menu, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/shadcn/button";
 import { SimboloMesaViva } from "@/components/ui/SimboloMesaViva";
 import { cn } from "@/lib/cn";
-import { PERIODO_PADRAO, PLANO_PADRAO, queryEscolha } from "@/lib/marketing/planos";
-
-/** Destino do "Assinar agora": já com o plano mais escolhido selecionado. */
-export const HREF_ASSINAR = `/mesaviva/assinar?${queryEscolha({ plano: PLANO_PADRAO, periodo: PERIODO_PADRAO })}`;
 
 /** Marca: símbolo branco sobre navy e o nome. `claro` = nome branco, para
  * cabeçalhos navy. `semLink` nas telas que o cliente final ou o entregador
@@ -34,11 +30,10 @@ export function Logo({ semLink = false, claro = false }: { semLink?: boolean; cl
 
 const anchors = [
   { href: "/mesaviva#recursos", label: "Recursos" },
-  { href: "/mesaviva#planos", label: "Planos" },
   { href: "/mesaviva#duvidas", label: "Dúvidas" },
 ];
 
-/** Cabeçalho fixo: "Entrar" e "Assinar agora" sempre no canto direito; no celular, menu em tela cheia. */
+/** Cabeçalho fixo: "Entrar" sempre no canto direito; no celular, menu em tela cheia. */
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
   useEffect(() => {
@@ -63,11 +58,8 @@ export function SiteHeader() {
           ))}
         </nav>
         <div className="flex items-center gap-1.5 sm:gap-2">
-          <Link href="/mesaviva/entrar" className="hidden min-h-11 items-center rounded-lg px-4 text-sm font-bold text-navy no-underline hover:bg-admin-muted sm:inline-flex">
-            Entrar
-          </Link>
-          <Button asChild variant="default" className="h-11 rounded-[7px] px-3 font-bold sm:px-4">
-            <Link href={HREF_ASSINAR} className="no-underline">Assinar agora</Link>
+          <Button asChild variant="default" className="h-11 rounded-[7px] px-4 font-bold">
+            <Link href="/mesaviva/entrar" className="no-underline">Entrar</Link>
           </Button>
           <Button variant="ghost" size="icon" className="size-11 text-navy hover:bg-admin-muted md:hidden" aria-label={open ? "Fechar menu" : "Abrir menu"} aria-expanded={open} onClick={() => setOpen((v) => !v)}>
             {open ? <X className="size-5" /> : <Menu className="size-5" />}
@@ -87,11 +79,6 @@ export function SiteHeader() {
           </nav>
           <div className="mt-8 grid gap-3">
             <Button asChild className="h-14 rounded-xl text-base font-bold">
-              <Link href={HREF_ASSINAR} onClick={() => setOpen(false)} className="no-underline">
-                Assinar agora <ArrowRight />
-              </Link>
-            </Button>
-            <Button asChild variant="outline" className="h-14 rounded-xl text-base font-bold">
               <Link href="/mesaviva/entrar" onClick={() => setOpen(false)} className="no-underline">Entrar na minha conta</Link>
             </Button>
           </div>
@@ -121,7 +108,7 @@ export function SiteFooter() {
         </nav>
       </div>
       <div className="border-t border-admin-border">
-        <p className="mx-auto max-w-[1120px] px-4 py-5 text-xs text-admin-muted-foreground sm:px-6">© 2026 MesaViva. Valores exibidos são ilustrativos.</p>
+        <p className="mx-auto max-w-[1120px] px-4 py-5 text-xs text-admin-muted-foreground sm:px-6">© 2026 MesaViva.</p>
       </div>
     </footer>
   );
