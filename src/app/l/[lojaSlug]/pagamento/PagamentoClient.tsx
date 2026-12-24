@@ -20,6 +20,7 @@ import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 import { createClient } from "@/lib/supabase/client";
 import { useToast } from "@/components/ui/toast/toast-context";
 import { formatMoney } from "@/lib/format";
+import { descontoDoCupom, type Cupom } from "@/lib/fidelidade/calculo";
 import { cn } from "@/lib/cn";
 import type { MetodoPagamento } from "@/lib/pagamento/tipos";
 import { BrickPagamento, type ClienteMercadoPago } from "./BrickPagamento";
@@ -58,7 +59,24 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
   const [etapa, setEtapa] = useState<"resumo" | "pagamento">("resumo");
   // retirada ou entrega (com a taxa já calculada pelo servidor); a cobrança usa totalFinal
   const [selecao, setSelecao] = useState<SelecaoEntrega>(SELECAO_RETIRADA);
-  const totalFinal = total + selecao.taxa;
+  const [cupom, setCupom] = useState<Cupom | null>(null);
+  const [buscaCupom, setBuscaCupom] = useState(0);
+  useEffect(() => {
+    if (!isSupabaseConfigured) return;
+    // sem login ou sem a função no banco, fica sem cupom
+    createClient()
+      .rpc("cupom_disponivel", { p_loja_id: lojaId })
+      .then(({ data }) => setCupom(data ? { ...(data as Cupom), valor: Number((data as Cupom).valor), minimo: Number((data as Cupom).minimo) } : null));
+  }, [lojaId, buscaCupom]);
+  const desconto = cupom
+    ? descontoDoCupom(
+        cupom,
+        // promoção é do produto (vale para todos os tamanhos)
+        itens.map((i) => ({ preco: precoUnitarioItem(i), emPromocao: (i.produto.desconto_percentual ?? 0) > 0 || i.produto.preco_original != null, quantidade: i.quantidade })),
+        total + selecao.taxa,
+      )
+    : 0;
+  const totalFinal = Math.round((total + selecao.taxa - desconto) * 100) / 100;
   // a loja mudou o frete com o checkout aberto: o cliente confirma o novo total antes de qualquer cobrança
   const [taxaNova, setTaxaNova] = useState<number | null>(null);
   const [versaoCotacao, setVersaoCotacao] = useState(0);
@@ -252,6 +270,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
         metodo: payload.metodo,
         cpf: payload.cpf,
         cartao: payload.cartao,
+        cupom: cupom && desconto > 0 ? { id: cupom.id, desconto } : undefined,
       }),
     });
     const dados = await resposta.json();
@@ -259,6 +278,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
     if (resposta.status === 409 && dados.codigo === "entrega_regra_mudou") {
       setTaxaNova(Number(dados.taxa));
     }
+    if (resposta.status === 409 && dados.codigo === "cupom_mudou") setBuscaCupom((n) => n + 1);
     if (!resposta.ok) {
       throw new Error(dados.error ?? "Não deu pra confirmar o pagamento agora. Tente de novo.");
     }
@@ -420,6 +440,17 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
             <span>{selecao.pronta || selecao.distanciaKm != null ? formatMoney(selecao.taxa) : "a calcular"}</span>
           </p>
         </>
+      )}
+      {desconto > 0 && (
+        <p className="flex justify-between pb-2 text-[0.9rem] font-extrabold text-sit-pronto">
+          <span>Seu cupom</span>
+          <span>-{formatMoney(desconto)}</span>
+        </p>
+      )}
+      {cupom && desconto === 0 && (
+        <p className="pb-2 text-[0.82rem] text-ink-soft">
+          Você tem um cupom de {formatMoney(cupom.valor)}. Ele vale a partir de {formatMoney(cupom.minimo)} em itens fora de promoção.
+        </p>
       )}
       <p className="flex justify-between text-[1.15rem] font-extrabold">
         <span>Total</span>
@@ -627,7 +658,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
             <p className="mt-2 text-[0.9rem] text-ink-soft">
               A loja atualizou o frete: de {formatMoney(selecao.taxa)} para {formatMoney(taxaNova)}. Nada foi cobrado.
             </p>
-            <p className="mt-3 text-[1.05rem] font-extrabold text-dark">Novo total: {formatMoney(total + taxaNova)}</p>
+            <p className="mt-3 text-[1.05rem] font-extrabold text-dark">Novo total: {formatMoney(total + taxaNova - desconto)}</p>
             <div className="mt-6 flex flex-col gap-2.5">
               <button
                 type="button"

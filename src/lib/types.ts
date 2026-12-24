@@ -153,6 +153,8 @@ export interface Pedido {
   // ausente só no modo mock (sem Supabase) — sempre presente vindo do banco.
   loja_id?: string;
   status: StatusPedido;
+  // desconto do cupom de fidelidade, já abatido de valor_total
+  cupom_desconto?: number | null;
   valor_total: number;
   pagamento_gateway: string;
   pagamento_metodo: "pix" | "debito" | "credito" | null;

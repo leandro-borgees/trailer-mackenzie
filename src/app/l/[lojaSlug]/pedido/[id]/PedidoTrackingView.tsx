@@ -220,6 +220,12 @@ export function PedidoTrackingView({
                   <span className="flex-none">{formatMoney(taxaEntrega)}</span>
                 </div>
               )}
+              {Number(pedido.cupom_desconto ?? 0) > 0 && (
+                <div className={linha}>
+                  <span>Cupom</span>
+                  <span className="flex-none">-{formatMoney(Number(pedido.cupom_desconto))}</span>
+                </div>
+              )}
               <div className="flex justify-between gap-4 pt-3 text-[1.05rem] font-extrabold">
                 <span>Total</span>
                 <span>{formatMoney(pedido.valor_total)}</span>

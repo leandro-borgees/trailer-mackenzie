@@ -56,6 +56,7 @@ export function montarComandaHtml(pedido: PedidoAdmin, nomeLoja: string, config:
     : "";
   const linhaTaxa = propria && (pedido.taxa_entrega ?? 0) > 0 ? `<div class="item"><span>Taxa de entrega</span><span>${formatMoney(pedido.taxa_entrega ?? 0)}</span></div>` : "";
   const obsPedido = [
+    Number(pedido.cupom_desconto ?? 0) > 0 ? `<div class="item"><span>Cupom</span><span>-${formatMoney(Number(pedido.cupom_desconto))}</span></div>` : "",
     externo && dados?.observacoes ? `<div>OBS: ${escaparHtml(dados.observacoes)}</div>` : "",
     externo && dados?.codigo_coleta ? `<div><b>Cód. coleta: ${escaparHtml(dados.codigo_coleta)}</b></div>` : "",
     externo && pedido.origem === "99food" && dados?.pedido_externo ? `<div>ID 99Food: ${escaparHtml(dados.pedido_externo)}</div>` : "",
