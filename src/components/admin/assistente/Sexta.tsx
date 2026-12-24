@@ -4,7 +4,7 @@
 // pra nunca cobrir conteúdo. Some nas telas de operação. Nada é executado aqui.
 import { usePathname } from "next/navigation";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { CircleAlert, Sparkles, Volume2, VolumeX, X } from "lucide-react";
 import { EVENTO_ABRIR_ASSISTENTE, useGestao } from "@/components/admin/mesaviva/gestao-context";
 import { formatMoney } from "@/lib/format";
@@ -19,6 +19,8 @@ interface Resposta {
 const INTERVALO = 3 * 60_000;
 // a casca remonta a cada tela: a última leitura fica fora do componente
 const cache = new Map<string, { em: number; dados: Resposta | null }>();
+// última frase lida em voz alta: não repete a cada tela
+let falado = "";
 
 const ler = <T,>(chave: string, reserva: T): T => {
   try {
@@ -48,12 +50,18 @@ export function Sexta({ lojaSlug }: { lojaSlug: string }) {
   const [desligado, setDesligado] = useState(false);
   const [resumo, setResumo] = useState(false);
   const [agora, setAgora] = useState(0);
-  const falado = useRef("");
   const chave = (nome: string) => `mv-sexta:${lojaSlug}:${nome}`;
 
   const buscar = useCallback(async () => {
     // voltar várias vezes para a aba não dispara várias leituras
-    if (emOperacao || document.hidden || Date.now() - (cache.get(lojaSlug)?.em ?? 0) < 60_000) return;
+    if (emOperacao || document.hidden) return;
+    if (Date.now() - (cache.get(lojaSlug)?.em ?? 0) < 60_000) {
+      // leitura recente (talvez pedida pela tela anterior): só mostra
+      const guardados = cache.get(lojaSlug)?.dados;
+      if (guardados) setDados(guardados);
+      else setTimeout(() => setDados(cache.get(lojaSlug)?.dados ?? null), 2000);
+      return;
+    }
     cache.set(lojaSlug, { em: Date.now(), dados: cache.get(lojaSlug)?.dados ?? null });
     try {
       const r = await fetch(`/api/avisos?loja=${encodeURIComponent(lojaSlug)}`, { cache: "no-store" });
@@ -95,8 +103,8 @@ export function Sexta({ lojaSlug }: { lojaSlug: string }) {
       : (aviso?.texto ?? "");
 
   useEffect(() => {
-    if (emOperacao || !voz || !mostrar || !frase || falado.current === frase || !("speechSynthesis" in window)) return;
-    falado.current = frase;
+    if (emOperacao || !voz || !mostrar || !frase || falado === frase || !("speechSynthesis" in window)) return;
+    falado = frase;
     const fala = new SpeechSynthesisUtterance(frase);
     fala.lang = "pt-BR";
     speechSynthesis.cancel();
@@ -134,7 +142,7 @@ export function Sexta({ lojaSlug }: { lojaSlug: string }) {
     const novo = !voz;
     setVoz(novo);
     gravar(chave("voz"), novo);
-    falado.current = "";
+    falado = "";
     if (!novo) speechSynthesis.cancel();
   };
 

@@ -145,7 +145,7 @@ function AbasArea({ abas, pathname, lateral }: { abas: AdminAba[]; pathname: str
         lateral && "lg:sticky lg:top-[88px] lg:flex-col lg:gap-0.5 lg:self-start lg:overflow-visible lg:rounded-xl lg:border lg:p-2",
       )}
     >
-      {abas.map((aba) => {
+      {abas.filter((a) => !a.oculta).map((aba) => {
         const ativo = abaAtiva(aba, pathname);
         const classe = cn(
           "flex min-h-11 shrink-0 items-center whitespace-nowrap border-b-[3px] px-3 text-sm font-bold focus-visible:-outline-offset-2",
@@ -574,7 +574,7 @@ export function AppShell({
               <p className="mb-1 text-xs font-semibold text-admin-muted-foreground">{g.label}</p>
               <div className="divide-y divide-admin-border rounded-xl border border-admin-border">
                 {g.items.flatMap((item) =>
-                  (item.abas ?? [{ href: item.href, titulo: item.label, exact: item.exact, emBreve: false }]).map((destino) => {
+                  (item.abas?.filter((a) => !a.oculta) ?? [{ href: item.href, titulo: item.label, exact: item.exact, emBreve: false }]).map((destino) => {
                     const Icon = item.icon;
                     const ativo = abaAtiva(destino, pathname);
                     const classe = cn("flex min-h-12 items-center gap-3 px-3 text-sm font-bold", ativo && "bg-acao-suave");

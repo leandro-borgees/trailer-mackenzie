@@ -27,7 +27,7 @@ import {
   type LojaIfoodParaEscolher,
   type PreviaCardapio,
 } from "@/lib/data/integracoes-actions";
-import { formatMoney } from "@/lib/format";
+import { formatMoney, plural } from "@/lib/format";
 import { LojaIfood } from "./LojaIfood";
 
 interface Fluxo {
@@ -44,7 +44,7 @@ export function haQuanto(iso: string | null): string {
   if (seg < 90) return "agora há pouco";
   if (seg < 3600) return `há ${Math.round(seg / 60)} min`;
   if (seg < 86400) return `há ${Math.round(seg / 3600)} h`;
-  return `há ${Math.round(seg / 86400)} dia(s)`;
+  return `há ${plural(Math.round(seg / 86400), "dia", "dias")}`;
 }
 
 const nomeDaConta = (c: IntegracaoLoja) => c.nome_curto?.trim() || c.merchant_nome?.trim() || "Conta sem nome";
@@ -142,7 +142,7 @@ export function PainelIfood({
     executar(async () => {
       if (!fluxo) return;
       const r = await vincularLojasIfood(lojaId, fluxo.sessaoId, ids, manual);
-      if (r.duplicadas > 0) mostrarToast(`${r.duplicadas} loja(s) já estavam ligadas a outra loja do Trailler e foram puladas.`);
+      if (r.duplicadas > 0) mostrarToast(`${plural(r.duplicadas, "loja já estava ligada a outra loja e foi pulada", "lojas já estavam ligadas a outra loja e foram puladas")}.`);
       concluir(r);
     });
 
@@ -186,7 +186,7 @@ export function PainelIfood({
     executar(async () => {
       const r = await importarCardapioIfood(lojaId);
       setPrevia(null);
-      mostrarToast(r.erros.length ? `Importado com falhas em: ${r.erros.join(", ")}` : `Cardápio importado: ${r.criados} novo(s), ${r.atualizados} atualizado(s).`);
+      mostrarToast(r.erros.length ? `Importado com falhas em: ${r.erros.join(", ")}` : `Cardápio importado: ${plural(r.criados, "novo", "novos")}, ${plural(r.atualizados, "atualizado", "atualizados")}.`);
     });
 
   const abas = [
@@ -372,7 +372,7 @@ export function PainelIfood({
             ))}
             <div className="flex gap-2">
               <Button onClick={() => vincular([...marcadas])} disabled={ocupado || marcadas.size === 0}>
-                {ocupado ? "Conectando..." : `Ligar ${marcadas.size} loja(s)`}
+                {ocupado ? "Conectando..." : `Ligar ${plural(marcadas.size, "loja", "lojas")}`}
               </Button>
               <Button variant="outline" onClick={reiniciar} disabled={ocupado}>Cancelar</Button>
             </div>
@@ -458,7 +458,7 @@ export function PainelIfood({
                     <p>
                       <strong>{trocaPrevia.atual ? `${trocaPrevia.atual.nome} → ` : "Nova fonte: "}{trocaPrevia.nova.nome}</strong>. Nada é apagado: produtos, estoque, ficha técnica e histórico ficam.
                     </p>
-                    <p>{trocaPrevia.vinculados.length} item(ns) da nova fonte já ligados a produtos daqui · {trocaPrevia.semVinculo.length} sem vínculo.</p>
+                    <p>{plural(trocaPrevia.vinculados.length, "item da nova fonte já ligado", "itens da nova fonte já ligados")} a produtos daqui · {trocaPrevia.semVinculo.length} sem vínculo.</p>
                     {trocaPrevia.semVinculo.filter((i) => i.sugestao).length > 0 && (
                       <p>
                         Conflito (mesmo nome, não confirmado): {trocaPrevia.semVinculo.filter((i) => i.sugestao).map((i) => i.item).join(", ")}. Confirme em &ldquo;Vincular produtos&rdquo; antes de importar.
@@ -484,7 +484,7 @@ export function PainelIfood({
               </p>
             )}
             <p className="text-sm font-semibold text-admin-foreground">
-              {previa.itens.filter((i) => i.situacao === "novo").length} novo(s) · {previa.itens.filter((i) => i.situacao === "atualizado").length} a atualizar ·{" "}
+              {plural(previa.itens.filter((i) => i.situacao === "novo").length, "novo", "novos")} · {previa.itens.filter((i) => i.situacao === "atualizado").length} a atualizar ·{" "}
               {previa.itens.filter((i) => i.situacao === "igual").length} sem mudança
             </p>
             <ul className="max-h-64 divide-y divide-admin-border overflow-y-auto text-sm">
@@ -494,7 +494,7 @@ export function PainelIfood({
                     <span className="block truncate font-medium text-admin-foreground">{i.nome}</span>
                     <span className="block truncate text-xs text-admin-muted-foreground">
                       {i.categoria}
-                      {i.grupos > 0 ? ` · ${i.grupos} grupo(s) de complementos` : ""}
+                      {i.grupos > 0 ? ` · ${plural(i.grupos, "grupo", "grupos")} de complementos` : ""}
                     </span>
                   </span>
                   <span className="shrink-0 text-right">

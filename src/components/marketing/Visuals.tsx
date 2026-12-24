@@ -273,7 +273,7 @@ export function AfterScene() {
       {sampleOrders.slice(0, 3).map((o) => (
         <OrderCard key={o.n} o={o} tick={tick} />
       ))}
-      <p className="mt-1 text-sm font-bold">Uma tela. Um cardápio. Nada esquecido.</p>
+      <p className="mt-1 text-sm font-bold">Uma tela. Uma fila. Nada esquecido.</p>
     </div>
   );
 }

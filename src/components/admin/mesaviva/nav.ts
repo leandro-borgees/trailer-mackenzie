@@ -30,6 +30,8 @@ export interface AdminAba {
   exact?: boolean;
   /** tela ainda não liberada: sem navegação */
   emBreve?: boolean;
+  /** sem aba nem item no "Mais": chega-se por link ou pela busca */
+  oculta?: boolean;
 }
 
 export interface AdminNavItem {
@@ -105,7 +107,7 @@ export function gruposNav(lojaSlug: string): AdminNavGroup[] {
           atalho: "r",
           abas: [
             { href: `${base}/relatorios`, label: "Vendas", titulo: "Relatório de vendas", exact: true },
-            { href: `${base}/desempenho`, label: "Canais e datas", titulo: "Desempenho por canal e datas" },
+            { href: `${base}/desempenho`, label: "Canais e datas", titulo: "Desempenho por canal e datas", oculta: true },
             { href: `${base}/relatorios/produtos`, label: "Produtos", titulo: "Desempenho dos produtos (curva ABC)" },
             { href: `${base}/relatorios/operacao`, label: "Operação", titulo: "Operação e tempos" },
             { href: `${base}/relatorios/estoque`, label: "Estoque", titulo: "Consumo e perdas" },
@@ -132,7 +134,7 @@ export function gruposNav(lojaSlug: string): AdminNavGroup[] {
         }),
         um("/integracoes", "Integrações", Plug, {
           abas: [
-            { href: `${base}/integracoes`, label: "Conexões", titulo: "Canais de venda (iFood, 99Food)", exact: true },
+            { href: `${base}/integracoes`, label: "Conexões", titulo: "Canais de venda", exact: true },
             { href: `${base}/integracoes/saude`, label: "Saúde dos canais", titulo: "Saúde dos canais" },
             { href: `${base}/integracoes/vinculos`, label: "Vínculos", titulo: "Vínculos de produtos" },
           ],

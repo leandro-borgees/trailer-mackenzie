@@ -90,7 +90,7 @@ export default async function SaudeCanais({ params }: { params: Promise<{ lojaSl
             ) : (
               <ul className={listaCls}>
                 {taxas.map(({ g, nome }) => (
-                  <Linha key={g.chave} titulo={<NomeCanal texto={nome} />} detalhe={g.taxasPendentes ? `${g.taxasPendentes} venda(s) sem taxa informada` : `sobre ${formatMoney(g.brutoCentavos / 100)} em vendas`} fim={g.taxasPendentes >= g.pedidos && !g.taxasCentavos && !g.comissaoCentavos ? "não informado" : formatMoney((g.taxasCentavos + (g.comissaoCentavos ?? 0)) / 100)} />
+                  <Linha key={g.chave} titulo={<NomeCanal texto={nome} />} detalhe={g.taxasPendentes ? `${plural(g.taxasPendentes, "venda", "vendas")} sem taxa informada` : `sobre ${formatMoney(g.brutoCentavos / 100)} em vendas`} fim={g.taxasPendentes >= g.pedidos && !g.taxasCentavos && !g.comissaoCentavos ? "não informado" : formatMoney((g.taxasCentavos + (g.comissaoCentavos ?? 0)) / 100)} />
                 ))}
               </ul>
             )}

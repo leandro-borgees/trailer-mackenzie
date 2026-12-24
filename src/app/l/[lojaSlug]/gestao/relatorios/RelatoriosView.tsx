@@ -3,6 +3,7 @@
 import { NomeCanal } from "@/components/admin/mesaviva/origem-badge";
 import { useMemo, useState } from "react";
 import { useParams } from "next/navigation";
+import Link from "next/link";
 import { Download, Lightbulb } from "lucide-react";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { EmptyState, KpiCard, PageHeader, Panel, PanelHeader, Segmented } from "@/components/admin/mesaviva/shared";
@@ -171,7 +172,7 @@ export function RelatoriosView({
       <div className="space-y-4">
         <PageHeader
           title="Relatórios"
-          description="Só pedidos pagos entram."
+          description={<>Só pedidos pagos entram. <Link href={`/l/${lojaSlug}/gestao/desempenho`} className="font-bold underline">Filtrar por canal e datas</Link></>}
           action={
             <div className="flex flex-wrap items-center gap-2">
               <Segmented items={periodos} value={periodo} onChange={(v) => setPeriodo(v as Periodo)} />

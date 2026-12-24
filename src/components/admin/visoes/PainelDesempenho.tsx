@@ -17,7 +17,7 @@ export type BuscaDesempenho = { periodo?: string; datas?: string; de?: string; a
 /** Desempenho comercial por período, canal, conta e datas (Relatórios). */
 export async function PainelDesempenho({ lojaId, q }: { lojaId: string; q: BuscaDesempenho }) {
   const [todos, integracoes] = await Promise.all([getPedidosParaRelatorio(lojaId), getIntegracoesDaLoja(lojaId)]);
-  const j = janela(q.datas ? "custom" : (q.periodo ?? "hoje"), new Date(), q.de, q.ate);
+  const j = janela(q.datas ? "custom" : (q.periodo ?? "30"), new Date(), q.de, q.ate);
   const contas = contasParaNome(integracoes);
   const filtrados = todos.filter((p) => (!q.canal || p.origem === q.canal) && (!q.conta || p.integracao_id === q.conta));
   const entre = (de: number, ate: number) => filtrados.filter((p) => Date.parse(p.criado_em) >= de && Date.parse(p.criado_em) < ate);
@@ -77,7 +77,7 @@ export async function PainelDesempenho({ lojaId, q }: { lojaId: string; q: Busca
               name="canal"
               className="w-full"
               defaultValue={q.canal ?? ""}
-              opcoes={[{ valor: "", rotulo: "Todos" }, { valor: "proprio", rotulo: "Site próprio", origem: "proprio" }, { valor: "ifood", rotulo: "iFood", origem: "ifood" }, { valor: "99food", rotulo: "99Food", origem: "99food" }]}
+              opcoes={[{ valor: "", rotulo: "Todos" }, { valor: "proprio", rotulo: "Site próprio", origem: "proprio" }, { valor: "ifood", rotulo: "iFood", origem: "ifood" }, ...(integracoes.some((i) => i.provedor === "99food") || todos.some((p) => p.origem === "99food") ? [{ valor: "99food", rotulo: "99Food", origem: "99food" }] : [])]}
             />
           </Campo>
           {contas.length > 1 && (

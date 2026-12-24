@@ -129,7 +129,7 @@ export const faq: [string, string][] = [
   ["Onde cai o dinheiro do Pix e do cartão?", "Direto na conta da sua loja, pelo seu gateway de pagamento. A MesaViva não segura o seu dinheiro."],
   ["Funciona com impressora?", "Sim, em impressoras térmicas de 80 mm, pela janela de impressão do navegador. Para imprimir direto, sem janela, use o programa gratuito QZ Tray no computador."],
   ["Dá para fazer entrega?", "Sim. Você atende retirada no balcão e entrega própria, com taxa por faixa de distância em km."],
-  ["E outras plataformas além do iFood?", "Estão no nosso caminho. Novas integrações vão chegar à mesma fila, sem custo extra de configuração."],
+  ["E outras plataformas além do iFood?", "Estão no nosso caminho. Novas integrações vão chegar à mesma fila."],
 ];
 
 /** FAQ com a taxa fixa por venda quando ela está ligada (env lida no servidor). */

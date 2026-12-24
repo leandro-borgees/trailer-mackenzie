@@ -42,7 +42,7 @@ const pains = [
   { icon: Tablet, fix: "Uma tela só para todos os canais", title: "Em vez de um tablet para cada app" },
   { icon: SearchX, fix: "Alerta sonoro e cronômetro em cada pedido", title: "Em vez de pedido que se perde no caos" },
   { icon: Wallet, fix: "Caixa com abertura, venda no balcão e fechamento", title: "Em vez de somar o dia na calculadora" },
-  { icon: Boxes, fix: "Estoque que baixa a cada venda", title: "Em vez de descobrir que acabou no meio do pico" },
+  { icon: Boxes, fix: "Estoque que baixa nas vendas do site e do balcão", title: "Em vez de descobrir que acabou no meio do pico" },
   { icon: UserX, fix: "Clientes do site e do iFood numa lista só", title: "Em vez de cliente que pede uma vez e some" },
   { icon: Percent, fix: "Seu cardápio próprio com Pix e cartão na sua conta", title: "Em vez de a comissão comer a sua margem" },
 ];
