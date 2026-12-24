@@ -7,7 +7,7 @@ import { OrigemBadge } from "@/components/admin/mesaviva/origem-badge";
 import { Panel, PanelHeader } from "@/components/admin/mesaviva/shared";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
 import type { GrupoResumo, ResumoCanais } from "@/lib/data/conciliacao";
-import { formatMoney } from "@/lib/format";
+import { formatMoney, plural } from "@/lib/format";
 
 const brl = (c: number) => formatMoney(c / 100);
 const NOME_GATEWAY: Record<string, string> = { mercado_pago: "Mercado Pago", pagbank: "PagBank" };
@@ -39,7 +39,7 @@ function Taxas({ g }: { g: GrupoResumo }) {
     <>
       <span className={g.taxasCentavos + comissao > 0 ? "text-sit-erro" : ""}>{brl(g.taxasCentavos + comissao)}</span>
       {!!comissao && <span className="block text-xs text-admin-muted-foreground">gateway {brl(g.taxasCentavos)} + MesaViva {brl(comissao)}</span>}
-      {g.taxasPendentes > 0 && <span className="block text-xs text-sit-pendente">{g.taxasPendentes} pendente(s)</span>}
+      {g.taxasPendentes > 0 && <span className="block text-xs text-sit-pendente">{plural(g.taxasPendentes, "pendente", "pendentes")}</span>}
     </>
   );
 }

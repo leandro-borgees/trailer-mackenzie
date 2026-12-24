@@ -1,5 +1,20 @@
+/** "R$ 1.234,50"; o sinal vem antes do R$ e zero nunca sai negativo. Espaço comum (não NBSP). */
 export function formatMoney(valor: number): string {
-  return "R$ " + valor.toFixed(2).replace(".", ",");
+  const centavos = Math.round(valor * 100);
+  const texto = (Math.abs(centavos) / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return `${centavos < 0 ? "-" : ""}R$ ${texto}`;
+}
+
+/** plural(1, "cliente", "clientes") -> "1 cliente". */
+export function plural(n: number, um: string, varios: string): string {
+  return `${n.toLocaleString("pt-BR")} ${n === 1 ? um : varios}`;
+}
+
+/** Minutos em texto curto: "12 min", "3 h 5 min", "2 dias". */
+export function duracao(min: number): string {
+  if (min < 60) return `${min} min`;
+  if (min < 1440) return min % 60 ? `${Math.floor(min / 60)} h ${min % 60} min` : `${min / 60} h`;
+  return plural(Math.floor(min / 1440), "dia", "dias");
 }
 
 export function formatNomeItemPedido(nome: string, tamanhoNome: string | null): string {

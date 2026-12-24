@@ -42,7 +42,7 @@ function statsParaFaixa(pedidos: PedidoAdmin[], inicio: Date, fim: Date): Period
   return { pedidos: pedidosCount, faturamento, ticketMedio, produtoMaisVendido };
 }
 
-export function AdminDashboardMock({ nomeLoja, pedidosDemo, disputasDemo = [], vazio, periodo }: { nomeLoja: string; vazio?: boolean; pedidosDemo?: PedidoAdmin[]; disputasDemo?: Disputa[]; periodo?: ReactNode }) {
+export function AdminDashboardMock({ nomeLoja, pedidosDemo, disputasDemo = [], vazio, alertas }: { nomeLoja: string; vazio?: boolean; pedidosDemo?: PedidoAdmin[]; disputasDemo?: Disputa[]; alertas?: ReactNode }) {
   const store = usePedidos();
   const pedidos = pedidosDemo ?? store.pedidos;
   const { lojaSlug } = useParams<{ lojaSlug: string }>();
@@ -112,10 +112,10 @@ export function AdminDashboardMock({ nomeLoja, pedidosDemo, disputasDemo = [], v
 
   return (
     <AdminDashboardView
-      periodo={periodo}
+      alertas={alertas}
       nomeLoja={nomeLoja}
       stats={stats}
-      turno={(encaixes) => vazio ? <>{encaixes.cabecalho}{encaixes.substituto}{encaixes.depois}</> : (
+      turno={(encaixes) => vazio ? <>{encaixes.cabecalho}{encaixes.alertas}{encaixes.substituto}</> : (
         <VisaoDoTurno {...encaixes} produtos={produtosMock} demonstracao lojaSlug={lojaSlug} pedidosIniciais={pedidosDemo ?? store.pedidosAdmin()} disputasIniciais={disputasDemo} dados={demo.dados} agoraInicial={demo.agora} contagem={demo.contagem} />
       )}
     />

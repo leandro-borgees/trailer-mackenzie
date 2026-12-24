@@ -10,18 +10,12 @@ import { getDisputasPendentes } from "@/lib/data/disputas";
 import { getDadosPico } from "@/lib/data/pico";
 import { getProdutos } from "@/lib/data/produtos";
 import { Alertas } from "@/components/admin/visoes/Alertas";
-import { PainelDesempenho, type BuscaDesempenho } from "@/components/admin/visoes/PainelDesempenho";
 
-export default async function AdminDashboard({ params, searchParams }: { params: Promise<{ lojaSlug: string }>; searchParams: Promise<BuscaDesempenho> }) {
+export default async function AdminDashboard({ params }: { params: Promise<{ lojaSlug: string }> }) {
   const { lojaSlug } = await params;
   const loja = await getLojaPorSlug(lojaSlug);
   if (!loja) notFound();
-  const periodo = (
-    <>
-      <Alertas lojaId={loja.id} lojaSlug={lojaSlug} />
-      <PainelDesempenho lojaId={loja.id} q={await searchParams} />
-    </>
-  );
+  const alertas = <Alertas lojaId={loja.id} lojaSlug={lojaSlug} />;
 
   if (isSupabaseConfigured) {
     const [stats, pedidos, disputas, dadosPico, produtos] = await Promise.all([
@@ -41,11 +35,11 @@ export default async function AdminDashboard({ params, searchParams }: { params:
         disputas={disputas}
         dadosPico={dadosPico}
         produtos={produtos.map(({ id, nome, imagem_url, disponivel_hoje }) => ({ id, nome, imagem_url, disponivel_hoje }))}
-        periodo={periodo}
+        alertas={alertas}
       />
     );
   }
 
   const [pedidos, disputas] = modoDemo ? await Promise.all([getPedidosAdmin(loja.id), getDisputasPendentes(loja.id)]) : [undefined, []];
-  return <AdminDashboardMock periodo={periodo} nomeLoja={loja.nome} pedidosDemo={pedidos} vazio={modoDemo && vazia(loja.id)} disputasDemo={disputas} />;
+  return <AdminDashboardMock alertas={alertas} nomeLoja={loja.nome} pedidosDemo={pedidos} vazio={modoDemo && vazia(loja.id)} disputasDemo={disputas} />;
 }

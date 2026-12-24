@@ -14,7 +14,7 @@ import { Indicadores, PageHeader } from "@/components/admin/mesaviva/shared";
 import { AtualizaSozinho } from "@/components/admin/visoes/AtualizaSozinho";
 import { Bloco, Linha, Vazio, listaCls } from "@/components/admin/visoes/blocos";
 import { addDias, dataSP, inicioDoDiaSPemUTC } from "@/lib/fuso";
-import { formatDataHora, formatMoney } from "@/lib/format";
+import { duracao, formatDataHora, formatMoney } from "@/lib/format";
 import type { PedidoAdmin } from "@/lib/types";
 
 export default async function Ocorrencias({ params }: { params: Promise<{ lojaSlug: string }> }) {
@@ -61,7 +61,7 @@ export default async function Ocorrencias({ params }: { params: Promise<{ lojaSl
       />
       <div className="grid gap-6 lg:grid-cols-2">
         <Bloco titulo="Precisa de resposta">{lista(emDisputa, "Nenhum pedido de cancelamento pendente.", () => "Cancelamento pedido pelo cliente", (p) => formatMoney(Number(p.valor_total)))}</Bloco>
-        <Bloco titulo="Atrasados">{lista(atrasados, "Nenhum atraso agora.", () => "Passou do prazo de preparo", (p) => `${Math.round((agora.getTime() - (prazoDoPedido(p) ?? 0)) / 60_000)} min`)}</Bloco>
+        <Bloco titulo="Atrasados">{lista(atrasados, "Nenhum atraso agora.", () => "Passou do prazo de preparo", (p) => duracao(Math.round((agora.getTime() - (prazoDoPedido(p) ?? 0)) / 60_000)))}</Bloco>
         <Bloco titulo="Estoque">{lista(estoque, "Nenhuma pendência de estoque nos pedidos.", (p) => [...(p.estoque_pendente ?? []).map((n) => `sem vínculo: ${n}`), ...(p.sem_cobertura ?? []).map((n) => `saldo negativo: ${n}`)].join(" · "), (p) => formatDataHora(p.criado_em))}</Bloco>
         <Bloco titulo="Falhas de integração" detalhe="Estado atual das contas conectadas.">
           {falhas.length === 0 ? (

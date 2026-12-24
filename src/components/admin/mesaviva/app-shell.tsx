@@ -36,6 +36,7 @@ import { Switch } from "@/components/ui/shadcn/switch";
 import { cn } from "@/lib/cn";
 import { SimboloMesaViva } from "@/components/ui/SimboloMesaViva";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
+import { Sexta } from "@/components/admin/assistente/Sexta";
 import { AvisoPagamento } from "@/components/admin/AvisoPagamento";
 import { marcarRolagem } from "@/lib/rolagem";
 import { EVENTO_ABRIR_ASSISTENTE, useGestao } from "./gestao-context";
@@ -414,8 +415,8 @@ export function AppShell({
     return lista;
   }, [grupos, aberto, onToggleAberto, sair, router]);
 
-  // Início, Pedidos, Cardápio
-  const barra = ["Visão geral", "Pedidos", "Cardápio"].map((l) => todos.find((i) => i.label === l)!);
+  // Início, Pedidos, Caixa, Cardápio
+  const barra = ["Visão geral", "Pedidos", "Caixa", "Cardápio"].map((l) => todos.find((i) => i.label === l)!);
   const naBarra = barra.some((a) => a.href === rota?.item.href);
 
   return (
@@ -474,6 +475,7 @@ export function AppShell({
               <span className="hidden lg:inline">Assistente</span>
             </button>
           )}
+          {gestao && <Sexta lojaSlug={lojaSlug} />}
           <MenuUsuario nomeAdmin={nomeAdmin} nomeLoja={nomeLoja} />
         </div>
       </header>
@@ -531,7 +533,7 @@ export function AppShell({
 
       <nav
         aria-label="Navegação rápida"
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 gap-1 border-t border-admin-border bg-admin-card p-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 gap-1 border-t border-admin-border bg-admin-card p-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] md:hidden"
       >
         {barra.map((item) => {
           const ativo = item.href === rota?.item.href;

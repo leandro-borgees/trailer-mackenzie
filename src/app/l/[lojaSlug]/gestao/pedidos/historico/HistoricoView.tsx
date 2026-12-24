@@ -199,7 +199,6 @@ export function HistoricoView({ nomeLoja, pedidos, contas = [] }: { nomeLoja: st
       <div className="space-y-4">
         <PageHeader
           title="Pedidos"
-          description="Histórico de pedidos"
           action={
             <Button variant="outline" className="h-11" disabled={filtrados.length === 0} onClick={() => baixarCsv(filtrados, contas)}>
               <Download className="size-4" /> Exportar CSV

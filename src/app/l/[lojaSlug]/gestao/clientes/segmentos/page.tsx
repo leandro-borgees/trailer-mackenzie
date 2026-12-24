@@ -9,7 +9,7 @@ import { BaixarCsv } from "@/components/admin/visoes/BaixarCsv";
 import { getPedidosAdmin } from "@/lib/data/pedidos";
 import { SEGMENTOS, segmento, type Segmento } from "@/lib/operacao/analise";
 import { nomeOrigem } from "@/lib/integracoes/origens";
-import { formatDataHora, formatMoney } from "@/lib/format";
+import { formatDataHora, formatMoney, plural } from "@/lib/format";
 
 export default async function Segmentos({ params, searchParams }: { params: Promise<{ lojaSlug: string }>; searchParams: Promise<{ s?: string; c?: string }> }) {
   const { lojaSlug } = await params;
@@ -40,7 +40,7 @@ export default async function Segmentos({ params, searchParams }: { params: Prom
         <Indicadores itens={(Object.keys(SEGMENTOS) as Segmento[]).map((s) => ({ rotulo: SEGMENTOS[s].rotulo, valor: por(s).length }))} />
         <Chips ativo={atual} itens={(Object.keys(SEGMENTOS) as Segmento[]).map((s) => ({ id: s, rotulo: SEGMENTOS[s].rotulo, href: `?s=${s}` }))} />
         {perfil && (
-          <Bloco titulo={perfil.nome} detalhe={<><NomeCanal texto={nomeOrigem(perfil.origem)} />{` · ${perfil.pedidos} pedidos · total ${formatMoney(perfil.total)} · ticket ${formatMoney(perfil.total / Math.max(1, perfil.pedidos))} · último ${formatDataHora(perfil.ultimo)}`}</>}>
+          <Bloco titulo={perfil.nome} detalhe={<><NomeCanal texto={nomeOrigem(perfil.origem)} />{` · ${plural(perfil.pedidos, "pedido", "pedidos")} · total ${formatMoney(perfil.total)} · ticket ${formatMoney(perfil.total / Math.max(1, perfil.pedidos))} · último ${formatDataHora(perfil.ultimo)}`}</>}>
             {perfil.origem !== "proprio" ? (
               <Vazio>Cliente de marketplace: o canal não fornece contato nem histórico individual aqui.</Vazio>
             ) : (
@@ -71,7 +71,7 @@ export default async function Segmentos({ params, searchParams }: { params: Prom
           ) : (
             <ul className={listaCls}>
               {lista.slice(0, 200).map((c) => (
-                <Linha key={c.id} href={`?s=${atual}&c=${encodeURIComponent(c.id)}`} titulo={c.nome} detalhe={<><NomeCanal texto={nomeOrigem(c.origem)} />{` · ${c.pedidos} pedidos · último ${formatDataHora(c.ultimo)}`}</>} fim={formatMoney(c.total)} />
+                <Linha key={c.id} href={`?s=${atual}&c=${encodeURIComponent(c.id)}`} titulo={c.nome} detalhe={<><NomeCanal texto={nomeOrigem(c.origem)} />{` · ${plural(c.pedidos, "pedido", "pedidos")} · último ${formatDataHora(c.ultimo)}`}</>} fim={formatMoney(c.total)} />
               ))}
             </ul>
           )}

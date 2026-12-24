@@ -9,15 +9,13 @@ import { EmptyState, KpiCard, PageHeader, Panel, PanelHeader, Segmented } from "
 import { Button } from "@/components/ui/shadcn/button";
 import { baixarCSV } from "@/lib/csv";
 import { addDias, dataSP, inicioDoDiaSPemUTC } from "@/lib/fuso";
-import { formatMoney } from "@/lib/format";
+import { formatMoney, plural } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import { mapaDeCalor, montarRelatorio, NOMES_DIAS, type PedidoRelatorio } from "@/lib/relatorios";
 
 type Periodo = "Hoje" | "7 dias" | "30 dias" | "90 dias";
 const periodos: Periodo[] = ["Hoje", "7 dias", "30 dias", "90 dias"];
 const DIAS_DO_PERIODO: Record<Periodo, number> = { Hoje: 1, "7 dias": 7, "30 dias": 30, "90 dias": 90 };
-
-const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
 
 const variacao = (atual: number, anterior: number) => {
   if (anterior === 0) return atual > 0 ? "+100%" : undefined;

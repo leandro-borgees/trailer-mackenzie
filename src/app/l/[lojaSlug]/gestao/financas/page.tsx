@@ -28,7 +28,7 @@ export default async function GestaoFinancas({ params, searchParams }: { params:
   const ini = de && /^\d{4}-\d{2}-\d{2}$/.test(de) ? de : somarDias(dataSP(new Date()), -29);
 
   const cabecalho = (
-    <PageHeader title="Dinheiro" description="Acompanhe vendas, recebimentos e conciliação." action={<Periodo de={ini} ate={fim} hoje={dataSP(new Date())} />} />
+    <PageHeader title="Financeiro" action={<Periodo de={ini} ate={fim} hoje={dataSP(new Date())} />} />
   );
 
   if (!isSupabaseConfigured) {

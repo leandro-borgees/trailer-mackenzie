@@ -3,15 +3,13 @@
 // Topo da Visão geral: situação agora, 4 indicadores, vendas por horário e por canal,
 // pedidos em andamento, mais vendidos e o que precisa de atenção. Tudo de pedidos reais.
 import Link from "next/link";
-import { AlertTriangle, ArrowDown, ArrowUp, ChevronRight, ClipboardList, Clock3, PackageX, Receipt, ShoppingBag, Utensils, Wallet, type LucideIcon, BarChart3, Crown, ChefHat, CircleCheck, Store, Truck } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowUp, ChevronRight, Clock3, PackageX, Receipt, ShoppingBag, Utensils, Wallet, type LucideIcon, BarChart3, Crown, ChefHat, CircleCheck, Store, Truck } from "lucide-react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Panel } from "@/components/admin/mesaviva/shared";
 import { ChannelLogo } from "@/components/admin/mesaviva/origem-badge";
-import { useGestao } from "@/components/admin/mesaviva/gestao-context";
-import { Button } from "@/components/ui/shadcn/button";
 import { cn } from "@/lib/cn";
 import { resumoDoDia } from "@/lib/dashboard/resumo-dia";
-import { formatMoney } from "@/lib/format";
+import { duracao, formatMoney } from "@/lib/format";
 import { nomeOrigem } from "@/lib/integracoes/origens";
 import { aguardandoColeta, etapaDoPedido, itensDeAtencao, type Etapa } from "@/lib/pedidos/quadro";
 import type { Disputa, PedidoAdmin } from "@/lib/types";
@@ -80,6 +78,7 @@ export function ResumoDoDia({
   itensEmRisco = 0,
   onVerRisco,
   cabecalho,
+  alertas: doServidor,
 }: {
   base: string;
   pedidos: PedidoAdmin[];
@@ -88,10 +87,11 @@ export function ResumoDoDia({
   agora: number;
   itensEmRisco?: number;
   onVerRisco?: () => void;
-  /** título da página e ações: a faixa da operação fica na mesma linha */
+  /** título da página e ações */
   cabecalho?: React.ReactNode;
+  /** falhas de canal e de repasse, lidas no servidor */
+  alertas?: React.ReactNode;
 }) {
-  const gestao = useGestao();
   const r = resumoDoDia(pedidos, agora);
   const etapas: Record<Etapa, number> = { novos: 0, preparo: 0, pronto: 0, entrega: 0 };
   for (const p of pedidos) {
@@ -117,28 +117,27 @@ export function ResumoDoDia({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        {cabecalho}
-      <div className="flex flex-wrap items-center gap-4 rounded-mv border border-admin-border bg-admin-card py-2 pl-4 pr-2 shadow-(--mv-sombra)">
-        <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-bold">
-          {gestao && (
-            <span className="inline-flex items-center gap-2">
-              <span className={cn("size-2.5 rounded-full", gestao.aberto && !gestao.foraDoHorario ? "bg-sit-pronto" : "bg-sit-erro")} aria-hidden />
-              {gestao.foraDoHorario ? "Fora do horário" : gestao.aberto ? "Operação ativa" : "Loja fechada"}
-            </span>
-          )}
-          <span className={cn("inline-flex items-center gap-2", gestao && "border-l border-admin-border pl-4")}>
-            <span className={cn("min-w-6 rounded-md px-1.5 text-center text-xs leading-6 tabular-nums", etapas.novos ? "bg-destaque-solido text-white" : "bg-coluna")}>{etapas.novos}</span>
-            {etapas.novos === 1 ? "pedido novo" : "pedidos novos"}
-          </span>
-        </p>
-        <Button asChild className="h-11">
-          <Link href={fila}>
-            <ClipboardList /> Ver pedidos
-          </Link>
-        </Button>
-      </div>
-      </div>
+      {cabecalho}
+      {doServidor}
+      {/* o que pede ação vem antes dos números; sem pendência não ocupa espaço */}
+      {alertas.length > 0 && (
+        <ul aria-label="Pendências" className="grid gap-2 lg:grid-cols-2">
+          {alertas.map((a) => (
+            <li key={a.href}>
+              <Link href={a.href} onClick={"aoClicar" in a ? a.aoClicar : undefined} className="flex min-h-12 items-center gap-3 rounded-lg border border-admin-border bg-admin-card px-3 py-2 text-sm hover:border-borda-forte">
+                <a.icone className={cn("size-4 shrink-0", a.erro ? "text-sit-erro" : "text-navy")} aria-hidden />
+                <span className="min-w-0 flex-1">
+                  <span className="block font-bold">
+                    <span className="text-sit-erro">{a.n}</span> {a.texto}
+                  </span>
+                  <span className="block truncate text-xs text-admin-muted-foreground">{a.detalhe}</span>
+                </span>
+                <span className="shrink-0 text-xs font-bold underline underline-offset-2">{a.acao}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
 
       <div className="grid grid-cols-2 gap-2 sm:gap-4 xl:grid-cols-4">
         <Kpi rotulo="Faturamento" valor={formatMoney(r.hoje.faturamento)} icone={Wallet} href={`${base}/relatorios`}>
@@ -209,7 +208,7 @@ export function ResumoDoDia({
         </Panel>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid gap-4 lg:grid-cols-2">
         <Panel className="min-w-0 p-4">
           <Titulo texto="Pedidos em andamento" icone={ShoppingBag} href={fila} link="Abrir fila" />
           <ul className="mt-2 divide-y divide-admin-border">
@@ -232,7 +231,7 @@ export function ResumoDoDia({
             ))}
           </ul>
           {esperaMin !== null && (
-            <p className="mt-2 text-xs text-admin-muted-foreground">O mais antigo ainda não pronto foi feito há {esperaMin < 60 ? `${esperaMin} min` : esperaMin < 1440 ? `${Math.floor(esperaMin / 60)} h ${esperaMin % 60} min` : `${Math.floor(esperaMin / 1440)} dia(s)`}.</p>
+            <p className="mt-2 text-xs text-admin-muted-foreground">O mais antigo ainda não pronto foi feito há {duracao(esperaMin)}.</p>
           )}
         </Panel>
 
@@ -263,32 +262,6 @@ export function ResumoDoDia({
           )}
         </Panel>
 
-        <Panel className="min-w-0 p-4">
-          <Titulo texto="Atenção necessária" icone={AlertTriangle} />
-          <p className="text-xs text-admin-muted-foreground">
-            Cardápio hoje: {produtos.length - emFalta.length} de {produtos.length} disponíveis
-          </p>
-          {alertas.length === 0 ? (
-            <p className="mt-6 text-sm text-admin-muted-foreground">Nada pedindo atenção agora.</p>
-          ) : (
-            <ul className="mt-2 space-y-2">
-              {alertas.map((a) => (
-                <li key={a.href}>
-                  <Link href={a.href} onClick={"aoClicar" in a ? a.aoClicar : undefined} className="flex min-h-12 items-center gap-3 rounded-lg border border-admin-border bg-admin-card px-3 py-2 text-sm hover:border-borda-forte">
-                    <a.icone className={cn("size-4 shrink-0", a.erro ? "text-sit-erro" : "text-navy")} aria-hidden />
-                    <span className="min-w-0 flex-1">
-                      <span className="block font-bold">
-                        <span className="text-sit-erro">{a.n}</span> {a.texto}
-                      </span>
-                      <span className="block truncate text-xs text-admin-muted-foreground">{a.detalhe}</span>
-                    </span>
-                    <span className="shrink-0 text-xs font-bold underline underline-offset-2">{a.acao}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Panel>
       </div>
     </div>
   );

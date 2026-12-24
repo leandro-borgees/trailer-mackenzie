@@ -157,7 +157,7 @@ export function EstoqueView({ lojaId, nomeLoja, dados, insumos }: { lojaId: stri
   return (
     <AppShell lojaSlug={lojaSlug} nomeLoja={nomeLoja}>
       <div className="space-y-4">
-        <PageHeader title="Estoque" description="Acompanhe produtos, ingredientes e movimentações." />
+        <PageHeader title="Estoque" />
 
         {lojaId && <PublicadosSemEstoque lojaId={lojaId} />}
 

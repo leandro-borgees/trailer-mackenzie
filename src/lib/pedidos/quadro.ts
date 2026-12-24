@@ -1,5 +1,5 @@
 // Puro: regras do quadro de Pedidos da Gestão (etapa, ordem, busca, "Precisa de atenção").
-// Só `import type` aqui de propósito: dá pra rodar com `node --experimental-strip-types`.
+import { duracao } from "@/lib/format";
 import type { Disputa, PedidoAdmin } from "@/lib/types";
 
 export type Etapa = "novos" | "preparo" | "pronto" | "entrega";
@@ -125,7 +125,7 @@ export function itensDeAtencao(
     .filter((x): x is { p: PedidoAdmin; prazo: number } => x.prazo !== null)
     .sort((a, b) => a.prazo - b.prazo);
   for (const { p, prazo } of comPrazo) {
-    if (agora > prazo) saida.push({ pedidoId: p.id, tipo: "atrasado", motivo: `Atrasado ${minutos(agora - prazo)} min` });
+    if (agora > prazo) saida.push({ pedidoId: p.id, tipo: "atrasado", motivo: `Atrasado ${duracao(minutos(agora - prazo))}` });
     else if (prazo - agora <= MARGEM_PERTO_DO_PRAZO_MS) saida.push({ pedidoId: p.id, tipo: "perto", motivo: `Vence em ${minutos(prazo - agora)} min` });
   }
   return saida;

@@ -20,10 +20,10 @@ export function AdminDashboardSupabase({
   disputas,
   dadosPico,
   produtos,
-  periodo,
+  alertas,
 }: {
   produtos: ProdutoDoResumo[];
-  periodo: ReactNode;
+  alertas: ReactNode;
   pedidos: PedidoAdmin[];
   disputas: Disputa[];
   dadosPico: DadosPico;
@@ -43,7 +43,7 @@ export function AdminDashboardSupabase({
     <AdminDashboardView
       nomeLoja={nomeLoja}
       stats={stats}
-      periodo={periodo}
+      alertas={alertas}
       turno={(encaixes) => (
         <VisaoDoTurno {...encaixes} produtos={produtos} lojaSlug={lojaSlug} pedidosIniciais={pedidos} disputasIniciais={disputas} recarregar={recarregar} dados={dadosPico} agoraInicial={agoraInicial} contagem={contagem} />
       )}

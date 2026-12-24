@@ -13,7 +13,6 @@ import { lojaRecebePagamento } from "@/lib/pagamento/configuracao";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 import { Assistente } from "@/components/admin/assistente/Assistente";
 import { assistenteLigado } from "@/lib/assistente/acesso";
-import { Sexta } from "@/components/admin/assistente/Sexta";
 
 export default async function GestaoLayout({
   children,
@@ -53,7 +52,6 @@ export default async function GestaoLayout({
       <AdminRealtimeAlerta lojaId={loja.id} />
       <IfoodWidget merchantIds={merchantsIfood} />
       {children}
-      <Sexta lojaSlug={loja.slug} />
       {temAssistente && <Assistente lojaSlug={loja.slug} comAudio={Boolean(process.env.OPENAI_API_KEY)} />}
     </GestaoProvider>
   );
