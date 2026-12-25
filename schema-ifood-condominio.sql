@@ -5761,3 +5761,574 @@ create policy notas_eventos_le on notas_fiscais_eventos for select to authentica
 revoke all on notas_fiscais, notas_fiscais_eventos from anon, authenticated;
 grant select on notas_fiscais, notas_fiscais_eventos to authenticated;
 grant all on notas_fiscais, notas_fiscais_eventos to service_role;
+
+-- ===== 2027-01-04_cancelamento_estorno.sql (aplicada 25/12/2026) =====
+-- Cancelamento de pedido do site:
+-- 1) pedido nunca pago que é cancelado não vira transação nem entra no total do cliente;
+-- 2) pedido PAGO cancelado fica com estorno pendente até o lojista confirmar (não há devolução automática).
+-- Não mexe em _criar_pedido_core.
+
+create or replace function _estoque_marcar_estorno()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if new.status = 'cancelado' and (
+       (old.status = 'aguardando_pagamento' and old.estoque_pendente_em is not null)
+       or (old.status in ('recebido', 'em_preparo', 'finalizado', 'retirado')
+           and new.origem = 'proprio' and new.pagamento_gateway = 'mercado_pago' and new.valor_total > 0)
+     ) then
+    new.estorno_pendente_em := coalesce(new.estorno_pendente_em, now());
+    -- pedido já pago tem a transação: o gatilho que a atualiza não mexe no estorno
+    update transacoes set estorno_status = 'pendente', atualizado_em = now()
+      where pedido_id = new.id and estorno_status is distinct from 'feito';
+  end if;
+  return new;
+end $$;
+revoke all on function _estoque_marcar_estorno() from public, anon, authenticated;
+
+create or replace function sincroniza_cliente_e_transacao_pedido()
+returns trigger language plpgsql security definer set search_path to 'public' as $$
+begin
+  if new.origem <> 'proprio' or new.cliente_id is null then
+    return new;
+  end if;
+
+  if new.status = 'aguardando_pagamento' then
+    return new;
+  end if;
+
+  if new.status = 'cancelado' and tg_op = 'UPDATE' and (
+       (old.status = 'aguardando_pagamento' and old.estoque_pendente_em is null)
+       or (old.status = 'cancelado' and not exists (select 1 from transacoes where pedido_id = new.id))
+     ) then
+    return new;
+  end if;
+
+  insert into transacoes (pedido_id, loja_id, cliente_id, valor, gateway, metodo, status)
+  values (new.id, new.loja_id, new.cliente_id, new.valor_total, new.pagamento_gateway, new.pagamento_metodo, new.status)
+  on conflict (pedido_id) do update
+    set valor = excluded.valor,
+        gateway = excluded.gateway,
+        metodo = excluded.metodo,
+        status = excluded.status,
+        atualizado_em = now();
+
+  insert into clientes_loja (loja_id, cliente_id, pedidos, total_gasto, primeiro_pedido_em, ultimo_pedido_em)
+  values (new.loja_id, new.cliente_id, 1, new.valor_total, new.criado_em, new.criado_em)
+  on conflict (loja_id, cliente_id) do update
+    set pedidos = (
+          select count(*) from pedidos p
+          where p.loja_id = new.loja_id and p.cliente_id = new.cliente_id and p.status <> 'aguardando_pagamento'
+            and (p.status <> 'cancelado' or exists (select 1 from transacoes t where t.pedido_id = p.id))
+        ),
+        total_gasto = (
+          select coalesce(sum(p.valor_total), 0) from pedidos p
+          where p.loja_id = new.loja_id and p.cliente_id = new.cliente_id and p.status <> 'aguardando_pagamento'
+            and (p.status <> 'cancelado' or exists (select 1 from transacoes t where t.pedido_id = p.id))
+        ),
+        ultimo_pedido_em = greatest(clientes_loja.ultimo_pedido_em, new.criado_em),
+        atualizado_em = now();
+
+  return new;
+end $$;
+
+-- ===== 2027-01-04_ingrediente_remover_produto_removido.sql (aplicada 25/12/2026) =====
+-- Ingrediente ficava preso quando o produto que o usava na ficha era removido (ativo = false).
+-- Linhas de ficha de produto removido deixam de bloquear e são apagadas junto. Rascunho continua bloqueando.
+-- O histórico de pedidos não muda (usa a cópia em pedido_item_insumos). Rollback ao lado.
+create or replace function ingrediente_remover(p_id uuid) returns void
+language plpgsql security definer set search_path to 'public' as $$
+declare v_loja uuid;
+begin
+  select loja_id into v_loja from ingredientes where id = p_id and ativo for update;
+  if v_loja is null or not coalesce(is_admin_da_loja(v_loja), false) then raise exception 'Ingrediente não encontrado.'; end if;
+  if exists (
+    select 1 from ficha_linhas l join produtos p on p.id = l.produto_id
+    where l.ingrediente_id = p_id and (p.ativo or p.rascunho)
+  ) then
+    raise exception 'Este ingrediente está em uma ficha técnica. Tire-o das fichas antes de remover.';
+  end if;
+  if _insumo_reservado(p_id) > 0 then raise exception 'Há pedidos aguardando pagamento com este ingrediente.'; end if;
+  delete from ficha_linhas where ingrediente_id = p_id;
+  update ingredientes set ativo = false where id = p_id;
+end $$;
+
+-- ===== 2027-01-05_balcao_desconto.sql (aplicada 25/12/2026) =====
+-- Caixa: desconto em valor ou percentual na venda de balcão, calculado e registrado no banco (origem_dados.desconto).
+-- Troca a assinatura de balcao_vender (parâmetros novos com padrão): chamadas antigas continuam valendo.
+-- Depende de 2027-01-02_caixa_fiado.sql.
+
+drop function balcao_vender(uuid,uuid,jsonb,jsonb,numeric,text,uuid,boolean,numeric);
+
+create function balcao_vender(p_loja_id uuid, p_chave uuid, p_itens jsonb, p_pagamentos jsonb, p_total numeric,
+  p_nome text default null, p_cliente_fiado uuid default null, p_entregue boolean default false, p_recebido numeric default null,
+  p_desconto_tipo text default null, p_desconto numeric default null)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  s uuid := _caixa_aberto(p_loja_id);
+  v_pedido_id uuid; v_total numeric(10,2) := 0; v_item jsonb;
+  v_produto produtos%rowtype; v_tamanho produto_tamanhos%rowtype; v_preco numeric(10,2); v_preco_base numeric(10,2); v_tamanho_nome text;
+  v_uuid_regex text := '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$';
+  v_msg_item text := 'Um item não está mais disponível. Tire-o e tente novamente.';
+  v_msg_opcao text := 'Um complemento não está mais disponível. Tire o item e tente novamente.';
+  v_escolha jsonb; v_opcao produto_opcoes%rowtype; v_grupo produto_grupos%rowtype; v_qtd_opcao int; v_qtd_grupo int;
+  v_extra numeric(10,2); v_snapshot jsonb; v_lista jsonb;
+  v_pag jsonb; v_soma numeric(10,2) := 0; v_dinheiro numeric(10,2) := 0; v_fiado numeric(10,2) := 0; v_troco numeric(10,2) := 0; v_metodo text; v_prep int;
+  v_antiga record;
+  v_subtotal numeric(10,2); v_desc numeric(10,2) := 0;
+begin
+  if p_chave is null then raise exception 'Venda sem identificação. Recarregue a tela.'; end if;
+  -- clique repetido: devolve a venda já feita
+  select id, valor_total, origem_dados into v_antiga from pedidos where balcao_chave = p_chave and loja_id = p_loja_id;
+  if found then
+    return jsonb_build_object('id', v_antiga.id, 'total', v_antiga.valor_total, 'troco', coalesce((v_antiga.origem_dados->>'troco')::numeric, 0), 'repetida', true);
+  end if;
+  if jsonb_typeof(p_itens) <> 'array' or jsonb_array_length(p_itens) = 0 then raise exception 'Adicione ao menos um item.'; end if;
+
+  insert into pedidos (cliente_id, status, valor_total, pagamento_gateway, loja_id, tipo_entrega, origem, cliente_nome_externo, balcao_chave)
+  values (null, 'aguardando_pagamento', 0, 'balcao', p_loja_id, 'retirada', 'balcao', coalesce(nullif(left(trim(coalesce(p_nome, '')), 80), ''), 'Balcão'), p_chave)
+  returning id into v_pedido_id;
+
+  perform 1 from estoque_produtos e
+    where e.loja_id = p_loja_id and e.ativo
+      and e.produto_id in (select (x->>'produto_id')::uuid from jsonb_array_elements(p_itens) x where (x->>'produto_id') ~ v_uuid_regex)
+    order by e.produto_id for update;
+  perform 1 from ingredientes g
+    where g.id in (
+      select l.ingrediente_id from ficha_linhas l join produto_ficha f on f.produto_id = l.produto_id and f.ativa
+      where l.loja_id = p_loja_id and l.produto_id in (select (x->>'produto_id')::uuid from jsonb_array_elements(p_itens) x where (x->>'produto_id') ~ v_uuid_regex))
+    order by g.id for update;
+
+  -- mesma validação e mesmo preço do site (_criar_pedido_core)
+  for v_item in select * from jsonb_array_elements(p_itens) loop
+    if coalesce(v_item->>'produto_id', '') !~ v_uuid_regex or coalesce(v_item->>'quantidade', '') !~ '^[1-9][0-9]{0,2}$' then raise exception '%', v_msg_item; end if;
+    select * into v_produto from produtos where id = (v_item->>'produto_id')::uuid and ativo = true and disponivel_hoje = true and loja_id = p_loja_id;
+    if v_produto.id is null then raise exception '%', v_msg_item; end if;
+    v_tamanho_nome := null;
+    if (v_item->>'tamanho_id') is not null then
+      if (v_item->>'tamanho_id') !~ v_uuid_regex then raise exception '%', v_msg_item; end if;
+      select * into v_tamanho from produto_tamanhos where id = (v_item->>'tamanho_id')::uuid and produto_id = v_produto.id;
+      if v_tamanho.id is null then raise exception '%', v_msg_item; end if;
+      v_preco := v_tamanho.preco; v_tamanho_nome := v_tamanho.nome;
+    else
+      v_preco := v_produto.preco;
+    end if;
+    v_preco_base := v_preco;
+    v_preco := round(v_preco * (1 - percentual_promocao(p_loja_id, v_produto.id, v_produto.categoria) / 100), 2);
+    v_extra := 0; v_snapshot := '[]'::jsonb;
+    v_lista := case when jsonb_typeof(v_item->'opcoes') = 'array' then v_item->'opcoes' else '[]'::jsonb end;
+    for v_escolha in select * from jsonb_array_elements(v_lista) loop
+      if coalesce(v_escolha->>'opcao_id', '') !~ v_uuid_regex then raise exception '%', v_msg_opcao; end if;
+      if coalesce(v_escolha->>'quantidade', '1') !~ '^[1-9][0-9]{0,2}$' then raise exception '%', v_msg_opcao; end if;
+      v_qtd_opcao := coalesce(v_escolha->>'quantidade', '1')::int;
+      select o.* into v_opcao from produto_opcoes o join produto_grupos g on g.id = o.grupo_id
+        where o.id = (v_escolha->>'opcao_id')::uuid and g.produto_id = v_produto.id and o.disponivel = true;
+      if v_opcao.id is null then raise exception '%', v_msg_opcao; end if;
+      v_extra := v_extra + v_opcao.preco * v_qtd_opcao;
+      v_snapshot := v_snapshot || jsonb_build_array(jsonb_build_object('opcao_id', v_opcao.id, 'nome', v_opcao.nome, 'quantidade', v_qtd_opcao, 'preco', v_opcao.preco));
+    end loop;
+    for v_grupo in select * from produto_grupos where produto_id = v_produto.id loop
+      select coalesce(sum(coalesce(e->>'quantidade', '1')::int), 0) into v_qtd_grupo from jsonb_array_elements(v_lista) e
+        where (e->>'opcao_id')::uuid in (select id from produto_opcoes where grupo_id = v_grupo.id);
+      if v_qtd_grupo < v_grupo.minimo or v_qtd_grupo > v_grupo.maximo then
+        raise exception 'Escolha os complementos de "%" (de % a %).', v_grupo.nome, v_grupo.minimo, v_grupo.maximo;
+      end if;
+    end loop;
+    v_preco := v_preco + v_extra; v_preco_base := v_preco_base + v_extra;
+    insert into pedido_itens (pedido_id, produto_id, tamanho_id, nome_produto_no_momento, tamanho_nome, quantidade, preco_no_momento, preco_original, observacoes, opcoes)
+    values (v_pedido_id, v_produto.id, case when (v_item->>'tamanho_id') is not null then v_tamanho.id end, v_produto.nome, v_tamanho_nome,
+      (v_item->>'quantidade')::int, v_preco, v_preco_base, v_item->>'observacoes', case when jsonb_array_length(v_snapshot) > 0 then v_snapshot end);
+    v_total := v_total + v_preco * (v_item->>'quantidade')::int;
+  end loop;
+
+  -- desconto sobre os itens: o valor sai daqui, nunca da tela
+  v_subtotal := v_total;
+  if coalesce(p_desconto, 0) <> 0 then
+    if p_desconto_tipo is null or p_desconto_tipo not in ('valor','percentual') or p_desconto < 0 or (p_desconto_tipo = 'percentual' and p_desconto > 100) then
+      raise exception 'Desconto inválido.';
+    end if;
+    if p_desconto_tipo = 'percentual' then
+      v_desc := round(v_total * round(p_desconto, 2) / 100, 2);
+    else
+      if round(p_desconto, 2) >= v_total then raise exception 'O desconto precisa ser menor que o total dos itens.'; end if;
+      v_desc := round(p_desconto, 2);
+    end if;
+    if v_desc >= v_total then raise exception 'O desconto precisa ser menor que o total dos itens.'; end if;
+    v_total := v_total - v_desc;
+  end if;
+
+  if p_total is null or round(p_total, 2) <> v_total then
+    raise exception 'O total mudou para R$ %. Confira antes de cobrar.', to_char(v_total, 'FM999990D00');
+  end if;
+  if jsonb_typeof(p_pagamentos) <> 'array' then raise exception 'Informe o pagamento.'; end if;
+  for v_pag in select * from jsonb_array_elements(p_pagamentos) loop
+    if coalesce(v_pag->>'forma', '') not in ('dinheiro','pix','debito','credito','fiado') or coalesce((v_pag->>'valor')::numeric, 0) <= 0 then
+      raise exception 'Pagamento inválido.';
+    end if;
+    v_soma := v_soma + round((v_pag->>'valor')::numeric, 2);
+    if v_pag->>'forma' = 'dinheiro' then v_dinheiro := v_dinheiro + round((v_pag->>'valor')::numeric, 2); end if;
+    if v_pag->>'forma' = 'fiado' then v_fiado := v_fiado + round((v_pag->>'valor')::numeric, 2); end if;
+    v_metodo := case when v_metodo is null or v_metodo = v_pag->>'forma' then v_pag->>'forma' else 'misto' end;
+  end loop;
+  if v_soma <> v_total then raise exception 'Os pagamentos não fecham com o total.'; end if;
+  if v_fiado > 0 and not exists (select 1 from clientes_manuais where id = p_cliente_fiado and loja_id = p_loja_id) then
+    raise exception 'Escolha o cliente do fiado.';
+  end if;
+  if v_dinheiro > 0 and p_recebido is not null then
+    if round(p_recebido, 2) < v_dinheiro then raise exception 'O valor recebido é menor que o cobrado em dinheiro.'; end if;
+    v_troco := round(p_recebido, 2) - v_dinheiro;
+  end if;
+
+  select tempo_preparo_minutos into v_prep from loja_config where loja_id = p_loja_id;
+  update pedidos set valor_total = v_total, pagamento_metodo = v_metodo,
+    origem_dados = jsonb_build_object('troco', v_troco, 'pagamentos', p_pagamentos)
+      || case when v_desc > 0 then jsonb_build_object('desconto', jsonb_build_object('tipo', p_desconto_tipo, 'informado', round(p_desconto, 2), 'valor', v_desc, 'subtotal', v_subtotal, 'por', auth.uid())) else '{}'::jsonb end
+    where id = v_pedido_id;
+  -- o gatilho de status baixa o estoque
+  update pedidos set status = case when p_entregue then 'retirado' else 'em_preparo' end,
+    pronto_estimado_em = case when p_entregue then null else now() + make_interval(mins => coalesce(v_prep, 20)) end,
+    atualizado_em = now() where id = v_pedido_id;
+
+  insert into caixa_movimentos (loja_id, sessao_id, tipo, forma, valor, pedido_id, criado_por)
+  select p_loja_id, s, 'venda', x->>'forma', round((x->>'valor')::numeric, 2), v_pedido_id, auth.uid()
+  from jsonb_array_elements(p_pagamentos) x where x->>'forma' <> 'fiado';
+  if v_fiado > 0 then
+    insert into fiado_lancamentos (loja_id, cliente_id, pedido_id, valor) values (p_loja_id, p_cliente_fiado, v_pedido_id, v_fiado);
+  end if;
+  return jsonb_build_object('id', v_pedido_id, 'total', v_total, 'troco', v_troco);
+end $$;
+
+revoke all on function balcao_vender(uuid,uuid,jsonb,jsonb,numeric,text,uuid,boolean,numeric,text,numeric) from public, anon, authenticated;
+grant execute on function balcao_vender(uuid,uuid,jsonb,jsonb,numeric,text,uuid,boolean,numeric,text,numeric) to authenticated;
+
+notify pgrst, 'reload schema';
+
+-- ===== 2027-01-05_loja_midia.sql (aplicada 25/12/2026) =====
+-- Capa e logo da loja (URL pública do bucket produtos-imagens, prefixo <loja_id>/).
+-- loja_config já tem leitura pública e escrita só do admin da loja.
+alter table loja_config add column logo_url text, add column capa_url text;
+
+-- ===== 2027-01-06_balcao_entrega.sql (aplicada 25/12/2026) =====
+-- Caixa: pedido por telefone com entrega (taxa conferida pela regra da loja) e pagamento na entrega.
+-- Continua origem 'balcao' (estoque, ingredientes e cancelamento do balcão valem iguais).
+-- Depende de 2027-01-05_balcao_desconto.sql (que depende de 2027-01-02) e de 2026-12-21_frete_margem (_entrega_faixa).
+
+drop function balcao_vender(uuid,uuid,jsonb,jsonb,numeric,text,uuid,boolean,numeric,text,numeric);
+
+create function balcao_vender(p_loja_id uuid, p_chave uuid, p_itens jsonb, p_pagamentos jsonb, p_total numeric,
+  p_nome text default null, p_cliente_fiado uuid default null, p_entregue boolean default false, p_recebido numeric default null,
+  p_desconto_tipo text default null, p_desconto numeric default null,
+  p_entrega jsonb default null, p_taxa numeric default null, p_distancia numeric default null, p_telefone text default null, p_pagar_na_entrega boolean default false)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  s uuid := _caixa_aberto(p_loja_id);
+  v_pedido_id uuid; v_total numeric(10,2) := 0; v_item jsonb;
+  v_produto produtos%rowtype; v_tamanho produto_tamanhos%rowtype; v_preco numeric(10,2); v_preco_base numeric(10,2); v_tamanho_nome text;
+  v_uuid_regex text := '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$';
+  v_msg_item text := 'Um item não está mais disponível. Tire-o e tente novamente.';
+  v_msg_opcao text := 'Um complemento não está mais disponível. Tire o item e tente novamente.';
+  v_escolha jsonb; v_opcao produto_opcoes%rowtype; v_grupo produto_grupos%rowtype; v_qtd_opcao int; v_qtd_grupo int;
+  v_extra numeric(10,2); v_snapshot jsonb; v_lista jsonb;
+  v_pag jsonb; v_soma numeric(10,2) := 0; v_dinheiro numeric(10,2) := 0; v_fiado numeric(10,2) := 0; v_troco numeric(10,2) := 0; v_metodo text; v_prep int;
+  v_antiga record;
+  v_subtotal numeric(10,2); v_desc numeric(10,2) := 0;
+  v_cfg record; v_faixa jsonb; v_taxa numeric(10,2) := 0; v_tel text := left(trim(coalesce(p_telefone, '')), 30);
+begin
+  if p_chave is null then raise exception 'Venda sem identificação. Recarregue a tela.'; end if;
+  -- clique repetido: devolve a venda já feita
+  select id, valor_total, origem_dados into v_antiga from pedidos where balcao_chave = p_chave and loja_id = p_loja_id;
+  if found then
+    return jsonb_build_object('id', v_antiga.id, 'total', v_antiga.valor_total, 'troco', coalesce((v_antiga.origem_dados->>'troco')::numeric, 0), 'repetida', true);
+  end if;
+  if jsonb_typeof(p_itens) <> 'array' or jsonb_array_length(p_itens) = 0 then raise exception 'Adicione ao menos um item.'; end if;
+
+  -- pedido por telefone com entrega: a taxa tem que ser a da regra da loja para a distância
+  if p_entrega is not null then
+    if jsonb_typeof(p_entrega) <> 'object' or coalesce(trim(p_entrega->>'logradouro'), '') = '' or coalesce(trim(p_entrega->>'numero'), '') = ''
+       or coalesce(trim(p_entrega->>'cidade'), '') = '' or coalesce(trim(p_entrega->>'uf'), '') = '' or coalesce(trim(p_entrega->>'cep'), '') = '' then
+      raise exception 'Complete o endereço da entrega.';
+    end if;
+    if coalesce(trim(p_nome), '') = '' then raise exception 'Informe o nome de quem pediu.'; end if;
+    if length(regexp_replace(v_tel, '[^0-9]', '', 'g')) < 8 then raise exception 'Informe o telefone de quem pediu.'; end if;
+    if p_entregue then raise exception 'Pedido com entrega não sai como já entregue.'; end if;
+    select entrega_ativa, faixas_entrega, raio_max_km, entrega_acrescimo_min into v_cfg from loja_config where loja_id = p_loja_id for share;
+    if not found or not coalesce(v_cfg.entrega_ativa, false) then raise exception 'Esta loja não faz entrega no momento.'; end if;
+    v_faixa := _entrega_faixa(v_cfg.faixas_entrega, p_distancia);
+    if p_distancia is null or v_faixa is null or p_distancia > coalesce(v_cfg.raio_max_km, p_distancia)
+       or (v_faixa->>'taxa')::numeric is distinct from round(coalesce(p_taxa, -1), 2) then
+      raise exception 'A taxa de entrega mudou ou o endereço está fora da área. Calcule de novo.';
+    end if;
+    v_taxa := (v_faixa->>'taxa')::numeric;
+  elsif p_pagar_na_entrega then
+    raise exception 'Pagar na entrega só vale para pedido com entrega.';
+  end if;
+
+  insert into pedidos (cliente_id, status, valor_total, pagamento_gateway, loja_id, tipo_entrega, origem, cliente_nome_externo, balcao_chave,
+    cliente_celular_externo, endereco_entrega, distancia_km, taxa_entrega, entrega_status)
+  values (null, 'aguardando_pagamento', 0, 'balcao', p_loja_id, case when p_entrega is null then 'retirada' else 'entrega' end, 'balcao', coalesce(nullif(left(trim(coalesce(p_nome, '')), 80), ''), 'Balcão'), p_chave,
+    nullif(v_tel, ''), p_entrega, case when p_entrega is not null then p_distancia end, v_taxa, case when p_entrega is not null then 'aguardando_despacho' end)
+  returning id into v_pedido_id;
+
+  perform 1 from estoque_produtos e
+    where e.loja_id = p_loja_id and e.ativo
+      and e.produto_id in (select (x->>'produto_id')::uuid from jsonb_array_elements(p_itens) x where (x->>'produto_id') ~ v_uuid_regex)
+    order by e.produto_id for update;
+  perform 1 from ingredientes g
+    where g.id in (
+      select l.ingrediente_id from ficha_linhas l join produto_ficha f on f.produto_id = l.produto_id and f.ativa
+      where l.loja_id = p_loja_id and l.produto_id in (select (x->>'produto_id')::uuid from jsonb_array_elements(p_itens) x where (x->>'produto_id') ~ v_uuid_regex))
+    order by g.id for update;
+
+  -- mesma validação e mesmo preço do site (_criar_pedido_core)
+  for v_item in select * from jsonb_array_elements(p_itens) loop
+    if coalesce(v_item->>'produto_id', '') !~ v_uuid_regex or coalesce(v_item->>'quantidade', '') !~ '^[1-9][0-9]{0,2}$' then raise exception '%', v_msg_item; end if;
+    select * into v_produto from produtos where id = (v_item->>'produto_id')::uuid and ativo = true and disponivel_hoje = true and loja_id = p_loja_id;
+    if v_produto.id is null then raise exception '%', v_msg_item; end if;
+    v_tamanho_nome := null;
+    if (v_item->>'tamanho_id') is not null then
+      if (v_item->>'tamanho_id') !~ v_uuid_regex then raise exception '%', v_msg_item; end if;
+      select * into v_tamanho from produto_tamanhos where id = (v_item->>'tamanho_id')::uuid and produto_id = v_produto.id;
+      if v_tamanho.id is null then raise exception '%', v_msg_item; end if;
+      v_preco := v_tamanho.preco; v_tamanho_nome := v_tamanho.nome;
+    else
+      v_preco := v_produto.preco;
+    end if;
+    v_preco_base := v_preco;
+    v_preco := round(v_preco * (1 - percentual_promocao(p_loja_id, v_produto.id, v_produto.categoria) / 100), 2);
+    v_extra := 0; v_snapshot := '[]'::jsonb;
+    v_lista := case when jsonb_typeof(v_item->'opcoes') = 'array' then v_item->'opcoes' else '[]'::jsonb end;
+    for v_escolha in select * from jsonb_array_elements(v_lista) loop
+      if coalesce(v_escolha->>'opcao_id', '') !~ v_uuid_regex then raise exception '%', v_msg_opcao; end if;
+      if coalesce(v_escolha->>'quantidade', '1') !~ '^[1-9][0-9]{0,2}$' then raise exception '%', v_msg_opcao; end if;
+      v_qtd_opcao := coalesce(v_escolha->>'quantidade', '1')::int;
+      select o.* into v_opcao from produto_opcoes o join produto_grupos g on g.id = o.grupo_id
+        where o.id = (v_escolha->>'opcao_id')::uuid and g.produto_id = v_produto.id and o.disponivel = true;
+      if v_opcao.id is null then raise exception '%', v_msg_opcao; end if;
+      v_extra := v_extra + v_opcao.preco * v_qtd_opcao;
+      v_snapshot := v_snapshot || jsonb_build_array(jsonb_build_object('opcao_id', v_opcao.id, 'nome', v_opcao.nome, 'quantidade', v_qtd_opcao, 'preco', v_opcao.preco));
+    end loop;
+    for v_grupo in select * from produto_grupos where produto_id = v_produto.id loop
+      select coalesce(sum(coalesce(e->>'quantidade', '1')::int), 0) into v_qtd_grupo from jsonb_array_elements(v_lista) e
+        where (e->>'opcao_id')::uuid in (select id from produto_opcoes where grupo_id = v_grupo.id);
+      if v_qtd_grupo < v_grupo.minimo or v_qtd_grupo > v_grupo.maximo then
+        raise exception 'Escolha os complementos de "%" (de % a %).', v_grupo.nome, v_grupo.minimo, v_grupo.maximo;
+      end if;
+    end loop;
+    v_preco := v_preco + v_extra; v_preco_base := v_preco_base + v_extra;
+    insert into pedido_itens (pedido_id, produto_id, tamanho_id, nome_produto_no_momento, tamanho_nome, quantidade, preco_no_momento, preco_original, observacoes, opcoes)
+    values (v_pedido_id, v_produto.id, case when (v_item->>'tamanho_id') is not null then v_tamanho.id end, v_produto.nome, v_tamanho_nome,
+      (v_item->>'quantidade')::int, v_preco, v_preco_base, v_item->>'observacoes', case when jsonb_array_length(v_snapshot) > 0 then v_snapshot end);
+    v_total := v_total + v_preco * (v_item->>'quantidade')::int;
+  end loop;
+
+  -- desconto sobre os itens: o valor sai daqui, nunca da tela
+  v_subtotal := v_total;
+  if coalesce(p_desconto, 0) <> 0 then
+    if p_desconto_tipo is null or p_desconto_tipo not in ('valor','percentual') or p_desconto < 0 or (p_desconto_tipo = 'percentual' and p_desconto > 100) then
+      raise exception 'Desconto inválido.';
+    end if;
+    if p_desconto_tipo = 'percentual' then
+      v_desc := round(v_total * round(p_desconto, 2) / 100, 2);
+    else
+      if round(p_desconto, 2) >= v_total then raise exception 'O desconto precisa ser menor que o total dos itens.'; end if;
+      v_desc := round(p_desconto, 2);
+    end if;
+    if v_desc >= v_total then raise exception 'O desconto precisa ser menor que o total dos itens.'; end if;
+    v_total := v_total - v_desc;
+  end if;
+
+  -- o desconto é só dos itens; a taxa entra depois
+  v_total := v_total + v_taxa;
+
+  if p_total is null or round(p_total, 2) <> v_total then
+    raise exception 'O total mudou para R$ %. Confira antes de cobrar.', to_char(v_total, 'FM999990D00');
+  end if;
+  if jsonb_typeof(p_pagamentos) <> 'array' then raise exception 'Informe o pagamento.'; end if;
+  for v_pag in select * from jsonb_array_elements(p_pagamentos) loop
+    if coalesce(v_pag->>'forma', '') not in ('dinheiro','pix','debito','credito','fiado') or coalesce((v_pag->>'valor')::numeric, 0) <= 0 then
+      raise exception 'Pagamento inválido.';
+    end if;
+    v_soma := v_soma + round((v_pag->>'valor')::numeric, 2);
+    if v_pag->>'forma' = 'dinheiro' then v_dinheiro := v_dinheiro + round((v_pag->>'valor')::numeric, 2); end if;
+    if v_pag->>'forma' = 'fiado' then v_fiado := v_fiado + round((v_pag->>'valor')::numeric, 2); end if;
+    v_metodo := case when v_metodo is null or v_metodo = v_pag->>'forma' then v_pag->>'forma' else 'misto' end;
+  end loop;
+  if v_soma <> v_total then raise exception 'Os pagamentos não fecham com o total.'; end if;
+  if p_pagar_na_entrega and v_fiado > 0 then raise exception 'Fiado não é cobrado na entrega.'; end if;
+  if v_fiado > 0 and not exists (select 1 from clientes_manuais where id = p_cliente_fiado and loja_id = p_loja_id) then
+    raise exception 'Escolha o cliente do fiado.';
+  end if;
+  if v_dinheiro > 0 and p_recebido is not null then
+    if round(p_recebido, 2) < v_dinheiro then raise exception 'O valor recebido é menor que o cobrado em dinheiro.'; end if;
+    v_troco := round(p_recebido, 2) - v_dinheiro;
+  end if;
+
+  select tempo_preparo_minutos into v_prep from loja_config where loja_id = p_loja_id;
+  update pedidos set valor_total = v_total, pagamento_metodo = v_metodo,
+    origem_dados = jsonb_build_object('troco', v_troco, 'pagamentos', p_pagamentos)
+      || case when v_desc > 0 then jsonb_build_object('desconto', jsonb_build_object('tipo', p_desconto_tipo, 'informado', round(p_desconto, 2), 'valor', v_desc, 'subtotal', v_subtotal, 'por', auth.uid())) else '{}'::jsonb end
+      || case when p_pagar_na_entrega then jsonb_build_object('a_receber', true) else '{}'::jsonb end
+    where id = v_pedido_id;
+  -- o gatilho de status baixa o estoque
+  update pedidos set status = case when p_entregue then 'retirado' else 'em_preparo' end,
+    pronto_estimado_em = case when p_entregue then null else now() + make_interval(mins => coalesce(v_prep, 20) + coalesce((select entrega_acrescimo_min from loja_config where loja_id = p_loja_id and p_entrega is not null), 0)) end,
+    atualizado_em = now() where id = v_pedido_id;
+
+  insert into caixa_movimentos (loja_id, sessao_id, tipo, forma, valor, pedido_id, criado_por)
+  select p_loja_id, s, 'venda', x->>'forma', round((x->>'valor')::numeric, 2), v_pedido_id, auth.uid()
+  from jsonb_array_elements(p_pagamentos) x where x->>'forma' <> 'fiado' and not coalesce(p_pagar_na_entrega, false);
+  if v_fiado > 0 then
+    insert into fiado_lancamentos (loja_id, cliente_id, pedido_id, valor) values (p_loja_id, p_cliente_fiado, v_pedido_id, v_fiado);
+  end if;
+  return jsonb_build_object('id', v_pedido_id, 'total', v_total, 'troco', v_troco);
+end $$;
+
+revoke all on function balcao_vender(uuid,uuid,jsonb,jsonb,numeric,text,uuid,boolean,numeric,text,numeric,jsonb,numeric,numeric,text,boolean) from public, anon, authenticated;
+grant execute on function balcao_vender(uuid,uuid,jsonb,jsonb,numeric,text,uuid,boolean,numeric,text,numeric,jsonb,numeric,numeric,text,boolean) to authenticated;
+
+-- dinheiro do pedido "paga na entrega": entra no caixa aberto quando o entregador volta
+create function balcao_receber(p_pedido_id uuid) returns void language plpgsql security definer set search_path = public as $$
+declare v record; s uuid;
+begin
+  select loja_id, status, origem_dados into v from pedidos where id = p_pedido_id and origem = 'balcao' for update;
+  if not found or not coalesce(is_admin_da_loja(v.loja_id), false) then raise exception 'Venda não encontrada.'; end if;
+  if v.status = 'cancelado' then raise exception 'Esta venda foi cancelada.'; end if;
+  if not coalesce((v.origem_dados->>'a_receber')::boolean, false) then return; end if;
+  s := _caixa_aberto(v.loja_id);
+  insert into caixa_movimentos (loja_id, sessao_id, tipo, forma, valor, pedido_id, criado_por)
+  select v.loja_id, s, 'venda', x->>'forma', round((x->>'valor')::numeric, 2), p_pedido_id, auth.uid()
+  from jsonb_array_elements(v.origem_dados->'pagamentos') x;
+  update pedidos set origem_dados = origem_dados || jsonb_build_object('a_receber', false), atualizado_em = now() where id = p_pedido_id;
+end $$;
+revoke all on function balcao_receber(uuid) from public, anon, authenticated;
+grant execute on function balcao_receber(uuid) to authenticated;
+
+notify pgrst, 'reload schema';
+
+-- ===== 2027-01-06_cupom_codigo.sql (aplicada 25/12/2026) =====
+-- Cupom com código criado pelo lojista. Depende de 2027-01-01_cupom_fidelidade (pedidos.cupom_desconto, _cupom_livre, cupom_soltar).
+-- O desconto entra DEPOIS de o pedido ser criado, como em cupom_aplicar. _criar_pedido_core não muda.
+create table cupom_codigos (
+  id uuid primary key default gen_random_uuid(),
+  loja_id uuid not null references lojas(id) on delete cascade,
+  codigo text not null check (codigo ~ '^[A-Z0-9]{3,20}$'),
+  tipo text not null check (tipo in ('valor', 'percentual')),
+  valor numeric(10,2) not null check (valor > 0 and valor <= 500),
+  minimo_produtos numeric(10,2) not null default 0 check (minimo_produtos >= 0),
+  expira_em timestamptz not null,
+  limite_total int check (limite_total > 0),
+  limite_por_cliente int not null default 1 check (limite_por_cliente between 1 and 100),
+  ativo boolean not null default true,
+  criado_em timestamptz not null default now(),
+  unique (loja_id, codigo),
+  check (tipo = 'valor' or (valor = trunc(valor) and valor <= 90))
+);
+-- um uso por pedido; só conta enquanto o pedido segura o desconto
+create table cupom_codigo_usos (
+  pedido_id uuid primary key references pedidos(id) on delete cascade,
+  codigo_id uuid not null references cupom_codigos(id) on delete cascade,
+  cliente_id uuid not null,
+  criado_em timestamptz not null default now()
+);
+create index cupom_codigo_usos_codigo on cupom_codigo_usos (codigo_id, cliente_id);
+
+alter table cupom_codigos enable row level security;
+alter table cupom_codigo_usos enable row level security;
+create policy cupom_codigos_admin on cupom_codigos for all to authenticated
+  using (is_admin_da_loja(loja_id)) with check (is_admin_da_loja(loja_id));
+create policy cupom_codigo_usos_admin on cupom_codigo_usos for select to authenticated
+  using (exists (select 1 from cupom_codigos c where c.id = codigo_id and is_admin_da_loja(c.loja_id)));
+revoke all on cupom_codigos, cupom_codigo_usos from anon, authenticated;
+-- sem delete: desativar mantém o histórico
+grant select, insert, update on cupom_codigos to authenticated;
+grant select on cupom_codigo_usos to authenticated;
+grant all on cupom_codigos, cupom_codigo_usos to service_role;
+
+-- null = pode usar; senão o motivo, em texto para o cliente
+create function _cupom_codigo_recusa(c cupom_codigos, p_cliente_id uuid) returns text
+language plpgsql stable security definer set search_path = public as $$
+declare v_total int; v_cliente int;
+begin
+  if c.id is null or not c.ativo then return 'Cupom não encontrado.'; end if;
+  if c.expira_em <= now() then return 'Este cupom venceu.'; end if;
+  select count(*), count(*) filter (where u.cliente_id = p_cliente_id) into v_total, v_cliente
+    from cupom_codigo_usos u join pedidos p on p.id = u.pedido_id
+    where u.codigo_id = c.id and p.cupom_desconto > 0 and not _cupom_livre(u.pedido_id);
+  if v_cliente >= c.limite_por_cliente then return 'Você já usou este cupom.'; end if;
+  if v_total >= c.limite_total then return 'Este cupom esgotou.'; end if;
+  return null;
+end $$;
+
+create function cupom_codigo_consultar(p_loja_id uuid, p_codigo text, p_cliente_id uuid) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare c cupom_codigos%rowtype; v_recusa text;
+begin
+  select * into c from cupom_codigos where loja_id = p_loja_id and codigo = upper(trim(p_codigo));
+  v_recusa := _cupom_codigo_recusa(c, p_cliente_id);
+  if v_recusa is not null then return jsonb_build_object('erro', v_recusa); end if;
+  return jsonb_build_object('id', c.id, 'codigo', c.codigo, 'tipo', c.tipo, 'valor', c.valor, 'minimo', c.minimo_produtos, 'expira_em', c.expira_em);
+end $$;
+
+-- devolve o desconto aplicado (0 = não aplicou). Mesmas regras de cupom_aplicar: um cupom por pedido,
+-- só itens a preço cheio, nunca no frete e sobra ao menos R$ 1.
+create function cupom_codigo_aplicar(p_pedido_id uuid, p_codigo text) returns numeric
+language plpgsql security definer set search_path = public as $$
+declare p record; c cupom_codigos%rowtype; v_base numeric(10,2); v_desc numeric(10,2); v_velho uuid;
+begin
+  select loja_id, cliente_id, valor_total, cupom_desconto, status into p from pedidos where id = p_pedido_id for update;
+  if not found or p.cliente_id is null or p.status <> 'aguardando_pagamento' or p.cupom_desconto > 0 then return 0; end if;
+  -- a trava do código serializa a contagem dos limites
+  select * into c from cupom_codigos where loja_id = p.loja_id and codigo = upper(trim(p_codigo)) for update;
+  if not found or _cupom_codigo_recusa(c, p.cliente_id) is not null then return 0; end if;
+  select coalesce(sum(preco_no_momento * quantidade), 0) into v_base from pedido_itens
+    where pedido_id = p_pedido_id and preco_no_momento >= coalesce(preco_original, preco_no_momento);
+  if v_base < c.minimo_produtos then return 0; end if;
+  v_desc := least(case when c.tipo = 'valor' then c.valor else round(v_base * c.valor / 100, 2) end, v_base, p.valor_total - 1);
+  if v_desc <= 0 then return 0; end if;
+  -- pagamento abandonado que liberou o uso volta ao valor cheio, como no cupom de fidelidade
+  for v_velho in select u.pedido_id from cupom_codigo_usos u where u.codigo_id = c.id and u.pedido_id <> p_pedido_id and _cupom_livre(u.pedido_id) loop
+    perform cupom_soltar(v_velho);
+  end loop;
+  -- o pedido antigo pode ter sido pago no meio do caminho: aí ele não solta e o limite vale
+  if _cupom_codigo_recusa(c, p.cliente_id) is not null then return 0; end if;
+  insert into cupom_codigo_usos (pedido_id, codigo_id, cliente_id) values (p_pedido_id, c.id, p.cliente_id)
+    on conflict (pedido_id) do update set codigo_id = excluded.codigo_id, criado_em = now();
+  update pedidos set valor_total = valor_total - v_desc, cupom_desconto = v_desc where id = p_pedido_id;
+  return v_desc;
+end $$;
+
+revoke all on function _cupom_codigo_recusa(cupom_codigos, uuid) from public, anon, authenticated;
+revoke all on function cupom_codigo_consultar(uuid, text, uuid), cupom_codigo_aplicar(uuid, text) from public, anon, authenticated;
+grant execute on function cupom_codigo_consultar(uuid, text, uuid), cupom_codigo_aplicar(uuid, text) to service_role;
+
+-- ===== 2027-01-07_motivo_cancelamento.sql (aplicada 25/12/2026) =====
+-- Motivo do cancelamento de pedido do site e do balcão. Tabela à parte: o cliente lê `pedidos`.
+-- Não mexe nas funções de status; o painel grava depois de cancelar (e funciona sem esta migration).
+create table pedido_cancelamentos (
+  pedido_id uuid primary key references pedidos(id) on delete cascade,
+  loja_id uuid not null references lojas(id) on delete cascade,
+  motivo text not null,
+  criado_em timestamptz not null default now(),
+  criado_por uuid
+);
+create index idx_pedido_cancelamentos_loja on pedido_cancelamentos (loja_id);
+alter table pedido_cancelamentos enable row level security;
+create policy pedido_cancelamentos_le on pedido_cancelamentos for select to authenticated using (is_admin_da_loja(loja_id));
+revoke all on pedido_cancelamentos from anon, authenticated;
+grant select on pedido_cancelamentos to authenticated;
+grant all on pedido_cancelamentos to service_role;
+
+create function pedido_motivo_cancelamento(p_pedido_id uuid, p_motivo text) returns void language plpgsql security definer set search_path = public as $$
+declare v record; m text := left(trim(coalesce(p_motivo, '')), 300);
+begin
+  select loja_id, status into v from pedidos where id = p_pedido_id;
+  if not found or not coalesce(is_admin_da_loja(v.loja_id), false) then raise exception 'Pedido não encontrado.'; end if;
+  if v.status <> 'cancelado' then raise exception 'O pedido não está cancelado.'; end if;
+  if m = '' then raise exception 'Informe o motivo.'; end if;
+  insert into pedido_cancelamentos (pedido_id, loja_id, motivo, criado_por) values (p_pedido_id, v.loja_id, m, auth.uid())
+  on conflict (pedido_id) do nothing;
+end $$;
+revoke all on function pedido_motivo_cancelamento(uuid, text) from public, anon, authenticated;
+grant execute on function pedido_motivo_cancelamento(uuid, text) to authenticated;
+
+notify pgrst, 'reload schema';
+
