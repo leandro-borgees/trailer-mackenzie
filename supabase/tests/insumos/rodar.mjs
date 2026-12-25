@@ -334,8 +334,8 @@ const alheio = must(await rpc(B, "ingrediente_salvar", { p_loja_id: L2, p_id: nu
 ok("ficha não aceita ingrediente de outra loja", /não existe nesta loja/.test((await ficha(PRATO, [{ ingrediente_id: alheio, quantidade: 1, unidade: "g" }])).error?.message ?? ""));
 ok("insert direto na tabela é negado ao admin", !!(await sel(A, `insert into ingredientes (loja_id, nome, base) values ($1,'direto','g')`, [L])).error);
 
-grupo("15. remover ingrediente de produto removido (pendente 2027-01-04)");
-const P = (n) => ler(repo + "/supabase/migrations-pendentes/" + n);
+grupo("15. remover ingrediente de produto removido (2027-01-04)");
+const P = (n) => ler(repo + "/supabase/migrations-aplicadas/" + n);
 const preso = must(await rpc(A, "ingrediente_salvar", { p_loja_id: L, p_id: null, p_nome: "Preso", p_unidade: "g", p_contagem: 10, p_minimo: null, p_custo: null }), "preso");
 const [VIVO, MORTO] = [randomUUID(), randomUUID()];
 await q(`insert into produtos (id, loja_id, nome, preco) values ($1,$3,'Vivo',1), ($2,$3,'Morto',1)`, [VIVO, MORTO, L]);
