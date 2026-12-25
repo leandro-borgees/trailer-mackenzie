@@ -217,6 +217,7 @@ export function PedidoTrackingView({
                         {o.nome}
                       </span>
                     ))}
+                    {item.observacoes && <span className="block text-[0.8rem] text-ink-soft">Obs: {item.observacoes}</span>}
                   </span>
                   <span className="flex-none">{formatMoney(item.preco_no_momento * item.quantidade)}</span>
                 </div>

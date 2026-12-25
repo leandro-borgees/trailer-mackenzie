@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { botaoSecundario, campoTexto } from "@/components/cliente/botoes";
 import { modoDemo } from "@/lib/mock/demo/modo";
 import { cn } from "@/lib/cn";
@@ -11,6 +11,18 @@ export function CampoCupom({ lojaId, aplicado, onChange }: { lojaId: string; apl
   const [codigo, setCodigo] = useState("");
   const [buscando, setBuscando] = useState(false);
   const [erro, setErro] = useState("");
+  const chave = `cupom-codigo:${lojaId}`;
+
+  // o código sobrevive a recarregar a página (senão nasce um segundo pedido com outro total)
+  useEffect(() => {
+    const salvo = sessionStorage.getItem(chave);
+    if (!salvo || aplicado || modoDemo) return;
+    fetch("/api/cupom", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lojaId, codigo: salvo }) })
+      .then(async (r) => (r.ok ? onChange((await r.json()).cupom) : sessionStorage.removeItem(chave)))
+      .catch(() => {});
+    // só ao abrir
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chave]);
 
   async function aplicar(e: React.FormEvent) {
     e.preventDefault();
@@ -22,7 +34,10 @@ export function CampoCupom({ lojaId, aplicado, onChange }: { lojaId: string; apl
     try {
       const r = await fetch("/api/cupom", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lojaId, codigo: c }) });
       const d = await r.json();
-      if (r.ok) onChange(d.cupom);
+      if (r.ok) {
+        sessionStorage.setItem(chave, c);
+        onChange(d.cupom);
+      }
       else setErro(d.error ?? "Não deu pra conferir o cupom.");
     } catch {
       setErro("Não deu pra conferir o cupom. Tente de novo.");
@@ -35,7 +50,10 @@ export function CampoCupom({ lojaId, aplicado, onChange }: { lojaId: string; apl
     return (
       <p className="flex items-center justify-between gap-3 text-[0.85rem]">
         <span className="min-w-0 break-all">Código {aplicado.codigo} no pedido</span>
-        <button type="button" onClick={() => onChange(null)} className="min-h-11 flex-none font-extrabold text-acao">
+        <button type="button" onClick={() => {
+            sessionStorage.removeItem(chave);
+            onChange(null);
+          }} className="min-h-11 flex-none font-extrabold text-acao">
           Tirar
         </button>
       </p>

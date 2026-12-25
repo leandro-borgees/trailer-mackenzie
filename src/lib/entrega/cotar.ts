@@ -57,6 +57,8 @@ export async function cotarEntrega(cfg: ConfigEntrega, entrada: EnderecoEntrada)
   const faixas: FaixaEntrega[] = normalizarFaixas(cfg.faixas_entrega);
   const taxa = taxaPorDistancia(faixas, km, cfg.raio_max_km);
   if (taxa == null) {
+    // alguns CEPs inexistentes ainda geocodificam longe: melhor dizer que o CEP está errado
+    if (await cepNaoExiste(entrada.cep)) return { ok: false, motivo: "cep_nao_encontrado", mensagem: "CEP não encontrado. Confira os números." };
     return { ok: false, motivo: "fora_da_area", mensagem: `Esse endereço fica a ${km.toFixed(1).replace(".", ",")} km e está fora da área de entrega.` };
   }
   return { ok: true, distancia_km: km, taxa, endereco, aproximado: endereco.precisao === "cep", acrescimo_min: cfg.entrega_acrescimo_min, pedido_minimo: minimoDaFaixa(faixaPorDistancia(faixas, km), cfg.pedido_minimo_entrega) };

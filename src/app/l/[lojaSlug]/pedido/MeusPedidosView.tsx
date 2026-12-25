@@ -98,6 +98,12 @@ function Pedido({ pedido: p }: { pedido: PedidoComItens }) {
           <span>{formatMoney(taxa)}</span>
         </span>
       )}
+      {Number(p.cupom_desconto ?? 0) > 0 && (
+        <span className="flex justify-between gap-3 border-b border-line py-2.5 text-[0.9rem]">
+          <span>Cupom</span>
+          <span>-{formatMoney(Number(p.cupom_desconto))}</span>
+        </span>
+      )}
       <span className="flex justify-between gap-3 py-2.5 text-[1rem] font-extrabold">
         <span>Total</span>
         <span>{formatMoney(p.valor_total)}</span>

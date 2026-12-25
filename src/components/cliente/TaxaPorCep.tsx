@@ -13,6 +13,7 @@ export function TaxaPorCep({ lojaSlug, acrescimoMin, preparoMin }: { lojaSlug: s
   // fechado no começo: o cardápio aparece já na primeira tela do celular
   const [aberto, setAberto] = useState(false);
   const [cep, setCep] = useState("");
+  const [numero, setNumero] = useState("");
   const [buscando, setBuscando] = useState(false);
   const [r, setR] = useState<Resultado | null>(null);
 
@@ -24,7 +25,7 @@ export function TaxaPorCep({ lojaSlug, acrescimoMin, preparoMin }: { lojaSlug: s
     setR(null);
     try {
       if (modoDemo) return setR({ taxa: 5, km: 1.8, minimo: 20 });
-      const resposta = await fetch("/api/entrega/cotar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lojaSlug, cep: limpo }) });
+      const resposta = await fetch("/api/entrega/cotar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lojaSlug, cep: limpo, numero: numero.trim() || undefined }) });
       const j = await resposta.json();
       setR(
         resposta.ok && j.ok
@@ -68,6 +69,18 @@ export function TaxaPorCep({ lojaSlug, acrescimoMin, preparoMin }: { lojaSlug: s
           }}
           className={cn(campoTexto, "min-w-0 flex-1")}
         />
+        <input
+          aria-label="Número da casa"
+          placeholder="Nº"
+          inputMode="numeric"
+          maxLength={12}
+          value={numero}
+          onChange={(e) => {
+            setNumero(e.target.value);
+            setR(null);
+          }}
+          className={cn(campoTexto, "w-20 flex-none")}
+        />
         <button type="submit" disabled={buscando} className={cn(botaoSecundario, "min-h-11 flex-none")}>
           {buscando ? "..." : "Calcular"}
         </button>
@@ -77,7 +90,7 @@ export function TaxaPorCep({ lojaSlug, acrescimoMin, preparoMin }: { lojaSlug: s
           ? ""
           : "erro" in r
             ? r.erro
-            : `Estimativa: ${r.taxa > 0 ? formatMoney(r.taxa) : "grátis"} · ${r.km.toFixed(1).replace(".", ",")} km · cerca de ${preparoMin + acrescimoMin} min${r.minimo > 0 ? ` · mínimo ${formatMoney(r.minimo)}` : ""}`}
+            : `${numero.trim() ? "Estimativa" : "Sem o número da casa o valor pode mudar. Estimativa"}: ${r.taxa > 0 ? formatMoney(r.taxa) : "grátis"} · ${r.km.toFixed(1).replace(".", ",")} km · cerca de ${preparoMin + acrescimoMin} min${r.minimo > 0 ? ` · mínimo ${formatMoney(r.minimo)}` : ""}`}
       </p>
     </form>
   );
