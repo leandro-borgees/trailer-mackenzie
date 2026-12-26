@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { escaparHtml, montarComandaHtml } from "./comanda";
+import { montarComandaEscPos } from "./escpos";
 import type { PedidoAdmin } from "@/lib/types";
 
 const pedido: PedidoAdmin = {
@@ -93,5 +94,16 @@ describe("montarComandaHtml: entrega própria", () => {
   it("retirada não ganha bloco de entrega", () => {
     expect(montarComandaHtml(pedido, "Trailer do Erivan")).not.toContain("ENTREGA");
   });
+});
+
+it("pedido a receber não sai como pago, nem na janela nem na térmica", () => {
+  const aPagar = { ...pedido, recebimento_pendente: true, pagamento_gateway: "na_entrega", pagamento_metodo: "dinheiro" as const, troco_para: 50 };
+  const html = montarComandaHtml(aPagar, "Loja");
+  const termica = new TextDecoder("latin1").decode(montarComandaEscPos(aPagar, "Loja"));
+  for (const texto of [html, termica]) {
+    expect(texto).toContain("COBRAR");
+    expect(texto).toContain("troco para");
+    expect(texto).not.toContain("Pago via");
+  }
 });
 

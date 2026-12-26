@@ -280,7 +280,7 @@ export function EntregadorView({ token, dados }: { token: string; dados: DadosEn
                 </Button>
               )
             ) : (
-              <p className="mt-3 text-sm font-bold">Ao entregar, avise a loja para ela encerrar o pedido.</p>
+              <p className="mt-3 text-sm font-bold">{dados.cobrar ? "Depois de receber e entregar, avise a loja: ela registra o pagamento e encerra o pedido." : "Ao entregar, avise a loja para ela encerrar o pedido."}</p>
             )}
             {dados.podeConcluir && (
               <>

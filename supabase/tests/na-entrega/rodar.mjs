@@ -135,6 +135,22 @@ ok("vale não entra no caixa", (await um("select count(*)::int from caixa_movime
 ok("outra loja não registra recebimento", await (async () => { const x = await novo(); await confirmar(x); await q("select set_config('app.loja','', false)"); return (await receber(x, "dinheiro")).includes("Acesso negado"); })());
 
 await q(`select set_config('app.loja', '${loja}', false)`);
+await q("update pedidos set status='cancelado' where recebimento_pendente and status <> 'cancelado'");
+await q("update loja_config set na_entrega_aceite=true");
+const antes = await vendas();
+const m5 = await novo();
+await confirmar(m5);
+await status(m5, "em_preparo");
+await status(m5, "finalizado");
+ok("cliente não apareceu: cancela pronto sem criar venda", (await status(m5, "cancelado")) === "" && (await vendas()) === antes);
+const m6 = await novo(ana, "credito_entrega", { tipo: "entrega" });
+await confirmar(m6);
+await status(m6, "em_preparo");
+await erro("select atualizar_entrega_pedido($1,'a_caminho')", [m6]);
+await status(m6, "finalizado");
+ok("recusa na porta: cancela o que saiu e libera outro pedido", (await status(m6, "cancelado")) === "" && (await vendas()) === antes && (await falha(await novo())) === "");
+
+
 await q("update pedidos set status='cancelado' where recebimento_pendente");
 await q("update loja_config set na_entrega_aceite=true");
 const p5 = await novo();
@@ -143,6 +159,11 @@ await q("insert into estoque_movimentos values ($1, $2, 'venda')", [p5, loja]);
 await status(p5, "cancelado");
 ok("recusar devolve o estoque", (await um("select string_agg(o_que, ', ' order by o_que) from devolucoes where pedido_id=$1", [p5])) === "insumo retorno, produto retorno");
 
+// rollback: só roda sem venda com forma nova
+await q("delete from caixa_movimentos");
+await q("delete from transacoes");
+await q("delete from pedidos where pagamento_gateway = 'na_entrega'");
+ok("rollback roda", (await erro(readFileSync(join(sup, "migrations-pendentes", "_rollback_2027-01-10_pagar_na_entrega.sql"), "utf8"))) === "");
 console.log(`\n${passou} passaram, ${falhas.length} falharam`);
 await db.end();
 process.exit(falhas.length ? 1 : 0);

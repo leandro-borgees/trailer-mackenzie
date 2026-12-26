@@ -271,7 +271,7 @@ export function DetalhePedidoCorpo({
           <span>Total</span>
           <span>{formatMoney(pedido.valor_total)}</span>
         </div>
-        {pedido.recebimento_pendente && pedido.status !== "cancelado" && <ReceberNaEntrega key={pedido.id} pedido={pedido} />}
+        {pedido.pagamento_gateway === "na_entrega" && pedido.status !== "cancelado" && <ReceberNaEntrega key={pedido.id} pedido={pedido} />}
         {pedido.status === "cancelado" && !externo && <MotivoCancelamento pedidoId={pedido.id} />}
       </section>
 

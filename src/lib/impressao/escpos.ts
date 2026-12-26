@@ -2,7 +2,7 @@
 // abrir a janela de impressão do navegador. Mesmo conteúdo/opções da
 // pré-visualização em HTML (ver comanda.ts), só que renderizado pra
 // impressora térmica.
-import { ROTULO_NA_ENTREGA } from "@/lib/pagamento/na-entrega";
+import { ROTULO_NA_ENTREGA, textoCobrar } from "@/lib/pagamento/na-entrega";
 import ReceiptPrinterEncoder from "@point-of-sale/receipt-printer-encoder";
 import { formatDataHora, formatHora, formatMoney, formatNomeItemPedido } from "@/lib/format";
 import { CONFIG_PADRAO, type ConfigImpressao } from "@/lib/impressao/config";
@@ -112,7 +112,11 @@ function montarUmaVia(pedido: PedidoAdmin, nomeLoja: string, config: ConfigImpre
   if (externo && dados?.cupom) for (const l of quebrar(textoCupom(dados.cupom), colunas)) e.line(l);
   e.line(traco);
   e.bold(true).line(doisLados("TOTAL", formatMoney(pedido.valor_total), colunas)).bold(false);
-  e.line(externo ? pagamento : dados?.a_receber ? `RECEBER NA ENTREGA - ${pagamento}` : `Pago via ${pagamento}`);
+  if (pedido.recebimento_pendente) {
+    e.bold(true);
+    for (const l of quebrar(limpo(textoCobrar(pedido.valor_total, pedido.pagamento_metodo, pedido.troco_para, formatMoney)), colunas)) e.line(l);
+    e.bold(false);
+  } else e.line(externo ? pagamento : dados?.a_receber ? `RECEBER NA ENTREGA - ${pagamento}` : `Pago via ${pagamento}`);
   if (dados?.a_receber && Number(dados.troco ?? 0) > 0) e.line(`Levar troco: ${formatMoney(Number(dados.troco))}`);
   e.align("left");
 }

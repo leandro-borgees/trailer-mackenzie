@@ -26,6 +26,8 @@ export function ReceberNaEntrega({ pedido }: { pedido: PedidoAdmin }) {
 
   if (estado.recebido) return <p role="status" className="rounded-lg bg-admin-muted px-4 py-3 text-sm font-extrabold">{estado.recebido}</p>;
 
+  if (!pedido.recebimento_pendente) return null;
+
   return (
     <div className="space-y-2 rounded-lg border-2 border-admin-destructive px-4 py-3">
       <p className="text-base font-extrabold text-admin-destructive tabular-nums">

@@ -48,7 +48,8 @@ export type OperacaoPedido = { estado: "enviando" } | { estado: "falhou"; erro: 
 
 const emPreparoStatus: StatusPedido[] = ["em_preparo", "recebido"];
 // Só dá pra cancelar antes de ficar pronto. A 99Food também aceita cancelar pedido pronto, ainda não encerrado.
-const podeCancelar = (p: PedidoAdmin) => emPreparoStatus.includes(p.status) || (p.origem === "99food" && p.status === "finalizado");
+// pedido a receber também: o cliente pode não aparecer ou recusar na porta
+const podeCancelar = (p: PedidoAdmin) => emPreparoStatus.includes(p.status) || (p.status === "finalizado" && (p.origem === "99food" || !!p.recebimento_pendente));
 
 const COLUNAS: { id: Coluna; titulo: string; icone: LucideIcon; cor: string; selo: string; borda: string; vazio: string; navy?: boolean }[] = [
   { id: "novos", titulo: "Novos", icone: ClipboardList, cor: "text-navy", selo: "bg-destaque-solido", borda: "border-navy", navy: true, vazio: "Pedidos pagos já chegam confirmados, direto em Em preparo." },
