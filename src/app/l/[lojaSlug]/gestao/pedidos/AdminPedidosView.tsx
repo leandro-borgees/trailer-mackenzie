@@ -845,7 +845,7 @@ export function AdminPedidosView({
               <SlidersHorizontal /> Filtros
             </Button>
           </div>
-          <dl className="grid w-full grid-cols-2 gap-px overflow-hidden rounded-mv border border-admin-border bg-admin-border shadow-(--mv-sombra) sm:grid-cols-4 md:w-auto">
+          <dl className="grid w-full grid-cols-3 gap-px overflow-hidden rounded-mv border border-admin-border bg-admin-border shadow-(--mv-sombra) md:grid-cols-4 md:w-auto">
             {(
               [
                 ["Pedidos hoje", String(resumoDoDia.pedidos), ShoppingBag],
@@ -854,8 +854,8 @@ export function AdminPedidosView({
                 ["Operação", gestao ? (gestao.foraDoHorario ? "Fora do horário" : gestao.aberto ? "Loja aberta" : "Loja fechada") : "–", Store],
               ] as const
             ).map(([rotulo, valor, Icone]) => (
-              <div key={rotulo} className="relative bg-admin-card py-2 pl-12 pr-4">
-                <Icone className="absolute left-4 top-1/2 size-5 -translate-y-1/2 text-navy" aria-hidden />
+              <div key={rotulo} className={cn("relative bg-admin-card px-2 py-1.5 md:py-2 md:pl-12 md:pr-4", rotulo === "Operação" && "max-md:hidden")}>
+                <Icone className="absolute left-4 top-1/2 size-5 -translate-y-1/2 text-navy max-md:hidden" aria-hidden />
                 <dt className="text-xs font-semibold text-admin-muted-foreground">{rotulo}</dt>
                 <dd className="whitespace-nowrap text-base font-extrabold tabular-nums">{valor}</dd>
               </div>

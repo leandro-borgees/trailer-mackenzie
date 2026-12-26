@@ -44,13 +44,15 @@ export function TaxaPorCep({ lojaSlug, acrescimoMin, preparoMin }: { lojaSlug: s
   if (!aberto) {
     return (
       <button type="button" onClick={() => setAberto(true)} className="flex min-h-11 items-center text-[0.85rem] font-extrabold text-acao">
-        Calcular a entrega pelo CEP
+        {/* rótulo curto no celular, para ficar na mesma linha de "Informações da loja" */}
+        <span className="md:hidden">Taxa pelo CEP</span>
+        <span className="max-md:hidden">Calcular a entrega pelo CEP</span>
       </button>
     );
   }
 
   return (
-    <form onSubmit={calcular} className="max-w-sm">
+    <form onSubmit={calcular} className="w-full max-w-sm">
       <label htmlFor="cep-topo" className="mb-1.5 block text-[0.85rem] font-bold">
         Calcular a entrega pelo CEP
       </label>

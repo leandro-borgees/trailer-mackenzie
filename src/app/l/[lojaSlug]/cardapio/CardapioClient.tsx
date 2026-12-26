@@ -130,16 +130,17 @@ export function CardapioClient({
             <Image src={midia.capa} alt="" fill priority sizes="(min-width: 1024px) 1072px, 100vw" className="object-cover" />
           </div>
         )}
-        <header className="flex items-center gap-4 rounded-[14px] border border-line bg-card p-4 text-navy md:p-8">
+        <header className="flex items-center gap-4 rounded-[14px] border border-line bg-card p-4 text-navy max-md:p-3 md:p-8">
           <div className="min-w-0 flex-1">
             {midia?.logo && (
-              <div className="relative mb-3 size-16 overflow-hidden rounded-full border border-line bg-card md:size-20">
+              <div className="relative mb-3 size-16 overflow-hidden rounded-full border border-line bg-card max-md:float-right max-md:mb-1 max-md:ml-2 max-md:size-11 md:size-20">
                 <Image src={midia.logo} alt="" fill sizes="80px" className="object-cover" />
               </div>
             )}
-            <h1 className="font-display text-[1.5rem] leading-[1.15] break-words md:text-[2.4rem]">{loja.nome}</h1>
-            {enderecoResumo && <p className="mt-2 text-[0.9rem] text-ink-soft">{enderecoResumo}</p>}
-            <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-[0.85rem]">
+            <h1 className="font-display text-[1.25rem] leading-[1.15] break-words md:text-[2.4rem]">{loja.nome}</h1>
+            {/* no celular o endereço fica em "Informações da loja", para o primeiro produto caber na tela */}
+            {enderecoResumo && <p className="mt-2 text-[0.9rem] text-ink-soft max-md:hidden">{enderecoResumo}</p>}
+            <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.85rem] md:mt-3 md:gap-y-2">
               <span
                 className={cn(
                   "rounded-md px-2.5 py-1 text-[0.75rem] font-extrabold",
@@ -150,21 +151,24 @@ export function CardapioClient({
                 {aberta ? "Aberto" : "Fechado"}
               </span>
               {aberta && <span>Retirada em ~{tempoPreparo} min</span>}
-              <span>{entrega ? "Retirada ou entrega" : "Retirada no local"}</span>
+              <span className={entrega ? "max-md:hidden" : undefined}>{entrega ? "Retirada ou entrega" : "Retirada no local"}</span>
             </p>
             {entrega && (
-              <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[0.85rem] tabular-nums">
+              <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[0.85rem] tabular-nums md:mt-2">
                 {entrega.taxa && <span>{entrega.taxa}</span>}
                 {aberta && <span>Chega em ~{tempoPreparo + entrega.acrescimoMin} min</span>}
                 <span>{entrega.minimo}</span>
               </p>
             )}
             {avaliacoes && <NotasDaLoja resumo={avaliacoes} />}
-            {temInfo && (
-              <button type="button" onClick={() => setInfoAberta((v) => !v)} aria-expanded={infoAberta} className="mt-1 flex min-h-11 items-center text-[0.85rem] font-extrabold text-navy underline underline-offset-4">
-                Informações da loja
-              </button>
-            )}
+            <div className="flex flex-wrap items-center gap-x-4">
+              {temInfo && (
+                <button type="button" onClick={() => setInfoAberta((v) => !v)} aria-expanded={infoAberta} className="flex min-h-11 items-center text-[0.85rem] font-extrabold text-navy underline underline-offset-4">
+                  Informações da loja
+                </button>
+              )}
+              {entrega && <TaxaPorCep lojaSlug={loja.slug} acrescimoMin={entrega.acrescimoMin} preparoMin={tempoPreparo} />}
+            </div>
           </div>
           {fotoLateral && (
             <div className="relative hidden h-[200px] w-[200px] flex-none overflow-hidden rounded-lg md:block">
@@ -172,11 +176,6 @@ export function CardapioClient({
             </div>
           )}
         </header>
-        {entrega && (
-          <div className="mt-2 rounded-mv border border-line bg-card px-4 py-1.5">
-            <TaxaPorCep lojaSlug={loja.slug} acrescimoMin={entrega.acrescimoMin} preparoMin={tempoPreparo} />
-          </div>
-        )}
         {fidelidade && <CartaoFidelidade progresso={fidelidade} className="mt-2" />}
         {infoAberta && (
           <div className="mt-2 space-y-1 rounded-mv border border-line bg-card px-4 py-3 text-[0.85rem]">

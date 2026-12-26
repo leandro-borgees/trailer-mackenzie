@@ -116,12 +116,12 @@ export function ResumoDoDia({
   ].filter((a) => !!a);
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-4">
       {cabecalho}
       {doServidor}
       {/* o que pede ação vem antes dos números; sem pendência não ocupa espaço */}
       {alertas.length > 0 && (
-        <ul aria-label="Pendências" className="grid gap-2 lg:grid-cols-2">
+        <ul aria-label="Pendências" className="grid gap-2 max-md:order-2 lg:grid-cols-2">
           {alertas.map((a) => (
             <li key={a.href}>
               <Link href={a.href} onClick={"aoClicar" in a ? a.aoClicar : undefined} className="flex min-h-12 items-center gap-3 rounded-lg border border-admin-border bg-admin-card px-3 py-2 text-sm hover:border-borda-forte">
@@ -139,7 +139,8 @@ export function ResumoDoDia({
         </ul>
       )}
 
-      <div className="grid grid-cols-2 gap-2 sm:gap-4 xl:grid-cols-4">
+      {/* no celular os números do dia vêm antes das pendências, para aparecerem sem rolar */}
+      <div className="grid grid-cols-2 gap-2 max-md:order-1 sm:gap-4 xl:grid-cols-4">
         <Kpi rotulo="Faturamento" valor={formatMoney(r.hoje.faturamento)} icone={Wallet} href={`${base}/relatorios`}>
           <Variacao atual={r.hoje.faturamento} antes={r.ontem.faturamento} />
         </Kpi>
@@ -154,7 +155,7 @@ export function ResumoDoDia({
         </Kpi>
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)]">
+      <div className="grid gap-4 max-md:order-3 xl:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)]">
         <Panel className="min-w-0 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <Titulo texto="Vendas por horário" icone={BarChart3} />
@@ -208,7 +209,7 @@ export function ResumoDoDia({
         </Panel>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-4 max-md:order-3 lg:grid-cols-2">
         <Panel className="min-w-0 p-4">
           <Titulo texto="Pedidos em andamento" icone={ShoppingBag} href={fila} link="Abrir fila" />
           <ul className="mt-2 divide-y divide-admin-border">
