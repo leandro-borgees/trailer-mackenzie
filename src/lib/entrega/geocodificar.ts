@@ -29,7 +29,7 @@ export interface EnderecoEntrada {
 
 export const soDigitos = (s: string) => s.replace(/\D/g, "");
 
-const UA = "Trailler-Delivery/1.0 (+https://trailer-mackenzie.vercel.app)";
+const UA = "Trailler-Delivery/1.0 (+https://teifood.com.br)";
 
 const semAcento = (s: string) =>
   s
