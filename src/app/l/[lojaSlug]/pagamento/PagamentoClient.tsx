@@ -669,7 +669,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
                   <h2 className="font-display text-[1.1rem]">Forma de pagamento</h2>
                   <span className="rounded-md bg-acao-suave px-2.5 py-1 text-xs font-bold text-sit-entrega">Mercado Pago</span>
                 </div>
-                <div role="radiogroup" aria-label="Forma de pagamento" className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2">
+                <div role="radiogroup" aria-label="Forma de pagamento" className="grid grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] gap-2">
                   {(
                     [
                       { id: "pix", titulo: "Pix", sub: "confirma na hora" },

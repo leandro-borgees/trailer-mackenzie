@@ -43,7 +43,7 @@ export function BottomNav() {
                 {path === "/pagamento" && quantidadeTotal > 0 && (
                   <span
                     className={cn(
-                      "absolute -top-1 right-0 flex h-[18px] min-w-[18px] items-center justify-center rounded-full border-2 px-1 text-xs font-extrabold",
+                      "absolute -top-1 right-0 flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full border-2 px-1 text-xs font-extrabold",
                       "border-card bg-acao text-white",
                     )}
                   >
