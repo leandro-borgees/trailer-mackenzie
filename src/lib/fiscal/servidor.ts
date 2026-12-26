@@ -303,9 +303,13 @@ export async function dadosDoCupom(lojaId: string, notaId: string): Promise<Dado
   const nota = await lerNota(db, lojaId, notaId);
   if (nota.status !== "autorizada") throw new ErroFiscal("Só nota autorizada tem cupom.");
   const { focus } = await clienteDaLoja(db, lojaId, nota.ambiente as Ambiente);
-  const corpo = await focus.consultarCompleta("nfce", nota.referencia).catch(() => null);
+  const corpo = await focus.consultarCompleta("nfce", nota.referencia).catch((e) => ({ falha: e instanceof Error ? e.message : "sem resposta" }));
   const cupom = lerCupom(corpo, nota.ambiente === "homologacao");
-  if (!cupom) throw new ErroFiscal("Não deu para montar o cupom. Use Abrir cupom.");
+  if (!cupom) {
+    // guarda o que o emissor mandou: sem isso não há como saber qual campo faltou
+    await db.from("notas_fiscais_eventos").insert({ loja_id: lojaId, nota_id: nota.id, tipo: "erro", payload: { mensagem: "cupom incompleto", resposta: corpo } });
+    throw new ErroFiscal("Não deu para montar o cupom. Use Abrir cupom.");
+  }
   return cupom;
 }
 

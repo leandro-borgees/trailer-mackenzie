@@ -205,6 +205,10 @@ export function DadosDosProdutos({ lojaId, produtos, padrao }: { lojaId: string;
   const router = useRouter();
   const [geral, setGeral] = useState(padrao);
   const [editando, setEditando] = useState<ProdutoFiscal | null>(null);
+  const [busca, setBusca] = useState("");
+  const [soSemNcm, setSoSemNcm] = useState(false);
+  const semNcm = produtos.filter((p) => !p.ncm).length;
+  const visiveis = produtos.filter((p) => (!soSemNcm || !p.ncm) && p.nome.toLowerCase().includes(busca.trim().toLowerCase()));
 
   async function salvar(acao: () => Promise<void>) {
     if (modoDemo) return mostrarToast("Na demonstração nada é salvo.");
@@ -234,8 +238,16 @@ export function DadosDosProdutos({ lojaId, produtos, padrao }: { lojaId: string;
         <Button className="h-11" onClick={() => salvar(() => salvarPadraoFiscalSupabase(lojaId, geral))}>
           Salvar padrão da loja
         </Button>
+        <div className="flex flex-wrap items-center gap-3">
+          <Input aria-label="Buscar produto" placeholder="Buscar produto" className="h-11 min-w-48 flex-1" value={busca} onChange={(e) => setBusca(e.target.value)} />
+          <label className="flex min-h-11 items-center gap-2 text-sm font-semibold">
+            <input type="checkbox" className="h-5 w-5" checked={soSemNcm} onChange={(e) => setSoSemNcm(e.target.checked)} />
+            Só sem NCM ({semNcm})
+          </label>
+        </div>
+        {visiveis.length === 0 && <p className="text-sm text-admin-muted-foreground">Nenhum produto encontrado.</p>}
         <ul className="divide-y divide-admin-border border-t border-admin-border">
-          {produtos.map((p) => (
+          {visiveis.map((p) => (
             <li key={p.id} className="py-2">
               <button type="button" className="flex min-h-11 w-full items-center justify-between gap-3 text-left text-sm" aria-expanded={editando?.id === p.id} onClick={() => setEditando(editando?.id === p.id ? null : p)}>
                 <span className="font-bold">{p.nome}</span>
