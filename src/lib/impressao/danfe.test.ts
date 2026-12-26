@@ -3,6 +3,7 @@ import { lerCupom, montarCupomEscPos } from "./danfe";
 
 const chave = "35261212345678000195650010000000121000000127";
 const corpo = {
+  status: "autorizado",
   chave_nfe: `NFe${chave}`,
   numero: "12",
   serie: "1",
@@ -32,5 +33,8 @@ describe("cupom da NFC-e", () => {
   it("não monta cupom incompleto", () => {
     expect(lerCupom({ ...corpo, qrcode_url: "" }, true)).toBeNull();
     expect(lerCupom({ status: "autorizado" }, true)).toBeNull();
+    expect(lerCupom({ ...corpo, status: "cancelado" }, true)).toBeNull();
+    expect(lerCupom({ ...corpo, protocolo_nota_fiscal: {} }, true)).toBeNull();
+    expect(lerCupom({ ...corpo, requisicao_nota_fiscal: { ...corpo.requisicao_nota_fiscal, valor_total: "" } }, true)).toBeNull();
   });
 });

@@ -8,5 +8,6 @@ describe("impressão automática", () => {
     expect(um.imprimir).toEqual(["b"]);
     expect(novosParaImprimir(["a", "b"], um.vistos, false, true).imprimir).toEqual([]);
   });
+  it("o corte não esquece quem segue na fila", () => expect(novosParaImprimir(["a"], ["a", "x", "y"], false, true, 1)).toEqual({ imprimir: [], vistos: ["y", "a"] }));
   it("desligado só marca", () => expect(novosParaImprimir(["b"], [], false, false)).toEqual({ imprimir: [], vistos: ["b"] }));
 });

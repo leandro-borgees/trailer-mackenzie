@@ -35,6 +35,8 @@ export function lerCupom(corpo: unknown, homologacao: boolean): DadosCupom | nul
   const c = registro(corpo);
   const r = registro(c.requisicao_nota_fiscal);
   const p = registro(c.protocolo_nota_fiscal);
+  // o status do banco pode estar velho: nota cancelada no emissor não sai como válida
+  if (c.status !== "autorizado") return null;
   const itens = lista(r.itens ?? r.items).map((i) => ({
     codigo: texto(i.codigo_produto),
     descricao: texto(i.descricao),
@@ -47,8 +49,7 @@ export function lerCupom(corpo: unknown, homologacao: boolean): DadosCupom | nul
   const qrcode = texto(c.qrcode_url);
   const urlConsulta = texto(c.url_consulta_nf);
   const cnpj = texto(r.cnpj_emitente);
-  if (itens.length === 0 || chave.length !== 44 || !qrcode || !urlConsulta || !cnpj) return null;
-  return {
+  const cupom: DadosCupom = {
     emitente: {
       nome: texto(r.nome_emitente) || texto(r.nome_fantasia_emitente),
       cnpj,
@@ -73,6 +74,10 @@ export function lerCupom(corpo: unknown, homologacao: boolean): DadosCupom | nul
     qrcode,
     homologacao,
   };
+  const { emitente, numero: n, serie, emissao, protocolo, pagamentos, total } = cupom;
+  // cupom fiscal com campo faltando não sai: melhor mandar abrir o do emissor
+  const completo = itens.length > 0 && chave.length === 44 && qrcode && urlConsulta && cnpj && emitente.nome && n && serie && emissao && protocolo && pagamentos.length > 0 && total > 0;
+  return completo ? cupom : null;
 }
 
 export function montarCupomEscPos(d: DadosCupom, largura: 58 | 80 = 80): Uint8Array {

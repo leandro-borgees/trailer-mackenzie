@@ -771,7 +771,7 @@ Gestão > Caixa. Venda de balcão é `pedidos.origem = balcao` (sem cliente do s
 
 ## Nota fiscal NFC-e (24/12/2026) — publicado em 24/12
 Gestão > Fiscal, emissão manual pelo Focus NFe (uma empresa por loja na conta da plataforma). Código em `src/lib/fiscal`, rota `/api/fiscal`; segredos (token, CSC) só em `fiscal_empresas` (service_role); certificado e senha nunca são gravados. Só pedidos pagos de retirada, do site e do balcão (entrega exige CPF e endereço do cliente: fica para depois). Liberação: env `FISCAL_LOJAS` (padrão `loja-teste`) e `FISCAL_PRODUCAO=1` para nota com valor fiscal. Falta a env `FOCUS_NFE_TOKEN_PRINCIPAL` na Vercel (o dono coloca). Migration `migrations-aplicadas/2027-01-03_fiscal_nfce.sql` aplicada em 24/12. Teste: `supabase/tests/fiscal/rodar.mjs` (13 casos) e `src/lib/fiscal/*.test.ts`.
-NÃO confirmado contra o Focus/SEFAZ (testar em homologação): criação da empresa, Pix como 99 com descrição, `tipo_integracao` 2 na maquininha. Faltam: NF-e, NFS-e, webhook, botão de nota no Caixa, impressão na térmica.
+NÃO confirmado contra o Focus/SEFAZ (testar em homologação): criação da empresa, Pix como 99 com descrição, `tipo_integracao` 2 na maquininha. Faltam: NF-e, NFS-e, webhook.
 
 ## Revisão geral (25/12/2026)
 Planos e assinatura desativados (redirect em `next.config.ts`). Pagamento: preço do carrinho conferido, Pix reaberto/cancelado pela tela do pedido, cancelamento de pedido pago deixa estorno manual pendente, webhook antigo confere na API. Novo: desconto/observação no caixa, pedido por telefone com entrega, motivo do cancelamento, capa/logo, cupom com código, pedir de novo, editar item. Migrations `2027-01-04` a `07` APLICADAS. Só desenho: pagar na entrega, agendar, balcão no Financeiro, acesso por funcionário. Telas novas quase não testadas com dado real.
@@ -781,4 +781,4 @@ Planos e assinatura desativados (redirect em `next.config.ts`). Pagamento: preç
 
 ## Cupom fiscal na térmica e impressão automática (26/12/2026)
 Cupom da NFC-e em ESC/POS (`src/lib/impressao/danfe.ts`), montado com a consulta completa do Focus (`?completa=1`) da nota autorizada; sem QZ Tray, "Imprimir cupom" abre o DANFCe do emissor. Botões em Fiscal e no Caixa (emissão continua manual). Impressão automática das comandas passou para `components/admin/AutoImpressao.tsx`, no layout da Gestão (qualquer tela); não criar outro disparo automático.
-NÃO testado: Focus/SEFAZ reais (falta `FOCUS_NFE_TOKEN_PRINCIPAL`, certificado e CSC) nem impressora física. Campos obrigatórios do cupom não conferidos contra o manual do DANFE NFC-e.
+NÃO testado: Focus/SEFAZ reais (falta `FOCUS_NFE_TOKEN_PRINCIPAL`, certificado e CSC) nem impressora física. Campos obrigatórios do cupom não conferidos contra o manual do DANFE NFC-e (falta, p. ex., a linha de tributos aproximados da Lei 12.741): conferir ANTES de ligar `FISCAL_PRODUCAO`, comparando com o DANFCe do Focus.

@@ -83,6 +83,7 @@ export function useEmissor(slug: string) {
     // sem QZ Tray: abre o cupom do emissor (tem que ser direto no clique, senão o navegador bloqueia)
     if (!impressora) {
       if (nota.cupom) window.open(nota.cupom, "_blank", "noopener");
+      else mostrarToast("O emissor não devolveu o cupom desta nota.", "erro");
       return;
     }
     try {
@@ -379,6 +380,13 @@ export function NotaDaVenda({ slug, pedidoId }: { slug: string; pedidoId: string
       {nota?.status === "autorizada" && (
         <Button variant="outline" className="h-11 w-full" onClick={() => imprimirCupom(nota)}>
           Imprimir cupom fiscal
+        </Button>
+      )}
+      {nota?.status === "autorizada" && nota.cupom && (
+        <Button asChild variant="ghost" className="h-11 w-full">
+          <a href={nota.cupom} target="_blank" rel="noreferrer">
+            Abrir cupom
+          </a>
         </Button>
       )}
       {nota && viva && nota.status !== "autorizada" && (
