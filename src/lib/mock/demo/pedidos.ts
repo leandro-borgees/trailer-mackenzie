@@ -52,7 +52,12 @@ const ifood = (tipo: "entrega" | "retirada", conta: "a" | "b", codigo: string): 
   origem_dados: { tipo, entregue_por: tipo === "entrega" ? "MERCHANT" : null, endereco: tipo === "entrega" ? "Rua Exemplo, 45 - Centro, São Paulo/SP" : null, pagamento: "Pago no app" },
 });
 
+/** como no banco: cada pedido tem um número curto, a partir de 1001 */
 export function demoPedidos(): PedidoAdmin[] {
+  return listaDemo().map((p, i) => ({ ...p, numero: 1042 - i }));
+}
+
+function listaDemo(): PedidoAdmin[] {
   return [
     // Novos (99Food com aceite manual)
     pedido("a1f08458", 4, [["Cheeseburger Bacon", 2, 31]], { status: "recebido", origem: "99food", cliente_id: null, origem_codigo: "8458", cliente_nome: "Mariana Costa", integracao_id: "conta-99", origem_dados: { tipo: "entrega", pagamento: "Pago no app" } }),

@@ -6,6 +6,7 @@ import { Barras } from "@/components/admin/visoes/Barras";
 import { BaixarCsv } from "@/components/admin/visoes/BaixarCsv";
 import { getLojaPorSlug } from "@/lib/data/lojas";
 import { getPedidosOperacao } from "@/lib/data/pedidos";
+import { numeroCurto } from "@/lib/pedidos/codigo";
 import { tempos } from "@/lib/operacao/visoes";
 import { dataSP } from "@/lib/fuso";
 
@@ -36,7 +37,7 @@ export default async function RelatorioOperacao({ params }: { params: Promise<{ 
   const atrasos = [...porDia].sort().slice(-30);
   const csv = [
     ["Data", "Pedido", "Canal", "Situação", "Criado", "Pronto", "Saiu", "Concluído"],
-    ...pedidos.map((p) => [dataSP(new Date(p.criado_em)), p.origem_codigo || p.id.slice(0, 8), p.origem ?? "proprio", p.status, p.criado_em, p.pronto_em ?? "", p.saiu_em ?? "", p.concluido_em ?? ""]),
+    ...pedidos.map((p) => [dataSP(new Date(p.criado_em)), numeroCurto(p), p.origem ?? "proprio", p.status, p.criado_em, p.pronto_em ?? "", p.saiu_em ?? "", p.concluido_em ?? ""]),
   ];
 
   return (

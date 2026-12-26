@@ -1,4 +1,5 @@
 // SÓ SERVIDOR: o que cada link sem login enxerga. Lista fechada de campos (service role passa pela RLS).
+import { numeroCurto } from "@/lib/pedidos/codigo";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { formatarEndereco, type EnderecoEntrega } from "@/lib/entrega/pedido";
 import { calcularRota } from "@/lib/entrega/rota";
@@ -49,7 +50,7 @@ async function ler(pedidoId: string) {
     db,
     p,
     base: {
-      numero: String(p.id).slice(0, 8),
+      numero: numeroCurto(p),
       loja: (p.lojas as { nome: string } | null)?.nome ?? "",
       telefoneLoja: (cfg?.telefone as string | null)?.replace(/\D/g, "") || null,
       pontoLoja: cfg?.loja_lat != null && cfg.loja_lng != null ? { lat: Number(cfg.loja_lat), lng: Number(cfg.loja_lng) } : null,

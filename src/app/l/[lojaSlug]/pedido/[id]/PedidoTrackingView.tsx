@@ -1,5 +1,6 @@
 "use client";
 
+import { numeroCurto } from "@/lib/pedidos/codigo";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -108,7 +109,7 @@ export function PedidoTrackingView({
   const cor = COR_SITUACAO[situacao];
   const taxaEntrega = entrega ? Number(pedido.taxa_entrega ?? 0) : 0;
   const previsao = pedido.status === "em_preparo" && pedido.pronto_estimado_em;
-  const numero = pedido.id.slice(0, 8);
+  const numero = numeroCurto(pedido);
   const telefone = retirada?.telefone?.replace(/\D/g, "");
   const whatsapp = linkWhatsapp(telefone, `Olá! Sobre o meu pedido #${numero} em ${nomeLoja}.`);
   const horarios = pedido as { pronto_em?: string | null; saiu_em?: string | null; concluido_em?: string | null };

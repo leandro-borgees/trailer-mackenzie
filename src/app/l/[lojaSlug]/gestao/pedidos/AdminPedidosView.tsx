@@ -5,7 +5,7 @@
 // "Precisa de atenção" ficam em src/lib/pedidos/quadro.ts. Concluídos e cancelados saem da fila,
 // aparecem na busca e na aba "Histórico". O detalhe abre em painel lateral.
 import { SeletorCanal } from "@/components/admin/mesaviva/seletor-canal";
-import { codigoPedido } from "@/lib/pedidos/codigo";
+import { codigoPedido, numeroCurto } from "@/lib/pedidos/codigo";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
@@ -636,7 +636,7 @@ export function AdminPedidosView({
         <button type="button" onClick={() => abrir(p.id)} className="block w-full p-3 pb-2.5 text-left">
           <div className="flex items-center gap-x-2">
             <span className={cn("min-w-0 truncate font-extrabold tabular-nums text-titulo", grande ? "text-2xl" : "text-sm tracking-tight min-[1600px]:text-base")}>
-              #{p.origem && p.origem !== "proprio" && p.origem_codigo ? p.origem_codigo : p.id.slice(0, 8)}
+              #{numeroCurto(p)}
             </span>
             {desde && (
               <span title={`${dica} ${formatarDecorrido(desde, agora)}`} className={cn("ml-auto inline-flex items-center gap-1 whitespace-nowrap font-semibold tabular-nums", texto, atrasado && "font-extrabold text-sit-erro")}>

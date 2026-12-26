@@ -1,4 +1,5 @@
 // Recortes da operação (Produção, Entregas, Ocorrências, curva ABC). Puro: sem banco.
+import { numeroCurto } from "@/lib/pedidos/codigo";
 import type { PedidoAdmin, PedidoItem } from "@/lib/types";
 
 export interface Tempos {
@@ -75,4 +76,4 @@ export function curvaAbc(produtos: { nome: string; quantidade: number; receita: 
     });
 }
 
-export const numeroDoPedido = (p: Pick<PedidoAdmin, "id" | "origem_codigo">) => `#${p.origem_codigo || p.id.slice(0, 8)}`;
+export const numeroDoPedido = (p: Pick<PedidoAdmin, "id" | "numero" | "origem" | "origem_codigo">) => `#${numeroCurto(p)}`;

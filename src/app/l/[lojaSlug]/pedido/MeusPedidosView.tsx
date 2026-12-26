@@ -1,5 +1,6 @@
 "use client";
 
+import { numeroCurto } from "@/lib/pedidos/codigo";
 import Link from "next/link";
 import { LojaShell } from "@/components/ui/LojaShell";
 import { BottomNav } from "@/components/ui/BottomNav";
@@ -80,7 +81,7 @@ function Pedido({ pedido: p }: { pedido: PedidoComItens }) {
     <div className={cn(cartao, "shadow-(--mv-sombra)")}>
     <Link href={href(`/pedido/${p.id}`)} className="block rounded-[inherit] p-4 text-inherit no-underline lg:p-5">
       <span className="flex flex-wrap items-center justify-between gap-2">
-        <span className="font-display text-[1.15rem]">Pedido #{p.id.slice(0, 8)}</span>
+        <span className="font-display text-[1.15rem]">Pedido #{numeroCurto(p)}</span>
         <span className={cn("rounded-md px-2.5 py-1 text-[0.75rem] font-extrabold", COR_SITUACAO[situacao].selo)}>{rotulo}</span>
       </span>
       <span className="mt-2 block border-b border-line pb-3 text-[0.85rem] font-bold">{formatDataHora(p.criado_em)}</span>

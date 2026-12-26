@@ -65,13 +65,13 @@ const normalizar = (t: string) =>
     .trim();
 
 /** Busca por código interno (começo do id), código do marketplace ou nome do cliente. Aceita "#". */
-export function combinaBusca(p: Pick<PedidoAdmin, "id" | "origem_codigo" | "cliente_nome">, busca: string): boolean {
+export function combinaBusca(p: Pick<PedidoAdmin, "id" | "numero" | "origem_codigo" | "cliente_nome">, busca: string): boolean {
   let q = normalizar(busca);
   if (!q) return true;
   if (normalizar(p.cliente_nome).includes(q)) return true;
   q = q.replace(/^(ifood|99food|keeta)\s*/, "").replace(/#/g, "").trim();
   if (!q) return false;
-  return p.id.toLowerCase().startsWith(q) || normalizar(p.origem_codigo ?? "").includes(q);
+  return p.id.toLowerCase().startsWith(q) || String(p.numero ?? "") === q || normalizar(p.origem_codigo ?? "").includes(q);
 }
 
 /** Ids de falhas que perderam a validade: o pedido saiu da fila ou mudou de estado

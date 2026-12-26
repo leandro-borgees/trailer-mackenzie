@@ -1,5 +1,6 @@
 "use client";
 
+import { numeroCurto } from "@/lib/pedidos/codigo";
 import { useEffect, useState } from "react";
 import { formatDataHora, formatMoney } from "@/lib/format";
 import { createClient } from "@/lib/supabase/client";
@@ -33,7 +34,8 @@ async function procurar(lojaSlug: string, texto: string): Promise<Achado[]> {
   if (q.length < 2) return [];
   const como = `%${q}%`;
   const base = `/l/${lojaSlug}/gestao`;
-  const colunas = "id, criado_em, valor_total, cliente_nome_externo, origem_codigo";
+  // "*" para a busca não quebrar num banco sem a coluna `numero`
+  const colunas = "*";
   const pedidos = () => supabase.from("pedidos").select(colunas).eq("loja_id", loja.id).neq("status", "aguardando_pagamento").order("criado_em", { ascending: false }).limit(5);
   const faixa = faixaDoCodigo(texto.trim());
 
@@ -45,18 +47,19 @@ async function procurar(lojaSlug: string, texto: string): Promise<Achado[]> {
   ]);
   const achadosPorNome = (perfis.data ?? []).map((p) => ({ id: p.id as string, nome: `${p.nome ?? ""} ${p.sobrenome ?? ""}`.trim() })).filter((p) => combinaNome(p.nome, q)).slice(0, 20);
   const ids = achadosPorNome.map((p) => p.id);
-  const [daLoja, porNome, porCodigo, porCanal, porCliente] = await Promise.all([
+  const [daLoja, porNome, porCodigo, porCanal, porCliente, porNumero] = await Promise.all([
     ids.length ? supabase.from("clientes_loja").select("cliente_id").eq("loja_id", loja.id).in("cliente_id", ids).limit(4) : null,
     pedidos().ilike("cliente_nome_externo", como),
     faixa ? pedidos().gte("id", faixa[0]).lte("id", faixa[1]) : null,
     pedidos().ilike("origem_codigo", como),
     ids.length ? pedidos().in("cliente_id", ids) : null,
+    /^\d{4,9}$/.test(q) ? pedidos().eq("numero", Number(q)) : null,
   ]);
 
   const nomeDoPerfil = new Map(achadosPorNome.map((p) => [p.id, p.nome]));
   const vistos = new Map<string, Achado>();
-  for (const p of [porCodigo, porCanal, porNome, porCliente].flatMap((r) => r?.data ?? [])) {
-    const codigo = p.origem_codigo ?? p.id.slice(0, 8);
+  for (const p of [porNumero, porCodigo, porCanal, porNome, porCliente].flatMap((r) => r?.data ?? [])) {
+    const codigo = numeroCurto(p);
     vistos.set(p.id, {
       id: `pedido-${p.id}`,
       rotulo: [`#${codigo}`, p.cliente_nome_externo, formatDataHora(p.criado_em), formatMoney(Number(p.valor_total))].filter(Boolean).join(" · "),

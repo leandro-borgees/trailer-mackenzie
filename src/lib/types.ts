@@ -174,6 +174,8 @@ export interface Pedido {
   canal?: "whatsapp" | null;
   origem_pedido_id?: string | null;
   origem_codigo?: string | null;
+  /** número curto do pedido (banco, a partir de 1001) */
+  numero?: number | null;
   /** conta (loja do marketplace) de onde o pedido veio: loja_integracoes.id; nulo = origem não comprovada */
   integracao_id?: string | null;
   /** nome da conta quando o pedido chegou (histórico) */
