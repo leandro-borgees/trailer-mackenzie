@@ -163,7 +163,7 @@ ok("recusar devolve o estoque", (await um("select string_agg(o_que, ', ' order b
 await q("delete from caixa_movimentos");
 await q("delete from transacoes");
 await q("delete from pedidos where pagamento_gateway = 'na_entrega'");
-ok("rollback roda", (await erro(readFileSync(join(sup, "migrations-pendentes", "_rollback_2027-01-10_pagar_na_entrega.sql"), "utf8"))) === "");
+ok("rollback roda", (await erro(readFileSync(join(sup, pasta, "_rollback_2027-01-10_pagar_na_entrega.sql"), "utf8"))) === "");
 console.log(`\n${passou} passaram, ${falhas.length} falharam`);
 await db.end();
 process.exit(falhas.length ? 1 : 0);
