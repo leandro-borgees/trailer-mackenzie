@@ -37,7 +37,7 @@ const COLUNAS = "cliente_id uuid, valor_total numeric, pagamento_gateway text, p
 await db.query(`create role anon; create role authenticated; create role cliente login;
   create table pedidos (id uuid primary key default gen_random_uuid(), status text not null, ${COLUNAS});
   insert into pedidos (status) values ('retirado'), ('em_preparo'), ('aguardando_pagamento');`);
-await db.query(ler("supabase/migrations-pendentes/2027-01-08_numero_pedido.sql"));
+await db.query(ler("supabase/migrations-aplicadas/2027-01-08_numero_pedido.sql"));
 
 const antigos = (await q("select numero from pedidos order by numero")).map((r) => Number(r.numero));
 ok("pedidos antigos ganham número a partir de 1001", JSON.stringify(antigos) === "[1001,1002,1003]", antigos);
@@ -48,7 +48,7 @@ await db.query("reset role");
 ok("quem só pode inserir o pedido também recebe o próximo número", (await q("select max(numero) m from pedidos"))[0].m === "1004");
 ok("a view do admin traz o número e não mostra o que não foi pago", (await q("select count(numero) n from vw_pedidos_admin"))[0].n === "3");
 ok("a view segue com security_invoker", (await q("select reloptions r from pg_class where relname='vw_pedidos_admin'"))[0].r?.includes("security_invoker=true"));
-await db.query(ler("supabase/migrations-pendentes/_rollback_2027-01-08_numero_pedido.sql"));
+await db.query(ler("supabase/migrations-aplicadas/_rollback_2027-01-08_numero_pedido.sql"));
 ok("o rollback tira a coluna", (await q("select count(*) n from information_schema.columns where table_name='pedidos' and column_name='numero'"))[0].n === "0");
 
 await db.end();

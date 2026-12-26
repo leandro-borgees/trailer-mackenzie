@@ -775,3 +775,6 @@ NÃO confirmado contra o Focus/SEFAZ (testar em homologação): criação da emp
 
 ## Revisão geral (25/12/2026)
 Planos e assinatura desativados (redirect em `next.config.ts`). Pagamento: preço do carrinho conferido, Pix reaberto/cancelado pela tela do pedido, cancelamento de pedido pago deixa estorno manual pendente, webhook antigo confere na API. Novo: desconto/observação no caixa, pedido por telefone com entrega, motivo do cancelamento, capa/logo, cupom com código, pedir de novo, editar item. Migrations `2027-01-04` a `07` APLICADAS. Só desenho: pagar na entrega, agendar, balcão no Financeiro, acesso por funcionário. Telas novas quase não testadas com dado real.
+
+## Número curto do pedido (26/12/2026)
+`pedidos.numero` (sequência única do banco, a partir de 1001; não é seguida por loja). Texto pela função `numeroCurto` (`src/lib/pedidos/codigo.ts`); pedido de integração usa `origem_codigo`. Migration `migrations-aplicadas/2027-01-08_numero_pedido.sql` aplicada em 26/12; telas em branch `melhorias-referencias`, ainda não publicadas. Finanças e Estoque ainda mostram o código antigo. Teste: `supabase/tests/numero-pedido/rodar.mjs`.
