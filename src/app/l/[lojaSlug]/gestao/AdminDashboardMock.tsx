@@ -113,6 +113,7 @@ export function AdminDashboardMock({ nomeLoja, pedidosDemo, disputasDemo = [], v
   return (
     <AdminDashboardView
       alertas={alertas}
+      configurado={vazio ? { cardapio: false, horario: false, endereco: false } : { cardapio: true, horario: true, endereco: true }}
       nomeLoja={nomeLoja}
       stats={stats}
       turno={(encaixes) => vazio ? <>{encaixes.cabecalho}{encaixes.alertas}{encaixes.substituto}</> : (

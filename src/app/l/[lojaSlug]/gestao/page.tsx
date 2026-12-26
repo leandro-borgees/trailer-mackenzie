@@ -9,6 +9,7 @@ import { getPedidosAdmin } from "@/lib/data/pedidos";
 import { getDisputasPendentes } from "@/lib/data/disputas";
 import { getDadosPico } from "@/lib/data/pico";
 import { getProdutos } from "@/lib/data/produtos";
+import { getConfigAbertura, getLojaDados } from "@/lib/data/loja-config";
 import { Alertas } from "@/components/admin/visoes/Alertas";
 
 export default async function AdminDashboard({ params }: { params: Promise<{ lojaSlug: string }> }) {
@@ -18,14 +19,22 @@ export default async function AdminDashboard({ params }: { params: Promise<{ loj
   const alertas = <Alertas lojaId={loja.id} lojaSlug={lojaSlug} />;
 
   if (isSupabaseConfigured) {
-    const [stats, pedidos, disputas, dadosPico, produtos] = await Promise.all([
+    const [stats, pedidos, disputas, dadosPico, produtos, dadosLoja, abertura] = await Promise.all([
       getDashboardStats(loja.id),
       // a mesma leitura da tela de Pedidos, pros indicadores baterem com o quadro
       getPedidosAdmin(loja.id),
       getDisputasPendentes(loja.id),
       getDadosPico(loja.id),
       getProdutos(loja.id),
+      getLojaDados(loja.id),
+      getConfigAbertura(loja.id),
     ]);
+    const configurado = {
+      cardapio: produtos.length > 0,
+      // o banco guarda nulo até alguém salvar o horário
+      horario: !!abertura.horario_funcionamento,
+      endereco: !!(dadosLoja.endereco.logradouro && dadosLoja.endereco.numero),
+    };
     return (
       <AdminDashboardSupabase
         lojaId={loja.id}
@@ -36,6 +45,7 @@ export default async function AdminDashboard({ params }: { params: Promise<{ loj
         dadosPico={dadosPico}
         produtos={produtos.map(({ id, nome, imagem_url, disponivel_hoje }) => ({ id, nome, imagem_url, disponivel_hoje }))}
         alertas={alertas}
+        configurado={configurado}
       />
     );
   }

@@ -6,7 +6,9 @@
 import { useParams } from "next/navigation";
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { ArrowRight, Copy, ExternalLink, Lightbulb } from "lucide-react";
+import { useGestao } from "@/components/admin/mesaviva/gestao-context";
+import { cn } from "@/lib/cn";
+import { ArrowRight, Check, Copy, ExternalLink, Lightbulb } from "lucide-react";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { PageHeader, Panel, PanelHeader } from "@/components/admin/mesaviva/shared";
 import { Button } from "@/components/ui/shadcn/button";
@@ -75,8 +77,11 @@ export function AdminDashboardView({
   stats,
   turno,
   alertas,
+  configurado,
 }: {
   alertas?: ReactNode;
+  /** o que a loja já preencheu */
+  configurado?: { cardapio: boolean; horario: boolean; endereco: boolean };
   nomeLoja: string;
   stats: DashboardStats;
   /** visão do turno: Agora e "Antes do pico" */
@@ -93,23 +98,34 @@ export function AdminDashboardView({
   const maisFraco = temVendaNaSemana ? diasAnteriores.reduce((min, d) => (d.total < min.total ? d : min)) : null;
 
   const lojaNova = stats.periodos["30dias"].atual.pedidos === 0 && pedidosEmAberto.quantidade === 0;
-  const passos: [string, string, string][] = [
-    ["1", "Monte o cardápio", `${base}/cardapio`],
-    ["2", "Defina o horário", `${base}/loja`],
-    ["3", "Conecte o pagamento", `${base}/pagamentos`],
-    ["4", "Compartilhe seu link", `/l/${lojaSlug}`],
+  const recebePagamento = useGestao()?.recebePagamento ?? true;
+  const passos: { rotulo: string; href: string; feito: boolean }[] = [
+    { rotulo: "Monte o cardápio", href: `${base}/cardapio`, feito: !!configurado?.cardapio },
+    { rotulo: "Defina o horário", href: `${base}/loja`, feito: !!configurado?.horario },
+    { rotulo: "Informe o endereço", href: `${base}/loja`, feito: !!configurado?.endereco },
+    { rotulo: "Conecte o pagamento", href: `${base}/pagamentos`, feito: recebePagamento },
   ];
+  const feitos = passos.filter((p) => p.feito).length;
+  const incompleta = !!configurado && feitos < passos.length;
 
   const primeirosPassos = (
     <Panel>
-      <PanelHeader title="Primeiros passos" description="Quando entrar o primeiro pedido, o resumo do dia aparece aqui." />
-      <ol className="grid gap-px overflow-hidden rounded-b-xl bg-admin-border sm:grid-cols-4">
-        {passos.map(([n, rotulo, href]) => (
-          <li key={n} className="bg-admin-card">
-            <Link href={href} className="flex min-h-14 items-center gap-3 p-4 hover:bg-admin-muted">
-              <span className="text-lg font-extrabold text-admin-muted-foreground">{n}</span>
-              <span className="min-w-0 flex-1 text-sm font-extrabold">{rotulo}</span>
-              <ArrowRight className="size-4 shrink-0" />
+      <PanelHeader
+        title="Primeiros passos"
+        description={feitos < passos.length ? `${feitos} de ${passos.length} prontos. Falta o que está sem marca.` : "Tudo pronto. Compartilhe o link do cardápio para receber o primeiro pedido."}
+      />
+      <ol className="grid gap-px overflow-hidden rounded-b-xl bg-admin-border sm:grid-cols-2 xl:grid-cols-4">
+        {passos.map((p, n) => (
+          <li key={p.rotulo} className="bg-admin-card">
+            <Link href={p.href} className="flex min-h-14 items-center gap-3 p-4 hover:bg-admin-muted">
+              <span aria-hidden className={cn("grid size-7 shrink-0 place-items-center rounded-full text-sm font-extrabold", p.feito ? "bg-sit-pronto-suave text-sit-pronto" : "bg-admin-muted text-admin-muted-foreground")}>
+                {p.feito ? <Check className="size-4" /> : n + 1}
+              </span>
+              <span className={cn("min-w-0 flex-1 text-sm", p.feito ? "font-semibold text-admin-muted-foreground" : "font-extrabold")}>
+                {p.rotulo}
+                <span className="sr-only">{p.feito ? ", pronto" : ", pendente"}</span>
+              </span>
+              <ArrowRight aria-hidden className="size-4 shrink-0" />
             </Link>
           </li>
         ))}
@@ -134,6 +150,9 @@ export function AdminDashboardView({
           substituto: lojaNova ? primeirosPassos : undefined,
           alertas,
         })}
+
+        {/* loja que já vende mas ficou com passo pendente */}
+        {!lojaNova && incompleta && primeirosPassos}
 
         {maisFraco && (
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-admin-muted-foreground">
