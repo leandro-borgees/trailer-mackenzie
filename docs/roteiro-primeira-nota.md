@@ -15,7 +15,7 @@ Token, senha e CSC nunca vão no chat.
 1. Vercel > Settings > Environment Variables: criar `FOCUS_NFE_TOKEN_PRINCIPAL` e publicar de novo (redeploy).
    Não criar `FISCAL_PRODUCAO`.
 2. Gestão > Fiscal > **Dados da empresa**: razão social, CNPJ, inscrição estadual, regime e endereço. Em Tipo de
-   nota, marcar **NFC-e**. Ambiente: **Teste**.
+   nota, marcar **NFC-e**. Ambiente: **Homologação**. Cadastro, regime e tipo de nota têm cada um o seu botão de salvar.
 3. Fiscal: enviar o certificado e salvar o CSC (ambiente Teste).
 4. Fiscal > **Impostos dos produtos**: salvar o padrão da loja (CFOP, origem, CST/CSOSN, unidade) e buscar **um**
    produto para preencher o NCM. Os valores são os do contador (um exemplo comum para teste: CFOP 5102, origem 0,
