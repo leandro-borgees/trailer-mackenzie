@@ -7,7 +7,7 @@
 import { ChannelLogo } from "@/components/admin/mesaviva/origem-badge";
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
 import { useParams, useSearchParams } from "next/navigation";
-import { Boxes, ChevronDown, Eye, Layers, MoreHorizontal, Pencil, Plus, Send, Trash2, UploadCloud } from "lucide-react";
+import { Boxes, Camera, ChevronDown, Eye, Layers, MoreHorizontal, Pencil, Plus, Send, Trash2, UploadCloud } from "lucide-react";
 import { EstoqueProduto } from "@/components/admin/estoque/EstoqueProduto";
 import { SeloSituacao } from "@/components/admin/estoque/SeloSituacao";
 import { FichaTecnica } from "@/components/admin/insumos/FichaTecnica";
@@ -73,7 +73,7 @@ const precoBase = (x: { preco: number; preco_original?: number }) => x.preco_ori
 const emPromocao = (p: Produto) => p.preco_original != null || p.tamanhos.some((t) => t.preco_original != null);
 const precisaRepor = (e: ProdutoEstoque | undefined) => !!e?.ativo && !["ok", "insuficiente"].includes(e.previsao.situacao);
 
-type FiltroSituacao = "todos" | "disponiveis" | "pausados" | "estoque" | "rascunhos";
+type FiltroSituacao = "todos" | "disponiveis" | "pausados" | "estoque" | "rascunhos" | "semfoto";
 
 const campoSelect =
   "h-11 w-full rounded-md border border-admin-input bg-admin-card px-3 text-sm text-admin-foreground outline-none focus-visible:ring-2 focus-visible:ring-admin-ring";
@@ -372,6 +372,7 @@ export function AdminCardapioView({
       pausados: produtos.filter((p) => !p.disponivel_hoje && !p.rascunho).length,
       estoque: produtos.filter((p) => precisaRepor(estoquePorId.get(p.id))).length,
       rascunhos: produtos.filter((p) => p.rascunho).length,
+      semfoto: produtos.filter((p) => !p.imagem_url && !p.rascunho).length,
     }),
     [produtos, estoquePorId],
   );
@@ -385,6 +386,7 @@ export function AdminCardapioView({
         if (situacao === "pausados") return !p.disponivel_hoje && !p.rascunho;
         if (situacao === "estoque") return precisaRepor(estoquePorId.get(p.id));
         if (situacao === "rascunhos") return !!p.rascunho;
+        if (situacao === "semfoto") return !p.imagem_url && !p.rascunho;
         return true;
       })
       .sort((a, b) => (vendasPorProduto[b.id] ?? 0) - (vendasPorProduto[a.id] ?? 0));
@@ -497,6 +499,12 @@ export function AdminCardapioView({
             {p.imagem_url && (
               // eslint-disable-next-line @next/next/no-img-element -- lista admin, sem necessidade dos recursos do next/image
               <img src={p.imagem_url} alt="" className="h-full w-full object-cover" />
+            )}
+            {!p.imagem_url && (
+              <span className="grid h-full w-full place-items-center text-admin-muted-foreground" title="Sem foto">
+                <Camera className="size-5" aria-hidden />
+                <span className="sr-only">Sem foto</span>
+              </span>
             )}
           </span>
           <span className="min-w-0 flex-1">
@@ -628,6 +636,16 @@ export function AdminCardapioView({
           </p>
         )}
 
+        {contagemSituacao.semfoto > 0 && situacao !== "semfoto" && (
+          <p className="flex flex-wrap items-center gap-x-2 rounded-lg border border-admin-border bg-admin-card px-4 py-1.5 text-sm font-semibold">
+            <Camera className="size-4 shrink-0 text-navy" aria-hidden />
+            {contagemSituacao.semfoto === 1 ? "1 produto está sem foto no cardápio." : `${contagemSituacao.semfoto} produtos estão sem foto no cardápio.`}
+            <button type="button" className="min-h-9 font-extrabold underline" onClick={() => setSituacao("semfoto")}>
+              Ver quais
+            </button>
+          </p>
+        )}
+
         {produtos.length === 0 ? (
           <Panel>
             <EmptyState illustration="menu" title="Monte seu primeiro cardápio" description='Toque em "Cadastrar produto" pra adicionar o primeiro.' action={<Button variant="outline" className="h-11" onClick={abrirCadastro}><Plus /> Cadastrar produto</Button>} />
@@ -651,6 +669,7 @@ export function AdminCardapioView({
                     { valor: "pausados", rotulo: "Pausados" },
                     { valor: "estoque", rotulo: "Repor" },
                     { valor: "rascunhos", rotulo: "Rascunhos" },
+                    { valor: "semfoto", rotulo: "Sem foto" },
                   ] as { valor: FiltroSituacao; rotulo: string }[]
                 )
                   .filter((i) => i.valor === "todos" || i.valor === "disponiveis" || i.valor === situacao || contagemSituacao[i.valor] > 0)

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import Image from "next/image";
+import { Utensils } from "lucide-react";
 import Link from "next/link";
 import { LojaShell } from "@/components/ui/LojaShell";
 import { BottomNav } from "@/components/ui/BottomNav";
@@ -69,6 +70,9 @@ export function CardapioClient({
   const [emJanela, setEmJanela] = useState<Produto | null>(null);
   const chipsRef = useRef<HTMLDivElement>(null);
   const { loja } = useLoja();
+
+  // loja sem nenhuma foto fica só com texto: repetir o mesmo desenho em tudo não ajuda
+  const comFotos = produtos.some((p) => p.imagem_url);
 
   const secoes = useMemo(() => {
     const termo = semAcento(busca.trim());
@@ -251,7 +255,7 @@ export function CardapioClient({
                 <h2 className="mb-3 font-display text-[1.25rem]">{s.categoria}</h2>
                 <div className="grid gap-2.5 md:grid-cols-3 md:gap-4">
                   {s.itens.map((p, j) => (
-                    <ProdutoCard key={p.id} produto={p} aberta={aberta} prioridade={i === 0 && j < 2} onAbrir={abrir} />
+                    <ProdutoCard key={p.id} produto={p} aberta={aberta} prioridade={i === 0 && j < 2} onAbrir={abrir} comFotos={comFotos} />
                   ))}
                 </div>
               </section>
@@ -323,10 +327,12 @@ function ProdutoCard({
   aberta,
   prioridade,
   onAbrir,
+  comFotos,
 }: {
   produto: Produto;
   aberta: boolean;
   prioridade: boolean;
+  comFotos: boolean;
   onAbrir: (p: Produto, e: MouseEvent) => void;
 }) {
   const { itens, adicionarItem, decrementarItem } = useCarrinho();
@@ -369,6 +375,11 @@ function ProdutoCard({
 
   return (
     <article className={cn(cartao, "relative grid min-w-0 grid-cols-[minmax(0,1fr)_auto] content-start gap-x-3 gap-y-1.5 p-3 shadow-(--mv-sombra) md:flex md:flex-col md:gap-2", !p.disponivel_hoje && "bg-bege")}>
+      {!p.imagem_url && comFotos && (
+        <div aria-hidden className="col-start-2 row-span-3 row-start-1 grid size-24 place-items-center rounded-lg bg-bege text-ink-soft md:aspect-[5/4] md:h-auto md:w-full">
+          <Utensils className="size-7 opacity-50" />
+        </div>
+      )}
       {p.imagem_url && (
         <div className="relative col-start-2 row-span-3 row-start-1 size-24 overflow-hidden rounded-lg bg-bege md:aspect-[5/4] md:h-auto md:w-full">
           <Image src={p.imagem_url} alt="" fill priority={prioridade} sizes="(min-width: 768px) 260px, 96px" className="object-cover" />
