@@ -2,7 +2,7 @@
 // https://www.mercadopago.com.br/developers/pt/docs/security/oauth/creation
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
-export const REDIRECT_URI = "https://trailer-mackenzie.vercel.app/api/integracoes/mercadopago/callback";
+export const REDIRECT_URI = "https://teifood.com.br/api/integracoes/mercadopago/callback";
 export const VALIDADE_STATE_MS = 10 * 60 * 1000; // o code do Mercado Pago também vale 10 min
 
 const DIA_MS = 24 * 60 * 60 * 1000;
