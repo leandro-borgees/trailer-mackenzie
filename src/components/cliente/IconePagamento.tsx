@@ -1,31 +1,32 @@
-// Ícones próprios das formas de pagamento. Os vales levam o nome da bandeira escrito (sem logo oficial).
+// Pix e vales com o logo da marca (public/pagamentos, só para indicar o que a loja aceita); o resto é desenho próprio.
 import type { FormaNaEntrega } from "@/lib/pagamento/na-entrega";
 import { cn } from "@/lib/cn";
 
 type Forma = FormaNaEntrega | "pix" | "cartao";
 
-const VALES: Partial<Record<Forma, [string, string]>> = {
-  vr_alelo: ["VR", "alelo"],
-  va_alelo: ["VA", "alelo"],
-  vr_pluxee: ["VR", "pluxee"],
-  va_pluxee: ["VA", "pluxee"],
-  ticket: ["", "ticket"],
+const LOGOS: Partial<Record<Forma, string>> = {
+  pix: "/pagamentos/pix.svg",
+  vr_alelo: "/pagamentos/alelo.svg",
+  va_alelo: "/pagamentos/alelo.svg",
+  vr_pluxee: "/pagamentos/pluxee.svg",
+  va_pluxee: "/pagamentos/pluxee.svg",
+  ticket: "/pagamentos/ticket.png",
 };
 
 export function IconePagamento({ forma, className }: { forma: Forma; className?: string }) {
-  const vale = VALES[forma];
+  const logo = LOGOS[forma];
+  // fundo branco fixo: os logos são desenhados para fundo claro
+  if (logo)
+    return (
+      <span aria-hidden className={cn("flex h-9 w-11 flex-none items-center justify-center overflow-hidden rounded-lg bg-white", className)}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={logo} alt="" className={cn("max-h-full max-w-full object-contain", forma === "ticket" && "scale-125")} />
+      </span>
+    );
   return (
     <span aria-hidden className={cn("flex h-9 w-11 flex-none flex-col items-center justify-center rounded-lg bg-acao-suave text-sit-entrega", className)}>
-      {vale ? (
-        <>
-          {vale[0] && <span className="text-[0.72rem] leading-none font-extrabold">{vale[0]}</span>}
-          <span className="text-[0.62rem] leading-tight font-bold">{vale[1]}</span>
-        </>
-      ) : (
         <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-          {forma === "pix" ? (
-            <path d="M12 2.8 15.4 6.2 12 9.6 8.6 6.2ZM12 14.4l3.4 3.4-3.4 3.4-3.4-3.4ZM6.2 8.6 9.6 12l-3.4 3.4L2.8 12ZM17.8 8.6l3.4 3.4-3.4 3.4-3.4-3.4Z" />
-          ) : forma === "dinheiro" ? (
+          {forma === "dinheiro" ? (
             <>
               <rect x="2.5" y="6" width="19" height="12" rx="2" />
               <circle cx="12" cy="12" r="2.8" />
@@ -43,7 +44,6 @@ export function IconePagamento({ forma, className }: { forma: Forma; className?:
             </>
           )}
         </svg>
-      )}
     </span>
   );
 }
