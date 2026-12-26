@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { adminDaRota } from "@/lib/loja/admin-da-rota";
 import { modoDemo } from "@/lib/mock/demo/modo";
-import { atualizarNota, cancelarNota, emitirNfce, ErroFiscal, estadoFiscal, salvarCsc, sincronizarEmpresa } from "@/lib/fiscal/servidor";
+import { atualizarNota, cancelarNota, dadosDoCupom, emitirNfce, ErroFiscal, estadoFiscal, salvarCsc, sincronizarEmpresa } from "@/lib/fiscal/servidor";
 
 export const maxDuration = 90; // o emissor pode levar até 60 s
 
@@ -58,6 +58,8 @@ export async function POST(req: Request) {
       case "atualizar":
         mensagem = await atualizarNota(lojaId, texto(corpo.notaId));
         break;
+      case "cupom":
+        return NextResponse.json({ cupom: await dadosDoCupom(lojaId, texto(corpo.notaId)) });
       case "cancelar":
         mensagem = await cancelarNota(lojaId, texto(corpo.notaId), texto(corpo.justificativa));
         break;

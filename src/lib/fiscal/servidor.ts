@@ -1,5 +1,6 @@
 // Operações fiscais no servidor. Tudo com service_role e SEMPRE filtrado por loja_id (a rota já conferiu o admin).
 // Certificado e senha passam direto para o Focus: nunca são gravados nem registrados em log.
+import { lerCupom, type DadosCupom } from "@/lib/impressao/danfe";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { cnpjValido, soDigitos } from "@/lib/documento";
 import { podeCancelar } from "./cancelamento";
@@ -294,6 +295,18 @@ export async function atualizarNota(lojaId: string, notaId: string): Promise<str
     await db.from("notas_fiscais").update({ status: "rejeitada", motivo_rejeicao: "A emissão não chegou ao emissor. Emita de novo." }).eq("id", nota.id);
   }
   return "Status atualizado.";
+}
+
+/** Dados da nota autorizada para imprimir o cupom na térmica. */
+export async function dadosDoCupom(lojaId: string, notaId: string): Promise<DadosCupom> {
+  const db = createServiceRoleClient();
+  const nota = await lerNota(db, lojaId, notaId);
+  if (nota.status !== "autorizada") throw new ErroFiscal("Só nota autorizada tem cupom.");
+  const { focus } = await clienteDaLoja(db, lojaId, nota.ambiente as Ambiente);
+  const corpo = await focus.consultarCompleta("nfce", nota.referencia).catch(() => null);
+  const cupom = lerCupom(corpo, nota.ambiente === "homologacao");
+  if (!cupom) throw new ErroFiscal("Não deu para montar o cupom. Use Abrir cupom.");
+  return cupom;
 }
 
 export async function cancelarNota(lojaId: string, notaId: string, justificativa: string): Promise<string> {

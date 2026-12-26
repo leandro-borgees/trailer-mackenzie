@@ -9,7 +9,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useLoja } from "@/lib/loja/loja-context";
 import { useGestao } from "@/components/admin/mesaviva/gestao-context";
 import { EVENTO_PENDENCIA_ESTOQUE } from "@/lib/estoque/eventos";
-import { EVENTO_PEDIDO_ABERTO } from "@/lib/pedidos/eventos";
+import { EVENTO_FILA_MUDOU, EVENTO_PEDIDO_ABERTO } from "@/lib/pedidos/eventos";
 
 function ler(chave: string): string[] {
   try {
@@ -159,6 +159,7 @@ export function AdminRealtimeAlerta({ lojaId }: { lojaId: string }) {
           { event: "*", schema: "public", table: "pedidos", filter: `loja_id=eq.${lojaId}` },
           (payload) => {
             void contarFila();
+            window.dispatchEvent(new Event(EVENTO_FILA_MUDOU));
             // pedido pago entra direto em "em_preparo" (antes: "recebido"). As
             // outras mudanças de status (pronto/cancelado) não disparam o alerta.
             const status = payload.new && "status" in payload.new ? payload.new.status : null;

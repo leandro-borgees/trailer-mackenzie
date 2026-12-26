@@ -168,6 +168,13 @@ export function criarClienteFocus({ token, ambiente, fetchImpl = fetch, timeoutM
       return normalizarResposta(corpo, resposta.status);
     },
 
+    /** Resposta crua com os dados da nota e o protocolo: é com ela que se monta o cupom. */
+    async consultarCompleta(tipo: TipoNota, ref: string): Promise<unknown> {
+      const { resposta, corpo } = await chamar("GET", `${CAMINHO[tipo]}/${referenciaValida(ref)}?completa=1`);
+      if (!resposta.ok) throw new ErroFocus(mensagemDeErroHttp(corpo, resposta.status), resposta.status, corpo);
+      return corpo;
+    },
+
     async consultar(tipo: TipoNota, ref: string): Promise<ResultadoNota> {
       const { resposta, corpo } = await chamar("GET", `${CAMINHO[tipo]}/${referenciaValida(ref)}`);
       if (!resposta.ok) throw new ErroFocus(mensagemDeErroHttp(corpo, resposta.status), resposta.status, corpo);

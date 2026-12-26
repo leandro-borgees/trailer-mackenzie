@@ -14,6 +14,10 @@ import type { EstadoFiscal, NotaFiscal } from "@/lib/fiscal/tipos";
 import { podeCancelar } from "@/lib/fiscal/cancelamento";
 import { formatDataHora, formatMoney } from "@/lib/format";
 import { modoDemo } from "@/lib/mock/demo/modo";
+import { lerConfigImpressaoAtual, lerImpressoraQz } from "@/lib/impressao/config";
+import { montarCupomEscPos } from "@/lib/impressao/danfe";
+import { imprimirQz } from "@/lib/impressao/qz";
+import { codigoPedido } from "@/lib/pedidos/codigo";
 import type { PedidoAdmin } from "@/lib/types";
 
 const campo = "min-h-11 w-full rounded-md border border-admin-input bg-admin-card px-3 py-2 text-sm";
@@ -73,7 +77,25 @@ export function useEmissor(slug: string) {
     return !!r?.ok;
   }
 
-  return { estado, aviso, erros, ocupado, acao };
+  async function imprimirCupom(nota: NotaFiscal) {
+    const config = lerConfigImpressaoAtual();
+    const impressora = lerImpressoraQz(slug);
+    // sem QZ Tray: abre o cupom do emissor (tem que ser direto no clique, senão o navegador bloqueia)
+    if (!impressora) {
+      if (nota.cupom) window.open(nota.cupom, "_blank", "noopener");
+      return;
+    }
+    try {
+      const r = await fetch("/api/fiscal", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ acao: "cupom", notaId: nota.id, slug }) });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error);
+      await imprimirQz(impressora, montarCupomEscPos(j.cupom, config.largura));
+    } catch (e) {
+      mostrarToast(e instanceof Error && e.message ? e.message : "Não deu para imprimir. Use Abrir cupom.", "erro");
+    }
+  }
+
+  return { estado, aviso, erros, ocupado, acao, imprimirCupom };
 }
 type Emissor = ReturnType<typeof useEmissor>;
 
@@ -257,7 +279,7 @@ export function NotasDosPedidos({ pedidos, emissor }: { pedidos: PedidoAdmin[]; 
   const [cancelando, setCancelando] = useState<string | null>(null);
   const [motivo, setMotivo] = useState("");
   const [agora] = useState(() => new Date());
-  const { estado, ocupado, acao } = emissor;
+  const { estado, ocupado, acao, imprimirCupom } = emissor;
 
   return (
     <Panel>
@@ -277,7 +299,7 @@ export function NotasDosPedidos({ pedidos, emissor }: { pedidos: PedidoAdmin[]; 
                     {formatMoney(p.valor_total)} · {p.cliente_nome}
                   </p>
                   <p className="text-xs text-admin-muted-foreground">
-                    #{p.id.slice(0, 8)} · {formatDataHora(p.criado_em)}
+                    {codigoPedido(p)} · {formatDataHora(p.criado_em)}
                   </p>
                 </div>
                 <p className="text-xs font-bold">
@@ -298,6 +320,11 @@ export function NotasDosPedidos({ pedidos, emissor }: { pedidos: PedidoAdmin[]; 
                 {nota && viva && (
                   <Button variant="outline" className="h-11" disabled={ocupado} onClick={() => acao({ acao: "atualizar", notaId: nota.id })}>
                     Atualizar
+                  </Button>
+                )}
+                {nota?.status === "autorizada" && (
+                  <Button variant="outline" className="h-11" onClick={() => imprimirCupom(nota)}>
+                    Imprimir cupom
                   </Button>
                 )}
                 {nota?.cupom && nota.status === "autorizada" && (
@@ -326,5 +353,39 @@ export function NotasDosPedidos({ pedidos, emissor }: { pedidos: PedidoAdmin[]; 
         })}
       </ul>
     </Panel>
+  );
+}
+
+/** No Caixa, logo depois da venda: emitir a NFC-e (sempre no botão) e imprimir o cupom. */
+export function NotaDaVenda({ slug, pedidoId }: { slug: string; pedidoId: string }) {
+  const emissor = useEmissor(slug);
+  const [cpf, setCpf] = useState("");
+  const { estado, ocupado, acao, imprimirCupom } = emissor;
+  if (!estado?.ativo || !estado.cadastrada) return null;
+  const nota = estado.notas.find((n) => n.pedido_id === pedidoId);
+  const viva = nota && ["pendente", "processando", "autorizada"].includes(nota.status);
+
+  return (
+    <div className="space-y-2">
+      <AvisoEmissor emissor={emissor} />
+      {!viva && (
+        <div className="flex flex-wrap gap-2">
+          <Input aria-label="CPF na nota (opcional)" placeholder="CPF na nota (opcional)" inputMode="numeric" className="h-11 min-w-40 flex-1" value={cpf} onChange={(e) => setCpf(e.target.value)} />
+          <Button variant="outline" className="h-11" disabled={ocupado} onClick={() => acao({ acao: "emitir", pedidoId, documento: cpf })}>
+            Emitir NFC-e
+          </Button>
+        </div>
+      )}
+      {nota?.status === "autorizada" && (
+        <Button variant="outline" className="h-11 w-full" onClick={() => imprimirCupom(nota)}>
+          Imprimir cupom fiscal
+        </Button>
+      )}
+      {nota && viva && nota.status !== "autorizada" && (
+        <Button variant="outline" className="h-11 w-full" disabled={ocupado} onClick={() => acao({ acao: "atualizar", notaId: nota.id })}>
+          Atualizar nota
+        </Button>
+      )}
+    </div>
   );
 }

@@ -5,6 +5,7 @@ import { cookies } from "next/headers";
 import { getLojaPorSlug } from "@/lib/data/lojas";
 import { requireAdminDaLoja } from "@/lib/data/perfil";
 import { AdminRealtimeAlerta } from "@/components/admin/AdminRealtimeAlerta";
+import { AutoImpressao } from "@/components/admin/AutoImpressao";
 import { IfoodWidget } from "@/components/admin/IfoodWidget";
 import { getIntegracoesDaLoja } from "@/lib/data/integracoes";
 import { GestaoProvider } from "@/components/admin/mesaviva/gestao-context";
@@ -61,6 +62,7 @@ export default async function GestaoLayout({
       naFilaInicial={naFilaDemo}
     >
       <AdminRealtimeAlerta lojaId={loja.id} />
+      <AutoImpressao lojaId={loja.id} lojaSlug={loja.slug} nomeLoja={loja.nome} />
       <IfoodWidget merchantIds={merchantsIfood} />
       {children}
       {temAssistente && <Assistente lojaSlug={loja.slug} comAudio={Boolean(process.env.OPENAI_API_KEY)} />}

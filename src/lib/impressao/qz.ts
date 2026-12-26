@@ -27,11 +27,15 @@ async function api(): Promise<QzApi> {
 
 export const MSG_QZ_OFF = "Não encontrei o QZ Tray neste computador. Instale e abra o programa (qz.io/download) e tente de novo.";
 
+// o QZ recusa uma segunda conexão enquanto a primeira está abrindo: quem chegar junto espera a mesma
+let conectando: Promise<void> | null = null;
+
 async function conectar(): Promise<QzApi> {
   const qz = await api();
   if (!qz.websocket.isActive()) {
     try {
-      await qz.websocket.connect({ retries: 1, delay: 1 });
+      conectando ??= qz.websocket.connect({ retries: 1, delay: 1 }).finally(() => (conectando = null));
+      await conectando;
     } catch {
       throw new Error(MSG_QZ_OFF);
     }

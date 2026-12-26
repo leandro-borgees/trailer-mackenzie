@@ -10,6 +10,7 @@ import type { DadosCaixa } from "@/lib/caixa/dados";
 import { buscarPedidosAdminSupabase, registrarMotivoCancelamento } from "@/lib/data/pedidos-actions";
 import { formatDataHora, formatMoney } from "@/lib/format";
 import { imprimirComanda } from "@/lib/impressao/comanda";
+import { NotaDaVenda } from "../fiscal/Emissao";
 import { numeroDigitado } from "@/lib/numero";
 import { clienteRepetido } from "@/lib/duplicados";
 import { createClient } from "@/lib/supabase/client";
@@ -139,6 +140,7 @@ function Vender({ lojaId, lojaSlug, nomeLoja, d, produtos, ocupado, executar, se
   }
 
   const [ultima, setUltima] = useState<string | null>(null);
+  const [ultimaEntrega, setUltimaEntrega] = useState(false);
   async function imprimir(id: string) {
     const pedido = (await buscarPedidosAdminSupabase(lojaId)).find((p) => p.id === id);
     if (pedido) await imprimirComanda(pedido, nomeLoja);
@@ -194,12 +196,8 @@ function Vender({ lojaId, lojaSlug, nomeLoja, d, produtos, ocupado, executar, se
       const { data } = await createClient().from("pedidos").select("id").eq("balcao_chave", chave).maybeSingle();
       if (data) {
         setUltima(data.id);
-        // mesma preferência da tela de Pedidos; marca como impresso para ela não repetir
-        if (!args.p_entregue && localStorage.getItem(`trailler:autoimprimir:${lojaSlug}`) === "1") {
-          const impressos: string[] = JSON.parse(localStorage.getItem(`trailler:impressos:${lojaSlug}`) ?? "[]");
-          localStorage.setItem(`trailler:impressos:${lojaSlug}`, JSON.stringify([...impressos, data.id].slice(-200)));
-          await imprimir(data.id);
-        }
+        // a impressão automática (AutoImpressao) cuida da comanda
+        setUltimaEntrega(!!args.p_entrega);
       }
     }
     tentativa.current = null;
@@ -357,6 +355,7 @@ function Vender({ lojaId, lojaSlug, nomeLoja, d, produtos, ocupado, executar, se
           </label>
         )}
         {ultima && <Button variant="outline" className="min-h-11 w-full" onClick={() => imprimir(ultima)}>Imprimir comanda da última venda</Button>}
+        {ultima && !ultimaEntrega && <NotaDaVenda key={ultima} slug={lojaSlug} pedidoId={ultima} />}
         <Button className="min-h-11 w-full" disabled={ocupado || !d.sessao || itens.length === 0} onClick={vender}>
           {ocupado ? "Registrando..." : `Registrar venda · ${formatMoney(total)}`}
         </Button>

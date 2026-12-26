@@ -112,30 +112,13 @@ function estadoSla(p: PedidoAdmin, agora: number) {
   return { tom: razao > 0.7 ? ("atencao" as const) : ("ok" as const), texto: `${Math.max(minutos(fim - agora), 1)} min restantes`, razao };
 }
 
-const MAX_IMPRESSOS_GUARDADOS = 200;
 const MAX_CONCLUIDOS_NO_QUADRO = 30;
 
-function lerLista(chave: string): string[] {
-  try {
-    const bruto = localStorage.getItem(chave);
-    return bruto ? (JSON.parse(bruto) as string[]) : [];
-  } catch {
-    return [];
-  }
-}
-
-/** Imprime sozinho cada pedido novo que entra em preparo, neste aparelho.
- * Desligado por padrão; a escolha e os pedidos já impressos ficam no
- * localStorage (por loja) pra não repetir a comanda ao recarregar a tela. */
-function useAutoImpressao(
-  lojaSlug: string,
-  nomeLoja: string,
-  pedidos: PedidoAdmin[],
-) {
+/** Liga e desliga a impressão automática deste aparelho; quem imprime é o AutoImpressao,
+ * no layout da Gestão, em qualquer tela. */
+function useAutoImpressao(lojaSlug: string) {
   const chaveAuto = `trailler:autoimprimir:${lojaSlug}`;
-  const chaveImpressos = `trailler:impressos:${lojaSlug}`;
   const [ativo, setAtivo] = useState(false);
-  const primeiraCarga = useRef(true);
 
   useEffect(() => {
     try {
@@ -147,38 +130,6 @@ function useAutoImpressao(
       // localStorage indisponível: segue desligado.
     }
   }, [chaveAuto]);
-
-  useEffect(() => {
-    const emPreparo = pedidos.filter(
-      (p) => p.status === "em_preparo" || p.status === "recebido",
-    );
-    const impressos = new Set(lerLista(chaveImpressos));
-
-    // na primeira carga só marca o que já existe como "visto" — não reimprime
-    // a fila inteira toda vez que abrem a tela.
-    if (primeiraCarga.current) {
-      primeiraCarga.current = false;
-      emPreparo.forEach((p) => impressos.add(p.id));
-    } else if (ativo) {
-      emPreparo
-        .filter((p) => !impressos.has(p.id))
-        .forEach((p) => {
-          impressos.add(p.id);
-          imprimirComanda(p, nomeLoja);
-        });
-    } else {
-      emPreparo.forEach((p) => impressos.add(p.id));
-    }
-
-    try {
-      localStorage.setItem(
-        chaveImpressos,
-        JSON.stringify([...impressos].slice(-MAX_IMPRESSOS_GUARDADOS)),
-      );
-    } catch {
-      // sem persistência: no pior caso reimprime após recarregar.
-    }
-  }, [pedidos, ativo, nomeLoja, chaveImpressos]);
 
   function alternar(valor: boolean) {
     setAtivo(valor);
@@ -320,7 +271,7 @@ export function AdminPedidosView({
   useEffect(() => {
     if (atalho === "atencao") secaoAtencao.current?.scrollIntoView({ block: "center" });
   }, [atalho]);
-  const autoImpressao = useAutoImpressao(lojaSlug, nomeLoja, pedidos);
+  const autoImpressao = useAutoImpressao(lojaSlug);
 
   // "há X min" atualiza sozinho sem precisar recarregar a tela
   useEffect(() => {
