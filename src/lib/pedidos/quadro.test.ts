@@ -129,3 +129,11 @@ describe("lembreteEmbalagem", () => {
     expect(lembreteEmbalagem(pedido({ itens: [item("X-Salada"), item("Batata média")] }))).toBeNull();
   });
 });
+
+it("a pagar na entrega espera o aceite em novos; depois de aceito segue o fluxo normal", () => {
+  const p = { status: "recebido", tipo_entrega: "retirada", origem: "proprio", origem_dados: null, entrega_status: null, recebimento_pendente: true } as const;
+  expect(etapaDoPedido(p)).toBe("novos");
+  expect(etapaDoPedido({ ...p, status: "em_preparo" })).toBe("preparo");
+  expect(etapaDoPedido({ ...p, recebimento_pendente: false })).toBe("preparo");
+});
+

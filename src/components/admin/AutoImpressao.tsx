@@ -19,7 +19,7 @@ export function AutoImpressao({ lojaId, lojaSlug, nomeLoja }: { lojaId: string; 
     const chaveImpressos = `trailler:impressos:${lojaSlug}`;
 
     async function olhar() {
-      const { data, error } = await createClient().from("pedidos").select("id").eq("loja_id", lojaId).in("status", ["recebido", "em_preparo"]);
+      const { data, error } = await createClient().from("pedidos").select("id, status, recebimento_pendente").eq("loja_id", lojaId).in("status", ["recebido", "em_preparo"]);
       if (error || !data) return;
       let vistos: string[] = [];
       let ligado = false;
@@ -29,7 +29,9 @@ export function AutoImpressao({ lojaId, lojaSlug, nomeLoja }: { lojaId: string; 
       } catch {
         return; // sem localStorage não há como saber o que já saiu
       }
-      const r = novosParaImprimir(data.map((p) => p.id as string), vistos, primeira.current, ligado);
+      // a pagar na entrega só sai na impressora depois do aceite
+      const prontos = data.filter((p) => !(p.status === "recebido" && p.recebimento_pendente));
+      const r = novosParaImprimir(prontos.map((p) => p.id as string), vistos, primeira.current, ligado);
       primeira.current = false;
       const pedidos = r.imprimir.length ? await buscarPedidosAdminSupabase(lojaId) : [];
       // marca antes de imprimir: falha de impressora não vira comanda repetida

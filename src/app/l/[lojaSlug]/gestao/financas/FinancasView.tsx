@@ -1,5 +1,6 @@
 "use client";
 
+import { ROTULO_NA_ENTREGA } from "@/lib/pagamento/na-entrega";
 import { useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { Download } from "lucide-react";
@@ -19,7 +20,7 @@ import { INICIO_DE_TUDO, Periodo } from "./Periodo";
 import { ResumoCanal } from "./ResumoCanal";
 
 const MESES_ABREV = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
-const metodoLabel: Record<string, string> = { pix: "Pix", debito: "Débito", credito: "Crédito", dinheiro: "Dinheiro", fiado: "Fiado", misto: "Dividido" };
+const metodoLabel: Record<string, string> = { ...ROTULO_NA_ENTREGA, pix: "Pix", debito: "Débito", credito: "Crédito", dinheiro: "Dinheiro", fiado: "Fiado", misto: "Dividido" };
 const situacaoDe = (status: string) => (status === "cancelado" ? "Cancelada" : "Aprovada");
 const metodoDe = (t: Transacao) => (t.metodo ? (metodoLabel[t.metodo] ?? t.metodo) : t.gateway);
 const codigoDe = (t: Transacao) => `#${t.codigo ?? t.pedido_id.slice(0, 8)}`;

@@ -1,3 +1,4 @@
+import { ROTULO_NA_ENTREGA, textoCobrar } from "@/lib/pagamento/na-entrega";
 import { formatDataHora, formatHora, formatMoney, formatNomeItemPedido } from "@/lib/format";
 import { CONFIG_PADRAO, lerConfigImpressaoAtual, lerImpressoraQz, slugAtual, type ConfigImpressao } from "@/lib/impressao/config";
 import { montarComandaEscPos } from "@/lib/impressao/escpos";
@@ -7,7 +8,7 @@ import type { PedidoAdmin } from "@/lib/types";
 import { ehEntregaPropria, formatarEndereco } from "@/lib/entrega/pedido";
 import { textoCupom } from "@/lib/integracoes/cupom";
 
-const metodoLabel: Record<string, string> = { pix: "Pix", debito: "Débito", credito: "Crédito", dinheiro: "Dinheiro", fiado: "Fiado", misto: "Dividido" };
+const metodoLabel: Record<string, string> = { ...ROTULO_NA_ENTREGA, pix: "Pix", debito: "Débito", credito: "Crédito", dinheiro: "Dinheiro", fiado: "Fiado", misto: "Dividido" };
 
 /** Escapa texto vindo do cliente (nome, observações) antes de virar HTML —
  * a comanda é montada como HTML e aberta num iframe do mesmo domínio. */
@@ -86,7 +87,8 @@ export function montarComandaHtml(pedido: PedidoAdmin, nomeLoja: string, config:
   ${obsPedido}
   <div class="linha"></div>
   <div class="total"><span>TOTAL</span><span>${formatMoney(pedido.valor_total)}</span></div>
-  <div>${externo ? "" : dados?.a_receber ? "<b>RECEBER NA ENTREGA</b> · " : "Pago via "}${escaparHtml(pagamento)}</div>${dados?.a_receber && Number(dados.troco ?? 0) > 0 ? `<div><b>Levar troco: ${formatMoney(Number(dados.troco))}</b></div>` : ""}`;
+  <div>${pedido.recebimento_pendente ? `<b>${escaparHtml(textoCobrar(pedido.valor_total, pedido.pagamento_metodo, pedido.troco_para, formatMoney))}</b>` : ""}</div>
+  <div>${pedido.recebimento_pendente ? "" : externo ? "" : dados?.a_receber ? "<b>RECEBER NA ENTREGA</b> · " : "Pago via "}${pedido.recebimento_pendente ? "" : escaparHtml(pagamento)}</div>${dados?.a_receber && Number(dados.troco ?? 0) > 0 ? `<div><b>Levar troco: ${formatMoney(Number(dados.troco))}</b></div>` : ""}`;
 
   return `<!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><title>Pedido ${codigo}</title>

@@ -35,7 +35,7 @@ function numeros(lista: PedidoAdmin[]): NumerosDoDia {
 export function resumoDoDia(pedidos: PedidoAdmin[], agora: number) {
   const hojeStr = dataSP(new Date(agora));
   const ontemStr = dataSP(new Date(agora - DIA));
-  const pagos = pedidos.filter((p) => p.status !== "cancelado" && p.status !== "aguardando_pagamento");
+  const pagos = pedidos.filter((p) => p.status !== "cancelado" && p.status !== "aguardando_pagamento" && !p.recebimento_pendente);
   const hoje = pagos.filter((p) => dataSP(new Date(p.criado_em)) === hojeStr);
   const ontem = pagos.filter((p) => dataSP(new Date(p.criado_em)) === ontemStr);
   const ontemAteAgora = ontem.filter((p) => Date.parse(p.criado_em) <= agora - DIA);

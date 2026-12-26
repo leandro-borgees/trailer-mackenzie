@@ -162,7 +162,7 @@ export interface Pedido {
   cupom_desconto?: number | null;
   valor_total: number;
   pagamento_gateway: string;
-  pagamento_metodo: "pix" | "debito" | "credito" | "dinheiro" | "fiado" | "misto" | null;
+  pagamento_metodo: "pix" | "debito" | "credito" | "dinheiro" | "fiado" | "misto" | import("@/lib/pagamento/na-entrega").FormaNaEntrega | null;
   pagamento_referencia: string | null;
   criado_em: string;
   atualizado_em: string;
@@ -221,4 +221,7 @@ export interface PedidoAdmin extends PedidoComItens {
   sem_cobertura?: string[];
   cliente_nome: string;
   cliente_celular?: string | null;
+  /** pagar na entrega (migration 2027-01-10): ainda não recebido */
+  recebimento_pendente?: boolean;
+  troco_para?: number | null;
 }

@@ -73,7 +73,7 @@ function Pedido({ pedido: p }: { pedido: PedidoComItens }) {
     status: p.status,
     entrega,
     entregaStatus: p.entrega_status,
-    semEstoque: semEstoque(p),
+    semEstoque: semEstoque(p), aguardandoAceite: p.status === "recebido" && !!(p as { recebimento_pendente?: boolean }).recebimento_pendente,
   });
   const taxa = entrega ? Number(p.taxa_entrega ?? 0) : 0;
   const acompanhar = !encerrado(p) && !semPagar(p);

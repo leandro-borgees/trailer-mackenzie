@@ -2,6 +2,7 @@
 // abrir a janela de impressão do navegador. Mesmo conteúdo/opções da
 // pré-visualização em HTML (ver comanda.ts), só que renderizado pra
 // impressora térmica.
+import { ROTULO_NA_ENTREGA } from "@/lib/pagamento/na-entrega";
 import ReceiptPrinterEncoder from "@point-of-sale/receipt-printer-encoder";
 import { formatDataHora, formatHora, formatMoney, formatNomeItemPedido } from "@/lib/format";
 import { CONFIG_PADRAO, type ConfigImpressao } from "@/lib/impressao/config";
@@ -10,7 +11,7 @@ import type { PedidoAdmin } from "@/lib/types";
 import { ehEntregaPropria, formatarEndereco } from "@/lib/entrega/pedido";
 import { textoCupom } from "@/lib/integracoes/cupom";
 
-const metodoLabel: Record<string, string> = { pix: "Pix", debito: "Débito", credito: "Crédito", dinheiro: "Dinheiro", fiado: "Fiado", misto: "Dividido" };
+const metodoLabel: Record<string, string> = { ...ROTULO_NA_ENTREGA, pix: "Pix", debito: "Débito", credito: "Crédito", dinheiro: "Dinheiro", fiado: "Fiado", misto: "Dividido" };
 
 // tira caracteres de controle: nome/observação vêm do cliente e não podem
 // injetar comando na impressora.

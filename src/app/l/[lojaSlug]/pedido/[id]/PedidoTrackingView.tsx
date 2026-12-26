@@ -23,6 +23,7 @@ import { AvisoDoPedido, RastreioEntrega } from "./RastreioEntrega";
 import { PagarPedido } from "./PagarPedido";
 import { AvaliarPedido } from "@/components/cliente/AvaliarPedido";
 import { entregaIfoodAtiva, rotuloEntregaIfood } from "@/lib/ifood/shipping-tipos";
+import { ROTULO_NA_ENTREGA, type FormaNaEntrega } from "@/lib/pagamento/na-entrega";
 
 const mensagens: Record<string, string> = {
   aguardando_pagamento: "Aguardando o pagamento.",
@@ -103,9 +104,11 @@ export function PedidoTrackingView({
   }, [pedidoInicial.id]);
 
   const entrega = ehEntregaPropria(pedido);
+  const aPagar = pedido as { recebimento_pendente?: boolean; troco_para?: number | null };
+  const aguardandoAceite = pedido.status === "recebido" && !!aPagar.recebimento_pendente;
   const aCaminho = entrega && pedido.entrega_status === "a_caminho";
   const pronto = pedido.status === "finalizado";
-  const { rotulo, situacao } = situacaoDoPedido({ status: pedido.status, entrega, entregaStatus: pedido.entrega_status, semEstoque });
+  const { rotulo, situacao } = situacaoDoPedido({ status: pedido.status, entrega, entregaStatus: pedido.entrega_status, semEstoque, aguardandoAceite });
   const cor = COR_SITUACAO[situacao];
   const taxaEntrega = entrega ? Number(pedido.taxa_entrega ?? 0) : 0;
   const previsao = pedido.status === "em_preparo" && pedido.pronto_estimado_em;
@@ -114,9 +117,11 @@ export function PedidoTrackingView({
   const whatsapp = linkWhatsapp(telefone, `Olá! Sobre o meu pedido #${numero} em ${nomeLoja}.`);
   const horarios = pedido as { pronto_em?: string | null; saiu_em?: string | null; concluido_em?: string | null };
   // só afirma pagamento quando o pedido já passou dele
-  const pago = !cancelado && (pedido.status !== "aguardando_pagamento" || semEstoque);
+  const pago = !cancelado && !aPagar.recebimento_pendente && (pedido.status !== "aguardando_pagamento" || semEstoque);
   const selo = pago && pedido.pagamento_metodo ? ({ pix: "Pix confirmado", credito: "Crédito confirmado", debito: "Débito confirmado" } as Record<string, string>)[pedido.pagamento_metodo] ?? null : null;
-  const frase = pronto
+  const frase = aguardandoAceite
+    ? "Pedido enviado. Falta a loja aceitar."
+    : pronto
     ? entrega
       ? aCaminho
         ? "Seu pedido saiu para entrega!"
@@ -138,7 +143,7 @@ export function PedidoTrackingView({
 
         {recemFeito && (pedido.status === "recebido" || pedido.status === "em_preparo") && (
           <p role="status" className="mx-4 mb-3 rounded-mv bg-sit-pronto-suave px-4 py-3 text-[0.9rem] font-bold text-sit-pronto lg:mx-6">
-            ✓ Pedido confirmado! Total de {formatMoney(pedido.valor_total)}.
+            ✓ Pedido {aguardandoAceite ? "enviado" : "confirmado"}! Total de {formatMoney(pedido.valor_total)}.
           </p>
         )}
 
@@ -163,7 +168,14 @@ export function PedidoTrackingView({
                 </p>
               )}
               {textoEstorno && <p className="mt-2 text-[0.85rem] text-ink-soft">{textoEstorno}</p>}
-              {!cancelado && !semEstoque && (
+              {aPagar.recebimento_pendente && !cancelado && (
+                <p className="mt-2 text-[0.95rem] font-extrabold">
+                  Você paga {entrega ? "na entrega" : "na retirada"}: {formatMoney(pedido.valor_total)}
+                  {pedido.pagamento_metodo ? ` · ${ROTULO_NA_ENTREGA[pedido.pagamento_metodo as FormaNaEntrega] ?? ""}` : ""}
+                  {aPagar.troco_para ? ` · troco para ${formatMoney(Number(aPagar.troco_para))}` : ""}
+                </p>
+              )}
+              {!cancelado && !semEstoque && !aguardandoAceite && (
                 <div className="mt-3">
                   <Timeline
                     status={pedido.status}

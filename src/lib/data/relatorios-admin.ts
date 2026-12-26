@@ -11,7 +11,7 @@ interface LinhaPedido {
   valor_total: number | string;
   criado_em: string;
   origem: "proprio" | "ifood" | "99food" | "keeta" | "balcao";
-  pagamento_metodo: "pix" | "debito" | "credito" | "dinheiro" | "fiado" | "misto" | null;
+  pagamento_metodo: "pix" | "debito" | "credito" | "dinheiro" | "fiado" | "misto" | import("@/lib/pagamento/na-entrega").FormaNaEntrega | null;
   cliente_id: string | null;
   integracao_id: string | null;
   tipo_entrega: string | null;
@@ -37,6 +37,7 @@ export async function getPedidosParaRelatorio(lojaId: string): Promise<PedidoRel
       )
       .eq("loja_id", lojaId)
       .in("status", STATUS_PAGOS)
+      .eq("recebimento_pendente", false)
       .gte("criado_em", inicio.toISOString())
       .order("criado_em", { ascending: false })
       .range(de, de + PAGINA - 1);

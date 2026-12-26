@@ -9,7 +9,7 @@ interface PedidoRow {
   status: StatusPedido;
   valor_total: number;
   pagamento_gateway: string;
-  pagamento_metodo: "pix" | "debito" | "credito" | "dinheiro" | "fiado" | "misto" | null;
+  pagamento_metodo: "pix" | "debito" | "credito" | "dinheiro" | "fiado" | "misto" | import("@/lib/pagamento/na-entrega").FormaNaEntrega | null;
   pagamento_referencia: string | null;
   criado_em: string;
   atualizado_em: string;

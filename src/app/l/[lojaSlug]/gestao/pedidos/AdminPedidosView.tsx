@@ -446,8 +446,13 @@ export function AdminPedidosView({
   }
 
   /** Próximo passo do pedido, conforme a etapa e o canal (null = nada a fazer aqui). */
-  function proximoPasso(p: PedidoAdmin): { rotulo: string; variante: ButtonProps["variant"]; executar: () => void } | null {
-    switch (etapaDoPedido(p)) {
+  function proximoPasso(p: PedidoAdmin): { rotulo: string; variante: ButtonProps["variant"]; executar: () => void; abrePedido?: boolean } | null {
+    const etapa = etapaDoPedido(p);
+    // a receber: o banco não deixa concluir antes do recebimento, que é registrado no detalhe
+    if (p.recebimento_pendente && (etapa === "entrega" || (etapa === "pronto" && !temEtapaDeEntrega(p)))) {
+      return { rotulo: "Receber pagamento", variante: "concluir", abrePedido: true, executar: () => {} };
+    }
+    switch (etapa) {
       case "novos":
         return { rotulo: "Aceitar pedido", variante: "aceitar", executar: () => onAvancar(p.id, "em_preparo") };
       case "preparo":
@@ -498,7 +503,7 @@ export function AdminPedidosView({
     const passo = proximoPasso(p);
     if (!passo || operacoes[p.id]?.estado === "falhou") return null;
     return (
-      <Button variant={passo.variante} className={cn("font-extrabold", className)} disabled={enviando(p)} onClick={passo.executar}>
+      <Button variant={passo.variante} className={cn("font-extrabold", className)} disabled={enviando(p)} onClick={passo.abrePedido ? () => abrir(p.id) : passo.executar}>
         {enviando(p) ? (
           <>
             <Loader2 className="animate-spin" /> Enviando…
@@ -541,7 +546,7 @@ export function AdminPedidosView({
       const tecla = e.key.toLowerCase();
       if (tecla === "n" && aberto && !e.repeat && !operacoes[aberto.id] && !cancelando && !recusando) {
         const passo = proximoPasso(aberto);
-        if (passo) {
+        if (passo && !passo.abrePedido) {
           passo.executar();
           fecharDetalhe();
         }

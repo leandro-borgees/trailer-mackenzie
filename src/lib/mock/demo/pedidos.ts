@@ -63,6 +63,7 @@ function listaDemo(): PedidoAdmin[] {
     pedido("a1f08458", 4, [["Cheeseburger Bacon", 2, 31]], { status: "recebido", origem: "99food", cliente_id: null, origem_codigo: "8458", cliente_nome: "Mariana Costa", integracao_id: "conta-99", origem_dados: { tipo: "entrega", pagamento: "Pago no app" } }),
     // Em preparo: no prazo, atrasado, com observação e disputa
     pedido("b2e18451", 7, [["Bacon Burger", 1, 38.9, "Sem cebola"]], { ...ifood("entrega", "a", "8451"), cliente_nome: "Rafael Martins", pronto_estimado_em: daqui(13) }),
+    pedido("f7a18459", 1, [["Cheeseburger Clássico", 2, 32.9]], { status: "recebido", recebimento_pendente: true, pagamento_gateway: "na_entrega", pagamento_metodo: "dinheiro", troco_para: 100, cliente_nome: "Rafael Nunes" }),
     pedido("c3d28452", 33, [["Duplo Cheddar", 1, 44.9], ["Suco Natural", 2, 9.9]], { cliente_nome: "Carla Mendes", pronto_estimado_em: ha(13), pagamento_metodo: "credito" }),
     pedido("d4c38454", 6, [["Cheeseburger Clássico", 1, 32.9]], { ...ifood("retirada", "b", "8454"), cliente_nome: "Bruno Almeida", pronto_estimado_em: daqui(9) }),
     pedido("e5b48455", 11, [["Frango Grill", 2, 27.9]], { cliente_id: perfilMock.id, cliente_nome: "Camila Rocha", tipo_entrega: "entrega", entrega_status: "aguardando_despacho", endereco_entrega: endereco, taxa_entrega: 7, distancia_km: 2.3, pronto_estimado_em: daqui(8) }),

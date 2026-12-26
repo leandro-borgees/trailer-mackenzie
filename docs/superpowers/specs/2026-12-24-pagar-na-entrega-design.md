@@ -38,5 +38,6 @@ Jogar o pedido em `em_preparo` sem pagamento contaria receita que não existe.
 - O `maquininha` do modelo acima vira um valor por forma: `dinheiro`, `debito_entrega`, `credito_entrega`, `vr_alelo`, `va_alelo`, `vr_pluxee`, `va_pluxee`, `ticket`.
 - A loja escolhe quais aceita (proposta: lista em `loja_config`, todas desmarcadas por padrão).
 
-## Decisões em aberto
-O pedido a receber vai direto para a cozinha ou espera a loja aceitar? (recomendado: esperar). Valor máximo por loja: opcional.
+## Decidido e construído (26/12)
+- Aceite antes de preparar: opção de cada loja (`na_entrega_aceite`, padrão ligado).
+- Implementado em `migrations-pendentes/2027-01-10_pagar_na_entrega.sql` (nomes finais: `na_entrega_formas`, `recebimento_pendente`, RPCs `pedido_confirmar_na_entrega` e `pedido_registrar_recebimento`); onde o modelo acima diverge, vale a migration.

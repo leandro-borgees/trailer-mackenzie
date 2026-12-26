@@ -3,6 +3,8 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { cobrarPedido } from "@/lib/pagamento/cobrar-pedido";
 import { getConfiguracaoPagamentoSecreta, lojaRecebePagamento } from "@/lib/pagamento/configuracao";
+import { ehFormaNaEntrega, mensagemNaEntrega, type FormaNaEntrega } from "@/lib/pagamento/na-entrega";
+import { lerNaEntrega } from "@/lib/pagamento/na-entrega-config";
 import { obterOuCriarClienteMercadoPago, salvarCartaoMercadoPago } from "@/lib/pagamento/mercadopago-clientes";
 import { celularValido, emailValido } from "@/lib/validacao";
 import { emailDoPagador } from "@/lib/auth/convidado";
@@ -80,7 +82,9 @@ interface CorpoRequisicao {
   lojaId: string;
   itens: ItemPedidoInput[];
   entrega?: EntregaInput | null;
-  metodo: MetodoPagamento;
+  metodo: MetodoPagamento | FormaNaEntrega;
+  // só dinheiro: troco para quanto
+  troco?: number;
   cpf: string;
   cartao?: { criptografado: string; parcelas: number; bandeira?: string; salvo?: boolean };
   // desconto que o cliente viu; o valor de verdade é calculado no banco
@@ -140,13 +144,16 @@ export async function POST(request: Request) {
   if (!Array.isArray(corpo.itens) || corpo.itens.length === 0) {
     return NextResponse.json({ error: "Carrinho vazio ou inválido." }, { status: 400 });
   }
-  if (!["pix", "debito", "credito"].includes(corpo.metodo)) {
+  // pago na entrega ou retirada: a loja recebe, o gateway não entra
+  const naEntrega = ehFormaNaEntrega(corpo.metodo) ? corpo.metodo : null;
+  const metodoOnline = naEntrega ? "pix" : (corpo.metodo as MetodoPagamento);
+  if (!naEntrega && !["pix", "debito", "credito"].includes(corpo.metodo)) {
     return NextResponse.json({ error: "Método de pagamento inválido." }, { status: 400 });
   }
   if (corpo.cartao?.bandeira !== undefined && !/^[a-z0-9_]{2,30}$/.test(corpo.cartao.bandeira)) {
     return NextResponse.json({ error: "Bandeira do cartão inválida." }, { status: 400 });
   }
-  if (corpo.metodo !== "pix" && !corpo.cartao?.criptografado) {
+  if (metodoOnline !== "pix" && !corpo.cartao?.criptografado) {
     return NextResponse.json({ error: "Dados do cartão ausentes." }, { status: 400 });
   }
 
@@ -159,7 +166,11 @@ export async function POST(request: Request) {
   if (erroLoja || !loja) return NextResponse.json({ error: "Loja inválida ou inativa." }, { status: 400 });
 
   // antes de criar o pedido: sem pagamento configurado ele ficaria preso em "aguardando_pagamento"
-  if (!(await lojaRecebePagamento(loja.id))) {
+  if (naEntrega) {
+    if (!(await lerNaEntrega(loja.id)).formas.includes(naEntrega)) {
+      return NextResponse.json({ error: mensagemNaEntrega("forma_indisponivel") }, { status: 409 });
+    }
+  } else if (!(await lojaRecebePagamento(loja.id))) {
     return NextResponse.json({ error: "Esta loja ainda não está recebendo pagamentos pelo site." }, { status: 409 });
   }
 
@@ -246,7 +257,7 @@ export async function POST(request: Request) {
       p_loja_id: loja.id,
       p_itens: itensRpc,
       p_gateway: GATEWAY,
-      p_metodo: corpo.metodo,
+      p_metodo: metodoOnline,
       p_entrega: enderecoEntrega,
       p_taxa: cotacao.taxa,
       p_distancia: cotacao.distancia_km,
@@ -263,7 +274,7 @@ export async function POST(request: Request) {
     pedidoId = r.data;
     erroPedido = r.error;
   } else {
-    const r = await supabase.rpc("criar_pedido", { p_loja_id: loja.id, p_itens: itensRpc, p_gateway: GATEWAY, p_metodo: corpo.metodo });
+    const r = await supabase.rpc("criar_pedido", { p_loja_id: loja.id, p_itens: itensRpc, p_gateway: GATEWAY, p_metodo: metodoOnline });
     pedidoId = r.data;
     erroPedido = r.error;
   }
@@ -287,6 +298,17 @@ export async function POST(request: Request) {
     return NextResponse.json({ codigo: "preco_mudou", error: "Os preços mudaram. Confira o carrinho e o novo total antes de pagar. Nada foi cobrado." }, { status: 409 });
   }
 
+  if (naEntrega) {
+    const troco = typeof corpo.troco === "number" && Number.isFinite(corpo.troco) ? corpo.troco : null;
+    const { error } = await createServiceRoleClient().rpc("pedido_confirmar_na_entrega", { p_id: pedidoId, p_forma: naEntrega, p_troco: troco });
+    if (error) {
+      await descartarPedido(pedidoId);
+      return NextResponse.json({ error: mensagemNaEntrega(error.message) }, { status: 409 });
+    }
+    if (enderecoEntrega) salvarEndereco(supabase, user.id, enderecoEntrega).catch((e) => console.error("salvar endereço:", e));
+    return NextResponse.json({ pedidoId, resultado: { tipo: "na_entrega" }, total });
+  }
+
   // cartão salvo: o customer vem do banco, nunca do navegador
   let cartao = corpo.cartao && { criptografado: corpo.cartao.criptografado, parcelas: corpo.cartao.parcelas, bandeira: corpo.cartao.bandeira } as DadosCartao;
   if (cartao && corpo.cartao?.salvo) {
@@ -306,7 +328,7 @@ export async function POST(request: Request) {
       celular: perfil.celular,
       cpf: corpo.cpf,
     },
-    metodo: corpo.metodo,
+    metodo: metodoOnline,
     cartao,
     // o site cria um pedido novo a cada tentativa: a reserva deste pode ser solta
     liberarReservaNaFalha: true,

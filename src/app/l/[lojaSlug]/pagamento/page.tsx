@@ -10,6 +10,8 @@ import { getLojaAberta, getLojaDados, getTempoPreparoMinutos } from "@/lib/data/
 import { viewportCliente } from "@/components/cliente/viewport";
 import { botaoPrincipal } from "@/components/cliente/botoes";
 import { PagamentoClient } from "./PagamentoClient";
+import { FORMAS_NA_ENTREGA, SEM_NA_ENTREGA } from "@/lib/pagamento/na-entrega";
+import { lerNaEntrega } from "@/lib/pagamento/na-entrega-config";
 
 export const viewport = viewportCliente;
 
@@ -18,7 +20,14 @@ export default async function Pagamento({ params }: { params: Promise<{ lojaSlug
   const loja = await getLojaPorSlug(lojaSlug);
   if (!loja) notFound();
 
-  if (isSupabaseConfigured && !(await lojaRecebePagamento(loja.id))) {
+  const online = !isSupabaseConfigured || (await lojaRecebePagamento(loja.id));
+  const naEntrega = modoDemo
+    ? { ...SEM_NA_ENTREGA, formas: FORMAS_NA_ENTREGA.map((f) => f.id) }
+    : isSupabaseConfigured
+      ? await lerNaEntrega(loja.id)
+      : SEM_NA_ENTREGA;
+
+  if (!online && naEntrega.formas.length === 0) {
     return (
       <LojaShell>
         <div className="flex min-h-dvh flex-col items-center justify-center px-7 text-center">
@@ -62,6 +71,8 @@ export default async function Pagamento({ params }: { params: Promise<{ lojaSlug
       lojaSlug={loja.slug}
       mercadoPagoPublicKey={config.mercadoPagoPublicKey}
       entrega={entrega}
+      online={online}
+      naEntrega={naEntrega}
     />
   );
 }

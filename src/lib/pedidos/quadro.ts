@@ -5,7 +5,7 @@ import type { Disputa, PedidoAdmin } from "@/lib/types";
 export type Etapa = "novos" | "preparo" | "pronto" | "entrega";
 
 type Etapavel = Pick<PedidoAdmin, "status" | "tipo_entrega" | "origem" | "origem_dados" | "entrega_status"> &
-  Partial<Pick<PedidoAdmin, "saiu_em" | "entrega_dados">>;
+  Partial<Pick<PedidoAdmin, "saiu_em" | "entrega_dados" | "recebimento_pendente">>;
 
 /** Saída registrada pela loja ou confirmada pelo canal (`saiu_em`). Entregador definido não conta. */
 function saiu(p: Etapavel): boolean {
@@ -15,11 +15,11 @@ function saiu(p: Etapavel): boolean {
 }
 
 /** Coluna do quadro. null = fora da fila (concluído, cancelado ou sem pagamento).
- * Hoje nenhum canal ligado exige aceite (pago já entra em preparo), então nada cai em "novos";
- * "recebido" é status antigo e conta como em preparo. */
+ * Pedido pago já entra em preparo. Ficam em "novos" os que esperam aceite: 99Food manual e a pagar na entrega.
+ * Nos demais, "recebido" é status antigo e conta como em preparo. */
 export function etapaDoPedido(p: Etapavel): Etapa | null {
   // 99Food com aceite manual: fica em "novos" até alguém aceitar.
-  if (p.status === "recebido" && p.origem === "99food") return "novos";
+  if (p.status === "recebido" && (p.origem === "99food" || p.recebimento_pendente)) return "novos";
   if (p.status === "em_preparo" || p.status === "recebido") return "preparo";
   if (p.status === "finalizado") return saiu(p) ? "entrega" : "pronto";
   return null;

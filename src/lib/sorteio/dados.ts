@@ -38,6 +38,7 @@ export async function pedidosDoPeriodo(lojaId: string, inicio: string, fim: stri
       .eq("loja_id", lojaId)
       .eq("origem", "proprio")
       .in("status", STATUS_PAGOS)
+      .eq("recebimento_pendente", false)
       .not("cliente_id", "is", null)
       .gte("criado_em", de)
       .lt("criado_em", ate)

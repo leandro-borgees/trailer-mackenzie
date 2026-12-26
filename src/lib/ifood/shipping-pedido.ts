@@ -11,6 +11,7 @@ export interface PedidoParaEntrega {
   cliente_id: string | null;
   origem: string;
   tipo_entrega: string | null;
+  recebimento_pendente?: boolean;
   status: string;
   entrega_status: string | null;
   endereco_entrega: { cep?: string; logradouro?: string; numero?: string; complemento?: string | null; bairro?: string | null; cidade?: string; uf?: string; referencia?: string | null; lat?: number; lng?: number } | null;
@@ -26,7 +27,7 @@ export interface PedidoParaEntrega {
 export async function lerPedidoParaEntrega(supabase: SupabaseClient, pedidoId: string): Promise<PedidoParaEntrega | null> {
   const { data } = await supabase
     .from("pedidos")
-    .select("id, loja_id, cliente_id, origem, tipo_entrega, status, entrega_status, endereco_entrega, taxa_entrega, pronto_estimado_em, entrega_dados, origem_pedido_id, integracao_id, origem_dados")
+    .select("id, loja_id, cliente_id, origem, tipo_entrega, status, entrega_status, endereco_entrega, taxa_entrega, pronto_estimado_em, entrega_dados, origem_pedido_id, integracao_id, origem_dados, recebimento_pendente")
     .eq("id", pedidoId)
     .maybeSingle();
   return (data as PedidoParaEntrega | null) ?? null;
@@ -53,6 +54,7 @@ function validar(c: Conexao): Conexao {
 /** Pedido do site que já pode chamar entregador: entrega, pago, ainda sem saída. */
 export function podeChamarEntregador(p: PedidoParaEntrega): string | null {
   if (p.origem !== "proprio" || p.tipo_entrega !== "entrega") return "Só pedido de entrega feito pelo site chama o entregador do iFood.";
+  if (p.recebimento_pendente) return "Pedido a pagar na entrega: registre o recebimento antes ou leve com entregador da loja.";
   if (!["em_preparo", "recebido", "finalizado"].includes(p.status)) return "O pedido precisa estar pago e em andamento.";
   if ((p.entrega_status ?? "aguardando_despacho") !== "aguardando_despacho") return "Este pedido já saiu para entrega.";
   const estado = p.entrega_dados?.ifood?.estado;

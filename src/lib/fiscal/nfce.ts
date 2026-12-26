@@ -21,7 +21,7 @@ export type EntradaNfce = {
 };
 export type ResultadoPayload = { ok: true; payload: Record<string, unknown> } | { ok: false; erros: string[] };
 
-const CODIGO: Record<string, string> = { dinheiro: "01", credito: "03", debito: "04", fiado: "05", pix: "99" };
+const CODIGO: Record<string, string> = { dinheiro: "01", credito: "03", debito: "04", fiado: "05", pix: "99", debito_entrega: "04", credito_entrega: "03", va_alelo: "10", va_pluxee: "10", vr_alelo: "11", vr_pluxee: "11" };
 const centavos = (v: number) => Math.round(v * 100);
 
 /** Divide o desconto (em centavos) na proporção dos pesos; o resto vai para o item mais caro. */

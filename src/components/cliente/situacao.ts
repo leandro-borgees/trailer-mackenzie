@@ -20,8 +20,11 @@ export function situacaoDoPedido(p: {
   entregaStatus?: EntregaStatus | null;
   /** pago, mas um item esgotou: a loja decide se atende ou estorna */
   semEstoque?: boolean;
+  /** a pagar na entrega, esperando a loja aceitar */
+  aguardandoAceite?: boolean;
 }): { rotulo: string; situacao: Situacao } {
   if (p.semEstoque) return { rotulo: "Pagamento recebido", situacao: "pendente" };
+  if (p.aguardandoAceite) return { rotulo: "Aguardando a loja aceitar", situacao: "pendente" };
   switch (p.status) {
     case "aguardando_pagamento":
       return { rotulo: "Aguardando pagamento", situacao: "pendente" };

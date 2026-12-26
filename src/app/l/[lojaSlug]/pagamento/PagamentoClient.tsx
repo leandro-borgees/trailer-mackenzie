@@ -29,6 +29,8 @@ import { LoadingDots } from "@/components/ui/LoadingDots";
 import { EntregaSelecao, SELECAO_RETIRADA, type SelecaoEntrega } from "./EntregaSelecao";
 import { CampoCupom } from "./CampoCupom";
 import { DadosConvidado, type Convidado } from "./DadosConvidado";
+import { IconePagamento } from "@/components/cliente/IconePagamento";
+import { ehFormaNaEntrega, FORMAS_NA_ENTREGA, type ConfigNaEntrega, type FormaNaEntrega } from "@/lib/pagamento/na-entrega";
 import { aceitaPedidoSemConta } from "@/lib/auth/convidado";
 
 // ação principal no padrão v2 (degradê, cantos de 11px); os botões compartilhados do cliente seguem intactos
@@ -61,9 +63,12 @@ interface PagamentoClientProps {
   aberta: boolean;
   enderecoRetirada: string | null;
   tempoPreparo: number;
+  /** a loja cobra pelo site (Mercado Pago) */
+  online: boolean;
+  naEntrega: ConfigNaEntrega;
 }
 
-export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entrega, aberta, enderecoRetirada, tempoPreparo }: PagamentoClientProps) {
+export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entrega, aberta, enderecoRetirada, tempoPreparo, online, naEntrega }: PagamentoClientProps) {
   const router = useRouter();
   const { href } = useLoja();
   const { itens, total, quantidadeTotal, limpar, carregado, substituir } = useCarrinho();
@@ -115,7 +120,8 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
   const [pix, setPix] = useState<PixEmAndamento | null>(null);
   const [copiado, setCopiado] = useState(false);
   const [confirmarLimpar, setConfirmarLimpar] = useState(false);
-  const [metodo, setMetodo] = useState<"pix" | "cartao">("pix");
+  const [metodo, setMetodo] = useState<"pix" | "cartao" | FormaNaEntrega>("pix");
+  const [trocoPara, setTrocoPara] = useState("");
   // o formulário do cartão só é criado quando pedido, e depois só fica escondido
   const [cartaoAberto, setCartaoAberto] = useState(false);
   // undefined = ainda buscando; o formulário só monta depois (ver BrickPagamento)
@@ -249,7 +255,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
     if (!selecao.pronta || !aberta) return;
     setErro(null);
     setCartaoAberto(false);
-    setMetodo("pix");
+    setMetodo(online ? "pix" : naEntrega.formas[0]);
     if (modoDemo) {
       setPedirDados(true);
       return;
@@ -339,13 +345,19 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
   // recusado/erro vira exceção pro chamador mostrar) — usado pelo botão de Pix
   // e pelo Brick.
   async function enviarPedido(payload: {
-    metodo: MetodoPagamento;
+    metodo: MetodoPagamento | FormaNaEntrega;
+    troco?: number;
     cpf: string;
     cartao?: { criptografado: string; parcelas: number; bandeira?: string; salvo?: boolean };
   }) {
     // demonstração: a espera do Pix com um código que não é pagável
     if (modoDemo && payload.metodo === "pix") {
       setPix({ pedidoId: "a9999999", qrCodeTexto: "DEMONSTRACAO-CODIGO-PIX-NAO-PAGAVEL", qrCodeImagemUrl: "", total: totalFinal });
+      return;
+    }
+    if (modoDemo && ehFormaNaEntrega(payload.metodo)) {
+      limpar();
+      router.push(href("/pedido/a9999999?novo=1"));
       return;
     }
     if (!isSupabaseConfigured) {
@@ -400,6 +412,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
       body: JSON.stringify({
         ...pedidoBase,
         metodo: payload.metodo,
+        troco: payload.troco,
         cpf: payload.cpf,
         cartao: payload.cartao,
         cupom: cupom && desconto > 0 ? { id: cupom.id, codigo: cupom.codigo, desconto } : undefined,
@@ -429,6 +442,11 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
         qrCodeImagemUrl: dados.resultado.qrCodeImagemUrl,
         total: dados.total,
       });
+      return;
+    }
+    if (dados.resultado.tipo === "na_entrega") {
+      limpar();
+      router.push(href(`/pedido/${dados.pedidoId}?novo=1`));
       return;
     }
     if (dados.resultado.status === "recusado") {
@@ -483,6 +501,25 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
       await enviarPedido({ metodo: "pix", cpf: "" });
     } catch (e) {
       setErro(mensagemDeFalha(e, "Não deu pra gerar o Pix agora. Tente de novo."));
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  const formaNaEntrega = ehFormaNaEntrega(metodo) ? metodo : null;
+  const quando = selecao.modo === "entrega" ? "na entrega" : "na retirada";
+  const troco = trocoPara.trim() ? Number(trocoPara.replace(",", ".")) : null;
+  const trocoInvalido = formaNaEntrega === "dinheiro" && troco !== null && !(troco >= totalFinal);
+  const acimaDoMaximo = naEntrega.valorMax !== null && totalFinal > naEntrega.valorMax;
+
+  async function pedirNaEntrega() {
+    if (!formaNaEntrega || Date.now() - abriuEm.current < 700) return;
+    setErro(null);
+    setEnviando(true);
+    try {
+      await enviarPedido({ metodo: formaNaEntrega, cpf: "", troco: formaNaEntrega === "dinheiro" && troco !== null ? troco : undefined });
+    } catch (e) {
+      setErro(mensagemDeFalha(e, "Não deu pra enviar o pedido agora. Tente de novo."));
     } finally {
       setEnviando(false);
     }
@@ -544,7 +581,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
   const vazio = itens.length === 0;
   const resumo = etapa === "resumo";
   const opcaoMetodo = (ativo: boolean) =>
-    cn("flex min-h-16 items-center gap-3 rounded-mv border bg-card px-3.5 py-3 text-left", ativo ? "border-acao ring-1 ring-acao" : "border-line");
+    cn("flex min-h-16 min-w-0 items-center gap-2 rounded-mv border bg-card px-2.5 py-2.5 text-left", ativo ? "border-acao ring-1 ring-acao" : "border-line");
 
   const totais = (
     <div className={cn(painel, "p-4")}>
@@ -697,35 +734,68 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
               <div className={cn(painel, "p-4")}>
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
                   <h2 className="font-display text-[1.1rem]">Forma de pagamento</h2>
-                  <span className="rounded-md bg-acao-suave px-2.5 py-1 text-xs font-bold text-sit-entrega">Mercado Pago</span>
+                  {online && <span className="rounded-md bg-acao-suave px-2.5 py-1 text-xs font-bold text-sit-entrega">Mercado Pago</span>}
                 </div>
-                <div role="radiogroup" aria-label="Forma de pagamento" className="grid grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] gap-2">
-                  {(
-                    [
-                      { id: "pix", titulo: "Pix", sub: "confirma na hora" },
-                      { id: "cartao", titulo: "Cartão", sub: "de crédito" },
-                    ] as const
-                  ).map((o) => (
-                    <button
-                      key={o.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={metodo === o.id}
-                      onClick={() => {
-                        setMetodo(o.id);
-                        setErro(null);
-                        if (o.id === "cartao") setCartaoAberto(true);
-                      }}
-                      className={opcaoMetodo(metodo === o.id)}
-                    >
-                      <span aria-hidden className={cn("h-5 w-5 flex-none rounded-full border bg-card", metodo === o.id ? "border-[6px] border-acao" : "border-campo")} />
-                      <span>
-                        <span className="block text-[0.95rem] font-extrabold">{o.titulo}</span>
-                        <span className="block text-[0.78rem] text-ink-soft">{o.sub}</span>
-                      </span>
-                    </button>
-                  ))}
+                <div role="radiogroup" aria-label="Forma de pagamento">
+                  {[
+                    { titulo: "Pagar agora", opcoes: online ? ([{ id: "pix", titulo: "Pix", sub: "confirma na hora" }, { id: "cartao", titulo: "Cartão", sub: "de crédito" }] as const) : [] },
+                    { titulo: `Pagar ${quando}`, opcoes: FORMAS_NA_ENTREGA.filter((f) => naEntrega.formas.includes(f.id)) },
+                  ]
+                    .filter((g) => g.opcoes.length > 0)
+                    .map((g) => (
+                      <div key={g.titulo} className="mt-3 first:mt-0">
+                        {naEntrega.formas.length > 0 && <p className="mb-2 text-[0.85rem] font-extrabold text-ink-soft">{g.titulo}</p>}
+                        <div className="grid grid-cols-2 gap-2">
+                          {g.opcoes.map((o) => (
+                            <button
+                              key={o.id}
+                              type="button"
+                              role="radio"
+                              aria-checked={metodo === o.id}
+                              onClick={() => {
+                                setMetodo(o.id);
+                                setErro(null);
+                                if (o.id === "cartao") setCartaoAberto(true);
+                              }}
+                              className={opcaoMetodo(metodo === o.id)}
+                            >
+                              <IconePagamento forma={o.id} />
+                              <span className="min-w-0">
+                                <span className="block text-[0.95rem] font-extrabold">{o.titulo}</span>
+                                <span className="block text-[0.78rem] text-ink-soft">{o.sub}</span>
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
                 </div>
+
+                {formaNaEntrega && (
+                  <div className="mt-3 rounded-mv border border-line bg-coluna px-3.5 py-3">
+                    {formaNaEntrega === "dinheiro" && (
+                      <label className="mb-2 block text-[0.85rem] font-bold">
+                        Troco para quanto? <span className="font-normal text-ink-soft">(deixe vazio se não precisar)</span>
+                        <input
+                          value={trocoPara}
+                          onChange={(e) => setTrocoPara(e.target.value.replace(/[^\d,.]/g, ""))}
+                          inputMode="decimal"
+                          placeholder="Ex.: 100"
+                          aria-invalid={trocoInvalido}
+                          className="mt-1 block min-h-11 w-full rounded-lg border border-campo bg-card px-3 text-[1rem]"
+                        />
+                      </label>
+                    )}
+                    {trocoInvalido && <p className="mb-2 text-[0.82rem] font-bold text-sit-erro">O valor precisa ser maior que o total.</p>}
+                    <p className="text-[0.82rem] text-ink-soft">
+                      {acimaDoMaximo
+                        ? `Pagamento ${quando} só até ${formatMoney(naEntrega.valorMax!)}. Pague agora pelo site.`
+                        : naEntrega.aceite
+                          ? "A loja precisa aceitar o pedido antes de começar o preparo."
+                          : `Você paga ${quando}. O pedido já vai para a cozinha.`}
+                    </p>
+                  </div>
+                )}
 
                 {erro && (
                   <p role="alert" className="mt-3 rounded-mv bg-sit-erro-suave px-3 py-2.5 text-[0.85rem] font-bold text-sit-erro">
@@ -769,7 +839,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
           {!vazio && (
             <div className={cn("flex flex-col gap-3 lg:sticky lg:top-20 lg:col-start-2", resumo ? "lg:row-start-2" : "lg:row-start-1")}>
               {totais}
-              {(resumo || metodo === "pix") && (
+              {(resumo || metodo !== "cartao") && (
                 <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-card px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))] lg:static lg:border-0 lg:bg-transparent lg:p-0">
                   {resumo ? (
                     <button
@@ -785,6 +855,10 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
                           : !selecao.pronta
                             ? (selecao.motivo ?? "Complete o endereço de entrega")
                             : `Continuar · ${formatMoney(totalFinal)}`}
+                    </button>
+                  ) : formaNaEntrega ? (
+                    <button type="button" onClick={pedirNaEntrega} disabled={enviando || !selecao.pronta || !aberta || trocoInvalido || acimaDoMaximo} className={botaoPagar}>
+                      {enviando ? "Enviando..." : `Fazer pedido · ${formatMoney(totalFinal)}`}
                     </button>
                   ) : (
                     <button type="button" onClick={pagarPixMercadoPago} disabled={enviando || !selecao.pronta || !aberta} className={botaoPagar}>

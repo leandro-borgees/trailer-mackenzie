@@ -1,4 +1,6 @@
 // SÓ SERVIDOR: o que cada link sem login enxerga. Lista fechada de campos (service role passa pela RLS).
+import { textoCobrar } from "@/lib/pagamento/na-entrega";
+import { formatMoney } from "@/lib/format";
 import { numeroCurto } from "@/lib/pedidos/codigo";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { formatarEndereco, type EnderecoEntrega } from "@/lib/entrega/pedido";
@@ -30,6 +32,8 @@ export interface DadosEntregador extends Pick<Acompanhamento, "numero" | "loja" 
   cliente: string;
   endereco: string;
   referencia: string | null;
+  /** pedido a pagar na entrega: quanto cobrar e troco */
+  cobrar: string | null;
   /** falso enquanto a migration de conclusão pelo link não foi aplicada */
   podeConcluir: boolean;
 }
@@ -109,7 +113,9 @@ export async function dadosDoEntregador(pedidoId: string): Promise<DadosEntregad
     endereco: formatarEndereco(endereco),
     referencia: endereco.referencia ?? null,
     rota: de && base.destino ? await calcularRota(de, base.destino) : null,
-    podeConcluir: !sonda.error,
+    cobrar: p.recebimento_pendente ? textoCobrar(Number(p.valor_total), p.pagamento_metodo, p.troco_para, formatMoney) : null,
+    // a pagar: quem conclui é a loja, ao registrar o recebimento
+    podeConcluir: !sonda.error && !p.recebimento_pendente,
   };
 }
 
@@ -139,5 +145,5 @@ export function demoAcompanhamento(token: string | null): Acompanhamento | null 
 
 export function demoEntregador(): DadosEntregador | null {
   if (!modoDemo) return null;
-  return { ...demoBase, cliente: "Renata", endereco: "Av. das Flores, 120 - Apto 31 - Centro, São Paulo/SP - CEP 05322-000", referencia: "Portão azul", podeConcluir: true };
+  return { ...demoBase, cliente: "Renata", endereco: "Av. das Flores, 120 - Apto 31 - Centro, São Paulo/SP - CEP 05322-000", referencia: "Portão azul", cobrar: null, podeConcluir: true };
 }

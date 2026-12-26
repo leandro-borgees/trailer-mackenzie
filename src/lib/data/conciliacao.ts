@@ -100,7 +100,7 @@ async function pedidosDaLoja(lojaId: string, desdeUTC: string, ateUTC?: string) 
   for (let i = 0; i < 10; i++) {
     let consulta = servico
       .from("pedidos")
-      .select("id, status, valor_total, cupom_desconto, taxa_entrega, pagamento_gateway, pagamento_referencia, origem, origem_pedido_id, origem_codigo, numero, origem_dados, criado_em, estoque_pendente_em, integracao_id, pedido_itens(quantidade, preco_no_momento, preco_original)")
+      .select("id, status, valor_total, cupom_desconto, taxa_entrega, pagamento_gateway, pagamento_referencia, origem, origem_pedido_id, origem_codigo, numero, origem_dados, criado_em, estoque_pendente_em, integracao_id, recebimento_pendente, pedido_itens(quantidade, preco_no_momento, preco_original)")
       .eq("loja_id", lojaId)
       .gte("criado_em", desdeUTC);
     if (ateUTC) consulta = consulta.lt("criado_em", ateUTC);
@@ -249,6 +249,7 @@ export async function getDadosConciliacao(lojaId: string, uf: string | null): Pr
   const lista: DadosConciliacao["pedidos"] = [];
   for (const p of pedidos) {
     const status = p.status as string;
+    if (p.recebimento_pendente || p.pagamento_gateway === "na_entrega") continue; // recebido pela loja: sem repasse nem taxa
     if (!(PAGOS.includes(status) || (status === "aguardando_pagamento" && p.estoque_pendente_em))) continue; // pagos, inclusive os que esperam estoque
     const canal = (p.origem as string) ?? "proprio";
     const gateway = canal === "proprio" ? (p.pagamento_gateway as string) : null;

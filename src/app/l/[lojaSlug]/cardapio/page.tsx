@@ -8,6 +8,7 @@ import { lerConfigEntrega } from "@/lib/entrega/cotar";
 import { getLojaPorSlug } from "@/lib/data/lojas";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 import { lojaRecebePagamento } from "@/lib/pagamento/configuracao";
+import { lerNaEntrega } from "@/lib/pagamento/na-entrega-config";
 import { viewportCliente } from "@/components/cliente/viewport";
 import { getAvaliacoesPublicas } from "@/lib/avaliacoes/dados";
 import { getMidiaLoja } from "@/lib/loja/midia";
@@ -32,7 +33,9 @@ export default async function Cardapio({ params }: { params: Promise<{ lojaSlug:
     isSupabaseConfigured || modoDemo ? getTempoPreparoMinutos(loja.id) : Promise.resolve(20),
     isSupabaseConfigured || modoDemo ? getLojaDados(loja.id) : Promise.resolve(null),
     isSupabaseConfigured ? lerConfigEntrega(loja.id) : Promise.resolve(null),
-    isSupabaseConfigured ? lojaRecebePagamento(loja.id) : Promise.resolve(loja.id !== ID_VAZIO),
+    isSupabaseConfigured
+      ? lojaRecebePagamento(loja.id).then(async (online) => online || (await lerNaEntrega(loja.id)).formas.length > 0)
+      : Promise.resolve(loja.id !== ID_VAZIO),
   ]);
 
   // mesma regra da tela de pagamento: entrega só aparece se a loja ligou, é própria e tem localização

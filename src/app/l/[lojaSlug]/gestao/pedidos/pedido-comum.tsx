@@ -13,6 +13,8 @@ import { textoCupom } from "@/lib/integracoes/cupom";
 import { CustoEntregaCampo } from "./CustoEntregaCampo";
 import { MotivoCancelamento } from "./MotivoCancelamento";
 import { nomeOrigem } from "@/lib/integracoes/origens";
+import { ROTULO_NA_ENTREGA } from "@/lib/pagamento/na-entrega";
+import { ReceberNaEntrega } from "./ReceberNaEntrega";
 
 export const statusLabel: Record<StatusPedido, string> = {
   aguardando_pagamento: "Aguardando pagamento",
@@ -59,6 +61,7 @@ export function Recolhido({ titulo, children }: { titulo: string; children: Reac
 }
 
 export const metodoLabel: Record<string, string> = {
+  ...ROTULO_NA_ENTREGA,
   dinheiro: "Dinheiro",
   fiado: "Fiado",
   misto: "Dividido",
@@ -268,6 +271,7 @@ export function DetalhePedidoCorpo({
           <span>Total</span>
           <span>{formatMoney(pedido.valor_total)}</span>
         </div>
+        {pedido.recebimento_pendente && pedido.status !== "cancelado" && <ReceberNaEntrega key={pedido.id} pedido={pedido} />}
         {pedido.status === "cancelado" && !externo && <MotivoCancelamento pedidoId={pedido.id} />}
       </section>
 

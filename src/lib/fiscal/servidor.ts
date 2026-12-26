@@ -196,14 +196,14 @@ export async function emitirNfce(lojaId: string, pedidoId: string, documento: st
 
   const { data: pedido } = await db
     .from("pedidos")
-    .select("id, status, origem, tipo_entrega, valor_total, pagamento_metodo, origem_dados")
+    .select("id, status, origem, tipo_entrega, valor_total, pagamento_metodo, origem_dados, recebimento_pendente")
     .eq("id", pedidoId)
     .eq("loja_id", lojaId)
     .maybeSingle();
   if (!pedido) throw new ErroFiscal("Pedido não encontrado.");
   if (pedido.origem !== "proprio" && pedido.origem !== "balcao") throw new ErroFiscal("Por enquanto a nota sai só para pedidos do site e do balcão.");
   if (pedido.tipo_entrega === "entrega") throw new ErroFiscal("A nota de pedido com entrega ainda não está disponível.");
-  if (!["recebido", "em_preparo", "finalizado", "retirado"].includes(pedido.status)) throw new ErroFiscal("Só pedido pago e não cancelado recebe nota.");
+  if (pedido.recebimento_pendente || !["recebido", "em_preparo", "finalizado", "retirado"].includes(pedido.status)) throw new ErroFiscal("Só pedido pago e não cancelado recebe nota.");
 
   const { data: linhas, error: erroItens } = await db
     .from("pedido_itens")
@@ -239,7 +239,7 @@ export async function emitirNfce(lojaId: string, pedidoId: string, documento: st
     pagamentos:
       pedido.origem === "balcao" && divididos?.length
         ? divididos.map((p) => ({ forma: p.forma, valor: Number(p.valor), maquininha: true }))
-        : [{ forma: pedido.pagamento_metodo ?? "", valor: total }],
+        : [{ forma: pedido.pagamento_metodo ?? "", valor: total, maquininha: /_entrega$/.test(pedido.pagamento_metodo ?? "") }],
     total,
     documentoConsumidor: doc || null,
   });

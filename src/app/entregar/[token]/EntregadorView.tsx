@@ -210,6 +210,7 @@ export function EntregadorView({ token, dados }: { token: string; dados: DadosEn
           <p className="mt-2 text-lg font-extrabold">{dados.cliente}</p>
           <p className="break-words text-sm text-admin-muted-foreground">{dados.endereco}</p>
           {dados.referencia && <p className="mt-1 break-words text-sm font-bold">Referência: {dados.referencia}</p>}
+          {dados.cobrar && <p className="mt-2 rounded-lg border-2 border-admin-destructive px-3 py-2 text-base font-extrabold break-words text-admin-destructive">{dados.cobrar}</p>}
           {(dados.rota || km !== null) && (
             <p className="mt-2 text-sm font-extrabold tabular-nums">
               {dados.rota ? `${dados.rota.km.toFixed(1).replace(".", ",")} km · ${dados.rota.min} min (estimativa)` : `${km!.toFixed(1).replace(".", ",")} km em linha reta`}

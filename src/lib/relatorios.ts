@@ -1,3 +1,4 @@
+import { ROTULO_NA_ENTREGA } from "@/lib/pagamento/na-entrega";
 import { nomeOrigem } from "@/lib/integracoes/origens";
 // Agregações da página Relatórios (puras: sem acesso a banco, testáveis com node).
 // Horários sempre no fuso de São Paulo, como o resto do painel (src/lib/fuso.ts).
@@ -7,7 +8,7 @@ export interface PedidoRelatorio {
   valor_total: number;
   criado_em: string;
   origem: "proprio" | "ifood" | "99food" | "keeta" | "balcao";
-  pagamento_metodo: "pix" | "debito" | "credito" | "dinheiro" | "fiado" | "misto" | null;
+  pagamento_metodo: "pix" | "debito" | "credito" | "dinheiro" | "fiado" | "misto" | import("@/lib/pagamento/na-entrega").FormaNaEntrega | null;
   cliente_id: string | null;
   integracao_id?: string | null;
   tipo_entrega?: string | null;
@@ -43,7 +44,7 @@ export interface Relatorio {
 }
 
 const DIAS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
-const METODOS: Record<string, string> = { pix: "Pix", debito: "Débito", credito: "Crédito", dinheiro: "Dinheiro", fiado: "Fiado", misto: "Dividido" };
+const METODOS: Record<string, string> = { ...ROTULO_NA_ENTREGA, pix: "Pix", debito: "Débito", credito: "Crédito", dinheiro: "Dinheiro", fiado: "Fiado", misto: "Dividido" };
 
 const fmt = new Intl.DateTimeFormat("en-US", {
   timeZone: "America/Sao_Paulo",

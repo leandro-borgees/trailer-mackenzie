@@ -11,6 +11,7 @@ import { getIntegracoesDaLoja } from "@/lib/data/integracoes";
 import { GestaoProvider } from "@/components/admin/mesaviva/gestao-context";
 import { getConfigAbertura } from "@/lib/data/loja-config";
 import { lojaRecebePagamento } from "@/lib/pagamento/configuracao";
+import { lerNaEntrega } from "@/lib/pagamento/na-entrega-config";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 import { Assistente } from "@/components/admin/assistente/Assistente";
 import { assistenteLigado } from "@/lib/assistente/acesso";
@@ -32,7 +33,9 @@ export default async function GestaoLayout({
   if (!loja) notFound();
   await requireAdminDaLoja(loja.slug, loja.id);
 
-  const recebePagamento = modoDemo ? !vazia(loja.id) : !isSupabaseConfigured || (await lojaRecebePagamento(loja.id));
+  const recebePagamento = modoDemo
+    ? !vazia(loja.id)
+    : !isSupabaseConfigured || (await lojaRecebePagamento(loja.id)) || (await lerNaEntrega(loja.id)).formas.length > 0;
 
   // o widget de chat do iFood aceita várias lojas: passa todas as contas conectadas
   const merchantsIfood = (await getIntegracoesDaLoja(loja.id))

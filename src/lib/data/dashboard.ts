@@ -137,6 +137,7 @@ export async function getDashboardStats(lojaId: string): Promise<DashboardStats>
       .eq("loja_id", lojaId)
       // só pedidos com pagamento confirmado contam como venda de verdade.
       .in("status", STATUS_PAGOS)
+      .eq("recebimento_pendente", false)
       .gte("criado_em", inicioJanela.toISOString())
       .lt("criado_em", fimHoje.toISOString()),
     supabase
