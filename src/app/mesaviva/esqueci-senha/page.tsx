@@ -1,6 +1,6 @@
 "use client";
 
-// Recuperação de senha do lojista (layout do site MesaViva). Mesma lógica do
+// Recuperação de senha do lojista (layout do site TeiFood). Mesma lógica do
 // /esqueci-senha do cliente: não revela se a conta existe.
 import { useState, type FormEvent } from "react";
 import Link from "next/link";

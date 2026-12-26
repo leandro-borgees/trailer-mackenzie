@@ -2,9 +2,9 @@ import type { ReactNode } from "react";
 import type { Metadata, Viewport } from "next";
 
 export const metadata: Metadata = {
-  title: "MesaViva — todos os seus pedidos numa fila só",
-  description: "Cardápio próprio, iFood e balcão no mesmo painel, com Pix e cartão direto na sua conta.",
-  // sem indexação até os planos e preços reais estarem definidos.
+  title: "TeiFood — sua operação inteira num lugar só",
+  description: "Cardápio próprio, iFood, balcão, caixa, estoque e entregas no mesmo painel, com assistente de IA.",
+  // sem indexação até o dono liberar a divulgação.
   robots: { index: false, follow: false },
 };
 

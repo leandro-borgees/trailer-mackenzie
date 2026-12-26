@@ -5,14 +5,15 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       { source: "/mesaviva/assinar/:caminho*", destination: "/mesaviva", permanent: false },
-      // no domínio novo a raiz é o site de venda; no endereço antigo "/" segue abrindo a loja (QR codes impressos)
-      {
-        source: "/",
-        has: [{ type: "host" as const, value: "(www\\.)?teifood\\.com\\.br" }],
-        destination: "/mesaviva",
-        permanent: false,
-      },
     ];
+  },
+  // no domínio novo a raiz mostra o site de venda sem mudar o endereço; no antigo, "/" segue abrindo a loja (QR codes impressos)
+  async rewrites() {
+    return {
+      beforeFiles: [{ source: "/", has: [{ type: "host" as const, value: "(www\\.)?teifood\\.com\\.br" }], destination: "/mesaviva" }],
+      afterFiles: [],
+      fallback: [],
+    };
   },
   // o servidor de demonstração (scripts/demo.mjs) usa outra pasta de build, para
   // conviver com um `next dev` normal; sem MV_DEMO nada muda

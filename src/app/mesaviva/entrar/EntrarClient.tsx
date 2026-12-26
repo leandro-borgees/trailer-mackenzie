@@ -77,7 +77,7 @@ export function EntrarClient() {
 
   return (
     <AuthShell nav>
-      <h1 className={tituloConta}>Entre no MesaViva</h1>
+      <h1 className={tituloConta}>Entre na TeiFood</h1>
       <p className="mt-2 text-admin-muted-foreground">Acesse o painel de gestão da sua loja.</p>
       <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-5">
         <div>

@@ -16,13 +16,13 @@ export function Logo({ semLink = false, claro = false }: { semLink?: boolean; cl
       <span className="bg-navy grid size-9 place-items-center rounded-lg text-white">
         <SimboloMesaViva className="size-[18px]" />
       </span>
-      <span className={cn("text-lg font-extrabold tracking-tight sm:text-xl", claro ? "text-white" : "text-admin-foreground")}>MesaViva</span>
+      <span className={cn("text-lg font-extrabold tracking-tight sm:text-xl", claro ? "text-white" : "text-admin-foreground")}>TeiFood</span>
     </>
   );
   const cls = "flex min-h-11 w-fit shrink-0 items-center gap-2.5 no-underline";
   if (semLink) return <span className={cls}>{marca}</span>;
   return (
-    <Link href="/mesaviva" className={cls} aria-label="MesaViva — início">
+    <Link href="/mesaviva" className={cls} aria-label="TeiFood — início">
       {marca}
     </Link>
   );
@@ -30,6 +30,7 @@ export function Logo({ semLink = false, claro = false }: { semLink?: boolean; cl
 
 const anchors = [
   { href: "/mesaviva#recursos", label: "Recursos" },
+  { href: "/mesaviva#ia", label: "Assistente de IA" },
   { href: "/mesaviva#duvidas", label: "Dúvidas" },
 ];
 
@@ -94,7 +95,7 @@ export function SiteFooter() {
       <div className="mx-auto grid max-w-[1120px] gap-8 px-4 py-10 sm:px-6 md:grid-cols-[1fr_auto] md:items-center">
         <div>
           <Logo />
-          <p className="mt-3 max-w-sm text-sm text-admin-muted-foreground">Todos os seus pedidos numa fila só. Feito para quem vive o balcão.</p>
+          <p className="mt-3 max-w-sm text-sm text-admin-muted-foreground">Sua operação inteira num lugar só. Feito para quem vive o balcão.</p>
         </div>
         <nav className="flex flex-wrap gap-x-6 gap-y-1 text-sm font-semibold" aria-label="Rodapé">
           {anchors.map((a) => (
@@ -108,7 +109,7 @@ export function SiteFooter() {
         </nav>
       </div>
       <div className="border-t border-admin-border">
-        <p className="mx-auto max-w-[1120px] px-4 py-5 text-xs text-admin-muted-foreground sm:px-6">© 2026 MesaViva.</p>
+        <p className="mx-auto max-w-[1120px] px-4 py-5 text-xs text-admin-muted-foreground sm:px-6">© 2026 TeiFood.</p>
       </div>
     </footer>
   );

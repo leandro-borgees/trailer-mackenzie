@@ -1,19 +1,18 @@
 "use client";
 
-// Home do site de vendas da MesaViva (/mesaviva): conceito "Todos os seus pedidos. Uma fila só."
-// Desenhada no Lovable (projeto "Restaurant Hub") e portada em 2026-10-01. Só promete o que o
-// sistema faz hoje: cardápio próprio com Pix/cartão, iFood, balcão, retirada e entrega própria.
-import { MarcaIfood } from "./MarcaIfood";
-import { useState, type ReactNode } from "react";
+// Home do site de venda da TeiFood (/mesaviva): a operação inteira num lugar só, com IA.
+// Só promete o que o sistema faz hoje (nada de nota fiscal, robô de WhatsApp, 99Food ou planos).
+import type { ReactNode } from "react";
 import Link from "next/link";
 import {
-  ArrowRight, BarChart3, Bell, Bike, Boxes, Check, ClipboardList, CreditCard, Gift, Layers, Link2, MessageCircle, MonitorSmartphone,
-  Percent, Printer, QrCode, SearchX, ShoppingBag, Smartphone, Store, Tablet, Tag, Ticket, Timer, ToggleLeft, UserX, Users, Utensils, Wallet,
+  ArrowRight, BarChart3, Bell, Bike, Boxes, ClipboardList, CreditCard, Link2, MessageCircle, Mic, MonitorSmartphone,
+  PenLine, Percent, Printer, QrCode, ShieldCheck, Smartphone, Sparkles, ToggleLeft, Users, Utensils, Wallet,
 } from "lucide-react";
 import { Button } from "@/components/ui/shadcn/button";
 import { cn } from "@/lib/cn";
 import { SiteFooter, SiteHeader } from "./SiteHeader";
-import { AfterScene, BeforeScene, ChannelConvergence, LivePanelMockup, PhoneScreen } from "./Visuals";
+import { AssistenteDemo } from "./AssistenteDemo";
+import { ChannelConvergence, LivePanelMockup, PhoneScreen } from "./Visuals";
 import { FaqAccordion } from "./Pricing";
 
 function Eyebrow({ children, className }: { children: ReactNode; className?: string }) {
@@ -33,54 +32,37 @@ function SectionHeading({ eyebrow, title, text, center }: { eyebrow: string; tit
 const wrap = "mx-auto max-w-[1120px] px-4 sm:px-6";
 
 const proofs = [
+  { icon: ClipboardList, text: "Cardápio, iFood e balcão numa fila só" },
+  { icon: Sparkles, text: "Assistente de IA dentro do painel" },
   { icon: QrCode, text: "Pix e cartão direto na sua conta" },
-  { icon: MarcaIfood, text: "iFood na mesma fila" },
-  { icon: Link2, text: "Seu cardápio no seu link" },
   { icon: MonitorSmartphone, text: "Sem instalar nada" },
 ];
-const pains = [
-  { icon: Tablet, fix: "Uma tela só para todos os canais", title: "Em vez de um tablet para cada app" },
-  { icon: SearchX, fix: "Alerta sonoro e cronômetro em cada pedido", title: "Em vez de pedido que se perde no caos" },
-  { icon: Wallet, fix: "Caixa com abertura, venda no balcão e fechamento", title: "Em vez de somar o dia na calculadora" },
-  { icon: Boxes, fix: "Estoque que baixa nas vendas do site e do balcão", title: "Em vez de descobrir que acabou no meio do pico" },
-  { icon: UserX, fix: "Clientes do site e do iFood numa lista só", title: "Em vez de cliente que pede uma vez e some" },
-  { icon: Percent, fix: "Seu cardápio próprio com Pix e cartão na sua conta", title: "Em vez de a comissão comer a sua margem" },
-];
-const channelDetails = {
-  site: { icon: Link2, label: "Cardápio próprio", points: ["Link e QR com a cara da sua loja", "Pix e cartão caindo na sua conta", "Retirada no balcão ou entrega por km"] },
-  ifood: { icon: MarcaIfood, label: "iFood", points: ["Pedidos entram sozinhos na fila", "Marcou pronto aqui, o iFood é avisado", "Chat com o cliente pelo painel"] },
-  balcao: { icon: Store, label: "Balcão", points: ["Lance o pedido de quem chegou", "Mesma comanda, mesmo cronômetro", "Tudo conta nos seus relatórios"] },
-};
-const steps = [
-  { icon: Smartphone, title: "O cliente pede", text: "Pelo seu link, pelo QR do cardápio ou pelo iFood." },
-  { icon: Bell, title: "Toca no seu painel", text: "Alerta sonoro, origem do pedido e itens claros." },
-  { icon: Timer, title: "Você prepara", text: "Cronômetro de preparo e comanda de 80 mm impressa." },
-  { icon: Bike, title: "Retira ou entrega", text: "No balcão ou com entrega própria por faixa de km." },
-];
-const features = [
-  { icon: ClipboardList, title: "Fila em tempo real", text: "Todos os pedidos, de todos os canais, em ordem." },
-  { icon: Tablet, title: "Modo Balcão", text: "Tela grande e toque fácil no tablet da cozinha." },
-  { icon: Printer, title: "Comanda de 80 mm", text: "Imprima pelo navegador ou direto na impressora com o QZ Tray." },
-  { icon: Layers, title: "Complementos", text: "Tamanhos, adicionais e observações do jeito certo." },
-  { icon: Tag, title: "Promoções", text: "Preço de oferta por produto e por período." },
-  { icon: Users, title: "Clientes unificados", text: "Quem pede no site e no iFood, numa lista só." },
-  { icon: BarChart3, title: "Relatórios", text: "Mais vendidos, horários de pico e ticket médio." },
-  { icon: Bike, title: "Retirada e entrega", text: "Taxa de entrega por faixa de distância em km." },
-  { icon: Wallet, title: "Caixa", text: "Venda no balcão, fechamento do dia e fiado." },
+/** O que fica centralizado: só o que o painel faz hoje. */
+const areas = [
+  { icon: ClipboardList, title: "Pedidos e cozinha", text: "Fila em tempo real, alerta sonoro, cronômetro de preparo e comanda de 80 mm.", destaque: true },
+  { icon: Link2, title: "Seu cardápio online", text: "Link e QR da loja, com tamanhos, adicionais, Pix e cartão." },
+  { icon: Wallet, title: "Caixa", text: "Venda no balcão, fiado e fechamento do dia." },
   { icon: Boxes, title: "Estoque", text: "Saldo de produtos e ingredientes, com ficha técnica." },
-  { icon: Gift, title: "Fidelidade", text: "Cupom para quem volta a comprar no seu site." },
-  { icon: Ticket, title: "Sorteios", text: "Sorteie entre os clientes que compraram no período." },
+  { icon: Bike, title: "Entregas", text: "Taxa por distância e rastreio ao vivo da sua entrega." },
+  { icon: Users, title: "Clientes", text: "Site e iFood numa lista só, com fidelidade e avaliações." },
+  { icon: Percent, title: "Promoções e margem", text: "Simule a oferta antes e veja o resultado depois." },
+  { icon: BarChart3, title: "Relatórios e financeiro", text: "Mais vendidos, horários de pico e resultado por canal." },
+];
+const iaExtras = [
+  { icon: Mic, title: "Fale ou digite", text: "Mande um áudio no meio da correria." },
+  { icon: ShieldCheck, title: "Preço só com o seu toque", text: "O que mexe em valor ou horário pede confirmação." },
+  { icon: PenLine, title: "Legenda de post pronta", text: "A IA escreve o texto da sua divulgação." },
+];
+const steps = [
+  { icon: Smartphone, title: "O pedido chega", text: "Do seu link, do QR, do iFood ou lançado no balcão." },
+  { icon: Bell, title: "A cozinha é avisada", text: "Alerta sonoro, origem do pedido e comanda impressa." },
+  { icon: Bike, title: "Sai para o cliente", text: "Retirada ou entrega, com aviso e acompanhamento." },
+  { icon: Wallet, title: "O dia fecha certo", text: "Caixa, estoque e relatórios já atualizados." },
 ];
 const benefitsPhone: [string, typeof Bell][] = [
   ["Acompanhe os pedidos de onde estiver", Bell],
   ["Abra e feche seu cardápio com um toque", ToggleLeft],
   ["Veja quanto vendeu hoje em segundos", BarChart3],
-];
-const liveNotes: [typeof Bell, string][] = [
-  [Bell, "Alerta sonoro"],
-  [Timer, "Cronômetro de preparo"],
-  [Printer, "Comanda de 80 mm"],
-  [ShoppingBag, "Origem de cada pedido"],
 ];
 
 // número do atendimento (com DDI), definido no ambiente; vazio esconde os botões
@@ -98,177 +80,107 @@ function BotaoWhatsapp({ className }: { className?: string }) {
 }
 
 export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
-  const [channel, setChannel] = useState<keyof typeof channelDetails>("ifood");
-  const [after, setAfter] = useState(true);
-  const detail = channelDetails[channel];
-
   return (
     <div className="admin-theme min-h-dvh overflow-x-clip bg-admin-background text-admin-foreground">
       <SiteHeader />
       <main>
         {/* HERO */}
-        <section className="pt-[92px] sm:pt-[100px]">
-          <div className={wrap}>
-          <div className="grid items-center gap-10 rounded-[14px] border border-admin-border bg-admin-card p-[22px] text-navy shadow-site sm:p-9 lg:grid-cols-[1.05fr_.95fr]">
-            <div className="min-w-0">
-              <span className="inline-flex items-center gap-2 rounded-full border border-navy/30 px-3 py-1.5 text-xs font-bold">
-                <span className="site-pulse size-2 rounded-full bg-sit-pronto-suave" />
-                Cardápio próprio + iFood num painel só
-              </span>
-              <h1 className="mt-5 text-[29px] leading-[1.12] font-extrabold tracking-tight sm:text-[39px]">
-                Todos os seus pedidos.
-                <br />
-                Uma fila só.
-              </h1>
-              <p className="mt-4 max-w-xl text-base leading-7 text-admin-muted-foreground">
-                Cardápio próprio, iFood e balcão chegando no mesmo painel, com alerta sonoro e cronômetro de preparo. Sem instalar nada.
-              </p>
-              <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-                <Button asChild variant="default" className="h-12 rounded-[7px] px-6 font-bold">
-                  <a href="#recursos" className="no-underline">
-                    Ver como funciona <ArrowRight />
-                  </a>
-                </Button>
-                <BotaoWhatsapp className="border border-navy/40 text-navy hover:bg-white/60" />
-                <Button asChild variant="ghost" className="h-12 rounded-[7px] border border-navy/40 px-6 font-bold text-navy hover:bg-white/60">
-                  <Link href="/mesaviva/entrar" className="no-underline">Já sou cliente</Link>
-                </Button>
-              </div>
-              <p className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold text-admin-muted-foreground">
-                {["Pix e cartão na sua conta", "Funciona no celular"].map((t) => (
-                  <span key={t} className="flex items-center gap-1.5">
-                    <Check className="size-4 text-sit-pronto" />
-                    {t}
-                  </span>
-                ))}
-              </p>
+        <section className="bg-navy pt-[120px] pb-16 text-white sm:pt-[136px] sm:pb-24">
+          <div className={cn(wrap, "text-center")}>
+            <p className="inline-flex items-center gap-2 rounded-full border border-white/25 px-3 py-1.5 text-xs font-bold">
+              <Sparkles className="size-3.5 text-destaque" aria-hidden />
+              Gestão de pedidos com inteligência artificial
+            </p>
+            <h1 className="mx-auto mt-6 max-w-4xl text-[34px] leading-[1.08] font-extrabold tracking-tight text-balance sm:text-[56px]">
+              Sua operação inteira num lugar só.
+            </h1>
+            <p className="mx-auto mt-5 max-w-2xl text-base leading-7 text-white/80 sm:text-lg">
+              Cardápio próprio, iFood, balcão, cozinha, caixa, estoque, entregas e clientes no mesmo painel. E um assistente de IA para fazer por você.
+            </p>
+            <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+              <Button asChild variant="aceitar" className="h-12 rounded-[7px] px-6 font-bold">
+                <a href="#ia" className="no-underline">
+                  Ver a IA em ação <ArrowRight />
+                </a>
+              </Button>
+              <BotaoWhatsapp className="border border-white/40 text-white hover:bg-white/10 hover:text-white" />
+              <Button asChild variant="ghost" className="h-12 rounded-[7px] border border-white/40 px-6 font-bold text-white hover:bg-white/10 hover:text-white">
+                <Link href="/mesaviva/entrar" className="no-underline">Já sou cliente</Link>
+              </Button>
             </div>
-            <ChannelConvergence />
-          </div>
+            <div className="mx-auto mt-12 max-w-4xl text-left text-admin-foreground">
+              <LivePanelMockup />
+            </div>
           </div>
         </section>
 
         {/* PROVAS */}
-        <section aria-label="Garantias" className="pt-4">
-          <div className={wrap}>
-          <div className="grid grid-cols-2 gap-x-4 rounded-mv border border-admin-border bg-admin-card px-4 py-2 shadow-site lg:grid-cols-4">
+        <section aria-label="Em resumo" className="border-b border-admin-border bg-admin-card">
+          <div className={cn(wrap, "grid grid-cols-2 gap-x-4 py-3 lg:grid-cols-4")}>
             {proofs.map((p) => (
               <div key={p.text} className="flex min-h-14 items-center gap-2.5 py-2">
-                <p.icon className="size-5 shrink-0" />
+                <p.icon className="size-5 shrink-0 text-destaque" />
                 <span className="text-sm leading-5 font-bold">{p.text}</span>
               </div>
             ))}
           </div>
-          </div>
-        </section>
-
-        {/* ANTES x DEPOIS */}
-        <section className="py-12 sm:py-16">
-          <div className={wrap}>
-            <SectionHeading center eyebrow="Antes x depois" title="A diferença aparece no primeiro pico." />
-            <div className="mt-8 flex justify-center md:hidden">
-              <div role="tablist" className="inline-flex rounded-[9px] border border-admin-border bg-admin-card p-1">
-                {([["Antes", false], ["Depois", true]] as const).map(([l, v]) => (
-                  <button
-                    key={l}
-                    role="tab"
-                    aria-selected={after === v}
-                    onClick={() => setAfter(v)}
-                    className={cn("min-h-11 rounded-[7px] px-6 text-sm font-bold", after === v ? "bg-mv-primario text-white" : "text-admin-muted-foreground")}
-                  >
-                    {l}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="mt-6 grid gap-4 md:mt-8 md:grid-cols-2">
-              <div className={cn(after && "hidden md:block")}>
-                <p className="mb-3 text-sm font-extrabold text-admin-muted-foreground">Antes</p>
-                <BeforeScene />
-              </div>
-              <div className={cn(!after && "hidden md:block")}>
-                <p className="mb-3 text-sm font-extrabold">Depois, com MesaViva</p>
-                <AfterScene />
-              </div>
-            </div>
-          </div>
         </section>
 
         {/* CENTRALIZAÇÃO */}
-        <section id="recursos" className="scroll-mt-20 border-y border-admin-border bg-admin-card py-12 sm:py-16">
-          <div className={cn(wrap, "grid items-center gap-12 lg:grid-cols-2")}>
-            <div className="min-w-0">
-              <SectionHeading eyebrow="O diferencial" title="Um painel. Todos os canais." text="É raro achar um sistema que junte tudo. A MesaViva junta: escolha um canal e veja o que entra na sua fila." />
-              <div role="tablist" aria-label="Canais" className="mt-8 grid grid-cols-3 gap-1 rounded-mv bg-admin-muted p-1">
-                {(Object.keys(channelDetails) as (keyof typeof channelDetails)[]).map((k) => {
-                  const c = channelDetails[k];
-                  return (
-                    <button
-                      key={k}
-                      role="tab"
-                      aria-selected={channel === k}
-                      onClick={() => setChannel(k)}
-                      className={cn(
-                        "flex min-h-16 flex-col items-center justify-center gap-1.5 rounded-[9px] p-2 text-center text-xs font-bold transition-colors sm:text-sm",
-                        channel === k
-                          ? "bg-mv-primario text-white"
-                          : "text-admin-muted-foreground hover:text-admin-foreground",
-                      )}
-                    >
-                      <c.icon className="size-5" />
-                      {c.label}
-                    </button>
-                  );
-                })}
+        <section id="recursos" className="scroll-mt-20 py-16 sm:py-24">
+          <div className={wrap}>
+            <SectionHeading center eyebrow="Tudo centralizado" title="Chega de um sistema para cada coisa." text="O pedido entra uma vez e aparece onde precisa: cozinha, caixa, estoque, cliente e relatório." />
+            <div className="mt-10 grid items-center gap-8 lg:grid-cols-[.85fr_1.15fr]">
+              <div className="min-w-0 rounded-mv bg-coluna p-4 sm:p-6">
+                <ChannelConvergence />
               </div>
-              <ul className="mt-6 grid gap-3" aria-live="polite">
-                {detail.points.map((p) => (
-                  <li key={p} className="flex items-start gap-3 text-base">
-                    <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-admin-success-soft text-admin-success">
-                      <Check className="size-3.5" />
-                    </span>
-                    {p}
+              <ul className="grid min-w-0 gap-3 sm:grid-cols-2">
+                {areas.map((a) => (
+                  <li key={a.title} className={cn("rounded-mv border p-4 shadow-site", a.destaque ? "border-navy bg-navy text-white sm:col-span-2" : "border-admin-border bg-admin-card")}>
+                    <a.icon className="size-5 text-destaque" aria-hidden />
+                    <h3 className="mt-3 text-base font-extrabold">{a.title}</h3>
+                    <p className={cn("mt-1 text-sm leading-6", a.destaque ? "text-white/80" : "text-admin-muted-foreground")}>{a.text}</p>
                   </li>
                 ))}
+                <li className="flex items-center gap-2 rounded-mv border border-dashed border-admin-border p-4 text-sm text-admin-muted-foreground sm:col-span-2">
+                  <Printer className="size-4 shrink-0" aria-hidden />
+                  Impressora térmica, pelo navegador ou direto com o QZ Tray.
+                </li>
               </ul>
-              <p className="mt-8 rounded-xl border border-dashed border-admin-border p-4 text-sm text-admin-muted-foreground">Mais plataformas em breve, chegando à mesma fila.</p>
-            </div>
-            <div className="min-w-0 rounded-mv bg-coluna p-4 sm:p-6">
-              <ChannelConvergence />
-              <div className="mt-5 grid grid-cols-2 gap-2 text-xs font-bold sm:grid-cols-4">
-                {["Fila única", "Alerta sonoro", "Clientes juntos", "Relatórios juntos"].map((t) => (
-                  <span key={t} className="rounded-lg border border-admin-border bg-admin-card px-2 py-2 text-center">
-                    {t}
-                  </span>
-                ))}
-              </div>
             </div>
           </div>
         </section>
 
-        {/* PAINEL AO VIVO */}
-        <section className="py-12 sm:py-16">
-          <div className={wrap}>
-            <SectionHeading center eyebrow="Painel ao vivo" title="Bateu o olho, sabe o que fazer." text="Origem de cada pedido, tempo correndo e alerta quando chega um novo. O balcão inteiro em uma tela." />
-            <div className="relative mx-auto mt-8 max-w-5xl">
-              <LivePanelMockup />
-              <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                {liveNotes.map(([Icon, t]) => (
-                  <div key={t} className="flex items-center gap-2 rounded-mv border border-admin-border bg-admin-card p-3 text-sm font-bold shadow-site">
-                    <Icon className="size-4 shrink-0" />
-                    {t}
-                  </div>
+        {/* IA */}
+        <section id="ia" className="scroll-mt-16 bg-navy py-16 text-white sm:py-24">
+          <div className={cn(wrap, "grid items-start gap-12 lg:grid-cols-2")}>
+            <div className="min-w-0">
+              <p className="text-sm font-extrabold text-white/70">Inteligência artificial</p>
+              <h2 className="mt-2 text-[28px] leading-tight font-extrabold tracking-tight text-balance sm:text-[38px]">Peça. O assistente faz.</h2>
+              <p className="mt-3 max-w-lg leading-7 text-white/80">Sem procurar menu no meio do pico: diga o que precisa e ele resolve dentro da sua loja. Toque num exemplo.</p>
+              <ul className="mt-8 grid gap-5">
+                {iaExtras.map((x) => (
+                  <li key={x.title} className="flex gap-4">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-white/10">
+                      <x.icon className="size-5" aria-hidden />
+                    </span>
+                    <div>
+                      <h3 className="font-extrabold">{x.title}</h3>
+                      <p className="text-sm leading-6 text-white/70">{x.text}</p>
+                    </div>
+                  </li>
                 ))}
-              </div>
+              </ul>
             </div>
+            <AssistenteDemo />
           </div>
         </section>
 
         {/* 4 PASSOS */}
-        <section className="border-y border-admin-border bg-admin-card py-12 sm:py-16">
+        <section className="border-b border-admin-border bg-admin-card py-16 sm:py-24">
           <div className={wrap}>
-            <SectionHeading eyebrow="Do pedido à retirada" title="Quatro passos. Zero papelzinho." />
-            <ol className="mt-8 grid lg:grid-cols-4">
+            <SectionHeading eyebrow="Um pedido, do começo ao fim" title="Quatro passos. Zero papelzinho." />
+            <ol className="mt-10 grid lg:grid-cols-4">
               {steps.map((s, i) => (
                 <li key={s.title} className="relative flex gap-4 pb-8 last:pb-0 lg:block lg:pr-8 lg:pb-0">
                   {/* fio que liga os passos: em pé no celular, deitado no computador */}
@@ -287,48 +199,8 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
           </div>
         </section>
 
-        {/* RECURSOS */}
-        <section className="py-12 sm:py-16">
-          <div className={wrap}>
-            <div className="grid gap-10 lg:grid-cols-[.7fr_1.3fr]">
-              <SectionHeading eyebrow="Recursos" title="Tudo que o balcão precisa." text="Sem módulo escondido. O que está aqui, funciona hoje." />
-              <div className="grid content-start gap-x-8 sm:grid-cols-2">
-                {features.map((f) => (
-                  <article key={f.title} className="flex gap-4 border-t border-admin-border py-5">
-                    <span className="grid size-10 shrink-0 place-items-center rounded-lg border border-admin-border bg-admin-card">
-                      <f.icon className="size-5" />
-                    </span>
-                    <div className="min-w-0">
-                      <h3 className="font-extrabold">{f.title}</h3>
-                      <p className="mt-1 text-sm leading-6 text-admin-muted-foreground">{f.text}</p>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* O QUE MUDA (antes "Soa familiar?"): em tom positivo, longe do topo pra não parecer que o sistema é bagunçado */}
-        <section className="border-y border-admin-border bg-admin-card py-12 sm:py-16">
-          <div className={wrap}>
-            <SectionHeading eyebrow="O que muda" title="Menos correria. Mais controle." text="O que costuma tirar o sono de quem vende por vários canais, resolvido num lugar só." />
-            <ul className="mt-10 grid gap-x-10 md:grid-cols-2">
-              {pains.map((p) => (
-                <li key={p.title} className="flex gap-4 border-t border-admin-border py-5">
-                  <p.icon className="mt-1 size-5 shrink-0" />
-                  <div className="min-w-0">
-                    <h3 className="text-lg leading-6 font-extrabold">{p.fix}</h3>
-                    <p className="mt-1 text-sm text-admin-muted-foreground">{p.title}</p>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
-
         {/* CELULAR */}
-        <section className="py-12 sm:py-16">
+        <section className="py-16 sm:py-24">
           <div className={cn(wrap, "grid items-center gap-12 lg:grid-cols-2")}>
             <div className="order-2 lg:order-1">
               <PhoneScreen />
@@ -361,12 +233,12 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
 
         {/* CTA FINAL */}
         <section className="px-4 pb-12 sm:px-6 sm:pb-16">
-          <div className="mv-navy relative mx-auto max-w-[1072px] overflow-hidden rounded-[14px] bg-navy px-6 py-10 text-center text-white sm:px-12 sm:py-12">
+          <div className="mv-navy relative mx-auto max-w-[1072px] overflow-hidden rounded-[14px] bg-navy px-6 py-12 text-center text-white sm:px-12 sm:py-16">
             <Utensils aria-hidden className="absolute -top-6 -right-6 size-40 opacity-10" />
             <CreditCard aria-hidden className="absolute -bottom-8 -left-6 size-40 opacity-10" />
-            <h2 className="relative mx-auto max-w-3xl text-2xl leading-tight font-extrabold tracking-tight sm:text-[28px]">Seu próximo pico pode ser organizado.</h2>
-            <p className="relative mx-auto mt-3 max-w-xl text-base text-white/80">Cardápio próprio, iFood e balcão chegando numa fila só.</p>
-            <div className="relative mt-6 flex flex-col justify-center gap-3 sm:flex-row">
+            <h2 className="relative mx-auto max-w-3xl text-[28px] leading-tight font-extrabold tracking-tight text-balance sm:text-[38px]">Centralize sua operação com a TeiFood.</h2>
+            <p className="relative mx-auto mt-3 max-w-xl text-base text-white/80">Menos telas, menos papel, mais controle no horário de pico.</p>
+            <div className="relative mt-7 flex flex-col justify-center gap-3 sm:flex-row">
               <BotaoWhatsapp className="bg-destaque-solido text-white hover:bg-destaque-solido/90 hover:text-white" />
               <Button asChild variant="ghost" className="h-12 rounded-[7px] bg-white px-8 font-bold text-navy hover:bg-creme">
                 <Link href="/mesaviva/entrar" className="no-underline">Já sou cliente</Link>

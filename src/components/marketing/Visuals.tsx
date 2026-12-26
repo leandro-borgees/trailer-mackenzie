@@ -159,14 +159,14 @@ export function LivePanelMockup() {
     <div ref={ref}
       className="overflow-hidden rounded-2xl border border-admin-border bg-admin-card shadow-[0_30px_80px_-30px_color-mix(in_oklab,var(--admin-foreground)_35%,transparent)]"
       role="img"
-      aria-label="Painel MesaViva com pedidos em preparo e prontos"
+      aria-label="Painel TeiFood com pedidos em preparo e prontos"
     >
       <div className="flex h-10 items-center gap-2 border-b border-admin-border bg-admin-muted/60 px-4">
         <span className="size-2.5 rounded-full bg-admin-destructive/70" />
         <span className="size-2.5 rounded-full bg-admin-warning/70" />
         <span className="size-2.5 rounded-full bg-admin-success/70" />
         <span className="ml-3 hidden truncate rounded-md bg-admin-background px-3 py-1 text-[11px] text-admin-muted-foreground sm:block">
-          mesaviva.com.br/l/sua-loja/gestao/pedidos
+          teifood.com.br/l/sua-loja/gestao/pedidos
         </span>
       </div>
       <div className="p-3 sm:p-5">
@@ -234,46 +234,6 @@ export function PhoneScreen() {
           </span>
         ))}
       </div>
-    </div>
-  );
-}
-
-/* ---------- Antes x Depois ---------- */
-export function BeforeScene() {
-  const cartoes: [string, string, string][] = [
-    ["iFood", "3 novos", "-rotate-2"],
-    ["Cardápio", "Loja fechada?", "rotate-1"],
-    ["Anotações", "Sem cebola, de quem?", "-rotate-1"],
-  ];
-  return (
-    <div className="relative grid min-h-[300px] gap-3 rounded-2xl border border-admin-border bg-admin-muted/60 p-4 sm:grid-cols-3" role="img" aria-label="Antes: um aparelho para cada app, anotações e pedidos perdidos">
-      {cartoes.map(([t, s, r], i) => (
-        <div key={t} className={cn("rounded-xl border border-admin-border bg-admin-card p-3 shadow-site", r)}>
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-extrabold">{t}</span>
-            <span className={cn("site-pulse size-2 rounded-full", i === 1 ? "bg-admin-warning" : "bg-admin-destructive")} />
-          </div>
-          <div className="mt-3 space-y-1.5">
-            <span className="block h-2 w-4/5 rounded bg-admin-muted" />
-            <span className="block h-2 w-3/5 rounded bg-admin-muted" />
-            <span className="block h-2 w-2/3 rounded bg-admin-muted" />
-          </div>
-          <p className="mt-3 text-xs font-bold text-admin-destructive">{s}</p>
-        </div>
-      ))}
-      <p className="self-end text-sm font-bold text-admin-muted-foreground sm:col-span-3">3 telas, 2 cardápios, 1 pedido esquecido.</p>
-    </div>
-  );
-}
-
-export function AfterScene() {
-  const [tick, ref] = useTick();
-  return (
-    <div ref={ref} className="grid min-h-[300px] content-start gap-2 rounded-2xl border-2 border-acao bg-admin-card p-4" role="img" aria-label="Depois: todos os pedidos numa fila só, com tempo de preparo">
-      {sampleOrders.slice(0, 3).map((o) => (
-        <OrderCard key={o.n} o={o} tick={tick} />
-      ))}
-      <p className="mt-1 text-sm font-bold">Uma tela. Uma fila. Nada esquecido.</p>
     </div>
   );
 }

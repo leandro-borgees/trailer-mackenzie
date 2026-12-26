@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { getRedirectUrl, unstable_getResponseFromNextConfig } from "next/experimental/testing/server";
+import { getRewrittenUrl, unstable_getResponseFromNextConfig } from "next/experimental/testing/server";
 import nextConfig from "../../next.config";
 
 const destino = async (url: string) =>
-  getRedirectUrl(await unstable_getResponseFromNextConfig({ url, nextConfig }));
+  getRewrittenUrl(await unstable_getResponseFromNextConfig({ url, nextConfig }));
 
 describe("raiz por domínio", () => {
-  it("manda o domínio novo para o site de venda", async () => {
+  it("mostra o site de venda no domínio novo", async () => {
     expect(await destino("https://teifood.com.br/")).toBe("https://teifood.com.br/mesaviva");
     expect(await destino("https://www.teifood.com.br/")).toBe("https://www.teifood.com.br/mesaviva");
   });
