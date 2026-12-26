@@ -17,6 +17,9 @@ interface Gestao {
   /** true só enquanto o canal de tempo real do painel está conectado */
   aoVivo: boolean;
   setAoVivo: (v: boolean) => void;
+  /** pedidos novos e em preparo: o contador do menu */
+  naFila: number;
+  setNaFila: (n: number) => void;
   /* o menu vive aqui porque o AppShell é remontado a cada tela */
   lojaSlug: string;
   nomeLoja: string;
@@ -40,11 +43,14 @@ export function GestaoProvider({
   lojaSlug,
   nomeLoja,
   menuRecolhidoInicial,
+  naFilaInicial = 0,
   children,
 }: {
   lojaSlug: string;
   nomeLoja: string;
   menuRecolhidoInicial: boolean;
+  /** só a demonstração informa; no sistema real o alerta de pedidos conta */
+  naFilaInicial?: number;
   /** null no modo demonstração: a chave só muda na tela */
   lojaId: string | null;
   abertura: ConfigAbertura;
@@ -54,6 +60,7 @@ export function GestaoProvider({
 }) {
   const [aberto, setAberto] = useState(abertura.aberto);
   const [aoVivo, setAoVivo] = useState(false);
+  const [naFila, setNaFila] = useState(naFilaInicial);
   const [doServidor, setDoServidor] = useState(abertura);
   // o servidor mandou a configuração de novo (router.refresh): ela vale
   if (doServidor !== abertura) {
@@ -123,7 +130,7 @@ export function GestaoProvider({
   }, [aberto, lojaId, mostrarToast]);
 
   return (
-    <Contexto.Provider value={{ aberto, foraDoHorario: aberto && !lojaEstaAberta({ ...abertura, aberto }, agora), alternarAberto, recebePagamento, temAssistente, aoVivo, setAoVivo, lojaSlug, nomeLoja, menuRecolhido, menuAnimado, alternarMenu, gruposFechados, alternarGrupo }}>
+    <Contexto.Provider value={{ aberto, foraDoHorario: aberto && !lojaEstaAberta({ ...abertura, aberto }, agora), alternarAberto, recebePagamento, temAssistente, aoVivo, setAoVivo, naFila, setNaFila, lojaSlug, nomeLoja, menuRecolhido, menuAnimado, alternarMenu, gruposFechados, alternarGrupo }}>
       {children}
     </Contexto.Provider>
   );

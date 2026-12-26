@@ -44,6 +44,11 @@ export default async function GestaoLayout({
   const temAssistente = assistenteLigado();
   const menuRecolhido = (await cookies()).get("mv-menu")?.value === "recolhido";
 
+  // a demonstração não tem banco pra contar a fila
+  const naFilaDemo = modoDemo && !vazia(loja.id)
+    ? (await import("@/lib/mock/demo/pedidos")).demoPedidos().filter((p) => p.status === "recebido" || p.status === "em_preparo").length
+    : 0;
+
   return (
     <GestaoProvider
       lojaId={isSupabaseConfigured ? loja.id : null}
@@ -53,6 +58,7 @@ export default async function GestaoLayout({
       lojaSlug={loja.slug}
       nomeLoja={loja.nome}
       menuRecolhidoInicial={menuRecolhido}
+      naFilaInicial={naFilaDemo}
     >
       <AdminRealtimeAlerta lojaId={loja.id} />
       <IfoodWidget merchantIds={merchantsIfood} />

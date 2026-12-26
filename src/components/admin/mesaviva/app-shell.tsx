@@ -89,6 +89,17 @@ function ChaveLoja({ aberto, foraDoHorario, onToggle }: { aberto?: boolean; fora
   );
 }
 
+/** Quantos pedidos esperam (novos e em preparo), ao lado do item "Pedidos". */
+function ContadorFila({ n, className }: { n: number; className?: string }) {
+  if (!n) return null;
+  return (
+    <span className={cn("min-w-5 rounded-full bg-destaque-solido px-1.5 text-center text-xs leading-5 font-extrabold text-white tabular-nums", className)}>
+      {n > 99 ? "99+" : n}
+      <span className="sr-only"> na fila</span>
+    </span>
+  );
+}
+
 function Menu({ grupos, atual, compacto }: { grupos: AdminNavGroup[]; atual?: string; compacto?: boolean }) {
   const gestao = useGestao();
   const fechados = gestao?.gruposFechados ?? [];
@@ -109,12 +120,13 @@ function Menu({ grupos, atual, compacto }: { grupos: AdminNavGroup[]; atual?: st
               g.items.map((item) => {
                 const ativo = item.href === atual;
                 const Icon = item.icon;
+                const fila = item.label === "Pedidos" ? (gestao?.naFila ?? 0) : 0;
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
                     title={compacto ? item.label : undefined}
-                    aria-label={compacto ? item.label : undefined}
+                    aria-label={compacto ? (fila ? `${item.label}, ${fila} na fila` : item.label) : undefined}
                     aria-current={ativo ? "page" : undefined}
                     className={cn(
                       "relative flex min-h-10 w-full items-center gap-3 rounded-lg px-3 text-[0.95rem] font-semibold transition-colors",
@@ -126,6 +138,7 @@ function Menu({ grupos, atual, compacto }: { grupos: AdminNavGroup[]; atual?: st
                   >
                     <Icon className="size-5 shrink-0" strokeWidth={1.8} />
                     {!compacto && <span className="truncate">{item.label}</span>}
+                    <ContadorFila n={fila} className={compacto ? "absolute top-0.5 right-1" : "ml-auto"} />
                   </Link>
                 );
               })}
@@ -558,12 +571,13 @@ export function AppShell({
               href={item.href}
               aria-current={ativo ? "page" : undefined}
               className={cn(
-                "flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-xs font-bold",
+                "relative flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-xs font-bold",
                 ativo ? "bg-acao-suave text-navy" : "text-admin-muted-foreground",
               )}
             >
               <Icon className="size-5" />
               {item.label === "Visão geral" ? "Início" : item.label}
+              {item.label === "Pedidos" && <ContadorFila n={gestao?.naFila ?? 0} className="absolute top-1 left-[calc(50%+6px)]" />}
             </Link>
           );
         })}

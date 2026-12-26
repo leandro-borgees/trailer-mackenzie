@@ -56,6 +56,29 @@ export function AdminRealtimeAlerta({ lojaId }: { lojaId: string }) {
   const pathname = usePathname();
   const { href } = useLoja();
   const setAoVivo = useGestao()?.setAoVivo;
+  const setNaFila = useGestao()?.setNaFila;
+  const contarFila = useCallback(async () => {
+    if (!isSupabaseConfigured) return;
+    const { count, error } = await createClient()
+      .from("pedidos")
+      .select("id", { count: "exact", head: true })
+      .eq("loja_id", lojaId)
+      .in("status", ["recebido", "em_preparo"]);
+    // falhou: fica o último número, melhor que zerar
+    if (!error) setNaFila?.(count ?? 0);
+  }, [lojaId, setNaFila]);
+
+  // o evento de tempo real atualiza na hora; o intervalo e a volta à aba cobrem queda de conexão
+  useEffect(() => {
+    void contarFila();
+    const t = setInterval(contarFila, 60_000);
+    const aoVoltar = () => document.visibilityState === "visible" && void contarFila();
+    document.addEventListener("visibilitychange", aoVoltar);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener("visibilitychange", aoVoltar);
+    };
+  }, [contarFila]);
   // pedidos novos ainda não abertos: enquanto houver algum, o alerta repete (e continua depois de recarregar)
   const chavePendentes = `trailler:por-abrir:${lojaId}`;
   const pendentes = useRef(new Set<string>());
@@ -135,6 +158,7 @@ export function AdminRealtimeAlerta({ lojaId }: { lojaId: string }) {
           "postgres_changes",
           { event: "*", schema: "public", table: "pedidos", filter: `loja_id=eq.${lojaId}` },
           (payload) => {
+            void contarFila();
             // pedido pago entra direto em "em_preparo" (antes: "recebido"). As
             // outras mudanças de status (pronto/cancelado) não disparam o alerta.
             const status = payload.new && "status" in payload.new ? payload.new.status : null;
@@ -181,7 +205,7 @@ export function AdminRealtimeAlerta({ lojaId }: { lojaId: string }) {
       setAoVivo?.(false);
       if (canal) supabase.removeChannel(canal);
     };
-  }, [lojaId, setAoVivo, atender, chavePendentes]);
+  }, [lojaId, setAoVivo, atender, chavePendentes, contarFila]);
 
   // ao navegar pra dentro de pedidos, o aviso já cumpriu o papel de chamar atenção.
   const mostrar = visivel && pathname !== href(destino);
