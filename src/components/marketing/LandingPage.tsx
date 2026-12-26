@@ -57,7 +57,7 @@ const steps = [
   { icon: Smartphone, title: "O pedido chega", text: "Do seu link, do QR, do iFood ou lançado no balcão." },
   { icon: Bell, title: "A cozinha é avisada", text: "Alerta sonoro, origem do pedido e comanda impressa." },
   { icon: Bike, title: "Sai para o cliente", text: "Retirada ou entrega, com aviso e acompanhamento." },
-  { icon: Wallet, title: "O dia fecha certo", text: "Caixa, estoque e relatórios já atualizados." },
+  { icon: Wallet, title: "O dia fecha sem planilha", text: "Feche o caixa e veja o resultado do dia no mesmo painel." },
 ];
 const benefitsPhone: [string, typeof Bell][] = [
   ["Acompanhe os pedidos de onde estiver", Bell],
@@ -110,6 +110,7 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
             </div>
             <div className="mx-auto mt-12 max-w-4xl text-left text-admin-foreground">
               <LivePanelMockup />
+              <p className="mt-3 text-center text-xs text-white/70">Tela de exemplo, com pedidos fictícios.</p>
             </div>
           </div>
         </section>
@@ -129,7 +130,7 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
         {/* CENTRALIZAÇÃO */}
         <section id="recursos" className="scroll-mt-20 py-16 sm:py-24">
           <div className={wrap}>
-            <SectionHeading center eyebrow="Tudo centralizado" title="Chega de um sistema para cada coisa." text="O pedido entra uma vez e aparece onde precisa: cozinha, caixa, estoque, cliente e relatório." />
+            <SectionHeading center eyebrow="Tudo centralizado" title="Chega de um sistema para cada coisa." text="Pedidos, cozinha, caixa, estoque, clientes e relatórios no mesmo painel." />
             <div className="mt-10 grid items-center gap-8 lg:grid-cols-[.85fr_1.15fr]">
               <div className="min-w-0 rounded-mv bg-coluna p-4 sm:p-6">
                 <ChannelConvergence />
