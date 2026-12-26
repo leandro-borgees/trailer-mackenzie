@@ -11,16 +11,15 @@ import type { EnderecoEntrega } from "@/lib/entrega/pedido";
 
 const CONSULTA_MS = 8_000;
 
-function texto(c: Chegada): string {
+/** O que vai em letra grande: o dado que o cliente abriu a tela para ver. */
+function destaque(c: Exclude<Chegada, { tipo: "desatualizada" }>): { apoio: string; grande: string } {
   switch (c.tipo) {
     case "minutos":
-      return `Chega em aprox. ${c.min} min`;
+      return { apoio: "Chega em aprox.", grande: `${c.min} min` };
     case "chegando":
-      return "O entregador está chegando!";
+      return { apoio: "O entregador está", grande: "Chegando!" };
     case "sem_estimativa":
-      return "O entregador está a caminho";
-    case "desatualizada":
-      return "";
+      return { apoio: "O entregador está", grande: "A caminho" };
   }
 }
 
@@ -73,6 +72,18 @@ export function RastreioEntrega({ pedidoId, endereco }: { pedidoId: string; ende
   const chegada = estimarChegada(pos, destino, agora);
   return (
     <section aria-label="Acompanhe o entregador" className="overflow-hidden rounded-mv border border-line bg-card">
+      <div aria-live="polite" className="px-4 py-3 text-center">
+        {chegada.tipo === "desatualizada" ? (
+          <p className="text-[0.95rem] font-extrabold text-sit-entrega">
+            Última posição às {new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" }).format(new Date(pos.atualizado_em))}. O mapa pode não mostrar onde o entregador está agora.
+          </p>
+        ) : (
+          <p>
+            <span className="block text-[0.85rem] font-bold text-ink-soft">{destaque(chegada).apoio} </span>
+            <span className="block font-display text-[2.25rem] leading-tight text-sit-entrega tabular-nums">{destaque(chegada).grande}</span>
+          </p>
+        )}
+      </div>
       <div className="isolate h-56 w-full">
         <MapaCliente
           className="h-full"
@@ -83,11 +94,6 @@ export function RastreioEntrega({ pedidoId, endereco }: { pedidoId: string; ende
           ]}
         />
       </div>
-      <p aria-live="polite" className="px-4 py-3 text-center text-[1rem] font-extrabold text-sit-entrega">
-        {chegada.tipo === "desatualizada"
-          ? `Última posição às ${new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" }).format(new Date(pos.atualizado_em))}. O mapa pode não mostrar onde o entregador está agora.`
-          : texto(chegada)}
-      </p>
     </section>
   );
 }

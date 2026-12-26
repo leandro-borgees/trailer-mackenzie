@@ -143,14 +143,17 @@ export function PedidoTrackingView({
 
         <div className="flex flex-col gap-3 px-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 lg:px-6">
           <div className="flex min-w-0 flex-col gap-3">
+            {/* a caminho: a hora de chegada e o mapa vêm antes de tudo */}
+            {aCaminho && pedido.status === "finalizado" && <RastreioEntrega pedidoId={pedido.id} endereco={pedido.endereco_entrega ?? null} />}
             <section className={painel}>
               <h2 aria-live="polite" className="font-display text-[1.2rem] leading-snug">
                 {frase}
               </h2>
               <p className={cn("mt-3 w-fit rounded-md px-2.5 py-1 text-[0.75rem] font-extrabold", cor.selo)}>{rotulo}</p>
               {previsao && (
-                <p className="mt-3 text-[0.95rem]">
-                  Previsão: entre <b>{formatarJanelaHorario(pedido.pronto_estimado_em!)}</b>
+                <p className="mt-3">
+                  <span className="block text-[0.85rem] font-bold text-ink-soft">{entrega ? "Fica pronto para sair entre " : "Fica pronto entre "}</span>
+                  <span className="block font-display text-[2.25rem] leading-tight tabular-nums">{formatarJanelaHorario(pedido.pronto_estimado_em!).replace(" e ", " – ")}</span>
                 </p>
               )}
               {semEstoque && (
@@ -171,11 +174,17 @@ export function PedidoTrackingView({
               )}
             </section>
 
+            {/* contato logo abaixo do andamento, onde o polegar alcança */}
+            {whatsapp && (
+              <a href={whatsapp} target="_blank" rel="noreferrer" className={cn(botaoSecundario, "min-h-11 w-full")}>
+                Falar com a loja no WhatsApp
+              </a>
+            )}
+
             {isSupabaseConfigured && pedido.status === "aguardando_pagamento" && !semEstoque && pedido.origem === "proprio" && (
               <PagarPedido pedidoId={pedido.id} onCancelado={() => setPedido((a) => ({ ...a, status: "cancelado" }))} />
             )}
 
-            {aCaminho && pedido.status === "finalizado" && <RastreioEntrega pedidoId={pedido.id} endereco={pedido.endereco_entrega ?? null} />}
             {entrega && entregaIfoodAtiva(pedido.entrega_dados?.ifood) && pedido.entrega_dados?.ifood?.trackingUrl && pedido.status !== "retirado" && (
               <div className={cn(painel, "text-sm")}>
                 <p className="font-extrabold text-sit-entrega">{rotuloEntregaIfood(pedido.entrega_dados.ifood.estado)}</p>
@@ -263,12 +272,6 @@ export function PedidoTrackingView({
                   )}
                 </div>
               </section>
-            )}
-
-            {whatsapp && (
-              <a href={whatsapp} target="_blank" rel="noreferrer" className={cn(botaoSecundario, "min-h-11 w-full")}>
-                Falar com a loja no WhatsApp
-              </a>
             )}
 
             {pedido.status === "retirado" && <AvaliarPedido pedidoId={pedido.id} clienteId={pedido.cliente_id ?? null} />}
