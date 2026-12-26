@@ -20,12 +20,14 @@ import type { Progresso } from "@/lib/fidelidade/progresso";
 export function PerfilClient({
   perfil,
   email,
+  convidado,
   isAdminDaLoja,
   lojaId,
   fidelidade,
 }: {
   perfil: Perfil;
   email: string;
+  convidado?: boolean;
   isAdminDaLoja: boolean;
   lojaId: string;
   fidelidade?: Progresso | null;
@@ -75,7 +77,7 @@ export function PerfilClient({
   return (
     <LojaShell>
       <div className="mx-auto max-w-[640px] pb-24 lg:max-w-[1120px] lg:pb-10">
-        <TituloPagina titulo="Meu perfil" apoio={`Sua conta em ${loja.nome}`} voltar={href("/cardapio")} />
+        <TituloPagina titulo="Meu perfil" apoio={convidado ? `Você está pedindo sem conta em ${loja.nome}` : `Sua conta em ${loja.nome}`} voltar={href("/cardapio")} />
 
         <div className="flex flex-col gap-3 px-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 lg:px-6">
           {fidelidade && <CartaoFidelidade progresso={fidelidade} className="lg:col-span-2" />}
@@ -110,6 +112,16 @@ export function PerfilClient({
                 <Link href={href("/gestao")} className={cn(botaoSecundario, "min-h-11")}>
                   <IconChart className="h-[18px] w-[18px]" />
                   Acessar gestão
+                </Link>
+              )}
+              {convidado && (
+                <p className="w-full text-[0.8rem] text-ink-soft">
+                  Se sair ou criar uma conta, este aparelho deixa de mostrar os pedidos feitos sem conta.
+                </p>
+              )}
+              {convidado && (
+                <Link href={`/cadastro?next=${encodeURIComponent(href("/perfil"))}`} className={cn(botaoSecundario, "min-h-11")}>
+                  Criar conta
                 </Link>
               )}
               <button type="button" onClick={sair} className={cn(botaoSecundario, "min-h-11 text-sit-erro")}>

@@ -28,6 +28,8 @@ import { BrickPagamento, type ClienteMercadoPago } from "./BrickPagamento";
 import { LoadingDots } from "@/components/ui/LoadingDots";
 import { EntregaSelecao, SELECAO_RETIRADA, type SelecaoEntrega } from "./EntregaSelecao";
 import { CampoCupom } from "./CampoCupom";
+import { DadosConvidado, type Convidado } from "./DadosConvidado";
+import { aceitaPedidoSemConta } from "@/lib/auth/convidado";
 
 // ação principal no padrão v2 (degradê, cantos de 11px); os botões compartilhados do cliente seguem intactos
 /** Queda de rede ou resposta que não é JSON chegam em inglês do navegador. E, sem resposta,
@@ -107,6 +109,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
   const [versaoCotacao, setVersaoCotacao] = useState(0);
   const [verificandoLogin, setVerificandoLogin] = useState(false);
   const [avisoLoginVisivel, setAvisoLoginVisivel] = useState(false);
+  const [pedirDados, setPedirDados] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [pix, setPix] = useState<PixEmAndamento | null>(null);
@@ -247,6 +250,10 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
     setErro(null);
     setCartaoAberto(false);
     setMetodo("pix");
+    if (modoDemo) {
+      setPedirDados(true);
+      return;
+    }
     if (!isSupabaseConfigured) {
       abrirPagamento();
       return;
@@ -258,7 +265,9 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
         data: { session },
       } = await supabase.auth.getSession();
       if (!session) {
-        setAvisoLoginVisivel(true);
+        // sem conta, quando o projeto aceita; senão, o login de sempre
+        if (await aceitaPedidoSemConta()) setPedirDados(true);
+        else setAvisoLoginVisivel(true);
         return;
       }
       // mudou alguma coisa: fica no resumo para o cliente ver o novo total
@@ -268,6 +277,27 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
     } finally {
       setVerificandoLogin(false);
     }
+  }
+
+  // a sessão anônima só nasce aqui, quando a pessoa confirma os dados
+  async function continuarSemConta(d: Convidado) {
+    if (!modoDemo) {
+      const { error } = await createClient().auth.signInAnonymously({
+        options: { data: { nome: d.nome, sobrenome: d.sobrenome, celular: d.celular, email_contato: d.email } },
+      });
+      if (error) {
+        console.error("pedido sem conta:", error.message);
+        return "Não deu pra continuar sem conta agora. Entre na sua conta ou tente de novo.";
+      }
+      if (await conferirCarrinho()) {
+        setPedirDados(false);
+        return null;
+      }
+    }
+    setPedirDados(false);
+    setAvisos([]);
+    abrirPagamento();
+    return null;
   }
 
   // "Continuar" e "Gerar Pix" ficam no mesmo lugar: o segundo toque de um toque duplo não pode gerar o Pix
@@ -795,6 +825,14 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
             </div>
           </div>
         </div>
+      )}
+
+      {pedirDados && (
+        <DadosConvidado
+          onEnviar={continuarSemConta}
+          onEntrar={() => router.push(`/login?next=${encodeURIComponent(href("/pagamento"))}`)}
+          onFechar={() => setPedirDados(false)}
+        />
       )}
 
       {avisoLoginVisivel && (

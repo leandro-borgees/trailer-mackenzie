@@ -31,7 +31,7 @@ export async function POST(request: Request) {
     if (senha.length < 6) return erro("A senha precisa ter pelo menos 6 caracteres.", 400);
 
     const digitos = celular.replace(/\D/g, "");
-    const { data: repetido } = await admin.from("perfis").select("id").in("celular", [celular, digitos]).limit(1);
+    const { data: repetido } = await admin.from("perfis").select("id").in("celular", [celular, digitos]).eq("convidado", false).limit(1);
     if (repetido?.length) return erro("Esse celular já está em outra conta. Se for sua, use “Já tenho conta”.", 409);
     const { data, error } = await admin.auth.admin.createUser({
       email: convite.email,

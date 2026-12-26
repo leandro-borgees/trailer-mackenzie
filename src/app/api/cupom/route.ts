@@ -10,6 +10,8 @@ export async function POST(request: Request) {
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Entre na sua conta para usar um cupom." }, { status: 401 });
 
+  if (user.is_anonymous) return NextResponse.json({ error: "Cupom com código é para quem tem conta." }, { status: 401 });
+
   const corpo = (await request.json().catch(() => null)) as { lojaId?: string; codigo?: string } | null;
   const codigo = String(corpo?.codigo ?? "").trim();
   if (!corpo?.lojaId || !codigo || codigo.length > 20) return NextResponse.json({ error: "Informe o código do cupom." }, { status: 400 });

@@ -12,7 +12,7 @@ export default async function Perfil({ params }: { params: Promise<{ lojaSlug: s
   const loja = await getLojaPorSlug(lojaSlug);
   if (!loja) notFound();
 
-  const { perfil, email } = await requireClienteComEmail(lojaSlug);
+  const { perfil, email, convidado } = await requireClienteComEmail(lojaSlug);
   const [isAdminDaLoja, fidelidade] = await Promise.all([souAdminDaLoja(loja.id), getProgresso(loja.id, perfil.id)]);
-  return <PerfilClient perfil={perfil} email={email} isAdminDaLoja={isAdminDaLoja} lojaId={loja.id} fidelidade={fidelidade} />;
+  return <PerfilClient perfil={perfil} email={email} convidado={convidado} isAdminDaLoja={isAdminDaLoja} lojaId={loja.id} fidelidade={fidelidade} />;
 }

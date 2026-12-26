@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { emailDoPagador } from "@/lib/auth/convidado";
 import { retomarPedido } from "@/lib/pagamento/retomar";
 import { createClient } from "@/lib/supabase/server";
 
@@ -15,7 +16,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Pedido inválido." }, { status: 400 });
   }
   try {
-    const r = await retomarPedido({ pedidoId: corpo.pedidoId, acao: corpo.acao, userId: user.id, email: user.email ?? "" });
+    const r = await retomarPedido({ pedidoId: corpo.pedidoId, acao: corpo.acao, userId: user.id, email: emailDoPagador(user) });
     if (r.estado === "recusado") return NextResponse.json({ error: r.erro, refazer: r.refazer ?? false }, { status: r.status });
     return NextResponse.json(r);
   } catch (e) {

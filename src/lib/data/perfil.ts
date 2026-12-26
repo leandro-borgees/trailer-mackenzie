@@ -48,8 +48,8 @@ export async function requireCliente(lojaSlug?: string): Promise<Perfil> {
 // combina o requireCliente com a busca do e-mail (que vive em auth.users, não
 // em `perfis`) num único getUser(), evitando duas chamadas de rede pro Auth
 // do Supabase quando as duas informações são usadas juntas (tela de perfil).
-export async function requireClienteComEmail(lojaSlug?: string): Promise<{ perfil: Perfil; email: string }> {
-  if (mockPermitido()) return { perfil: perfilMock, email: "camila.rocha@email.com" };
+export async function requireClienteComEmail(lojaSlug?: string): Promise<{ perfil: Perfil; email: string; convidado: boolean }> {
+  if (mockPermitido()) return { perfil: perfilMock, email: "camila.rocha@email.com", convidado: false };
   if (!isSupabaseConfigured) redirect(loginCliente(lojaSlug));
 
   const { createClient } = await import("@/lib/supabase/server");
@@ -67,7 +67,7 @@ export async function requireClienteComEmail(lojaSlug?: string): Promise<{ perfi
   if (error) throw error;
   if (!perfil) redirect(loginCliente(lojaSlug));
 
-  return { perfil, email: user.email ?? "" };
+  return { perfil, email: user.email || String(user.user_metadata?.email_contato ?? ""), convidado: user.is_anonymous ?? false };
 }
 
 /** true se o usuário logado administra essa loja (ou é super admin) — não redireciona. */

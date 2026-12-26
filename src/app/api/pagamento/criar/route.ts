@@ -4,7 +4,8 @@ import { createClient } from "@/lib/supabase/server";
 import { cobrarPedido } from "@/lib/pagamento/cobrar-pedido";
 import { getConfiguracaoPagamentoSecreta, lojaRecebePagamento } from "@/lib/pagamento/configuracao";
 import { obterOuCriarClienteMercadoPago, salvarCartaoMercadoPago } from "@/lib/pagamento/mercadopago-clientes";
-import { celularValido } from "@/lib/validacao";
+import { celularValido, emailValido } from "@/lib/validacao";
+import { emailDoPagador } from "@/lib/auth/convidado";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { cotarEntrega, lerConfigEntrega } from "@/lib/entrega/cotar";
 import { taxaMudou } from "@/lib/entrega/margem";
@@ -170,6 +171,15 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "CPF inválido." }, { status: 400 });
   }
 
+  // o limite do cupom com código é por cliente: sem conta, cada visita seria um cliente novo
+  if (user.is_anonymous && corpo.cupom?.codigo) {
+    return NextResponse.json({ error: "Cupom com código é para quem tem conta. Tire o cupom ou entre na sua conta." }, { status: 400 });
+  }
+  const email = emailDoPagador(user);
+  if (user.is_anonymous && !emailValido(email)) {
+    return NextResponse.json({ error: "E-mail inválido. Saia em Perfil e informe os dados de novo." }, { status: 400 });
+  }
+
   const { data: perfil, error: erroPerfil } = await supabase
     .from("perfis")
     .select("nome, sobrenome, celular")
@@ -292,7 +302,7 @@ export async function POST(request: Request) {
     taxaEntregaCentavos,
     cliente: {
       nome: `${perfil.nome} ${perfil.sobrenome}`,
-      email: user.email ?? "",
+      email,
       celular: perfil.celular,
       cpf: corpo.cpf,
     },
@@ -316,7 +326,7 @@ export async function POST(request: Request) {
 
   // dispara sem esperar — nunca deve atrasar nem quebrar a resposta pro
   // cliente. Só vale a pena salvar um cartão que realmente funcionou.
-  if (resultado.tipo === "cartao" && resultado.status !== "recusado" && corpo.cartao) {
+  if (resultado.tipo === "cartao" && resultado.status !== "recusado" && corpo.cartao && !user.is_anonymous) {
     garantirCartaoSalvoMercadoPago(supabase, user.id, loja.id, user.email ?? "", corpo.cpf, corpo.cartao.criptografado).catch((e) =>
       console.error("salvar cartão mercado pago:", e),
     );
