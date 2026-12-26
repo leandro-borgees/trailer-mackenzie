@@ -30,6 +30,15 @@ import { EntregaSelecao, SELECAO_RETIRADA, type SelecaoEntrega } from "./Entrega
 import { CampoCupom } from "./CampoCupom";
 
 // ação principal no padrão v2 (degradê, cantos de 11px); os botões compartilhados do cliente seguem intactos
+/** Queda de rede ou resposta que não é JSON chegam em inglês do navegador. E, sem resposta,
+ * não dá pra saber se o pedido foi criado: manda conferir antes de pagar de novo. */
+function mensagemDeFalha(e: unknown, padrao: string) {
+  if (e instanceof TypeError || e instanceof SyntaxError) {
+    return "A conexão falhou e não deu pra saber se o pedido foi enviado. Veja em Pedidos antes de tentar de novo.";
+  }
+  return e instanceof Error ? e.message : padrao;
+}
+
 const botaoPagar = cn(botaoPrincipal, "w-full rounded-(--mv-raio) bg-mv-primario hover:brightness-110 disabled:bg-none disabled:hover:brightness-100");
 const painel = cn(cartao, "shadow-(--mv-sombra)");
 
@@ -261,8 +270,12 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
     }
   }
 
+  // "Continuar" e "Gerar Pix" ficam no mesmo lugar: o segundo toque de um toque duplo não pode gerar o Pix
+  const abriuEm = useRef(0);
+
   // a etapa de pagamento entra no histórico: o "voltar" do navegador volta ao resumo
   function abrirPagamento() {
+    abriuEm.current = Date.now();
     window.history.pushState(null, "");
     setEtapa("pagamento");
   }
@@ -421,7 +434,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
     try {
       await enviarPedido({ metodo: metodoEscolhido, cpf: cpfBrick, cartao: cartaoBrick });
     } catch (e) {
-      const mensagem = e instanceof Error ? e.message : "Não deu pra confirmar o pagamento agora. Tente de novo.";
+      const mensagem = mensagemDeFalha(e, "Não deu pra confirmar o pagamento agora. Tente de novo.");
       setErro(mensagem);
       throw e; // devolve a falha pro Brick, que reabilita o botão de pagar
     } finally {
@@ -433,12 +446,13 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
   // pagador é o da conta logada (o servidor pega do login), então o cliente
   // só toca em "Pagar com Pix" e vê o QR code.
   async function pagarPixMercadoPago() {
+    if (Date.now() - abriuEm.current < 700) return;
     setErro(null);
     setEnviando(true);
     try {
       await enviarPedido({ metodo: "pix", cpf: "" });
     } catch (e) {
-      setErro(e instanceof Error ? e.message : "Não deu pra gerar o Pix agora. Tente de novo.");
+      setErro(mensagemDeFalha(e, "Não deu pra gerar o Pix agora. Tente de novo."));
     } finally {
       setEnviando(false);
     }
@@ -651,11 +665,11 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
 
             {!resumo && (
               <div className={cn(painel, "p-4")}>
-                <div className="mb-3 flex items-center justify-between gap-3">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
                   <h2 className="font-display text-[1.1rem]">Forma de pagamento</h2>
                   <span className="rounded-md bg-acao-suave px-2.5 py-1 text-xs font-bold text-sit-entrega">Mercado Pago</span>
                 </div>
-                <div role="radiogroup" aria-label="Forma de pagamento" className="grid grid-cols-2 gap-2">
+                <div role="radiogroup" aria-label="Forma de pagamento" className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2">
                   {(
                     [
                       { id: "pix", titulo: "Pix", sub: "confirma na hora" },

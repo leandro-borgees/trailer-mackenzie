@@ -19,7 +19,7 @@ export function Topo({
   className?: string;
 }) {
   return (
-    <header className={cn("flex items-center gap-3 px-4 py-3 lg:px-6 lg:pt-6", className)}>
+    <header className={cn("flex flex-wrap items-center gap-x-3 px-4 py-3 lg:px-6 lg:pt-6", className)}>
       {typeof voltar === "string" ? (
         <Link href={voltar} aria-label="Voltar" className={estiloVoltar}>
           <IconBack className="h-[18px] w-[18px]" />
@@ -29,8 +29,9 @@ export function Topo({
           <IconBack className="h-[18px] w-[18px]" />
         </button>
       )}
-      <h1 className="min-w-0 flex-1 truncate font-display text-[1.35rem] leading-tight">{titulo}</h1>
-      {acao}
+      {/* com letra grande o título quebra linha e a ação desce, em vez de cortar */}
+      <h1 className="min-w-32 flex-1 font-display text-[1.35rem] leading-tight break-words">{titulo}</h1>
+      {acao && <div className="ml-auto">{acao}</div>}
     </header>
   );
 }

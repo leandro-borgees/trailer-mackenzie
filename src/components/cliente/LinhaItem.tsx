@@ -46,7 +46,9 @@ export function LinhaItem({ item: i }: { item: ItemCarrinho }) {
             <Image src={i.produto.imagem_url} alt="" fill sizes="56px" className="object-cover" />
           </div>
         )}
-        <div className="min-w-0 flex-1">
+        {/* com letra grande o preço desce para baixo do nome, sem passar por cima */}
+        <div className="flex min-w-0 flex-1 flex-wrap items-start justify-between gap-x-3">
+        <div className="min-w-28 flex-1 break-words">
           <p className="text-[0.95rem] leading-snug font-extrabold">
             {i.produto.nome}
             {i.tamanho && <span className="font-medium text-ink-soft"> ({i.tamanho.nome})</span>}
@@ -59,9 +61,10 @@ export function LinhaItem({ item: i }: { item: ItemCarrinho }) {
           ))}
           {i.observacoes.trim() && <p className="mt-0.5 text-[0.8rem] break-words text-ink-soft">Obs.: {i.observacoes}</p>}
         </div>
-        <span className="flex-none text-[0.95rem] font-extrabold">{formatMoney(precoUnitarioItem(i) * i.quantidade)}</span>
+        <span className="ml-auto flex-none text-[0.95rem] font-extrabold">{formatMoney(precoUnitarioItem(i) * i.quantidade)}</span>
+        </div>
       </div>
-      <div className="mt-2 flex items-center justify-between gap-3">
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
       <Quantidade
         lixeira
         valor={i.quantidade}

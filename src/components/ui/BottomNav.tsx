@@ -34,7 +34,7 @@ export function BottomNav() {
               href={destino}
               aria-current={ativo ? "page" : undefined}
               className={cn(
-                "flex min-h-12 min-w-16 flex-col items-center justify-center gap-0.5 text-xs no-underline",
+                "flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-xs no-underline",
                 ativo ? "font-extrabold text-navy" : "font-bold text-ink-soft",
               )}
             >
@@ -51,7 +51,8 @@ export function BottomNav() {
                   </span>
                 )}
               </span>
-              <span>{label}</span>
+              {/* trava o tamanho pela largura da tela: com letra grande "Cardápio" não é cortado */}
+              <span className="max-w-full truncate text-[min(0.75rem,3.8vw)]">{label}</span>
             </Link>
           );
         })}
