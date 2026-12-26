@@ -2,6 +2,7 @@
 // a RLS sozinha deixaria super admin e admin de duas lojas misturarem dados.
 import { createClient } from "@/lib/supabase/server";
 import type { UnidadeBase } from "@/lib/insumos/calculo";
+import { codigoDoVinculo } from "@/lib/pedidos/codigo";
 import { insumosVazio, type DadosInsumos } from "@/lib/insumos/tipos";
 
 const PAGINA = 1000;
@@ -50,7 +51,7 @@ export async function getDadosInsumos(lojaId: string): Promise<DadosInsumos> {
       todas((a, b) =>
         supabase
           .from("ingrediente_movimentos")
-          .select("id, pedido_id, ingrediente_id, tipo, pedidos!inner(status, criado_em, pedido_itens(nome_produto_no_momento, quantidade))")
+          .select("id, pedido_id, ingrediente_id, tipo, pedidos!inner(status, criado_em, numero, origem, origem_codigo, pedido_itens(nome_produto_no_momento, quantidade))")
           .eq("loja_id", lojaId)
           .in("tipo", ["venda", "regularizacao", "retorno", "perda_cancelamento"])
           .eq("pedidos.status", "cancelado")
@@ -72,6 +73,7 @@ export async function getDadosInsumos(lojaId: string): Promise<DadosInsumos> {
       const p = m.pedidos as unknown as { criado_em: string; pedido_itens: { nome_produto_no_momento: string; quantidade: number }[] };
       cancelamentos.set(m.pedido_id as string, {
         pedidoId: m.pedido_id as string,
+        codigo: codigoDoVinculo(m.pedido_id as string, p),
         criadoEm: p.criado_em,
         itens: (p.pedido_itens ?? []).map((i) => `${i.quantidade}× ${i.nome_produto_no_momento}`).join(", "),
       });

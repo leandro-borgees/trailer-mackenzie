@@ -2,6 +2,7 @@
 // ainda filtra por loja_id, porque super admin e admin de duas lojas enxergam mais de uma.
 import { resolvedorItemExterno } from "@/lib/estoque/item-externo";
 import { createClient } from "@/lib/supabase/server";
+import { codigoDoVinculo } from "@/lib/pedidos/codigo";
 import { fusoDaLoja, normalizarHorario } from "@/lib/loja/horario";
 import { prever, somarDias, JANELA_DIAS } from "@/lib/estoque/previsao";
 import type { DadosEstoque, TipoMovimento } from "@/lib/estoque/tipos";
@@ -52,7 +53,7 @@ export async function getDadosEstoque(lojaId: string): Promise<DadosEstoque> {
       todas((a, b) =>
         supabase.from("estoque_movimentos").select("produto_id, saldo_depois, criado_em").eq("loja_id", lojaId).order("id").range(a, b),
       ),
-      supabase.from("estoque_movimentos").select("*").eq("loja_id", lojaId).order("id", { ascending: false }).limit(200),
+      supabase.from("estoque_movimentos").select("*, pedidos(numero, origem, origem_codigo)").eq("loja_id", lojaId).order("id", { ascending: false }).limit(200),
       todas((a, b) =>
         supabase
           .from("pedido_itens")
@@ -80,7 +81,7 @@ export async function getDadosEstoque(lojaId: string): Promise<DadosEstoque> {
       todas((a, b) =>
         supabase
           .from("pedidos")
-          .select("id, valor_total, estoque_pendente_em, pedido_itens(nome_produto_no_momento, quantidade)")
+          .select("id, valor_total, numero, origem, origem_codigo, estoque_pendente_em, pedido_itens(nome_produto_no_momento, quantidade)")
           .eq("loja_id", lojaId)
           .eq("status", "aguardando_pagamento")
           .not("estoque_pendente_em", "is", null)
@@ -90,7 +91,7 @@ export async function getDadosEstoque(lojaId: string): Promise<DadosEstoque> {
       todas((a, b) =>
         supabase
           .from("pedidos")
-          .select("id, valor_total, estorno_pendente_em, pedido_itens(nome_produto_no_momento, quantidade)")
+          .select("id, valor_total, numero, origem, origem_codigo, estorno_pendente_em, pedido_itens(nome_produto_no_momento, quantidade)")
           .eq("loja_id", lojaId)
           .not("estorno_pendente_em", "is", null)
           .is("estorno_feito_em", null)
@@ -173,6 +174,7 @@ export async function getDadosEstoque(lojaId: string): Promise<DadosEstoque> {
         pedidoId: p.id as string,
         valor: Number(p.valor_total),
         desde: p.estorno_pendente_em as string,
+        codigo: codigoDoVinculo(p.id as string, p),
         itens: ((p.pedido_itens ?? []) as { nome_produto_no_momento: string; quantidade: number }[])
           .map((i) => `${i.quantidade}× ${i.nome_produto_no_momento}`)
           .join(", "),
@@ -181,6 +183,7 @@ export async function getDadosEstoque(lojaId: string): Promise<DadosEstoque> {
         pedidoId: p.id as string,
         valor: Number(p.valor_total),
         desde: p.estoque_pendente_em as string,
+        codigo: codigoDoVinculo(p.id as string, p),
         itens: ((p.pedido_itens ?? []) as { nome_produto_no_momento: string; quantidade: number }[])
           .map((i) => `${i.quantidade}× ${i.nome_produto_no_momento}`)
           .join(", "),
@@ -208,6 +211,7 @@ export async function getDadosEstoque(lojaId: string): Promise<DadosEstoque> {
         saldoDepois: m.saldo_depois,
         motivo: m.motivo,
         pedidoId: m.pedido_id,
+        codigo: m.pedido_id ? codigoDoVinculo(m.pedido_id, m.pedidos) : null,
         porUsuario: !!m.usuario_id,
         criadoEm: m.criado_em,
       })),

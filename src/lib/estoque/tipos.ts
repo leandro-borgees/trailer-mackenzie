@@ -25,6 +25,7 @@ export interface MovimentoEstoque {
   saldoDepois: number;
   motivo: string;
   pedidoId: string | null;
+  codigo?: string | null;
   porUsuario: boolean;
   criadoEm: string;
 }
@@ -32,6 +33,7 @@ export interface MovimentoEstoque {
 /** Pedido pago, baixado e depois cancelado, esperando o lojista dizer se a unidade voltou. */
 export interface CancelamentoPendente {
   pedidoId: string;
+  codigo?: string;
   produtoId: string;
   produto: string;
   quantidade: number;
@@ -41,6 +43,7 @@ export interface CancelamentoPendente {
 /** Pagamento aprovado quando já não havia unidade: o pedido espera o lojista liberar ou cancelar. */
 export interface PagamentoSemEstoque {
   pedidoId: string;
+  codigo?: string;
   valor: number;
   desde: string;
   itens: string;

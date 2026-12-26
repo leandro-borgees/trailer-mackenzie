@@ -1,5 +1,7 @@
 "use client";
 
+import { codigoDoVinculo } from "@/lib/pedidos/codigo";
+
 // Escritas de ingredientes e ficha técnica: todas por RPC, que confere no banco se o usuário é admin da loja.
 import type { Unidade } from "@/lib/insumos/calculo";
 
@@ -43,6 +45,7 @@ export interface MovimentoIngrediente {
   saldoDepois: number;
   motivo: string;
   pedidoId: string | null;
+  codigo: string | null;
   porUsuario: boolean;
   criadoEm: string;
 }
@@ -51,7 +54,7 @@ export async function listarMovimentosIngrediente(id: string): Promise<Movimento
   const { createClient } = await import("@/lib/supabase/client");
   const { data, error } = await createClient()
     .from("ingrediente_movimentos")
-    .select("id, tipo, delta, saldo_depois, motivo, pedido_id, usuario_id, criado_em")
+    .select("id, tipo, delta, saldo_depois, motivo, pedido_id, usuario_id, criado_em, pedidos(numero, origem, origem_codigo)")
     .eq("ingrediente_id", id)
     .order("id", { ascending: false })
     .limit(100);
@@ -63,6 +66,7 @@ export async function listarMovimentosIngrediente(id: string): Promise<Movimento
     saldoDepois: Number(m.saldo_depois),
     motivo: m.motivo,
     pedidoId: m.pedido_id,
+    codigo: m.pedido_id ? codigoDoVinculo(m.pedido_id, m.pedidos) : null,
     porUsuario: !!m.usuario_id,
     criadoEm: m.criado_em,
   }));

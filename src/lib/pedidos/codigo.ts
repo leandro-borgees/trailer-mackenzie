@@ -15,3 +15,8 @@ export function codigoPedido(p: Pick<Pedido, "id" | "numero" | "origem" | "orige
   if (p.origem && p.origem !== "proprio" && p.origem_codigo) return `${nomeOrigem(p.origem)} #${p.origem_codigo}`;
   return `#${numeroCurto(p)}`;
 }
+
+/** Número curto a partir do pedido embutido numa consulta (`pedidos(numero, origem, origem_codigo)`). */
+export function codigoDoVinculo(pedidoId: string, pedido: unknown): string {
+  return numeroCurto({ ...(pedido as { numero?: number; origem?: string; origem_codigo?: string } | null), id: pedidoId });
+}

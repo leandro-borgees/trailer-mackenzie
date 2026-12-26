@@ -49,12 +49,12 @@ export function estoqueMock(): DadosEstoque {
       produto("m7", "X-Burger", 0, 0, null, "2026-01-01", false),
     ],
     movimentos: [
-      { id: 3, produtoId: "m1", produto: "Refrigerante lata", tipo: "venda", delta: -2, saldoDepois: 28, motivo: "Venda confirmada", pedidoId: "p1", porUsuario: false, criadoEm: new Date().toISOString() },
+      { id: 3, produtoId: "m1", produto: "Refrigerante lata", tipo: "venda", delta: -2, saldoDepois: 28, motivo: "Venda confirmada", pedidoId: "p1", codigo: "1035", porUsuario: false, criadoEm: new Date().toISOString() },
       { id: 2, produtoId: "m1", produto: "Refrigerante lata", tipo: "entrada", delta: 24, saldoDepois: 30, motivo: "Entrada de mercadoria", pedidoId: null, porUsuario: true, criadoEm: new Date(Date.now() - 86_400_000).toISOString() },
       { id: 1, produtoId: "m1", produto: "Refrigerante lata", tipo: "inicial", delta: 6, saldoDepois: 6, motivo: "Contagem inicial", pedidoId: null, porUsuario: true, criadoEm: new Date(Date.now() - 2 * 86_400_000).toISOString() },
     ],
     cancelamentos: [{ pedidoId: "p2", produtoId: "m3", produto: "Pão de hambúrguer", quantidade: 2, criadoEm: new Date().toISOString() }],
-    pagamentosSemEstoque: [{ pedidoId: "a1b2c3d4-0000", valor: 12, desde: new Date().toISOString(), itens: "2× Água mineral" }],
+    pagamentosSemEstoque: [{ pedidoId: "a1b2c3d4-0000", codigo: "1038", valor: 12, desde: new Date().toISOString(), itens: "2× Água mineral" }],
     estornosPendentes: [],
     semVinculo: [{ id: 1, nome: "Combo X-Tudo (iFood)", quantidade: 4 }],
   };

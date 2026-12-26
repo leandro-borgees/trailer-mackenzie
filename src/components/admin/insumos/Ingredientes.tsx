@@ -223,7 +223,7 @@ function Movimentacoes({ i, demo }: { i: Ingrediente; demo: boolean }) {
           <span className="min-w-0 flex-1">
             <span className="block font-bold text-admin-foreground">{ROTULO_MOV[m.tipo] ?? m.tipo}</span>
             <span className="mt-0.5 block text-xs text-admin-muted-foreground">
-              {fmtData.format(new Date(m.criadoEm))} · {m.motivo} · {m.pedidoId ? `pedido ${m.pedidoId.slice(0, 8)}` : m.porUsuario ? "pelo painel" : "automático"}
+              {fmtData.format(new Date(m.criadoEm))} · {m.motivo} · {m.pedidoId ? `pedido #${m.codigo ?? m.pedidoId.slice(0, 8)}` : m.porUsuario ? "pelo painel" : "automático"}
             </span>
           </span>
           <span className="flex-none text-right tabular-nums">
@@ -510,7 +510,7 @@ export function CancelamentosIngredientes({ dados }: { dados: DadosInsumos }) {
         {dados.cancelamentos.map((c) => (
           <li key={c.pedidoId} className="flex flex-col gap-2 py-2 sm:flex-row sm:items-center sm:justify-between">
             <span className="min-w-0 text-sm text-admin-warning-foreground">
-              <b>#{c.pedidoId.slice(0, 8)}</b> · {c.itens} · {fmtData.format(new Date(c.criadoEm))}
+              <b>#{c.codigo ?? c.pedidoId.slice(0, 8)}</b> · {c.itens} · {fmtData.format(new Date(c.criadoEm))}
             </span>
             <span className="flex gap-2">
               <Button size="sm" variant="outline" className="h-11 flex-1" disabled={ocupado} onClick={() => resolver(c.pedidoId, "retorno")}>Voltar ao estoque</Button>

@@ -22,7 +22,7 @@ export interface DadosInsumos {
   ingredientes: Ingrediente[];
   produtos: ProdutoFicha[];
   /** pedidos pagos e cancelados cujos ingredientes baixados ainda não voltaram nem viraram perda */
-  cancelamentos: { pedidoId: string; criadoEm: string; itens: string }[];
+  cancelamentos: { pedidoId: string; codigo?: string; criadoEm: string; itens: string }[];
 }
 
 export const insumosVazio: DadosInsumos = { disponivel: false, lojaId: "", ingredientes: [], produtos: [], cancelamentos: [] };

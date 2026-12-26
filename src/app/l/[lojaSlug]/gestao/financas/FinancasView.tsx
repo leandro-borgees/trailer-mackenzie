@@ -22,7 +22,7 @@ const MESES_ABREV = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "se
 const metodoLabel: Record<string, string> = { pix: "Pix", debito: "Débito", credito: "Crédito", dinheiro: "Dinheiro", fiado: "Fiado", misto: "Dividido" };
 const situacaoDe = (status: string) => (status === "cancelado" ? "Cancelada" : "Aprovada");
 const metodoDe = (t: Transacao) => (t.metodo ? (metodoLabel[t.metodo] ?? t.metodo) : t.gateway);
-const codigoDe = (t: Transacao) => `#${t.pedido_id.slice(0, 8)}`;
+const codigoDe = (t: Transacao) => `#${t.codigo ?? t.pedido_id.slice(0, 8)}`;
 const CAMPO = "min-h-11 min-w-0 rounded-md border border-admin-input bg-admin-card px-3 text-sm font-bold sm:min-h-10";
 
 function SeloVenda({ status }: { status: string }) {

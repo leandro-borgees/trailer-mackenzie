@@ -47,7 +47,7 @@ function Metrica({ rotulo, valor, detalhe, cor }: { rotulo: string; valor: strin
 
 type Aberto = { id: string; acao: AcaoEstoque | null };
 
-const origemMov = (m: DadosEstoque["movimentos"][number]) => (m.pedidoId ? `pedido ${m.pedidoId.slice(0, 8)}` : m.porUsuario ? "pelo painel" : "automático");
+const origemMov = (m: DadosEstoque["movimentos"][number]) => (m.pedidoId ? `pedido #${m.codigo ?? m.pedidoId.slice(0, 8)}` : m.porUsuario ? "pelo painel" : "automático");
 
 function Detalhes({ p, onAbrir }: { p: ProdutoEstoque; onAbrir: (a: Aberto) => void }) {
   const v = p.previsao;
@@ -186,7 +186,7 @@ export function EstoqueView({ lojaId, nomeLoja, dados, insumos }: { lojaId: stri
                   {dados.pagamentosSemEstoque.map((p) => (
                     <li key={p.pedidoId} className="flex flex-col gap-2 py-2 sm:flex-row sm:items-center sm:justify-between">
                       <span className="min-w-0 text-sm text-admin-foreground">
-                        <b>#{p.pedidoId.slice(0, 8)}</b> · {p.itens} · {formatMoney(p.valor)} · {fmtData.format(new Date(p.desde))}
+                        <b>#{p.codigo ?? p.pedidoId.slice(0, 8)}</b> · {p.itens} · {formatMoney(p.valor)} · {fmtData.format(new Date(p.desde))}
                       </span>
                       {confirmandoCancelar === p.pedidoId ? (
                         <span className="flex flex-wrap gap-2">
@@ -227,7 +227,7 @@ export function EstoqueView({ lojaId, nomeLoja, dados, insumos }: { lojaId: stri
                   {dados.estornosPendentes.map((p) => (
                     <li key={p.pedidoId} className="flex flex-col gap-2 py-2 sm:flex-row sm:items-center sm:justify-between">
                       <span className="min-w-0 text-sm text-admin-foreground">
-                        <b>#{p.pedidoId.slice(0, 8)}</b> · {p.itens} · {formatMoney(p.valor)}
+                        <b>#{p.codigo ?? p.pedidoId.slice(0, 8)}</b> · {p.itens} · {formatMoney(p.valor)}
                       </span>
                       {confirmandoCancelar === p.pedidoId ? (
                         <span className="flex flex-wrap gap-2">

@@ -1,4 +1,5 @@
 // Leitura server-side de Finanças por canal e conciliação. Só leitura; escrita é em /api/financas/*.
+import { codigoDoVinculo } from "@/lib/pedidos/codigo";
 import { conciliar, type Cobertura, type Lancamento, type PedidoConc, type Repasse } from "@/lib/financas/conciliacao";
 import type { OrigemExtrato, TipoLancamento } from "@/lib/financas/extrato";
 import { createClient } from "@/lib/supabase/server";
@@ -99,7 +100,7 @@ async function pedidosDaLoja(lojaId: string, desdeUTC: string, ateUTC?: string) 
   for (let i = 0; i < 10; i++) {
     let consulta = servico
       .from("pedidos")
-      .select("id, status, valor_total, cupom_desconto, taxa_entrega, pagamento_gateway, pagamento_referencia, origem, origem_pedido_id, origem_codigo, origem_dados, criado_em, estoque_pendente_em, integracao_id, pedido_itens(quantidade, preco_no_momento, preco_original)")
+      .select("id, status, valor_total, cupom_desconto, taxa_entrega, pagamento_gateway, pagamento_referencia, origem, origem_pedido_id, origem_codigo, numero, origem_dados, criado_em, estoque_pendente_em, integracao_id, pedido_itens(quantidade, preco_no_momento, preco_original)")
       .eq("loja_id", lojaId)
       .gte("criado_em", desdeUTC);
     if (ateUTC) consulta = consulta.lt("criado_em", ateUTC);
@@ -154,7 +155,7 @@ export async function getResumoCanais(lojaId: string, uf: string | null, de: str
     const frete = canal === "ifood" || canal === "99food" ? c(dados.taxa_entrega) : c(p.taxa_entrega as number);
     const taxa = canal === "balcao" ? 0 : canal === "proprio" && taxas.has(p.id as string) ? taxas.get(p.id as string)! : null;
     const comissao = comissoes.get(p.id as string) ?? 0;
-    const linha: LinhaPedidoResumo = { comissaoCentavos: comissao, id: p.id as string, codigo: ((p.origem_codigo as string) ?? (p.id as string).slice(0, 8)).toString(), data: dia(criado), canal, gateway, brutoCentavos: bruto, descontoCentavos: desconto, freteCentavos: frete, taxaCentavos: taxa, cancelado, origemTaxa: canal === "balcao" ? "balcão (não informada)" : canal === "ifood" ? "iFood (comissão não informada)" : canal === "99food" ? "99Food (comissão não informada)" : taxa === null ? "pendente no gateway" : "gateway" };
+    const linha: LinhaPedidoResumo = { comissaoCentavos: comissao, id: p.id as string, codigo: codigoDoVinculo(p.id as string, p), data: dia(criado), canal, gateway, brutoCentavos: bruto, descontoCentavos: desconto, freteCentavos: frete, taxaCentavos: taxa, cancelado, origemTaxa: canal === "balcao" ? "balcão (não informada)" : canal === "ifood" ? "iFood (comissão não informada)" : canal === "99food" ? "99Food (comissão não informada)" : taxa === null ? "pendente no gateway" : "gateway" };
     if (linha.data < de || linha.data > ate) continue;
     g.linhas.push(linha);
     if (cancelado) g.canceladosCentavos += bruto;
@@ -256,7 +257,7 @@ export async function getDadosConciliacao(lojaId: string, uf: string | null): Pr
     const refs = [id, id.slice(0, 8), p.pagamento_referencia, p.origem_pedido_id, p.origem_codigo].filter((x): x is string => typeof x === "string" && x.length > 0);
     const comissaoCentavos = comissoes.get(id) ?? 0;
     concs.push({ comissaoCentavos, id, canal, gateway, valorCentavos: c(p.valor_total as number), taxaCentavos: taxa, refs, integracaoId: (p.integracao_id as string | null) ?? null, refsCurtos: typeof p.origem_codigo === "string" ? [p.origem_codigo] : [] });
-    lista.push({ comissaoCentavos, id, codigo: ((p.origem_codigo as string) ?? id.slice(0, 8)).toString(), canal, gateway, valorCentavos: c(p.valor_total as number), taxaCentavos: taxa, data: new Intl.DateTimeFormat("en-CA", { timeZone: fuso }).format(new Date(p.criado_em as string)) });
+    lista.push({ comissaoCentavos, id, codigo: codigoDoVinculo(id, p), canal, gateway, valorCentavos: c(p.valor_total as number), taxaCentavos: taxa, data: new Intl.DateTimeFormat("en-CA", { timeZone: fuso }).format(new Date(p.criado_em as string)) });
   }
   const coberturas: Cobertura[] = lotes.filter((l) => !l.desfeito_em).map((l) => ({ origem: l.origem as OrigemExtrato, ini: l.periodo_ini as string, fim: l.periodo_fim as string }));
   const hoje = new Intl.DateTimeFormat("en-CA", { timeZone: fuso }).format(new Date());

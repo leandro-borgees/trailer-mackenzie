@@ -1,7 +1,10 @@
 import { modoDemo, vazia } from "@/lib/mock/demo/modo";
+import { codigoDoVinculo } from "@/lib/pedidos/codigo";
 export interface Transacao {
   id: string;
   pedido_id: string;
+  /** número curto do pedido, o mesmo das outras telas */
+  codigo?: string;
   valor: number;
   taxa_gateway: number;
   /** taxa fixa da plataforma retida na venda (split); ausente sem a migration */
@@ -29,7 +32,7 @@ export async function getTransacoesAdmin(lojaId: string, limite = 5000): Promise
   const todas: Transacao[] = [];
   // sem a migration da comissão a coluna não existe: lê como antes
   const semColuna = (await supabase.from("transacoes").select("comissao_plataforma").limit(1)).error?.code === "42703";
-  const campos = "id, pedido_id, valor, taxa_gateway, valor_liquido, gateway, metodo, status, criado_em, taxa_pendente, estorno_status";
+  const campos = "id, pedido_id, valor, taxa_gateway, valor_liquido, gateway, metodo, status, criado_em, taxa_pendente, estorno_status, pedidos(numero, origem, origem_codigo)";
   while (todas.length < limite) {
     const { data, error } = await supabase
       .from("transacoes")
@@ -42,5 +45,5 @@ export async function getTransacoesAdmin(lojaId: string, limite = 5000): Promise
     todas.push(...((data ?? []) as unknown as Transacao[]));
     if (!data || data.length < PAGINA) break;
   }
-  return todas.slice(0, limite);
+  return todas.slice(0, limite).map((t) => ({ ...t, codigo: codigoDoVinculo(t.pedido_id, (t as { pedidos?: unknown }).pedidos) }));
 }

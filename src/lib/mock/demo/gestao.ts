@@ -63,6 +63,7 @@ export function demoTransacoes(): Transacao[] {
     return {
       id: `t${i}`,
       pedido_id: `${(0xabc100 + i).toString(16)}00`,
+      codigo: String(1040 - i),
       valor: Math.round(valor * 100) / 100,
       taxa_gateway: taxa,
       valor_liquido: Math.round((valor - taxa) * 100) / 100,
