@@ -397,8 +397,9 @@ dialog.mv-janela[open] { animation: mv-entra var(--mv-dur-modal) var(--mv-ease-e
 @media (min-width: 1024px) { .tf-passo { --atraso: calc(var(--ordem) * 1.1s); } }
 
 /* Luz quente atrás da lanchonete: parada e sem borda, some antes do fim da camada. */
-.tf-luz { position: absolute; inset: -8% 0 0; pointer-events: none; background: radial-gradient(ellipse 46% 46% at 55% 50%, var(--color-luz) 0 40%, rgb(247 244 237 / 0.9) 68%, rgb(247 244 237 / 0) 100%); }
-@media (min-width: 768px) { .tf-luz { background-image: radial-gradient(ellipse 40% 48% at 60% 50%, var(--color-luz) 0 40%, rgb(247 244 237 / 0.9) 68%, rgb(247 244 237 / 0) 100%); } }
+.tf-luz { position: absolute; inset: -6% -6% 2%; pointer-events: none; background: radial-gradient(ellipse closest-side, var(--color-luz) 0 62%, color-mix(in srgb, var(--color-luz) 60%, transparent) 80%, transparent 100%); }
+/* no computador a luz sobe acima do telhado, sem avançar sobre o título */
+@media (min-width: 768px) { .tf-luz { inset: -16% -6% 0 14%; } }
 
 .tf-mapa .leaflet-tile-pane { filter: sepia(0.35) saturate(0.85); }
 .tf-mapa .tf-pino { display: grid; place-items: center; border-radius: 999px; border: 4px solid #fff; box-shadow: 0 4px 12px rgb(0 0 0 / 25%); }

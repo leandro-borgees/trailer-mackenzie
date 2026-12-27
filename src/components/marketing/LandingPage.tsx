@@ -21,7 +21,7 @@ const apoio = "mt-4 text-base leading-7 text-admin-muted-foreground sm:text-lg s
 
 // o que o sistema faz, no formato de cartões de plano (sem preço)
 const recursos = [
-  { nome: "Pedidos", cor: "bg-mostarda text-navy", Icone: ClipboardList, destaque: true, itens: ["Fila única: iFood, 99Food, cardápio, WhatsApp e balcão", "Alerta sonoro no pedido novo", "Cronômetro de preparo", "Comanda impressa sozinha (80 mm)", "Modo Balcão para tablet", "Pedido por telefone"] },
+  { nome: "Pedidos", cor: "bg-mostarda text-navy", Icone: ClipboardList, destaque: true, itens: ["Fila única: iFood, 99Food, cardápio, WhatsApp e balcão", "Alerta sonoro no pedido novo", "Cronômetro de preparo", "Comanda impressa sozinha (80 mm)", "Modo Balcão para tablet", "Pedido por telefone"] },
   { nome: "Cardápio próprio", cor: "bg-coluna text-navy", Icone: BookOpen, itens: ["Link e QR code da sua loja", "Fotos, adicionais e complementos", "Promoções", "Abre e fecha no seu horário", "Avaliações dos clientes"] },
   { nome: "Entrega", cor: "bg-rota-suave text-rota", Icone: Bike, itens: ["Rastreio do entregador no mapa", "Taxa calculada pela distância", "Link para o seu motoboy", "Aviso de “saiu para entrega”", "Entregador do iFood quando precisar"] },
   { nome: "Pagamento e caixa", cor: "bg-ganho-suave text-ganho", Icone: Wallet, itens: ["Pix e cartão online", "Vale e dinheiro na entrega", "Venda de balcão e fiado", "Abertura e fechamento de caixa", "Cupom fiscal (NFC-e)"] },
@@ -77,7 +77,7 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
                 <p className="mt-2 leading-7 text-admin-muted-foreground">Cada pedido vale um carimbo.</p>
                 <div className="mt-5 rounded-2xl bg-coluna p-4">
                   <Carimbos />
-                  <p className="mt-4 text-center text-base font-extrabold">Faltam 2 pedidos para ganhar R$ 25,00</p>
+                  <p className="mt-4 text-center text-base font-extrabold">Faltam 2 pedidos para ganhar R$ 25,00</p>
                   <p className="mt-1 text-center text-sm text-admin-muted-foreground">Exemplo: 5 pedidos em 30 dias.</p>
                 </div>
               </div>

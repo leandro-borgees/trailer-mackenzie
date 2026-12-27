@@ -199,7 +199,7 @@ body:has(.tema-cliente) [role="status"].fixed {
 @theme {
   --color-mostarda: #e0a526;
   /* landing: uma cor por função, sempre com nome ou ícone junto */
-  --color-luz: #f5deaa;
+  --color-luz: #f4d27e;
   --color-salvia: #e4f1e7;
   --color-rota: #20565b;
   --color-rota-suave: #e4f0ef;
