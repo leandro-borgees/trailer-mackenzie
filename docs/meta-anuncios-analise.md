@@ -54,9 +54,12 @@ Conta de teste do analista: só na `loja-teste`; a senha é você que digita no 
 ## 6. Antes de enviar
 - [x] (27/12) Tirar do rascunho: itens do Instagram e "Marketing API Access Tier" (exige 500 chamadas; fica pra 2ª rodada, e até lá o volume é limitado).
 - [x] (27/12) Descrições das 4 permissões salvas no rascunho (`ads_management` exige `pages_read_engagement`, que exige `pages_show_list`).
-- [ ] Subir o vídeo nas 4 permissões e marcar o "concordo" de cada uma.
+- [x] (27/12) Vídeo gravado, legendado e salvo nas 4 permissões.
+- [ ] Marcar o "concordo" de cada uma das 4 permissões.
 - [ ] `ads_read` e `ads_management` ainda mostram 0 de 1 chamada de teste (pode levar 24 h): conferir antes de enviar.
-- [ ] Aba Renovação: marcar os 3 "Certifico" do WhatsApp e public_profile (só você).
-- [ ] Tratamento de dados e instruções para o analista.
+- [ ] Aba Renovação: marcar os 3 "Certifico" do WhatsApp e public_profile.
+- [ ] Tratamento de dados: respostas já vieram preenchidas do envio anterior (operador: só Supabase). Conferir se a Vercel também entra.
+- [x] (27/12) Instruções para o analista trocadas pelo roteiro do TeiFood no rascunho.
+- [ ] Login de teste do analista: conta nova, admin só da `loja-teste` (nunca a do dono), e preencher login e senha nas instruções.
 - [ ] Os itens do WhatsApp aparecem como renovação: deixar.
 - [ ] Me pedir a lista final de permissões antes de clicar em enviar.
