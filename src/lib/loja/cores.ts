@@ -110,7 +110,7 @@ export interface TemaLoja {
 const HEX_VALIDO = /^#[0-9a-fA-F]{6}$/;
 
 export function derivarTema(corPrimaria: string): TemaLoja {
-  const base = HEX_VALIDO.test(corPrimaria) ? corPrimaria : "#ff7a00";
+  const base = HEX_VALIDO.test(corPrimaria) ? corPrimaria : "#4a2c1d";
   return {
     orange: base,
     orangeDeep: escurecer(base, 0.15),

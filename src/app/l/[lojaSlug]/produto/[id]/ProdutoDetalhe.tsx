@@ -178,14 +178,12 @@ export function ProdutoDetalhe({
           {descricao}
           {preco}
         </>
-      ) : (
-        <h2 className="mb-3 font-display text-[1.2rem]">Personalize seu pedido</h2>
-      )}
+      ) : null}
       {!produto.disponivel_hoje && (
         <p className="mt-4 rounded-mv bg-sit-erro-suave px-3 py-2 text-[0.85rem] font-bold text-sit-erro">Esse item não está disponível hoje.</p>
       )}
       {!aberta && (
-        <p className="mt-4 rounded-mv bg-sit-erro-suave px-3 py-2 text-[0.85rem] font-bold text-sit-erro">A loja está fechada agora. Dá pra ver, mas não pra pedir.</p>
+        <p className="mt-4 rounded-mv bg-sit-erro-suave px-3 py-2 text-[0.85rem] font-bold text-sit-erro">A loja está fechada agora.</p>
       )}
 
       {temTamanhos && (

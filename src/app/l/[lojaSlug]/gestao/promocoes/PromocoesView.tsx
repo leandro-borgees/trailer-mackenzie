@@ -306,7 +306,6 @@ export function PromocoesView({
                 <EmptyState
                   illustration="receipt"
                   title="Nenhuma promoção encontrada"
-                  description="Mude a busca ou o status para ver as demais."
                   action={
                     <Button variant="outline" className="h-11" onClick={() => { setBusca(""); setFiltro("Todas"); }}>
                       Limpar filtros

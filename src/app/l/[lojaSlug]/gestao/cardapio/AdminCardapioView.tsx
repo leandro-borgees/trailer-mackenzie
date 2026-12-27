@@ -686,7 +686,7 @@ export function AdminCardapioView({
             <Panel className="max-lg:border-0 max-lg:bg-transparent max-lg:shadow-none lg:p-4">
               <h2 className="mb-3 text-lg font-extrabold text-admin-foreground max-lg:px-0.5">Produtos</h2>
               {visiveis.length === 0 ? (
-                <EmptyState illustration="menu" title="Nada encontrado" description="Ajuste a busca, a categoria ou a situação." />
+                <EmptyState illustration="menu" title="Nada encontrado" />
               ) : (
                 <>
                   <div aria-hidden className={cn("hidden rounded-t-lg bg-admin-muted py-3 text-xs font-bold uppercase tracking-wide text-admin-muted-foreground", COLUNAS)}>

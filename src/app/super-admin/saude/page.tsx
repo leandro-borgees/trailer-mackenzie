@@ -38,7 +38,7 @@ export default async function Saude() {
       <Link href="/super-admin" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-admin-muted-foreground no-underline hover:text-admin-foreground">
         <ArrowLeft className="size-4" /> Lojas
       </Link>
-      <PageHeader title="Saúde do sistema" description="Falhas de cobrança, webhooks de pagamento e polling do iFood" action={<Atualizar />} />
+      <PageHeader title="Saúde do sistema" action={<Atualizar />} />
       <Indicadores
         itens={[
           { rotulo: "Polling parado", valor: parados, situacao: parados ? "erro" : "pronto" },

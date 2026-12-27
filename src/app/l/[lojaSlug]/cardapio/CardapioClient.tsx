@@ -227,12 +227,12 @@ export function CardapioClient({
 
       {!aberta && (
         <p role="status" className="mt-3 bg-sit-erro-suave px-4 py-3 text-center text-[0.85rem] font-bold text-sit-erro">
-          Estamos fechados agora. Dá pra ver o cardápio. {proximoHorario}
+          Estamos fechados agora. {proximoHorario}
         </p>
       )}
       {!recebePagamento && (
         <p role="status" className="mt-3 border-y border-line bg-card px-4 py-3 text-center text-[0.85rem] font-bold">
-          Esta loja ainda não está recebendo pedidos pelo site. Você pode ver o cardápio à vontade.
+          Esta loja ainda não está recebendo pedidos pelo site.
         </p>
       )}
 
@@ -329,7 +329,7 @@ function CarrinhoLateral({ aberta }: { aberta: boolean }) {
     <aside aria-label="Seu carrinho" className={cn(cartao, "sticky top-[84px] mt-3 hidden max-h-[calc(100dvh-6rem)] flex-col lg:flex")}>
       <h2 className="border-b border-line px-4 py-3 font-display text-[1.1rem]">Seu carrinho</h2>
       {itens.length === 0 ? (
-        <p className="px-4 py-8 text-center text-[0.85rem] text-ink-soft">Os itens que você escolher aparecem aqui.</p>
+        <p className="px-4 py-8 text-center text-[0.85rem] text-ink-soft">Carrinho vazio</p>
       ) : (
         <>
           <ul className="min-h-0 flex-1 divide-y divide-line overflow-y-auto px-4">

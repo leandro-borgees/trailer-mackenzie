@@ -96,7 +96,6 @@ export function WhatsappView({ lojaId, nomeLoja, configInicial, conexao }: { loj
         <Panel>
           <PanelHeader
             title="Chatbot de atendimento"
-            description="Responde o cliente automaticamente"
             action={<Chave rotulo="Chatbot ligado" ligado={cfg.chatbot_ativo} onChange={(v) => set("chatbot_ativo", v)} />}
           />
           <div className="space-y-5 p-4">
@@ -125,7 +124,6 @@ export function WhatsappView({ lojaId, nomeLoja, configInicial, conexao }: { loj
         <Panel>
           <PanelHeader
             title="Aviso de pedido pronto"
-            description="Manda uma mensagem quando o pedido é marcado como pronto"
             action={<Chave rotulo="Avisar o cliente quando o pedido ficar pronto" ligado={cfg.avisar_pedido_pronto} onChange={(v) => set("avisar_pedido_pronto", v)} />}
           />
           <div className="space-y-5 p-4">

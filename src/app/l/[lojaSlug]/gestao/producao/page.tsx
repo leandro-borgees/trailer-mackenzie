@@ -43,7 +43,7 @@ export default async function Producao({ params, searchParams }: { params: Promi
     <AppShell lojaSlug={lojaSlug} nomeLoja={loja.nome}>
     <div className="space-y-6">
       <AtualizaSozinho />
-      <PageHeader title="Produção" description="Atualiza sozinho. Marque Pronto em Ordem de saída." action={<BaixarCsv nome="itens-a-preparar" linhas={[["Quantidade", "Item", "Detalhes", "Pedidos"], ...itens.map((i) => [i.quantidade, i.nome, i.detalhes.join(" · "), i.pedidos.length])]} />} />
+      <PageHeader title="Produção" action={<BaixarCsv nome="itens-a-preparar" linhas={[["Quantidade", "Item", "Detalhes", "Pedidos"], ...itens.map((i) => [i.quantidade, i.nome, i.detalhes.join(" · "), i.pedidos.length])]} />} />
       <Indicadores
         itens={[
           { rotulo: "Em preparo agora", valor: preparo.length, detalhe: plural(itens.reduce((s, i) => s + i.quantidade, 0), "item", "itens") },
@@ -53,7 +53,7 @@ export default async function Producao({ params, searchParams }: { params: Promi
       />
       {estacoes.length > 0 && <Chips ativo={escolhida} itens={[{ id: "", rotulo: "Todas as estações", href: "?" }, ...estacoes.map((e) => ({ id: e, rotulo: e, href: `?estacao=${encodeURIComponent(e)}` }))]} />}
       <div className="grid gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <Bloco titulo="Itens a preparar" detalhe="Somados entre os pedidos em preparo. Tamanho, adicional ou observação diferentes ficam separados.">
+        <Bloco titulo="Itens a preparar">
           {itens.length === 0 ? (
             <Vazio>Nada em preparo agora.</Vazio>
           ) : (
@@ -70,7 +70,7 @@ export default async function Producao({ params, searchParams }: { params: Promi
           )}
         </Bloco>
         <div className="space-y-6">
-          <Bloco titulo="Ordem de saída" detalhe="Prazo mais curto primeiro.">
+          <Bloco titulo="Ordem de saída">
             {preparo.length === 0 ? (
               <Vazio>Fila de preparo vazia.</Vazio>
             ) : (

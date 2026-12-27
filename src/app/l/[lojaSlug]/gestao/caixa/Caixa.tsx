@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { Abas, Panel } from "@/components/admin/mesaviva/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
+import { IconePagamento } from "@/components/cliente/IconePagamento";
+import { cn } from "@/lib/cn";
 import { FORMAS, calcularDesconto, dinheiroNaGaveta, dividir, porForma, somar, type Forma, type TipoDesconto } from "@/lib/caixa/calculo";
 import type { DadosCaixa } from "@/lib/caixa/dados";
 import { buscarPedidosAdminSupabase, registrarMotivoCancelamento } from "@/lib/data/pedidos-actions";
@@ -280,7 +282,8 @@ function Vender({ lojaId, lojaSlug, nomeLoja, d, produtos, ocupado, executar, se
           <p className="text-sm font-medium">Pagamento</p>
           <div className="mt-1 grid grid-cols-3 gap-2">
             {(Object.keys(FORMAS) as Forma[]).map((v) => (
-              <button key={v} type="button" aria-pressed={forma === v} onClick={() => { setForma(v); if (segunda === v) setSegunda(""); }} className={escolha}>
+              <button key={v} type="button" aria-pressed={forma === v} onClick={() => { setForma(v); if (segunda === v) setSegunda(""); }} className={cn(escolha, "px-1 whitespace-nowrap")}>
+                {(v === "pix" || v === "debito" || v === "credito") && <IconePagamento forma={v} className={v === "pix" ? "mr-1 inline-flex h-5 w-10 rounded px-0.5 align-middle" : "mr-1 inline-flex h-4 w-6 align-middle"} />}
                 {FORMAS[v]}
               </button>
             ))}

@@ -172,7 +172,7 @@ export function PagamentosView({
   return (
     <AppShell lojaSlug={lojaSlug} nomeLoja={nomeLoja}>
       <div className="space-y-4">
-        <PageHeader title="Pagamentos" description="Gerencie a conta de recebimento." />
+        <PageHeader title="Pagamentos" />
 
         {retornoConexao && RETORNOS[retornoConexao] && (
           <p role={retornoConexao === "ok" ? "status" : "alert"} className={cn("rounded-lg px-4 py-3 text-sm font-bold", FUNDO_SITUACAO[retornoConexao === "ok" ? "pronto" : "erro"])}>
@@ -212,7 +212,7 @@ export function PagamentosView({
                 </Linha>
               </>
             ) : (
-              podeConectar && <Linha rotulo="Conta vinculada" detalhe="Entre na sua conta e autorize. Não precisa copiar token." />
+              podeConectar && <Linha rotulo="Conta vinculada" />
             )}
             {comissaoCentavos > 0 && (
               <Linha

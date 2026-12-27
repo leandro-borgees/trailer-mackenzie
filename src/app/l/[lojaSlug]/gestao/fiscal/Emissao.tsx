@@ -225,7 +225,7 @@ export function DadosDosProdutos({ lojaId, produtos, padrao }: { lojaId: string;
 
   return (
     <Panel>
-      <PanelHeader title="Impostos dos produtos" description="O NCM é de cada produto. O resto pode ficar no padrão da loja." />
+      <PanelHeader title="Impostos dos produtos" />
       <div className="space-y-4 p-4">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           {CAMPOS_PADRAO.map(([chave, rotulo, max]) => (
@@ -296,7 +296,7 @@ export function NotasDosPedidos({ pedidos, emissor }: { pedidos: PedidoAdmin[]; 
 
   return (
     <Panel>
-      <PanelHeader title="Notas dos pedidos" description="NFC-e de pedidos pagos para retirada, do site e do balcão. A emissão é sempre no botão." />
+      <PanelHeader title="Notas dos pedidos" />
       {pedidos.length === 0 && <p className="p-4 text-sm text-admin-muted-foreground">Os pedidos pagos aparecem aqui.</p>}
       <ul className="divide-y divide-admin-border">
         {pedidos.map((p) => {

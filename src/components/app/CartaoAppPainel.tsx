@@ -106,7 +106,6 @@ export function CartaoAppPainel({ fixo = false }: { fixo?: boolean }) {
         {estado === "sem_suporte" && <p className="text-sm">Este navegador não recebe notificações.</p>}
         {erro && <p role="alert" className="text-sm text-sit-erro">{erro}</p>}
 
-        <p className="text-xs text-admin-muted-foreground">O aviso toca uma vez. Economia de bateria pode atrasar.</p>
         {!fixo && (
           <Button type="button" variant="ghost" className="h-11" onClick={dispensar}>
             Agora não

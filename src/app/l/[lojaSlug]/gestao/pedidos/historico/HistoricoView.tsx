@@ -304,7 +304,7 @@ export function HistoricoView({ nomeLoja, pedidos, contas = [] }: { nomeLoja: st
 
         {filtrados.length === 0 ? (
           <Panel>
-            <EmptyState illustration="clipboard" title="Nenhum pedido" description="Ajuste os filtros para ver outros pedidos." />
+            <EmptyState illustration="clipboard" title="Nenhum pedido" />
           </Panel>
         ) : (
           <>

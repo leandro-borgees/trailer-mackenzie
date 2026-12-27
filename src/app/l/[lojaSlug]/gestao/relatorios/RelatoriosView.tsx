@@ -337,8 +337,8 @@ export function RelatoriosView({
             </Panel>
 
             <div className="grid gap-4 lg:grid-cols-2">
-              <TabelaPartes titulo="Por origem" descricao="De onde vieram os pedidos" coluna="Origem" linhas={atual.porOrigem.map((o) => ({ nome: o.origem, pedidos: o.pedidos, receita: o.receita }))} total={atual.faturamento} />
-              <TabelaPartes titulo="Formas de pagamento" descricao="Como o cliente pagou" coluna="Forma" linhas={atual.porMetodo.map((m) => ({ nome: m.metodo, pedidos: m.pedidos, receita: m.receita }))} total={atual.faturamento} />
+              <TabelaPartes titulo="Por origem" coluna="Origem" linhas={atual.porOrigem.map((o) => ({ nome: o.origem, pedidos: o.pedidos, receita: o.receita }))} total={atual.faturamento} />
+              <TabelaPartes titulo="Formas de pagamento" coluna="Forma" linhas={atual.porMetodo.map((m) => ({ nome: m.metodo, pedidos: m.pedidos, receita: m.receita }))} total={atual.faturamento} />
             </div>
           </>
         )}
@@ -393,7 +393,7 @@ function TabelaPartes({
   total,
 }: {
   titulo: string;
-  descricao: string;
+  descricao?: string;
   coluna?: string;
   linhas: { nome: string; pedidos: number; receita: number }[];
   total: number;

@@ -297,7 +297,7 @@ export function PedidoTrackingView({
               </div>
               {selo && (
                 <p className="mt-3 flex w-fit items-center gap-2 rounded-md bg-sit-pronto-suave px-2.5 py-1 text-[0.75rem] font-extrabold text-sit-pronto">
-                  {pedido.pagamento_metodo === "pix" && <IconePagamento forma="pix" className="h-6 w-14 rounded-md px-1" />}
+                  <IconePagamento forma={pedido.pagamento_metodo as "pix" | "credito" | "debito"} className={pedido.pagamento_metodo === "pix" ? "h-6 w-14 rounded-md px-1" : "h-5 w-7"} />
                   {selo}
                 </p>
               )}

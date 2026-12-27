@@ -21,7 +21,7 @@ const semEstoque = (p: PedidoComItens) =>
 /** Pix gerado e não pago */
 const semPagar = (p: PedidoComItens) => p.status === "aguardando_pagamento" && !semEstoque(p);
 
-export function MeusPedidosView({ pedidos, nomeLoja }: { pedidos: PedidoComItens[]; nomeLoja: string }) {
+export function MeusPedidosView({ pedidos }: { pedidos: PedidoComItens[] }) {
   const { href } = useLoja();
   const grupos = [
     { titulo: "Em andamento", lista: pedidos.filter((p) => !encerrado(p) && !semPagar(p)) },
@@ -41,7 +41,6 @@ export function MeusPedidosView({ pedidos, nomeLoja }: { pedidos: PedidoComItens
                 <IconCart className="h-7 w-7" />
               </span>
               <p className="mt-4 font-display text-[1.2rem]">Nenhum pedido ainda</p>
-              <p className="mt-1 text-[0.9rem] text-ink-soft">Seus pedidos em {nomeLoja} aparecem aqui.</p>
               <Link href={href("/cardapio")} transitionTypes={["mv-tras"]} className={cn(botaoPrincipal, "mt-5")}>
                 Ver cardápio
               </Link>

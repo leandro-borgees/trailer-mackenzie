@@ -8,6 +8,9 @@
 // Cores prontas; qualquer outra pode ser escolhida no seletor livre. O texto sobre a
 // cor é calculado em lib/loja/cores.ts (derivarTema), o mesmo que o cardápio usa.
 export const CORES_PRONTAS: Array<{ nome: string; hex: string }> = [
+  // as da identidade TeiFood primeiro
+  { nome: "Café", hex: "#4a2c1d" },
+  { nome: "Mostarda", hex: "#e0a526" },
   { nome: "Bordô", hex: "#7c1c1c" },
   { nome: "Verde", hex: "#1f7a4d" },
   { nome: "Amarelo", hex: "#b7791f" },
@@ -16,9 +19,6 @@ export const CORES_PRONTAS: Array<{ nome: string; hex: string }> = [
   { nome: "Roxo", hex: "#6b3fa0" },
   { nome: "Rosa", hex: "#b83280" },
   { nome: "Grafite", hex: "#2b2b2b" },
-  // as duas da identidade TeiFood
-  { nome: "Café", hex: "#4a2c1d" },
-  { nome: "Mostarda", hex: "#e0a526" },
 ];
 import { useEffect, useState } from "react";
 import { Check } from "lucide-react";

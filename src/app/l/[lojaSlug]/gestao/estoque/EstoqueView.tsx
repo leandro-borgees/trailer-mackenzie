@@ -152,7 +152,7 @@ export function EstoqueView({ lojaId, nomeLoja, dados, insumos }: { lojaId: stri
     }
   }
 
-  const nadaEncontrado = <EmptyState illustration="menu" title="Nada encontrado" description="Ajuste a busca ou os filtros." />;
+  const nadaEncontrado = <EmptyState illustration="menu" title="Nada encontrado" />;
 
   return (
     <AppShell lojaSlug={lojaSlug} nomeLoja={nomeLoja}>
@@ -445,7 +445,7 @@ export function EstoqueView({ lojaId, nomeLoja, dados, insumos }: { lojaId: stri
 
               {aba === "Movimentações" &&
                 (dados.movimentos.length === 0 ? (
-                  <EmptyState illustration="clipboard" title="Nenhuma movimentação ainda" description="Assim que você ligar o controle de um produto, tudo que mexer no saldo aparece aqui." />
+                  <EmptyState illustration="clipboard" title="Nenhuma movimentação ainda" />
                 ) : movimentos.length === 0 ? (
                   nadaEncontrado
                 ) : (

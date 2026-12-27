@@ -143,7 +143,7 @@ export function Resultados({ lojaId, demonstracao }: { lojaId: string; demonstra
         <>
           {atual.dados.grupos.length === 0 ? (
             <Panel>
-              <EmptyState illustration="receipt" title="Nenhuma venda com promoção neste período" description="Quando um pedido do site for pago com desconto de promoção, ele aparece aqui." />
+              <EmptyState illustration="receipt" title="Nenhuma venda com promoção neste período" />
             </Panel>
           ) : (
             <div className="grid gap-4 lg:grid-cols-2">

@@ -59,7 +59,7 @@ export default function NovaLoja() {
         <Link href="/super-admin" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-admin-muted-foreground no-underline hover:text-admin-foreground">
           <ArrowLeft className="size-4" /> Lojas
         </Link>
-        <PageHeader title="Nova loja" description="Cadastro manual — o lojista ainda não se cadastra sozinho." />
+        <PageHeader title="Nova loja" />
         <Panel>
           <PanelHeader title="Dados da loja" />
           <form onSubmit={handleSubmit} noValidate className="p-4 sm:p-5">

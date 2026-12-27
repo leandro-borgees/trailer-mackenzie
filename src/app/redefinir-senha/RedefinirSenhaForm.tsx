@@ -81,8 +81,7 @@ export function RedefinirSenhaForm() {
 
   return (
     <AuthShell>
-      <h1 className={tituloConta}>Redefinir senha</h1>
-      <p className="mt-2 mb-6 text-admin-muted-foreground">Escolha uma nova senha para sua conta.</p>
+      <h1 className={`${tituloConta} mb-6`}>Redefinir senha</h1>
 
       {status === "verificando" && (
         <p role="status" className="py-4 text-center text-sm text-admin-muted-foreground">Verificando o link...</p>

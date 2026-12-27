@@ -19,7 +19,7 @@ export default async function MeusPedidos({ params }: { params: Promise<{ lojaSl
 
   if (isSupabaseConfigured || modoDemo) {
     const pedidos = await getPedidosDoCliente(perfil.id, loja.id);
-    return <MeusPedidosView pedidos={pedidos} nomeLoja={loja.nome} />;
+    return <MeusPedidosView pedidos={pedidos} />;
   }
 
   return <MeusPedidosMock clienteId={perfil.id} nomeLoja={loja.nome} />;

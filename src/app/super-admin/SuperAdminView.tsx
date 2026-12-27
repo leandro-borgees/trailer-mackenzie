@@ -45,7 +45,6 @@ export function SuperAdminView({ lojasIniciais }: { lojasIniciais: Loja[] }) {
     <SuperAdminShell ativa="lojas" acao={<AdminLogoutButton />}>
       <PageHeader
         title="Lojas"
-        description="Todas as lojas do SaaS"
         action={
           <Button asChild className="h-11">
             <Link href="/super-admin/nova" className="no-underline">

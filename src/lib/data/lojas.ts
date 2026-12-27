@@ -7,7 +7,7 @@ import type { Loja } from "@/lib/types";
 // isso independentemente, mas resolvem a mesma loja com 1 única query real.
 export const getLojaPorSlug = cache(async function getLojaPorSlug(slug: string): Promise<Loja | null> {
   if (modoDemo) return (await import("@/lib/mock/demo/gestao")).demoLojas.find((l) => l.slug === slug) ?? { ...(await import("@/lib/mock/demo/gestao")).demoLojas[0], slug };
-  if (!isSupabaseConfigured) return { id: "mock-loja", slug, nome: "Trailer do Erivan", ativa: true, cor_primaria: "#ff7a00" };
+  if (!isSupabaseConfigured) return { id: "mock-loja", slug, nome: "Trailer do Erivan", ativa: true, cor_primaria: "#4a2c1d" };
 
   const { createClient } = await import("@/lib/supabase/server");
   const supabase = await createClient();

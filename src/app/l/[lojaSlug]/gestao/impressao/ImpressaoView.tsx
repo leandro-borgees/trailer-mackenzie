@@ -207,7 +207,6 @@ export function ImpressaoView({ nomeLoja }: { nomeLoja: string }) {
           <Panel>
             <PanelHeader
               title="Prévia da comanda"
-              description="Pedido de exemplo (vale também pro teste)"
               action={
                 <select
                   value={tipoExemplo}
@@ -239,7 +238,7 @@ export function ImpressaoView({ nomeLoja }: { nomeLoja: string }) {
         </div>
 
         <Panel>
-          <PanelHeader title="Configuração da comanda" description="O que sai no papel" />
+          <PanelHeader title="Configuração da comanda" />
           <div className="space-y-2 p-4">
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>

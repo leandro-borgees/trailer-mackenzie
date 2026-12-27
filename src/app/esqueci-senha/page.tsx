@@ -66,10 +66,7 @@ export default function EsqueciSenha() {
         </div>
       ) : (
         <>
-          <h1 className={tituloConta}>Recuperar senha</h1>
-          <p className="mt-2 mb-6 text-admin-muted-foreground">
-            Informe o e-mail ou celular cadastrado: se existir uma conta, mandamos um link pra você criar uma senha nova.
-          </p>
+          <h1 className={`${tituloConta} mb-6`}>Recuperar senha</h1>
           <form onSubmit={handleSubmit} noValidate>
             <BackendNotice />
             <Label htmlFor="ident" className="text-sm font-bold">E-mail ou celular</Label>

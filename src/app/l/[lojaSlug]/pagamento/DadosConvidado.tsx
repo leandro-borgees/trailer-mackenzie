@@ -48,7 +48,7 @@ export function DadosConvidado({ onEnviar, onEntrar }: { onEnviar: (d: Convidado
         <div className="mt-4 space-y-3">
           {campo("convidado-nome", "Nome", { value: nome, onChange: (e) => setNome(e.target.value), autoComplete: "name", maxLength: 80 })}
           {campo("convidado-celular", <span className="flex items-center gap-1.5"><ChannelLogo origem="whatsapp" altura={16} />WhatsApp</span>, { type: "tel", value: celular, onChange: (e) => setCelular(formatarCelular(e.target.value)), autoComplete: "tel", placeholder: "(11) 99999-9999" })}
-          {campo("convidado-email", "E-mail (para o comprovante)", { type: "email", value: email, onChange: (e) => setEmail(e.target.value), autoComplete: "email", maxLength: 120 })}
+          {campo("convidado-email", "E-mail", { type: "email", value: email, onChange: (e) => setEmail(e.target.value), autoComplete: "email", maxLength: 120 })}
         </div>
         {erro && (
           <p role="alert" className="mt-3 rounded-mv bg-sit-erro-suave px-3 py-2.5 text-[0.85rem] font-bold text-sit-erro">

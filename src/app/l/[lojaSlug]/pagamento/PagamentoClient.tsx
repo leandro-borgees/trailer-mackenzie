@@ -536,7 +536,6 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
             <IconePagamento forma="pix" className="h-11 w-20 border border-line px-1.5" />
             Pagamento via Pix
           </h1>
-          <p className="mt-1 text-[0.9rem] text-ink-soft">Aguardando confirmação do pagamento.</p>
 
           <section aria-labelledby="pix-titulo" className={cn(painel, "mt-4 p-4 lg:p-5")}>
             <h2 id="pix-titulo" className="font-display text-[1.1rem]">Copie o código Pix</h2>
@@ -568,17 +567,11 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
                 </p>
               </div>
             </div>
-            <ol className="mt-4 list-decimal space-y-1 border-t border-line pt-4 pl-5 text-[0.9rem]">
-              <li>Abra o app do seu banco e escolha Pix.</li>
-              <li>Escaneie o QR code ou cole o código copiado.</li>
-              <li>Deixe esta tela aberta: o pedido é confirmado sozinho.</li>
-            </ol>
           </section>
 
           <Link href={href(`/pedido/${pix.pedidoId}`)} className={cn(botaoSecundario, "mt-4 w-full rounded-(--mv-raio)")}>
             Já paguei, ver meu pedido
           </Link>
-          <p className="mt-2 text-center text-[0.78rem] text-ink-soft">Se você sair, o código continua na tela do pedido, em Meus pedidos.</p>
         </div>
       </LojaShell>
     );
@@ -702,7 +695,6 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
               <IconCart className="h-7 w-7" />
             </span>
             <p className="mt-4 font-display text-[1.2rem]">Seu carrinho está vazio</p>
-            <p className="mt-1 text-[0.9rem] text-ink-soft">Escolha algo no cardápio para continuar.</p>
             <Link href={href("/cardapio")} transitionTypes={["mv-tras"]} className={cn(botaoPrincipal, "mt-5")}>
               Ver cardápio
             </Link>
@@ -930,10 +922,6 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
               <IconUser className="h-6 w-6" />
             </span>
             <h2 className="font-display text-xl font-bold">Falta só entrar</h2>
-            <p className="mt-2 text-[0.88rem] text-ink-soft">
-              Pra confirmar o pagamento e te avisar quando o pedido ficar pronto, a gente precisa saber quem é você.
-              Entra ou cria uma conta rapidinho — seu carrinho continua aqui do jeitinho que está.
-            </p>
             <div className="mt-6 flex flex-col gap-2.5">
               <button
                 type="button"

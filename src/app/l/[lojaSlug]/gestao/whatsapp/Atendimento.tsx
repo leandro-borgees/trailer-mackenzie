@@ -66,7 +66,7 @@ export function Atendimento({ lojaId }: { lojaId: string }) {
 
   return (
     <Panel>
-      <PanelHeader title="Atendimento humano" description="Assuma para responder; devolva para o robô voltar" />
+      <PanelHeader title="Atendimento humano" />
       <div className="space-y-3 p-4">
         {erro && <p role="alert" className="text-sm font-semibold text-admin-destructive">{erro}</p>}
         {!conversas.length && <p className="text-sm text-admin-muted-foreground">Nenhuma conversa ainda.</p>}

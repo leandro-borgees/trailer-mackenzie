@@ -286,7 +286,7 @@ export function FinancasView({
 
         {porMetodo.length === 0 ? null : (
           <Panel>
-            <PanelHeader title="Formas de pagamento" description="Vendas pagas no site, no período" />
+            <PanelHeader title="Formas de pagamento" />
             <div className="divide-y divide-admin-border">
               {porMetodo.map((m) => (
                 <div key={m.nome} className="flex items-center gap-2 px-4 py-3 text-sm sm:gap-4 sm:px-5">
@@ -331,7 +331,7 @@ export function FinancasView({
             }
           />
           {noPeriodo.length === 0 ? (
-            <EmptyState illustration="receipt" title="Nenhuma transação no período" description="Assim que um pedido for pago, ele aparece aqui." />
+            <EmptyState illustration="receipt" title="Nenhuma transação no período" />
           ) : filtradas.length === 0 ? (
             <p className="p-6 text-center text-sm text-admin-muted-foreground">Nenhuma transação com esse filtro.</p>
           ) : (

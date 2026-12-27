@@ -349,7 +349,6 @@ export function EntregaSelecao({
           </div>
 
           <div aria-live="polite" className="text-[0.85rem]">
-            {cotacao.estado === "vazio" && <p className="text-ink-soft">Digite o CEP e o número para ver a taxa de entrega.</p>}
             {cotacao.estado === "carregando" && <p className="text-ink-soft">Calculando a entrega...</p>}
             {cotacao.estado === "erro" && <p className="font-bold text-sit-erro">{cotacao.mensagem}</p>}
             {cotacao.estado === "ok" && (
