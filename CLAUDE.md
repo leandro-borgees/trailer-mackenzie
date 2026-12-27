@@ -843,6 +843,6 @@ Configurações > Pedido agendado (desligado): antecedência e dias à frente; h
 
 ## Meta: WhatsApp e anúncios (levantamento de 27/12/2026)
 - WhatsApp (Tech Provider) aprovado. Anúncios (`ads_management`/`ads_read`) NUNCA enviados para análise: há só rascunho no portal; não enviar o rascunho atual (mistura Instagram e nível de acesso).
-- Conectar WhatsApp: tela própria antes da janela da Meta (`ConectarNumero.tsx`). Falta liberar o domínio teifood.com.br no app da Meta (domínios do SDK) e as envs; nada testado com a Meta real.
+- Conectar WhatsApp: tela própria antes da janela da Meta (`ConectarNumero.tsx`). Domínio teifood.com.br liberado nos domínios do SDK em 27/12 (OK do dono). Faltam as envs na Vercel (não conferidas); nada testado com a Meta real.
 - Conexão sem conta do Facebook existe só em beta ("WhatsApp Business app login"), precisa de liberação da Meta e a conta não aparece no Gerenciador de Anúncios.
 - Base para anúncios: OAuth/autorização de gasto do app de agendamentos e `ads/meta.ts` do radar-b2b (nunca rodado ao vivo). Faltam no TeiFood páginas de privacidade, termos e exclusão de dados.
