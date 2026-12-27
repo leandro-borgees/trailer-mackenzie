@@ -29,7 +29,7 @@ código em `src/lib/pagamento`) · produção: Vercel, `https://teifood.com.br` 
 - Loja sem pagamento configurado (`lojaRecebePagamento` em `src/lib/pagamento/configuracao.ts`; MP exige token + public key + webhook secret,
   PagBank exige token) não cria pedido: `/api/pagamento/criar` devolve 409; cardápio, tela de pagamento e painel avisam.
 - Branding por loja: `lojas.cor_primaria` (`src/lib/loja/cores.ts`). Padrão das lojas
-  novas: bordô `#7c1c1c`; o lojista escolhe em Gestão > Configurações (cores prontas
+  novas: café `#4a2c1d` (desde 27/12/2026; antes bordô); o lojista escolhe em Gestão > Configurações (cores prontas
   ou livre). A loja `trailer-do-erivan` segue laranja `#ff7a00`.
 
 ## Banco (Supabase `Trailer Vila Mackenzie`, ref `ggixuniprvuulopbdtgs`)

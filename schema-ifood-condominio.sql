@@ -23,7 +23,7 @@ create table lojas (
   slug text not null unique check (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
   nome text not null,
   ativa boolean not null default true,
-  cor_primaria text not null default '#7c1c1c' check (cor_primaria ~ '^#[0-9a-fA-F]{6}$'),
+  cor_primaria text not null default '#4a2c1d' check (cor_primaria ~ '^#[0-9a-fA-F]{6}$'),
   criado_em timestamptz not null default now(),
   atualizado_em timestamptz not null default now()
 );
