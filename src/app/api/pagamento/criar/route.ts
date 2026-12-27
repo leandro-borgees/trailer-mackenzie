@@ -1,3 +1,4 @@
+import { anuncioValido } from "@/lib/ads/atribuicao";
 import { aplicarCupom, devolverCupom } from "@/lib/fidelidade/servidor";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
@@ -95,6 +96,8 @@ interface CorpoRequisicao {
   totalVisto?: number;
   // horário marcado (ISO); o banco confere se a loja aceita
   agendadoPara?: string;
+  // anúncio de onde a pessoa veio; só vale se for desta loja
+  anuncio?: string;
 }
 
 const limpar = (s: string | undefined, max: number) => (s ?? "").replace(/\s+/g, " ").trim().slice(0, max);
@@ -124,6 +127,20 @@ async function salvarEndereco(supabase: SupabaseClient, userId: string, e: Recor
     uf: e.uf,
     referencia: e.referencia,
   });
+}
+
+/** Melhor esforço: marca o pedido com o anúncio que trouxe o cliente. Nunca atrapalha a venda. */
+async function marcarAnuncio(pedidoId: string, lojaId: string, anuncioId: string) {
+  try {
+    const db = createServiceRoleClient();
+    const { data: anuncio } = await db.from("meta_ads_campanhas").select("id").eq("loja_id", lojaId).eq("id", anuncioId).maybeSingle();
+    if (!anuncio) return;
+    const { data: pedido } = await db.from("pedidos").select("origem_dados").eq("id", pedidoId).maybeSingle();
+    const { error } = await db.from("pedidos").update({ origem_dados: { ...(pedido?.origem_dados ?? {}), anuncio_id: anuncioId } }).eq("id", pedidoId);
+    if (error) throw new Error(error.message);
+  } catch (e) {
+    console.error("pagamento/criar: não marquei o anúncio", pedidoId, e);
+  }
 }
 
 /** Pedido recém-criado que não vai ser cobrado: some, levando a reserva de estoque e soltando o cupom. */
@@ -293,6 +310,8 @@ export async function POST(request: Request) {
   if (erroPedido || !pedidoId) {
     return NextResponse.json({ error: erroPedido?.message ?? "Não foi possível criar o pedido." }, { status: 400 });
   }
+
+  if (anuncioValido(corpo.anuncio)) await marcarAnuncio(pedidoId, loja.id, corpo.anuncio);
 
   // antes de o pedido entrar na fila, pra sair já na primeira comanda
   const observacao = typeof corpo.observacao === "string" ? limpar(corpo.observacao, 300) : "";

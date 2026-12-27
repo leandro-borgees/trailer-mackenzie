@@ -12,15 +12,24 @@ import { formatMoney } from "@/lib/format";
 
 interface Props {
   lojaId: string;
+  lojaSlug: string;
+  temPixel: boolean;
   appId: string;
   configId: string;
   conexao: { conta_nome: string | null; pagina_nome: string | null } | null;
   campanhas: { id: string; nome: string; orcamento_dia: number; dias: number; ativa: boolean }[];
-  produtos: { id: string; nome: string }[];
+  produtos: { id: string; nome: string; imagem_url: string }[];
 }
 
 type Ativos = { contas: { id: string; name: string }[]; paginas: { id: string; name: string }[] };
-type Numeros = { spend?: string; impressions?: string; reach?: string; clicks?: string };
+type Numeros = { spend?: string; impressions?: string; reach?: string; clicks?: string; pedidos?: number; vendas?: number };
+
+const ORCAMENTOS = [
+  { total: 30, dia: "10", dias: "3" },
+  { total: 50, dia: "10", dias: "5" },
+  { total: 100, dia: "20", dias: "5" },
+];
+const textoPronto = (nome: string) => `${nome} no nosso cardápio. Peça online!`;
 
 const PASSOS = [
   "Tenha uma Página no Facebook e uma conta de anúncios com forma de pagamento.",
@@ -31,14 +40,15 @@ const PASSOS = [
 const cartao = "space-y-4 rounded-2xl border border-admin-border bg-admin-card p-5";
 const seletor = "h-11 w-full rounded-md border border-admin-border bg-admin-card px-3 text-sm";
 
-export function Anuncios({ lojaId, appId, configId, conexao, campanhas, produtos }: Props) {
+export function Anuncios({ lojaId, lojaSlug, temPixel, appId, configId, conexao, campanhas, produtos }: Props) {
   const router = useRouter();
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [ativos, setAtivos] = useState<Ativos | null>(null);
   const [conta, setConta] = useState("");
   const [pagina, setPagina] = useState("");
-  const [novo, setNovo] = useState({ produtoId: "", texto: "", orcamentoDia: "10", dias: "5", raioKm: "3" });
+  const [novo, setNovo] = useState({ produtoId: "", texto: "", orcamentoDia: "10", dias: "5", raioKm: "3", objetivo: "visitas" });
+  const [escrevendo, setEscrevendo] = useState(false);
   const [numeros, setNumeros] = useState<Record<string, Numeros>>({});
   const [pergunta, setPergunta] = useState<{ titulo: string; texto: string; botao: string; sim: () => void } | null>(null);
   const [preparando, setPreparando] = useState(false);
@@ -102,6 +112,26 @@ export function Anuncios({ lojaId, appId, configId, conexao, campanhas, produtos
     );
   }
 
+  const produto = produtos.find((p) => p.id === novo.produtoId);
+  const total = (Math.round(Number(novo.orcamentoDia) * 100) * Number(novo.dias)) / 100;
+
+  // troca o texto pronto junto com o produto, sem apagar o que a pessoa escreveu
+  function escolherProduto(id: string) {
+    const meu = novo.texto && (!produto || novo.texto !== textoPronto(produto.nome));
+    const escolhido = produtos.find((p) => p.id === id);
+    setNovo({ ...novo, produtoId: id, texto: meu ? novo.texto : escolhido ? textoPronto(escolhido.nome) : "" });
+  }
+
+  async function escreverComIa() {
+    setEscrevendo(true);
+    setErro(null);
+    const r = await fetch("/api/conteudo/legenda", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug: lojaSlug, produtoId: novo.produtoId, tipo: "anuncio" }) }).catch(() => null);
+    const corpo = await r?.json().catch(() => null);
+    setEscrevendo(false);
+    if (r?.ok) setNovo((n) => ({ ...n, texto: String(corpo.legenda).slice(0, 500) }));
+    else setErro(corpo?.error ?? "Não consegui escrever agora. Tente de novo.");
+  }
+
   function ativar(c: Props["campanhas"][number]) {
     const total = (Math.round(c.orcamento_dia * 100) * c.dias) / 100;
     setPergunta({
@@ -156,14 +186,45 @@ export function Anuncios({ lojaId, appId, configId, conexao, campanhas, produtos
         <form className={cartao} onSubmit={(e) => { e.preventDefault(); void fazer("criar", novo); }}>
           <h2 className="font-bold">Novo anúncio</h2>
           <Label className="block space-y-1">Produto
-            <select required className={seletor} value={novo.produtoId} onChange={(e) => setNovo({ ...novo, produtoId: e.target.value })}>
+            <select required className={seletor} value={novo.produtoId} onChange={(e) => escolherProduto(e.target.value)}>
               <option value="">Escolha</option>
               {produtos.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
             </select>
           </Label>
-          <Label className="block space-y-1">Texto
-            <Textarea required maxLength={500} value={novo.texto} onChange={(e) => setNovo({ ...novo, texto: e.target.value })} />
-          </Label>
+          <div className="space-y-2">
+            <Label className="block space-y-1">Texto
+              <Textarea required maxLength={500} value={novo.texto} onChange={(e) => setNovo({ ...novo, texto: e.target.value })} />
+            </Label>
+            <Button className="h-11" type="button" variant="outline" disabled={!produto || escrevendo} aria-busy={escrevendo} onClick={() => void escreverComIa()}>
+              {escrevendo ? "Escrevendo..." : "Escrever com IA"}
+            </Button>
+          </div>
+          {produto && (
+            <figure className="max-w-xs overflow-hidden rounded-xl border border-admin-border" aria-label="Prévia do anúncio">
+              <figcaption className="whitespace-pre-wrap p-3 text-sm">{novo.texto}</figcaption>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={produto.imagem_url} alt={produto.nome} className="aspect-square w-full object-cover" />
+              <p className="p-3 text-right text-xs font-bold">Pedir agora</p>
+            </figure>
+          )}
+          <div className="grid grid-cols-3 gap-3" role="group" aria-label="Quanto investir">
+            {ORCAMENTOS.map((o) => {
+              const marcado = novo.orcamentoDia === o.dia && novo.dias === o.dias;
+              return (
+                <Button key={o.total} className="h-11 tabular-nums" type="button" variant={marcado ? "default" : "outline"} aria-pressed={marcado} onClick={() => setNovo({ ...novo, orcamentoDia: o.dia, dias: o.dias })}>
+                  {formatMoney(o.total)}
+                </Button>
+              );
+            })}
+          </div>
+          {temPixel && (
+            <Label className="block space-y-1">Procurar
+              <select className={seletor} value={novo.objetivo} onChange={(e) => setNovo({ ...novo, objetivo: e.target.value })}>
+                <option value="visitas">Quem visita o cardápio</option>
+                <option value="pedidos">Quem faz pedido</option>
+              </select>
+            </Label>
+          )}
           <div className="grid grid-cols-3 gap-3">
             {([["orcamentoDia", "R$ por dia"], ["dias", "Dias"], ["raioKm", "Raio (km)"]] as const).map(([campo, rotulo]) => (
               <Label key={campo} className="space-y-1">{rotulo}
@@ -171,6 +232,7 @@ export function Anuncios({ lojaId, appId, configId, conexao, campanhas, produtos
               </Label>
             ))}
           </div>
+          {total > 0 && <p className="text-sm font-bold tabular-nums">Gasta no máximo {formatMoney(total)}, só depois de ativar.</p>}
           <Button className="h-11" type="submit" disabled={ocupado}>Criar pausado</Button>
         </form>
       )}
@@ -190,11 +252,14 @@ export function Anuncios({ lojaId, appId, configId, conexao, campanhas, produtos
               </div>
             </div>
             {n && (
-              <dl className="grid grid-cols-4 gap-2 text-center">
-                {([["Gasto", formatMoney(Number(n.spend ?? 0))], ["Viram", n.reach ?? "0"], ["Exibições", n.impressions ?? "0"], ["Cliques", n.clicks ?? "0"]] as const).map(([rotulo, valor]) => (
+              <div className="space-y-2">
+              <dl className="grid grid-cols-3 gap-2 text-center">
+                {([["Pedidos", String(n.pedidos ?? 0)], ["Vendas", formatMoney(n.vendas ?? 0)], ["Gasto", formatMoney(Number(n.spend ?? 0))], ["Viram", n.reach ?? "0"], ["Exibições", n.impressions ?? "0"], ["Cliques", n.clicks ?? "0"]] as const).map(([rotulo, valor]) => (
                   <div key={rotulo}><dt className="text-xs">{rotulo}</dt><dd className="font-bold tabular-nums">{valor}</dd></div>
                 ))}
               </dl>
+              <p className="text-xs">Pedidos feitos no site em até 7 dias depois do toque no anúncio.</p>
+              </div>
             )}
           </section>
         );

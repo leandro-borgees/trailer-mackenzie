@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { ativar, criarPausado, ErroAds, listarAtivos, pausar, resultado, tokenLongo, tokenMorto, totalMaximo, validarAnuncio, type Anuncio } from "@/lib/ads/meta";
+import { PARAMETRO, resumoPedidos } from "@/lib/ads/atribuicao";
 import { appAds, lojaQueAnuncia } from "@/lib/ads/servidor";
+import { pixelValido } from "@/lib/pixel";
 
 export const maxDuration = 60;
 
@@ -47,11 +49,14 @@ export async function POST(request: Request) {
     if (b.acao === "criar") {
       if (!conexao.conta_id || !conexao.pagina_id) return erro("Escolha a conta de anúncios e a Página.", 409);
       const [{ data: config }, { data: produto }] = await Promise.all([
-        db.from("loja_config").select("loja_lat, loja_lng").eq("loja_id", loja.id).maybeSingle(),
+        db.from("loja_config").select("loja_lat, loja_lng, meta_pixel_id").eq("loja_id", loja.id).maybeSingle(),
         db.from("produtos").select("nome, imagem_url").eq("loja_id", loja.id).eq("id", texto(b.produtoId)).eq("ativo", true).maybeSingle(),
       ]);
       if (config?.loja_lat == null || config.loja_lng == null) return erro("Salve o endereço da loja em Configurações.", 409);
       if (!produto?.imagem_url) return erro("Escolha um produto com foto.");
+      if (b.objetivo === "pedidos" && !pixelValido(config.meta_pixel_id)) return erro("Cadastre o Pixel da loja em Integrações.", 409);
+      // nasce antes da Meta pra ir no link do anúncio
+      const id = crypto.randomUUID();
       const anuncio: Anuncio = {
         nome: produto.nome,
         texto: texto(b.texto),
@@ -60,13 +65,14 @@ export async function POST(request: Request) {
         raioKm: Number(b.raioKm),
         lat: config.loja_lat,
         lng: config.loja_lng,
-        link: `https://teifood.com.br/l/${loja.slug}/cardapio`,
+        link: `https://teifood.com.br/l/${loja.slug}/cardapio?${PARAMETRO}=${id}`,
+        pixelId: b.objetivo === "pedidos" ? config.meta_pixel_id : undefined,
         imagem: produto.imagem_url,
       };
       const invalido = validarAnuncio(anuncio);
       if (invalido) return erro(invalido);
       const c = await criarPausado(token, conexao.conta_id, conexao.pagina_id, anuncio);
-      const r = await db.from("meta_ads_campanhas").insert({ loja_id: loja.id, nome: anuncio.nome, campanha_id: c.campanhaId, conjunto_id: c.conjuntoId, anuncio_id: c.anuncioId, orcamento_dia: anuncio.orcamentoDia, dias: anuncio.dias });
+      const r = await db.from("meta_ads_campanhas").insert({ id, loja_id: loja.id, nome: anuncio.nome, campanha_id: c.campanhaId, conjunto_id: c.conjuntoId, anuncio_id: c.anuncioId, orcamento_dia: anuncio.orcamentoDia, dias: anuncio.dias });
       if (r.error) throw new Error(r.error.message);
       return NextResponse.json({ ok: true });
     }
@@ -92,7 +98,14 @@ export async function POST(request: Request) {
     const { data: campanha } = await db.from("meta_ads_campanhas").select("id, campanha_id, conjunto_id, anuncio_id, orcamento_dia, dias").eq("loja_id", loja.id).eq("id", texto(b.campanhaId)).maybeSingle();
     if (!campanha) return erro("Anúncio não encontrado.", 404);
 
-    if (b.acao === "resultado") return NextResponse.json(await resultado(token, campanha.campanha_id));
+    if (b.acao === "resultado") {
+      const [numeros, pedidos] = await Promise.all([
+        resultado(token, campanha.campanha_id),
+        db.from("pedidos").select("status, valor_total").eq("loja_id", loja.id).eq("origem_dados->>anuncio_id", campanha.id),
+      ]);
+      ok(pedidos);
+      return NextResponse.json({ ...numeros, ...resumoPedidos(pedidos.data ?? []) });
+    }
     if (b.acao === "pausar") {
       await pausar(token, campanha.campanha_id);
       ok(await db.from("meta_ads_campanhas").update({ ativa: false }).eq("id", campanha.id));

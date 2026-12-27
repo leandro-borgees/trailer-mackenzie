@@ -12,6 +12,8 @@ export interface Anuncio {
   lng: number;
   link: string;
   imagem: string;
+  // com o Pixel da loja, a Meta procura quem compra em vez de quem só clica
+  pixelId?: string;
 }
 
 export const totalMaximo = (a: { orcamentoDia: number; dias: number }) => Math.round(a.orcamentoDia * 100) * a.dias / 100;
@@ -24,9 +26,9 @@ export function validarAnuncio(a: Anuncio): string | null {
   return null;
 }
 
-export const campanha = (nome: string) => ({
+export const campanha = (nome: string, pixelId?: string) => ({
   name: nome,
-  objective: "OUTCOME_TRAFFIC",
+  objective: pixelId ? "OUTCOME_SALES" : "OUTCOME_TRAFFIC",
   status: "PAUSED",
   special_ad_categories: [] as string[],
   is_adset_budget_sharing_enabled: false,
@@ -44,7 +46,8 @@ export const conjunto = (a: Anuncio, campanhaId: string, agora = Date.now()) => 
   lifetime_budget: String(Math.round(totalMaximo(a) * 100)),
   end_time: fim(a.dias, agora),
   billing_event: "IMPRESSIONS",
-  optimization_goal: "LINK_CLICKS",
+  optimization_goal: a.pixelId ? "OFFSITE_CONVERSIONS" : "LINK_CLICKS",
+  ...(a.pixelId && { promoted_object: { pixel_id: a.pixelId, custom_event_type: "PURCHASE" } }),
   bid_strategy: "LOWEST_COST_WITHOUT_CAP",
   destination_type: "WEBSITE",
   targeting: {
@@ -120,7 +123,7 @@ export interface Criados {
 /** Cria campanha, conjunto e anúncio pausados. Se um passo falhar, apaga a campanha (leva o resto junto). */
 export async function criarPausado(token: string, contaId: string, paginaId: string, a: Anuncio): Promise<Criados> {
   const conta = `act_${contaId.replace(/\D/g, "")}`;
-  const { id: campanhaId } = await chamar<{ id: string }>(token, `${conta}/campaigns`, campanha(a.nome));
+  const { id: campanhaId } = await chamar<{ id: string }>(token, `${conta}/campaigns`, campanha(a.nome, a.pixelId));
   try {
     const { id: conjuntoId } = await chamar<{ id: string }>(token, `${conta}/adsets`, conjunto(a, campanhaId));
     const { id: criativoId } = await chamar<{ id: string }>(token, `${conta}/adcreatives`, criativo(a, paginaId));

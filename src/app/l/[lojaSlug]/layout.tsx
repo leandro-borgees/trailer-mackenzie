@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ViewTransition, type CSSProperties, type ReactNode } from "react";
 import { MenuCliente } from "@/components/app/MenuCliente";
+import { OrigemAnuncio } from "@/components/cliente/OrigemAnuncio";
 import { PixelMeta } from "@/components/cliente/PixelMeta";
 import { getPixelMeta } from "@/lib/data/pixel";
 import { getLojaPorSlug } from "@/lib/data/lojas";
@@ -39,6 +40,7 @@ export default async function LojaLayout({
   return (
     <div style={estiloTema}>
       <PixelMeta id={pixel} />
+      <OrigemAnuncio lojaId={loja.id} />
       <LojaProvider loja={loja}>
         <CarrinhoProvider lojaId={loja.id}>
           <ViewTransition default="none" update={{ "mv-frente": "mv-frente", "mv-tras": "mv-tras", default: "none" }}>

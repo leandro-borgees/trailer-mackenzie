@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { conjunto, criativo, tokenLongo, validarAnuncio, totalMaximo } from "./meta";
+import { campanha, conjunto, criativo, tokenLongo, validarAnuncio, totalMaximo } from "./meta";
 
 const base = { nome: "X-burger", texto: "Peça agora", orcamentoDia: 10, dias: 5, raioKm: 3, lat: -23.5, lng: -46.7, link: "https://teifood.com.br/l/a/cardapio", imagem: "https://x.co/a.jpg" };
 
@@ -43,5 +43,19 @@ describe("token do login", () => {
   it("recusa token de outro app", async () => {
     vi.stubGlobal("fetch", meta("2"));
     await expect(tokenLongo("curto", "1", "s")).rejects.toThrow();
+  });
+});
+
+describe("anúncio que procura pedidos", () => {
+  it("sem Pixel procura cliques no cardápio", () => {
+    expect(campanha("x").objective).toBe("OUTCOME_TRAFFIC");
+    expect(conjunto(base, "1").optimization_goal).toBe("LINK_CLICKS");
+    expect("promoted_object" in conjunto(base, "1")).toBe(false);
+  });
+  it("com Pixel procura quem compra", () => {
+    const p = conjunto({ ...base, pixelId: "999" }, "1");
+    expect(campanha("x", "999").objective).toBe("OUTCOME_SALES");
+    expect(p.optimization_goal).toBe("OFFSITE_CONVERSIONS");
+    expect(p.promoted_object).toEqual({ pixel_id: "999", custom_event_type: "PURCHASE" });
   });
 });
