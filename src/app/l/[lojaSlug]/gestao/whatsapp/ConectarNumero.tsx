@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/shadcn/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
 
 type Sdk = {
   init: (p: { appId: string; autoLogAppEvents: boolean; xfbml: boolean; version: string }) => void;
@@ -22,6 +23,12 @@ function carregarSdk(appId: string) {
   document.body.appendChild(s);
 }
 
+const PASSOS = [
+  "Deixe à mão o celular com o WhatsApp Business atualizado.",
+  "Na janela segura da Meta, entre com o Facebook de quem cuida da empresa.",
+  "Informe o número e leia o QR code com o WhatsApp Business.",
+];
+
 export interface Conexao {
   appId: string;
   configId: string;
@@ -34,13 +41,20 @@ export function ConectarNumero({ lojaId, conexao }: { lojaId: string; conexao: C
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const dados = useRef<{ wabaId: string; phoneNumberId?: string; coexistencia: boolean } | null>(null);
+  const [preparando, setPreparando] = useState(false);
+  const falha = useRef<string | null>(null);
 
   useEffect(() => {
     function receber(e: MessageEvent) {
       if (!/^https:\/\/([a-z]+\.)?facebook\.com$/.test(e.origin)) return;
       try {
         const m = JSON.parse(e.data);
-        if (m?.type !== "WA_EMBEDDED_SIGNUP" || !m.data?.waba_id) return;
+        if (m?.type !== "WA_EMBEDDED_SIGNUP") return;
+        if (m.event === "CANCEL" || m.event === "ERROR") {
+          falha.current = m.data?.error_message ? `A Meta recusou: ${m.data.error_message}` : null;
+          return;
+        }
+        if (!m.data?.waba_id) return;
         const coexistencia = m.event === "FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING";
         if (coexistencia || m.event === "FINISH") dados.current = { wabaId: m.data.waba_id, phoneNumberId: m.data.phone_number_id, coexistencia };
       } catch {
@@ -70,12 +84,14 @@ export function ConectarNumero({ lojaId, conexao }: { lojaId: string; conexao: C
     setErro(null);
     setOcupado(true);
     dados.current = null;
+    falha.current = null;
+    setPreparando(false);
     sdk.login(
       (r) => {
         const code = r.authResponse?.code;
         if (!code || !dados.current) {
           setOcupado(false);
-          return setErro("Conexão cancelada ou incompleta.");
+          return setErro(falha.current ?? "A conexão não foi concluída. Toque em Conectar para tentar de novo.");
         }
         void chamar({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lojaId, code, ...dados.current }) });
       },
@@ -84,7 +100,7 @@ export function ConectarNumero({ lojaId, conexao }: { lojaId: string; conexao: C
         response_type: "code",
         override_default_response_type: true,
         // coexistência: o número continua no app WhatsApp Business do celular
-        extras: { setup: {}, featureType: "whatsapp_business_app_onboarding" },
+        extras: { setup: {}, featureType: "whatsapp_business_app_onboarding", sessionInfoVersion: "3" },
       },
     );
   }
@@ -103,10 +119,27 @@ export function ConectarNumero({ lojaId, conexao }: { lojaId: string; conexao: C
           Desconectar
         </Button>
       ) : (
-        <Button className="h-11" onClick={conectar} disabled={ocupado}>
+        <Button className="h-11" onClick={() => setPreparando(true)} disabled={ocupado}>
           {ocupado ? "Conectando..." : "Conectar WhatsApp"}
         </Button>
       )}
+      <Dialog open={preparando} onOpenChange={setPreparando}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Conectar o WhatsApp da loja</DialogTitle>
+          </DialogHeader>
+          <ol className="space-y-3 text-sm">
+            {PASSOS.map((passo, i) => (
+              <li key={passo} className="flex gap-3">
+                <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-admin-secondary font-bold tabular-nums">{i + 1}</span>
+                <span className="pt-1">{passo}</span>
+              </li>
+            ))}
+          </ol>
+          <p className="text-sm font-semibold">O número continua funcionando no seu WhatsApp Business.</p>
+          <Button className="h-11" onClick={conectar}>Continuar na janela da Meta</Button>
+        </DialogContent>
+      </Dialog>
       {erro && <p role="alert" className="w-full text-sm font-semibold text-admin-destructive">{erro}</p>}
     </div>
   );
