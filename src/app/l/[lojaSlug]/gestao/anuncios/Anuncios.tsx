@@ -22,6 +22,12 @@ interface Props {
 type Ativos = { contas: { id: string; name: string }[]; paginas: { id: string; name: string }[] };
 type Numeros = { spend?: string; impressions?: string; reach?: string; clicks?: string };
 
+const PASSOS = [
+  "Tenha uma Página no Facebook e uma conta de anúncios com forma de pagamento.",
+  "Na janela segura da Meta, entre com o Facebook que cuida da Página e aceite os acessos.",
+  "Escolha a conta e a Página da loja.",
+];
+
 const cartao = "space-y-4 rounded-2xl border border-admin-border bg-admin-card p-5";
 const seletor = "h-11 w-full rounded-md border border-admin-border bg-admin-card px-3 text-sm";
 
@@ -35,6 +41,8 @@ export function Anuncios({ lojaId, appId, configId, conexao, campanhas, produtos
   const [novo, setNovo] = useState({ produtoId: "", texto: "", orcamentoDia: "10", dias: "5", raioKm: "3" });
   const [numeros, setNumeros] = useState<Record<string, Numeros>>({});
   const [pergunta, setPergunta] = useState<{ titulo: string; texto: string; botao: string; sim: () => void } | null>(null);
+  const [preparando, setPreparando] = useState(false);
+  const [conectando, setConectando] = useState(false);
   const escolhida = Boolean(conexao?.conta_nome && conexao.pagina_nome);
 
   useEffect(() => carregarSdkMeta(appId), [appId]);
@@ -57,6 +65,23 @@ export function Anuncios({ lojaId, appId, configId, conexao, campanhas, produtos
     router.refresh();
   }
 
+  // já preenche quando só existe uma opção
+  async function carregarAtivos() {
+    const a = await chamar<Ativos>("ativos");
+    if (!a) return;
+    setConta(a.contas.length === 1 ? a.contas[0].id : "");
+    setPagina(a.paginas.length === 1 ? a.paginas[0].id : "");
+    setAtivos(a);
+  }
+
+  async function concluir(token: string) {
+    if (await chamar("conectar", { token })) {
+      router.refresh();
+      await carregarAtivos();
+    }
+    setConectando(false);
+  }
+
   function conectar() {
     const sdk = sdkMeta();
     if (!sdk) {
@@ -64,11 +89,14 @@ export function Anuncios({ lojaId, appId, configId, conexao, campanhas, produtos
       return setErro("O login da Meta ainda está carregando. Desative bloqueadores e tente de novo.");
     }
     setErro(null);
+    setPreparando(false);
+    setConectando(true);
     sdk.login(
       (r) => {
         const token = r.authResponse?.accessToken;
-        if (token) void fazer("conectar", { token });
-        else setErro("A conexão não foi concluída.");
+        if (token) return void concluir(token);
+        setConectando(false);
+        setErro("A conexão não foi concluída. Toque em Conectar para tentar de novo.");
       },
       { config_id: configId },
     );
@@ -90,7 +118,9 @@ export function Anuncios({ lojaId, appId, configId, conexao, campanhas, produtos
 
       <section className={cartao}>
         {!conexao ? (
-          <Button className="h-11" onClick={conectar} disabled={ocupado}>Conectar conta de anúncios</Button>
+          <Button className="h-11" onClick={() => setPreparando(true)} disabled={conectando} aria-busy={conectando}>
+            {conectando ? "Conectando..." : "Conectar conta de anúncios"}
+          </Button>
         ) : (
           <>
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -98,7 +128,7 @@ export function Anuncios({ lojaId, appId, configId, conexao, campanhas, produtos
               <Button className="h-11" variant="outline" disabled={ocupado} onClick={() => setPergunta({ titulo: "Desconectar?", texto: "Os anúncios ativos são pausados.", botao: "Desconectar", sim: () => void fazer("desconectar") })}>Desconectar</Button>
             </div>
             {!ativos ? (
-              <Button className="h-11" variant={escolhida ? "outline" : "default"} disabled={ocupado} onClick={async () => setAtivos(await chamar<Ativos>("ativos"))}>
+              <Button className="h-11" variant={escolhida ? "outline" : "default"} disabled={ocupado} onClick={() => void carregarAtivos()}>
                 {escolhida ? "Trocar conta ou Página" : "Escolher conta e Página"}
               </Button>
             ) : (
@@ -169,6 +199,24 @@ export function Anuncios({ lojaId, appId, configId, conexao, campanhas, produtos
           </section>
         );
       })}
+
+      <Dialog open={preparando} onOpenChange={setPreparando}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Conectar a conta de anúncios</DialogTitle>
+            <DialogDescription>Nenhum anúncio é cobrado sem você confirmar o valor.</DialogDescription>
+          </DialogHeader>
+          <ol className="space-y-3 text-sm">
+            {PASSOS.map((passo, i) => (
+              <li key={passo} className="flex gap-3">
+                <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-admin-secondary font-bold tabular-nums">{i + 1}</span>
+                <span className="pt-1">{passo}</span>
+              </li>
+            ))}
+          </ol>
+          <Button className="h-11" onClick={conectar}>Continuar na janela da Meta</Button>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={pergunta !== null} onOpenChange={(aberto) => !aberto && setPergunta(null)}>
         <DialogContent>
