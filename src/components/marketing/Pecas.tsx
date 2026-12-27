@@ -14,7 +14,7 @@ const mensagem = "Olá! Quero conhecer o TeiFood para a minha loja.";
 export const linkWhatsapp = `https://wa.me/${numero}?text=${encodeURIComponent(mensagem)}`;
 
 /** `onde` identifica o clique (topo, meio, fim) para quando houver medição de acessos. */
-export function BotaoWhatsapp({ onde, className }: { onde: "topo" | "meio" | "fim" | "barra"; className?: string }) {
+export function BotaoWhatsapp({ onde, className }: { onde: "topo" | "menu" | "meio" | "fim" | "barra"; className?: string }) {
   return (
     <Button asChild variant="aceitar" className={cn("h-13 rounded-xl px-6 text-base font-extrabold", className)}>
       <a href={linkWhatsapp} target="_blank" rel="noreferrer" data-cta={onde} className="no-underline">

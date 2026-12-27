@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Menu, X } from "lucide-react";
+import { Bike, ChevronRight, CircleHelp, CreditCard, Gift, LayoutGrid, Menu, MessagesSquare, X } from "lucide-react";
 import { Button } from "@/components/ui/shadcn/button";
 import { BotaoWhatsapp } from "./Pecas";
 
@@ -23,12 +23,12 @@ export function Logo({ semLink = false }: { semLink?: boolean }) {
 }
 
 const anchors = [
-  { href: "#atendente", label: "Atendente" },
-  { href: "#fidelidade", label: "Fidelidade" },
-  { href: "#entrega", label: "Entrega" },
-  { href: "#recursos", label: "Recursos" },
-  { href: "#pagamento", label: "Pagamentos" },
-  { href: "#duvidas", label: "Dúvidas" },
+  { href: "#atendente", label: "Atendente", resumo: "Atende e vende no WhatsApp", icone: MessagesSquare },
+  { href: "#fidelidade", label: "Fidelidade", resumo: "Cashback e carimbos para voltar", icone: Gift },
+  { href: "#entrega", label: "Entrega", resumo: "Entregador no mapa, ao vivo", icone: Bike },
+  { href: "#recursos", label: "Recursos", resumo: "Tudo o que o sistema faz", icone: LayoutGrid },
+  { href: "#pagamento", label: "Pagamentos", resumo: "Pix, cartão e vale", icone: CreditCard },
+  { href: "#duvidas", label: "Dúvidas", resumo: "Respostas antes de começar", icone: CircleHelp },
 ];
 
 /** Cabeçalho fixo: "Entrar" sempre no canto direito; no celular, menu em tela cheia. */
@@ -64,17 +64,25 @@ export function SiteHeader() {
     </header>
       {/* fora do <header>: o backdrop-blur dele viraria o bloco de referência do `fixed` */}
       {open && (
-        <div className="fixed inset-x-0 top-0 bottom-0 z-30 overflow-y-auto bg-admin-card px-4 pt-[84px] pb-8 lg:hidden">
-          <nav className="grid gap-1" aria-label="Menu">
-            {anchors.map((a) => (
-              <a key={a.href} href={a.href} onClick={() => setOpen(false)} className="flex min-h-14 items-center border-b border-admin-border text-xl font-extrabold text-admin-foreground no-underline">
-                {a.label}
+        <div className="fixed inset-x-0 top-0 bottom-0 z-30 flex flex-col overflow-y-auto bg-palco px-3 pt-[84px] pb-[max(1rem,env(safe-area-inset-bottom))] lg:hidden">
+          <nav className="shrink-0 overflow-hidden rounded-3xl border border-admin-border bg-admin-card" aria-label="Menu">
+            {anchors.map(({ href, label, resumo, icone: Icone }) => (
+              <a key={href} href={href} onClick={() => setOpen(false)} className="flex min-h-16 items-center gap-3 border-b border-admin-border px-3 py-2 text-navy no-underline last:border-b-0 active:bg-admin-muted">
+                <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-palco">
+                  <Icone aria-hidden className="size-5" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-(family-name:--font-marca) text-base leading-tight font-bold">{label}</span>
+                  <span className="block text-[0.8125rem] leading-snug text-admin-muted-foreground">{resumo}</span>
+                </span>
+                <ChevronRight aria-hidden className="size-5 shrink-0 text-admin-muted-foreground" />
               </a>
             ))}
           </nav>
-          <div className="mt-8 grid gap-3">
-            <Button asChild className="h-14 rounded-xl text-base font-bold">
-              <Link href="/mesaviva/entrar" onClick={() => setOpen(false)} className="no-underline">Entrar na minha conta</Link>
+          <div className="mt-auto grid shrink-0 gap-2.5 pt-4" onClick={() => setOpen(false)}>
+            <BotaoWhatsapp onde="menu" className="h-14 w-full rounded-2xl text-base max-sm:h-14" />
+            <Button asChild variant="outline" className="h-14 max-sm:h-14 rounded-2xl border-navy bg-admin-card text-base font-bold text-navy">
+              <Link href="/mesaviva/entrar" className="no-underline">Entrar na minha conta</Link>
             </Button>
           </div>
         </div>
