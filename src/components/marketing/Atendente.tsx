@@ -1,17 +1,45 @@
 // O pedido inteiro pelo WhatsApp, em quatro momentos. Conversa de exemplo.
 import Image from "next/image";
 import { Check, Play } from "lucide-react";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { AoAparecer } from "./Pecas";
 import { Logo } from "./Vitrine";
 import { cn } from "@/lib/cn";
 import lanche from "../../../public/vitrine/lanche-exemplo.webp";
 
+// um só pedido de exemplo alimenta a conversa e a comanda
+const pedido = { numero: "#1043", qtd: 2, item: "Burger Clássico", obs: "um sem cebola", modalidade: "Entrega", total: "R$ 55,80" };
+const atraso = (n: number) => `calc(var(--atraso, 0s) + ${n * 0.35}s)`;
+
 function Fala({ de, n, children }: { de: "cliente" | "loja"; n: number; children: ReactNode }) {
   return (
-    <li className={cn("vt-fala max-w-[90%] rounded-2xl px-3 py-2 text-[13px] leading-5", de === "cliente" ? "justify-self-end rounded-br-md bg-navy text-white" : "justify-self-start rounded-bl-md bg-white text-navy shadow-site")} style={{ animationDelay: `${n * 0.35}s` }}>
+    <li className={cn("vt-fala max-w-[90%] rounded-2xl px-3 py-2 text-[13px] leading-5 text-navy shadow-site", de === "cliente" ? "justify-self-end rounded-br-md bg-salvia" : "justify-self-start rounded-bl-md bg-white")} style={{ animationDelay: atraso(n) }}>
       <span className="sr-only">{de === "cliente" ? "Cliente: " : "Atendente: "}</span>
       {children}
+    </li>
+  );
+}
+
+/** O mesmo pedido da conversa, como chega na fila da loja. */
+function Comanda({ n }: { n: number }) {
+  return (
+    <li className="vt-comanda my-1 rounded-xl border-t-4 border-dashed border-navy/25 bg-white p-3 text-navy shadow-lg" style={{ animationDelay: atraso(n) }}>
+      <p className="text-[11px] font-semibold text-admin-muted-foreground">Na fila da sua loja</p>
+      <p className="mt-1 flex items-center justify-between gap-2 text-sm font-extrabold">
+        <span className="flex items-center gap-1.5">
+          <Logo marca="whatsapp" escala={0.75} /> WhatsApp
+        </span>
+        <span className="rounded-full bg-navy px-2 py-0.5 text-[11px] text-white">Novo</span>
+      </p>
+      <p className="text-[11px] text-admin-muted-foreground">Pedido de exemplo {pedido.numero}</p>
+      <p className="mt-2 text-sm font-extrabold">
+        {pedido.qtd}× {pedido.item}
+      </p>
+      <p className="text-sm font-bold">Obs.: {pedido.obs}</p>
+      <p className="mt-2 flex justify-between border-t border-admin-border pt-2 text-xs font-bold">
+        <span>{pedido.modalidade}</span>
+        <span className="tabular-nums">{pedido.total}</span>
+      </p>
     </li>
   );
 }
@@ -22,7 +50,7 @@ const passos: { titulo: string; texto: string; conversa: ReactNode }[] = [
     texto: "Por texto, áudio ou foto, do jeito que fala.",
     conversa: (
       <>
-        <li className="vt-fala justify-self-end rounded-2xl rounded-br-md bg-navy p-1">
+        <li className="vt-fala justify-self-end rounded-2xl rounded-br-md bg-salvia p-1 shadow-site" style={{ animationDelay: atraso(0) }}>
           <Image src={lanche} alt="Foto de um hambúrguer enviada pelo cliente" sizes="110px" className="h-auto w-28 rounded-xl" />
         </li>
         <Fala de="cliente" n={1}>
@@ -30,14 +58,18 @@ const passos: { titulo: string; texto: string; conversa: ReactNode }[] = [
             <Play aria-hidden className="size-3.5 fill-current" />
             <span aria-hidden className="flex items-center gap-[3px]">
               {[6, 12, 8, 15, 10, 6, 13, 9].map((h, i) => (
-                <span key={i} className="w-[3px] rounded-full bg-white/70" style={{ height: h }} />
+                <span key={i} className="w-[3px] rounded-full bg-navy/50" style={{ height: h }} />
               ))}
             </span>
           </span>
-          “Quero dois desses, um sem cebola”
+          “Quero dois desses, {pedido.obs}”
         </Fala>
-        <Fala de="loja" n={2}>Anotei: 2 Burger Clássico, um sem cebola 😊 É para entrega ou retirada?</Fala>
-        <Fala de="cliente" n={3}>Entrega</Fala>
+        <Fala de="loja" n={2}>
+          Anotei: {pedido.qtd} {pedido.item}, {pedido.obs} 😊 É para entrega ou retirada?
+        </Fala>
+        <Fala de="cliente" n={3}>
+          {pedido.modalidade}
+        </Fala>
       </>
     ),
   },
@@ -46,12 +78,14 @@ const passos: { titulo: string; texto: string; conversa: ReactNode }[] = [
     texto: "Pix ali na conversa, ou cartão por um link.",
     conversa: (
       <>
-        <Fala de="loja" n={0}>Ficou R$ 55,80 com a entrega. Pix ou cartão?</Fala>
+        <Fala de="loja" n={0}>
+          Ficou {pedido.total} com a entrega. Pix ou cartão?
+        </Fala>
         <Fala de="cliente" n={1}>Pix</Fala>
         <Fala de="loja" n={2}>
           Aqui está o seu Pix 👇
           <span aria-hidden className="mt-2 block rounded-lg bg-coluna px-2 py-1.5 font-mono text-[11px]">00020126580014br.gov…</span>
-          <span aria-hidden className="mt-1.5 block rounded-lg bg-mostarda py-1.5 text-center text-xs font-bold">Copiar código Pix</span>
+          <span aria-hidden className="mt-1.5 block rounded-lg border border-navy/30 py-1.5 text-center text-xs font-bold">Copiar código Pix</span>
         </Fala>
       </>
     ),
@@ -62,8 +96,9 @@ const passos: { titulo: string; texto: string; conversa: ReactNode }[] = [
     conversa: (
       <>
         <Fala de="loja" n={0}>Pagamento confirmado ✅</Fala>
-        <Fala de="loja" n={1}>A loja aceitou e já está preparando o seu pedido 👨‍🍳</Fala>
-        <Fala de="cliente" n={2}>Obrigado!</Fala>
+        <Comanda n={1.6} />
+        <Fala de="loja" n={3}>A loja aceitou e já está preparando o seu pedido 👨‍🍳</Fala>
+        <Fala de="cliente" n={4}>Obrigado!</Fala>
       </>
     ),
   },
@@ -72,11 +107,12 @@ const passos: { titulo: string; texto: string; conversa: ReactNode }[] = [
     texto: "Em casa ou no balcão, ele sabe a hora certa.",
     conversa: (
       <>
+        <li className="justify-self-center text-[11px] font-bold text-admin-muted-foreground">Se for entrega</li>
         <Fala de="loja" n={0}>
           Seu pedido saiu para entrega 🛵
-          <span aria-hidden className="mt-2 block rounded-lg bg-mostarda py-1.5 text-center text-xs font-bold">Acompanhar no mapa</span>
+          <span aria-hidden className="mt-2 block rounded-lg border border-rota py-1.5 text-center text-xs font-bold text-rota">Acompanhar no mapa</span>
         </Fala>
-        <li className="my-1 justify-self-center text-[11px] font-semibold text-admin-muted-foreground">se for retirada</li>
+        <li className="my-1 justify-self-center text-[11px] font-semibold text-admin-muted-foreground">ou, se for retirada</li>
         <Fala de="loja" n={1}>Seu pedido está pronto, pode retirar ✅</Fala>
       </>
     ),
@@ -93,24 +129,25 @@ export function Atendente() {
         <h2 className="mt-5 text-[34px] leading-[1.1] font-extrabold tracking-tight text-balance sm:text-[50px]">Um atendente virtual que vende por você no WhatsApp.</h2>
         <p className="mt-5 text-lg leading-8 text-balance text-white/85">Atendimento 100% humanizado: ele conversa como gente, tira o pedido, cobra e avisa cada passo, sozinho.</p>
       </div>
-      <AoAparecer className="mt-10">
-        <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {passos.map((p, i) => (
-            <li key={p.titulo} className="flex flex-col rounded-3xl bg-coluna p-3 text-admin-foreground">
-              <div className="px-2 pt-2 pb-4">
-                <h3 className="flex items-center gap-2.5 text-lg font-extrabold">
-                  <span className="grid size-8 shrink-0 place-items-center rounded-full bg-mostarda text-sm">{i + 1}</span>
-                  {p.titulo}
-                </h3>
-                <p className="mt-2 text-sm leading-6 text-admin-muted-foreground">{p.texto}</p>
-              </div>
-              <ul aria-label={`Conversa de exemplo: ${p.titulo}`} className="grid flex-1 content-start gap-2 rounded-2xl bg-palco-2 p-2.5">
+      <ol className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {passos.map((p, i) => (
+          <li key={p.titulo} className="tf-passo flex flex-col rounded-3xl bg-coluna p-3 text-admin-foreground" style={{ "--ordem": i } as CSSProperties}>
+            <div className="px-2 pt-2 pb-4">
+              <h3 className="flex items-center gap-2.5 text-lg font-extrabold">
+                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-mostarda text-sm">{i + 1}</span>
+                {p.titulo}
+              </h3>
+              <p className="mt-2 text-sm leading-6 text-admin-muted-foreground">{p.texto}</p>
+            </div>
+            <AoAparecer className="flex flex-1">
+              <ul aria-label={`Conversa de exemplo: ${p.titulo}`} className="grid w-full content-start gap-2 rounded-2xl bg-palco-2 p-2.5">
                 {p.conversa}
               </ul>
-            </li>
-          ))}
-        </ol>
-      </AoAparecer>
+            </AoAparecer>
+          </li>
+        ))}
+      </ol>
+      <p className="mt-3 text-center text-sm text-white/70">Conversa e pedido de exemplo.</p>
       <ul className="mx-auto mt-8 grid max-w-3xl gap-3 font-semibold sm:grid-cols-2">
         {garantias.map((g) => (
           <li key={g} className="flex items-center gap-3">

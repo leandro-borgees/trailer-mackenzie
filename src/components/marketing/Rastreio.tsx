@@ -42,7 +42,7 @@ export function Rastreio() {
       const enquadrar = () => mapa.fitBounds(L.latLngBounds(PONTOS), { paddingTopLeft: [40, el.clientWidth < 340 ? 130 : 100], paddingBottomRight: [40, 105] });
       enquadrar();
       L.polyline(PONTOS, { color: "#ffffff", weight: 10, opacity: 0.95, interactive: false }).addTo(mapa);
-      L.polyline(PONTOS, { color: "#4a2c1d", weight: 5, interactive: false }).addTo(mapa);
+      L.polyline(PONTOS, { color: "#20565b", weight: 5, interactive: false }).addTo(mapa);
       const desenhos = [...icones.current!.children].map((c) => c.outerHTML);
       const marca = (i: number, onde: [number, number], classe: string) =>
         L.marker(onde, { interactive: false, keyboard: false, zIndexOffset: i === 0 ? 1000 : 0, icon: L.divIcon({ className: `tf-pino ${classe}`, html: desenhos[i], iconSize: [46, 46], iconAnchor: [23, 23] }) }).addTo(mapa);
@@ -56,7 +56,8 @@ export function Rastreio() {
       let andado = VOLTA * 0.1;
       let antes = 0;
       const passo = (agora: number) => {
-        andado = Math.min(andado + (antes ? agora - antes : 0), VOLTA * 3);
+        // voltando de outra aba o primeiro quadro não pula
+        andado = Math.min(andado + (antes ? Math.min(agora - antes, 100) : 0), VOLTA * 3);
         antes = agora;
         const t = andado >= VOLTA * 3 ? 0.92 : (andado % VOLTA) / VOLTA;
         moto.setLatLng(posicao(t));
@@ -108,7 +109,7 @@ export function Rastreio() {
       </div>
       <div ref={caixa} className="tf-mapa h-[440px] w-full sm:h-[520px]" />
       <p className="absolute top-3 right-3 left-3 z-[1000] mx-auto flex max-w-sm items-center gap-3 rounded-2xl bg-white p-3 text-sm leading-5 shadow-lg">
-        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-mostarda">
+        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-rota-suave text-rota">
           <Bike aria-hidden className="size-5" />
         </span>
         <span>
@@ -116,7 +117,7 @@ export function Rastreio() {
           Acompanhe o entregador ao vivo
         </span>
       </p>
-      <figcaption className="absolute right-3 bottom-7 left-3 z-[1000] mx-auto flex max-w-sm items-center justify-between gap-3 rounded-2xl bg-navy px-4 py-3 text-white shadow-lg">
+      <figcaption className="absolute right-3 bottom-7 left-3 z-[1000] mx-auto flex max-w-sm items-center justify-between gap-3 rounded-2xl bg-rota px-4 py-3 text-white shadow-lg">
         <span className="text-sm">Chega em aproximadamente</span>
         <span className="text-2xl font-extrabold whitespace-nowrap tabular-nums">{minutos} min</span>
       </figcaption>

@@ -132,8 +132,9 @@ export function Esteira({ className }: { className?: string }) {
 
   return (
     <figure ref={ref} data-andando={naTela && !pausado} className={cn("tf-esteira", className)}>
-      <div className="relative isolate aspect-[940/860] md:aspect-[1480/941]">
-        <div aria-hidden className="absolute top-[3%] left-[10%] aspect-square w-[82%] rounded-full bg-mostarda md:top-[-6%] md:left-[22%] md:w-[66%]" />
+      {/* tocar na cena pausa ou retoma; pelo teclado, o botão da legenda */}
+      <div onClick={() => setPausado((v) => !v)} className="relative isolate aspect-[940/860] cursor-pointer md:aspect-[1480/941]">
+        <div aria-hidden className="tf-luz" />
         <picture>
           <source media="(min-width: 768px)" srcSet={cenaLarga.src} />
           <img src={cenaEstreita.src} width={940} height={860} fetchPriority="high" alt="Ilustração de uma lanchonete: uma esteira leva os pedidos até a equipe na cozinha" className="absolute inset-0 size-full" />
@@ -153,6 +154,11 @@ export function Esteira({ className }: { className?: string }) {
         <span aria-hidden className="tf-mov tf-novo absolute z-[120] top-[37%] left-[70%] rounded-full bg-mostarda px-3 py-1 text-xs font-extrabold text-navy shadow-site md:top-[39%] md:left-[79%] md:text-sm">
           Novo
         </span>
+        {pausado && (
+          <span role="status" className="absolute bottom-2 left-1/2 z-[130] flex -translate-x-1/2 items-center gap-2 rounded-full bg-navy px-4 py-2 text-sm font-bold whitespace-nowrap text-white shadow-site motion-reduce:hidden">
+            <Play aria-hidden className="size-4" /> Pausado. Toque para continuar
+          </span>
+        )}
       </div>
       <figcaption className="relative flex items-center justify-center">
         <ul aria-label="Pedidos chegam por" className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-sm font-bold">

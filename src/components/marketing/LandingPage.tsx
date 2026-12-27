@@ -1,11 +1,10 @@
 "use client";
 
 // Home do site de venda da TeiFood (/mesaviva).
-import Image from "next/image";
 import Link from "next/link";
 import { Bike, BookOpen, ChartColumn, Check, ClipboardList, Coins, CreditCard, Gift, Heart, PhoneOff, Smartphone, SmartphoneNfc, Wallet } from "lucide-react";
 import { Esteira } from "./Esteira";
-import { AoAparecer, BarraWhatsapp, BotaoWhatsapp, Carimbos } from "./Pecas";
+import { BarraWhatsapp, BotaoWhatsapp, Carimbos } from "./Pecas";
 import { FaqAccordion } from "./Pricing";
 import { SiteFooter, SiteHeader } from "./SiteHeader";
 import { Celular, Logo } from "./Vitrine";
@@ -13,7 +12,6 @@ import { Rastreio } from "./Rastreio";
 import { Atendente } from "./Atendente";
 import { cn } from "@/lib/cn";
 import cardapio from "../../../public/vitrine/cardapio.webp";
-import cartao from "../../../public/vitrine/cartao.webp";
 
 const wrap = "mx-auto max-w-[1120px]";
 // cada assunto é um painel arredondado sobre o fundo claro
@@ -23,12 +21,12 @@ const apoio = "mt-4 text-base leading-7 text-admin-muted-foreground sm:text-lg s
 
 // o que o sistema faz, no formato de cartões de plano (sem preço)
 const recursos = [
-  { nome: "Pedidos", Icone: ClipboardList, destaque: true, itens: ["Fila única: iFood, 99Food, cardápio, WhatsApp e balcão", "Alerta sonoro no pedido novo", "Cronômetro de preparo", "Comanda impressa sozinha (80 mm)", "Modo Balcão para tablet", "Pedido por telefone"] },
-  { nome: "Cardápio próprio", Icone: BookOpen, itens: ["Link e QR code da sua loja", "Fotos, adicionais e complementos", "Promoções", "Abre e fecha no seu horário", "Avaliações dos clientes"] },
-  { nome: "Entrega", Icone: Bike, itens: ["Rastreio do entregador no mapa", "Taxa calculada pela distância", "Link para o seu motoboy", "Aviso de “saiu para entrega”", "Entregador do iFood quando precisar"] },
-  { nome: "Pagamento e caixa", Icone: Wallet, itens: ["Pix e cartão online", "Vale e dinheiro na entrega", "Venda de balcão e fiado", "Abertura e fechamento de caixa", "Cupom fiscal (NFC-e)"] },
-  { nome: "Gestão", Icone: ChartColumn, itens: ["Ajudante da loja por texto ou voz", "Estoque e ficha técnica", "Calculadora de preço", "Relatórios de vendas", "Finanças por canal"] },
-  { nome: "Cliente que volta", Icone: Gift, itens: ["Cartão fidelidade", "Cashback", "Cupons de desconto", "Sorteios", "Posts prontos para redes sociais"] },
+  { nome: "Pedidos", cor: "bg-mostarda text-navy", Icone: ClipboardList, destaque: true, itens: ["Fila única: iFood, 99Food, cardápio, WhatsApp e balcão", "Alerta sonoro no pedido novo", "Cronômetro de preparo", "Comanda impressa sozinha (80 mm)", "Modo Balcão para tablet", "Pedido por telefone"] },
+  { nome: "Cardápio próprio", cor: "bg-coluna text-navy", Icone: BookOpen, itens: ["Link e QR code da sua loja", "Fotos, adicionais e complementos", "Promoções", "Abre e fecha no seu horário", "Avaliações dos clientes"] },
+  { nome: "Entrega", cor: "bg-rota-suave text-rota", Icone: Bike, itens: ["Rastreio do entregador no mapa", "Taxa calculada pela distância", "Link para o seu motoboy", "Aviso de “saiu para entrega”", "Entregador do iFood quando precisar"] },
+  { nome: "Pagamento e caixa", cor: "bg-ganho-suave text-ganho", Icone: Wallet, itens: ["Pix e cartão online", "Vale e dinheiro na entrega", "Venda de balcão e fiado", "Abertura e fechamento de caixa", "Cupom fiscal (NFC-e)"] },
+  { nome: "Gestão", cor: "bg-coluna text-navy", Icone: ChartColumn, itens: ["Ajudante da loja por texto ou voz", "Estoque e ficha técnica", "Calculadora de preço", "Relatórios de vendas", "Finanças por canal"] },
+  { nome: "Cliente que volta", cor: "bg-mostarda text-navy", Icone: Gift, itens: ["Cartão fidelidade", "Cashback", "Cupons de desconto", "Sorteios", "Posts prontos para redes sociais"] },
 ];
 
 export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
@@ -39,13 +37,13 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
         <section className="px-4 pt-[96px] pb-6 sm:px-6 sm:pt-[112px]">
           <div className="mx-auto grid max-w-[1360px] items-center gap-4 lg:grid-cols-[minmax(0,.85fr)_minmax(0,1.35fr)]">
             <div id="topo" className="scroll-mt-28">
-              <h1 className="text-[42px] leading-[1.08] font-extrabold text-balance sm:text-[60px]">
+              <h1 className="text-[42px] leading-[1.08] font-extrabold text-balance sm:text-[60px] [@media(max-height:500px)]:text-[40px]">
                 Todo pedido chega à mesma fila.
               </h1>
-              <p className="mt-5 max-w-md text-lg leading-8 text-admin-muted-foreground">
+              <p className="mt-5 max-w-md text-lg leading-8 text-admin-muted-foreground [@media(max-height:500px)]:mt-3 [@media(max-height:500px)]:leading-7">
                 iFood, 99Food, seu cardápio digital e WhatsApp. Sua equipe vê o que chegou e o que preparar.
               </p>
-              <BotaoWhatsapp onde="topo" className="mt-7 w-full sm:w-auto" />
+              <BotaoWhatsapp onde="topo" className="mt-7 w-full sm:w-auto [@media(max-height:500px)]:mt-4" />
             </div>
             <Esteira className="min-w-0" />
           </div>
@@ -57,7 +55,40 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
           </div>
         </section>
 
-        <section id="entrega" className={cn(painel, "bg-palco-2")}>
+        <section id="fidelidade" className={cn(painel, "bg-palco-2")}>
+          <div className={wrap}>
+            <h2 className={cn(h2, "max-w-2xl")}>Um motivo para pedir de novo.</h2>
+            <p className={cn(apoio, "max-w-2xl")}>Você escolhe a recompensa. O cliente acompanha quanto falta para ganhar.</p>
+            <div className="mt-8 grid items-stretch gap-3 md:grid-cols-2 lg:grid-cols-3">
+              <div className="rounded-3xl bg-admin-card p-6 shadow-site">
+                <h3 className="flex items-center gap-2 text-xl font-extrabold"><Coins aria-hidden className="size-6 text-ganho" />Cashback</h3>
+                <p className="mt-2 leading-7 text-admin-muted-foreground">Parte da compra vira saldo para o próximo pedido.</p>
+                <div className="mt-5 rounded-2xl bg-ganho-suave p-5 text-ganho">
+                  <p className="text-sm font-bold">Seu saldo (exemplo)</p>
+                  <p className="mt-1 flex items-center gap-3 text-4xl font-extrabold tabular-nums">
+                    <span className="grid size-12 place-items-center rounded-full bg-ganho text-white"><Coins aria-hidden className="size-6" /></span>
+                    R$ 4,30
+                  </p>
+                  <p className="mt-3 text-sm">Para usar no próximo pedido.</p>
+                </div>
+              </div>
+              <div className="rounded-3xl bg-admin-card p-6 shadow-site">
+                <h3 className="flex items-center gap-2 text-xl font-extrabold"><Gift aria-hidden className="size-6 text-destaque" />Fidelidade</h3>
+                <p className="mt-2 leading-7 text-admin-muted-foreground">Cada pedido vale um carimbo.</p>
+                <div className="mt-5 rounded-2xl bg-coluna p-4">
+                  <Carimbos />
+                  <p className="mt-4 text-center text-base font-extrabold">Faltam 2 pedidos para ganhar R$ 25,00</p>
+                  <p className="mt-1 text-center text-sm text-admin-muted-foreground">Exemplo: 5 pedidos em 30 dias.</p>
+                </div>
+              </div>
+              <div className="flex justify-center rounded-3xl bg-admin-card p-5 shadow-site md:col-span-2 lg:col-span-1">
+                <Celular foto={cardapio} alt="Cardápio do cliente com promoções e fidelidade" className="h-fit w-full max-w-[200px]" />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="entrega" className={cn(painel, "bg-admin-card")}>
           <div className={cn(wrap, "grid items-center gap-8 lg:grid-cols-[.8fr_1.2fr]")}>
             <div>
               <h2 className="text-[32px] leading-[1.12] font-extrabold tracking-tight sm:text-[40px]"><span className="block">“Cadê meu pedido?”</span> <span className="block">Nunca mais.</span></h2>
@@ -69,9 +100,7 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
                   { Icone: Smartphone, titulo: "Nada para instalar", texto: "Seu motoboy abre um link no celular dele, e pronto." },
                 ].map(({ Icone, titulo, texto }) => (
                   <li key={titulo} className="flex gap-4">
-                    <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-mostarda text-navy">
-                      <Icone aria-hidden className="size-5" />
-                    </span>
+                    <Icone aria-hidden className="mt-0.5 size-6 shrink-0 text-rota" />
                     <span>
                       <b className="block text-lg leading-6">{titulo}</b>
                       <span className="text-admin-muted-foreground">{texto}</span>
@@ -85,15 +114,15 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
           </div>
         </section>
 
-        <section id="recursos" className={cn(painel, "bg-admin-card")}>
+        <section id="recursos" className={cn(painel, "bg-palco-2")}>
           <div className={wrap}>
             <h2 className={cn(h2, "text-center")}>Tudo que o sistema faz.</h2>
             <p className={cn(apoio, "text-center")}>Um lugar só para vender, preparar, entregar e cuidar da loja.</p>
             <div className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {recursos.map(({ nome, Icone, itens, destaque }) => (
-                <article key={nome} className={cn("rounded-3xl border p-6 sm:p-7", destaque ? "border-navy bg-navy text-white shadow-site" : "border-admin-border")}>
+              {recursos.map(({ nome, Icone, itens, destaque, cor }) => (
+                <article key={nome} className={cn("rounded-3xl border p-6 sm:p-7", destaque ? "border-navy bg-navy text-white shadow-site" : "border-admin-border bg-admin-card")}>
                   <h3 className="flex items-center gap-3 text-xl font-extrabold">
-                    <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-mostarda text-navy">
+                    <span className={cn("grid size-12 shrink-0 place-items-center rounded-xl", cor)}>
                       <Icone aria-hidden className="size-6" />
                     </span>
                     {nome}
@@ -101,7 +130,7 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
                   <ul className="mt-5 grid gap-2.5">
                     {itens.map((i) => (
                       <li key={i} className="flex gap-2.5 text-[15px] leading-6">
-                        <Check aria-hidden className={cn("mt-1 size-4 shrink-0", destaque ? "text-mostarda" : "text-admin-success")} />
+                        <Check aria-hidden className={cn("mt-1 size-4 shrink-0", destaque ? "text-mostarda" : "text-admin-muted-foreground")} />
                         {i}
                       </li>
                     ))}
@@ -111,35 +140,6 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
             </div>
             <div className="mt-8 flex justify-center">
               <BotaoWhatsapp onde="meio" className="w-full sm:w-auto" />
-            </div>
-          </div>
-        </section>
-
-        <section id="fidelidade" className={cn(painel, "bg-palco-2")}>
-          <div className={wrap}>
-            <h2 className={cn(h2, "max-w-2xl")}>Um motivo para pedir de novo.</h2>
-            <p className={cn(apoio, "max-w-2xl")}>Você escolhe a regra. O cliente vê no cardápio o que já ganhou e o que falta.</p>
-            <div className="mt-8 grid items-stretch gap-3 lg:grid-cols-3">
-              <div className="rounded-3xl bg-admin-card p-6 shadow-site">
-                <h3 className="flex items-center gap-2 text-lg font-extrabold"><Gift aria-hidden className="size-6 text-destaque" />Fidelidade</h3>
-                <p className="mt-2 leading-7 text-admin-muted-foreground">Seu cliente vê quanto falta para ganhar a recompensa.</p>
-                <div className="mt-5"><Carimbos /></div>
-                <AoAparecer className="mt-5">
-                  <Image src={cartao} alt="Cartão no cardápio do cliente: faltam 2 pedidos para ganhar R$ 25,00" sizes="(min-width: 1024px) 320px, 90vw" className="vt-cartao h-auto w-full rounded-2xl border border-admin-border" />
-                </AoAparecer>
-              </div>
-              <div className="rounded-3xl bg-admin-card p-6 shadow-site">
-                <h3 className="flex items-center gap-2 text-lg font-extrabold"><Coins aria-hidden className="size-6 text-destaque" />Cashback</h3>
-                <p className="mt-2 leading-7 text-admin-muted-foreground">Parte da compra vira saldo para o próximo pedido.</p>
-                <div className="mt-5 rounded-2xl bg-navy p-5 text-white">
-                  <p className="text-sm text-white/80">Seu saldo (exemplo)</p>
-                  <p className="mt-1 text-3xl font-extrabold tabular-nums">R$ 4,30</p>
-                  <p className="mt-3 text-sm text-white/80">Use no próximo pedido.</p>
-                </div>
-              </div>
-              <div className="flex justify-center rounded-3xl bg-admin-card p-5 shadow-site">
-                <Celular foto={cardapio} alt="Cardápio do cliente com promoções e fidelidade" className="h-fit w-full max-w-[200px]" />
-              </div>
             </div>
           </div>
         </section>

@@ -34,11 +34,12 @@ export function Logo({ semLink = false, claro = false, novo = false }: { semLink
 }
 
 const anchors = [
-  { href: "/mesaviva#atendente", label: "Atendente" },
-  { href: "/mesaviva#entrega", label: "Entrega" },
-  { href: "/mesaviva#recursos", label: "Recursos" },
-  { href: "/mesaviva#pagamento", label: "Pagamentos" },
-  { href: "/mesaviva#duvidas", label: "Dúvidas" },
+  { href: "#atendente", label: "Atendente" },
+  { href: "#fidelidade", label: "Fidelidade" },
+  { href: "#entrega", label: "Entrega" },
+  { href: "#recursos", label: "Recursos" },
+  { href: "#pagamento", label: "Pagamentos" },
+  { href: "#duvidas", label: "Dúvidas" },
 ];
 
 /** Cabeçalho fixo: "Entrar" sempre no canto direito; no celular, menu em tela cheia. */
@@ -56,17 +57,17 @@ export function SiteHeader() {
     <header className="mv-navy fixed inset-x-0 top-0 z-40 px-3 pt-3">
       <div className="mx-auto flex h-[60px] max-w-[1120px] items-center justify-between gap-2 rounded-full border border-admin-border bg-admin-card/95 pr-2 pl-4 shadow-site sm:pl-6">
         <Logo novo />
-        <nav className="hidden items-center gap-1 md:flex" aria-label="Seções">
+        <nav className="hidden items-center lg:flex" aria-label="Seções">
           {anchors.map((a) => (
-            <a key={a.href} href={a.href} className="rounded-lg px-3 py-2.5 text-sm font-semibold text-admin-muted-foreground no-underline transition-colors hover:bg-admin-muted hover:text-navy">
+            <a key={a.href} href={a.href} className="rounded-lg px-2.5 py-3 text-sm font-semibold text-admin-muted-foreground no-underline transition-colors hover:bg-admin-muted hover:text-navy">
               {a.label}
             </a>
           ))}
         </nav>
         <div className="flex items-center gap-1.5 sm:gap-2">
           <Link href="/mesaviva/entrar" className="flex min-h-11 items-center px-2 text-sm font-bold text-navy underline-offset-4 hover:underline">Entrar</Link>
-          <BotaoWhatsapp onde="topo" className="hidden h-11 text-sm lg:inline-flex" />
-          <Button variant="ghost" size="icon" className="size-11 text-navy hover:bg-admin-muted md:hidden" aria-label={open ? "Fechar menu" : "Abrir menu"} aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+          <BotaoWhatsapp onde="topo" className="hidden h-11 text-sm md:inline-flex lg:hidden xl:inline-flex" />
+          <Button variant="ghost" size="icon" className="size-11 text-navy hover:bg-admin-muted lg:hidden" aria-label={open ? "Fechar menu" : "Abrir menu"} aria-expanded={open} onClick={() => setOpen((v) => !v)}>
             {open ? <X className="size-5" /> : <Menu className="size-5" />}
           </Button>
         </div>
@@ -74,7 +75,7 @@ export function SiteHeader() {
     </header>
       {/* fora do <header>: o backdrop-blur dele viraria o bloco de referência do `fixed` */}
       {open && (
-        <div className="fixed inset-x-0 top-0 bottom-0 z-30 overflow-y-auto bg-admin-card px-4 pt-[84px] pb-8 md:hidden">
+        <div className="fixed inset-x-0 top-0 bottom-0 z-30 overflow-y-auto bg-admin-card px-4 pt-[84px] pb-8 lg:hidden">
           <nav className="grid gap-1" aria-label="Menu">
             {anchors.map((a) => (
               <a key={a.href} href={a.href} onClick={() => setOpen(false)} className="flex min-h-14 items-center border-b border-admin-border text-xl font-extrabold text-admin-foreground no-underline">

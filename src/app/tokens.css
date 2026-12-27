@@ -198,6 +198,13 @@ body:has(.tema-cliente) [role="status"].fixed {
    redeclarados aqui porque o @theme os resolve na raiz da página. */
 @theme {
   --color-mostarda: #e0a526;
+  /* landing: uma cor por função, sempre com nome ou ícone junto */
+  --color-luz: #f5deaa;
+  --color-salvia: #e4f1e7;
+  --color-rota: #20565b;
+  --color-rota-suave: #e4f0ef;
+  --color-ganho: #245b42;
+  --color-ganho-suave: #e6f2e9;
 }
 .tema-cafe {
   --mv-fundo: #efe2cf;

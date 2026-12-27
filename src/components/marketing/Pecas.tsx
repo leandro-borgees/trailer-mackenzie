@@ -3,6 +3,7 @@
 // Peças do site de venda que se mexem ou que se repetem: botão do WhatsApp,
 // carimbos da fidelidade.
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Check } from "lucide-react";
 import { Button } from "@/components/ui/shadcn/button";
 import { cn } from "@/lib/cn";
 import { Logo } from "./Vitrine";
@@ -58,10 +59,10 @@ export function Carimbos() {
         {[1, 2, 3, 4, 5].map((n) => (
           <li
             key={n}
-            style={n <= 3 ? { animationDelay: `${n * 0.3}s` } : undefined}
-            className={cn("grid size-11 place-items-center rounded-full border-2 text-sm font-extrabold sm:size-12", n <= 3 ? "vt-carimbo border-destaque bg-destaque text-white" : "border-dashed border-admin-border text-admin-muted-foreground")}
+            style={n === 3 ? { animationDelay: "0.3s" } : undefined}
+            className={cn("grid size-11 place-items-center rounded-full border-2 text-sm font-extrabold sm:size-12", n <= 3 ? "border-mostarda bg-mostarda text-navy" : "border-dashed border-navy/30 text-admin-muted-foreground", n === 3 && "vt-carimbo")}
           >
-            {n}
+            {n <= 3 ? <Check aria-hidden className="size-5" strokeWidth={3} /> : n}
           </li>
         ))}
       </ol>
