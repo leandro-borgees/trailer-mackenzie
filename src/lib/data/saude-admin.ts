@@ -5,7 +5,7 @@ import { resumirOperacoes } from "@/lib/ifood/shipping-log";
 export interface EventoSaude {
   id: string;
   loja_id: string | null;
-  tipo: "cobranca" | "webhook_pagamento" | "ifood_polling" | "99food_webhook" | "ifood_shipping";
+  tipo: "cobranca" | "webhook_pagamento" | "ifood_polling" | "99food_webhook" | "ifood_shipping" | "push_pedido";
   mensagem: string;
   criado_em: string;
   loja_nome: string | null;

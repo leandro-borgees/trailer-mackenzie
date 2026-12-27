@@ -10,6 +10,8 @@ self.addEventListener("push", (event) => {
       icon: "/icons/icon-192.png",
       badge: "/icons/icon-192.png",
       data: { url: dados.url },
+      // pedido novo (com tag): um aviso por pedido, e vibra
+      ...(dados.tag ? { tag: dados.tag, renotify: true, vibrate: [300, 150, 300] } : {}),
     }),
   );
 });
