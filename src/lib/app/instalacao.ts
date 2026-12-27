@@ -26,6 +26,11 @@ export function eventoServe(manifestDoEvento: string | null, esperado: string): 
   return url.pathname + url.search === esperado;
 }
 
+/** O download do app só é oferecido no Android (decisão do dono; iPhone fica pra depois). */
+export function ehAndroid(userAgent: string): boolean {
+  return /Android/.test(userAgent);
+}
+
 export function conviteSilenciado(dispensadoEm: number | null, agora: number): boolean {
   return dispensadoEm !== null && agora - dispensadoEm < SILENCIO_MS;
 }

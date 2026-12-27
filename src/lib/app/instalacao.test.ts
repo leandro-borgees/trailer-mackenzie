@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { conviteSilenciado, detectarAmbiente, eventoServe, manifestDoConvite } from "./instalacao";
+import { conviteSilenciado, detectarAmbiente, ehAndroid, eventoServe, manifestDoConvite } from "./instalacao";
 
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
 const ANDROID = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36";
@@ -33,6 +33,17 @@ describe("evento de instalação", () => {
     expect(eventoServe("https://teifood.com.br/manifest.json", painel)).toBe(false);
     expect(eventoServe("https://teifood.com.br/l/x/manifest.webmanifest", painel)).toBe(false);
     expect(eventoServe(null, painel)).toBe(false);
+  });
+});
+
+describe("download só no Android", () => {
+  it("vale pro Chrome e pro navegador do Instagram no Android", () => {
+    expect(ehAndroid("Mozilla/5.0 (Linux; Android 10; K) Chrome/141.0 Mobile Safari/537.36")).toBe(true);
+    expect(ehAndroid("Mozilla/5.0 (Linux; Android 14; wv) Instagram 300.0")).toBe(true);
+  });
+  it("não aparece no iPhone nem no computador", () => {
+    expect(ehAndroid("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Safari/604.1")).toBe(false);
+    expect(ehAndroid("Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/141.0 Safari/537.36")).toBe(false);
   });
 });
 

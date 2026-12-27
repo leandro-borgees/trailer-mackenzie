@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { detectarAmbiente, eventoServe, type Ambiente } from "./instalacao";
+import { detectarAmbiente, ehAndroid, eventoServe, type Ambiente } from "./instalacao";
 
 interface EventoDeInstalacao extends Event {
   prompt: () => Promise<void>;
@@ -63,5 +63,6 @@ export function useInstalacao(manifest?: string) {
   );
   // há evento, mas de outra página: o menu do navegador instala o app certo
   const eventoDeOutro = useSyncExternalStore(assinar, () => evento !== null && !(manifest && eventoServe(manifestDoEvento, manifest)), () => false);
-  return { ambiente, podeInstalar, eventoDeOutro, instalar };
+  const android = useSyncExternalStore(assinar, () => ehAndroid(navigator.userAgent), () => false);
+  return { ambiente, android, podeInstalar, eventoDeOutro, instalar };
 }
