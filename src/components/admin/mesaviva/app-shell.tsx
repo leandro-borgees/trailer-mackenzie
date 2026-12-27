@@ -563,9 +563,9 @@ export function AppShell({
 
       <nav
         aria-label="Navegação rápida"
-        className="mv-menu-inferior fixed inset-x-0 bottom-0 z-30 pb-[env(safe-area-inset-bottom)] md:hidden"
+        className="mv-menu-inferior pointer-events-none fixed inset-x-0 bottom-0 z-30 px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:hidden"
       >
-        <div className="relative grid grid-cols-5">
+        <div className="pointer-events-auto relative mx-auto grid max-w-[520px] grid-cols-5">
         <MenuCurvo menu="painel" total={5} ativa={naBarra ? barra.findIndex((a) => a.href === rota?.item.href) : 4}>
           {(() => {
             const Ativo = naBarra ? barra.find((a) => a.href === rota?.item.href)?.icon : LayoutGrid;
@@ -581,27 +581,23 @@ export function AppShell({
               href={item.href}
               aria-current={ativo ? "page" : undefined}
               transitionTypes={tipoDaTroca(barra.findIndex((a) => a.href === rota?.item.href), i)}
-              className={cn(
-                "relative flex h-16 flex-col items-center justify-end gap-1 pb-1.5 text-xs font-bold",
-                ativo ? "text-navy" : "text-admin-muted-foreground",
-              )}
+              aria-label={item.label === "Visão geral" ? "Início" : item.label}
+              data-ativo={ativo || undefined}
+              className="mv-menu-item relative flex h-16 items-center justify-center"
             >
-              <Icon className={cn("size-[1.35rem]", ativo && "opacity-0")} strokeWidth={1.8} />
-              {item.label === "Visão geral" ? "Início" : item.label}
-              {item.label === "Pedidos" && <ContadorFila n={gestao?.naFila ?? 0} className="absolute top-1 left-[calc(50%+6px)]" />}
+              <Icon className={cn("size-6", ativo && "opacity-0")} strokeWidth={1.8} />
+              {item.label === "Pedidos" && <ContadorFila n={gestao?.naFila ?? 0} className={cn("absolute top-2.5 left-[calc(50%+6px)]", ativo && "hidden")} />}
             </Link>
           );
         })}
         <button
           type="button"
           onClick={() => setMais(true)}
-          className={cn(
-            "relative flex h-16 flex-col items-center justify-end gap-1 pb-1.5 text-xs font-bold",
-            !naBarra ? "text-navy" : "text-admin-muted-foreground",
-          )}
+          aria-label="Mais"
+          data-ativo={!naBarra || undefined}
+          className="mv-menu-item relative flex h-16 items-center justify-center"
         >
-          <LayoutGrid className={cn("size-[1.35rem]", !naBarra && "opacity-0")} />
-          Mais
+          <LayoutGrid className={cn("size-6", !naBarra && "opacity-0")} strokeWidth={1.8} />
         </button>
         </div>
       </nav>

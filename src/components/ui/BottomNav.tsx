@@ -32,9 +32,9 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Navegação"
-      className="mv-menu-inferior fixed inset-x-0 bottom-0 z-20 pb-[env(safe-area-inset-bottom)] lg:hidden"
+      className="mv-menu-inferior pointer-events-none fixed inset-x-0 bottom-0 z-20 px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:hidden"
     >
-      <div className="relative mx-auto grid max-w-[640px] grid-cols-4">
+      <div className="pointer-events-auto relative mx-auto grid max-w-[480px] grid-cols-4">
         <MenuCurvo menu="cliente" total={paths.length} ativa={atual}>
           {IconeAtivo && <IconeAtivo className="size-6" strokeWidth={2.3} />}
         </MenuCurvo>
@@ -46,29 +46,26 @@ export function BottomNav() {
               key={path}
               href={destino}
               aria-current={pathname === destino ? "page" : undefined}
+              aria-label={label}
+              data-ativo={ativo || undefined}
               onClick={() => setToque({ de: pathname, para: i })}
               transitionTypes={tipoDaTroca(rota, i)}
-              className={cn(
-                "relative flex h-16 min-w-0 flex-col items-center justify-end gap-0.5 pb-1.5 text-xs no-underline",
-                ativo ? "font-extrabold text-navy" : "font-bold text-ink-soft",
-              )}
+              className="mv-menu-item relative flex h-16 min-w-0 items-center justify-center no-underline"
             >
               <span data-alvo-carrinho={path === "/pagamento" ? "" : undefined} className="relative flex h-7 w-12 items-center justify-center">
-                <Icon className={cn("size-[1.4rem] transition-opacity duration-200", ativo && "opacity-0")} strokeWidth={1.8} />
+                <Icon className={cn("size-6 transition-opacity duration-200", ativo && "opacity-0")} strokeWidth={1.8} />
                 {path === "/pagamento" && !ativo && quantidadeTotal > 0 && (
                   <span
                     key={quantidadeTotal}
                     className={cn(
                       "mv-pula absolute -top-1 right-0 z-10 flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full border-2 px-1 text-xs font-extrabold",
-                      "border-card bg-acao text-white",
+                      "mv-menu-selo",
                     )}
                   >
                     {quantidadeTotal}
                   </span>
                 )}
               </span>
-              {/* trava o tamanho pela largura da tela: com letra grande "Cardápio" não é cortado */}
-              <span className="max-w-full truncate text-[min(0.75rem,3.8vw)]">{label}</span>
             </Link>
           );
         })}
