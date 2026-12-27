@@ -415,19 +415,41 @@ dialog.mv-janela[open] { animation: mv-entra var(--mv-dur-modal) var(--mv-ease-e
 :root { accent-color: var(--mv-acao); }
 
 /* ── App no celular: abertura, menu, telas e carrinho ───────────────────── */
-.mv-pilula { transition: transform 320ms var(--mv-ease-entra); }
+/* menu inferior: barra com recorte que desliza e botão redondo encaixado nele */
+.mv-curva-fundo, .mv-curva-botao { position: absolute; pointer-events: none; }
+.mv-curva-fundo { inset: 0 0 -1px; filter: drop-shadow(0 -4px 10px rgba(74, 44, 29, 0.14)); }
+.mv-curva-fundo::before { content: ""; position: absolute; inset: 0; background: var(--color-card, #fff); }
+/* duas metades da largura de folga: o recorte anda dentro da máscara sem deixar buraco nas pontas */
+.mv-curva-fundo[data-recorte]::before {
+  --x: calc((var(--i) + 0.5) * 100% / var(--n));
+  -webkit-mask: radial-gradient(circle 36px at 50% 0, transparent 35px, #000 36px);
+  mask: radial-gradient(circle 36px at 50% 0, transparent 35px, #000 36px);
+  -webkit-mask-size: 200% 100%; mask-size: 200% 100%;
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  -webkit-mask-position: calc(100% - var(--x)) 0; mask-position: calc(100% - var(--x)) 0;
+  transition: -webkit-mask-position 420ms var(--mv-ease-entra), mask-position 420ms var(--mv-ease-entra);
+}
+.mv-curva-botao { left: 0; top: -1.75rem; z-index: 1; width: calc(100% / var(--n)); display: flex; justify-content: center; transform: translateX(calc(var(--i) * 100%)); transition: transform 420ms cubic-bezier(0.34, 1.4, 0.5, 1); }
+.mv-curva-icone { display: flex; width: 3.5rem; height: 3.5rem; align-items: center; justify-content: center; border-radius: 999px; background: var(--color-acao); color: #fff; box-shadow: 0 8px 18px rgba(74, 44, 29, 0.28); animation: mv-pula 420ms var(--mv-ease-entra); }
 @keyframes mv-pula { 0% { transform: scale(0.7); } 60% { transform: scale(1.18); } 100% { transform: scale(1); } }
 .mv-pula { animation: mv-pula 360ms var(--mv-ease-entra); }
 
 @keyframes mv-cartao { from { opacity: 0; transform: translateY(16px) scale(0.97); } }
 .mv-cartao { animation: mv-cartao 320ms var(--mv-ease-entra) backwards; }
 
-.mv-voadora { position: fixed; z-index: 60; width: 20px; height: 20px; border-radius: 999px; background: var(--color-mostarda); border: 2px solid var(--mv-navy); pointer-events: none; }
+/* foto do item voando até o carrinho */
+.mv-voo { position: fixed; inset: auto; margin: 0; padding: 0; border: 0; background: transparent; overflow: visible; pointer-events: none; }
+.mv-voo img { width: 100%; height: 100%; object-fit: cover; box-shadow: 0 0 0 4px #fff, 0 10px 24px rgba(74, 44, 29, 0.35); }
 
 /* telas: só anima quando o menu inferior diz o sentido */
 .mv-menu-inferior { view-transition-name: mv-menu-inferior; }
 ::view-transition-old(mv-menu-inferior) { display: none; }
 ::view-transition-new(mv-menu-inferior) { animation: none; }
+/* quando o menu sai ou volta de cena (ir ao carrinho e voltar), ele desce e sobe */
+::view-transition-old(mv-menu-inferior):only-child { display: block; animation: mv-menu-desce 220ms var(--mv-ease-sai) forwards; }
+::view-transition-new(mv-menu-inferior):only-child { animation: mv-menu-sobe 320ms var(--mv-ease-entra) backwards; }
+@keyframes mv-menu-desce { to { transform: translateY(110%); } }
+@keyframes mv-menu-sobe { from { transform: translateY(110%); } }
 @keyframes mv-tela-sai-e { to { opacity: 0; transform: translateX(-28px); } }
 @keyframes mv-tela-sai-d { to { opacity: 0; transform: translateX(28px); } }
 @keyframes mv-tela-entra-d { from { opacity: 0; transform: translateX(28px); } }
@@ -447,6 +469,58 @@ dialog.mv-janela[open] { animation: mv-entra var(--mv-dur-modal) var(--mv-ease-e
 }
 @keyframes mv-foto { from { transform: scale(1.18); } }
 
+/* a foto do cartão cresce até a da folha */
+.mv-folha-vt .mv-menu-inferior { view-transition-name: none; }
+::view-transition-group(mv-foto) { animation-duration: 340ms; animation-timing-function: var(--mv-ease-entra); z-index: 2; }
+::view-transition-old(mv-foto), ::view-transition-new(mv-foto) { height: 100%; object-fit: cover; }
+@media (max-width: 1023px) {
+  dialog.mv-janela.mv-sem-entrada[open], dialog.mv-janela.mv-sem-entrada[open] .mv-foto-folha { animation: none; }
+  dialog.mv-janela.mv-sem-entrada.mv-saindo[open] { animation: mv-desce 180ms var(--mv-ease-sai) forwards; }
+}
+
+/* chegada de tela (vale também pro voltar do Android) e blocos em cascata */
+.mv-chega { animation: mv-aparece 260ms var(--mv-ease-entra); }
+@keyframes mv-aparece { from { opacity: 0; } }
+.mv-cascata > * { animation: mv-surge 380ms var(--mv-ease-entra) backwards; }
+.mv-cascata > :nth-child(2) { animation-delay: 70ms; }
+.mv-cascata > :nth-child(3) { animation-delay: 140ms; }
+.mv-cascata > :nth-child(n + 4) { animation-delay: 210ms; }
+@keyframes mv-surge { from { opacity: 0; translate: 0 18px; } }
+.tema-cliente :is(button, a[class]):active { scale: 0.96; }
+
+/* carregando */
+.mv-brilho { background: linear-gradient(100deg, var(--color-bege) 35%, var(--color-card, #fff) 50%, var(--color-bege) 65%) 0 0 / 300% 100%; animation: mv-brilho 1.2s linear infinite; }
+@keyframes mv-brilho { from { background-position: 100% 0; } to { background-position: 0 0; } }
+.mv-carregando { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; padding-block: 0.5rem; }
+.mv-carregando img { width: 56px; height: 56px; object-fit: contain; animation: mv-quica 700ms ease-in-out infinite alternate; }
+.mv-carregando span { width: 34px; height: 6px; border-radius: 999px; background: rgba(74, 44, 29, 0.18); animation: mv-sombra-quica 700ms ease-in-out infinite alternate; }
+@keyframes mv-quica { from { translate: 0 4px; scale: 1.06 0.94; } to { translate: 0 -14px; rotate: -8deg; } }
+@keyframes mv-sombra-quica { to { scale: 0.55 1; opacity: 0.5; } }
+
+/* acompanhamento do pedido */
+.mv-cena { position: relative; display: flex; height: 6.5rem; flex-direction: column; align-items: center; justify-content: center; margin-bottom: 0.75rem; overflow: hidden; border-radius: 1rem; background: var(--color-bege); }
+.mv-cena-icone { display: flex; width: 4rem; height: 4rem; align-items: center; justify-content: center; border-radius: 999px; background: var(--color-card, #fff); color: var(--color-acao); box-shadow: 0 6px 14px rgba(74, 44, 29, 0.16); animation: mv-pula 420ms var(--mv-ease-entra); }
+.mv-cena-espera .mv-cena-icone svg { animation: mv-balanca 1.6s ease-in-out infinite; }
+.mv-cena-cozinha .mv-cena-icone svg { animation: mv-mexe 900ms ease-in-out infinite; }
+.mv-cena-pronto .mv-cena-icone svg { animation: mv-quica 650ms ease-in-out infinite alternate; }
+.mv-cena-rua .mv-cena-icone { animation: mv-anda 360ms ease-in-out infinite alternate; }
+.mv-cena-fim .mv-cena-icone svg { animation: mv-pula 900ms var(--mv-ease-entra) 2; }
+.mv-vapor { position: absolute; top: 0.35rem; display: flex; gap: 0.6rem; }
+.mv-vapor i { width: 5px; height: 14px; border-radius: 999px; background: var(--color-acao); opacity: 0; animation: mv-vapor 1.5s ease-out infinite; }
+.mv-vapor i:nth-child(2) { animation-delay: 0.45s; }
+.mv-vapor i:nth-child(3) { animation-delay: 0.9s; }
+.mv-estrada { position: absolute; bottom: 0.7rem; inset-inline: 0; height: 3px; background: repeating-linear-gradient(90deg, var(--color-acao) 0 22px, transparent 22px 40px); opacity: 0.4; animation: mv-estrada 450ms linear infinite; }
+@keyframes mv-balanca { 0%, 100% { rotate: -12deg; } 50% { rotate: 12deg; } }
+@keyframes mv-mexe { 0%, 100% { rotate: -7deg; } 50% { rotate: 7deg; translate: 0 -3px; } }
+@keyframes mv-anda { to { translate: 0 -3px; rotate: -2deg; } }
+@keyframes mv-vapor { 30% { opacity: 0.55; } to { opacity: 0; translate: 0 -10px; } }
+@keyframes mv-estrada { to { background-position: -40px 0; } }
+.mv-troca { animation: mv-surge 320ms var(--mv-ease-entra); }
+.mv-enche { animation: mv-enche 420ms var(--mv-ease-entra) backwards; transform-origin: left; }
+@keyframes mv-enche { from { transform: scaleX(0); } }
+.mv-pulsa { animation: mv-pulsa 1.4s ease-out infinite; }
+@keyframes mv-pulsa { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-acao) 45%, transparent); } to { box-shadow: 0 0 0 10px transparent; } }
+
 /* abertura: só no app instalado */
 .mv-abertura { display: none; }
 @media (display-mode: standalone) and (prefers-reduced-motion: no-preference) {
@@ -461,6 +535,8 @@ dialog.mv-janela[open] { animation: mv-entra var(--mv-dur-modal) var(--mv-ease-e
 @keyframes mv-abertura-some { to { clip-path: circle(0% at 50% 50%); visibility: hidden; } }
 
 @media (prefers-reduced-motion: reduce) {
+  .mv-brilho, .mv-carregando *, .mv-cena *, .mv-pulsa, .mv-enche, .mv-chega, .mv-cascata > * { animation: none !important; }
+  .mv-curva-fundo::before, .mv-curva-botao { transition: none !important; }
   *, *::before, *::after { animation-delay: 0s !important; }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }

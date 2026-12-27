@@ -42,7 +42,7 @@ export function MeusPedidosView({ pedidos, nomeLoja }: { pedidos: PedidoComItens
               </span>
               <p className="mt-4 font-display text-[1.2rem]">Nenhum pedido ainda</p>
               <p className="mt-1 text-[0.9rem] text-ink-soft">Seus pedidos em {nomeLoja} aparecem aqui.</p>
-              <Link href={href("/cardapio")} className={cn(botaoPrincipal, "mt-5")}>
+              <Link href={href("/cardapio")} transitionTypes={["mv-tras"]} className={cn(botaoPrincipal, "mt-5")}>
                 Ver cardápio
               </Link>
             </div>
@@ -51,7 +51,7 @@ export function MeusPedidosView({ pedidos, nomeLoja }: { pedidos: PedidoComItens
           {grupos.map((g) => (
             <section key={g.titulo}>
               <h2 className="mb-2.5 font-display text-[1.1rem]">{g.titulo}</h2>
-              <div className="flex flex-col gap-3">
+              <div className="mv-cascata flex flex-col gap-3">
                 {g.lista.map((p) => (
                   <Pedido key={p.id} pedido={p} />
                 ))}

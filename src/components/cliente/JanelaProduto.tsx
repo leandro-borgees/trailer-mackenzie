@@ -7,12 +7,14 @@ import type { Produto } from "@/lib/types";
 import { ProdutoDetalhe } from "@/app/l/[lojaSlug]/produto/[id]/ProdutoDetalhe";
 
 /** O produto numa janela: escolher no cardápio (computador) ou editar uma linha do carrinho. */
-export function JanelaProduto({ produto, aberta, editar, onFechar }: { produto: Produto; aberta: boolean; editar?: ItemCarrinho; onFechar: () => void }) {
+export function JanelaProduto({ produto, aberta, editar, fotoVolta, onFechar }: { produto: Produto; aberta: boolean; editar?: ItemCarrinho; fotoVolta?: boolean; onFechar: (adicionou?: boolean) => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const fecharRef = useRef(onFechar);
   useEffect(() => {
     fecharRef.current = onFechar;
   });
+  const adicionou = useRef(false);
+  const fotoVoltaRef = useRef(fotoVolta);
   // o "voltar" do celular fecha a folha em vez de sair do cardápio
   useEffect(() => {
     if (!window.history.state?.mvJanela) window.history.pushState({ ...window.history.state, mvJanela: true }, "");
@@ -20,9 +22,10 @@ export function JanelaProduto({ produto, aberta, editar, onFechar }: { produto: 
     const voltou = () => {
       // no celular a folha desce antes de sumir
       const animar = window.matchMedia("(max-width: 1023px) and (prefers-reduced-motion: no-preference)").matches;
-      if (!animar) return fecharRef.current();
+      // a foto voltando pro cartão é a própria saída
+      if (!animar || (fotoVoltaRef.current && !adicionou.current && "startViewTransition" in document)) return fecharRef.current(adicionou.current);
       ref.current?.classList.add("mv-saindo");
-      espera = setTimeout(() => fecharRef.current(), 180);
+      espera = setTimeout(() => fecharRef.current(adicionou.current), 180);
     };
     window.addEventListener("popstate", voltou);
     return () => {
@@ -36,7 +39,7 @@ export function JanelaProduto({ produto, aberta, editar, onFechar }: { produto: 
     if (fechando.current) return;
     fechando.current = true;
     if (window.history.state?.mvJanela) window.history.back();
-    else onFechar();
+    else onFechar(adicionou.current);
   };
 
   useEffect(() => {
@@ -71,7 +74,10 @@ export function JanelaProduto({ produto, aberta, editar, onFechar }: { produto: 
         >
           ×
         </button>
-        <ProdutoDetalhe produto={produto} aberta={aberta} emJanela editar={editar} onAdicionado={fechar} />
+        <ProdutoDetalhe produto={produto} aberta={aberta} emJanela editar={editar} onAdicionado={() => {
+          adicionou.current = true;
+          fechar();
+        }} />
       </div>
     </dialog>
   );

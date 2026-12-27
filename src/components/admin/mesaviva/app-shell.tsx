@@ -7,7 +7,7 @@
 //  - busca/atalhos Ctrl+K e G + tecla
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { PilulaMenu } from "@/components/app/PilulaMenu";
+import { MenuCurvo } from "@/components/app/MenuCurvo";
 import { tipoDaTroca } from "@/lib/app/troca";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -563,10 +563,15 @@ export function AppShell({
 
       <nav
         aria-label="Navegação rápida"
-        className="mv-menu-inferior fixed inset-x-0 bottom-0 z-30 rounded-t-3xl border-t border-admin-border bg-admin-card p-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] shadow-[0_-6px_24px_rgba(74,44,29,.10)] md:hidden"
+        className="mv-menu-inferior fixed inset-x-0 bottom-0 z-30 pb-[env(safe-area-inset-bottom)] md:hidden"
       >
         <div className="relative grid grid-cols-5">
-        <PilulaMenu menu="painel" total={5} ativa={naBarra ? barra.findIndex((a) => a.href === rota?.item.href) : 4} className="bg-acao-suave" />
+        <MenuCurvo menu="painel" total={5} ativa={naBarra ? barra.findIndex((a) => a.href === rota?.item.href) : 4}>
+          {(() => {
+            const Ativo = naBarra ? barra.find((a) => a.href === rota?.item.href)?.icon : LayoutGrid;
+            return Ativo ? <Ativo className="size-6" strokeWidth={2.3} /> : null;
+          })()}
+        </MenuCurvo>
         {barra.map((item, i) => {
           const ativo = item.href === rota?.item.href;
           const Icon = item.icon;
@@ -577,11 +582,11 @@ export function AppShell({
               aria-current={ativo ? "page" : undefined}
               transitionTypes={tipoDaTroca(barra.findIndex((a) => a.href === rota?.item.href), i)}
               className={cn(
-                "relative flex min-h-14 flex-col items-center justify-center gap-1 text-xs font-bold",
+                "relative flex h-16 flex-col items-center justify-end gap-1 pb-1.5 text-xs font-bold",
                 ativo ? "text-navy" : "text-admin-muted-foreground",
               )}
             >
-              <Icon className={cn("size-[1.35rem]", ativo && "mv-pula fill-mostarda/45")} strokeWidth={ativo ? 2.3 : 1.8} />
+              <Icon className={cn("size-[1.35rem]", ativo && "opacity-0")} strokeWidth={1.8} />
               {item.label === "Visão geral" ? "Início" : item.label}
               {item.label === "Pedidos" && <ContadorFila n={gestao?.naFila ?? 0} className="absolute top-1 left-[calc(50%+6px)]" />}
             </Link>
@@ -591,11 +596,11 @@ export function AppShell({
           type="button"
           onClick={() => setMais(true)}
           className={cn(
-            "relative flex min-h-14 flex-col items-center justify-center gap-1 text-xs font-bold",
+            "relative flex h-16 flex-col items-center justify-end gap-1 pb-1.5 text-xs font-bold",
             !naBarra ? "text-navy" : "text-admin-muted-foreground",
           )}
         >
-          <LayoutGrid className="size-5" />
+          <LayoutGrid className={cn("size-[1.35rem]", !naBarra && "opacity-0")} />
           Mais
         </button>
         </div>

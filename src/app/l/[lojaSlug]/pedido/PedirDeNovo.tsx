@@ -28,7 +28,7 @@ export function PedirDeNovo({ itens }: { itens: PedidoItem[] }) {
       for (const i of r.itens) adicionarItem(i.produto, i.tamanho, i.quantidade, i.observacoes, i.opcoes);
       // marca antes de navegar: o botão some e um segundo toque não soma de novo
       setResultado({ avisos: r.avisos, somou: r.itens.length > 0 });
-      if (r.itens.length && r.avisos.length === 0) router.push(href("/pagamento"));
+      if (r.itens.length && r.avisos.length === 0) router.push(href("/pagamento"), { transitionTypes: ["mv-frente"] });
     } catch {
       setResultado({ avisos: ["Não deu pra conferir o cardápio agora. Tente de novo."], somou: false });
     } finally {
@@ -47,7 +47,7 @@ export function PedirDeNovo({ itens }: { itens: PedidoItem[] }) {
         </div>
       )}
       {resultado?.somou ? (
-        <Link href={href("/pagamento")} className={cn(botaoPrincipal, "min-h-11 w-full text-[0.85rem] lg:w-auto")}>
+        <Link href={href("/pagamento")} transitionTypes={["mv-frente"]} className={cn(botaoPrincipal, "min-h-11 w-full text-[0.85rem] lg:w-auto")}>
           Ver carrinho
         </Link>
       ) : (

@@ -54,9 +54,10 @@ Atualização no mesmo dia: o dono autorizou o download; `99logos.zip` (5 KB, ba
   Quando falta largura, o quadro rola e a borda direita esmaece.
 - Demonstrações do site param fora da tela, com a aba escondida e com movimento reduzido.
 - `prefers-reduced-motion` zera animações e transições.
-- App no celular (27/12): abertura só no app instalado (`Abertura`), menu inferior com pílula que desliza (`PilulaMenu`), deslize entre abas
-  por `<ViewTransition>` ligado só pelos tipos `mv-frente`/`mv-tras` do menu, produto como folha que sobe e bolinha que cai no carrinho.
-  Referências do dono: vídeos do TikTok mandados em 27/12.
+- App no celular (27/12): abertura só no app instalado (`Abertura`); menu inferior com recorte curvo e botão redondo que desliza (`MenuCurvo`);
+  a foto do item voa até o carrinho (`voarParaCarrinho`, nunca bolinha); a foto do cartão cresce até a da folha (`comFotoCompartilhada`);
+  deslize entre telas pelos tipos `mv-frente`/`mv-tras` (todo link novo do cliente deve dar o tipo); carregamento com o símbolo pulando
+  (`EsqueletoLoja`); acompanhamento com cena animada e etapas que enchem (`CenaDoPedido`). Referências do dono: vídeos do TikTok de 27/12.
 
 ## Pendências
 

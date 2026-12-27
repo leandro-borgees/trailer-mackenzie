@@ -24,6 +24,8 @@ import type { PedidoComItens, StatusPedido } from "@/lib/types";
 import { ehEntregaPropria, formatarEndereco, type EntregaStatus } from "@/lib/entrega/pedido";
 import { AvisoDoPedido, RastreioEntrega } from "./RastreioEntrega";
 import { PagarPedido } from "./PagarPedido";
+import { CenaDoPedido } from "@/components/cliente/CenaDoPedido";
+import { cenaDoPedido } from "@/lib/app/cena";
 import { AvaliarPedido } from "@/components/cliente/AvaliarPedido";
 import { entregaIfoodAtiva, rotuloEntregaIfood } from "@/lib/ifood/shipping-tipos";
 import { ROTULO_NA_ENTREGA, type FormaNaEntrega } from "@/lib/pagamento/na-entrega";
@@ -113,6 +115,7 @@ export function PedidoTrackingView({
   const pronto = pedido.status === "finalizado";
   const { rotulo, situacao } = situacaoDoPedido({ status: pedido.status, entrega, entregaStatus: pedido.entrega_status, semEstoque, aguardandoAceite });
   const cor = COR_SITUACAO[situacao];
+  const cena = semEstoque ? "espera" : cenaDoPedido({ status: pedido.status, entrega, entregaStatus: pedido.entrega_status });
   const taxaEntrega = entrega ? Number(pedido.taxa_entrega ?? 0) : 0;
   const previsao = pedido.status === "em_preparo" && pedido.pronto_estimado_em;
   const numero = numeroCurto(pedido);
@@ -153,12 +156,14 @@ export function PedidoTrackingView({
         {!cancelado && pedido.status !== "aguardando_pagamento" && <ConviteInstalar chave={loja.slug} className="mx-4 mb-3 lg:mx-6" />}
 
         <div className="flex flex-col gap-3 px-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 lg:px-6">
-          <div className="flex min-w-0 flex-col gap-3">
+          <div className="mv-cascata flex min-w-0 flex-col gap-3">
             {/* a caminho: a hora de chegada e o mapa vêm antes de tudo */}
             {aCaminho && pedido.status === "finalizado" && <RastreioEntrega pedidoId={pedido.id} endereco={pedido.endereco_entrega ?? null} />}
             <section className={painel}>
+              {cena && <CenaDoPedido cena={cena} />}
               <h2 aria-live="polite" className="font-display text-[1.2rem] leading-snug">
-                {frase}
+                {/* a chave faz a frase entrar de novo quando o status muda ao vivo */}
+                <span key={frase} className="mv-troca block">{frase}</span>
               </h2>
               <p className={cn("mt-3 w-fit rounded-md px-2.5 py-1 text-[0.75rem] font-extrabold", cor.selo)}>{rotulo}</p>
               {previsao && (
@@ -228,7 +233,7 @@ export function PedidoTrackingView({
             {entrega && !aCaminho && ["recebido", "em_preparo", "finalizado"].includes(pedido.status) && <AvisoDoPedido lojaId={pedido.loja_id!} />}
           </div>
 
-          <div className="flex min-w-0 flex-col gap-3">
+          <div className="mv-cascata flex min-w-0 flex-col gap-3">
             <section className={painel}>
               <h2 className="font-display text-[1.2rem]">Detalhes do pedido</h2>
               {entrega && pedido.endereco_entrega && (
@@ -303,7 +308,7 @@ export function PedidoTrackingView({
 
             {pedido.status === "retirado" && <AvaliarPedido pedidoId={pedido.id} clienteId={pedido.cliente_id ?? null} />}
 
-            <Link href={href("/cardapio")} className={cn(botaoPrincipal, "w-full")}>
+            <Link href={href("/cardapio")} transitionTypes={["mv-tras"]} className={cn(botaoPrincipal, "w-full")}>
               Voltar ao cardápio
             </Link>
           </div>

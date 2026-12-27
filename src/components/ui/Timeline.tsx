@@ -68,12 +68,16 @@ export function Timeline({
         const cor = COR_SITUACAO[passo.situacao];
         return (
           <li key={passo.rotulo} aria-current={agora ? "step" : undefined} className="relative flex min-w-0 flex-col items-center px-0.5 text-center">
-            {i > 0 && <span aria-hidden className={cn("absolute top-[13px] right-[calc(50%+18px)] left-[calc(-50%+18px)] h-0.5 rounded-full", feito || agora ? "bg-sit-pronto" : "bg-line")} />}
+            {i > 0 && (
+              <span aria-hidden className="absolute top-[13px] right-[calc(50%+18px)] left-[calc(-50%+18px)] h-0.5 rounded-full bg-line">
+                {(feito || agora) && <span className="mv-enche block h-full rounded-full bg-sit-pronto" style={{ animationDelay: `${i * 220}ms` }} />}
+              </span>
+            )}
             <span
               aria-hidden
               className={cn(
                 "flex h-7 w-7 items-center justify-center rounded-full text-[0.8rem] font-extrabold",
-                agora ? cn(cor.cheio, "text-white") : feito ? "bg-sit-pronto-suave text-sit-pronto" : "bg-bege text-ink-soft",
+                agora ? cn(cor.cheio, "mv-pulsa text-white") : feito ? "bg-sit-pronto-suave text-sit-pronto" : "bg-bege text-ink-soft",
               )}
             >
               {feito && !agora ? "✓" : i + 1}

@@ -59,7 +59,8 @@ export function LojaShell({ children }: { children: ReactNode }) {
           </nav>
         </div>
       </div>
-      {children}
+      {/* só opacidade: transform aqui deslocaria as barras fixas durante a animação */}
+      <div className="mv-chega">{children}</div>
     </div>
   );
 }

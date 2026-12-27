@@ -688,7 +688,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
             </span>
             <p className="mt-4 font-display text-[1.2rem]">Seu carrinho está vazio</p>
             <p className="mt-1 text-[0.9rem] text-ink-soft">Escolha algo no cardápio para continuar.</p>
-            <Link href={href("/cardapio")} className={cn(botaoPrincipal, "mt-5")}>
+            <Link href={href("/cardapio")} transitionTypes={["mv-tras"]} className={cn(botaoPrincipal, "mt-5")}>
               Ver cardápio
             </Link>
           </div>
@@ -703,7 +703,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
                     <LinhaItem key={chaveDaLinha(i)} item={i} />
                   ))}
                 </ul>
-                <Link href={href("/cardapio")} className="flex min-h-12 items-center border-t border-line text-[0.9rem] font-extrabold text-acao no-underline">
+                <Link href={href("/cardapio")} transitionTypes={["mv-tras"]} className="flex min-h-12 items-center border-t border-line text-[0.9rem] font-extrabold text-acao no-underline">
                   + Adicionar mais itens
                 </Link>
               </section>
@@ -902,7 +902,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
               >
                 Aceitar o novo total
               </button>
-              <Link href={href("/cardapio")} className={cn(botaoSecundario, "w-full")}>
+              <Link href={href("/cardapio")} transitionTypes={["mv-tras"]} className={cn(botaoSecundario, "w-full")}>
                 Voltar ao cardápio
               </Link>
             </div>

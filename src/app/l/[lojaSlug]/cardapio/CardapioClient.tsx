@@ -5,6 +5,7 @@ import Image from "next/image";
 import { Utensils } from "lucide-react";
 import Link from "next/link";
 import { voarParaCarrinho } from "@/components/app/voarParaCarrinho";
+import { comFotoCompartilhada } from "@/components/app/comFotoCompartilhada";
 import { LojaShell } from "@/components/ui/LojaShell";
 import { CarrinhoFlutuante } from "@/components/ui/CarrinhoFlutuante";
 import { FeitoComTeiFood } from "@/components/cliente/Marca";
@@ -114,7 +115,14 @@ export function CardapioClient({
   function abrir(produto: Produto, e: MouseEvent) {
     if (e.metaKey || e.ctrlKey || e.shiftKey) return;
     e.preventDefault();
-    setEmJanela(produto);
+    fotoDoCartao.current = (e.currentTarget as Element).closest("article")?.querySelector<HTMLElement>(".mv-foto-cartao") ?? null;
+    comFotoCompartilhada(fotoDoCartao.current, () => setEmJanela(produto), fotoDaFolha);
+  }
+  const fotoDoCartao = useRef<HTMLElement | null>(null);
+  const fotoDaFolha = () => document.querySelector<HTMLElement>("dialog .mv-foto-folha");
+  // quem só olhou vê a foto voltar pro cartão; quem adicionou vê a folha descer e a foto voar
+  function fecharProduto(adicionou?: boolean) {
+    comFotoCompartilhada(adicionou ? null : fotoDaFolha(), () => setEmJanela(null), () => fotoDoCartao.current);
   }
 
   const whatsapp = linkWhatsapp(telefone, `Olá! Vim pelo cardápio de ${loja.nome}.`);
@@ -280,7 +288,7 @@ export function CardapioClient({
 
       <CarrinhoFlutuante />
 
-      {emJanela && <JanelaProduto produto={emJanela} aberta={aberta} onFechar={() => setEmJanela(null)} />}
+      {emJanela && <JanelaProduto produto={emJanela} aberta={aberta} fotoVolta onFechar={fecharProduto} />}
     </LojaShell>
   );
 }
@@ -306,7 +314,7 @@ function CarrinhoLateral({ aberta }: { aberta: boolean }) {
               <span>{formatMoney(total)}</span>
             </p>
             {aberta ? (
-              <Link href={href("/pagamento")} className={cn(botaoPrincipal, "bg-mv-primario w-full rounded-lg")}>
+              <Link href={href("/pagamento")} transitionTypes={["mv-frente"]} className={cn(botaoPrincipal, "bg-mv-primario w-full rounded-lg")}>
                 Ir para pagamento
               </Link>
             ) : (
@@ -383,7 +391,7 @@ function ProdutoCard({
         </div>
       )}
       {p.imagem_url && (
-        <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-bege md:aspect-[5/4] md:rounded-lg">
+        <div className="mv-foto-cartao relative aspect-square w-full overflow-hidden rounded-xl bg-bege md:aspect-[5/4] md:rounded-lg">
           <Image src={p.imagem_url} alt="" fill priority={prioridade} sizes="(min-width: 768px) 260px, 50vw" className="object-cover" />
         </div>
       )}
