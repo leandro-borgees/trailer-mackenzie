@@ -5,7 +5,7 @@ import { BotaoWhatsapp } from "./Pecas";
 
 export function Hero() {
   return (
-    <section className="px-4 pt-[96px] pb-4 sm:px-6 sm:pt-[108px]">
+    <section id="topo" className="px-4 pt-[96px] pb-4 sm:px-6 sm:pt-[108px]">
       <div className="mx-auto grid max-w-[1200px] items-center gap-6 lg:grid-cols-[minmax(0,.85fr)_minmax(0,1.15fr)] lg:gap-10">
         <div id="topo" className="min-w-0 scroll-mt-28">
           <p className="mb-3 font-mono text-xs font-bold tracking-[.14em] uppercase">Sexta · 19h42 · chapa cheia</p>

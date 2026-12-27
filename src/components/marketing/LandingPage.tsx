@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { MapPin, PhoneOff, Smartphone } from "lucide-react";
 import { Hero } from "./Hero";
+import { Analytics } from "./Analytics";
 import { Fidelidade } from "./Fidelidade";
 import { BarraWhatsapp, BotaoWhatsapp } from "./Pecas";
 import { FaqAccordion } from "./Pricing";
@@ -24,6 +25,7 @@ const apoio = "mt-4 text-base leading-7 text-admin-muted-foreground sm:text-lg s
 export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
   return (
     <div className="admin-theme tema-cafe min-h-dvh overflow-x-clip bg-palco text-admin-foreground">
+      <Analytics />
       <SiteHeader />
       <main className="grid grid-cols-1 gap-3 pb-3">
         <Hero />
