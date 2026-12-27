@@ -55,12 +55,12 @@ export function AoAparecer({ children, className }: { children: ReactNode; class
 export function Carimbos() {
   return (
     <AoAparecer>
-      <ol aria-label="Exemplo: 3 de 5 pedidos feitos" className="flex items-center justify-center gap-2 sm:gap-3">
+      <ol aria-label="Exemplo: 3 de 5 pedidos feitos" className="mx-auto grid max-w-sm grid-cols-5 justify-items-center gap-2 sm:gap-3">
         {[1, 2, 3, 4, 5].map((n) => (
           <li
             key={n}
             style={n === 3 ? { animationDelay: "0.3s" } : undefined}
-            className={cn("grid size-11 place-items-center rounded-full border-2 text-sm font-extrabold sm:size-12", n <= 3 ? "border-mostarda bg-mostarda text-navy" : "border-dashed border-navy/30 text-admin-muted-foreground", n === 3 && "vt-carimbo")}
+            className={cn("grid aspect-square w-full max-w-12 place-items-center rounded-full border-2 text-sm font-extrabold", n <= 3 ? "border-mostarda bg-mostarda text-navy" : "border-dashed border-navy/30 text-admin-muted-foreground", n === 3 && "vt-carimbo")}
           >
             {n <= 3 ? <Check aria-hidden className="size-5" strokeWidth={3} /> : n}
           </li>

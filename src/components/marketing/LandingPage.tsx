@@ -2,7 +2,7 @@
 
 // Home do site de venda da TeiFood (/mesaviva).
 import Link from "next/link";
-import { Bike, BookOpen, ChartColumn, Check, ClipboardList, Coins, CreditCard, Gift, Heart, PhoneOff, Smartphone, SmartphoneNfc, Wallet } from "lucide-react";
+import { Coins, CreditCard, Gift, Heart, PhoneOff, Smartphone, SmartphoneNfc } from "lucide-react";
 import { Esteira } from "./Esteira";
 import { BarraWhatsapp, BotaoWhatsapp, Carimbos } from "./Pecas";
 import { FaqAccordion } from "./Pricing";
@@ -10,6 +10,7 @@ import { SiteFooter, SiteHeader } from "./SiteHeader";
 import { Celular, Logo } from "./Vitrine";
 import { Rastreio } from "./Rastreio";
 import { Atendente } from "./Atendente";
+import { Recursos } from "./Recursos";
 import { cn } from "@/lib/cn";
 import cardapio from "../../../public/vitrine/cardapio.webp";
 
@@ -18,16 +19,6 @@ const wrap = "mx-auto max-w-[1120px]";
 const painel = "mv-painel mx-3 scroll-mt-24 rounded-[32px] px-5 py-12 sm:px-10 sm:py-16";
 const h2 = "text-[30px] leading-[1.08] font-extrabold tracking-tight text-balance sm:text-[40px]";
 const apoio = "mt-4 text-base leading-7 text-admin-muted-foreground sm:text-lg sm:leading-8";
-
-// o que o sistema faz, no formato de cartões de plano (sem preço)
-const recursos = [
-  { nome: "Pedidos", cor: "bg-mostarda text-navy", Icone: ClipboardList, destaque: true, itens: ["Fila única: iFood, 99Food, cardápio, WhatsApp e balcão", "Alerta sonoro no pedido novo", "Cronômetro de preparo", "Comanda impressa sozinha (80 mm)", "Modo Balcão para tablet", "Pedido por telefone"] },
-  { nome: "Cardápio próprio", cor: "bg-coluna text-navy", Icone: BookOpen, itens: ["Link e QR code da sua loja", "Fotos, adicionais e complementos", "Promoções", "Abre e fecha no seu horário", "Avaliações dos clientes"] },
-  { nome: "Entrega", cor: "bg-rota-suave text-rota", Icone: Bike, itens: ["Rastreio do entregador no mapa", "Taxa calculada pela distância", "Link para o seu motoboy", "Aviso de “saiu para entrega”", "Entregador do iFood quando precisar"] },
-  { nome: "Pagamento e caixa", cor: "bg-ganho-suave text-ganho", Icone: Wallet, itens: ["Pix e cartão online", "Vale e dinheiro na entrega", "Venda de balcão e fiado", "Abertura e fechamento de caixa", "Cupom fiscal (NFC-e)"] },
-  { nome: "Gestão", cor: "bg-coluna text-navy", Icone: ChartColumn, itens: ["Ajudante da loja por texto ou voz", "Estoque e ficha técnica", "Calculadora de preço", "Relatórios de vendas", "Finanças por canal"] },
-  { nome: "Cliente que volta", cor: "bg-mostarda text-navy", Icone: Gift, itens: ["Cartão fidelidade", "Cashback", "Cupons de desconto", "Sorteios", "Posts prontos para redes sociais"] },
-];
 
 export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
   return (
@@ -55,35 +46,43 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
           </div>
         </section>
 
-        <section id="fidelidade" className={cn(painel, "bg-palco-2")}>
-          <div className={wrap}>
-            <h2 className={cn(h2, "max-w-2xl")}>Um motivo para pedir de novo.</h2>
-            <p className={cn(apoio, "max-w-2xl")}>Você escolhe a recompensa. O cliente acompanha quanto falta para ganhar.</p>
-            <div className="mt-8 grid items-stretch gap-3 md:grid-cols-2 lg:grid-cols-3">
-              <div className="rounded-3xl bg-admin-card p-6 shadow-site">
-                <h3 className="flex items-center gap-2 text-xl font-extrabold"><Coins aria-hidden className="size-6 text-ganho" />Cashback</h3>
-                <p className="mt-2 leading-7 text-admin-muted-foreground">Parte da compra vira saldo para o próximo pedido.</p>
-                <div className="mt-5 rounded-2xl bg-ganho-suave p-5 text-ganho">
-                  <p className="text-sm font-bold">Seu saldo (exemplo)</p>
-                  <p className="mt-1 flex items-center gap-3 text-4xl font-extrabold tabular-nums">
-                    <span className="grid size-12 place-items-center rounded-full bg-ganho text-white"><Coins aria-hidden className="size-6" /></span>
-                    R$ 4,30
+        <section id="fidelidade" className={cn(painel, "bg-palco-2 pb-0 sm:pb-0 md:py-16")}>
+          <div className={cn(wrap, "grid gap-8 md:grid-cols-[minmax(0,1fr)_260px] md:items-center lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-16")}>
+            <div className="min-w-0">
+              <h2 className="text-[34px] leading-[1.1] font-extrabold text-balance sm:text-[44px] lg:text-[52px]">
+                Dê um motivo pro cliente{" "}
+                <span className="relative whitespace-nowrap">
+                  voltar
+                  <svg aria-hidden viewBox="0 0 120 12" preserveAspectRatio="none" className="absolute -bottom-2 left-0 h-3 w-full">
+                    <path d="M3 9C30 3 78 2 117 6" fill="none" className="stroke-mostarda" strokeWidth="5" strokeLinecap="round" />
+                  </svg>
+                </span>
+              </h2>
+              <p className={cn(apoio, "max-w-xl")}>Você escolhe a recompensa. O cliente acompanha quanto falta para ganhar.</p>
+              <div className="mt-8 grid gap-3">
+                <div className="rounded-3xl bg-admin-card p-6 shadow-site">
+                  <h3 className="flex items-center gap-2 text-lg font-extrabold"><Gift aria-hidden className="size-6 text-destaque" />Fidelidade: cada pedido vale um carimbo</h3>
+                  <div className="mt-5">
+                    <Carimbos />
+                    <p className="mt-4 text-center text-base font-extrabold text-balance">Faltam 2 pedidos para ganhar R$ 25,00</p>
+                    <p className="mt-1 text-center text-sm text-admin-muted-foreground">Exemplo: 5 pedidos em 30 dias.</p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-ganho-suave p-6 text-ganho">
+                  <div className="min-w-48 flex-1">
+                    <h3 className="flex items-center gap-2 text-lg font-extrabold"><Coins aria-hidden className="size-6" />Cashback</h3>
+                    <p className="mt-1 leading-7">Parte da compra vira saldo para o próximo pedido.</p>
+                  </div>
+                  <p className="rounded-2xl bg-admin-card px-5 py-3 text-center shadow-site">
+                    <span className="block text-xs font-bold">Seu saldo (exemplo)</span>
+                    <span className="block text-3xl font-extrabold tabular-nums">R$ 4,30</span>
                   </p>
-                  <p className="mt-3 text-sm">Para usar no próximo pedido.</p>
                 </div>
               </div>
-              <div className="rounded-3xl bg-admin-card p-6 shadow-site">
-                <h3 className="flex items-center gap-2 text-xl font-extrabold"><Gift aria-hidden className="size-6 text-destaque" />Fidelidade</h3>
-                <p className="mt-2 leading-7 text-admin-muted-foreground">Cada pedido vale um carimbo.</p>
-                <div className="mt-5 rounded-2xl bg-coluna p-4">
-                  <Carimbos />
-                  <p className="mt-4 text-center text-base font-extrabold">Faltam 2 pedidos para ganhar R$ 25,00</p>
-                  <p className="mt-1 text-center text-sm text-admin-muted-foreground">Exemplo: 5 pedidos em 30 dias.</p>
-                </div>
-              </div>
-              <div className="flex justify-center rounded-3xl bg-admin-card p-5 shadow-site md:col-span-2 lg:col-span-1">
-                <Celular foto={cardapio} alt="Cardápio do cliente com promoções e fidelidade" className="h-fit w-full max-w-[200px]" />
-              </div>
+            </div>
+            {/* no celular a tela aparece cortada embaixo, saindo do painel */}
+            <div className="mx-auto h-[400px] w-full max-w-[280px] overflow-hidden md:h-auto md:max-w-none md:overflow-visible">
+              <Celular foto={cardapio} alt="Cardápio do cliente com promoções e fidelidade" className="w-full" />
             </div>
           </div>
         </section>
@@ -116,28 +115,11 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
 
         <section id="recursos" className={cn(painel, "bg-palco-2")}>
           <div className={wrap}>
-            <h2 className={cn(h2, "text-center")}>Tudo que o sistema faz.</h2>
-            <p className={cn(apoio, "text-center")}>Um lugar só para vender, preparar, entregar e cuidar da loja.</p>
-            <div className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {recursos.map(({ nome, Icone, itens, destaque, cor }) => (
-                <article key={nome} className={cn("rounded-3xl border p-6 sm:p-7", destaque ? "border-navy bg-navy text-white shadow-site" : "border-admin-border bg-admin-card")}>
-                  <h3 className="flex items-center gap-3 text-xl font-extrabold">
-                    <span className={cn("grid size-12 shrink-0 place-items-center rounded-xl", cor)}>
-                      <Icone aria-hidden className="size-6" />
-                    </span>
-                    {nome}
-                  </h3>
-                  <ul className="mt-5 grid gap-2.5">
-                    {itens.map((i) => (
-                      <li key={i} className="flex gap-2.5 text-[15px] leading-6">
-                        <Check aria-hidden className={cn("mt-1 size-4 shrink-0", destaque ? "text-mostarda" : "text-admin-muted-foreground")} />
-                        {i}
-                      </li>
-                    ))}
-                  </ul>
-                </article>
-              ))}
+            <div className="grid gap-4 lg:grid-cols-[1.2fr_.8fr] lg:items-end lg:gap-12">
+              <h2 className="text-[34px] leading-[1.1] font-extrabold text-balance sm:text-[44px] lg:text-[52px]">Do primeiro pedido ao fechamento do caixa</h2>
+              <p className="text-base leading-7 text-admin-muted-foreground sm:text-lg sm:leading-8">Um lugar só para vender, preparar, entregar e cuidar da loja.</p>
             </div>
+            <Recursos />
             <div className="mt-8 flex justify-center">
               <BotaoWhatsapp onde="meio" className="w-full sm:w-auto" />
             </div>

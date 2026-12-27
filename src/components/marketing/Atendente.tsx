@@ -92,6 +92,7 @@ const passos: { titulo: string; texto: string; conversa: ReactNode }[] = [
           <span aria-hidden className="mt-2 block rounded-lg bg-coluna px-2 py-1.5 font-mono text-[11px]">00020126580014br.gov…</span>
           <span aria-hidden className="mt-1.5 block rounded-lg border border-navy/30 py-1.5 text-center text-xs font-bold">Copiar código Pix</span>
         </Fala>
+        <Fala de="cliente" n={3}>Paguei!</Fala>
       </>
     ),
   },
@@ -117,8 +118,10 @@ const passos: { titulo: string; texto: string; conversa: ReactNode }[] = [
           Seu pedido saiu para entrega 🛵
           <span aria-hidden className="mt-2 block rounded-lg border border-rota py-1.5 text-center text-xs font-bold text-rota">Acompanhar no mapa</span>
         </Fala>
+        <Fala de="cliente" n={1}>Oba, vou ficar de olho 👀</Fala>
         <li className="my-1 justify-self-center text-[11px] font-semibold text-admin-muted-foreground">ou, se for retirada</li>
-        <Fala de="loja" n={1}>Seu pedido está pronto, pode retirar ✅</Fala>
+        <Fala de="loja" n={2}>Seu pedido está pronto, pode retirar ✅</Fala>
+        <Fala de="cliente" n={3}>Estou indo!</Fala>
       </>
     ),
   },
@@ -129,10 +132,21 @@ const garantias = ["Sem menu de robô nem “digite 1”", "Faz o pedido do come
 export function Atendente() {
   return (
     <>
-      <div className="mx-auto max-w-3xl text-center">
-        <Logo marca="whatsapp" escala={1.8} className="mx-auto rounded-full bg-white p-1" />
-        <h2 className="mt-5 text-[34px] leading-[1.1] font-extrabold tracking-tight text-balance sm:text-[50px]">Um atendente virtual que vende por você no WhatsApp.</h2>
-        <p className="mt-5 text-lg leading-8 text-balance text-white/85">Atendimento 100% humanizado: ele conversa como gente, tira o pedido, cobra e avisa cada passo, sozinho.</p>
+      <div className="grid gap-8 lg:grid-cols-[1.25fr_.75fr] lg:items-end lg:gap-12">
+        <div>
+          <h2 className="text-[31px] leading-[1.12] font-extrabold text-balance sm:text-[52px]">
+            <span className="block">Chegou mensagem?</span> <span className="block text-mostarda">Ele tira o pedido e cobra.</span>
+          </h2>
+          <p className="mt-5 max-w-xl text-lg leading-8 text-white/85">É o seu atendente virtual no WhatsApp. Atendimento 100% humanizado: conversa como gente e avisa cada passo, sozinho.</p>
+        </div>
+        <ul className="grid gap-3 border-t border-white/20 pt-6 font-semibold sm:grid-cols-2 lg:grid-cols-1 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8">
+          {garantias.map((g) => (
+            <li key={g} className="flex items-center gap-3">
+              <Check aria-hidden className="size-5 shrink-0 text-mostarda" />
+              {g}
+            </li>
+          ))}
+        </ul>
       </div>
       <ol className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {passos.map((p, i) => (
@@ -153,14 +167,6 @@ export function Atendente() {
         ))}
       </ol>
       <p className="mt-3 text-center text-sm text-white/70">Conversa e pedido de exemplo.</p>
-      <ul className="mx-auto mt-8 grid max-w-3xl gap-3 font-semibold sm:grid-cols-2">
-        {garantias.map((g) => (
-          <li key={g} className="flex items-center gap-3">
-            <Check aria-hidden className="size-5 shrink-0 text-mostarda" />
-            {g}
-          </li>
-        ))}
-      </ul>
     </>
   );
 }
