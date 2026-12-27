@@ -27,7 +27,7 @@ export function LojaShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="tema-cliente min-h-dvh">
-      <div className="mv-navy bg-mv-topo z-30 text-navy lg:sticky lg:top-0">
+      <div className="mv-topo-loja mv-navy bg-mv-topo z-30 text-navy lg:sticky lg:top-0">
         <div className="mx-auto flex h-16 max-w-[1120px] items-center justify-between gap-4 px-4 lg:h-[72px] lg:px-6">
           <Link href={href("/cardapio")} className="flex min-h-11 min-w-0 items-center gap-3 text-navy no-underline">
             <MarcaLoja nome={loja.nome} className="border-line" />
@@ -59,7 +59,8 @@ export function LojaShell({ children }: { children: ReactNode }) {
           </nav>
         </div>
       </div>
-      {children}
+      {/* só opacidade: transform aqui deslocaria as barras fixas durante a animação */}
+      <div className="mv-chega">{children}</div>
     </div>
   );
 }

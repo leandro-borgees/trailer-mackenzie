@@ -1,5 +1,5 @@
-import { PageLoading } from "@/components/ui/PageLoading";
+import { EsqueletoLoja } from "@/components/cliente/EsqueletoLoja";
 
 export default function Loading() {
-  return <PageLoading formato="detalhe" />;
+  return <EsqueletoLoja formato="detalhe" />;
 }

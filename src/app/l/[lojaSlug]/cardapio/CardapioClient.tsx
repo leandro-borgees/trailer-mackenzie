@@ -4,15 +4,15 @@ import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import Image from "next/image";
 import { Utensils } from "lucide-react";
 import Link from "next/link";
+import { voarParaCarrinho } from "@/components/app/voarParaCarrinho";
+import { comFotoCompartilhada } from "@/components/app/comFotoCompartilhada";
 import { LojaShell } from "@/components/ui/LojaShell";
-import { BottomNav } from "@/components/ui/BottomNav";
 import { CarrinhoFlutuante } from "@/components/ui/CarrinhoFlutuante";
 import { FeitoComTeiFood } from "@/components/cliente/Marca";
 import { ChannelLogo } from "@/components/admin/mesaviva/origem-badge";
 import { LinhaItem, chaveDaLinha } from "@/components/cliente/LinhaItem";
 import { Quantidade } from "@/components/cliente/Quantidade";
 import { botaoPrincipal, botaoSecundario, cartao } from "@/components/cliente/botoes";
-import { VEIO_DO_CARDAPIO } from "@/components/cliente/volta";
 import { IconSearch } from "@/components/icons";
 import { useCarrinho } from "@/lib/cart/cart-context";
 import { useLoja } from "@/lib/loja/loja-context";
@@ -111,14 +111,18 @@ export function CardapioClient({
   }
 
   // no computador o produto abre em janela; no celular, na própria página
+  // abre por cima, sem esperar o servidor: janela no computador, folha que sobe no celular
   function abrir(produto: Produto, e: MouseEvent) {
     if (e.metaKey || e.ctrlKey || e.shiftKey) return;
-    if (window.matchMedia("(min-width: 1024px)").matches) {
-      e.preventDefault();
-      setEmJanela(produto);
-    } else {
-      sessionStorage.setItem(VEIO_DO_CARDAPIO, "1");
-    }
+    e.preventDefault();
+    fotoDoCartao.current = (e.currentTarget as Element).closest("article")?.querySelector<HTMLElement>(".mv-foto-cartao") ?? null;
+    comFotoCompartilhada(fotoDoCartao.current, () => setEmJanela(produto), fotoDaFolha);
+  }
+  const fotoDoCartao = useRef<HTMLElement | null>(null);
+  const fotoDaFolha = () => document.querySelector<HTMLElement>("dialog .mv-foto-folha");
+  // quem só olhou vê a foto voltar pro cartão; quem adicionou vê a folha descer e a foto voar
+  function fecharProduto(adicionou?: boolean) {
+    comFotoCompartilhada(adicionou ? null : fotoDaFolha(), () => setEmJanela(null), () => fotoDoCartao.current);
   }
 
   const whatsapp = linkWhatsapp(telefone, `Olá! Vim pelo cardápio de ${loja.nome}.`);
@@ -255,9 +259,9 @@ export function CardapioClient({
             {secoes.map((s, i) => (
               <section key={s.categoria} id={`secao-${i}`} className="scroll-mt-28 pt-4 lg:scroll-mt-48">
                 <h2 className="mb-3 font-display text-[1.25rem]">{s.categoria}</h2>
-                <div className="grid gap-2.5 md:grid-cols-3 md:gap-4">
+                <div className={cn("grid gap-2.5 md:grid-cols-3 md:gap-4", comFotos && "grid-cols-2")}>
                   {s.itens.map((p, j) => (
-                    <ProdutoCard key={p.id} produto={p} aberta={aberta} prioridade={i === 0 && j < 2} onAbrir={abrir} comFotos={comFotos} />
+                    <ProdutoCard key={p.id} ordem={j} produto={p} aberta={aberta} prioridade={i === 0 && j < 2} onAbrir={abrir} comFotos={comFotos} />
                   ))}
                 </div>
               </section>
@@ -283,9 +287,8 @@ export function CardapioClient({
       </div>
 
       <CarrinhoFlutuante />
-      <BottomNav />
 
-      {emJanela && <JanelaProduto produto={emJanela} aberta={aberta} onFechar={() => setEmJanela(null)} />}
+      {emJanela && <JanelaProduto produto={emJanela} aberta={aberta} fotoVolta onFechar={fecharProduto} />}
     </LojaShell>
   );
 }
@@ -311,7 +314,7 @@ function CarrinhoLateral({ aberta }: { aberta: boolean }) {
               <span>{formatMoney(total)}</span>
             </p>
             {aberta ? (
-              <Link href={href("/pagamento")} className={cn(botaoPrincipal, "bg-mv-primario w-full rounded-lg")}>
+              <Link href={href("/pagamento")} transitionTypes={["mv-frente"]} className={cn(botaoPrincipal, "bg-mv-primario w-full rounded-lg")}>
                 Ir para pagamento
               </Link>
             ) : (
@@ -328,12 +331,14 @@ function ProdutoCard({
   produto: p,
   aberta,
   prioridade,
+  ordem,
   onAbrir,
   comFotos,
 }: {
   produto: Produto;
   aberta: boolean;
   prioridade: boolean;
+  ordem: number;
   comFotos: boolean;
   onAbrir: (p: Produto, e: MouseEvent) => void;
 }) {
@@ -359,6 +364,7 @@ function ProdutoCard({
     <button type="button" aria-label={`Adicionar ${p.nome}`} onClick={(e) => {
         primeiroEm.current = e.timeStamp;
         adicionarItem(p, null, 1, "");
+        voarParaCarrinho(e.currentTarget);
       }} className={mais}>
       + Adicionar
     </button>
@@ -376,15 +382,17 @@ function ProdutoCard({
   );
 
   return (
-    <article className={cn(cartao, "relative grid min-w-0 grid-cols-[minmax(0,1fr)_auto] content-start gap-x-3 gap-y-1.5 p-3 shadow-(--mv-sombra) md:flex md:flex-col md:gap-2", !p.disponivel_hoje && "bg-bege")}>
+    <article
+      style={{ animationDelay: `${Math.min(ordem, 5) * 45}ms` }}
+      className={cn(cartao, "mv-cartao relative min-w-0 content-start gap-x-3 gap-y-1.5 p-3 shadow-(--mv-sombra) transition-[scale] active:scale-[0.98] md:flex md:flex-col md:gap-2", comFotos ? "flex flex-col rounded-2xl p-2.5 md:rounded-mv md:p-3" : "grid grid-cols-[minmax(0,1fr)_auto]", !p.disponivel_hoje && "bg-bege")}>
       {!p.imagem_url && comFotos && (
-        <div aria-hidden className="col-start-2 row-span-3 row-start-1 grid size-24 place-items-center rounded-lg bg-bege text-ink-soft md:aspect-[5/4] md:h-auto md:w-full">
+        <div aria-hidden className="grid aspect-square w-full place-items-center rounded-xl bg-bege text-ink-soft md:aspect-[5/4] md:rounded-lg">
           <Utensils className="size-7 opacity-50" />
         </div>
       )}
       {p.imagem_url && (
-        <div className="relative col-start-2 row-span-3 row-start-1 size-24 overflow-hidden rounded-lg bg-bege md:aspect-[5/4] md:h-auto md:w-full">
-          <Image src={p.imagem_url} alt="" fill priority={prioridade} sizes="(min-width: 768px) 260px, 96px" className="object-cover" />
+        <div className="mv-foto-cartao relative aspect-square w-full overflow-hidden rounded-xl bg-bege md:aspect-[5/4] md:rounded-lg">
+          <Image src={p.imagem_url} alt="" fill priority={prioridade} sizes="(min-width: 768px) 260px, 50vw" className="object-cover" />
         </div>
       )}
       <h3 className="col-start-1 text-[0.95rem] leading-snug font-extrabold break-words md:text-[0.95rem]">
@@ -403,7 +411,7 @@ function ProdutoCard({
         )}
         {!p.disponivel_hoje && <span className="text-[0.75rem] text-red">Indisponível hoje</span>}
       </p>
-      {controle && <div className="col-span-2 flex flex-col md:col-auto">{controle}</div>}
+      {controle && <div className={cn("flex flex-col", !comFotos && "col-span-2 md:col-auto")}>{controle}</div>}
     </article>
   );
 }

@@ -7,6 +7,7 @@ export function TituloPagina({ titulo, apoio, voltar }: { titulo: string; apoio:
     <header className="flex items-start gap-3 px-4 pt-4 pb-4 lg:px-6 lg:pt-7 lg:pb-5">
       <Link
         href={voltar}
+        transitionTypes={["mv-tras"]}
         aria-label="Voltar"
         className="flex h-11 w-11 flex-none items-center justify-center rounded-lg border border-line bg-card text-dark hover:bg-bege"
       >

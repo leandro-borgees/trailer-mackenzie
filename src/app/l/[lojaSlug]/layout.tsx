@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import type { CSSProperties, ReactNode } from "react";
+import { ViewTransition, type CSSProperties, type ReactNode } from "react";
+import { MenuCliente } from "@/components/app/MenuCliente";
 import { getLojaPorSlug } from "@/lib/data/lojas";
 import { LojaProvider } from "@/lib/loja/loja-context";
 import { CarrinhoProvider } from "@/lib/cart/cart-context";
@@ -34,7 +35,12 @@ export default async function LojaLayout({
   return (
     <div style={estiloTema}>
       <LojaProvider loja={loja}>
-        <CarrinhoProvider lojaId={loja.id}>{children}</CarrinhoProvider>
+        <CarrinhoProvider lojaId={loja.id}>
+          <ViewTransition default="none" update={{ "mv-frente": "mv-frente", "mv-tras": "mv-tras", default: "none" }}>
+            <div>{children}</div>
+          </ViewTransition>
+          <MenuCliente />
+        </CarrinhoProvider>
       </LojaProvider>
     </div>
   );

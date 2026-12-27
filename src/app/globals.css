@@ -308,7 +308,7 @@ body[data-assistente="aberto"] .embeddables-focus-wrapper {
 /* Movimento de modais, gavetas e menus (tempos em tokens.css).        */
 /* Animação, não transição: o Radix espera ela acabar pra desmontar.   */
 /* ------------------------------------------------------------------ */
-@keyframes mv-aparece { from { opacity: 0; } }
+@keyframes mv-aparece { from { opacity: 0.6; } }
 @keyframes mv-some { to { opacity: 0; } }
 @keyframes mv-entra { from { opacity: 0; transform: translateY(10px) scale(0.98); } }
 @keyframes mv-sai { to { opacity: 0; transform: translateY(6px) scale(0.98); } }
@@ -413,3 +413,146 @@ dialog.mv-janela[open] { animation: mv-entra var(--mv-dur-modal) var(--mv-ease-e
 
 /* caixas de marcar e opções na cor da identidade, não no azul do navegador */
 :root { accent-color: var(--mv-acao); }
+
+/* ── App no celular: abertura, menu, telas e carrinho ───────────────────── */
+/* menu inferior: barra com recorte que desliza e botão redondo encaixado nele */
+.mv-curva-fundo, .mv-curva-botao { position: absolute; pointer-events: none; }
+.mv-curva-fundo { inset: 0 0 -1px; filter: drop-shadow(0 -4px 10px rgba(74, 44, 29, 0.14)); }
+.mv-curva-fundo::before { content: ""; position: absolute; inset: 0; background: var(--color-card, #fff); }
+/* recorte de ombros redondos: uma peça com a curva no meio e barra dos dois lados, que anda junto com o botão */
+.mv-curva-fundo[data-recorte] { overflow: hidden; top: -1px; }
+.mv-curva-fundo[data-recorte]::before { display: none; }
+.mv-curva-peca, .mv-curva-botao { left: 0; width: calc(100% / var(--n)); transform: translateX(calc(var(--i) * 100%)); transition: transform 420ms var(--mv-ease-entra); }
+.mv-curva-peca { position: absolute; top: 1px; bottom: 0; }
+.mv-curva-peca b { position: absolute; top: 0; bottom: 0; left: calc(50% - 48px); width: 96px; }
+.mv-curva-peca b::before, .mv-curva-peca b::after { content: ""; position: absolute; top: 0; bottom: 0; width: 100vw; background: var(--color-card, #fff); }
+.mv-curva-peca b::before { right: calc(100% - 1px); }
+.mv-curva-peca b::after { left: calc(100% - 1px); }
+.mv-curva-peca b { background: linear-gradient(var(--color-card, #fff), var(--color-card, #fff)) bottom / 100% calc(100% - 43px) no-repeat; }
+.mv-curva-peca::after { content: ""; position: absolute; top: 0; left: calc(50% - 48px); width: 96px; height: 44px; background: var(--color-card, #fff); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 44'%3E%3Cpath d='M0 0C14 0 16 4 19 13C23 28 34 37 48 37S73 28 77 13C80 4 82 0 96 0V44H0Z'/%3E%3C/svg%3E") top / 96px 44px no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 44'%3E%3Cpath d='M0 0C14 0 16 4 19 13C23 28 34 37 48 37S73 28 77 13C80 4 82 0 96 0V44H0Z'/%3E%3C/svg%3E") top / 96px 44px no-repeat; }
+.mv-curva-botao { top: -1.75rem; z-index: 1; display: flex; justify-content: center; }
+.mv-curva-icone { display: flex; width: 3.5rem; height: 3.5rem; align-items: center; justify-content: center; border-radius: 999px; background: var(--color-acao); color: #fff; box-shadow: 0 8px 18px rgba(74, 44, 29, 0.28); animation: mv-pula 420ms var(--mv-ease-entra); }
+@keyframes mv-pula { 0% { transform: scale(0.7); } 60% { transform: scale(1.18); } 100% { transform: scale(1); } }
+.mv-pula { animation: mv-pula 360ms var(--mv-ease-entra); }
+
+@keyframes mv-cartao { from { opacity: 0; transform: translateY(16px) scale(0.97); } }
+.mv-cartao { animation: mv-cartao 320ms var(--mv-ease-entra) backwards; }
+
+/* foto do item voando até o carrinho */
+.mv-voo { position: fixed; inset: auto; margin: 0; padding: 0; border: 0; background: transparent; overflow: visible; pointer-events: none; }
+.mv-voo img { width: 100%; height: 100%; object-fit: cover; box-shadow: 0 0 0 4px #fff, 0 10px 24px rgba(74, 44, 29, 0.35); }
+
+/* telas: só anima quando o menu inferior diz o sentido */
+.mv-menu-inferior { view-transition-name: mv-menu-inferior; }
+::view-transition-old(mv-menu-inferior) { display: none; }
+::view-transition-new(mv-menu-inferior) { animation: none; }
+/* quando o menu sai ou volta de cena (ir ao carrinho e voltar), ele desce e sobe */
+::view-transition-old(mv-menu-inferior):only-child { display: block; animation: mv-menu-desce 220ms var(--mv-ease-sai) forwards; }
+::view-transition-new(mv-menu-inferior):only-child { animation: mv-menu-sobe 320ms var(--mv-ease-entra) backwards; }
+@keyframes mv-menu-desce { to { transform: translateY(110%); } }
+@keyframes mv-menu-sobe { from { transform: translateY(110%); } }
+/* a tela antiga sai da altura em que estava; o grupo não anima, senão a página escorrega na vertical */
+@keyframes mv-tela-sai-e { from { transform: translate(0, calc(-1 * var(--mv-scroll, 0px))); } to { opacity: 0; transform: translate(-28px, calc(-1 * var(--mv-scroll, 0px))); } }
+@keyframes mv-tela-sai-d { from { transform: translate(0, calc(-1 * var(--mv-scroll, 0px))); } to { opacity: 0; transform: translate(28px, calc(-1 * var(--mv-scroll, 0px))); } }
+@keyframes mv-tela-entra-d { from { opacity: 0; transform: translateX(28px); } }
+@keyframes mv-tela-entra-e { from { opacity: 0; transform: translateX(-28px); } }
+::view-transition-group(.mv-frente), ::view-transition-group(.mv-tras) { animation: none; }
+::view-transition-old(.mv-frente) { animation: mv-tela-sai-e 140ms var(--mv-ease-sai) both; }
+::view-transition-new(.mv-frente) { animation: mv-tela-entra-d 260ms var(--mv-ease-entra) 60ms both; }
+::view-transition-old(.mv-tras) { animation: mv-tela-sai-d 140ms var(--mv-ease-sai) both; }
+::view-transition-new(.mv-tras) { animation: mv-tela-entra-e 260ms var(--mv-ease-entra) 60ms both; }
+/* o topo da loja não se mexe nas trocas de tela */
+.mv-topo-loja { view-transition-name: mv-topo-loja; }
+::view-transition-group(mv-topo-loja) { animation: none; }
+::view-transition-old(mv-topo-loja) { display: none; }
+::view-transition-new(mv-topo-loja) { animation: none; }
+::view-transition-old(mv-topo-loja):only-child { display: block; }
+
+/* produto no celular: folha que sobe, com a foto em cima */
+@media (max-width: 1023px) {
+  dialog.mv-janela { margin: auto 0 0; width: 100%; max-width: 100%; max-height: 92dvh; border-radius: 1.5rem 1.5rem 0 0; }
+  dialog.mv-janela[open] { animation: mv-sobe 300ms var(--mv-ease-entra); }
+  dialog.mv-janela[open] .mv-foto-folha { animation: mv-foto 420ms var(--mv-ease-entra); }
+  dialog.mv-janela.mv-saindo[open] { animation: mv-desce 180ms var(--mv-ease-sai) forwards; }
+  dialog.mv-janela.mv-saindo::backdrop { animation: mv-some 180ms var(--mv-ease-sai) forwards; }
+}
+@keyframes mv-foto { from { transform: scale(1.18); } }
+
+/* a foto do cartão cresce até a da folha */
+.mv-folha-vt :is(.mv-menu-inferior, .mv-topo-loja) { view-transition-name: none; }
+::view-transition-group(mv-foto) { animation-duration: 340ms; animation-timing-function: var(--mv-ease-entra); z-index: 2; }
+/* uma foto só e sem misturar as telas: a folha se revela de baixo pra cima (e some ao contrário) */
+::view-transition-old(mv-foto) { display: none; }
+::view-transition-new(mv-foto) { height: 100%; object-fit: cover; animation: none; opacity: 1; }
+.mv-folha-vt::view-transition-old(root), .mv-folha-vt::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+.mv-folha-abre::view-transition-new(root) { animation: mv-revela 340ms var(--mv-ease-entra); }
+.mv-folha-fecha::view-transition-old(root) { z-index: 1; animation: mv-recolhe 260ms var(--mv-ease-sai) forwards; }
+@keyframes mv-revela { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0); } }
+@keyframes mv-recolhe { from { clip-path: inset(0); } to { clip-path: inset(100% 0 0 0); } }
+@media (max-width: 1023px) {
+  dialog.mv-janela.mv-sem-entrada[open], dialog.mv-janela.mv-sem-entrada[open] .mv-foto-folha { animation: none; }
+  dialog.mv-janela.mv-sem-entrada.mv-saindo[open] { animation: mv-desce 180ms var(--mv-ease-sai) forwards; }
+}
+
+/* chegada de tela (vale também pro voltar do Android) e blocos em cascata */
+.mv-chega { animation: mv-aparece 260ms var(--mv-ease-entra); }
+@keyframes mv-aparece { from { opacity: 0.6; } }
+.mv-cascata > * { animation: mv-surge 380ms var(--mv-ease-entra) backwards; }
+.mv-cascata > :nth-child(2) { animation-delay: 70ms; }
+.mv-cascata > :nth-child(3) { animation-delay: 140ms; }
+.mv-cascata > :nth-child(n + 4) { animation-delay: 210ms; }
+@keyframes mv-surge { from { opacity: 0; translate: 0 18px; } }
+.tema-cliente :is(button, a[class]):active { scale: 0.96; }
+
+/* carregando */
+.mv-brilho { background: linear-gradient(100deg, var(--color-bege) 35%, var(--color-card, #fff) 50%, var(--color-bege) 65%) 0 0 / 300% 100%; animation: mv-brilho 1.2s linear infinite; }
+@keyframes mv-brilho { from { background-position: 100% 0; } to { background-position: 0 0; } }
+.mv-carregando { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; padding-block: 0.5rem; }
+.mv-carregando img { width: 56px; height: 56px; object-fit: contain; animation: mv-quica 700ms ease-in-out infinite alternate; }
+.mv-carregando span { width: 34px; height: 6px; border-radius: 999px; background: rgba(74, 44, 29, 0.18); animation: mv-sombra-quica 700ms ease-in-out infinite alternate; }
+@keyframes mv-quica { from { translate: 0 4px; scale: 1.06 0.94; } to { translate: 0 -14px; rotate: -8deg; } }
+@keyframes mv-sombra-quica { to { scale: 0.55 1; opacity: 0.5; } }
+
+/* acompanhamento do pedido */
+.mv-cena { position: relative; display: flex; height: 6.5rem; flex-direction: column; align-items: center; justify-content: center; margin-bottom: 0.75rem; overflow: hidden; border-radius: 1rem; background: var(--color-bege); }
+.mv-cena-icone { display: flex; width: 4rem; height: 4rem; align-items: center; justify-content: center; border-radius: 999px; background: var(--color-card, #fff); color: var(--color-acao); box-shadow: 0 6px 14px rgba(74, 44, 29, 0.16); animation: mv-pula 420ms var(--mv-ease-entra); }
+.mv-cena-espera .mv-cena-icone svg { animation: mv-balanca 1.6s ease-in-out infinite; }
+.mv-cena-cozinha .mv-cena-icone svg { animation: mv-mexe 900ms ease-in-out infinite; }
+.mv-cena-pronto .mv-cena-icone svg { animation: mv-quica 650ms ease-in-out infinite alternate; }
+.mv-cena-rua .mv-cena-icone { animation: mv-anda 360ms ease-in-out infinite alternate; }
+.mv-cena-fim .mv-cena-icone svg { animation: mv-pula 900ms var(--mv-ease-entra) 2; }
+.mv-vapor { position: absolute; top: 0.35rem; display: flex; gap: 0.6rem; }
+.mv-vapor i { width: 5px; height: 14px; border-radius: 999px; background: var(--color-acao); opacity: 0; animation: mv-vapor 1.5s ease-out infinite; }
+.mv-vapor i:nth-child(2) { animation-delay: 0.45s; }
+.mv-vapor i:nth-child(3) { animation-delay: 0.9s; }
+.mv-estrada { position: absolute; bottom: 0.7rem; inset-inline: 0; height: 3px; background: repeating-linear-gradient(90deg, var(--color-acao) 0 22px, transparent 22px 40px); opacity: 0.4; animation: mv-estrada 450ms linear infinite; }
+@keyframes mv-balanca { 0%, 100% { rotate: -12deg; } 50% { rotate: 12deg; } }
+@keyframes mv-mexe { 0%, 100% { rotate: -7deg; } 50% { rotate: 7deg; translate: 0 -3px; } }
+@keyframes mv-anda { to { translate: 0 -3px; rotate: -2deg; } }
+@keyframes mv-vapor { 30% { opacity: 0.55; } to { opacity: 0; translate: 0 -10px; } }
+@keyframes mv-estrada { to { background-position: -40px 0; } }
+.mv-troca { animation: mv-surge 320ms var(--mv-ease-entra); }
+.mv-enche { animation: mv-enche 420ms var(--mv-ease-entra) backwards; transform-origin: left; }
+@keyframes mv-enche { from { transform: scaleX(0); } }
+.mv-pulsa { animation: mv-pulsa 1.4s ease-out infinite; }
+@keyframes mv-pulsa { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-acao) 45%, transparent); } to { box-shadow: 0 0 0 10px transparent; } }
+
+/* abertura: só no app instalado */
+.mv-abertura { display: none; }
+@media (display-mode: standalone) and (prefers-reduced-motion: no-preference) {
+  .mv-abertura { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; background: var(--mv-palco); clip-path: circle(150% at 50% 50%); pointer-events: none; animation: mv-abertura-some 380ms var(--mv-ease-sai) 850ms forwards; }
+  .mv-abertura-simbolo { width: 88px; height: 88px; object-fit: contain; animation: mv-abertura-simbolo 460ms var(--mv-ease-entra) backwards; }
+  .mv-abertura-nome { overflow: hidden; max-width: 12rem; white-space: nowrap; font: 800 2rem/1.3 var(--font-display, inherit); color: var(--mv-navy); animation: mv-abertura-nome 420ms var(--mv-ease-entra) 340ms backwards; }
+  .mv-abertura-nome > span { display: block; padding-left: 0.6rem; }
+  .mv-ja-abriu .mv-abertura { display: none; }
+}
+@keyframes mv-abertura-simbolo { from { opacity: 0; transform: scale(0.4) rotate(-18deg); } }
+@keyframes mv-abertura-nome { from { max-width: 0; opacity: 0; } }
+@keyframes mv-abertura-some { to { clip-path: circle(0% at 50% 50%); visibility: hidden; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .mv-brilho, .mv-carregando *, .mv-cena *, .mv-pulsa, .mv-enche, .mv-chega, .mv-cascata > * { animation: none !important; }
+  .mv-curva-peca, .mv-curva-botao { transition: none !important; }
+  *, *::before, *::after { animation-delay: 0s !important; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}

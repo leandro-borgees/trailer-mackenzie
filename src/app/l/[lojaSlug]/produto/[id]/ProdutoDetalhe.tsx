@@ -2,6 +2,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import Image from "next/image";
+import { voarParaCarrinho } from "@/components/app/voarParaCarrinho";
 import { chaveDoItem, useCarrinho, type ItemCarrinho, type OpcaoEscolhida } from "@/lib/cart/cart-context";
 import { useToast } from "@/components/ui/toast/toast-context";
 import { Quantidade } from "@/components/cliente/Quantidade";
@@ -108,7 +109,7 @@ export function ProdutoDetalhe({
     });
   }
 
-  function adicionar(e: { timeStamp: number }) {
+  function adicionar(e: { timeStamp: number; currentTarget: EventTarget }) {
     if (!podeAdicionar) return;
     const pendente = gruposPendentes[0];
     if (pendente) {
@@ -122,7 +123,10 @@ export function ProdutoDetalhe({
     adicionadoEm.current = e.timeStamp;
     const tamanho = tamanhoSelecionado ? { id: tamanhoSelecionado.id, nome: tamanhoSelecionado.nome, preco: tamanhoSelecionado.preco } : null;
     if (editar) trocarItem(chaveDoItem(editar), { produto, tamanho, quantidade, observacoes, opcoes: opcoesEscolhidas });
-    else adicionarItem(produto, tamanho, quantidade, observacoes, opcoesEscolhidas);
+    else {
+      adicionarItem(produto, tamanho, quantidade, observacoes, opcoesEscolhidas);
+      voarParaCarrinho(e.currentTarget as Element);
+    }
     mostrarToast(editar ? "Item atualizado" : "Adicionado ao carrinho");
     onAdicionado();
   }
@@ -312,7 +316,10 @@ export function ProdutoDetalhe({
       <div className={cn("flex max-h-[inherit] min-h-0", foto && "lg:h-[min(640px,85dvh)]")}>
         {foto && <div className="relative hidden w-[440px] flex-none bg-bege lg:block">{foto}</div>}
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <div className="min-h-0 flex-1 overflow-y-auto">{corpo}</div>
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            {foto && <div className="relative aspect-[4/3] max-h-[34dvh] w-full overflow-hidden bg-bege lg:hidden"><div className="mv-foto-folha absolute inset-0">{foto}</div></div>}
+            {corpo}
+          </div>
           {barra}
         </div>
       </div>
