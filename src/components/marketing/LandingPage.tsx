@@ -1,18 +1,21 @@
 "use client";
 
 // Home do site de venda da TeiFood (/mesaviva).
+import Image from "next/image";
 import Link from "next/link";
 import { Coins, CreditCard, Gift, Heart, PhoneOff, Smartphone, SmartphoneNfc } from "lucide-react";
 import { Esteira } from "./Esteira";
 import { BarraWhatsapp, BotaoWhatsapp, Carimbos } from "./Pecas";
 import { FaqAccordion } from "./Pricing";
 import { SiteFooter, SiteHeader } from "./SiteHeader";
-import { Celular, Logo } from "./Vitrine";
+import { Logo } from "./Vitrine";
 import { Rastreio } from "./Rastreio";
 import { Atendente } from "./Atendente";
 import { Recursos } from "./Recursos";
 import { cn } from "@/lib/cn";
-import cardapio from "../../../public/vitrine/cardapio.webp";
+import capa from "../../../public/vitrine/fotos/capa.jpg";
+import cliente from "../../../public/vitrine/fotos/fidelidade.webp";
+import fachada from "../../../public/vitrine/fotos/fachada.webp";
 
 const wrap = "mx-auto max-w-[1120px]";
 // cada assunto é um painel arredondado sobre o fundo claro
@@ -46,8 +49,8 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
           </div>
         </section>
 
-        <section id="fidelidade" className={cn(painel, "bg-palco-2 pb-0 sm:pb-0 md:py-16")}>
-          <div className={cn(wrap, "grid gap-8 md:grid-cols-[minmax(0,1fr)_260px] md:items-center lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-16")}>
+        <section id="fidelidade" className={cn(painel, "bg-palco-2")}>
+          <div className={cn(wrap, "grid gap-8 md:grid-cols-[minmax(0,1fr)_220px] md:items-center lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-16")}>
             <div className="min-w-0">
               <h2 className="text-[34px] leading-[1.1] font-extrabold text-balance sm:text-[44px] lg:text-[52px]">
                 Dê um motivo pro cliente{" "}
@@ -80,10 +83,8 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
                 </div>
               </div>
             </div>
-            {/* no celular a tela aparece cortada embaixo, saindo do painel */}
-            <div className="mx-auto h-[400px] w-full max-w-[280px] overflow-hidden md:h-auto md:max-w-none md:overflow-visible">
-              <Celular foto={cardapio} alt="Cardápio do cliente com promoções e fidelidade" className="w-full" />
-            </div>
+            {/* retrato ilustrativo: no celular vem depois da recompensa, menor */}
+            <Image src={cliente} alt="Cliente sorrindo olhando o celular, com uma sacola de pedido na mão" sizes="(min-width: 1024px) 260px, (min-width: 768px) 200px, 130px" className="mx-auto h-[340px] w-auto md:h-auto md:max-h-[680px] md:max-w-full md:object-contain" />
           </div>
         </section>
 
@@ -115,9 +116,15 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
 
         <section id="recursos" className={cn(painel, "bg-palco-2")}>
           <div className={wrap}>
-            <div className="grid gap-4 lg:grid-cols-[1.2fr_.8fr] lg:items-end lg:gap-12">
-              <h2 className="text-[34px] leading-[1.1] font-extrabold text-balance sm:text-[44px] lg:text-[52px]">Do primeiro pedido ao fechamento do caixa</h2>
-              <p className="text-base leading-7 text-admin-muted-foreground sm:text-lg sm:leading-8">Um lugar só para vender, preparar, entregar e cuidar da loja.</p>
+            {/* faixa de abertura: no computador o título fica sobre a área livre da foto; antes disso, texto e foto separados */}
+            <div className="relative overflow-hidden rounded-3xl bg-admin-card shadow-site">
+              <div className="p-6 sm:p-8 lg:absolute lg:inset-y-0 lg:left-0 lg:z-10 lg:flex lg:w-[42%] lg:flex-col lg:justify-center lg:py-0 lg:pr-0 lg:pl-10">
+                <h2 className="text-[34px] leading-[1.1] font-extrabold text-balance sm:text-[44px] lg:text-[46px]">Do primeiro pedido ao fechamento do caixa</h2>
+                <p className="mt-4 text-base leading-7 sm:text-lg sm:leading-8">Um lugar só para vender, preparar, entregar e cuidar da loja.</p>
+              </div>
+              <div className="relative aspect-[7/8] w-full sm:aspect-[16/9] lg:aspect-[8/5]">
+                <Image src={capa} alt="Hambúrguer com bacon, batata frita, comanda e celular sobre a bancada" fill sizes="(min-width: 1024px) 1120px, 800px" className="object-cover object-right sm:object-[50%_45%] lg:object-[50%_35%]" />
+              </div>
             </div>
             <Recursos />
             <div className="mt-8 flex justify-center">
@@ -162,12 +169,17 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
           </div>
         </section>
 
-        <section id="fim" className="mv-navy mx-3 rounded-[32px] bg-navy px-5 py-16 text-center text-white sm:py-20">
-          <h2 className={cn(h2, "mx-auto max-w-2xl")}>Quer ver na sua loja?</h2>
-          <p className="mx-auto mt-4 max-w-md text-white/80">Para lanchonete, hamburgueria, pizzaria, food truck e restaurante.</p>
-          <div className="mt-8 flex flex-col items-center gap-3">
-            <BotaoWhatsapp onde="fim" className="w-full sm:w-auto" />
-            <Link href="/mesaviva/entrar" className="flex min-h-11 items-center font-bold text-white underline underline-offset-4">Já sou cliente</Link>
+        <section id="fim" className="mv-navy mx-3 rounded-[32px] bg-navy px-5 py-12 text-white sm:px-10 sm:py-16">
+          <div className={cn(wrap, "grid items-center gap-8 lg:grid-cols-[.8fr_1.2fr]")}>
+            <div className="text-center lg:text-left">
+              <h2 className={cn(h2, "mx-auto max-w-2xl")}>Quer ver na sua loja?</h2>
+              <p className="mx-auto mt-4 max-w-md text-white/80 lg:mx-0">Para lanchonete, hamburgueria, pizzaria, food truck e restaurante.</p>
+              <div className="mt-8 flex flex-col items-center gap-3 lg:items-start">
+                <BotaoWhatsapp onde="fim" className="w-full sm:w-auto" />
+                <Link href="/mesaviva/entrar" className="flex min-h-11 items-center font-bold text-white underline underline-offset-4">Já sou cliente</Link>
+              </div>
+            </div>
+            <Image src={fachada} alt="" sizes="(min-width: 1024px) 660px, 100vw" className="mx-auto h-auto w-full max-w-2xl" />
           </div>
         </section>
       </main>

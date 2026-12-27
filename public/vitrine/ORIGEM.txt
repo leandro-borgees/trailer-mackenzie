@@ -5,3 +5,5 @@ As demais imagens desta pasta são telas do sistema com dados inventados.
 ../marca/logo*.webp e marca.webp: logo enviado pelo dono em 26/12/2026, com o fundo recortado. A lanchonete foi recolorida para a paleta cafe.
 
 3d/cena-*.webp, compartilhar.jpg e lanche-exemplo.webp: ilustracoes e fotos geradas por IA (ChatGPT) e enviadas pelo dono em 27/12/2026. cena-caixa.webp e um recorte de esteira.webp.
+
+fotos/*: imagens geradas por IA (ChatGPT) e entregues pelo dono em 27/12/2026. compartilhar-v2.jpg e a capa com logo e titulo. As cenas 3d/cena-* sairam.
