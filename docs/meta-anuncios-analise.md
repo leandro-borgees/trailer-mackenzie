@@ -60,6 +60,6 @@ Conta de teste do analista: só na `loja-teste`; a senha é você que digita no 
 - [x] (27/12) Aba Renovação: 3 "Certifico" marcados (autorizado pelo dono).
 - [x] (27/12) Tratamento de dados salvo, com Supabase e Vercel como operadores.
 - [x] (27/12) Instruções para o analista trocadas pelo roteiro do TeiFood no rascunho.
-- [ ] Login de teste do analista: conta nova, admin só da `loja-teste` (nunca a do dono), e preencher login e senha nas instruções.
+- [x] (27/12) Login de teste preenchido nas instruções (conta que não é super admin, com acesso à `loja-teste`).
 - [ ] Os itens do WhatsApp aparecem como renovação: deixar.
 - [ ] Me pedir a lista final de permissões antes de clicar em enviar.
