@@ -11,8 +11,12 @@ import { BotaoWhatsapp } from "./Pecas";
 /** Marca: símbolo branco sobre navy e o nome. `claro` = nome branco, para
  * cabeçalhos navy. `semLink` nas telas que o cliente final ou o entregador
  * também veem (não leva ao site de vendas). */
-export function Logo({ semLink = false, claro = false }: { semLink?: boolean; claro?: boolean }) {
-  const marca = (
+export function Logo({ semLink = false, claro = false, novo = false }: { semLink?: boolean; claro?: boolean; novo?: boolean }) {
+  // `novo`: o logo da paleta café, por enquanto só na landing
+  const marca = novo ? (
+    // eslint-disable-next-line @next/next/no-img-element -- logo pequeno, já no tamanho final
+    <img src="/marca/logo.webp" alt="TeiFood" width={128} height={36} className="h-9 w-auto" />
+  ) : (
     <>
       <span className="bg-navy grid size-9 place-items-center rounded-lg text-white">
         <SimboloMesaViva className="size-[18px]" />
@@ -51,7 +55,7 @@ export function SiteHeader() {
     <>
     <header className="mv-navy fixed inset-x-0 top-0 z-40 px-3 pt-3">
       <div className="mx-auto flex h-[60px] max-w-[1120px] items-center justify-between gap-2 rounded-full border border-admin-border bg-admin-card/95 pr-2 pl-4 shadow-site sm:pl-6">
-        <Logo />
+        <Logo novo />
         <nav className="hidden items-center gap-1 md:flex" aria-label="Seções">
           {anchors.map((a) => (
             <a key={a.href} href={a.href} className="rounded-lg px-3 py-2.5 text-sm font-semibold text-admin-muted-foreground no-underline transition-colors hover:bg-admin-muted hover:text-navy">
@@ -94,7 +98,7 @@ export function SiteFooter() {
     <footer className="border-t border-admin-border bg-admin-card">
       <div className="mx-auto grid max-w-[1120px] gap-8 px-4 py-10 sm:px-6 md:grid-cols-[1fr_auto] md:items-center">
         <div>
-          <Logo />
+          <Logo novo />
           <p className="mt-3 max-w-sm text-sm text-admin-muted-foreground">Sua operação inteira num lugar só. Feito para quem vive o balcão.</p>
         </div>
         <nav className="flex flex-wrap gap-x-6 gap-y-1 text-sm font-semibold" aria-label="Rodapé">

@@ -383,3 +383,8 @@ dialog.mv-janela[open] { animation: mv-entra var(--mv-dur-modal) var(--mv-ease-e
 @media (prefers-reduced-motion: reduce) {
   .tf-comanda, .tf-camada { animation-name: none !important; }
 }
+
+/* Landing na paleta café: letra do exemplo (Manrope) e texto escuro sobre mostarda. */
+.admin-theme.tema-cafe { font-family: var(--font-manrope), sans-serif; }
+.tema-cafe :is(h1, h2) { text-transform: uppercase; letter-spacing: -0.02em; }
+.tema-cafe :is([data-cta], .vt-carimbo) { color: var(--mv-texto); }

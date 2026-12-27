@@ -9,7 +9,6 @@ import { AoAparecer, BarraWhatsapp, BotaoWhatsapp, Carimbos, ConversaDeExemplo }
 import { FaqAccordion } from "./Pricing";
 import { SiteFooter, SiteHeader } from "./SiteHeader";
 import { Celular, Janela, Logo } from "./Vitrine";
-import { SimboloMesaViva } from "@/components/ui/SimboloMesaViva";
 import { cn } from "@/lib/cn";
 import acompanhar from "../../../public/vitrine/acompanhar.webp";
 import cardapio from "../../../public/vitrine/cardapio.webp";
@@ -31,14 +30,14 @@ const outros = [
 
 export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
   return (
-    <div className="admin-theme min-h-dvh overflow-x-clip bg-palco text-admin-foreground">
+    <div className="admin-theme tema-cafe min-h-dvh overflow-x-clip bg-palco text-admin-foreground">
       <SiteHeader />
       <main className="grid grid-cols-1 gap-3 pb-3">
         <section className="px-4 pt-[96px] pb-6 sm:px-6 sm:pt-[112px]">
-          <div className="mx-auto grid max-w-[1360px] items-center gap-4 lg:grid-cols-[minmax(0,.75fr)_minmax(0,1.45fr)]">
+          <div className="mx-auto grid max-w-[1360px] items-center gap-4 lg:grid-cols-[minmax(0,.85fr)_minmax(0,1.35fr)]">
             <div id="topo" className="scroll-mt-28">
-              <h1 className="text-[40px] leading-[1.03] font-extrabold tracking-tight text-balance sm:text-[56px]">
-                Todo pedido chega à <span className="text-destaque-solido">mesma fila.</span>
+              <h1 className="text-[42px] leading-[1.08] font-extrabold text-balance sm:text-[60px]">
+                Todo pedido chega à mesma fila.
               </h1>
               <p className="mt-5 max-w-md text-lg leading-8 text-admin-muted-foreground">
                 iFood, 99Food, seu cardápio digital e WhatsApp. Sua equipe vê o que chegou e o que preparar.
@@ -102,9 +101,7 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
               <AoAparecer className="relative mx-3 -mt-14 sm:mr-6 sm:-mt-32 sm:ml-auto sm:max-w-[360px]">
                 <div className="rounded-3xl border border-admin-border bg-admin-card p-4 shadow-site">
                   <p className="flex items-center gap-2 text-sm font-extrabold">
-                    <span className="grid size-8 place-items-center rounded-lg bg-navy text-white">
-                      <SimboloMesaViva className="size-4" />
-                    </span>
+                    <Image src="/marca/marca.webp" alt="" width={32} height={33} unoptimized />
                     Ajudante TeiFood
                     <Mic aria-hidden className="ml-auto size-5 text-destaque" />
                   </p>

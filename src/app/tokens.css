@@ -192,3 +192,38 @@ body:has(.tema-cliente) [role="status"].fixed {
   outline: 2px solid var(--mv-foco) !important;
   outline-offset: 2px;
 }
+
+/* Paleta nova da TeiFood (creme, café e mostarda), por enquanto SÓ na landing page:
+   o resto do sistema troca depois que o dono aprovar. Os --color-* precisam ser
+   redeclarados aqui porque o @theme os resolve na raiz da página. */
+@theme {
+  --color-mostarda: #e0a526;
+}
+.tema-cafe {
+  --mv-fundo: #efe2cf;
+  --mv-palco: #efe2cf;
+  --mv-palco-2: #e6d4b8;
+  --mv-coluna: #f7f0e4;
+  --mv-superficie: #ffffff;
+  --mv-superficie-2: #f7f0e4;
+  --mv-borda: #e3d5bf;
+  --mv-texto: #4a2c1d;
+  --mv-texto-2: #664c3d;
+  --mv-navy: #4a2c1d;
+  --mv-navy-2: #5e3a28;
+  --mv-acao: #4a2c1d;
+  --mv-acao-hover: #5e3a28;
+  --mv-acao-suave: #f4ead9;
+  --mv-foco: #4a2c1d;
+  --mv-destaque: #e0a526;
+  --mv-destaque-solido: #4a2c1d;
+  --mv-aceitar: #e0a526;
+  --mv-grad-aceitar: linear-gradient(#e0a526, #e0a526);
+  --color-navy: var(--mv-navy);
+  --color-navy-2: var(--mv-navy-2);
+  --color-coluna: var(--mv-coluna);
+  --color-palco: var(--mv-palco);
+  --color-palco-2: var(--mv-palco-2);
+  --color-destaque: var(--mv-destaque);
+  --color-destaque-solido: var(--mv-destaque-solido);
+}

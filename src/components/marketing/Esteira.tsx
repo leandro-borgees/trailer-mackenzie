@@ -5,7 +5,6 @@
 // SVG por cima dela. Há um enquadramento para o computador e outro para o celular.
 import { useEffect, useRef, useState } from "react";
 import { Pause, Play } from "lucide-react";
-import { SimboloMesaViva } from "@/components/ui/SimboloMesaViva";
 import { cn } from "@/lib/cn";
 import { Logo, MARCAS } from "./Vitrine";
 import cenaLarga from "../../../public/vitrine/3d/esteira.webp";
@@ -18,6 +17,7 @@ const canais = [
   { marca: "whatsapp", nome: ["WhatsApp"], item: "2× Burger Clássico" },
 ] as const;
 
+const SIMBOLO = "/marca/marca.webp";
 const VOLTA = 14; // segundos para atravessar a esteira
 // onde cada comanda está quando a cena está parada (um quarto de volta entre elas)
 const PARADAS = [0.82, 0.57, 0.32, 0.07];
@@ -82,16 +82,7 @@ function Comandas({ modelo, nome, className }: { modelo: typeof largo; nome: str
               <ellipse cy={0} rx={l * 0.4} ry={14} className="fill-navy/20" />
               <rect x={-l / 2} y={topo} width={l} height={a} rx={22} className="fill-white stroke-admin-border" strokeWidth={2} />
               <g transform={`translate(-33 ${topo + 16})`}>
-                {c.marca === "cardapio" ? (
-                  <>
-                    <rect width={66} height={66} rx={16} className="fill-navy" />
-                    <svg x={14} y={14} width={38} height={38}>
-                      <SimboloMesaViva className="size-full text-white" />
-                    </svg>
-                  </>
-                ) : (
-                  <image href={MARCAS[c.marca].src} width={66} height={66} />
-                )}
+                <image href={c.marca === "cardapio" ? SIMBOLO : MARCAS[c.marca].src} width={66} height={66} />
               </g>
               <text textAnchor="middle" y={topo + (item ? 120 : 112)} fontSize={texto} fontWeight={800} className="fill-navy">
                 {item || c.nome.length === 1 ? (
@@ -142,9 +133,10 @@ export function Esteira({ className }: { className?: string }) {
   return (
     <figure ref={ref} data-andando={naTela && !pausado} className={cn("tf-esteira", className)}>
       <div className="relative isolate aspect-[940/860] md:aspect-[1480/941]">
+        <div aria-hidden className="absolute top-[3%] left-[10%] aspect-square w-[82%] rounded-full bg-mostarda md:top-[1%] md:left-[29%] md:w-[58%]" />
         <picture>
           <source media="(min-width: 768px)" srcSet={cenaLarga.src} />
-          <img src={cenaEstreita.src} width={940} height={860} fetchPriority="high" alt="Ilustração de uma lanchonete: uma esteira leva os pedidos até a equipe na cozinha" className="absolute inset-0 size-full [mask-composite:intersect] [mask-image:linear-gradient(to_right,transparent,black_2%,black_98%,transparent),linear-gradient(to_bottom,transparent,black_6%,black_98%,transparent)]" />
+          <img src={cenaEstreita.src} width={940} height={860} fetchPriority="high" alt="Ilustração de uma lanchonete: uma esteira leva os pedidos até a equipe na cozinha" className="absolute inset-0 size-full" />
         </picture>
         {/* o balcão de novo, só a parte de cima da boca: a comanda passa por baixo ao entrar */}
         <picture className="pointer-events-none">
@@ -158,7 +150,7 @@ export function Esteira({ className }: { className?: string }) {
         <Comandas modelo={estreito} nome="tf-estreito" className="md:hidden" />
         <Comandas modelo={largo} nome="tf-largo" className="hidden md:block" />
         {/* aviso da cozinha, ao lado do computador da atendente */}
-        <span aria-hidden className="tf-mov tf-novo absolute z-[120] top-[37%] left-[70%] rounded-full bg-destaque-solido px-3 py-1 text-xs font-extrabold text-white shadow-site md:top-[39%] md:left-[79%] md:text-sm">
+        <span aria-hidden className="tf-mov tf-novo absolute z-[120] top-[37%] left-[70%] rounded-full bg-mostarda px-3 py-1 text-xs font-extrabold text-navy shadow-site md:top-[39%] md:left-[79%] md:text-sm">
           Novo
         </span>
       </div>
@@ -167,9 +159,8 @@ export function Esteira({ className }: { className?: string }) {
           {canais.map((c) => (
             <li key={c.marca} className="flex items-center gap-1.5">
               {c.marca === "cardapio" ? (
-                <span className="grid size-6 place-items-center rounded-md bg-navy text-white">
-                  <SimboloMesaViva className="size-3.5" />
-                </span>
+                // eslint-disable-next-line @next/next/no-img-element -- símbolo da marca, 24px
+                <img src={SIMBOLO} alt="" width={24} height={25} />
               ) : (
                 <Logo marca={c.marca} escala={0.75} />
               )}

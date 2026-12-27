@@ -2,3 +2,4 @@ balcao.webp: foto ilustrativa de Kampus Production, Pexels (licença gratuita), 
 As demais imagens desta pasta são telas do sistema com dados inventados.
 
 3d/esteira*.webp: ilustracoes geradas por IA (ChatGPT) e enviadas pelo dono em 26/12/2026. Sem marcas nem pessoas reais.
+../marca/logo*.webp e marca.webp: logo enviado pelo dono em 26/12/2026, com o fundo recortado. A lanchonete foi recolorida para a paleta cafe.
