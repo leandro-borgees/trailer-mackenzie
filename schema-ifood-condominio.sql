@@ -6556,3 +6556,91 @@ create or replace view public.vw_pedidos_admin with (security_invoker = true) as
     endereco_entrega, distancia_km, taxa_entrega, entrega_status, entrega_dados, pronto_em, saiu_em, concluido_em, integracao_id, origem_nome,
     canal, cupom_desconto, numero, recebimento_pendente, troco_para
   from pedidos where status <> 'aguardando_pagamento';
+
+-- ---- 2027-01-12_push_painel.sql ----
+-- Aparelhos do painel (lojista) que recebem o aviso de pedido novo. Separada de push_subscriptions:
+-- o mesmo aparelho tem um endpoint só, e o lojista passaria a receber as promoções do cliente.
+
+create table public.push_inscricoes_painel (
+  id uuid primary key default gen_random_uuid(),
+  loja_id uuid not null references public.lojas(id) on delete cascade,
+  user_id uuid not null references public.perfis(id) on delete cascade,
+  endpoint text not null,
+  p256dh text not null,
+  auth text not null,
+  criado_em timestamptz not null default now(),
+  unique (user_id, loja_id, endpoint)
+);
+create index idx_push_inscricoes_painel_loja on public.push_inscricoes_painel (loja_id);
+
+alter table public.push_inscricoes_painel enable row level security;
+revoke all on public.push_inscricoes_painel from anon, authenticated;
+grant select, insert, update, delete on public.push_inscricoes_painel to authenticated;
+grant all on public.push_inscricoes_painel to service_role;
+
+create policy "painel: ve as proprias" on public.push_inscricoes_painel
+  for select using (user_id = auth.uid());
+create policy "painel: admin inscreve o proprio aparelho" on public.push_inscricoes_painel
+  for insert with check (user_id = auth.uid() and is_admin_da_loja(loja_id));
+create policy "painel: admin atualiza o proprio aparelho" on public.push_inscricoes_painel
+  for update using (user_id = auth.uid()) with check (user_id = auth.uid() and is_admin_da_loja(loja_id));
+-- apagar não exige continuar admin: quem saiu da loja ainda limpa o próprio aparelho
+create policy "painel: apaga as proprias" on public.push_inscricoes_painel
+  for delete using (user_id = auth.uid());
+
+alter table public.eventos_saude drop constraint if exists eventos_saude_tipo_check;
+alter table public.eventos_saude add constraint eventos_saude_tipo_check
+  check (tipo in ('cobranca', 'webhook_pagamento', 'ifood_polling', '99food_webhook', 'ifood_shipping', 'push_pedido'));
+
+-- ---- 2027-01-13_aviso_pedido_novo.sql ----
+-- O banco avisa a rota /api/push/pedido-novo quando um pedido entra na fila da loja.
+-- Segredo: o mesmo do polling do iFood (Vault `cron_secret_ifood` = env CRON_SECRET).
+-- Aplicar SÓ depois de publicar a rota.
+
+create or replace function public._avisar_pedido_novo()
+returns trigger
+language plpgsql
+security definer
+set search_path to 'public'
+as $function$
+declare
+  v_motivo text;
+  v_segredo text;
+begin
+  -- balcão é o próprio lojista lançando
+  if new.origem = 'balcao' then return null; end if;
+
+  if tg_op = 'INSERT' then
+    if new.status in ('recebido', 'em_preparo') then v_motivo := 'novo'; end if;
+  elsif old.estoque_pendente_em is null and new.estoque_pendente_em is not null then
+    v_motivo := 'sem_estoque';
+  elsif old.status = 'aguardando_pagamento' and old.estoque_pendente_em is null
+        and new.status in ('recebido', 'em_preparo') then
+    v_motivo := 'novo';
+  end if;
+  if v_motivo is null then return null; end if;
+
+  -- um aviso que falha nunca pode derrubar o pedido
+  begin
+    select decrypted_secret into v_segredo from vault.decrypted_secrets where name = 'cron_secret_ifood';
+    if v_segredo is null then return null; end if;
+    perform net.http_post(
+      url := 'https://teifood.com.br/api/push/pedido-novo',
+      headers := jsonb_build_object('Content-Type', 'application/json', 'Authorization', 'Bearer ' || v_segredo),
+      body := jsonb_build_object('pedido_id', new.id, 'motivo', v_motivo),
+      timeout_milliseconds := 25000
+    );
+  exception when others then
+    raise warning 'aviso de pedido novo falhou (pedido %): %', new.id, sqlerrm;
+  end;
+  return null;
+end;
+$function$;
+
+revoke all on function public._avisar_pedido_novo() from public, anon, authenticated;
+
+drop trigger if exists pedidos_avisar_novo on public.pedidos;
+create trigger pedidos_avisar_novo
+  after insert or update of status, estoque_pendente_em on public.pedidos
+  for each row execute function public._avisar_pedido_novo();
+
