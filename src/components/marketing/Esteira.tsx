@@ -133,7 +133,7 @@ export function Esteira({ className }: { className?: string }) {
   return (
     <figure ref={ref} data-andando={naTela && !pausado} className={cn("tf-esteira", className)}>
       <div className="relative isolate aspect-[940/860] md:aspect-[1480/941]">
-        <div aria-hidden className="absolute top-[3%] left-[10%] aspect-square w-[82%] rounded-full bg-mostarda md:top-[1%] md:left-[29%] md:w-[58%]" />
+        <div aria-hidden className="absolute top-[3%] left-[10%] aspect-square w-[82%] rounded-full bg-mostarda md:top-[-6%] md:left-[22%] md:w-[66%]" />
         <picture>
           <source media="(min-width: 768px)" srcSet={cenaLarga.src} />
           <img src={cenaEstreita.src} width={940} height={860} fetchPriority="high" alt="Ilustração de uma lanchonete: uma esteira leva os pedidos até a equipe na cozinha" className="absolute inset-0 size-full" />
