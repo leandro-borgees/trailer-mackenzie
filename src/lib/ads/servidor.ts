@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 
 export const appAds = () => ({
   appId: process.env.META_APP_ID || process.env.NEXT_PUBLIC_META_APP_ID || "1633107745073739", // público
-  segredo: process.env.META_APP_SECRET || process.env.WHATSAPP_APP_SECRET || "",
+  segredo: process.env.META_APP_SECRET || process.env.APP_SECRET || process.env.WHATSAPP_APP_SECRET || "",
   configId: process.env.NEXT_PUBLIC_META_ADS_CONFIG_ID || "1174826935464978", // público: configuração "Anuncios"
 });
 
