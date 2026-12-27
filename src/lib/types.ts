@@ -160,6 +160,8 @@ export interface Pedido {
   status: StatusPedido;
   // desconto do cupom de fidelidade, já abatido de valor_total
   cupom_desconto?: number | null;
+  /** recado do cliente sobre o pedido inteiro (checkout do site) */
+  observacao?: string | null;
   valor_total: number;
   pagamento_gateway: string;
   pagamento_metodo: "pix" | "debito" | "credito" | "dinheiro" | "fiado" | "misto" | import("@/lib/pagamento/na-entrega").FormaNaEntrega | null;

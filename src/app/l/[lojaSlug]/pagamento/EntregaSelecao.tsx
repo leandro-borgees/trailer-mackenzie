@@ -272,16 +272,13 @@ export function EntregaSelecao({
       <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Como receber o pedido">
         {(
           [
-            { id: "retirada", titulo: "Retirar", sub: "no local" },
-            { id: "entrega", titulo: "Entrega", sub: "no seu endereço" },
+            { id: "retirada", titulo: "Retirada" },
+            { id: "entrega", titulo: "Entrega" },
           ] as const
         ).map((o) => (
           <button key={o.id} type="button" role="radio" aria-checked={modo === o.id} onClick={() => setModo(o.id)} className={opcao(modo === o.id)}>
             {bolinha(modo === o.id)}
-            <span>
-              <span className="block text-[0.95rem] font-extrabold">{o.titulo}</span>
-              <span className="block text-[0.78rem] text-ink-soft">{o.sub}</span>
-            </span>
+            <span className="text-[0.95rem] font-extrabold">{o.titulo}</span>
           </button>
         ))}
       </div>

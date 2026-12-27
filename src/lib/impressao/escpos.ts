@@ -97,6 +97,7 @@ function montarUmaVia(pedido: PedidoAdmin, nomeLoja: string, config: ConfigImpre
   if (Number(dados?.desconto?.valor ?? 0) > 0) e.line(doisLados("Desconto", `-${formatMoney(Number(dados!.desconto!.valor))}`, colunas));
   if (Number(pedido.cupom_desconto ?? 0) > 0) e.line(doisLados("Cupom", `-${formatMoney(Number(pedido.cupom_desconto))}`, colunas));
   if (externo && dados?.observacoes) for (const l of quebrar(`OBS: ${dados.observacoes}`, colunas)) e.line(l);
+  if (pedido.observacao) for (const l of quebrar(`OBS DO PEDIDO: ${pedido.observacao}`, colunas)) e.bold(true).line(l).bold(false);
   if (externo && dados?.codigo_coleta) e.bold(true).line(`Cod. coleta: ${limpo(dados.codigo_coleta)}`).bold(false);
   if (externo && pedido.origem === "99food" && dados) {
     if (dados.pedido_externo) e.line(`ID 99Food: ${limpo(dados.pedido_externo)}`);

@@ -32,7 +32,7 @@ export function MeusPedidosView({ pedidos, nomeLoja }: { pedidos: PedidoComItens
   return (
     <LojaShell>
       <div className="mx-auto max-w-[720px] pb-24 lg:max-w-[880px] lg:pb-10">
-        <TituloPagina titulo="Meus pedidos" apoio={`Acompanhe os pedidos em ${nomeLoja}.`} voltar={href("/cardapio")} />
+        <TituloPagina titulo="Meus pedidos" voltar={href("/cardapio")} />
 
         <div className="flex flex-col gap-6 px-4 lg:px-6">
           {pedidos.length === 0 && (

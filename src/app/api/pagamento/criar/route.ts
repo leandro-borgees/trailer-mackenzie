@@ -87,6 +87,8 @@ interface CorpoRequisicao {
   troco?: number;
   cpf: string;
   cartao?: { criptografado: string; parcelas: number; bandeira?: string; salvo?: boolean };
+  // recado do cliente sobre o pedido inteiro
+  observacao?: string | null;
   // desconto que o cliente viu; o valor de verdade é calculado no banco
   cupom?: { id: string; desconto: number; codigo?: string } | null;
   // total que o cliente viu: nada é cobrado por um valor diferente
@@ -280,6 +282,16 @@ export async function POST(request: Request) {
   }
   if (erroPedido || !pedidoId) {
     return NextResponse.json({ error: erroPedido?.message ?? "Não foi possível criar o pedido." }, { status: 400 });
+  }
+
+  // antes de o pedido entrar na fila, pra sair já na primeira comanda
+  const observacao = typeof corpo.observacao === "string" ? limpar(corpo.observacao, 300) : "";
+  if (observacao) {
+    const { error } = await createServiceRoleClient().from("pedidos").update({ observacao }).eq("id", pedidoId);
+    if (error) {
+      await descartarPedido(pedidoId);
+      return NextResponse.json({ error: "Não foi possível guardar a observação. Tente de novo." }, { status: 500 });
+    }
   }
 
   if (corpo.cupom) {

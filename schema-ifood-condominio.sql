@@ -6644,3 +6644,7 @@ create trigger pedidos_avisar_novo
   after insert or update of status, estoque_pendente_em on public.pedidos
   for each row execute function public._avisar_pedido_novo();
 
+
+-- 2027-01-14: observação do pedido inteiro (ver migrations-aplicadas/2027-01-14_observacao_pedido.sql,
+-- que também acrescenta a coluna em vw_pedidos_admin).
+alter table public.pedidos add column if not exists observacao text check (char_length(observacao) <= 300);

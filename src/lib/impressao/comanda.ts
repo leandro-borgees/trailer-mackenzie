@@ -60,6 +60,7 @@ export function montarComandaHtml(pedido: PedidoAdmin, nomeLoja: string, config:
     Number(dados?.desconto?.valor ?? 0) > 0 ? `<div class="item"><span>Desconto</span><span>-${formatMoney(Number(dados!.desconto!.valor))}</span></div>` : "",
     Number(pedido.cupom_desconto ?? 0) > 0 ? `<div class="item"><span>Cupom</span><span>-${formatMoney(Number(pedido.cupom_desconto))}</span></div>` : "",
     externo && dados?.observacoes ? `<div>OBS: ${escaparHtml(dados.observacoes)}</div>` : "",
+    pedido.observacao ? `<div class="obs">OBS DO PEDIDO: ${escaparHtml(pedido.observacao)}</div>` : "",
     externo && dados?.codigo_coleta ? `<div><b>Cód. coleta: ${escaparHtml(dados.codigo_coleta)}</b></div>` : "",
     externo && pedido.origem === "99food" && dados?.pedido_externo ? `<div>ID 99Food: ${escaparHtml(dados.pedido_externo)}</div>` : "",
     externo && dados?.localizador ? `<div><b>Localizador: ${escaparHtml(dados.localizador)}</b></div>` : "",

@@ -67,7 +67,7 @@ export function LoginClient({ lojaAberta, loja }: { lojaAberta: boolean; loja: L
   }
 
   return (
-    <TelaConta loja={loja} titulo="Entre em sua conta" subtitulo="Acesse seus pedidos e finalize sua compra." voltar={loja ? `/l/${loja.slug}/cardapio` : "/"}>
+    <TelaConta loja={loja} titulo="Entre em sua conta" voltar={loja ? `/l/${loja.slug}/cardapio` : "/"}>
       {!lojaAberta && (
         <p role="status" className="mb-4 rounded-mv bg-sit-erro-suave px-3 py-2.5 text-[0.85rem] font-bold text-sit-erro">
           A loja está fechada agora. Você ainda pode entrar e ver seus pedidos.

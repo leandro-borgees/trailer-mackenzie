@@ -164,7 +164,7 @@ export function ProdutoDetalhe({
       {produto.desconto_percentual && <span className="text-[0.9rem] font-medium text-ink-soft line-through">{formatMoney(precoCheio)}</span>}
       {formatMoney(precoBase)}
       {produto.desconto_percentual && (
-        <span className="rounded-md bg-acao-suave px-2 py-0.5 text-[0.75rem] text-acao">-{Math.round(produto.desconto_percentual)}%</span>
+        <span className="rounded-md bg-mostarda px-2 py-0.5 text-[0.8rem] font-extrabold text-navy">Oferta -{Math.round(produto.desconto_percentual)}%</span>
       )}
     </p>
   );

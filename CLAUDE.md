@@ -818,3 +818,8 @@ Vale para cliente e painel. Sem biblioteca de animação: CSS em `globals.css` (
 - A abertura do app dura cerca de 2,2 s (dono pediu 1 s a mais em 27/12).
 - **Não testado:** Android real (gestos e vibração só com toque simulado), loja sem nenhuma foto, toques muito rápidos, pagamento real com as telas novas.
 
+
+## Ajustes no cardápio e pagamento (27/12/2026)
+- Sem selo do Mercado Pago e sem frases de apoio sob as opções (o dono acha que polui: não voltar a pôr). Cartão online tem desenho próprio em `IconePagamento`.
+- Observação do pedido inteiro: `pedidos.observacao` (migration `2027-01-14`, aplicada), gravada por `/api/pagamento/criar`; aparece no painel, na comanda e no acompanhamento. Não testada com pedido real.
+- Item em oferta no cardápio: moldura e selo mostarda (`.mv-oferta`).

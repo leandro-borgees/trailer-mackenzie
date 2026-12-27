@@ -626,6 +626,12 @@ span.mv-troca { display: inline-block; }
   100% { opacity: 0; transform: translate(calc(var(--x) * 1.25), calc(var(--y) + 240px)) rotate(var(--g)); }
 }
 
+/* item em oferta: moldura mostarda, fundo quente e selo sobre a foto */
+.mv-oferta { border: 2px solid var(--color-mostarda); background: color-mix(in srgb, var(--color-mostarda) 14%, #fff); box-shadow: 0 8px 20px color-mix(in srgb, var(--color-mostarda) 34%, transparent); }
+.mv-selo-oferta { position: absolute; top: 0.4rem; left: 0.4rem; z-index: 1; overflow: hidden; border-radius: 999px; background: var(--color-mostarda); color: #2a1a10; padding: 0.2rem 0.65rem; font: 800 0.95rem/1.3 var(--font-display); box-shadow: 0 3px 10px rgba(42, 26, 16, 0.35); }
+.mv-selo-oferta::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.7) 50%, transparent 65%); translate: -120% 0; animation: mv-lampejo 3.2s ease-in-out infinite; }
+@keyframes mv-lampejo { 55%, 100% { translate: 120% 0; } }
+
 /* abertura: só no app instalado */
 .mv-abertura { display: none; }
 @media (display-mode: standalone) and (prefers-reduced-motion: no-preference) {
@@ -640,7 +646,7 @@ span.mv-troca { display: inline-block; }
 @keyframes mv-abertura-some { to { clip-path: circle(0% at 50% 50%); visibility: hidden; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .mv-marca-chega, .mv-brilho, .mv-capa img, .mv-blocos *, .mv-conta *, .mv-cartao-conta, .mv-feito, .mv-feito *, .mv-carregando *, .mv-cena *, .mv-pulsa, .mv-enche, .mv-chega, .mv-cascata > * { animation: none !important; }
+  .mv-selo-oferta::after, .mv-marca-chega, .mv-brilho, .mv-capa img, .mv-blocos *, .mv-conta *, .mv-cartao-conta, .mv-feito, .mv-feito *, .mv-carregando *, .mv-cena *, .mv-pulsa, .mv-enche, .mv-chega, .mv-cascata > * { animation: none !important; }
   .mv-barra-bola { transition: none !important; }
   *, *::before, *::after { animation-delay: 0s !important; }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }

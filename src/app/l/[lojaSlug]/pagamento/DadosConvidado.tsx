@@ -45,7 +45,6 @@ export function DadosConvidado({ onEnviar, onEntrar }: { onEnviar: (d: Convidado
         className="max-h-[92dvh] w-full overflow-y-auto rounded-t-[22px] bg-card px-6 pt-6 pb-[calc(20px+env(safe-area-inset-bottom))] lg:rounded-[22px]"
       >
         <h2 id="convidado-titulo" className="font-display text-xl font-bold">Seus dados</h2>
-        <p className="mt-1 text-[0.85rem] text-ink-soft">Não precisa criar conta.</p>
         <div className="mt-4 space-y-3">
           {campo("convidado-nome", "Nome", { value: nome, onChange: (e) => setNome(e.target.value), autoComplete: "name", maxLength: 80 })}
           {campo("convidado-celular", <span className="flex items-center gap-1.5"><ChannelLogo origem="whatsapp" altura={16} />WhatsApp</span>, { type: "tel", value: celular, onChange: (e) => setCelular(formatarCelular(e.target.value)), autoComplete: "tel", placeholder: "(11) 99999-9999" })}

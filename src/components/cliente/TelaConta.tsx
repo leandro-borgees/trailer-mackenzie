@@ -6,13 +6,14 @@ import { ArrowLeft } from "lucide-react";
 import { MarcaLoja } from "@/components/cliente/Marca";
 import { PasswordInput } from "@/components/marketing/PasswordInput";
 import { AuthShell, linkConta, tituloConta } from "@/components/ui/AuthShell";
+import { cn } from "@/lib/cn";
 import { Input } from "@/components/ui/shadcn/input";
 import { derivarTema, temaCssVars } from "@/lib/loja/cores";
 import type { Loja } from "@/lib/types";
 
 /** Moldura de entrar e criar conta do cliente: a mesma das telas de conta, com a
  * loja (marca e cor dela) e o "voltar" dentro do cartão. */
-export function TelaConta({ loja, titulo, subtitulo, voltar, children }: { loja: Loja | null; titulo: string; subtitulo: string; voltar: string; children: ReactNode }) {
+export function TelaConta({ loja, titulo, voltar, children }: { loja: Loja | null; titulo: string; voltar: string; children: ReactNode }) {
   const estilo = temaCssVars(derivarTema(loja?.cor_primaria ?? "#4a2c1d")) as CSSProperties;
   return (
     <AuthShell>
@@ -26,8 +27,7 @@ export function TelaConta({ loja, titulo, subtitulo, voltar, children }: { loja:
             <p className="min-w-0 truncate font-extrabold">{loja.nome}</p>
           </div>
         )}
-        <h1 className={tituloConta}>{titulo}</h1>
-        <p className="mt-2 mb-6 text-admin-muted-foreground">{subtitulo}</p>
+        <h1 className={cn(tituloConta, "mb-6")}>{titulo}</h1>
         {children}
       </div>
     </AuthShell>

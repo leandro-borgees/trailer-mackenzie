@@ -79,7 +79,7 @@ export function PerfilClient({
   return (
     <LojaShell>
       <div className="mx-auto max-w-[640px] pb-24 lg:max-w-[1120px] lg:pb-10">
-        <TituloPagina titulo="Meu perfil" apoio={convidado ? `Você está pedindo sem conta em ${loja.nome}` : `Sua conta em ${loja.nome}`} voltar={href("/cardapio")} />
+        <TituloPagina titulo="Meu perfil" apoio={convidado ? `Você está pedindo sem conta em ${loja.nome}` : undefined} voltar={href("/cardapio")} />
 
         <div className="mv-cascata flex flex-col gap-3 px-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 lg:px-6">
           {fidelidade && <CartaoFidelidade progresso={fidelidade} className="lg:col-span-2" />}

@@ -414,10 +414,11 @@ function ProdutoCard({
     />
   );
 
+  const oferta = !!p.desconto_percentual && p.disponivel_hoje;
   return (
     <article
       style={{ animationDelay: `${Math.min(ordem, 5) * 45}ms` }}
-      className={cn(cartao, "mv-cartao relative min-w-0 content-start gap-x-3 gap-y-1.5 p-3 shadow-(--mv-sombra) transition-[scale] active:scale-[0.98] md:flex md:flex-col md:gap-2", comFotos ? "flex flex-col rounded-2xl p-2.5 md:rounded-mv md:p-3" : "grid grid-cols-[minmax(0,1fr)_auto]", !p.disponivel_hoje && "bg-bege")}>
+      className={cn(cartao, "mv-cartao relative min-w-0 content-start gap-x-3 gap-y-1.5 p-3 shadow-(--mv-sombra) transition-[scale] active:scale-[0.98] md:flex md:flex-col md:gap-2", comFotos ? "flex flex-col rounded-2xl p-2.5 md:rounded-mv md:p-3" : "grid grid-cols-[minmax(0,1fr)_auto]", !p.disponivel_hoje && "bg-bege", oferta && "mv-oferta")}>
       {!foto && comFotos && (
         <div aria-hidden className="mv-sem-foto grid aspect-square w-full place-items-center rounded-xl bg-bege text-ink-soft md:aspect-[5/4] md:rounded-lg">
           <Utensils className="size-7 opacity-50" />
@@ -426,6 +427,7 @@ function ProdutoCard({
       {foto && (
         <div className="mv-foto-cartao relative aspect-square w-full overflow-hidden rounded-xl bg-bege md:aspect-[5/4] md:rounded-lg">
           <Image src={foto} alt="" fill priority={prioridade} sizes={largo ? "(min-width: 768px) 260px, 100vw" : "(min-width: 768px) 260px, 50vw"} className="object-cover" onError={() => setQuebrou(true)} />
+          {oferta && <span className="mv-selo-oferta">-{Math.round(p.desconto_percentual!)}%</span>}
         </div>
       )}
       <h3 className="col-start-1 text-[0.95rem] leading-snug font-extrabold break-words md:text-[0.95rem]">
@@ -439,7 +441,8 @@ function ProdutoCard({
         {temTamanhos && <span className="text-[0.75rem] font-medium text-ink-soft">a partir de</span>}
         {p.desconto_percentual && <span className="text-[0.8rem] font-medium text-ink-soft line-through">{formatMoney(precoCheio)}</span>}
         {formatMoney(precoExibido)}
-        {p.desconto_percentual && (
+        {/* sem foto na tela, o selo vai junto do preço */}
+        {p.desconto_percentual && !(foto && oferta) && (
           <span className="rounded-md bg-mostarda px-1.5 py-0.5 text-xs text-navy">-{Math.round(p.desconto_percentual)}%</span>
         )}
         {!p.disponivel_hoje && <span className="text-[0.75rem] text-red">Indisponível hoje</span>}

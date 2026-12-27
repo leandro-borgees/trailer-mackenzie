@@ -278,6 +278,7 @@ export function PedidoTrackingView({
                   <span className="flex-none">{formatMoney(item.preco_no_momento * item.quantidade)}</span>
                 </div>
               ))}
+              {pedido.observacao && <p className="border-b border-line py-3 text-[0.85rem] break-words text-ink-soft">Sua observação: {pedido.observacao}</p>}
               {taxaEntrega > 0 && (
                 <div className={linha}>
                   <span>Taxa de entrega</span>

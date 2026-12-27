@@ -117,6 +117,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
   const [avisoLoginVisivel, setAvisoLoginVisivel] = useState(false);
   const [pedirDados, setPedirDados] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  const [obs, setObs] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [pix, setPix] = useState<PixEmAndamento | null>(null);
   const [copiado, setCopiado] = useState(false);
@@ -378,6 +379,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
         opcoes: (i.opcoes ?? []).map((o) => ({ opcao_id: o.id, quantidade: o.quantidade })),
       })),
       entrega: selecao.modo === "entrega" && selecao.payload ? { ...selecao.payload, taxaVista: selecao.taxa } : undefined,
+      observacao: obs.trim() || undefined,
       totalVisto: totalFinal,
     };
     const assinatura = JSON.stringify(pedidoBase);
@@ -632,6 +634,19 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
           {cupom.codigo ? `O cupom ${cupom.codigo}` : `Seu cupom de ${formatMoney(cupom.valor)}`} vale a partir de {formatMoney(cupom.minimo)} em itens fora de promoção.
         </p>
       )}
+      {resumo && (
+        <label className="mb-3 block text-[0.9rem] font-extrabold">
+          Observação do pedido
+          <textarea
+            value={obs}
+            onChange={(e) => setObs(e.target.value)}
+            maxLength={300}
+            rows={2}
+            placeholder="Ex.: sem talheres, me avise ao ficar pronto (opcional)"
+            className="mt-1.5 block w-full resize-y rounded-mv border border-line bg-card px-3 py-2.5 text-[0.95rem] font-normal"
+          />
+        </label>
+      )}
       {resumo && <CampoCupom lojaId={lojaId} aplicado={cupomCodigo} onChange={setCupomCodigo} />}
       <p className="flex justify-between text-[1.15rem] font-extrabold">
         <span>Total</span>
@@ -660,7 +675,6 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
           }
         />
 
-        {!vazio && <p className="-mt-1 px-4 pb-3 text-[0.9rem] text-ink-soft lg:px-6">Confira os dados antes de pagar.</p>}
 
         {avisos.length > 0 && (
           <div role="alert" className="mx-4 mb-3 rounded-mv bg-sit-pendente-suave px-4 py-3 text-[0.9rem] font-bold text-sit-pendente lg:mx-6">
@@ -738,17 +752,10 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
               <div className={cn(painel, "p-4")}>
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
                   <h2 className="font-display text-[1.1rem]">Forma de pagamento</h2>
-                  {online && (
-                    <span className="inline-flex items-center gap-1.5 rounded-md border border-line bg-white px-2 py-1 text-xs font-bold text-dark">
-                      {/* eslint-disable-next-line @next/next/no-img-element -- logo local pequena */}
-                      <img src="/pagamentos/mercadopago.svg" alt="" className="h-5 w-5" />
-                      Mercado Pago
-                    </span>
-                  )}
                 </div>
                 <div role="radiogroup" aria-label="Forma de pagamento">
                   {[
-                    { titulo: "Pagar agora", opcoes: online ? ([{ id: "pix", titulo: "Pix", sub: "confirma na hora" }, { id: "cartao", titulo: "Cartão", sub: "de crédito" }] as const) : [] },
+                    { titulo: "Pagar agora", opcoes: online ? ([{ id: "pix", titulo: "Pix" }, { id: "cartao", titulo: "Crédito" }] as const) : [] },
                     { titulo: `Pagar ${quando}`, opcoes: FORMAS_NA_ENTREGA.filter((f) => naEntrega.formas.includes(f.id)) },
                   ]
                     .filter((g) => g.opcoes.length > 0)
@@ -772,7 +779,6 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
                               <IconePagamento forma={o.id} />
                               <span className="min-w-0">
                                 <span className="block text-[0.95rem] font-extrabold">{o.titulo}</span>
-                                <span className="block text-[0.78rem] text-ink-soft">{o.sub}</span>
                               </span>
                             </button>
                           ))}

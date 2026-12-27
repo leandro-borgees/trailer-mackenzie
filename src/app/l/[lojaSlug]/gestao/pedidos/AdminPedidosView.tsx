@@ -648,10 +648,10 @@ export function AdminPedidosView({
               </li>
             ))}
           </ul>
-          {(col === "novos" || col === "preparo") && p.origem_dados?.observacoes && (
+          {(col === "novos" || col === "preparo") && (p.observacao || p.origem_dados?.observacoes) && (
             <p className="mt-1 flex items-start gap-1.5 rounded-md bg-sit-pendente-suave px-2 py-1 text-xs font-semibold text-sit-pendente">
               <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
-              <span className="min-w-0 break-words">{p.origem_dados.observacoes}</span>
+              <span className="min-w-0 break-words">{p.observacao || p.origem_dados?.observacoes}</span>
             </p>
           )}
 

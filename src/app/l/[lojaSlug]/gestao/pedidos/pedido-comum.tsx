@@ -194,6 +194,12 @@ export function DetalhePedidoCorpo({
             </li>
           ))}
         </ul>
+        {pedido.observacao && (
+          <p className="flex items-start gap-2 rounded-lg bg-sit-pendente-suave px-4 py-3 text-sm font-semibold text-sit-pendente">
+            <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+            <span className="min-w-0 break-words">{pedido.observacao}</span>
+          </p>
+        )}
         {externo && dados?.observacoes && (
           <p className="flex items-start gap-2 rounded-lg bg-sit-pendente-suave px-4 py-3 text-sm font-semibold text-sit-pendente">
             <AlertTriangle className="mt-0.5 size-4 shrink-0" />

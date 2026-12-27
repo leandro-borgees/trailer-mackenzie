@@ -23,6 +23,19 @@ export function IconePagamento({ forma, className }: { forma: Forma; className?:
         <img src={logo} alt="" className={cn("max-h-full max-w-full object-contain", forma === "ticket" && "scale-125")} />
       </span>
     );
+  // cartão online: um cartão desenhado, com o mesmo peso visual do logo do Pix
+  if (forma === "cartao")
+    return (
+      <span aria-hidden className={cn("flex h-9 w-11 flex-none items-center justify-center", className)}>
+        <svg viewBox="0 0 44 30" className="h-full w-full drop-shadow-sm">
+          <rect width="44" height="30" rx="5" fill="var(--color-navy)" />
+          <path d="M44 9C33 12 27 22 26 30h13a5 5 0 0 0 5-5Z" fill="var(--color-mostarda)" opacity="0.35" />
+          <rect x="5" y="8" width="10" height="7.5" rx="1.8" fill="var(--color-mostarda)" />
+          <path d="M5 22h3.5M11 22h3.5M17 22h3.5M23 22h3.5" stroke="#fff" strokeWidth="2" strokeLinecap="round" />
+          <path d="M20 8.5q3 3.2 0 6.4M23.5 7q4.6 4.7 0 9.4" stroke="#fff" strokeWidth="1.4" strokeLinecap="round" fill="none" opacity="0.8" />
+        </svg>
+      </span>
+    );
   return (
     <span aria-hidden className={cn("flex h-9 w-11 flex-none flex-col items-center justify-center rounded-lg bg-acao-suave text-navy", className)}>
         <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">

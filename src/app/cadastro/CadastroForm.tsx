@@ -73,7 +73,7 @@ export function CadastroForm({ loja }: { loja: Loja | null }) {
   }
 
   return (
-    <TelaConta loja={loja} titulo="Crie sua conta" subtitulo="Informe seus dados para fazer pedidos." voltar={`/login${comLojaENext(loja?.slug, proximo)}`}>
+    <TelaConta loja={loja} titulo="Crie sua conta" voltar={`/login${comLojaENext(loja?.slug, proximo)}`}>
       <form onSubmit={handleSubmit} noValidate>
         <BackendNotice />
         <CampoConta label="Nome" id="nome" value={nome} onChange={setNome} autoComplete="given-name" />
