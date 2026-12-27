@@ -1,0 +1,53 @@
+# Análise da Meta: anúncios (TeiFood)
+
+## 1. Falta você fazer
+- [ ] Ter uma **Página do Facebook** e uma **conta de anúncios** com forma de pagamento (pode ser do seu perfil).
+- [ ] Vercel > projeto > Settings > Environment Variables: `META_APP_SECRET` = chave secreta do app (developers.facebook.com > app > Configurações do app > Básico > Mostrar). Não mandar no chat. Depois, publicar de novo.
+
+## 2. Testes (loja-teste > Marketing > Anúncios)
+- [ ] Conectar conta de anúncios (aceitar as 4 permissões).
+- [ ] Escolher conta e Página.
+- [ ] Criar anúncio pausado (produto com foto).
+- [ ] Conferir no Gerenciador de Anúncios: campanha, raio, orçamento total, link.
+- [ ] Resultado (zerado vale).
+- [ ] Ativar e pausar em seguida (gasta centavos; só se quiser mostrar no vídeo).
+- [ ] Desconectar e conectar de novo.
+
+As chamadas contam como teste das permissões; o painel da Meta pode levar até um dia pra marcar.
+
+## 3. Vídeo (tela inteira, sem cortes, legendas em inglês)
+| Cena | Legenda |
+|---|---|
+| Entrar no painel da loja | Store owner signs in to TeiFood, a food ordering platform |
+| Marketing > Anúncios > Conectar | The owner connects their own ad account |
+| Janela da Meta, permissões visíveis | Facebook Login for Business, permissions requested |
+| Escolher conta e Página | ads_read lists ad accounts, pages_show_list lists Pages |
+| Preencher e criar pausado | ads_management creates campaign, ad set and ad, all PAUSED |
+| Mostrar no Gerenciador de Anúncios | The same objects in Ads Manager |
+| Ativar, ler o aviso, confirmar | Nothing runs without explicit confirmation of the maximum spend |
+| Resultado | ads_read shows spend, reach and clicks |
+| Pausar e Desconectar | The owner can pause and disconnect at any time |
+
+## 4. Textos pra colar na análise
+**ads_management** — TeiFood is an ordering platform for small restaurants. The store owner connects their own ad account and creates a local ad for one menu item. We create the campaign, ad set, creative and ad in PAUSED status, with a total (lifetime) budget and a radius around the store. It only runs after the owner confirms the maximum spend, and can be paused at any time.
+
+**ads_read** — Used to list the ad accounts the owner can use and to show spend, reach, impressions and clicks of the ads created in TeiFood.
+
+**pages_show_list** — Used to list the Pages the owner manages, so they choose which Page the ad is published under.
+
+**pages_read_engagement** — Used to read the name of the chosen Page and use it as the identity of the ad.
+
+**Instruções pro analista** — 1) Sign in at https://teifood.com.br/mesaviva/entrar with the test account. 2) Open Marketing > Anúncios. 3) Connect an ad account. 4) Choose ad account and Page. 5) Create the ad (paused). 6) Activate (confirmation shows the maximum spend), pause, disconnect.
+
+Conta de teste do analista: só na `loja-teste`; a senha é você que digita no formulário.
+
+## 5. Tratamento de dados (conferir antes de marcar)
+- Guardamos: token de acesso, id e nome da conta e da Página, ids das campanhas. Sem dados de quem vê o anúncio.
+- Onde: Supabase (banco) e Vercel (servidor), operadores nossos. Sem venda nem compartilhamento pra publicidade.
+- Exclusão: botão Desconectar e https://teifood.com.br/empresa/exclusao-de-dados
+
+## 6. Antes de enviar
+- [ ] Tirar do rascunho: itens do Instagram e "Marketing API Access Tier" (exige 500 chamadas; fica pra 2ª rodada, e até lá o volume é limitado).
+- [ ] Conferir os "Requisitos" de `pages_show_list` e `pages_read_engagement` (ainda não abri).
+- [ ] Os itens do WhatsApp aparecem como renovação: deixar.
+- [ ] Me pedir a lista final de permissões antes de clicar em enviar.
