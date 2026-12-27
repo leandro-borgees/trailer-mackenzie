@@ -118,7 +118,7 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
         <section id="fim" className="mv-navy relative isolate mx-3 overflow-hidden rounded-[32px] bg-navy text-white">
           {/* no celular a foto vem inteira em cima; no computador fica atrás, escurecida do lado do texto */}
           <Image src={balcao} alt="Atendente entregando a sacola do pedido no balcão à noite" sizes="(min-width: 1024px) 1400px, 100vw" className="aspect-[16/10] w-full object-cover object-[55%_50%] lg:absolute lg:inset-0 lg:-z-20 lg:aspect-auto lg:h-full" />
-          <div aria-hidden className="absolute inset-0 -z-10 hidden bg-linear-to-r from-navy via-navy/85 to-navy/10 lg:block" />
+          <div aria-hidden className="absolute inset-0 -z-10 hidden bg-linear-to-r from-navy from-25% via-navy/70 via-45% to-transparent to-75% lg:block" />
           <div className={cn(wrap, "px-5 py-12 text-center sm:px-10 lg:py-24 lg:text-left")}>
             <h2 className={cn(h2, "mx-auto max-w-md lg:mx-0")}>Quer ver na sua loja?</h2>
             <p className="mx-auto mt-4 max-w-md text-white/85 lg:mx-0">Para lanchonete, hamburgueria, pizzaria, food truck e restaurante.</p>

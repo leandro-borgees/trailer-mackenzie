@@ -52,11 +52,11 @@ export function Hero() {
         </div>
 
         {/* no computador a conversa e a comanda ficam por cima da foto; antes disso, uma coisa embaixo da outra */}
-        <div className="relative mx-auto grid w-full max-w-xl min-w-0 gap-4 sm:grid-cols-2 sm:items-start lg:block lg:max-w-none lg:pb-24">
+        <div className="relative mx-auto grid w-full max-w-xl min-w-0 gap-4 sm:grid-cols-2 sm:items-start lg:block lg:max-w-none lg:pb-72">
           <figure className="relative overflow-hidden rounded-3xl shadow-site sm:col-span-2 lg:ml-20">
             <Image src={chapa} alt="Chapeiro montando lanches na chapa durante o serviço" priority sizes="(min-width: 1024px) 560px, 100vw" className="aspect-[5/4] w-full object-cover" />
           </figure>
-          <Conversa rotulo="Exemplo de pedido pelo WhatsApp" dia="HOJE" campo={false} className="hidden sm:block lg:absolute lg:bottom-0 lg:left-0 lg:w-[270px]">
+          <Conversa rotulo="Exemplo de pedido pelo WhatsApp" dia="HOJE" campo={false} className="mx-auto max-w-[300px] sm:mx-0 lg:absolute lg:bottom-0 lg:left-0 lg:w-[232px] xl:w-[260px]">
             <Fala de="cliente" hora="19:42" className="!text-[13px]">
               boa noite! {pedido.qtd} desse aí, {pedido.obs} pfv
             </Fala>
@@ -67,7 +67,7 @@ export function Hero() {
               pix, já paguei
             </Fala>
           </Conversa>
-          <Comanda className="mx-auto w-full max-w-[300px] sm:mt-2 lg:absolute lg:right-0 lg:bottom-0 lg:mt-0 lg:w-[250px] lg:rotate-2" />
+          <Comanda className="mx-auto w-full max-w-[300px] sm:mt-2 lg:absolute lg:right-0 lg:bottom-0 lg:mt-0 lg:w-[212px] lg:rotate-2 xl:w-[240px]" />
         </div>
       </div>
     </section>

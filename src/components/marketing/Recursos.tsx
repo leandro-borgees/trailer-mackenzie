@@ -92,8 +92,8 @@ function Bloco({ titulo, resumo, itens, children, invertido, link }: { titulo: s
 
 const fila: { num: string; nome: string; canal: Canal; itens: string; total: string; tempo: string; situacao: "Novo" | "Em preparo" | "Pronto"; obs?: string; acao?: string }[] = [
   { num: pedido.numero, nome: pedido.cliente, canal: "whatsapp", itens: `${pedido.qtd}× ${pedido.item} · entrega`, obs: pedido.obs, total: pedido.total, tempo: "2 min", situacao: "Novo" },
-  { num: "#1042", nome: "Carlos E.", canal: "ifood", itens: "1× Smash Duplo + fritas · entrega", total: "R$ 46,80", tempo: "11 min", situacao: "Em preparo", acao: "Marcar pronto" },
-  { num: "#1041", nome: "Juliana S.", canal: "balcao", itens: "3× Smash Duplo · retirada", total: "R$ 89,70", tempo: "8 min", situacao: "Em preparo", acao: "Marcar pronto" },
+  { num: "#1042", nome: "Carlos E.", canal: "ifood", itens: "1× Smash Duplo + fritas · entrega", total: "R$ 51,80", tempo: "8 min", situacao: "Em preparo", acao: "Marcar pronto" },
+  { num: "#1041", nome: "Juliana S.", canal: "balcao", itens: "3× Smash Duplo · retirada", total: "R$ 89,70", tempo: "11 min", situacao: "Em preparo", acao: "Marcar pronto" },
   { num: "#1040", nome: "Pedro H.", canal: "food99", itens: "1× Burger Bacon + milkshake · entrega", total: "R$ 48,80", tempo: "18 min", situacao: "Pronto", acao: "Despachar" },
   { num: "#1039", nome: "Ana P.", canal: "cardapio", itens: "1× Burger Bacon · retirada", total: "R$ 24,90", tempo: "19 min", situacao: "Pronto", acao: "Concluir" },
 ];

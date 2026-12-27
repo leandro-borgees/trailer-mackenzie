@@ -1,6 +1,6 @@
 // O pedido inteiro pelo WhatsApp: a conversa, a comanda que sai dela e os quatro momentos.
 import Image from "next/image";
-import { Check, Copy } from "lucide-react";
+import { Check, Copy, CheckCheck } from "lucide-react";
 import { Comanda } from "./Comanda";
 import { AoAparecer } from "./Pecas";
 import { Logo } from "./Vitrine";
@@ -45,7 +45,9 @@ export function Atendente() {
               <p className="px-1.5 pt-1 text-[15px] leading-[1.4] text-navy">
                 <span className="sr-only">Cliente: </span>boa noite! {pedido.qtd} desse aí, {pedido.obs} pfv
               </p>
-              <p className="flex justify-end px-1.5 text-[11px] text-admin-muted-foreground">19:42</p>
+              <p className="flex items-center justify-end gap-1 px-1.5 text-[11px] text-admin-muted-foreground">
+                19:42 <CheckCheck aria-hidden className="size-4 text-zap-check" />
+              </p>
             </li>
             <Fala de="loja" hora="19:42">
               Boa noite! Anotei: <b>{pedido.qtd}× {pedido.item}</b>, {pedido.obs}. Entrega ou retirada?
