@@ -289,7 +289,7 @@ export function EntregaSelecao({
       {modo === "retirada" && retirada && <p className="mt-3 text-[0.85rem] text-ink-soft">{retirada}</p>}
 
       {modo === "entrega" && (
-        <div className="mt-4 flex flex-col gap-3">
+        <div className="mv-cascata mt-4 flex flex-col gap-3">
           {salvos && salvos.length > 0 && (
             <div role="radiogroup" aria-label="Seus endereços" className="flex flex-col gap-2">
               {salvos.map((e) => (

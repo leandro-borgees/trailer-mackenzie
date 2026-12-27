@@ -54,7 +54,7 @@ export function AuthShell({ children, nav = false }: { children: ReactNode; nav?
             </ul>
           </aside>
         )}
-        <div className="w-full max-w-[460px] min-w-0 rounded-2xl border border-admin-border bg-admin-card p-[22px] shadow-(--mv-sombra) sm:p-[30px]">
+        <div className="mv-cartao-conta w-full max-w-[460px] min-w-0 rounded-2xl border border-admin-border bg-admin-card p-[22px] shadow-(--mv-sombra) sm:p-[30px]">
           {children}
         </div>
       </main>

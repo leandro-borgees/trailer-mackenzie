@@ -8,6 +8,7 @@ interface ToastAtivo {
   id: number;
   texto: string;
   tipo: "sucesso" | "erro";
+  saindo?: boolean;
 }
 
 interface ToastContextValue {
@@ -25,7 +26,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const mostrarToast = useCallback((texto: string, tipo: "sucesso" | "erro" = "sucesso") => {
     clearTimeout(timeoutRef.current);
     setToast({ id: Date.now(), texto, tipo });
-    timeoutRef.current = setTimeout(() => setToast(null), DURACAO_MS);
+    timeoutRef.current = setTimeout(() => {
+      setToast((t) => t && { ...t, saindo: true });
+      timeoutRef.current = setTimeout(() => setToast(null), 220);
+    }, DURACAO_MS);
   }, []);
 
   return (
@@ -36,8 +40,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           key={toast.id}
           role="status"
           aria-live="polite"
-          className="animate-rise fixed inset-x-0 top-[calc(16px+env(safe-area-inset-top))] z-50 mx-auto flex max-w-[430px] justify-center px-5"
-          style={{ animationDuration: "0.35s" }}
+          data-saindo={toast.saindo || undefined}
+          className="mv-aviso fixed inset-x-0 top-[calc(16px+env(safe-area-inset-top))] z-50 mx-auto flex max-w-[430px] justify-center px-5"
         >
           <div
             className={cn(

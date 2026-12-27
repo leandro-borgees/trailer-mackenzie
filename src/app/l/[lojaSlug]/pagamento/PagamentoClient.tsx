@@ -28,6 +28,7 @@ import { BrickPagamento, type ClienteMercadoPago } from "./BrickPagamento";
 import { LoadingDots } from "@/components/ui/LoadingDots";
 import { EntregaSelecao, SELECAO_RETIRADA, type SelecaoEntrega } from "./EntregaSelecao";
 import { CampoCupom } from "./CampoCupom";
+import { Folha } from "@/components/app/Folha";
 import { DadosConvidado, type Convidado } from "./DadosConvidado";
 import { IconePagamento } from "@/components/cliente/IconePagamento";
 import { ehFormaNaEntrega, FORMAS_NA_ENTREGA, type ConfigNaEntrega, type FormaNaEntrega } from "@/lib/pagamento/na-entrega";
@@ -232,7 +233,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
             // senão o cliente fica diante de uma cobrança que já pagou.
             if (payload.new.status === "recebido" || payload.new.status === "em_preparo" || payload.new.estoque_pendente_em) {
               aplicarPago(payload.new as Parameters<typeof aplicarPago>[0]);
-              router.push(href(`/pedido/${pix.pedidoId}?novo=1`));
+              router.push(href(`/pedido/${pix.pedidoId}?novo=1`), { transitionTypes: ["mv-frente"] });
             }
           },
         )
@@ -357,13 +358,13 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
     }
     if (modoDemo && ehFormaNaEntrega(payload.metodo)) {
       limpar();
-      router.push(href("/pedido/a9999999?novo=1"));
+      router.push(href("/pedido/a9999999?novo=1"), { transitionTypes: ["mv-frente"] });
       return;
     }
     if (!isSupabaseConfigured) {
       const pedido = criarPedido(itens);
       limpar();
-      router.push(href(`/pedido/${pedido.id}?novo=1`));
+      router.push(href(`/pedido/${pedido.id}?novo=1`), { transitionTypes: ["mv-frente"] });
       return;
     }
 
@@ -393,7 +394,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
       }
       if (r.ok && (d.estado === "pago" || d.estado === "confirmando")) {
         if (d.estado === "pago") aplicarPago({ id: anterior.id, status: "em_preparo" });
-        router.push(href(`/pedido/${anterior.id}`));
+        router.push(href(`/pedido/${anterior.id}`), { transitionTypes: ["mv-frente"] });
         return;
       }
       if (!r.ok && !d.refazer && r.status !== 404) throw new Error(d.error ?? "Não deu pra conferir o Pix anterior. Nada foi cobrado. Tente de novo.");
@@ -446,7 +447,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
     }
     if (dados.resultado.tipo === "na_entrega") {
       limpar();
-      router.push(href(`/pedido/${dados.pedidoId}?novo=1`));
+      router.push(href(`/pedido/${dados.pedidoId}?novo=1`), { transitionTypes: ["mv-frente"] });
       return;
     }
     if (dados.resultado.status === "recusado") {
@@ -454,7 +455,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
     }
 
     limpar();
-    router.push(href(`/pedido/${dados.pedidoId}?novo=1`));
+    router.push(href(`/pedido/${dados.pedidoId}?novo=1`), { transitionTypes: ["mv-frente"] });
   }
 
   // onSubmit do Payment Brick do Mercado Pago — o widget já cuidou de
@@ -537,7 +538,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
 
           <section aria-labelledby="pix-titulo" className={cn(painel, "mt-4 p-4 lg:p-5")}>
             <h2 id="pix-titulo" className="font-display text-[1.1rem]">Copie o código Pix</h2>
-            <div className="mt-4 lg:grid lg:grid-cols-[256px_minmax(0,1fr)] lg:items-start lg:gap-8">
+            <div className="mv-cascata mt-4 lg:grid lg:grid-cols-[256px_minmax(0,1fr)] lg:items-start lg:gap-8">
               <div className="mx-auto flex h-64 w-64 items-center justify-center rounded-mv border border-line bg-card p-3">
                 {pix.qrCodeImagemUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element -- vem como data URL do gateway, não é asset local.
@@ -634,7 +635,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
       {resumo && <CampoCupom lojaId={lojaId} aplicado={cupomCodigo} onChange={setCupomCodigo} />}
       <p className="flex justify-between text-[1.15rem] font-extrabold">
         <span>Total</span>
-        <span>{formatMoney(totalFinal)}</span>
+        <span key={totalFinal} className="mv-troca">{formatMoney(totalFinal)}</span>
       </p>
       {!resumo && (
         <p className="mt-1 text-[0.82rem] text-ink-soft">
@@ -866,11 +867,11 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
                             : `Continuar · ${formatMoney(totalFinal)}`}
                     </button>
                   ) : formaNaEntrega ? (
-                    <button type="button" onClick={pedirNaEntrega} disabled={enviando || !selecao.pronta || !aberta || trocoInvalido || acimaDoMaximo} className={botaoPagar}>
+                    <button type="button" onClick={pedirNaEntrega} aria-busy={enviando} disabled={enviando || !selecao.pronta || !aberta || trocoInvalido || acimaDoMaximo} className={botaoPagar}>
                       {enviando ? "Enviando..." : `Fazer pedido · ${formatMoney(totalFinal)}`}
                     </button>
                   ) : (
-                    <button type="button" onClick={pagarPixMercadoPago} disabled={enviando || !selecao.pronta || !aberta} className={botaoPagar}>
+                    <button type="button" onClick={pagarPixMercadoPago} aria-busy={enviando} disabled={enviando || !selecao.pronta || !aberta} className={botaoPagar}>
                       {enviando ? "Gerando Pix..." : `Gerar Pix · ${formatMoney(totalFinal)}`}
                     </button>
                   )}
@@ -882,14 +883,13 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
       </div>
       {vazio && <BottomNav />}
 
-      {taxaNova !== null && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-dark/50 lg:items-center">
+      <Folha aberta={taxaNova !== null}>
           <div role="alertdialog" aria-labelledby="frete-mudou" className="w-full max-w-[480px] rounded-t-[22px] bg-card px-6 lg:rounded-[22px] pt-7 pb-[calc(28px+env(safe-area-inset-bottom))] text-center">
             <h2 id="frete-mudou" className="font-display text-xl font-bold">O valor da entrega mudou</h2>
             <p className="mt-2 text-[0.9rem] text-ink-soft">
-              A loja atualizou o frete: de {formatMoney(selecao.taxa)} para {formatMoney(taxaNova)}. Nada foi cobrado.
+              A loja atualizou o frete: de {formatMoney(selecao.taxa)} para {formatMoney(taxaNova ?? 0)}. Nada foi cobrado.
             </p>
-            <p className="mt-3 text-[1.05rem] font-extrabold text-dark">Novo total: {formatMoney(total + taxaNova - desconto)}</p>
+            <p className="mt-3 text-[1.05rem] font-extrabold text-dark">Novo total: {formatMoney(total + (taxaNova ?? 0) - desconto)}</p>
             <div className="mt-6 flex flex-col gap-2.5">
               <button
                 type="button"
@@ -907,26 +907,18 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
               </Link>
             </div>
           </div>
-        </div>
-      )}
+      </Folha>
 
-      {pedirDados && (
+      <Folha aberta={pedirDados} onFundo={() => setPedirDados(false)}>
         <DadosConvidado
           onEnviar={continuarSemConta}
           onEntrar={() => router.push(`/login?next=${encodeURIComponent(href("/pagamento"))}`)}
-          onFechar={() => setPedirDados(false)}
         />
-      )}
+      </Folha>
 
-      {avisoLoginVisivel && (
-        <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-dark/50 lg:items-center"
-          onClick={() => setAvisoLoginVisivel(false)}
-        >
+      <Folha aberta={avisoLoginVisivel} onFundo={() => setAvisoLoginVisivel(false)}>
           <div
-            className="animate-rise w-full max-w-[480px] rounded-t-[22px] bg-card px-6 lg:rounded-[22px] pt-7 pb-[calc(28px+env(safe-area-inset-bottom))] text-center"
-            style={{ animationDuration: "0.25s" }}
-            onClick={(e) => e.stopPropagation()}
+            className="w-full rounded-t-[22px] bg-card px-6 lg:rounded-[22px] pt-7 pb-[calc(28px+env(safe-area-inset-bottom))] text-center"
           >
             <span className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-bege text-dark">
               <IconUser className="h-6 w-6" />
@@ -959,8 +951,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
               </button>
             </div>
           </div>
-        </div>
-      )}
+      </Folha>
     </LojaShell>
   );
 }

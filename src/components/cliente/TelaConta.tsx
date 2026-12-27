@@ -16,7 +16,7 @@ export function TelaConta({ loja, titulo, subtitulo, voltar, children }: { loja:
   const estilo = temaCssVars(derivarTema(loja?.cor_primaria ?? "#4a2c1d")) as CSSProperties;
   return (
     <AuthShell>
-      <div style={estilo}>
+      <div style={estilo} className="mv-conta">
         <Link href={voltar} className={`${linkConta} -mt-2 mb-2 no-underline`}>
           <ArrowLeft className="size-4" /> Voltar
         </Link>

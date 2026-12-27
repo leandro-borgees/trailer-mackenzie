@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { despedir } from "@/components/app/despedir";
 import Image from "next/image";
 import { useLoja } from "@/lib/loja/loja-context";
 import type { Produto } from "@/lib/types";
@@ -19,6 +20,12 @@ export function LinhaItem({ item: i }: { item: ItemCarrinho }) {
   const [editando, setEditando] = useState<Produto | null>(null);
   const [aviso, setAviso] = useState("");
   const [buscando, setBuscando] = useState(false);
+  const linha = useRef<HTMLLIElement>(null);
+  // o item sai do carrinho na hora; a despedida é só um desenho dele, sem toque
+  function menos() {
+    if (i.quantidade === 1 && linha.current) despedir(linha.current);
+    decrementarItem(i.produto.id, i.tamanho?.nome ?? null, i.observacoes, i.opcoes);
+  }
 
   // edita com o produto de agora, não com o que ficou salvo no aparelho
   async function editar() {
@@ -39,7 +46,7 @@ export function LinhaItem({ item: i }: { item: ItemCarrinho }) {
   }
 
   return (
-    <li className="py-3.5">
+    <li ref={linha} className="py-3.5">
       <div className="flex items-start justify-between gap-3">
         {i.produto.imagem_url && (
           <div className="relative size-14 flex-none overflow-hidden rounded-lg bg-bege">
@@ -69,7 +76,7 @@ export function LinhaItem({ item: i }: { item: ItemCarrinho }) {
         lixeira
         valor={i.quantidade}
         nome={i.produto.nome}
-        onMenos={() => decrementarItem(i.produto.id, i.tamanho?.nome ?? null, i.observacoes, i.opcoes)}
+        onMenos={menos}
         onMais={() => adicionarItem(i.produto, i.tamanho, 1, i.observacoes, i.opcoes)}
       />
         <button type="button" onClick={editar} disabled={buscando} aria-label={`Editar ${i.produto.nome}`} className="min-h-11 px-2 text-[0.85rem] font-extrabold text-acao">
