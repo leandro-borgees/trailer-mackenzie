@@ -19,6 +19,15 @@ export function LinhaItem({ item: i }: { item: ItemCarrinho }) {
   const [editando, setEditando] = useState<Produto | null>(null);
   const [aviso, setAviso] = useState("");
   const [buscando, setBuscando] = useState(false);
+  const [saindo, setSaindo] = useState(false);
+  const tirar = () => decrementarItem(i.produto.id, i.tamanho?.nome ?? null, i.observacoes, i.opcoes);
+  // o último item encolhe antes de sair da lista
+  function menos() {
+    if (i.quantidade > 1) return tirar();
+    if (saindo) return;
+    setSaindo(true);
+    setTimeout(tirar, 220);
+  }
 
   // edita com o produto de agora, não com o que ficou salvo no aparelho
   async function editar() {
@@ -39,7 +48,7 @@ export function LinhaItem({ item: i }: { item: ItemCarrinho }) {
   }
 
   return (
-    <li className="py-3.5">
+    <li className={saindo ? "mv-item mv-item-sai py-3.5" : "mv-item py-3.5"}>
       <div className="flex items-start justify-between gap-3">
         {i.produto.imagem_url && (
           <div className="relative size-14 flex-none overflow-hidden rounded-lg bg-bege">
@@ -69,7 +78,7 @@ export function LinhaItem({ item: i }: { item: ItemCarrinho }) {
         lixeira
         valor={i.quantidade}
         nome={i.produto.nome}
-        onMenos={() => decrementarItem(i.produto.id, i.tamanho?.nome ?? null, i.observacoes, i.opcoes)}
+        onMenos={menos}
         onMais={() => adicionarItem(i.produto, i.tamanho, 1, i.observacoes, i.opcoes)}
       />
         <button type="button" onClick={editar} disabled={buscando} aria-label={`Editar ${i.produto.nome}`} className="min-h-11 px-2 text-[0.85rem] font-extrabold text-acao">

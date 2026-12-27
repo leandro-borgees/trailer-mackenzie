@@ -59,7 +59,7 @@ export function BottomNav() {
                   <span
                     key={quantidadeTotal}
                     className={cn(
-                      ativo && "-translate-y-6 translate-x-1",
+                      ativo && "-translate-y-9 translate-x-1.5",
                       "mv-pula absolute -top-1 right-0 z-10 flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full border-2 px-1 text-xs font-extrabold",
                       "border-card bg-acao text-white",
                     )}

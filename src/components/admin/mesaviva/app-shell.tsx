@@ -454,7 +454,7 @@ export function AppShell({
     <div className="admin-theme min-h-screen bg-admin-background text-admin-foreground">
       <header
         className={cn(
-          "mv-navy bg-mv-topo relative z-30 flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-navy md:sticky md:top-0 md:h-[72px] md:flex-nowrap md:gap-x-4 md:px-6 md:py-0",
+          "mv-topo-loja mv-navy bg-mv-topo relative z-30 flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-navy md:sticky md:top-0 md:h-[72px] md:flex-nowrap md:gap-x-4 md:px-6 md:py-0",
           recolhido ? "md:ml-[68px]" : "md:ml-[248px]",
           animar && "transition-[margin] duration-(--mv-dur-menu) ease-(--mv-ease-entra)",
         )}
@@ -557,7 +557,7 @@ export function AppShell({
         >
           {abas && lateral && <AbasArea abas={abas} pathname={pathname} lateral />}
           {/* o espaço no fim deixa o botão de chat do iFood fora das últimas linhas */}
-          <main className={cn("min-w-0 p-4 pb-40 md:p-6 md:pb-24 xl:p-8 xl:pb-24", lateral && "lg:pt-0")}>{children}</main>
+          <main className={cn("mv-blocos min-w-0 p-4 pb-40 md:p-6 md:pb-24 xl:p-8 xl:pb-24", lateral && "lg:pt-0")}>{children}</main>
         </div>
       </div>
 

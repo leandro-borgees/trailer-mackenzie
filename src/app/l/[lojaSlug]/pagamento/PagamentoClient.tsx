@@ -233,7 +233,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
             // senão o cliente fica diante de uma cobrança que já pagou.
             if (payload.new.status === "recebido" || payload.new.status === "em_preparo" || payload.new.estoque_pendente_em) {
               aplicarPago(payload.new as Parameters<typeof aplicarPago>[0]);
-              router.push(href(`/pedido/${pix.pedidoId}?novo=1`));
+              router.push(href(`/pedido/${pix.pedidoId}?novo=1`), { transitionTypes: ["mv-frente"] });
             }
           },
         )
@@ -358,13 +358,13 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
     }
     if (modoDemo && ehFormaNaEntrega(payload.metodo)) {
       limpar();
-      router.push(href("/pedido/a9999999?novo=1"));
+      router.push(href("/pedido/a9999999?novo=1"), { transitionTypes: ["mv-frente"] });
       return;
     }
     if (!isSupabaseConfigured) {
       const pedido = criarPedido(itens);
       limpar();
-      router.push(href(`/pedido/${pedido.id}?novo=1`));
+      router.push(href(`/pedido/${pedido.id}?novo=1`), { transitionTypes: ["mv-frente"] });
       return;
     }
 
@@ -394,7 +394,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
       }
       if (r.ok && (d.estado === "pago" || d.estado === "confirmando")) {
         if (d.estado === "pago") aplicarPago({ id: anterior.id, status: "em_preparo" });
-        router.push(href(`/pedido/${anterior.id}`));
+        router.push(href(`/pedido/${anterior.id}`), { transitionTypes: ["mv-frente"] });
         return;
       }
       if (!r.ok && !d.refazer && r.status !== 404) throw new Error(d.error ?? "Não deu pra conferir o Pix anterior. Nada foi cobrado. Tente de novo.");
@@ -447,7 +447,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
     }
     if (dados.resultado.tipo === "na_entrega") {
       limpar();
-      router.push(href(`/pedido/${dados.pedidoId}?novo=1`));
+      router.push(href(`/pedido/${dados.pedidoId}?novo=1`), { transitionTypes: ["mv-frente"] });
       return;
     }
     if (dados.resultado.status === "recusado") {
@@ -455,7 +455,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
     }
 
     limpar();
-    router.push(href(`/pedido/${dados.pedidoId}?novo=1`));
+    router.push(href(`/pedido/${dados.pedidoId}?novo=1`), { transitionTypes: ["mv-frente"] });
   }
 
   // onSubmit do Payment Brick do Mercado Pago — o widget já cuidou de
@@ -538,7 +538,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
 
           <section aria-labelledby="pix-titulo" className={cn(painel, "mt-4 p-4 lg:p-5")}>
             <h2 id="pix-titulo" className="font-display text-[1.1rem]">Copie o código Pix</h2>
-            <div className="mt-4 lg:grid lg:grid-cols-[256px_minmax(0,1fr)] lg:items-start lg:gap-8">
+            <div className="mv-cascata mt-4 lg:grid lg:grid-cols-[256px_minmax(0,1fr)] lg:items-start lg:gap-8">
               <div className="mx-auto flex h-64 w-64 items-center justify-center rounded-mv border border-line bg-card p-3">
                 {pix.qrCodeImagemUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element -- vem como data URL do gateway, não é asset local.
@@ -635,7 +635,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
       {resumo && <CampoCupom lojaId={lojaId} aplicado={cupomCodigo} onChange={setCupomCodigo} />}
       <p className="flex justify-between text-[1.15rem] font-extrabold">
         <span>Total</span>
-        <span>{formatMoney(totalFinal)}</span>
+        <span key={totalFinal} className="mv-troca">{formatMoney(totalFinal)}</span>
       </p>
       {!resumo && (
         <p className="mt-1 text-[0.82rem] text-ink-soft">
@@ -867,11 +867,11 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
                             : `Continuar · ${formatMoney(totalFinal)}`}
                     </button>
                   ) : formaNaEntrega ? (
-                    <button type="button" onClick={pedirNaEntrega} disabled={enviando || !selecao.pronta || !aberta || trocoInvalido || acimaDoMaximo} className={botaoPagar}>
+                    <button type="button" onClick={pedirNaEntrega} aria-busy={enviando} disabled={enviando || !selecao.pronta || !aberta || trocoInvalido || acimaDoMaximo} className={botaoPagar}>
                       {enviando ? "Enviando..." : `Fazer pedido · ${formatMoney(totalFinal)}`}
                     </button>
                   ) : (
-                    <button type="button" onClick={pagarPixMercadoPago} disabled={enviando || !selecao.pronta || !aberta} className={botaoPagar}>
+                    <button type="button" onClick={pagarPixMercadoPago} aria-busy={enviando} disabled={enviando || !selecao.pronta || !aberta} className={botaoPagar}>
                       {enviando ? "Gerando Pix..." : `Gerar Pix · ${formatMoney(totalFinal)}`}
                     </button>
                   )}

@@ -148,8 +148,12 @@ export function PedidoTrackingView({
         <TituloPagina titulo={`Pedido #${numero}`} apoio={nomeLoja} voltar={href("/pedido")} />
 
         {recemFeito && (pedido.status === "recebido" || pedido.status === "em_preparo") && (
-          <p role="status" className="mx-4 mb-3 rounded-mv bg-sit-pronto-suave px-4 py-3 text-[0.9rem] font-bold text-sit-pronto lg:mx-6">
-            ✓ Pedido {aguardandoAceite ? "enviado" : "confirmado"}! Total de {formatMoney(pedido.valor_total)}.
+          <p role="status" className="mv-feito mx-4 mb-3 flex items-center gap-3 rounded-mv bg-sit-pronto-suave px-4 py-3 text-[0.9rem] font-bold text-sit-pronto lg:mx-6">
+            <svg aria-hidden viewBox="0 0 24 24" className="size-9 flex-none" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="10.5" pathLength="1" />
+              <path d="M7 12.5l3.4 3.4L17.2 9" pathLength="1" />
+            </svg>
+            Pedido {aguardandoAceite ? "enviado" : "confirmado"}! Total de {formatMoney(pedido.valor_total)}.
           </p>
         )}
 

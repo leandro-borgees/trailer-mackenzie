@@ -70,7 +70,7 @@ export function JanelaProduto({ produto, aberta, editar, fotoVolta, onFechar }: 
           type="button"
           onClick={fechar}
           aria-label="Fechar"
-          className="absolute top-3 right-3 z-10 flex h-11 w-11 items-center justify-center rounded-full border border-line bg-card text-xl"
+          className="mv-fechar absolute top-3 right-3 z-10 flex h-11 w-11 items-center justify-center rounded-full border border-line bg-card text-xl"
         >
           ×
         </button>

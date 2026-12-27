@@ -483,6 +483,9 @@ dialog.mv-janela[open] { animation: mv-entra var(--mv-dur-modal) var(--mv-ease-e
 ::view-transition-group(mv-foto) { animation-duration: 340ms; animation-timing-function: var(--mv-ease-entra); z-index: 2; }
 /* uma foto só e sem misturar as telas: a folha se revela de baixo pra cima (e some ao contrário) */
 ::view-transition-old(mv-foto) { display: none; }
+.mv-folha-vt .mv-fechar { view-transition-name: mv-fechar; }
+::view-transition-group(mv-fechar) { z-index: 3; }
+.mv-folha-vt::view-transition-group(mv-foto) { overflow: clip; border-radius: 1.5rem 1.5rem 0 0; }
 ::view-transition-new(mv-foto) { height: 100%; object-fit: cover; animation: none; opacity: 1; }
 .mv-folha-vt::view-transition-old(root), .mv-folha-vt::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 .mv-folha-abre::view-transition-new(root) { animation: mv-revela 340ms var(--mv-ease-entra); }
@@ -577,6 +580,35 @@ dialog.mv-janela[open] { animation: mv-entra var(--mv-dur-modal) var(--mv-ease-e
 /* brilho de carregamento nas cores do painel */
 .mv-brilho-painel { background-image: linear-gradient(100deg, var(--admin-muted) 35%, var(--admin-card) 50%, var(--admin-muted) 65%); }
 
+/* carrinho e pagamento */
+.mv-item { interpolate-size: allow-keywords; height: auto; overflow: hidden; transition: height 220ms var(--mv-ease-sai), opacity 180ms, translate 220ms var(--mv-ease-sai), padding 220ms; }
+.mv-item-sai { height: 0; padding-block: 0; opacity: 0; translate: -40px 0; }
+span.mv-troca { display: inline-block; }
+:is(.tema-cliente, .mv-conta) button:is([aria-busy="true"], .mv-conta [type="submit"]:disabled)::before { content: ""; display: inline-block; flex: none; width: 1.05em; height: 1.05em; margin-right: 0.55em; vertical-align: -0.15em; border: 2px solid currentColor; border-right-color: transparent; border-radius: 999px; animation: mv-gira 700ms linear infinite; }
+@keyframes mv-gira { to { rotate: 1turn; } }
+.mv-feito { animation: mv-pula 420ms var(--mv-ease-entra); }
+.mv-feito svg > * { stroke-dasharray: 1; animation: mv-risca 550ms var(--mv-ease-entra) 150ms backwards; }
+.mv-feito svg path { animation-delay: 550ms; animation-duration: 350ms; }
+@keyframes mv-risca { from { stroke-dashoffset: 1; } }
+
+/* entrar e criar conta */
+.mv-cartao-conta { animation: mv-surge 420ms var(--mv-ease-entra) backwards; }
+.mv-conta form > * { animation: mv-surge 380ms var(--mv-ease-entra) backwards; }
+.mv-conta form > :nth-child(2) { animation-delay: 60ms; }
+.mv-conta form > :nth-child(3) { animation-delay: 120ms; }
+.mv-conta form > :nth-child(n + 4) { animation-delay: 180ms; }
+.mv-conta form > [role="alert"] { animation: mv-treme 380ms; }
+@keyframes mv-treme { 20% { translate: -7px 0; } 40% { translate: 6px 0; } 60% { translate: -4px 0; } 80% { translate: 2px 0; } }
+
+/* painel: os blocos da tela chegam um atrás do outro, curto, só ao abrir */
+@media (max-width: 1023px) {
+  .mv-blocos > :not([class*="fixed"]) > * { animation: mv-bloco 200ms var(--mv-ease-entra) backwards; }
+  .mv-blocos > :not([class*="fixed"]) > :nth-child(2) { animation-delay: 40ms; }
+  .mv-blocos > :not([class*="fixed"]) > :nth-child(3) { animation-delay: 80ms; }
+  .mv-blocos > :not([class*="fixed"]) > :nth-child(n + 4) { animation-delay: 120ms; }
+}
+@keyframes mv-bloco { from { opacity: 0; translate: 0 12px; } }
+
 /* abertura: só no app instalado */
 .mv-abertura { display: none; }
 @media (display-mode: standalone) and (prefers-reduced-motion: no-preference) {
@@ -591,7 +623,7 @@ dialog.mv-janela[open] { animation: mv-entra var(--mv-dur-modal) var(--mv-ease-e
 @keyframes mv-abertura-some { to { clip-path: circle(0% at 50% 50%); visibility: hidden; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .mv-brilho, .mv-capa img, .mv-carregando *, .mv-cena *, .mv-pulsa, .mv-enche, .mv-chega, .mv-cascata > * { animation: none !important; }
+  .mv-brilho, .mv-capa img, .mv-blocos *, .mv-conta *, .mv-cartao-conta, .mv-feito, .mv-feito *, .mv-carregando *, .mv-cena *, .mv-pulsa, .mv-enche, .mv-chega, .mv-cascata > * { animation: none !important; }
   .mv-curva-peca, .mv-curva-botao { transition: none !important; }
   *, *::before, *::after { animation-delay: 0s !important; }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }

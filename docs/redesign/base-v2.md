@@ -62,3 +62,7 @@ Atualização no mesmo dia: o dono autorizou o download; `99logos.zip` (5 KB, ba
 ## Pendências
 
 - iFood e WhatsApp: logos do Simple Icons (biblioteca de terceiros, não o site da marca), autorizados pelo dono em 23/12/2026. Keeta segue sem arquivo: ponto colorido e nome.
+
+- Cardápio no celular: capa com foto no topo, categorias em pílula com foto e fundo que desliza, cartões que entram com a rolagem, item sozinho em cartão largo.
+- Folhas do cliente: usar `components/app/Folha.tsx` (entra e sai animada). Abas: `useIndicador` + classes `mv-ind`.
+- Carregando: `Esqueleto` / `mv-brilho`. Botão enviando: `aria-busy`. Não repetir nome de `@keyframes`.
