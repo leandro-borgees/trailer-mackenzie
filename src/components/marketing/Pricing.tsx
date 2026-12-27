@@ -218,15 +218,16 @@ export function FaqAccordion({ perguntas = faq }: { perguntas?: [string, string]
                 aria-expanded={isOpen}
                 aria-controls={`faq-${i}`}
                 onClick={() => setOpen(isOpen ? null : i)}
-                className="flex min-h-14 w-full items-center justify-between gap-4 px-5 py-3 text-left text-[15px] font-bold focus-visible:ring-2 focus-visible:ring-admin-ring focus-visible:outline-none focus-visible:ring-inset"
+                className="flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left sm:px-5 text-[15px] font-bold focus-visible:ring-2 focus-visible:ring-admin-ring focus-visible:outline-none focus-visible:ring-inset"
               >
-                {q}
+                <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-lg bg-mostarda/25 font-mono text-xs">{String(i + 1).padStart(2, "0")}</span>
+                <span className="flex-1">{q}</span>
                 <span className="grid size-8 shrink-0 place-items-center rounded-full bg-admin-muted">
                   <Plus className={cn("size-4 transition-transform", isOpen && "rotate-45")} />
                 </span>
               </button>
             </h3>
-            <div id={`faq-${i}`} hidden={!isOpen} className="px-5 pr-14 pb-5 leading-7 text-admin-muted-foreground">
+            <div id={`faq-${i}`} hidden={!isOpen} className="px-4 pb-5 leading-7 sm:pr-14 sm:pl-16 text-admin-muted-foreground">
               {a}
             </div>
           </div>

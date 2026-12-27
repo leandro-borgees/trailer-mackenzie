@@ -4,6 +4,5 @@ As demais imagens desta pasta são telas do sistema com dados inventados.
 3d/esteira*.webp: ilustracoes geradas por IA (ChatGPT) e enviadas pelo dono em 26/12/2026. Sem marcas nem pessoas reais.
 ../marca/logo*.webp e marca.webp: logo enviado pelo dono em 26/12/2026, com o fundo recortado. A lanchonete foi recolorida para a paleta cafe.
 
-3d/cena-*.webp, compartilhar.jpg e lanche-exemplo.webp: ilustracoes e fotos geradas por IA (ChatGPT) e enviadas pelo dono em 27/12/2026. cena-caixa.webp e um recorte de esteira.webp.
-
-fotos/*: imagens geradas por IA (ChatGPT) e entregues pelo dono em 27/12/2026. compartilhar-v2.jpg e a capa com logo e titulo. As cenas 3d/cena-* sairam.
+bastidor/*: fotos tiradas do prototipo que o dono enviou em 27/12/2026 (arquivo HTML). Autor e licenca NAO confirmados; balcao-noite pode ser imagem gerada por IA. Trocar por fotos proprias quando houver.
+compartilhar-v2.jpg: capa com logo e titulo, sobre imagem gerada por IA e entregue pelo dono em 27/12/2026.

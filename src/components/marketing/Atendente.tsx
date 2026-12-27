@@ -1,130 +1,18 @@
-// O pedido inteiro pelo WhatsApp, em quatro momentos. Conversa de exemplo.
+// O pedido inteiro pelo WhatsApp: a conversa, a comanda que sai dela e os quatro momentos.
 import Image from "next/image";
-import { Check, Play } from "lucide-react";
-import type { CSSProperties, ReactNode } from "react";
+import { Check, Copy } from "lucide-react";
+import { Comanda } from "./Comanda";
 import { AoAparecer } from "./Pecas";
 import { Logo } from "./Vitrine";
-import { cn } from "@/lib/cn";
-import lanche from "../../../public/vitrine/fotos/lanche.jpg";
+import { Conversa, Fala } from "./Zap";
+import { pedido } from "./exemplo";
+import lanche from "../../../public/vitrine/bastidor/lanche-cliente.webp";
 
-// um só pedido de exemplo alimenta a conversa e a comanda
-const pedido = { numero: "#1043", qtd: 2, item: "Burger Bacon", obs: "um sem cebola", modalidade: "Entrega", total: "R$ 55,80" };
-const atraso = (n: number) => `calc(var(--atraso, 0s) + ${n * 0.35}s)`;
-
-function Fala({ de, n, children }: { de: "cliente" | "loja"; n: number; children: ReactNode }) {
-  return (
-    <li className={cn("vt-fala max-w-[90%] rounded-2xl px-3 py-2 text-[13px] leading-5 text-navy shadow-site", de === "cliente" ? "justify-self-end rounded-br-md bg-salvia" : "justify-self-start rounded-bl-md bg-white")} style={{ animationDelay: atraso(n) }}>
-      <span className="sr-only">{de === "cliente" ? "Cliente: " : "Atendente: "}</span>
-      {children}
-    </li>
-  );
-}
-
-/** O mesmo pedido da conversa, como chega na fila da loja. */
-function Comanda({ n }: { n: number }) {
-  return (
-    <li className="my-1">
-      {/* aparece quando o próprio bilhete chega à tela, não junto com o começo da conversa */}
-      <AoAparecer>
-        <div className="vt-comanda rounded-xl border-t-4 border-dashed border-navy/25 bg-white p-3 text-navy shadow-lg" style={{ animationDelay: atraso(n) }}>
-          <p className="text-[11px] font-semibold text-admin-muted-foreground">Na fila da sua loja</p>
-          <p className="mt-1 flex items-center justify-between gap-2 text-sm font-extrabold">
-            <span className="flex items-center gap-1.5">
-              <Logo marca="whatsapp" escala={0.75} /> WhatsApp
-            </span>
-            <span className="rounded-full bg-navy px-2 py-0.5 text-[11px] text-white">Novo</span>
-          </p>
-          <p className="text-[11px] text-admin-muted-foreground">Pedido de exemplo {pedido.numero}</p>
-          <p className="mt-2 text-sm font-extrabold">
-            {pedido.qtd}× {pedido.item}
-          </p>
-          <p className="text-sm font-bold">Obs.: {pedido.obs}</p>
-          <p className="mt-2 flex justify-between border-t border-admin-border pt-2 text-xs font-bold">
-            <span>{pedido.modalidade}</span>
-            <span className="tabular-nums">{pedido.total}</span>
-          </p>
-        </div>
-      </AoAparecer>
-    </li>
-  );
-}
-
-const passos: { titulo: string; texto: string; conversa: ReactNode }[] = [
-  {
-    titulo: "Ele pede",
-    texto: "Por texto, áudio ou foto, do jeito que fala.",
-    conversa: (
-      <>
-        <li className="vt-fala w-[85%] max-w-60 justify-self-end rounded-2xl rounded-br-md bg-salvia p-1 shadow-site" style={{ animationDelay: atraso(0) }}>
-          <Image src={lanche} alt="Foto enviada pelo cliente: hambúrguer com carne, queijo e bacon" sizes="240px" className="h-auto w-full rounded-xl" />
-        </li>
-        <Fala de="cliente" n={1}>
-          <span className="flex items-center gap-1.5">
-            <Play aria-hidden className="size-3.5 fill-current" />
-            <span aria-hidden className="flex items-center gap-[3px]">
-              {[6, 12, 8, 15, 10, 6, 13, 9].map((h, i) => (
-                <span key={i} className="w-[3px] rounded-full bg-navy/50" style={{ height: h }} />
-              ))}
-            </span>
-          </span>
-          “Quero dois desses, {pedido.obs}”
-        </Fala>
-        <Fala de="loja" n={2}>
-          Anotei: {pedido.qtd} {pedido.item}, {pedido.obs} 😊 É para entrega ou retirada?
-        </Fala>
-        <Fala de="cliente" n={3}>
-          {pedido.modalidade}
-        </Fala>
-      </>
-    ),
-  },
-  {
-    titulo: "Ele paga",
-    texto: "Pix ali na conversa, ou cartão por um link.",
-    conversa: (
-      <>
-        <Fala de="loja" n={0}>
-          Ficou {pedido.total} com a entrega. Pix ou cartão?
-        </Fala>
-        <Fala de="cliente" n={1}>Pix</Fala>
-        <Fala de="loja" n={2}>
-          Aqui está o seu Pix 👇
-          <span aria-hidden className="mt-2 block rounded-lg bg-coluna px-2 py-1.5 font-mono text-[11px]">00020126580014br.gov…</span>
-          <span aria-hidden className="mt-1.5 block rounded-lg border border-navy/30 py-1.5 text-center text-xs font-bold">Copiar código Pix</span>
-        </Fala>
-        <Fala de="cliente" n={3}>Paguei!</Fala>
-      </>
-    ),
-  },
-  {
-    titulo: "Ele é avisado",
-    texto: "Sem precisar perguntar, e sem você parar para responder.",
-    conversa: (
-      <>
-        <Fala de="loja" n={0}>Pagamento confirmado ✅</Fala>
-        <Comanda n={1.6} />
-        <Fala de="loja" n={3}>A loja aceitou e já está preparando o seu pedido 👨‍🍳</Fala>
-        <Fala de="cliente" n={4}>Obrigado!</Fala>
-      </>
-    ),
-  },
-  {
-    titulo: "Ele recebe",
-    texto: "Em casa ou no balcão, ele sabe a hora certa.",
-    conversa: (
-      <>
-        <li className="justify-self-center text-[11px] font-bold text-admin-muted-foreground">Se for entrega</li>
-        <Fala de="loja" n={0}>
-          Seu pedido saiu para entrega 🛵
-          <span aria-hidden className="mt-2 block rounded-lg border border-rota py-1.5 text-center text-xs font-bold text-rota">Acompanhar no mapa</span>
-        </Fala>
-        <Fala de="cliente" n={1}>Oba, vou ficar de olho 👀</Fala>
-        <li className="my-1 justify-self-center text-[11px] font-semibold text-admin-muted-foreground">ou, se for retirada</li>
-        <Fala de="loja" n={2}>Seu pedido está pronto, pode retirar ✅</Fala>
-        <Fala de="cliente" n={3}>Estou indo!</Fala>
-      </>
-    ),
-  },
+const passos = [
+  { titulo: "Ele pede", texto: "Por texto, áudio ou foto, do jeito que fala." },
+  { titulo: "Ele paga", texto: "Pix ali na conversa, ou cartão por um link." },
+  { titulo: "Ele é avisado", texto: "Sem precisar perguntar, e sem você parar para responder." },
+  { titulo: "Ele recebe", texto: "Em casa ou no balcão, ele sabe a hora certa." },
 ];
 
 const garantias = ["Sem menu de robô nem “digite 1”", "Faz o pedido do começo ao fim, sozinho", "Atende vários clientes ao mesmo tempo", "O pedido pago cai direto na sua fila"];
@@ -148,25 +36,65 @@ export function Atendente() {
           ))}
         </ul>
       </div>
-      <ol className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {passos.map((p, i) => (
-          <li key={p.titulo} className="tf-passo flex flex-col rounded-3xl bg-coluna p-3 text-admin-foreground" style={{ "--ordem": i } as CSSProperties}>
-            <div className="px-2 pt-2 pb-4">
-              <h3 className="flex items-center gap-2.5 text-lg font-extrabold">
-                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-mostarda text-sm">{i + 1}</span>
-                {p.titulo}
-              </h3>
-              <p className="mt-2 text-sm leading-6 text-admin-muted-foreground">{p.texto}</p>
-            </div>
-            <AoAparecer className="flex flex-1">
-              <ul aria-label={`Conversa de exemplo: ${p.titulo}`} className="grid w-full content-start gap-2 rounded-2xl bg-palco-2 p-2.5">
-                {p.conversa}
-              </ul>
+
+      <div className="mt-10 grid gap-8 md:grid-cols-[minmax(0,400px)_minmax(0,1fr)] md:items-start lg:justify-center lg:gap-16 lg:grid-cols-[400px_420px]">
+        <AoAparecer className="mx-auto w-full max-w-[400px]">
+          <Conversa rotulo="Conversa de exemplo: o cliente pede, paga no Pix e é avisado" dia="HOJE">
+            <li className="vt-fala tf-balao tf-balao-saida relative w-[78%] justify-self-end rounded-lg rounded-tr-none bg-zap-saida p-1 shadow-sm">
+              <Image src={lanche} alt="Foto enviada pelo cliente: lanche com bacon segurado na mão" sizes="280px" className="aspect-[4/3.4] w-full rounded-md object-cover" />
+              <p className="px-1.5 pt-1 text-[15px] leading-[1.4] text-navy">
+                <span className="sr-only">Cliente: </span>boa noite! {pedido.qtd} desse aí, {pedido.obs} pfv
+              </p>
+              <p className="flex justify-end px-1.5 text-[11px] text-admin-muted-foreground">19:42</p>
+            </li>
+            <Fala de="loja" hora="19:42">
+              Boa noite! Anotei: <b>{pedido.qtd}× {pedido.item}</b>, {pedido.obs}. Entrega ou retirada?
+            </Fala>
+            <Fala de="cliente" hora="19:43">entrega</Fala>
+            <Fala de="loja" hora="19:43">
+              Ficou {pedido.total} com a entrega. Pix ou cartão?
+            </Fala>
+            <Fala de="cliente" hora="19:43">pix</Fala>
+            <Fala de="loja" hora="19:44">
+              Te mando o código aqui:
+              <span className="mt-1.5 block rounded-lg border border-admin-border bg-coluna p-2">
+                <span className="flex items-center gap-2 text-sm font-bold">
+                  <Logo marca="pix" escala={0.8} /> · {pedido.total}
+                </span>
+                <span className="mt-1 block truncate font-mono text-[11px] text-admin-muted-foreground">00020126580014br.gov.bcb.pix…</span>
+                <span aria-hidden className="mt-1.5 flex items-center justify-center gap-1.5 rounded-md bg-zap-topo py-1.5 text-sm font-bold text-white">
+                  <Copy className="size-4" /> Copiar código
+                </span>
+              </span>
+            </Fala>
+            <Fala de="cliente" hora="19:44">paguei 🙏</Fala>
+            <Fala de="loja" hora="19:44">
+              Pagamento confirmado. Pedido <b>{pedido.numero}</b> já caiu na fila da loja. Te aviso quando sair para entrega.
+            </Fala>
+          </Conversa>
+        </AoAparecer>
+
+        <div className="grid gap-8 md:sticky md:top-28">
+          <div>
+            <p className="mb-3 text-center text-sm font-bold text-mostarda">E o pedido cai na fila, sem ninguém digitar nada</p>
+            <AoAparecer>
+              <Comanda className="vt-comanda mx-auto max-w-[320px] -rotate-1" />
             </AoAparecer>
-          </li>
-        ))}
-      </ol>
-      <p className="mt-3 text-center text-sm text-white/70">Conversa e pedido de exemplo.</p>
+          </div>
+          <ol className="grid gap-4 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2">
+            {passos.map((p, i) => (
+              <li key={p.titulo} className="flex gap-3">
+                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-mostarda text-sm font-extrabold text-navy">{i + 1}</span>
+                <span>
+                  <b className="block leading-8">{p.titulo}</b>
+                  <span className="block text-sm leading-6 text-white/80">{p.texto}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </div>
+      <p className="mt-6 text-center text-sm text-white/70">Loja, conversa e pedido de exemplo.</p>
     </>
   );
 }

@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Bike, House, Store } from "lucide-react";
 import "leaflet/dist/leaflet.css";
+import { Logo } from "./Vitrine";
 import rota from "@/lib/marketing/rota-exemplo.json";
 
 const VOLTA = 16_000;
@@ -114,7 +115,9 @@ export function Rastreio() {
         </span>
         <span>
           <b className="block">Seu pedido saiu para entrega</b>
-          Acompanhe o entregador ao vivo
+          <span className="flex items-center gap-1.5">
+            <Logo marca="whatsapp" escala={0.55} /> Aviso enviado no WhatsApp
+          </span>
         </span>
       </p>
       <figcaption className="absolute right-3 bottom-7 left-3 z-[1000] mx-auto flex max-w-sm items-center justify-between gap-3 rounded-2xl bg-rota px-4 py-3 text-white shadow-lg">

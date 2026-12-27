@@ -374,18 +374,6 @@ dialog.mv-janela[open] { animation: mv-entra var(--mv-dur-modal) var(--mv-ease-e
   .vt-ver[data-estado="visto"] > .vt-comanda { animation: vt-comanda 0.5s ease-out backwards; }
 }
 
-/* Esteira do topo da vitrine: os quadros de cada caminho ficam no componente (Esteira.tsx). */
-@keyframes tf-novo { 0%, 100% { opacity: 0; transform: translateY(6px); } 12%, 60% { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: no-preference) {
-  .tf-comanda, .tf-camada { animation-timing-function: linear; animation-iteration-count: infinite; }
-  .tf-novo { animation: tf-novo 3.5s ease-out 1.12s infinite; }
-  .tf-esteira .tf-mov { animation-play-state: paused; }
-  .tf-esteira[data-andando="true"] .tf-mov { animation-play-state: running; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .tf-comanda, .tf-camada { animation-name: none !important; }
-}
-
 /* Landing na paleta café: a letra do logo (Poppins) e texto escuro sobre mostarda. */
 .admin-theme.tema-cafe { font-family: var(--font-marca), sans-serif; }
 .tema-cafe :is(h1, h2) { letter-spacing: -0.025em; }
@@ -393,14 +381,18 @@ dialog.mv-janela[open] { animation: mv-entra var(--mv-dur-modal) var(--mv-ease-e
 .tema-cafe :is([data-cta], .vt-carimbo) { color: var(--mv-texto); }
 
 /* Mapa de exemplo da landing: tons puxados para a paleta café e os três pinos. */
-/* no computador os quatro passos aparecem juntos: um de cada vez, na ordem */
-@media (min-width: 1024px) { .tf-passo { --atraso: calc(var(--ordem) * 1.1s); } }
+/* Fundo da conversa de exemplo e do FAQ: desenhos miúdos, como no aplicativo de mensagens. */
+.tf-zap-fundo, .tf-desenhos { position: relative; }
+.tf-zap-fundo { background-color: var(--mv-zap-fundo); }
+.tf-zap-fundo::before, .tf-desenhos::before { content: ""; position: absolute; inset: 0; pointer-events: none; background-color: var(--mv-texto); opacity: 0.07; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M14 20h18v10H24l-6 6v-6h-4z'/%3E%3Ccircle cx='84' cy='22' r='9'/%3E%3Cpath d='M80 22h8M84 18v8'/%3E%3Cpath d='M20 72c0-12 24-12 24 0zM19 77h26M20 82h24'/%3E%3Cpath d='M82 62l6 26h14l6-26zM95 62l5-12'/%3E%3Cpath d='M60 44l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z'/%3E%3Cpath d='M52 100q8-10 16 0t16 0'/%3E%3C/svg%3E") 0 0 / 120px; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M14 20h18v10H24l-6 6v-6h-4z'/%3E%3Ccircle cx='84' cy='22' r='9'/%3E%3Cpath d='M80 22h8M84 18v8'/%3E%3Cpath d='M20 72c0-12 24-12 24 0zM19 77h26M20 82h24'/%3E%3Cpath d='M82 62l6 26h14l6-26zM95 62l5-12'/%3E%3Cpath d='M60 44l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z'/%3E%3Cpath d='M52 100q8-10 16 0t16 0'/%3E%3C/svg%3E") 0 0 / 120px; }
+/* rabicho dos balões */
+.tf-balao::after { content: ""; position: absolute; top: 0; width: 8px; height: 10px; }
+.tf-balao-entrada::after { right: 100%; background: white; clip-path: polygon(0 0, 100% 0, 100% 100%); }
+.tf-balao-saida::after { left: 100%; background: var(--mv-zap-saida); clip-path: polygon(0 0, 100% 0, 0 100%); }
+/* serrilha da comanda */
+.tf-serrilha { --dente: radial-gradient(circle at 6px 0, transparent 5px, black 5.5px) 0 0 / 12px 100%; -webkit-mask: var(--dente); mask: var(--dente); }
 
-/* Luz quente atrás da lanchonete: parada e sem borda, some antes do fim da camada. */
-.tf-luz { position: absolute; inset: -6% -6% 2%; pointer-events: none; background: radial-gradient(ellipse closest-side, var(--color-luz) 0 62%, color-mix(in srgb, var(--color-luz) 60%, transparent) 80%, transparent 100%); }
-/* no computador a luz sobe acima do telhado, sem avançar sobre o título */
-@media (min-width: 768px) { .tf-luz { inset: -16% -6% 0 14%; } }
-
+/* Mapa de exemplo da landing: tons puxados para a paleta café e os três pinos. */
 .tf-mapa .leaflet-tile-pane { filter: sepia(0.35) saturate(0.85); }
 .tf-mapa .tf-pino { display: grid; place-items: center; border-radius: 999px; border: 4px solid #fff; box-shadow: 0 4px 12px rgb(0 0 0 / 25%); }
 .tf-mapa .tf-pino-ponto { background: #fff; color: var(--color-rota); border-color: var(--color-rota); }

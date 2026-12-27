@@ -91,6 +91,9 @@
   --color-acao-press: var(--mv-acao-press);
   --color-acao-suave: var(--mv-acao-suave);
   --color-navy: var(--mv-navy);
+  --color-zap-topo: var(--mv-zap-topo);
+  --color-zap-saida: var(--mv-zap-saida);
+  --color-zap-check: var(--mv-zap-check);
   --color-navy-2: var(--mv-navy-2);
   --color-coluna: var(--mv-coluna);
   --color-palco: var(--mv-palco);
@@ -194,7 +197,7 @@ body:has(.tema-cliente) [role="status"].fixed {
 @theme {
   --color-mostarda: #e0a526;
   /* landing: uma cor por função, sempre com nome ou ícone junto */
-  --color-luz: #f4d27e;
+
   --color-salvia: #e4f1e7;
   --color-rota: #20565b;
   --color-rota-suave: #e4f0ef;
@@ -225,6 +228,14 @@ body:has(.tema-cliente) [role="status"].fixed {
   --mv-destaque-solido: #4a2c1d;
   --mv-aceitar: #e0a526;
   --mv-grad-aceitar: linear-gradient(#e0a526, #e0a526);
+  /* conversa de exemplo da landing: as cores do WhatsApp */
+  --mv-zap-topo: #075e54;
+  --mv-zap-fundo: #ece5dd;
+  --mv-zap-saida: #d9fdd3;
+  --mv-zap-check: #1b8fc4;
+  --color-zap-topo: var(--mv-zap-topo);
+  --color-zap-saida: var(--mv-zap-saida);
+  --color-zap-check: var(--mv-zap-check);
   --color-navy: var(--mv-navy);
   --color-navy-2: var(--mv-navy-2);
   --color-coluna: var(--mv-coluna);
