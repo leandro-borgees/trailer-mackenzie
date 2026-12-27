@@ -26,7 +26,12 @@ As chamadas contam como teste das permissões; o painel da Meta pode levar até 
 | Mostrar no Gerenciador de Anúncios | The same objects in Ads Manager |
 | Ativar e ler o aviso (pode clicar em Voltar, sem gastar) | Nothing runs without explicit confirmation of the maximum spend |
 | Resultado | ads_read shows spend, reach and clicks |
-| Pausar e Desconectar | The owner can pause and disconnect at any time |
+| Desconectar | The owner can disconnect at any time |
+
+Antes de gravar:
+- Ensaiar uma conexão (reconectar depois de desconectar nunca foi testado) e desconectar de novo.
+- Na janela da Meta, se aparecer só "Continuar/Reconectar", abrir a opção de editar o acesso pra mostrar as permissões. Não remover o app nas integrações do Facebook (é o mesmo app do WhatsApp).
+- No Gerenciador de Anúncios: conta "Leandro Borges" (não a "Neo"), abrir a campanha nova do hambúrguer. A do teste antigo continua lá, pausada. Não clicar em "Conferir e publicar".
 
 ## 4. Textos pra colar na análise
 **ads_management** — TeiFood is an ordering platform for small restaurants. The store owner connects their own ad account and creates a local ad for one menu item. We create the campaign, ad set, creative and ad in PAUSED status, with a total (lifetime) budget and a radius around the store. It only runs after the owner confirms the maximum spend, and can be paused at any time.
@@ -51,6 +56,7 @@ Conta de teste do analista: só na `loja-teste`; a senha é você que digita no 
 - [x] (27/12) Descrições das 4 permissões salvas no rascunho (`ads_management` exige `pages_read_engagement`, que exige `pages_show_list`).
 - [ ] Subir o vídeo nas 4 permissões e marcar o "concordo" de cada uma.
 - [ ] `ads_read` e `ads_management` ainda mostram 0 de 1 chamada de teste (pode levar 24 h): conferir antes de enviar.
+- [ ] Aba Renovação: marcar os 3 "Certifico" do WhatsApp e public_profile (só você).
 - [ ] Tratamento de dados e instruções para o analista.
 - [ ] Os itens do WhatsApp aparecem como renovação: deixar.
 - [ ] Me pedir a lista final de permissões antes de clicar em enviar.
