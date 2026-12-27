@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { botaoPrincipal, campoTexto } from "@/components/cliente/botoes";
+import { ChannelLogo } from "@/components/admin/mesaviva/origem-badge";
 import { separarNome } from "@/lib/auth/convidado";
 import { celularValido, emailValido, formatarCelular } from "@/lib/validacao";
 import { cn } from "@/lib/cn";
@@ -28,7 +29,7 @@ export function DadosConvidado({ onEnviar, onEntrar, onFechar }: { onEnviar: (d:
     if (falha) setErro(falha);
   }
 
-  const campo = (id: string, rotulo: string, props: React.InputHTMLAttributes<HTMLInputElement>) => (
+  const campo = (id: string, rotulo: React.ReactNode, props: React.InputHTMLAttributes<HTMLInputElement>) => (
     <label htmlFor={id} className="block text-left text-[0.82rem] font-bold">
       {rotulo}
       <input id={id} {...props} className={cn(campoTexto, "mt-1 w-full font-normal")} />
@@ -49,7 +50,7 @@ export function DadosConvidado({ onEnviar, onEntrar, onFechar }: { onEnviar: (d:
         <p className="mt-1 text-[0.85rem] text-ink-soft">Não precisa criar conta.</p>
         <div className="mt-4 space-y-3">
           {campo("convidado-nome", "Nome", { value: nome, onChange: (e) => setNome(e.target.value), autoComplete: "name", maxLength: 80 })}
-          {campo("convidado-celular", "WhatsApp", { type: "tel", value: celular, onChange: (e) => setCelular(formatarCelular(e.target.value)), autoComplete: "tel", placeholder: "(11) 99999-9999" })}
+          {campo("convidado-celular", <span className="flex items-center gap-1.5"><ChannelLogo origem="whatsapp" altura={16} />WhatsApp</span>, { type: "tel", value: celular, onChange: (e) => setCelular(formatarCelular(e.target.value)), autoComplete: "tel", placeholder: "(11) 99999-9999" })}
           {campo("convidado-email", "E-mail (para o comprovante)", { type: "email", value: email, onChange: (e) => setEmail(e.target.value), autoComplete: "email", maxLength: 120 })}
         </div>
         {erro && (

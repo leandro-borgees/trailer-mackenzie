@@ -1,6 +1,10 @@
 import type { ReactNode } from "react";
+import Image from "next/image";
 import Link from "next/link";
+import { ChannelLogo } from "@/components/admin/mesaviva/origem-badge";
 import { Logo } from "@/components/marketing/SiteHeader";
+import { cn } from "@/lib/cn";
+import cena from "../../../public/vitrine/3d/esteira.webp";
 
 const NAV = [
   { href: "/mesaviva#recursos", label: "Recursos" },
@@ -8,9 +12,16 @@ const NAV = [
   { href: "/mesaviva/entrar", label: "Entrar" },
 ];
 
-/** Moldura das telas de conta, convite, erro, 404 e do link do entregador: topo
- * navy com a marca e um cartão centralizado sobre fundo neutro. `nav` liga os
- * links do site de venda (telas do lojista, só no computador). O `PhoneShell`
+const CANAIS = [
+  { origem: "ifood", nome: "iFood" },
+  { origem: "99food", nome: "99Food" },
+  { origem: "proprio", nome: "Cardápio digital" },
+  { origem: "whatsapp", nome: "WhatsApp" },
+];
+
+/** Moldura das telas de conta, convite, erro e 404: topo branco com a marca e um
+ * cartão sobre o creme do site. `nav` marca as telas do lojista: liga os links do
+ * site de venda e, em tela larga, a lanchonete ao lado do cartão. O `PhoneShell`
  * (cartão de 430 px) fica só nas telas de pedido do cliente, onde é proposital. */
 export function AuthShell({ children, nav = false }: { children: ReactNode; nav?: boolean }) {
   return (
@@ -27,8 +38,23 @@ export function AuthShell({ children, nav = false }: { children: ReactNode; nav?
           </nav>
         )}
       </header>
-      <main className="flex flex-1 items-start justify-center bg-linear-145 from-coluna to-admin-background to-60% px-3.5 py-6 sm:px-5 sm:py-14">
-        <div className="w-full max-w-[460px] min-w-0 rounded-mv border border-admin-border bg-admin-card p-[22px] shadow-(--mv-sombra) sm:p-[30px]">
+      <main className={cn("flex flex-1 items-start justify-center bg-palco px-3.5 py-6 sm:px-5 sm:py-14", nav && "lg:items-center lg:gap-14 lg:py-10")}>
+        {nav && (
+          <aside className="hidden w-full max-w-[560px] min-w-0 lg:block">
+            <p className="font-(family-name:--font-marca) text-[34px] leading-[1.1] font-extrabold tracking-tight text-navy xl:text-[40px]">
+              Todo pedido chega à mesma fila.
+            </p>
+            <Image src={cena} alt="" priority sizes="(min-width: 1024px) 560px, 1px" className="mt-6 h-auto w-full" />
+            <ul className="mt-4 flex flex-wrap gap-2">
+              {CANAIS.map((c) => (
+                <li key={c.origem} className="flex items-center gap-2 rounded-full bg-admin-card px-3 py-1.5 text-sm font-bold text-navy">
+                  <ChannelLogo origem={c.origem} altura={18} /> {c.nome}
+                </li>
+              ))}
+            </ul>
+          </aside>
+        )}
+        <div className="w-full max-w-[460px] min-w-0 rounded-2xl border border-admin-border bg-admin-card p-[22px] shadow-(--mv-sombra) sm:p-[30px]">
           {children}
         </div>
       </main>

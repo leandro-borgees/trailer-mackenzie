@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { botaoPrincipal, botaoSecundario, cartao } from "@/components/cliente/botoes";
 import { formatMoney } from "@/lib/format";
+import { IconePagamento } from "@/components/cliente/IconePagamento";
 import { cn } from "@/lib/cn";
 
 interface Pix {
@@ -52,7 +53,10 @@ export function PagarPedido({ pedidoId, onCancelado }: { pedidoId: string; onCan
 
   return (
     <section className={cn(cartao, "flex flex-col gap-3 p-4 shadow-(--mv-sombra)")}>
-      <h2 className="font-display text-[1.2rem]">Pagamento pendente</h2>
+      <h2 className="flex items-center justify-between gap-3 font-display text-[1.2rem]">
+        Pagamento pendente
+        <IconePagamento forma="pix" className="h-9 w-20 border border-line px-1.5" />
+      </h2>
       {aviso && (
         <p role="alert" className="rounded-mv bg-sit-erro-suave px-3 py-2.5 text-[0.85rem] font-bold text-sit-erro">
           {aviso}

@@ -178,7 +178,7 @@ export function ProdutoDetalhe({
         <h2 className="mb-3 font-display text-[1.2rem]">Personalize seu pedido</h2>
       )}
       {!produto.disponivel_hoje && (
-        <p className="mt-4 rounded-mv bg-red-tint px-3 py-2 text-[0.85rem] font-bold text-red">Esse item não está disponível hoje.</p>
+        <p className="mt-4 rounded-mv bg-sit-erro-suave px-3 py-2 text-[0.85rem] font-bold text-sit-erro">Esse item não está disponível hoje.</p>
       )}
       {!aberta && (
         <p className="mt-4 rounded-mv bg-sit-erro-suave px-3 py-2 text-[0.85rem] font-bold text-sit-erro">A loja está fechada agora. Dá pra ver, mas não pra pedir.</p>
@@ -224,7 +224,7 @@ export function ProdutoDetalhe({
               <span
                 className={cn(
                   "flex-none rounded-md px-2 py-1 text-xs font-extrabold",
-                  g.minimo === 0 ? "bg-bege text-ink-soft" : pendente ? (alerta ? "bg-red text-white" : "bg-grafite text-white") : "bg-green-tint text-green",
+                  g.minimo === 0 ? "bg-bege text-ink-soft" : pendente ? (alerta ? "bg-sit-erro text-white" : "bg-grafite text-white") : "bg-sit-pronto-suave text-sit-pronto",
                 )}
               >
                 {g.minimo === 0 ? "Opcional" : pendente ? "Obrigatório" : "✓ Escolhido"}

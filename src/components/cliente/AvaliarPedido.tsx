@@ -52,14 +52,14 @@ export function AvaliarPedido({ pedidoId, clienteId }: { pedidoId: string; clien
       <h2 className="font-display text-[1.2rem]">{feita ? "Sua avaliação" : "Como foi seu pedido?"}</h2>
       {feita ? (
         <>
-          <p role="status" className="mt-1 text-[1.3rem] text-loja" aria-label={`${feita.nota} de 5`}>{estrelas(feita.nota)}</p>
+          <p role="status" className="mt-1 text-[1.3rem] text-loja-texto" aria-label={`${feita.nota} de 5`}>{estrelas(feita.nota)}</p>
           {feita.comentario && <p className="break-words text-[0.9rem] text-ink-soft">{feita.comentario}</p>}
         </>
       ) : (
         <>
           <div className="mt-1 flex" role="radiogroup" aria-label="Nota">
             {[1, 2, 3, 4, 5].map((n) => (
-              <button key={n} type="button" role="radio" aria-checked={nota === n} aria-label={`${n} de 5`} onClick={() => setNota(n)} className="h-12 w-12 text-[1.8rem] text-loja">
+              <button key={n} type="button" role="radio" aria-checked={nota === n} aria-label={`${n} de 5`} onClick={() => setNota(n)} className="h-12 w-12 text-[1.8rem] text-loja-texto">
                 {n <= nota ? "★" : "☆"}
               </button>
             ))}

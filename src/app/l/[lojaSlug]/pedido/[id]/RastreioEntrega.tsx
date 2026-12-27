@@ -1,6 +1,8 @@
 "use client";
 
 import { modoDemo } from "@/lib/mock/demo/modo";
+import { botaoSecundario } from "@/components/cliente/botoes";
+import { cn } from "@/lib/cn";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 import { useEffect, useState } from "react";
 import { MapaCliente } from "@/components/mapa/MapaCliente";
@@ -134,7 +136,7 @@ export function AvisoDoPedido({ lojaId }: { lojaId: string }) {
           type="button"
           onClick={ativar}
           disabled={estado === "ativando"}
-          className="w-full rounded-full border border-campo bg-card py-3 text-[0.9rem] font-extrabold text-dark disabled:opacity-60"
+          className={cn(botaoSecundario, "min-h-12 w-full disabled:opacity-60")}
         >
           Me avise quando sair para entrega
         </button>

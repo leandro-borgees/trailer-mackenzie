@@ -30,9 +30,9 @@ const AVISOS: Record<Estado, string> = {
 // cor do aviso acompanha a situação; o texto diz o que está acontecendo
 const COR_AVISO: Record<Estado, string> = {
   parado: "",
-  ligando: "bg-sit-pendente-suave text-sit-pendente",
+  ligando: "bg-sit-concluido-suave text-sit-concluido",
   enviando: "bg-sit-pronto-suave text-sit-pronto",
-  sem_conexao: "bg-sit-pendente-suave text-sit-pendente",
+  sem_conexao: "bg-sit-preparo-suave text-sit-preparo",
   sem_permissao: "bg-sit-erro-suave text-sit-erro",
   encerrada: "",
 };
@@ -166,7 +166,7 @@ export function EntregadorView({ token, dados }: { token: string; dados: DadosEn
 
   if (!dados || estado === "encerrada" || entregue)
     return (
-      <main className="mx-auto min-h-dvh max-w-md bg-white text-navy">
+      <main className="admin-theme mx-auto min-h-dvh max-w-md bg-white text-navy">
         <CabecalhoEntrega>{null}</CabecalhoEntrega>
         <div className="p-6">
           <h1 className="text-2xl font-extrabold">{entregue ? "Entrega confirmada" : "Entrega encerrada"}</h1>
@@ -188,7 +188,7 @@ export function EntregadorView({ token, dados }: { token: string; dados: DadosEn
   const km = aqui && destino ? distanciaKm(aqui, destino) : null;
 
   return (
-    <main className="mx-auto min-h-dvh max-w-md bg-white text-navy lg:max-w-5xl">
+    <main className="admin-theme mx-auto min-h-dvh max-w-md bg-white text-navy lg:max-w-5xl">
       <CabecalhoEntrega>
         <h1 className="truncate font-extrabold">Entrega #{dados.numero}</h1>
         <span className="shrink-0 rounded-full bg-sit-entrega-suave px-3 py-1 text-xs font-extrabold text-sit-entrega">Em rota</span>
@@ -201,7 +201,7 @@ export function EntregadorView({ token, dados }: { token: string; dados: DadosEn
             <p className="bg-admin-muted p-6 text-center text-sm font-bold">Este endereço não tem ponto no mapa. Use Abrir navegação.</p>
           )}
           <p aria-live="polite" className={cn("absolute left-3 top-3 z-[500] flex max-w-[75%] items-center gap-2 rounded-full bg-white px-3 py-2 text-xs font-bold shadow-md", !pontos.length && "static mx-3 mb-6")}>
-            <span aria-hidden className={cn("size-2.5 shrink-0 rounded-full", estado === "enviando" ? "bg-sit-pronto" : estado === "parado" ? "bg-black/30" : "bg-sit-pendente")} />
+            <span aria-hidden className={cn("size-2.5 shrink-0 rounded-full", estado === "enviando" ? "bg-sit-pronto" : estado === "parado" ? "bg-sit-concluido" : estado === "sem_permissao" ? "bg-sit-erro" : estado === "ligando" ? "bg-sit-concluido" : "bg-sit-preparo")} />
             {estado === "enviando" ? "Localização compartilhada" : estado === "parado" ? "Localização desligada" : estado === "ligando" ? "Procurando o GPS..." : estado === "sem_permissao" ? "Localização bloqueada" : "Sem sinal"}
           </p>
         </div>

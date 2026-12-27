@@ -24,7 +24,7 @@ export function IconePagamento({ forma, className }: { forma: Forma; className?:
       </span>
     );
   return (
-    <span aria-hidden className={cn("flex h-9 w-11 flex-none flex-col items-center justify-center rounded-lg bg-acao-suave text-sit-entrega", className)}>
+    <span aria-hidden className={cn("flex h-9 w-11 flex-none flex-col items-center justify-center rounded-lg bg-acao-suave text-navy", className)}>
         <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
           {forma === "dinheiro" ? (
             <>

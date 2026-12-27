@@ -49,7 +49,7 @@ export function LojaShell({ children }: { children: ReactNode }) {
                   <Icon className="h-[18px] w-[18px]" />
                   {label}
                   {path === "/pagamento" && quantidadeTotal > 0 && (
-                    <span className="min-w-6 rounded-full bg-navy px-1.5 text-center text-[0.75rem] leading-6 font-extrabold text-white">
+                    <span className={cn("min-w-6 rounded-full px-1.5 text-center text-[0.75rem] leading-6 font-extrabold", ativo ? "bg-mostarda text-navy" : "bg-navy text-white")}>
                       {quantidadeTotal}
                     </span>
                   )}

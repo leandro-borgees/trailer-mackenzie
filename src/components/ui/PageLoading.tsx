@@ -7,8 +7,7 @@ export function PageLoading({ formato = "lista" }: { formato?: "cardapio" | "lis
     <div role="status" aria-label="Carregando" className="tema-cliente min-h-dvh animate-pulse motion-reduce:animate-none">
       <div className="mv-navy bg-mv-topo h-16 lg:h-[72px]" />
       {formato === "cardapio" && (
-        <div className="mx-auto w-full max-w-[640px] px-4 pt-4 lg:grid lg:max-w-[1200px] lg:grid-cols-[200px_1fr_320px] lg:gap-6 lg:px-6">
-          <div className={`${bloco} hidden h-64 lg:block`} />
+        <div className="mx-auto w-full max-w-[640px] px-4 pt-4 lg:grid lg:max-w-[1120px] lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-6 lg:px-6">
           <div>
             <div className="h-12 rounded-lg bg-bege" />
             <div className="mt-3 flex gap-2 lg:hidden">

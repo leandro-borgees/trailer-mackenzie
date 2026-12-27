@@ -24,9 +24,12 @@ export default async function LojaLayout({
   const loja = await getLojaPorSlug(lojaSlug);
   if (!loja || !loja.ativa) notFound();
 
+  // sem cor própria (ou ainda no navy padrão da identidade antiga), a loja usa o café da plataforma
+  const corDaLoja = !loja.cor_primaria || loja.cor_primaria.toLowerCase() === "#14213d" ? "#4a2c1d" : loja.cor_primaria;
+
   // display:contents não gera caixa própria (zero impacto de layout) — só
   // carrega as variáveis CSS de cor pra toda a árvore abaixo herdar.
-  const estiloTema: CSSProperties = { display: "contents", ...temaCssVars(derivarTema(loja.cor_primaria)) };
+  const estiloTema: CSSProperties = { display: "contents", ...temaCssVars(derivarTema(corDaLoja)) };
 
   return (
     <div style={estiloTema}>

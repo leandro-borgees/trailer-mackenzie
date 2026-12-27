@@ -8,6 +8,7 @@ import { LojaShell } from "@/components/ui/LojaShell";
 import { BottomNav } from "@/components/ui/BottomNav";
 import { CarrinhoFlutuante } from "@/components/ui/CarrinhoFlutuante";
 import { FeitoComTeiFood } from "@/components/cliente/Marca";
+import { ChannelLogo } from "@/components/admin/mesaviva/origem-badge";
 import { LinhaItem, chaveDaLinha } from "@/components/cliente/LinhaItem";
 import { Quantidade } from "@/components/cliente/Quantidade";
 import { botaoPrincipal, botaoSecundario, cartao } from "@/components/cliente/botoes";
@@ -191,7 +192,8 @@ export function CardapioClient({
               </a>
             )}
             {whatsapp && (
-              <a href={whatsapp} target="_blank" rel="noreferrer" className="ml-4 inline-block py-1 font-extrabold text-acao">
+              <a href={whatsapp} target="_blank" rel="noreferrer" className="ml-4 inline-flex items-center gap-1.5 py-1 align-middle font-extrabold text-acao">
+                <ChannelLogo origem="whatsapp" altura={18} />
                 Chamar no WhatsApp
               </a>
             )}
@@ -397,7 +399,7 @@ function ProdutoCard({
         {p.desconto_percentual && <span className="text-[0.8rem] font-medium text-ink-soft line-through">{formatMoney(precoCheio)}</span>}
         {formatMoney(precoExibido)}
         {p.desconto_percentual && (
-          <span className="rounded-md bg-acao-suave px-1.5 py-0.5 text-xs text-acao">-{Math.round(p.desconto_percentual)}%</span>
+          <span className="rounded-md bg-mostarda px-1.5 py-0.5 text-xs text-navy">-{Math.round(p.desconto_percentual)}%</span>
         )}
         {!p.disponivel_hoje && <span className="text-[0.75rem] text-red">Indisponível hoje</span>}
       </p>

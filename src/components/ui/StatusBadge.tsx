@@ -1,5 +1,6 @@
 import type { StatusPedido } from "@/lib/types";
 import { cn } from "@/lib/cn";
+import { COR_SITUACAO } from "@/components/cliente/situacao";
 
 const labels: Record<StatusPedido, string> = {
   aguardando_pagamento: "Aguardando pagamento",
@@ -11,12 +12,12 @@ const labels: Record<StatusPedido, string> = {
 };
 
 const estilos: Record<StatusPedido, string> = {
-  aguardando_pagamento: "bg-amber-tint text-amber",
-  recebido: "bg-amber-tint text-amber",
-  em_preparo: "bg-blue-tint text-blue",
-  finalizado: "bg-green-tint text-green",
-  retirado: "bg-green-tint text-green",
-  cancelado: "bg-red-tint text-red",
+  aguardando_pagamento: COR_SITUACAO.pendente.selo,
+  recebido: COR_SITUACAO.preparo.selo,
+  em_preparo: COR_SITUACAO.preparo.selo,
+  finalizado: COR_SITUACAO.pronto.selo,
+  retirado: COR_SITUACAO.concluido.selo,
+  cancelado: COR_SITUACAO.erro.selo,
 };
 
 export function StatusBadge({ status }: { status: StatusPedido }) {

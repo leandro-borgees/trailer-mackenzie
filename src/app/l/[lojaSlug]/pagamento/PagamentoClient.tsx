@@ -529,7 +529,10 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
     return (
       <LojaShell>
         <div className="mx-auto max-w-[480px] px-4 pt-6 pb-10 lg:max-w-[880px] lg:px-6">
-          <h1 className="font-display text-[1.6rem] leading-tight">Pagamento via Pix</h1>
+          <h1 className="flex items-center gap-2.5 font-display text-[1.6rem] leading-tight">
+            <IconePagamento forma="pix" className="h-11 w-20 border border-line px-1.5" />
+            Pagamento via Pix
+          </h1>
           <p className="mt-1 text-[0.9rem] text-ink-soft">Aguardando confirmação do pagamento.</p>
 
           <section aria-labelledby="pix-titulo" className={cn(painel, "mt-4 p-4 lg:p-5")}>
@@ -734,7 +737,13 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
               <div className={cn(painel, "p-4")}>
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
                   <h2 className="font-display text-[1.1rem]">Forma de pagamento</h2>
-                  {online && <span className="rounded-md bg-acao-suave px-2.5 py-1 text-xs font-bold text-sit-entrega">Mercado Pago</span>}
+                  {online && (
+                    <span className="inline-flex items-center gap-1.5 rounded-md border border-line bg-white px-2 py-1 text-xs font-bold text-dark">
+                      {/* eslint-disable-next-line @next/next/no-img-element -- logo local pequena */}
+                      <img src="/pagamentos/mercadopago.svg" alt="" className="h-5 w-5" />
+                      Mercado Pago
+                    </span>
+                  )}
                 </div>
                 <div role="radiogroup" aria-label="Forma de pagamento">
                   {[

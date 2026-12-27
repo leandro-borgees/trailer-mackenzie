@@ -18,7 +18,7 @@ export function TopBackButton({ href, variant = "overlay", className }: TopBackB
         "flex h-[38px] w-[38px] items-center justify-center rounded-full",
         variant === "overlay"
           ? "bg-white/92 shadow-[0_4px_10px_rgba(0,0,0,.12)]"
-          : "bg-[#F1E9DF]",
+          : "bg-bege",
         className,
       )}
     >

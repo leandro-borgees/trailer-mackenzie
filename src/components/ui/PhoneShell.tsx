@@ -13,7 +13,7 @@ export function PhoneShell({ children, studio = "claro", className }: PhoneShell
     <div
       className={cn(
         "flex min-h-dvh justify-center sm:p-8",
-        studio === "claro" ? "bg-bg sm:bg-[#ECE5D8]" : "bg-black",
+        studio === "claro" ? "bg-bg sm:bg-palco" : "bg-black",
       )}
     >
       <div

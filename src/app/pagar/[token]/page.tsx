@@ -1,6 +1,7 @@
 import { modoDemo } from "@/lib/mock/demo/modo";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { ChannelLogo } from "@/components/admin/mesaviva/origem-badge";
 import { formatMoney } from "@/lib/format";
 import { chavePublica, pedidoDoLink } from "@/lib/whatsapp/pagina-pagamento";
 import { FeitoComTeiFood } from "@/components/cliente/Marca";
@@ -24,7 +25,7 @@ export default async function Pagar({ params }: { params: Promise<{ token: strin
       ? { texto: "Esse pedido já foi pago. Pode voltar pro WhatsApp.", cor: "bg-sit-pronto-suave text-sit-pronto" }
       : pedido.situacao === "cancelado"
         ? { texto: "Esse pedido foi cancelado.", cor: "bg-sit-erro-suave text-sit-erro" }
-        : { texto: "O cartão não está disponível agora. Volte pro WhatsApp.", cor: "bg-sit-pendente-suave text-sit-pendente" };
+        : { texto: "O cartão não está disponível agora. Volte pro WhatsApp.", cor: "bg-sit-preparo-suave text-sit-preparo" };
 
   return (
     <div className="tema-cliente min-h-dvh">
@@ -40,14 +41,21 @@ export default async function Pagar({ params }: { params: Promise<{ token: strin
               <span>Total</span>
               <span className="tabular-nums">{formatMoney(pedido.total)}</span>
             </p>
-            <span className="mt-3 inline-block rounded-md bg-acao-suave px-2.5 py-1 text-xs font-bold text-sit-entrega">Mercado Pago</span>
+            <p className="mt-3 flex items-center gap-2 text-sm font-bold">
+              {/* eslint-disable-next-line @next/next/no-img-element -- logo local pequena, sem otimização */}
+              <img src="/pagamentos/mercadopago.svg" alt="" width={24} height={24} className="shrink-0" /> Mercado Pago
+            </p>
           </section>
           <section aria-labelledby="cartao" className="min-w-0 rounded-mv border border-line bg-card p-4 shadow-(--mv-sombra) lg:order-1">
             <h2 id="cartao" className="font-display text-[1.1rem]">Pagar com cartão</h2>
             {pedido.situacao === "aberto" && chave ? (
               <PagarCartao token={token} chave={chave} total={pedido.total} />
             ) : (
-              <p className={`mt-4 rounded-mv px-4 py-6 text-center text-sm font-bold ${situacao.cor}`}>{situacao.texto}</p>
+              <div className={`mt-4 flex flex-col items-center gap-3 rounded-mv px-4 py-6 text-center text-sm font-bold ${situacao.cor}`}>
+                {/* o cancelado não cita o WhatsApp */}
+                {pedido.situacao !== "cancelado" && <ChannelLogo origem="whatsapp" altura={32} />}
+                <p>{situacao.texto}</p>
+              </div>
             )}
           </section>
         </div>

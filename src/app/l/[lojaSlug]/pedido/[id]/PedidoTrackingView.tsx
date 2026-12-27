@@ -9,6 +9,8 @@ import { TituloPagina } from "../TituloPagina";
 import { botaoPrincipal, botaoSecundario, cartao } from "@/components/cliente/botoes";
 import { useCarrinhoPago } from "@/components/cliente/useCarrinhoPago";
 import { FeitoComTeiFood } from "@/components/cliente/Marca";
+import { IconePagamento } from "@/components/cliente/IconePagamento";
+import { ChannelLogo } from "@/components/admin/mesaviva/origem-badge";
 import { COR_SITUACAO, situacaoDoPedido } from "@/components/cliente/situacao";
 import { Timeline, formatarJanelaHorario } from "@/components/ui/Timeline";
 import { formatMoney, formatNomeItemPedido } from "@/lib/format";
@@ -190,6 +192,7 @@ export function PedidoTrackingView({
             {/* contato logo abaixo do andamento, onde o polegar alcança */}
             {whatsapp && (
               <a href={whatsapp} target="_blank" rel="noreferrer" className={cn(botaoSecundario, "min-h-11 w-full")}>
+                <ChannelLogo origem="whatsapp" altura={20} />
                 Falar com a loja no WhatsApp
               </a>
             )}
@@ -200,7 +203,10 @@ export function PedidoTrackingView({
 
             {entrega && entregaIfoodAtiva(pedido.entrega_dados?.ifood) && pedido.entrega_dados?.ifood?.trackingUrl && pedido.status !== "retirado" && (
               <div className={cn(painel, "text-sm")}>
-                <p className="font-extrabold text-sit-entrega">{rotuloEntregaIfood(pedido.entrega_dados.ifood.estado)}</p>
+                <p className="flex items-center gap-2 font-extrabold text-sit-entrega">
+                  <ChannelLogo origem="ifood" altura={20} />
+                  {rotuloEntregaIfood(pedido.entrega_dados.ifood.estado)}
+                </p>
                 {pedido.entrega_dados.ifood.codigo && (
                   <p className="mt-1 text-ink-soft">
                     Código para o entregador: <b className="text-dark">{pedido.entrega_dados.ifood.codigo}</b>
@@ -260,7 +266,12 @@ export function PedidoTrackingView({
                 <span>Total</span>
                 <span>{formatMoney(pedido.valor_total)}</span>
               </div>
-              {selo && <p className="mt-3 w-fit rounded-md bg-sit-pronto-suave px-2.5 py-1 text-[0.75rem] font-extrabold text-sit-pronto">{selo}</p>}
+              {selo && (
+                <p className="mt-3 flex w-fit items-center gap-2 rounded-md bg-sit-pronto-suave px-2.5 py-1 text-[0.75rem] font-extrabold text-sit-pronto">
+                  {pedido.pagamento_metodo === "pix" && <IconePagamento forma="pix" className="h-6 w-14 rounded-md px-1" />}
+                  {selo}
+                </p>
+              )}
             </section>
 
             {!entrega && !cancelado && pedido.status !== "retirado" && (retirada?.endereco || telefone) && (

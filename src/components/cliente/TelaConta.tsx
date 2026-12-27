@@ -13,7 +13,7 @@ import type { Loja } from "@/lib/types";
 /** Moldura de entrar e criar conta do cliente: a mesma das telas de conta, com a
  * loja (marca e cor dela) e o "voltar" dentro do cartão. */
 export function TelaConta({ loja, titulo, subtitulo, voltar, children }: { loja: Loja | null; titulo: string; subtitulo: string; voltar: string; children: ReactNode }) {
-  const estilo = temaCssVars(derivarTema(loja?.cor_primaria ?? "#111216")) as CSSProperties;
+  const estilo = temaCssVars(derivarTema(loja?.cor_primaria ?? "#4a2c1d")) as CSSProperties;
   return (
     <AuthShell>
       <div style={estilo}>

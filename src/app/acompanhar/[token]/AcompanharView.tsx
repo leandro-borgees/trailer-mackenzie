@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Check, Clock, Headphones, ShoppingBag } from "lucide-react";
+import { ChannelLogo } from "@/components/admin/mesaviva/origem-badge";
 import { MapaCliente, type PontoMapa } from "@/components/mapa/MapaCliente";
 import { CabecalhoEntrega, Folha } from "@/components/entrega/Cabecalho";
 import { estimarChegada } from "@/lib/entrega/rastreio";
@@ -18,6 +19,15 @@ const FRASE: Record<Acompanhamento["estado"], string> = {
   rota: "Seu pedido saiu para entrega",
   entregue: "Pedido entregue. Bom apetite!",
   cancelado: "Esse pedido foi cancelado",
+};
+
+// uma cor por situação, sempre junto da frase e do nome da etapa
+const COR: Record<Acompanhamento["estado"], { faixa: string; ponto: string }> = {
+  preparando: { faixa: "bg-sit-preparo-suave text-sit-preparo", ponto: "bg-sit-preparo" },
+  pronto: { faixa: "bg-sit-pronto-suave text-sit-pronto", ponto: "bg-sit-pronto" },
+  rota: { faixa: "bg-sit-entrega-suave text-sit-entrega", ponto: "bg-sit-entrega" },
+  entregue: { faixa: "bg-sit-pronto-suave text-sit-pronto", ponto: "bg-sit-pronto" },
+  cancelado: { faixa: "bg-sit-erro-suave text-sit-erro", ponto: "bg-sit-erro" },
 };
 
 const ETAPAS = ["Recebido", "Preparo", "Em rota", "Entregue"];
@@ -65,7 +75,7 @@ function useAcompanhamento(token: string) {
   return { dados, falha, agora };
 }
 
-function Etapas({ atual }: { atual: number }) {
+function Etapas({ atual, cor }: { atual: number; cor: string }) {
   return (
     <ol className="mt-5 grid grid-cols-4">
       {ETAPAS.map((nome, i) => {
@@ -73,8 +83,8 @@ function Etapas({ atual }: { atual: number }) {
         const agora = i === atual;
         return (
           <li key={nome} aria-current={agora ? "step" : undefined} className="relative flex flex-col items-center text-center">
-            {i > 0 && <span aria-hidden className={cn("absolute right-1/2 top-3.5 h-0.5 w-full", i <= atual ? "bg-navy" : "bg-black/15")} />}
-            <span className={cn("relative grid size-7 place-items-center rounded-full border-2", feita ? "border-navy bg-navy text-white" : agora ? "border-[#FF3B30] bg-[#FF3B30]" : "border-black/20 bg-white")}>
+            {i > 0 && <span aria-hidden className={cn("absolute right-1/2 top-3.5 h-0.5 w-full", i <= atual ? "bg-navy" : "bg-borda-forte")} />}
+            <span className={cn("relative z-10 grid size-7 place-items-center rounded-full border-2", feita ? "border-navy bg-navy text-white" : agora ? cn("border-transparent", cor) : "border-borda-forte bg-white")}>
               {feita ? <Check className="size-4" strokeWidth={3} /> : agora ? <span className="size-2 rounded-full bg-white" /> : null}
             </span>
             <span className={cn("mt-2 text-xs font-bold", feita || agora ? "text-navy" : "text-admin-muted-foreground")}>
@@ -95,7 +105,7 @@ export function AcompanharView({ token }: { token: string }) {
 
   if (falha === "link")
     return (
-      <main className="mx-auto min-h-dvh max-w-md bg-white">
+      <main className="admin-theme mx-auto min-h-dvh max-w-md bg-white">
         <CabecalhoEntrega>{null}</CabecalhoEntrega>
         <div className="p-6">
           <h1 className="text-2xl font-extrabold">Link expirado</h1>
@@ -105,7 +115,7 @@ export function AcompanharView({ token }: { token: string }) {
     );
   if (!d)
     return (
-      <main className="mx-auto min-h-dvh max-w-md bg-white" role="status">
+      <main className="admin-theme mx-auto min-h-dvh max-w-md bg-white" role="status">
         <CabecalhoEntrega>{null}</CabecalhoEntrega>
         {falha === "rede" ? <p className="p-6 font-bold">Sem conexão. Tentando de novo...</p> : <p className="p-6 text-admin-muted-foreground">Carregando seu pedido...</p>}
       </main>
@@ -124,14 +134,14 @@ export function AcompanharView({ token }: { token: string }) {
   const passou = !!d.previsao && Date.parse(d.previsao) + 5 * 60_000 < agora;
 
   return (
-    <main className={cn("mx-auto min-h-dvh max-w-md bg-white text-navy", temMapa && "lg:max-w-5xl")}>
+    <main className={cn("admin-theme mx-auto min-h-dvh max-w-md bg-white text-navy", temMapa && "lg:max-w-5xl")}>
       <CabecalhoEntrega>
         <span className="truncate font-bold">{d.loja}</span>
       </CabecalhoEntrega>
       <div className="px-4 py-3">
         <h1 className="text-2xl font-extrabold tracking-tight">Pedido #{d.numero}</h1>
-        <p aria-live="polite" className="mt-2 flex items-center gap-3 rounded-xl bg-[#FF3B30]/10 px-4 py-3 font-extrabold">
-          <span aria-hidden className="size-3 shrink-0 rounded-full bg-[#FF3B30]" />
+        <p aria-live="polite" className={cn("mt-2 flex items-center gap-3 rounded-xl px-4 py-3 font-extrabold", COR[d.estado].faixa)}>
+          <span aria-hidden className={cn("size-3 shrink-0 rounded-full", COR[d.estado].ponto)} />
           {FRASE[d.estado]}
         </p>
       </div>
@@ -146,8 +156,8 @@ export function AcompanharView({ token }: { token: string }) {
             )}
           </div>
         )}
-        <Folha>
-          {falha === "rede" && <p role="status" className="mb-3 rounded-lg bg-sit-pendente-suave px-3 py-2 text-sm font-bold text-sit-pendente">Sem conexão. Mostrando a última informação recebida.</p>}
+        <Folha solta={!temMapa}>
+          {falha === "rede" && <p role="status" className="mb-3 rounded-lg bg-sit-preparo-suave px-3 py-2 text-sm font-bold text-sit-preparo">Sem conexão. Mostrando a última informação recebida.</p>}
           {!acabou && (
             <>
               <p className="flex items-center gap-2 text-sm font-bold">
@@ -168,10 +178,10 @@ export function AcompanharView({ token }: { token: string }) {
             </>
           )}
           {d.estado === "entregue" && d.concluidoEm && <p className="font-bold">Entregue às {formatHora(d.concluidoEm)}.</p>}
-          {d.estado !== "cancelado" && <Etapas atual={ETAPA_ATUAL[d.estado]} />}
+          {d.estado !== "cancelado" && <Etapas atual={ETAPA_ATUAL[d.estado]} cor={COR[d.estado].ponto} />}
           {d.rastreioOficial && (
-            <a href={d.rastreioOficial} target="_blank" rel="noopener noreferrer" className={cn(botao, "mt-5 w-full bg-navy text-white")}>
-              Acompanhar no mapa oficial
+            <a href={d.rastreioOficial} target="_blank" rel="noopener noreferrer" className={cn(botao, "mt-5 w-full border border-navy bg-white text-navy")}>
+              <ChannelLogo origem="ifood" altura={20} /> Acompanhar no mapa oficial
             </a>
           )}
           <div className="mt-5 flex items-center justify-between gap-3 rounded-2xl border border-admin-border p-4">

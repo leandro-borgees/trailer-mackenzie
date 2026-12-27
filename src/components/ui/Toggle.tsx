@@ -23,7 +23,7 @@ export function Toggle({
       className={cn(
         "relative flex-none rounded-full transition-colors",
         isSm ? "h-6 w-10" : "h-[26px] w-11",
-        on ? "bg-orange" : "bg-line",
+        on ? "bg-acao" : "bg-campo",
       )}
     >
       <span
