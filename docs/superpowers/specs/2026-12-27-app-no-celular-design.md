@@ -1,6 +1,6 @@
 # App no celular e aviso de pedido novo — desenho
 
-Data: 27/12/2026. Situação: aguardando aprovação do dono.
+Data: 27/12/2026. Situação: aprovado pelo dono em 27/12/2026.
 
 ## Intenção
 
