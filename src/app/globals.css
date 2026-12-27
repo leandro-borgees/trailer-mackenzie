@@ -308,7 +308,7 @@ body[data-assistente="aberto"] .embeddables-focus-wrapper {
 /* Movimento de modais, gavetas e menus (tempos em tokens.css).        */
 /* Animação, não transição: o Radix espera ela acabar pra desmontar.   */
 /* ------------------------------------------------------------------ */
-@keyframes mv-aparece { from { opacity: 0.6; } }
+@keyframes mv-aparece { from { opacity: 0; } }
 @keyframes mv-some { to { opacity: 0; } }
 @keyframes mv-entra { from { opacity: 0; transform: translateY(10px) scale(0.98); } }
 @keyframes mv-sai { to { opacity: 0; transform: translateY(6px) scale(0.98); } }
@@ -486,17 +486,17 @@ dialog.mv-janela[open] { animation: mv-entra var(--mv-dur-modal) var(--mv-ease-e
 ::view-transition-new(mv-foto) { height: 100%; object-fit: cover; animation: none; opacity: 1; }
 .mv-folha-vt::view-transition-old(root), .mv-folha-vt::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 .mv-folha-abre::view-transition-new(root) { animation: mv-revela 340ms var(--mv-ease-entra); }
-.mv-folha-fecha::view-transition-old(root) { z-index: 1; animation: mv-recolhe 260ms var(--mv-ease-sai) forwards; }
+.mv-folha-fecha::view-transition-old(root) { z-index: 1; animation: mv-folha-recolhe 260ms var(--mv-ease-sai) forwards; }
 @keyframes mv-revela { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0); } }
-@keyframes mv-recolhe { from { clip-path: inset(0); } to { clip-path: inset(100% 0 0 0); } }
+@keyframes mv-folha-recolhe { from { clip-path: inset(0); } to { clip-path: inset(100% 0 0 0); } }
 @media (max-width: 1023px) {
   dialog.mv-janela.mv-sem-entrada[open], dialog.mv-janela.mv-sem-entrada[open] .mv-foto-folha { animation: none; }
   dialog.mv-janela.mv-sem-entrada.mv-saindo[open] { animation: mv-desce 180ms var(--mv-ease-sai) forwards; }
 }
 
 /* chegada de tela (vale também pro voltar do Android) e blocos em cascata */
-.mv-chega { animation: mv-aparece 260ms var(--mv-ease-entra); }
-@keyframes mv-aparece { from { opacity: 0.6; } }
+.mv-chega { animation: mv-clareia 260ms var(--mv-ease-entra); }
+@keyframes mv-clareia { from { opacity: 0.6; } }
 .mv-cascata > * { animation: mv-surge 380ms var(--mv-ease-entra) backwards; }
 .mv-cascata > :nth-child(2) { animation-delay: 70ms; }
 .mv-cascata > :nth-child(3) { animation-delay: 140ms; }
