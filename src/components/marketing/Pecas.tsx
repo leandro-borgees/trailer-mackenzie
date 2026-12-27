@@ -1,12 +1,14 @@
 "use client";
 
 // Peças do site de venda que se mexem ou que se repetem: botão do WhatsApp,
-// fila de pedidos de exemplo, conversa de exemplo e carimbos da fidelidade.
+// conversa de exemplo e carimbos da fidelidade.
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Globe, Store } from "lucide-react";
+import Image from "next/image";
+import { Play } from "lucide-react";
 import { Button } from "@/components/ui/shadcn/button";
 import { cn } from "@/lib/cn";
-import { Logo, type MARCAS } from "./Vitrine";
+import { Logo } from "./Vitrine";
+import lanche from "../../../public/vitrine/lanche-exemplo.webp";
 
 // número do atendimento (com DDI); a variável de ambiente, se existir, tem preferência
 const numero = (process.env.NEXT_PUBLIC_CONTATO_WHATSAPP || "5511943141599").replace(/\D/g, "");
@@ -51,82 +53,54 @@ export function AoAparecer({ children, className }: { children: ReactNode; class
   );
 }
 
-function Origem({ marca }: { marca: keyof typeof MARCAS | "cardapio" | "balcao" }) {
-  if (marca === "cardapio" || marca === "balcao") {
-    const Icone = marca === "cardapio" ? Globe : Store;
-    return <Icone aria-hidden className="size-5 text-destaque" />;
-  }
-  return <Logo marca={marca} className="!size-6" />;
-}
+const balao = "vt-fala max-w-[88%] rounded-2xl px-4 py-2.5 text-sm leading-6";
+const doCliente = cn(balao, "justify-self-end rounded-br-md bg-navy text-white");
+const daLoja = cn(balao, "justify-self-start rounded-bl-md bg-white");
+const espera = (n: number) => ({ animationDelay: `${n * 0.4}s` });
 
-// pedidos de exemplo (nomes inventados); o do cardápio é o mesmo acompanhado na seção "Pedidos"
-const fila = [
-  { origem: "ifood", canal: "iFood", numero: "#8454", cliente: "Bruno", itens: "1× Cheeseburger Clássico", como: "Retirada" },
-  { origem: "food99", canal: "99Food", numero: "#7312", cliente: "Marina", itens: "1× Duplo Cheddar", como: "Entrega" },
-  { origem: "whatsapp", canal: "WhatsApp", numero: "#1043", cliente: "Ana", itens: "1× X-Bacon, 1× Coca", como: "Retirada" },
-  { origem: "cardapio", canal: "Seu cardápio", numero: "#1038", cliente: "Camila", itens: "2× Frango Grill", como: "Entrega" },
-] as const;
-
-/** O momento da página: os canais chegando numa fila só. Termina parado e legível. */
-export function FilaDeExemplo({ className }: { className?: string }) {
-  return (
-    <div className={cn("rounded-2xl border border-admin-border bg-admin-card p-3 text-left shadow-site sm:p-4", className)}>
-      <p className="flex items-center justify-between gap-2 px-1 text-sm font-extrabold">
-        Fila de pedidos
-        <span className="text-xs font-semibold text-admin-muted-foreground">Exemplo</span>
-      </p>
-      <ol className="mt-3 grid gap-2">
-        {fila.map((p, i) => (
-          <li key={p.numero} className="vt-pedido flex items-center gap-3 rounded-xl border border-admin-border bg-white px-3 py-2.5" style={{ animationDelay: `${0.35 + i * 0.55}s` }}>
-            <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-coluna">
-              <Origem marca={p.origem} />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-extrabold">{p.canal} · {p.cliente}</span>
-              <span className="block truncate text-xs text-admin-muted-foreground">{p.itens}</span>
-            </span>
-            <span className="text-right text-xs font-bold tabular-nums">
-              {p.numero}
-              <span className="block font-semibold text-admin-muted-foreground">{p.como}</span>
-            </span>
-          </li>
-        ))}
-      </ol>
-    </div>
-  );
-}
-
-const conversa = [
-  { de: "cliente", texto: "Oi, me vê um X-Bacon sem cebola e uma Coca" },
-  { de: "loja", texto: "Anotado: 1 X-Bacon sem cebola e 1 Coca, R$ 34,90. Vai retirar ou quer entrega?" },
-  { de: "cliente", texto: "Vou retirar" },
-  { de: "loja", texto: "Pronto, Ana! Seu pedido é o #1043." },
-] as const;
-
-/** Pedido por conversa e o que chega na cozinha. */
+/** Pedido por foto e áudio na conversa com o restaurante, e a comanda que chega na cozinha. */
 export function ConversaDeExemplo() {
   return (
-    <AoAparecer className="grid items-center gap-5 sm:grid-cols-[1.25fr_1fr]">
-      <ol aria-label="Conversa de exemplo" className="grid gap-2.5 rounded-3xl bg-coluna p-4 sm:p-6">
-        {conversa.map((m, i) => (
-          <li
-            key={i}
-            style={{ animationDelay: `${i * 0.45}s` }}
-            className={cn("vt-fala max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-6", m.de === "cliente" ? "justify-self-end rounded-br-md bg-navy text-white" : "justify-self-start rounded-bl-md bg-white")}
-          >
-            <span className="sr-only">{m.de === "cliente" ? "Cliente: " : "Loja: "}</span>
-            {m.texto}
-          </li>
-        ))}
+    <AoAparecer className="grid items-center gap-5 md:grid-cols-[1.25fr_1fr]">
+      <ol aria-label="Conversa de exemplo entre um cliente e o atendente do restaurante" className="grid gap-2.5 rounded-3xl bg-coluna p-4 sm:p-6">
+        <li className={cn(doCliente, "p-1.5")} style={espera(0)}>
+          <span className="sr-only">Cliente mandou uma foto de um lanche.</span>
+          <Image src={lanche} alt="Foto de um hambúrguer enviada pelo cliente" sizes="160px" className="h-auto w-40 rounded-xl" />
+        </li>
+        <li className={doCliente} style={espera(1)}>
+          <span className="flex items-center gap-2" aria-hidden>
+            <Play className="size-4 fill-current" />
+            {[8, 16, 11, 20, 14, 9, 18, 12, 7, 15, 10].map((h, i) => (
+              <span key={i} className="w-[3px] rounded-full bg-white/70" style={{ height: h }} />
+            ))}
+            <span className="text-xs tabular-nums">0:04</span>
+          </span>
+          <span className="mt-1.5 block border-t border-white/25 pt-1.5 text-white/90">
+            <span className="sr-only">Áudio do cliente, </span>Transcrição: “Quero dois desses, um sem cebola”
+          </span>
+        </li>
+        <li className={daLoja} style={espera(2)}>
+          <span className="sr-only">Atendente: </span>Este é o Burger Clássico? São 2, um deles sem cebola, R$ 49,80. Confirmo para retirada?
+        </li>
+        <li className={doCliente} style={espera(3)}>
+          <span className="sr-only">Cliente: </span>Isso, pode fechar
+        </li>
+        <li className={daLoja} style={espera(4)}>
+          <span className="sr-only">Atendente: </span>Fechado! Seu pedido é o #1043.
+        </li>
       </ol>
-      <div className="vt-fala rounded-2xl border border-admin-border bg-admin-card p-4 shadow-site" style={{ animationDelay: "2.1s" }}>
-        <p className="text-xs font-semibold text-admin-muted-foreground">Na tela da sua equipe</p>
+      <div className="vt-fala rounded-2xl border border-admin-border bg-admin-card p-4 shadow-site" style={espera(5)}>
+        <p className="text-xs font-semibold text-admin-muted-foreground">Na fila da sua equipe</p>
         <p className="mt-2 flex items-center gap-2 text-sm font-extrabold">
-          <Logo marca="whatsapp" className="!size-6" /> WhatsApp · Ana
+          <Logo marca="whatsapp" className="!size-6" /> WhatsApp
           <span className="ml-auto tabular-nums">#1043</span>
         </p>
-        <p className="mt-3 text-sm leading-6">1× X-Bacon <span className="font-bold text-destaque">sem cebola</span><br />1× Coca</p>
-        <p className="mt-3 border-t border-admin-border pt-3 text-sm font-bold">Retirada · R$ 34,90</p>
+        <p className="mt-3 text-sm leading-6">
+          2× Burger Clássico
+          <br />
+          <span className="font-bold text-destaque-solido">1 deles sem cebola</span>
+        </p>
+        <p className="mt-3 border-t border-admin-border pt-3 text-sm font-bold">Retirada · R$ 49,80</p>
       </div>
     </AoAparecer>
   );

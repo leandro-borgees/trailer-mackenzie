@@ -124,7 +124,9 @@ export const faq: [string, string][] = [
   ["Quanto custa?", "Os valores são passados no WhatsApp, de acordo com o que sua loja precisa."],
   ["Como os pedidos do iFood chegam?", "A gente conecta sua loja do iFood junto com você. Depois eles aparecem sozinhos na mesma fila."],
   ["E a 99Food e o WhatsApp?", "Os pedidos dos dois entram na mesma fila, junto com os do iFood e os do seu cardápio."],
-  ["Onde cai o dinheiro do Pix e do cartão?", "Direto na sua conta do Mercado Pago, que cobra a taxa dele. A TeiFood não segura o seu dinheiro."],
+  ["Os canais já vêm ligados?", "Cada canal é ativado na sua loja, junto com você: iFood, 99Food, WhatsApp e o cardápio digital. Você usa os que fizerem sentido."],
+  ["Como eu começo?", "Chame no WhatsApp. A gente monta seu cardápio, liga os canais e mostra o painel para a sua equipe."],
+  ["Onde cai o dinheiro do Pix e do cartão?", "Direto na sua conta de recebimento, que cobra a taxa dela. A TeiFood não segura o seu dinheiro."],
   ["Posso aceitar vale-refeição?", "Sim, na entrega ou na retirada, na sua própria maquininha: Alelo, Pluxee, Ticket e VR."],
   ["Que aparelho eu preciso?", "Celular, tablet ou computador com internet. Não precisa instalar nada para usar."],
   ["Funciona com impressora?", "Sim, com impressora térmica de cozinha, de 80 mm."],
@@ -137,7 +139,7 @@ export function faqComTaxa(centavos: number): [string, string][] {
   const valor = (centavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   return faq.map(([pergunta, resposta]) =>
     pergunta === "A TeiFood cobra comissão por pedido?"
-      ? [pergunta, `Não cobramos percentual. Há uma taxa fixa de ${valor} por venda paga online no seu cardápio próprio (Pix ou cartão), retida no próprio pagamento. A taxa do Mercado Pago é à parte. Nos pedidos do iFood, o iFood continua cobrando a taxa dele normalmente.`]
+      ? [pergunta, `Não cobramos percentual. Há uma taxa fixa de ${valor} por venda paga online no seu cardápio próprio (Pix ou cartão), retida no próprio pagamento. A taxa do meio de pagamento é à parte. Nos pedidos do iFood, o iFood continua cobrando a taxa dele normalmente.`]
       : [pergunta, resposta],
   );
 }

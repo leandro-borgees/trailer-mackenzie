@@ -5,8 +5,8 @@
 
 :root {
   --mv-fundo: #fafbfd;
-  --mv-palco: #f7f4ed; /* fundo do site de venda: a mesma cor das ilustrações 3D */
-  --mv-palco-2: #efeae0;
+  --mv-palco: #fbf5eb; /* fundo do site de venda: a mesma cor das ilustrações 3D */
+  --mv-palco-2: #f3ecdf;
   --mv-coluna: #f6f8fb; /* fundo de coluna do quadro e de blocos neutros */
   --mv-superficie: #ffffff;
   --mv-superficie-2: #f6f8fb;

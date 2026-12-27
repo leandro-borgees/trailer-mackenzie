@@ -371,3 +371,15 @@ dialog.mv-janela[open] { animation: mv-entra var(--mv-dur-modal) var(--mv-ease-e
   .vt-ver[data-estado="visto"] .vt-carimbo { animation: vt-carimbo 0.45s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
   .vt-ver[data-estado="visto"] .vt-cartao { animation: vt-revela 0.6s ease-out backwards; }
 }
+
+/* Esteira do topo da vitrine: os quadros de cada caminho ficam no componente (Esteira.tsx). */
+@keyframes tf-novo { 0%, 100% { opacity: 0; transform: translateY(6px); } 12%, 60% { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .tf-comanda { animation-timing-function: linear; animation-iteration-count: infinite; }
+  .tf-novo { animation: tf-novo 3.5s ease-out 1.12s infinite; }
+  .tf-esteira .tf-mov { animation-play-state: paused; }
+  .tf-esteira[data-andando="true"] .tf-mov { animation-play-state: running; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tf-comanda { animation-name: none !important; }
+}

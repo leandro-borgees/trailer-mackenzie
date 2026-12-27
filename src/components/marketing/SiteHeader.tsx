@@ -30,9 +30,9 @@ export function Logo({ semLink = false, claro = false }: { semLink?: boolean; cl
 }
 
 const anchors = [
-  { href: "/mesaviva#recursos", label: "Pedidos" },
+  { href: "/mesaviva#topo", label: "Pedidos" },
+  { href: "/mesaviva#atendente", label: "Atendente" },
   { href: "/mesaviva#fidelidade", label: "Fidelidade" },
-  { href: "/mesaviva#cliente", label: "Seu cliente" },
   { href: "/mesaviva#pagamento", label: "Pagamentos" },
   { href: "/mesaviva#duvidas", label: "Dúvidas" },
 ];

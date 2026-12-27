@@ -1,0 +1,176 @@
+"use client";
+
+// A cena do topo: a lanchonete com a esteira e as comandas dos quatro canais
+// entrando pelo passa-pratos. A imagem é parada; só as comandas se mexem, num
+// SVG por cima dela. Há um enquadramento para o computador e outro para o celular.
+import { useEffect, useRef, useState } from "react";
+import { Pause, Play } from "lucide-react";
+import { SimboloMesaViva } from "@/components/ui/SimboloMesaViva";
+import { cn } from "@/lib/cn";
+import { Logo, MARCAS } from "./Vitrine";
+import cenaLarga from "../../../public/vitrine/3d/esteira.webp";
+import cenaEstreita from "../../../public/vitrine/3d/esteira-celular.webp";
+
+const canais = [
+  { marca: "ifood", nome: ["iFood"], item: "2× X-Salada" },
+  { marca: "food99", nome: ["99Food"], item: "1× Duplo Cheddar" },
+  { marca: "cardapio", nome: ["Cardápio", "digital"], item: "1× Frango Grill" },
+  { marca: "whatsapp", nome: ["WhatsApp"], item: "2× Burger Clássico" },
+] as const;
+
+const VOLTA = 14; // segundos para atravessar a esteira
+// onde cada comanda está quando a cena está parada (um quarto de volta entre elas)
+const PARADAS = [0.82, 0.57, 0.32, 0.07];
+
+/** Caminho por cima da esteira, da ponta da frente até a boca do balcão: [fração, x, y, escala]. */
+type Caminho = [number, number, number, number][];
+
+const largo = {
+  w: 1480,
+  h: 941,
+  caminho: [
+    [0, 165, 772, 1],
+    [0.11, 270, 766, 1],
+    [0.32, 530, 732, 0.96],
+    [0.57, 800, 672, 0.86],
+    [0.82, 985, 600, 0.68],
+    [0.92, 1012, 562, 0.45],
+    [1, 995, 540, 0.14],
+  ] as Caminho,
+  cartao: { l: 236, a: 190, texto: 30, item: true },
+};
+
+const estreito = {
+  w: 940,
+  h: 860,
+  caminho: [
+    [0, 95, 724, 1],
+    [0.07, 145, 712, 1],
+    [0.32, 330, 650, 0.96],
+    [0.57, 490, 582, 0.88],
+    [0.82, 610, 506, 0.72],
+    [0.92, 622, 456, 0.46],
+    [1, 604, 432, 0.14],
+  ] as Caminho,
+  cartao: { l: 158, a: 138, texto: 31, item: false },
+};
+
+function ponto(caminho: Caminho, t: number) {
+  const i = Math.max(1, caminho.findIndex((p) => p[0] >= t));
+  const [t0, x0, y0, s0] = caminho[i - 1];
+  const [t1, x1, y1, s1] = caminho[i];
+  const k = (t - t0) / (t1 - t0);
+  return `translate(${x0 + (x1 - x0) * k}px, ${y0 + (y1 - y0) * k}px) scale(${s0 + (s1 - s0) * k})`;
+}
+
+const quadros = (nome: string, c: Caminho) =>
+  `@keyframes ${nome}{${c
+    .map(([t, x, y, s]) => `${t * 100}%{transform:translate(${x}px,${y}px) scale(${s})}`)
+    .join("")}}@keyframes ${nome}-luz{0%,100%{opacity:0}4%,94%{opacity:1}}`;
+
+function Comandas({ modelo, nome, className }: { modelo: typeof largo; nome: string; className: string }) {
+  const { l, a, texto, item } = modelo.cartao;
+  return (
+    <svg viewBox={`0 0 ${modelo.w} ${modelo.h}`} aria-hidden className={cn("absolute inset-0 size-full", className)}>
+      <style>{quadros(nome, modelo.caminho)}</style>
+      <g>
+        {canais.map((c, i) => {
+          const topo = -a - 14;
+          return (
+            <g key={c.marca} className="tf-mov tf-comanda" style={{ transform: ponto(modelo.caminho, PARADAS[i]), animationName: `${nome}, ${nome}-luz`, animationDuration: `${VOLTA}s`, animationDelay: `-${PARADAS[i] * VOLTA}s` }}>
+              <ellipse cy={0} rx={l * 0.4} ry={14} className="fill-navy/20" />
+              <rect x={-l / 2} y={topo} width={l} height={a} rx={22} className="fill-white stroke-admin-border" strokeWidth={2} />
+              <g transform={`translate(-33 ${topo + 16})`}>
+                {c.marca === "cardapio" ? (
+                  <>
+                    <rect width={66} height={66} rx={16} className="fill-navy" />
+                    <svg x={14} y={14} width={38} height={38}>
+                      <SimboloMesaViva className="size-full text-white" />
+                    </svg>
+                  </>
+                ) : (
+                  <image href={MARCAS[c.marca].src} width={66} height={66} />
+                )}
+              </g>
+              <text textAnchor="middle" y={topo + (item ? 120 : 112)} fontSize={texto} fontWeight={800} className="fill-navy">
+                {item || c.nome.length === 1 ? (
+                  c.nome.join(" ")
+                ) : (
+                  c.nome.map((n, j) => (
+                    <tspan key={n} x={0} dy={j ? texto * 0.9 : -6}>
+                      {n}
+                    </tspan>
+                  ))
+                )}
+              </text>
+              {item && (
+                <text textAnchor="middle" y={topo + 160} fontSize={25} fontWeight={600} className="fill-admin-muted-foreground">
+                  {c.item}
+                </text>
+              )}
+            </g>
+          );
+        })}
+      </g>
+    </svg>
+  );
+}
+
+export function Esteira({ className }: { className?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [pausado, setPausado] = useState(false);
+  const [naTela, setNaTela] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let visivel = false;
+    const atualizar = () => setNaTela(visivel && !document.hidden);
+    const obs = new IntersectionObserver(([e]) => {
+      visivel = e.isIntersecting;
+      atualizar();
+    });
+    obs.observe(el);
+    document.addEventListener("visibilitychange", atualizar);
+    return () => {
+      obs.disconnect();
+      document.removeEventListener("visibilitychange", atualizar);
+    };
+  }, []);
+
+  return (
+    <figure ref={ref} data-andando={naTela && !pausado} className={cn("tf-esteira", className)}>
+      <div className="relative aspect-[940/860] md:aspect-[1480/941]">
+        <picture>
+          <source media="(min-width: 768px)" srcSet={cenaLarga.src} />
+          <img src={cenaEstreita.src} width={940} height={860} fetchPriority="high" alt="Ilustração de uma lanchonete: uma esteira leva os pedidos até a equipe na cozinha" className="absolute inset-0 size-full [mask-composite:intersect] [mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent),linear-gradient(to_bottom,transparent,black_6%,black_94%,transparent)]" />
+        </picture>
+        <Comandas modelo={estreito} nome="tf-estreito" className="md:hidden" />
+        <Comandas modelo={largo} nome="tf-largo" className="hidden md:block" />
+        {/* aviso da cozinha, ao lado do computador da atendente */}
+        <span aria-hidden className="tf-mov tf-novo absolute top-[37%] left-[70%] rounded-full bg-destaque-solido px-3 py-1 text-xs font-extrabold text-white shadow-site md:top-[39%] md:left-[79%] md:text-sm">
+          Novo
+        </span>
+      </div>
+      <figcaption className="relative flex items-center justify-between gap-3">
+        <ul aria-label="Pedidos chegam por" className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm font-bold">
+          {canais.map((c) => (
+            <li key={c.marca} className="flex items-center gap-1.5">
+              {c.marca === "cardapio" ? (
+                <span className="grid size-6 place-items-center rounded-md bg-navy text-white">
+                  <SimboloMesaViva className="size-3.5" />
+                </span>
+              ) : (
+                <Logo marca={c.marca} escala={0.75} />
+              )}
+              {c.nome.join(" ")}
+            </li>
+          ))}
+        </ul>
+        <button type="button" onClick={() => setPausado((v) => !v)} aria-label={pausado ? "Retomar a animação" : "Pausar a animação"} className="grid size-11 shrink-0 place-items-center rounded-full border border-admin-border bg-admin-card motion-reduce:hidden">
+          {pausado ? <Play aria-hidden className="size-4" /> : <Pause aria-hidden className="size-4" />}
+        </button>
+      </figcaption>
+    </figure>
+  );
+}
