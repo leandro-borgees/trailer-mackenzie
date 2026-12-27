@@ -235,7 +235,7 @@ export function PainelIfood({
                   </p>
                 </div>
                 {c.status === "conectada" ? <StatusBadge status="Ativo" /> : c.status === "erro" ? (
-                  <span className="inline-flex items-center whitespace-nowrap rounded-full bg-admin-destructive-soft px-2.5 py-1 text-xs font-semibold text-admin-destructive">Com erro</span>
+                  <span className="inline-flex items-center whitespace-nowrap rounded-[5px] bg-sit-erro-suave px-2.5 py-1 text-xs font-bold text-sit-erro">Com erro</span>
                 ) : (
                   <StatusBadge status="Pendente" />
                 )}
@@ -283,7 +283,7 @@ export function PainelIfood({
         {!emFluxo && (
           <div className="space-y-2">
             {conectadas.length === 0 ? (
-              <p className="text-sm text-admin-muted-foreground">Você vai autorizar o Trailler no Portal do Parceiro do iFood usando um código de vínculo.</p>
+              <p className="text-sm text-admin-muted-foreground">Você vai autorizar o TeiFood no Portal do Parceiro do iFood usando um código de vínculo.</p>
             ) : (
               <p className="text-xs text-admin-muted-foreground">
                 Tem outra loja no iFood (inclusive de outro CNPJ)? Ligue-a aqui: os pedidos dela entram na mesma fila. Se ela estiver em outro login do iFood, você
@@ -525,7 +525,7 @@ export function PainelIfood({
         <div hidden={abaAtual !== "vinculos"} className="space-y-2">
           <p className="text-sm text-admin-muted-foreground">Ligue os itens que chegam do iFood aos produtos do seu cardápio.</p>
           {conectadas.map((c) => (
-            <Button key={c.id} variant="outline" asChild className="h-auto min-h-11 w-full justify-start whitespace-normal py-2">
+            <Button key={c.id} variant="outline" asChild className="h-auto min-h-11 w-full justify-start whitespace-normal py-2 max-sm:h-auto">
               <a href={`/l/${lojaSlug}/gestao/integracoes/vinculos?conta=${c.id}`}>Vincular produtos{conectadas.length > 1 ? ` · ${nomeDaConta(c)}` : ""}</a>
             </Button>
           ))}

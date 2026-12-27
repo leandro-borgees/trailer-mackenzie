@@ -142,7 +142,7 @@ export function CertificadoCsc({ emissor }: { emissor: Emissor }) {
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <Label htmlFor="certificado">Certificado A1 (.pfx ou .p12)</Label>
-            <input id="certificado" name="certificado" type="file" accept=".pfx,.p12" required className={`${campo} mt-2`} />
+            <input id="certificado" name="certificado" type="file" accept=".pfx,.p12" required className={`${campo} mt-2 py-1 file:mr-3 file:cursor-pointer file:rounded-md file:border file:border-solid file:border-borda-forte file:bg-admin-card file:px-3 file:py-1 file:text-sm file:font-bold`} />
           </div>
           <div>
             <Label htmlFor="senha">Senha do certificado</Label>
@@ -241,7 +241,7 @@ export function DadosDosProdutos({ lojaId, produtos, padrao }: { lojaId: string;
         <div className="flex flex-wrap items-center gap-3">
           <Input aria-label="Buscar produto" placeholder="Buscar produto" className="h-11 min-w-48 flex-1" value={busca} onChange={(e) => setBusca(e.target.value)} />
           <label className="flex min-h-11 items-center gap-2 text-sm font-semibold">
-            <input type="checkbox" className="h-5 w-5" checked={soSemNcm} onChange={(e) => setSoSemNcm(e.target.checked)} />
+            <input type="checkbox" className="h-5 w-5 accent-(--mv-acao)" checked={soSemNcm} onChange={(e) => setSoSemNcm(e.target.checked)} />
             Só sem NCM ({semNcm})
           </label>
         </div>

@@ -187,7 +187,11 @@ export function PagamentosView({
         )}
 
         <Panel>
-          <PanelHeader title="Mercado Pago" />
+          <PanelHeader
+            title="Mercado Pago"
+            // eslint-disable-next-line @next/next/no-img-element -- logo local pequena
+            icone={<img src="/pagamentos/mercadopago.svg" alt="" width={24} height={24} className="shrink-0" />}
+          />
           <div className="divide-y divide-admin-border px-4">
             {gestao && (
               <Linha rotulo="Recebimento online">

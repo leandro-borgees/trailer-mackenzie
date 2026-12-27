@@ -3,7 +3,7 @@
 import { ROTULO_NA_ENTREGA } from "@/lib/pagamento/na-entrega";
 import { useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { Download } from "lucide-react";
+import { Download, TriangleAlert } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { EmptyState, FUNDO_SITUACAO, KpiCard, PageHeader, Panel, PanelHeader, SearchBox, Segmented } from "@/components/admin/mesaviva/shared";
@@ -18,6 +18,8 @@ import type { ResumoCanais } from "@/lib/data/conciliacao";
 import { AbasFinancas } from "./AbasFinancas";
 import { INICIO_DE_TUDO, Periodo } from "./Periodo";
 import { ResumoCanal } from "./ResumoCanal";
+import { NomeMarca } from "@/components/admin/visoes/NomeMarca";
+import { ChannelLogo } from "@/components/admin/mesaviva/origem-badge";
 
 const MESES_ABREV = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 const metodoLabel: Record<string, string> = { ...ROTULO_NA_ENTREGA, pix: "Pix", debito: "Débito", credito: "Crédito", dinheiro: "Dinheiro", fiado: "Fiado", misto: "Dividido" };
@@ -204,9 +206,9 @@ export function FinancasView({
         <section className="space-y-2">
           <h2 className="text-sm font-extrabold">
             Pedidos pagos no site
-            {temIfood && <span className="font-medium text-admin-muted-foreground"> · iFood fica fora destes números (o iFood repassa direto à sua conta)</span>}
+            {temIfood && <span className="font-medium text-admin-muted-foreground"> · <span className="mr-1 inline-block align-text-bottom"><ChannelLogo origem="ifood" altura={14} /></span>iFood fica fora destes números (o iFood repassa direto à sua conta)</span>}
           </h2>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 [&_p]:whitespace-nowrap max-sm:[&_p]:text-lg">
             <KpiCard label="Vendido" value={formatMoney(faturamento)} caption={`${aprovadas.length} ${aprovadas.length === 1 ? "pedido" : "pedidos"}`} />
             <KpiCard label="Taxas" value={formatMoney(-(taxas + comissoes))} situacao={taxas + comissoes > 0 ? "erro" : undefined} />
             <KpiCard label="Líquido" value={formatMoney(receitaLiquida)} situacao={semTaxa > 0 ? "pendente" : "pronto"} caption={semTaxa > 0 ? "parcial" : undefined} />
@@ -230,11 +232,12 @@ export function FinancasView({
         )}
 
         {(semTaxa > 0 || valorAEstornar > 0) && (
-          <div role="status" className="space-y-2 rounded-mv border border-admin-border bg-sit-pendente-suave px-4 py-3 text-sm">
+          <div role="status" className="space-y-2 rounded-mv border border-admin-border bg-sit-preparo-suave px-4 py-3 text-sm">
             {semTaxa > 0 && (
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span>
-                  <b>Líquido pendente de conciliação:</b> {semTaxa === 1 ? "1 venda ainda não tem" : `${semTaxa} vendas ainda não têm`} a taxa informada pelo Mercado Pago.
+                  <TriangleAlert aria-hidden className="mr-1.5 inline size-4 align-text-bottom text-sit-preparo" />
+                  <b>Líquido pendente de conciliação:</b> {semTaxa === 1 ? "1 venda ainda não tem" : `${semTaxa} vendas ainda não têm`} a taxa informada pelo <NomeMarca texto="Mercado Pago" />.
                 </span>
                 <Button variant="outline" size="sm" disabled={conciliando} onClick={conciliar}>
                   {conciliando ? "Buscando..." : "Buscar taxas"}
@@ -287,7 +290,7 @@ export function FinancasView({
             <div className="divide-y divide-admin-border">
               {porMetodo.map((m) => (
                 <div key={m.nome} className="flex items-center gap-2 px-4 py-3 text-sm sm:gap-4 sm:px-5">
-                  <span className="w-16 font-medium sm:w-24">{m.nome}</span>
+                  <span className="w-16 font-medium sm:w-24"><NomeMarca texto={m.nome} /></span>
                   <div className="h-2 flex-1 overflow-hidden rounded-full bg-admin-muted">
                     <div className="h-full rounded-full bg-admin-primary" style={{ width: `${faturamento > 0 ? (m.valor / faturamento) * 100 : 0}%` }} />
                   </div>
@@ -371,7 +374,7 @@ export function FinancasView({
                         <TableCell>{t.taxa_pendente ? <span className="text-xs text-admin-muted-foreground">a conciliar</span> : t.taxa_gateway > 0 ? formatMoney(t.taxa_gateway) : "—"}</TableCell>
                         {comissoes > 0 && <TableCell>{t.comissao_plataforma ? formatMoney(t.comissao_plataforma) : "—"}</TableCell>}
                         <TableCell className="font-semibold">{t.taxa_pendente ? <span className="text-xs font-normal text-admin-muted-foreground">pendente</span> : formatMoney(t.valor_liquido)}</TableCell>
-                        <TableCell>{metodoDe(t)}</TableCell>
+                        <TableCell><NomeMarca texto={metodoDe(t)} /></TableCell>
                         <TableCell>
                           <SeloVenda status={t.status} />
                         </TableCell>

@@ -2,6 +2,7 @@
 
 // A loja no iFood (módulo Merchant): status, pausas e horários. Nada é gravado sem um clique.
 import { useState } from "react";
+import { ChannelLogo } from "@/components/admin/mesaviva/origem-badge";
 import { Button } from "@/components/ui/shadcn/button";
 import { Input } from "@/components/ui/shadcn/input";
 import { useToast } from "@/components/ui/toast/toast-context";
@@ -81,7 +82,7 @@ export function LojaIfood({ lojaId, conexaoId }: { lojaId: string; conexaoId: st
   if (!dados) {
     return (
       <div className="space-y-2">
-        <Button variant="outline" onClick={abrir} disabled={ocupado}>{ocupado ? "Consultando o iFood..." : "Loja no iFood: status, pausas e horários"}</Button>
+        <Button variant="outline" onClick={abrir} disabled={ocupado} className="h-auto min-h-11 max-w-full whitespace-normal py-2 text-left max-sm:h-auto"><ChannelLogo origem="ifood" altura={18} />{ocupado ? "Consultando o iFood..." : "Loja no iFood: status, pausas e horários"}</Button>
         {erro && <p role="alert" className="text-sm text-admin-destructive">{erro}</p>}
       </div>
     );
@@ -147,7 +148,7 @@ export function LojaIfood({ lojaId, conexaoId }: { lojaId: string; conexaoId: st
 
       <div className="space-y-2">
         <p className="font-semibold">Horários no iFood</p>
-        <p className="text-xs text-admin-muted-foreground">São os horários do iFood, separados dos horários do Trailler. Dia sem turno fica fechado lá. Fechar antes de abrir significa virar a noite.</p>
+        <p className="text-xs text-admin-muted-foreground">São os horários do iFood, separados dos horários do TeiFood. Dia sem turno fica fechado lá. Fechar antes de abrir significa virar a noite.</p>
         {turnos.map((t, i) => (
           <div key={i} className="flex flex-wrap items-center gap-2 border-b border-admin-border pb-2">
             <select aria-label="Dia" className={campo} value={t.dia} onChange={(e) => mudar(i, { dia: e.target.value as DiaIfood })}>

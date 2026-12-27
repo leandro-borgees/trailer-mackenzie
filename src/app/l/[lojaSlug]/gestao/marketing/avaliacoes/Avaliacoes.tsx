@@ -29,7 +29,7 @@ export function Avaliacoes({ iniciais }: { iniciais: AvaliacaoAdmin[] | null }) 
         Média {media.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} de 5 em {lista.length} {lista.length === 1 ? "avaliação" : "avaliações"}
       </p>
       {erro && <p role="alert" className="text-sm">{erro}</p>}
-      <ul className="divide-y rounded-lg border bg-card">
+      <ul className="divide-y divide-admin-border rounded-lg border border-admin-border bg-card">
         {lista.map((a) => (
           <li key={a.id} className="flex flex-wrap items-center gap-3 p-4">
             <div className="min-w-0 flex-1 text-sm">

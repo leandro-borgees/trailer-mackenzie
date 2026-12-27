@@ -11,6 +11,7 @@ import { numeroDoPedido, tempos } from "@/lib/operacao/visoes";
 import { addDias, dataSP, inicioDoDiaSPemUTC } from "@/lib/fuso";
 import { nomeOrigem } from "@/lib/integracoes/origens";
 import { formatMoney, plural } from "@/lib/format";
+import { NomeMarca } from "@/components/admin/visoes/NomeMarca";
 
 export default async function RelatorioEntregas({ params, searchParams }: { params: Promise<{ lojaSlug: string }>; searchParams: Promise<{ dias?: string }> }) {
   const { lojaSlug } = await params;
@@ -38,7 +39,7 @@ export default async function RelatorioEntregas({ params, searchParams }: { para
       ) : (
         <ul className={listaCls}>
           {itens.map(([nome, g]) => (
-            <Linha key={nome} titulo={<NomeCanal texto={nome} />} detalhe={plural(g.pedidos, "entrega", "entregas")} fim={formatMoney(g.total)} />
+            <Linha key={nome} titulo={nome === "Site" ? <NomeCanal texto={nome} /> : <NomeMarca texto={nome} />} detalhe={plural(g.pedidos, "entrega", "entregas")} fim={formatMoney(g.total)} />
           ))}
         </ul>
       )}

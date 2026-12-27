@@ -13,6 +13,7 @@ import { addDias, dataSP, inicioDoDiaSPemUTC } from "@/lib/fuso";
 import { formatMoney, plural } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import { mapaDeCalor, montarRelatorio, NOMES_DIAS, type PedidoRelatorio } from "@/lib/relatorios";
+import { NomeMarca } from "@/components/admin/visoes/NomeMarca";
 
 type Periodo = "Hoje" | "7 dias" | "30 dias" | "90 dias";
 const periodos: Periodo[] = ["Hoje", "7 dias", "30 dias", "90 dias"];
@@ -371,7 +372,7 @@ function Barras({
             <span className={cn("mb-1 text-xs font-bold tabular-nums text-admin-muted-foreground", muitas && "text-xs max-sm:hidden")}>{i.valor}</span>
             <div className="w-full" style={{ height: `${(i.valor / max) * 85}%` }}>
               <div
-                className={cn("h-full rounded-t-[5px]", i.rotulo === destaque ? "bg-sit-pronto" : "bg-linear-to-b from-(--mv-despachar) to-navy-2")}
+                className={cn("h-full rounded-t-[5px]", i.rotulo === destaque ? "bg-mostarda" : "bg-linear-to-b from-(--mv-despachar) to-navy-2")}
               />
             </div>
           </div>
@@ -406,7 +407,7 @@ function TabelaPartes({
           return (
             <li key={l.nome}>
               <div className="flex items-baseline justify-between gap-3 text-sm">
-                <span className="min-w-0 truncate font-bold"><NomeCanal texto={l.nome} /></span>
+                <span className="min-w-0 truncate font-bold">{l.nome === "Site" ? <NomeCanal texto={l.nome} /> : <NomeMarca texto={l.nome} />}</span>
                 <span className="shrink-0 text-admin-muted-foreground">
                   {plural(l.pedidos, "pedido", "pedidos")} · <b className="text-admin-foreground">{formatMoney(l.receita)}</b>
                 </span>

@@ -410,3 +410,6 @@ dialog.mv-janela[open] { animation: mv-entra var(--mv-dur-modal) var(--mv-ease-e
 @layer base {
   .admin-theme :is(h1, h2, h3) { font-family: var(--font-marca), sans-serif; }
 }
+
+/* caixas de marcar e opções na cor da identidade, não no azul do navegador */
+:root { accent-color: var(--mv-acao); }

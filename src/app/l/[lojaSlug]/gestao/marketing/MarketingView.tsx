@@ -1,8 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ComponentType } from "react";
 import { useParams } from "next/navigation";
-import { BellRing, ChevronRight, Download, MessageCircle, MoreHorizontal, Pencil, Plus, Send, Trash2 } from "lucide-react";
+import { BellRing, ChevronRight, Download, MoreHorizontal, Pencil, Plus, Send, Trash2 } from "lucide-react";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { ConfirmarExclusao } from "@/components/admin/mesaviva/confirmar-exclusao";
 import { EmptyState, FUNDO_SITUACAO, PageHeader, Panel, SearchBox, type Situacao } from "@/components/admin/mesaviva/shared";
@@ -20,9 +20,13 @@ import type { CanalCampanha, Campanha, EnvioCampanha, PublicoCampanha, StatusCam
 import { baixarCSV } from "@/lib/csv";
 import { aplicarVariaveis, pertenceAoPublico, type ClienteCampanha } from "@/lib/marketing/campanha";
 import { EnviarCampanha } from "./EnviarCampanha";
+import { ChannelLogo } from "@/components/admin/mesaviva/origem-badge";
 
-const canais: { id: CanalCampanha; Icon: typeof MessageCircle; label: string }[] = [
-  { id: "whatsapp", Icon: MessageCircle, label: "WhatsApp" },
+// o canal aparece com a logo da marca
+const IconeWhatsapp = () => <ChannelLogo origem="whatsapp" altura={20} />;
+
+const canais: { id: CanalCampanha; Icon: ComponentType<{ className?: string }>; label: string }[] = [
+  { id: "whatsapp", Icon: IconeWhatsapp, label: "WhatsApp" },
   { id: "push", Icon: BellRing, label: "Push" },
   { id: "notificacao", Icon: Send, label: "Notificação" },
 ];

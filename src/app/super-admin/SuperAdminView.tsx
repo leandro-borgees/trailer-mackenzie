@@ -67,7 +67,7 @@ export function SuperAdminView({ lojasIniciais }: { lojasIniciais: Loja[] }) {
           aria-label="Filtrar por status"
           value={filtro}
           onChange={(e) => setFiltro(e.target.value as typeof filtro)}
-          className="h-11 w-full rounded-lg border border-admin-border bg-admin-card px-3 text-sm font-bold sm:w-48"
+          className="h-11 w-full rounded-lg border border-admin-input bg-admin-card px-3 text-sm font-bold sm:w-48"
         >
           <option value="todas">Todos os status</option>
           <option value="ativas">Ativas</option>

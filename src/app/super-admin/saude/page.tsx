@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
+import { ChannelLogo } from "@/components/admin/mesaviva/origem-badge";
 import { Indicadores, PageHeader, Panel, PanelHeader } from "@/components/admin/mesaviva/shared";
 import { SuperAdminShell } from "../SuperAdminShell";
 import { Atualizar } from "./Atualizar";
@@ -47,7 +48,7 @@ export default async function Saude() {
 
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <Panel className="lg:order-2">
-          <PanelHeader title="Polling do iFood" description="Deveria rodar a cada 30 s" />
+          <PanelHeader icone={<ChannelLogo origem="ifood" />} title="Polling do iFood" description="Deveria rodar a cada 30 s" />
           {polling.length === 0 && <p className="px-4 py-4 text-sm text-admin-muted-foreground">Nenhuma loja com iFood conectado.</p>}
           <ul className="divide-y divide-admin-border">
             {polling.map((p) => (
@@ -83,7 +84,7 @@ export default async function Saude() {
       </div>
 
       <Panel>
-        <PanelHeader title="Entrega do iFood (Shipping), últimas 24 h" description="Vermelho: erro acima de 5% ou p95 acima de 30 s (limites do iFood)." />
+        <PanelHeader icone={<ChannelLogo origem="ifood" />} title="Entrega do iFood (Shipping), últimas 24 h" description="Vermelho: erro acima de 5% ou p95 acima de 30 s (limites do iFood)." />
         {metricasShipping === null ? (
           <p className="px-4 py-4 text-sm text-admin-muted-foreground">Métricas indisponíveis.</p>
         ) : metricasShipping.length === 0 ? (

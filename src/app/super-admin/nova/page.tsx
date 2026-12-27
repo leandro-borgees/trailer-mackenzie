@@ -65,7 +65,7 @@ export default function NovaLoja() {
           <form onSubmit={handleSubmit} noValidate className="p-4 sm:p-5">
             <div className="grid items-start gap-5 md:grid-cols-2">
             <div>
-            <Label htmlFor="nome" className="text-sm font-bold">Nome da loja</Label>
+            <Label htmlFor="nome" className="block text-sm font-bold">Nome da loja</Label>
             <Input id="nome" value={nome} onChange={(e) => onNomeChange(e.target.value)} placeholder="Ex: Pizzaria do João" className="mt-2 h-12 text-base sm:text-base" />
             </div>
 

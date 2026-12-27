@@ -271,7 +271,7 @@ export function FreteView({ lojaId, nomeLoja, demonstracao }: { lojaId: string; 
               {linhas
                 .filter((l) => (l.contribuicaoMedia ?? 0) < 0)
                 .map((l) => (
-                  <p key={l.chave} className="mt-4 flex items-start gap-2 rounded-lg bg-sit-pendente-suave p-3 text-sm text-sit-pendente">
+                  <p key={l.chave} className="mt-4 flex items-start gap-2 rounded-lg bg-sit-preparo-suave p-3 text-sm text-sit-preparo">
                     <AlertTriangle className="mt-0.5 size-4 shrink-0" />
                     <span>
                       <b>{nomeFaixa(l)}:</b> cada pedido deixa {brl(l.contribuicaoMedia)} em média

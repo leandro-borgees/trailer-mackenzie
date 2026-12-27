@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/shadcn/input";
 import { Label } from "@/components/ui/shadcn/label";
 import { Textarea } from "@/components/ui/shadcn/textarea";
 import { useToast } from "@/components/ui/toast/toast-context";
-import { desenhar } from "./arte";
+import { desenhar, familiaDaArte } from "./arte";
 
 interface Produto {
   id: string;
@@ -52,6 +52,14 @@ export function CriarPost({ lojaSlug, nomeLoja, cor, produtos, comIa }: { lojaSl
   useEffect(() => {
     let vale = true;
     pintar(null);
+    let fotoPronta: HTMLImageElement | null = null;
+    // o canvas não redesenha sozinho quando a fonte chega
+    if (canvas.current) {
+      const familia = familiaDaArte(canvas.current);
+      Promise.all([500, 700, 800].map((peso) => document.fonts.load(`${peso} 40px ${familia}`)))
+        .then(() => vale && pintar(fotoPronta))
+        .catch(() => {});
+    }
     if (p?.foto) {
       const img = new Image();
       // sem isto o navegador não deixa baixar o desenho
@@ -59,6 +67,7 @@ export function CriarPost({ lojaSlug, nomeLoja, cor, produtos, comIa }: { lojaSl
       img.onload = () => {
         if (!vale) return;
         setSemFoto(false);
+        fotoPronta = img;
         pintar(img);
       };
       img.onerror = () => vale && setSemFoto(true);
@@ -119,7 +128,7 @@ export function CriarPost({ lojaSlug, nomeLoja, cor, produtos, comIa }: { lojaSl
       <Panel className="space-y-4 p-4 md:p-5">
         <div className="space-y-1.5">
           <Label htmlFor="produto">Produto</Label>
-          <select id="produto" value={id} onChange={(e) => setId(e.target.value)} className="h-11 w-full rounded-lg border border-admin-border bg-admin-card px-3 text-base">
+          <select id="produto" value={id} onChange={(e) => setId(e.target.value)} className="h-11 w-full rounded-lg border border-admin-input bg-admin-card px-3 text-base">
             {produtos.map((x) => (
               <option key={x.id} value={x.id}>
                 {x.nome}
@@ -141,7 +150,7 @@ export function CriarPost({ lojaSlug, nomeLoja, cor, produtos, comIa }: { lojaSl
           </div>
         </div>
         <label className="flex min-h-11 items-center gap-2 text-sm font-semibold">
-          <input type="checkbox" checked={mostrarPreco} onChange={(e) => setMostrarPreco(e.target.checked)} /> Mostrar o preço
+          <input type="checkbox" className="size-5 accent-(--mv-acao)" checked={mostrarPreco} onChange={(e) => setMostrarPreco(e.target.checked)} /> Mostrar o preço
         </label>
         <div className="space-y-1.5">
           <Label htmlFor="legenda">Legenda</Label>

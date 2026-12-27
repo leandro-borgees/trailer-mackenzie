@@ -7,6 +7,7 @@ import { useState } from "react";
 import { useParams } from "next/navigation";
 import { AlertTriangle } from "lucide-react";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
+import { ChannelLogo } from "@/components/admin/mesaviva/origem-badge";
 import { Abas, FUNDO_SITUACAO, PageHeader, Panel, PanelHeader } from "@/components/admin/mesaviva/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { Input } from "@/components/ui/shadcn/input";
@@ -147,7 +148,7 @@ export function WhatsappView({ lojaId, nomeLoja, configInicial, conexao }: { loj
   return (
     <AppShell lojaSlug={lojaSlug} nomeLoja={nomeLoja}>
       <div className="space-y-4">
-        <PageHeader title="WhatsApp" />
+        <PageHeader title="WhatsApp" titleIcon={<ChannelLogo origem="whatsapp" altura={24} />} />
 
         <Panel>
           <PanelHeader title="Conexão" description={conexao ? "Conexão oficial do WhatsApp Business" : "Número que vai atender os clientes"} action={<SeloConexao conectado={!!conexao?.conectado} />} />
@@ -157,7 +158,7 @@ export function WhatsappView({ lojaId, nomeLoja, configInicial, conexao }: { loj
             </div>
           ) : (
             <div className="space-y-4 p-4">
-              <div className="flex items-start gap-3 rounded-lg bg-sit-pendente-suave p-3 text-sm text-sit-pendente">
+              <div className="flex items-start gap-3 rounded-lg bg-sit-preparo-suave p-3 text-sm text-sit-preparo">
                 <AlertTriangle className="mt-0.5 size-5 shrink-0" aria-hidden />
                 <div>
                   <p className="font-bold">Não conectado: envio ainda indisponível</p>

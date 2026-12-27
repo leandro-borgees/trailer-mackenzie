@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { BellRing, Check, MessageCircle } from "lucide-react";
+import { BellRing, Check } from "lucide-react";
+import { ChannelLogo } from "@/components/admin/mesaviva/origem-badge";
 import { Button } from "@/components/ui/shadcn/button";
 import { useToast } from "@/components/ui/toast/toast-context";
 import { aplicarVariaveis, linkWhatsappMensagem, pertenceAoPublico, type ClienteCampanha } from "@/lib/marketing/campanha";
@@ -111,7 +112,7 @@ export function EnviarCampanha({
 
       <div className="rounded-md border border-admin-border">
         <p className="flex items-center gap-2 border-b border-admin-border px-3 py-2 text-sm font-semibold">
-          <MessageCircle className="size-4" /> WhatsApp
+          <ChannelLogo origem="whatsapp" altura={16} /> WhatsApp
           <span className="text-xs font-normal text-admin-muted-foreground">
             {jaWhats.size} de {publico.length} enviado{jaWhats.size === 1 ? "" : "s"}
           </span>

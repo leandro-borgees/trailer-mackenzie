@@ -3,9 +3,9 @@
 import { SeletorCanal } from "@/components/admin/mesaviva/seletor-canal";
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { baixarCSV } from "@/lib/csv";
-import { Download, MessageCircle, MoreHorizontal, Pencil, SlidersHorizontal, Trash2, UserPlus } from "lucide-react";
+import { Download, MoreHorizontal, Pencil, SlidersHorizontal, Trash2, UserPlus } from "lucide-react";
 import { useParams, useSearchParams } from "next/navigation";
-import { OrigemBadge } from "@/components/admin/mesaviva/origem-badge";
+import { ChannelLogo, OrigemBadge } from "@/components/admin/mesaviva/origem-badge";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { ConfirmarExclusao } from "@/components/admin/mesaviva/confirmar-exclusao";
 import { AvatarName, COR_SITUACAO, EmptyState, Indicadores, PageHeader, Panel, SearchBox, StatusBadge, type Situacao } from "@/components/admin/mesaviva/shared";
@@ -85,7 +85,8 @@ const contatoDe = (l: Linha) => (l.celular ? formatarTelefone(l.celular) : null)
 
 function Origem({ linha }: { linha: Linha }) {
   if (linha.tipo === "externo") return <OrigemBadge origem={linha.externo.origem} />;
-  return <span className="whitespace-nowrap">{linha.tipo === "manual" ? "Cadastro manual" : nomeOrigem("proprio")}</span>;
+  if (linha.tipo === "manual") return <span className="whitespace-nowrap">Cadastro manual</span>;
+  return <OrigemBadge origem="proprio" />;
 }
 
 const diasDesde = (iso: string) => (Date.now() - new Date(iso).getTime()) / 86_400_000;
@@ -420,9 +421,9 @@ export function ClientesView({
                 {emailDe(selecionado) && <span className="min-w-0 break-all text-sm text-admin-muted-foreground">{emailDe(selecionado)}</span>}
               </div>
               {selecionado.tipo !== "externo" && linkWhatsapp(selecionado.celular) && (
-                <Button asChild className="mt-2 h-11 w-full">
+                <Button asChild variant="outline" className="mt-2 h-11 w-full">
                   <a href={linkWhatsapp(selecionado.celular)!} target="_blank" rel="noopener noreferrer">
-                    <MessageCircle /> Chamar no WhatsApp
+                    <ChannelLogo origem="whatsapp" altura={18} /> Chamar no WhatsApp
                   </a>
                 </Button>
               )}

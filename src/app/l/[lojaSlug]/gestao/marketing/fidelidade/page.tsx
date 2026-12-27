@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
-import { PageHeader } from "@/components/admin/mesaviva/shared";
+import { PageHeader, Panel } from "@/components/admin/mesaviva/shared";
 import { getLojaPorSlug } from "@/lib/data/lojas";
 import { getFidelidade } from "@/lib/fidelidade/dados";
 import { Fidelidade } from "./Fidelidade";
@@ -17,8 +17,12 @@ export default async function PaginaFidelidade({ params }: { params: Promise<{ l
     <AppShell lojaSlug={lojaSlug} nomeLoja={loja.nome}>
       <div className="space-y-6">
         <PageHeader title="Fidelidade" />
-        <Fidelidade lojaId={loja.id} dados={dados} />
-        <CuponsCodigo lojaId={loja.id} iniciais={codigos} />
+        <Panel className="max-w-2xl p-4 md:p-5">
+          <Fidelidade lojaId={loja.id} dados={dados} />
+        </Panel>
+        <Panel className="max-w-2xl p-4 md:p-5">
+          <CuponsCodigo lojaId={loja.id} iniciais={codigos} />
+        </Panel>
       </div>
     </AppShell>
   );

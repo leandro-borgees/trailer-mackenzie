@@ -16,6 +16,9 @@ export const CORES_PRONTAS: Array<{ nome: string; hex: string }> = [
   { nome: "Roxo", hex: "#6b3fa0" },
   { nome: "Rosa", hex: "#b83280" },
   { nome: "Grafite", hex: "#2b2b2b" },
+  // as duas da identidade TeiFood
+  { nome: "Café", hex: "#4a2c1d" },
+  { nome: "Mostarda", hex: "#e0a526" },
 ];
 import { useEffect, useState } from "react";
 import { Check } from "lucide-react";
@@ -314,7 +317,7 @@ export function LojaBrandingView({
                   </span>
                   <Switch aria-label="Abertura automática" checked={auto} onCheckedChange={setAuto} />
                 </label>
-                <div className={cn("divide-y divide-admin-border", !auto && "bg-admin-muted/40")}>
+                <div className={cn("divide-y divide-admin-border rounded-lg px-3", !auto && "bg-admin-muted/40")}>
                   {horario.map((d) => (
                     <div key={d.dia} className="flex flex-col gap-2 py-2 sm:flex-row sm:items-center">
                       <label className="flex min-h-11 items-center gap-3 sm:w-28 sm:shrink-0">
@@ -378,7 +381,7 @@ export function LojaBrandingView({
             <PanelHeader title="Cor da sua loja" />
             <div className="grid items-start gap-5 p-4 lg:grid-cols-2">
               <div className="space-y-4">
-                <div role="radiogroup" aria-label="Cores prontas" className="grid grid-cols-4 gap-2">
+                <div role="radiogroup" aria-label="Cores prontas" className="grid grid-cols-5 gap-x-1 gap-y-3">
                   {CORES_PRONTAS.map((c) => {
                     const ativa = cor.toLowerCase() === c.hex;
                     return (

@@ -96,7 +96,7 @@ export function ConciliacaoView({ lojaSlug, dados, demonstracao }: { lojaSlug: s
 
       {(dados.lancamentos.length > 0 || dados.repasses.length > 0) && (
         <div className="space-y-2">
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 [&_p]:whitespace-nowrap max-sm:[&_p]:text-lg">
             <KpiCard label="Esperado" value={brl(ind.esperado)} />
             <KpiCard label="Confirmado" value={brl(ind.confirmado)} situacao="pronto" />
             <KpiCard label="A receber" value={brl(ind.aReceber)} situacao={ind.aReceber > 0 ? "pendente" : undefined} />
@@ -363,7 +363,7 @@ function ImportarExtrato({ lojaSlug, contas, aberto, fechar }: { lojaSlug: strin
               </label>
             )}
             <label className="grid gap-1">2. Arquivo CSV
-              <input type="file" accept=".csv,text/csv" onChange={(e) => { setArquivo(e.target.files?.[0] ?? null); setPrevia(null); }} />
+              <input type="file" accept=".csv,text/csv" className="text-sm file:mr-3 file:min-h-11 file:cursor-pointer file:rounded-lg file:border file:border-solid file:border-borda-forte file:bg-admin-card file:px-4 file:text-sm file:font-bold file:text-admin-foreground" onChange={(e) => { setArquivo(e.target.files?.[0] ?? null); setPrevia(null); }} />
             </label>
             <details className="rounded-md bg-admin-muted p-2 text-xs">
               <summary className="cursor-pointer font-semibold">Como preencher</summary>

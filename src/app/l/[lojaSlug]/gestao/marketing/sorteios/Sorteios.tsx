@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Gift, Loader2 } from "lucide-react";
+import { ChannelLogo } from "@/components/admin/mesaviva/origem-badge";
 import { EmptyState, Panel } from "@/components/admin/mesaviva/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
@@ -105,7 +106,7 @@ export function Sorteios({ lojaSlug, nomeLoja, iniciais, inicio: inicioPadrao, f
           <legend className="mb-2 text-sm font-bold">Como as chances contam</legend>
           {MODOS.map((m) => (
             <label key={m.id} className={`cursor-pointer rounded-xl border p-3 text-sm ${modo === m.id ? "border-admin-primary bg-admin-muted" : "border-admin-border"}`}>
-              <input type="radio" name="modo" checked={modo === m.id} onChange={() => mudar(setModo)(m.id)} className="mr-2" />
+              <input type="radio" name="modo" checked={modo === m.id} onChange={() => mudar(setModo)(m.id)} className="mr-2 accent-(--mv-acao)" />
               <span className="font-bold">{m.rotulo}</span>
               <span className="mt-1 block text-xs text-admin-muted-foreground">{m.texto}</span>
             </label>
@@ -138,7 +139,7 @@ export function Sorteios({ lojaSlug, nomeLoja, iniciais, inicio: inicioPadrao, f
           <Label htmlFor="aut">Número da autorização (se já tiver)</Label>
           <Input id="aut" value={autorizacao} maxLength={60} onChange={(e) => setAutorizacao(e.target.value)} className="h-11 bg-admin-card" />
           <label className="flex min-h-11 items-center gap-2 font-semibold">
-            <input type="checkbox" checked={ciente} onChange={(e) => setCiente(e.target.checked)} />
+            <input type="checkbox" className="size-5 shrink-0 accent-(--mv-acao)" checked={ciente} onChange={(e) => setCiente(e.target.checked)} />
             Li o aviso e a responsabilidade pela autorização é da minha loja.
           </label>
         </div>
@@ -186,8 +187,9 @@ export function Sorteios({ lojaSlug, nomeLoja, iniciais, inicio: inicioPadrao, f
                   href={`https://wa.me/55${s.ganhador_celular.replace(/\D/g, "")}?text=${encodeURIComponent(`Oi ${s.ganhador_nome.split(" ")[0]}! Você ganhou ${s.premio} no sorteio da ${nomeLoja}. 🎉`)}`}
                   target="_blank"
                   rel="noreferrer"
-                  className="flex h-11 items-center rounded-lg border border-admin-border px-3 text-sm font-bold no-underline"
+                  className="flex h-11 items-center gap-2 rounded-lg border border-admin-border px-3 text-sm font-bold no-underline"
                 >
+                  <ChannelLogo origem="whatsapp" altura={18} />
                   Avisar no WhatsApp
                 </a>
               )}

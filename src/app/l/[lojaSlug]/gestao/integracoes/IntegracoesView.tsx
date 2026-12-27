@@ -7,7 +7,7 @@ import { useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
-import { OrigemBadge } from "@/components/admin/mesaviva/origem-badge";
+import { ChannelLogo, OrigemBadge } from "@/components/admin/mesaviva/origem-badge";
 import { FUNDO_SITUACAO, PageHeader, Panel, PanelHeader, type Situacao } from "@/components/admin/mesaviva/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { cn } from "@/lib/cn";
@@ -144,6 +144,20 @@ export function IntegracoesView({
             {visiveis.map((c) => (
               <CartaoCanal key={c.id} {...c} nomeLoja={nomeLoja} aberto={canal === c.id} onAbrir={() => abrir(c.id)} hrefVinculos={hrefVinculos} />
             ))}
+            {/* o site da própria loja é um canal como os outros: mesmo cartão, na mesma grade */}
+            <Panel className="flex min-w-0 flex-col p-4">
+              <h2 className="sr-only">Site próprio</h2>
+              <OrigemBadge origem="proprio" altura={24} className="self-start" />
+              <div className="mt-2 flex-1 py-3">
+                <p className="truncate text-sm font-bold">{nomeLoja}</p>
+                <p className="text-xs text-admin-muted-foreground">Cardápio digital</p>
+              </div>
+              <div className="mt-2">
+                <Button variant="outline" asChild className="min-h-11 md:min-h-9">
+                  <Link href={`/l/${lojaSlug}/cardapio`}>Abrir cardápio</Link>
+                </Button>
+              </div>
+            </Panel>
           </div>
         </div>
 
@@ -163,7 +177,7 @@ export function IntegracoesView({
         <Panel>
           <PanelHeader
             title="99Food"
-           
+            icone={<ChannelLogo origem="99food" />}
             action={<span className="inline-flex items-center rounded-full bg-admin-muted px-2.5 py-1 text-xs font-semibold text-admin-muted-foreground">Em preparação</span>}
           />
           <div className="space-y-2 p-5">
@@ -183,7 +197,7 @@ export function IntegracoesView({
         <Panel>
           <PanelHeader
             title="Keeta"
-           
+            icone={<ChannelLogo origem="keeta" />}
             action={<span className="inline-flex items-center rounded-full bg-admin-muted px-2.5 py-1 text-xs font-semibold text-admin-muted-foreground">Em preparação</span>}
           />
           <div className="space-y-2 p-5">
@@ -196,22 +210,6 @@ export function IntegracoesView({
           </div>
         </Panel>,
             )}
-        </div>
-
-        <div className="grid items-start gap-4 lg:grid-cols-2">
-          <Panel>
-            <PanelHeader title="Site próprio" />
-            <div className="flex flex-wrap items-center justify-between gap-3 p-4">
-              <span className="min-w-0">
-                <span className="block truncate text-sm font-bold">{nomeLoja}</span>
-                <span className="block text-xs text-admin-muted-foreground">Cardápio digital</span>
-              </span>
-              <Button variant="outline" asChild className="min-h-11 md:min-h-9">
-                <Link href={`/l/${lojaSlug}/cardapio`}>Abrir cardápio</Link>
-              </Button>
-            </div>
-          </Panel>
-
         </div>
       </div>
     </AppShell>

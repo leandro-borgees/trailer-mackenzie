@@ -64,7 +64,7 @@ export default async function RelatorioClientes({ params, searchParams }: { para
             ) : (
               <ul className={listaCls}>
                 {maiores.map((c) => (
-                  <Linha key={c.id} titulo={c.nome} detalhe={<><NomeCanal texto={nomeOrigem(c.origem)} />{` · ${plural(c.pedidos, "pedido", "pedidos")}`}</>} fim={formatMoney(c.total)} />
+                  <Linha key={c.id} titulo={c.nome} detalhe={<span className="inline-flex flex-wrap items-center gap-x-1"><NomeCanal texto={nomeOrigem(c.origem)} />{` · ${plural(c.pedidos, "pedido", "pedidos")}`}</span>} fim={formatMoney(c.total)} />
                 ))}
               </ul>
             )}

@@ -46,14 +46,14 @@ export function MidiaLoja({ lojaId, inicial }: { lojaId: string; inicial: Midia 
       <PanelHeader title="Capa e logo" />
       <div className="space-y-5 p-4">
         {!midia ? (
-          <p className="text-sm text-muted-foreground">Capa e logo indisponíveis por enquanto.</p>
+          <p className="text-sm text-admin-muted-foreground">Capa e logo indisponíveis por enquanto.</p>
         ) : (
           CAMPOS.map((c) => (
             <div key={c.chave} className="space-y-2">
               <p className="text-sm font-semibold">{c.rotulo}</p>
               {midia[c.chave] && (
                 // eslint-disable-next-line @next/next/no-img-element -- prévia no painel
-                <img src={midia[c.chave]!} alt={`${c.rotulo} atual`} className={`${c.quadro} rounded-md border object-cover`} />
+                <img src={midia[c.chave]!} alt={`${c.rotulo} atual`} className={`${c.quadro} rounded-md border border-admin-border object-cover`} />
               )}
               <div className="flex flex-wrap items-center gap-2">
                 <input
@@ -66,7 +66,7 @@ export function MidiaLoja({ lojaId, inicial }: { lojaId: string; inicial: Midia 
                     if (f) void gravar(c, f);
                     e.target.value = "";
                   }}
-                  className="min-h-11 max-w-full text-sm"
+                  className="min-h-11 max-w-full text-sm text-admin-muted-foreground file:mr-3 file:h-11 file:cursor-pointer file:rounded-lg file:border file:border-solid file:border-admin-input file:bg-admin-card file:px-4 file:font-(family-name:--font-marca) file:font-semibold file:text-admin-foreground hover:file:bg-admin-muted"
                 />
                 {midia[c.chave] && (
                   <Button variant="outline" className="min-h-11" disabled={!!enviando} onClick={() => gravar(c, null)}>
@@ -74,7 +74,7 @@ export function MidiaLoja({ lojaId, inicial }: { lojaId: string; inicial: Midia 
                   </Button>
                 )}
               </div>
-              <p className="text-xs text-muted-foreground">{enviando === c.chave ? "Enviando..." : c.dica}</p>
+              <p className="text-xs text-admin-muted-foreground">{enviando === c.chave ? "Enviando..." : c.dica}</p>
             </div>
           ))
         )}

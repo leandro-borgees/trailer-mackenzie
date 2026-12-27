@@ -254,11 +254,11 @@ export function Assistente({ lojaSlug, comAudio }: { lojaSlug: string; comAudio:
                   </ul>
                   {(c.estado === "pendente" || c.estado === "gravando") && (
                     <div className="mt-3 flex gap-2">
-                      <button type="button" disabled={c.estado === "gravando"} onClick={() => confirmar(c.token)} className="flex h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-admin-primary font-extrabold text-admin-primary-foreground disabled:opacity-60">
+                      <button type="button" disabled={c.estado === "gravando"} onClick={() => confirmar(c.token)} className="flex h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-admin-primary font-(family-name:--font-marca) font-semibold text-admin-primary-foreground disabled:opacity-60">
                         {c.estado === "gravando" && <Loader2 className="size-4 animate-spin" />}
                         Confirmar
                       </button>
-                      <button type="button" disabled={c.estado === "gravando"} onClick={() => atualizarCartao(c.token, { estado: "cancelado" })} className="h-11 flex-1 rounded-lg border border-admin-border font-bold disabled:opacity-60">
+                      <button type="button" disabled={c.estado === "gravando"} onClick={() => atualizarCartao(c.token, { estado: "cancelado" })} className="h-11 flex-1 rounded-lg border border-admin-border font-(family-name:--font-marca) font-semibold disabled:opacity-60">
                         Cancelar
                       </button>
                     </div>
@@ -298,7 +298,7 @@ export function Assistente({ lojaSlug, comAudio }: { lojaSlug: string; comAudio:
             onChange={(e) => setRascunho(e.target.value)}
             placeholder="Escreva aqui…"
             aria-label="Mensagem pro assistente"
-            className="h-11 min-w-0 flex-1 rounded-xl border border-admin-border bg-transparent px-3 text-base outline-none focus:border-admin-primary"
+            className="h-11 min-w-0 flex-1 rounded-xl border border-admin-border bg-transparent px-3 text-base outline-none focus:border-admin-primary focus-visible:ring-2 focus-visible:ring-admin-ring"
           />
         )}
         {gravando ? (

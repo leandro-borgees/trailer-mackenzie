@@ -7,7 +7,7 @@ import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { MoreHorizontal } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/shadcn/dropdown-menu";
-import { Abas, Panel, PanelHeader } from "@/components/admin/mesaviva/shared";
+import { Abas, Panel, PanelHeader, FUNDO_SITUACAO } from "@/components/admin/mesaviva/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { Input } from "@/components/ui/shadcn/input";
 import { useToast } from "@/components/ui/toast/toast-context";
@@ -73,7 +73,7 @@ export function Painel99Food({
         icone={<ChannelLogo origem="99food" />}
         description={conectadas.length > 1 ? `${conectadas.length} lojas da 99Food neste painel.` : "Receba os pedidos da 99Food no mesmo painel."}
         action={
-          <span className="inline-flex items-center rounded-full bg-admin-muted px-2.5 py-1 text-xs font-semibold text-admin-muted-foreground">
+          <span className={`inline-flex items-center rounded-[5px] px-2.5 py-1 text-xs font-bold ${FUNDO_SITUACAO[conectadas.length > 0 ? "pronto" : "concluido"]}`}>
             {conectadas.length > 0 ? "Conectada" : "Desconectada"}
           </span>
         }
@@ -208,7 +208,7 @@ export function Painel99Food({
               <Button
                 key={c.id}
                 variant="outline"
-                className="h-auto min-h-11 w-full justify-start whitespace-normal py-2"
+                className="h-auto min-h-11 w-full justify-start whitespace-normal py-2 max-sm:h-auto"
                 disabled={ocupado}
                 onClick={() => {
                   if (window.confirm(`Isso substitui o cardápio inteiro de "${nomeDaConta(c)}" na 99Food pelos produtos daqui. Enviar?`)) {
@@ -216,6 +216,7 @@ export function Painel99Food({
                   }
                 }}
               >
+                <ChannelLogo origem="99food" altura={16} />
                 Enviar cardápio para a 99Food{conectadas.length > 1 ? ` · ${nomeDaConta(c)}` : ""}
               </Button>
             ))}
@@ -225,7 +226,7 @@ export function Painel99Food({
         <div hidden={abaAtual !== "vinculos"} className="space-y-2">
           <p className="text-sm text-admin-muted-foreground">Ligue os itens que chegam da 99Food aos produtos do seu cardápio.</p>
           {conectadas.map((c) => (
-            <Button key={c.id} variant="outline" asChild className="h-auto min-h-11 w-full justify-start whitespace-normal py-2">
+            <Button key={c.id} variant="outline" asChild className="h-auto min-h-11 w-full justify-start whitespace-normal py-2 max-sm:h-auto">
               <a href={`/l/${lojaSlug}/gestao/integracoes/vinculos?conta=${c.id}`}>Vincular produtos{conectadas.length > 1 ? ` · ${nomeDaConta(c)}` : ""}</a>
             </Button>
           ))}

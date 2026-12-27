@@ -48,14 +48,14 @@ export function Fidelidade({ lojaId, dados }: { lojaId: string; dados: DadosFide
   return (
     <div className="max-w-xl space-y-4">
       <label className="flex min-h-11 items-center gap-3 text-sm font-semibold">
-        <input type="checkbox" className="h-5 w-5" checked={ativa} onChange={(e) => setAtiva(e.target.checked)} />
+        <input type="checkbox" className="h-5 w-5 accent-(--mv-acao)" checked={ativa} onChange={(e) => setAtiva(e.target.checked)} />
         Programa de fidelidade ligado
       </label>
       <div className="grid gap-3 sm:grid-cols-2">
         {CAMPOS.map((c) => (
           <label key={c.chave} className="text-sm font-medium">
             {c.rotulo}
-            <input inputMode="decimal" value={campos[c.chave]} onChange={(e) => setCampos({ ...campos, [c.chave]: e.target.value })} className="mt-1 h-11 w-full rounded-md border bg-card px-3 tabular-nums" />
+            <input inputMode="decimal" value={campos[c.chave]} onChange={(e) => setCampos({ ...campos, [c.chave]: e.target.value })} className="mt-1 h-11 w-full rounded-md border border-admin-input bg-card px-3 tabular-nums" />
           </label>
         ))}
       </div>

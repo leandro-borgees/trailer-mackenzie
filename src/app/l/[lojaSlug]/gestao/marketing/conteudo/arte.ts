@@ -29,13 +29,20 @@ function linhas(ctx: CanvasRenderingContext2D, texto: string, largura: number, m
   return saida;
 }
 
+/** Poppins (--font-marca) para o canvas; quem desenha precisa esperar a fonte carregar. */
+export function familiaDaArte(el: Element) {
+  const marca = getComputedStyle(el).getPropertyValue("--font-marca").trim();
+  return `${marca ? `${marca}, ` : ""}system-ui, "Segoe UI", Roboto, sans-serif`;
+}
+
 export function desenhar(canvas: HTMLCanvasElement, a: Arte) {
   const [w, h] = TAMANHOS[a.formato];
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
-  const fonte = (peso: number, px: number) => `${peso} ${px}px system-ui, "Segoe UI", Roboto, sans-serif`;
+  const marca = familiaDaArte(canvas);
+  const fonte = (peso: number, px: number) => `${peso} ${px}px ${marca}`;
 
   ctx.fillStyle = a.cor;
   ctx.fillRect(0, 0, w, h);
@@ -66,7 +73,7 @@ export function desenhar(canvas: HTMLCanvasElement, a: Arte) {
     ctx.beginPath();
     ctx.roundRect((w - largura) / 2, alturaFoto - 46, largura, 92, 46);
     ctx.fill();
-    ctx.fillStyle = "#14213d";
+    ctx.fillStyle = "#2b1a11";
     ctx.fillText(a.chamada.toUpperCase(), w / 2, alturaFoto + 16, w - 160);
   }
 
@@ -87,7 +94,7 @@ export function desenhar(canvas: HTMLCanvasElement, a: Arte) {
     y += 64;
   }
   if (a.preco) {
-    ctx.font = fonte(900, 110);
+    ctx.font = fonte(800, 110);
     ctx.fillText(a.preco, w / 2, y + 62);
   }
   ctx.font = fonte(700, 36);

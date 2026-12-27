@@ -167,15 +167,15 @@ export function Sexta({ lojaSlug }: { lojaSlug: string }) {
       <p className="mt-1 text-sm">{frase}</p>
       <div className="mt-3 flex flex-wrap gap-2">
         {aviso?.acao && (
-          <Link href={aviso.acao.href} onClick={() => adiar(1)} className="flex h-11 items-center rounded-lg bg-admin-primary px-4 text-sm font-extrabold text-admin-primary-foreground no-underline">
+          <Link href={aviso.acao.href} onClick={() => adiar(1)} className="flex h-11 items-center rounded-lg bg-admin-primary px-4 font-(family-name:--font-marca) text-sm font-semibold text-admin-primary-foreground no-underline">
             {aviso.acao.rotulo}
           </Link>
         )}
-        <button type="button" onClick={() => adiar(4)} className="h-11 rounded-lg border border-admin-border px-3 text-sm font-bold">
+        <button type="button" onClick={() => adiar(4)} className="h-11 rounded-lg border border-admin-border px-3 font-(family-name:--font-marca) text-sm font-semibold">
           {aviso ? "Depois" : "Ok"}
         </button>
         {comConversa && (
-          <button type="button" onClick={() => { visto(); window.dispatchEvent(new Event(EVENTO_ABRIR_ASSISTENTE)); }} className="h-11 rounded-lg px-3 text-sm font-bold hover:bg-admin-muted">
+          <button type="button" onClick={() => { visto(); window.dispatchEvent(new Event(EVENTO_ABRIR_ASSISTENTE)); }} className="h-11 rounded-lg px-3 font-(family-name:--font-marca) text-sm font-semibold hover:bg-admin-muted">
             Conversar
           </button>
         )}

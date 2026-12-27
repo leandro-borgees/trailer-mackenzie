@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { ChannelLogo } from "@/components/admin/mesaviva/origem-badge";
 import { UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/shadcn/button";
 import { Input } from "@/components/ui/shadcn/input";
@@ -59,6 +60,7 @@ export function ConvidarLojista({ lojaId, lojaNome }: { lojaId: string; lojaNome
             <Button type="button" onClick={copiar} className="h-11">Copiar</Button>
             <Button asChild variant="outline" className="h-11">
               <a href={`https://wa.me/?text=${encodeURIComponent(`Seu acesso ao painel de ${lojaNome}: ${link}`)}`} target="_blank" rel="noopener noreferrer" className="no-underline">
+                <ChannelLogo origem="whatsapp" altura={18} />
                 Mandar no WhatsApp
               </a>
             </Button>

@@ -50,7 +50,7 @@ export function PagarNaEntregaPanel({ lojaId }: { lojaId: string }) {
   return (
     <Panel id="na-entrega">
       <PanelHeader title="Pagar na entrega ou retirada" />
-      <div className="space-y-4 p-4 pt-0">
+      <div className="space-y-4 p-4">
         {carga === "indisponivel" ? (
           <p className="text-sm text-admin-muted-foreground">Indisponível no momento.</p>
         ) : (

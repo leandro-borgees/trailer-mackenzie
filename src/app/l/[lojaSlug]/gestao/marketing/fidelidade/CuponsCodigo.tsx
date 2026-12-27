@@ -10,7 +10,7 @@ import { modoDemo } from "@/lib/mock/demo/modo";
 import type { CupomCodigo } from "@/lib/fidelidade/codigos";
 
 const VAZIO = { codigo: "", tipo: "valor", valor: "", minimo: "0", validade: "", total: "", cliente: "1" };
-const campo = "mt-1 h-11 w-full rounded-md border bg-card px-3 tabular-nums";
+const campo = "mt-1 h-11 w-full rounded-md border border-admin-input bg-card px-3 tabular-nums";
 
 export function CuponsCodigo({ lojaId, iniciais }: { lojaId: string; iniciais: CupomCodigo[] | null }) {
   const [lista, setLista] = useState(iniciais);
@@ -72,7 +72,7 @@ export function CuponsCodigo({ lojaId, iniciais }: { lojaId: string; iniciais: C
 
   return (
     <section className="max-w-xl space-y-4">
-      <h2 className="text-lg font-semibold">Cupons com código</h2>
+      <h2 className="text-lg font-extrabold">Cupons com código</h2>
       <form onSubmit={criar} className="grid gap-3 sm:grid-cols-2">
         {texto("codigo", "Código", { maxLength: 20, autoCapitalize: "characters", placeholder: "BEMVINDO10" })}
         <label className="text-sm font-medium">
@@ -99,7 +99,7 @@ export function CuponsCodigo({ lojaId, iniciais }: { lojaId: string; iniciais: C
           {aviso}
         </p>
       )}
-      <ul className="divide-y">
+      <ul className="divide-y divide-admin-border">
         {lista.map((c) => (
           <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
             <div className="min-w-0 text-sm">
