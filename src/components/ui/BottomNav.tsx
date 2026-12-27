@@ -2,30 +2,34 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { IconCart, IconHome, IconList, IconUser } from "@/components/icons";
+import { CircleUserRound, ReceiptText, ShoppingBag, UtensilsCrossed } from "lucide-react";
+import { PilulaMenu } from "@/components/app/PilulaMenu";
+import { tipoDaTroca } from "@/lib/app/troca";
 import { useCarrinho } from "@/lib/cart/cart-context";
 import { useLoja } from "@/lib/loja/loja-context";
 import { cn } from "@/lib/cn";
 
 const paths = [
-  { path: "/cardapio", label: "Cardápio", Icon: IconHome },
-  { path: "/pedido", label: "Pedidos", Icon: IconList },
-  { path: "/pagamento", label: "Carrinho", Icon: IconCart },
-  { path: "/perfil", label: "Perfil", Icon: IconUser },
+  { path: "/cardapio", label: "Cardápio", Icon: UtensilsCrossed },
+  { path: "/pedido", label: "Pedidos", Icon: ReceiptText },
+  { path: "/pagamento", label: "Carrinho", Icon: ShoppingBag },
+  { path: "/perfil", label: "Perfil", Icon: CircleUserRound },
 ];
 
 export function BottomNav() {
   const pathname = usePathname();
   const { quantidadeTotal } = useCarrinho();
   const { href } = useLoja();
+  const atual = paths.findIndex(({ path }) => pathname === href(path));
 
   return (
     <nav
       aria-label="Navegação"
-      className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-card px-2 pt-1.5 pb-[calc(8px+env(safe-area-inset-bottom))] lg:hidden"
+      className="mv-menu-inferior fixed inset-x-0 bottom-0 z-20 rounded-t-3xl border-t border-line bg-card px-2 pt-1.5 pb-[calc(8px+env(safe-area-inset-bottom))] shadow-[0_-6px_24px_rgba(74,44,29,.10)] lg:hidden"
     >
-      <div className="mx-auto flex max-w-[640px] justify-around">
-        {paths.map(({ path, label, Icon }) => {
+      <div className="relative mx-auto grid max-w-[640px] grid-cols-4">
+        <PilulaMenu menu="cliente" total={paths.length} ativa={atual} className="bg-acao-suave" />
+        {paths.map(({ path, label, Icon }, i) => {
           const destino = href(path);
           const ativo = pathname === destino;
           return (
@@ -33,17 +37,19 @@ export function BottomNav() {
               key={path}
               href={destino}
               aria-current={ativo ? "page" : undefined}
+              transitionTypes={tipoDaTroca(atual, i)}
               className={cn(
-                "flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-xs no-underline",
+                "relative flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 text-xs no-underline",
                 ativo ? "font-extrabold text-navy" : "font-bold text-ink-soft",
               )}
             >
-              <span className={cn("relative flex h-7 w-12 items-center justify-center rounded-lg", ativo && "bg-acao-suave")}>
-                <Icon className="h-5 w-5" />
+              <span data-alvo-carrinho={path === "/pagamento" ? "" : undefined} className={cn("relative flex h-7 w-12 items-center justify-center", ativo && "mv-pula")}>
+                <Icon className={cn("size-[1.4rem]", ativo && "fill-mostarda/45")} strokeWidth={ativo ? 2.3 : 1.8} />
                 {path === "/pagamento" && quantidadeTotal > 0 && (
                   <span
+                    key={quantidadeTotal}
                     className={cn(
-                      "absolute -top-1 right-0 flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full border-2 px-1 text-xs font-extrabold",
+                      "mv-pula absolute -top-1 right-0 flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full border-2 px-1 text-xs font-extrabold",
                       "border-card bg-acao text-white",
                     )}
                   >

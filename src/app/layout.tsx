@@ -38,7 +38,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="pt-BR" className={`${poppins.variable} ${jakarta.variable}`}>
+    <html suppressHydrationWarning lang="pt-BR" className={`${poppins.variable} ${jakarta.variable}`}>
       <body className="min-h-dvh bg-bg font-body text-dark antialiased">
         <Providers>{children}</Providers>
         <CapturaInstalacao />

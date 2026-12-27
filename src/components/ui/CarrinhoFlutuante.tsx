@@ -15,7 +15,7 @@ export function CarrinhoFlutuante() {
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-20 px-3 pb-1 lg:hidden">
       <div className="mv-entrou pointer-events-auto mx-auto flex w-full max-w-[720px] flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-mv border border-line bg-card p-2.5 pl-4 shadow-[0_6px_20px_rgba(74,44,29,.18)]">
-        <p className="text-[0.95rem] font-extrabold whitespace-nowrap">
+        <p key={quantidadeTotal} className="mv-pula text-[0.95rem] font-extrabold whitespace-nowrap">
           {quantidadeTotal} {quantidadeTotal === 1 ? "item" : "itens"} · {formatMoney(total)}
         </p>
         <Link
