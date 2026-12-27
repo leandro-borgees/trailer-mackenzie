@@ -416,23 +416,17 @@ dialog.mv-janela[open] { animation: mv-entra var(--mv-dur-modal) var(--mv-ease-e
 
 /* ── App no celular: abertura, menu, telas e carrinho ───────────────────── */
 /* menu inferior: barra com recorte que desliza e botão redondo encaixado nele */
-/* copiado da referência "curva recortada": barra escura flutuante, só ícones, recorte largo e botão encaixado */
+/* barra escura flutuante, reta, só com ícones; a bolinha mostarda desliza por dentro dela até a aba ativa */
 .mv-menu-inferior { --mv-barra: color-mix(in srgb, var(--mv-navy) 62%, #000); }
-.mv-curva-fundo, .mv-curva-botao { position: absolute; pointer-events: none; }
-.mv-curva-fundo { inset: 0; overflow: hidden; border-radius: 1.375rem; background: var(--mv-barra); box-shadow: 0 10px 26px rgba(42, 26, 16, 0.3); }
-.mv-curva-fundo[data-recorte] { background: transparent; box-shadow: none; filter: drop-shadow(0 8px 14px rgba(42, 26, 16, 0.28)); }
-.mv-curva-peca, .mv-curva-botao { left: 0; width: calc(100% / var(--n)); transform: translateX(calc(var(--i) * 100%)); transition: transform 460ms cubic-bezier(0.34, 1.3, 0.5, 1); }
-.mv-curva-peca { position: absolute; top: 0; bottom: 0; }
-.mv-curva-peca b { position: absolute; top: 0; bottom: 0; left: calc(50% - 48px); width: 96px; background: linear-gradient(var(--mv-barra), var(--mv-barra)) bottom / 100% calc(100% - 29px) no-repeat; }
-.mv-curva-peca b::before, .mv-curva-peca b::after { content: ""; position: absolute; top: 0; bottom: 0; width: 100vw; background: var(--mv-barra); }
-.mv-curva-peca b::before { right: calc(100% - 2px); }
-.mv-curva-peca b::after { left: calc(100% - 2px); }
-.mv-curva-peca::after { content: ""; position: absolute; top: 0; left: calc(50% - 48px); width: 96px; height: 30px; background: var(--mv-barra); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 30'%3E%3Cpath d='M0 0C17 0 19 28 48 28S79 0 96 0V30H0Z'/%3E%3C/svg%3E") top / 96px 30px no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 30'%3E%3Cpath d='M0 0C17 0 19 28 48 28S79 0 96 0V30H0Z'/%3E%3C/svg%3E") top / 96px 30px no-repeat; }
-.mv-curva-botao { top: -1.9375rem; z-index: 1; display: flex; justify-content: center; }
-.mv-curva-icone { display: flex; width: 3.25rem; height: 3.25rem; align-items: center; justify-content: center; border-radius: 999px; background: linear-gradient(140deg, color-mix(in srgb, var(--color-mostarda) 75%, #fff), var(--color-mostarda)); color: #2a1a10; box-shadow: 0 6px 20px color-mix(in srgb, var(--color-mostarda) 60%, transparent); animation: mv-pula 420ms var(--mv-ease-entra); }
-.mv-menu-item { color: rgba(255, 255, 255, 0.62); }
+.mv-barra-fundo, .mv-barra-bola { position: absolute; pointer-events: none; }
+.mv-barra-fundo { inset: 0; border-radius: 1.375rem; background: var(--mv-barra); box-shadow: 0 10px 26px rgba(42, 26, 16, 0.3); }
+.mv-barra-bola { top: 0; bottom: 0; left: 0; display: flex; width: calc(100% / var(--n)); align-items: center; justify-content: center; transform: translateX(calc(var(--i) * 100%)); transition: transform 420ms cubic-bezier(0.34, 1.25, 0.5, 1); }
+.mv-barra-bola > span { width: 3rem; height: 3rem; border-radius: 999px; background: linear-gradient(140deg, color-mix(in srgb, var(--color-mostarda) 75%, #fff), var(--color-mostarda)); box-shadow: 0 4px 14px color-mix(in srgb, var(--color-mostarda) 45%, transparent); animation: mv-pula 420ms var(--mv-ease-entra); }
+.mv-menu-item { z-index: 1; color: rgba(255, 255, 255, 0.62); transition: color 220ms; }
+.mv-menu-item[data-ativo] { color: #2a1a10; }
 .mv-menu-item:not([data-ativo])::after { content: ""; position: absolute; width: 3rem; height: 3rem; border-radius: 999px; background: #fff; opacity: 0; scale: 0.5; transition: opacity 300ms, scale 300ms; }
 .mv-menu-item:not([data-ativo]):active::after { opacity: 0.16; scale: 1; transition: none; }
+.mv-menu-item[data-ativo] .mv-menu-selo { background: var(--mv-barra); color: #fff; border-color: var(--color-mostarda); }
 .mv-menu-selo { border-color: var(--mv-barra); background: var(--color-mostarda); color: #2a1a10; }
 @keyframes mv-pula { 0% { transform: scale(0.7); } 60% { transform: scale(1.18); } 100% { transform: scale(1); } }
 .mv-pula { animation: mv-pula 360ms var(--mv-ease-entra); }
@@ -630,7 +624,7 @@ span.mv-troca { display: inline-block; }
 
 @media (prefers-reduced-motion: reduce) {
   .mv-marca-chega, .mv-brilho, .mv-capa img, .mv-blocos *, .mv-conta *, .mv-cartao-conta, .mv-feito, .mv-feito *, .mv-carregando *, .mv-cena *, .mv-pulsa, .mv-enche, .mv-chega, .mv-cascata > * { animation: none !important; }
-  .mv-curva-peca, .mv-curva-botao { transition: none !important; }
+  .mv-barra-bola { transition: none !important; }
   *, *::before, *::after { animation-delay: 0s !important; }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }

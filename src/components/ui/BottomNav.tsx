@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { CircleUserRound, ReceiptText, ShoppingBag, UtensilsCrossed } from "lucide-react";
 import { useState } from "react";
-import { MenuCurvo } from "@/components/app/MenuCurvo";
+import { MenuBarra } from "@/components/app/MenuBarra";
 import { tipoDaTroca } from "@/lib/app/troca";
 import { useCarrinho } from "@/lib/cart/cart-context";
 import { useLoja } from "@/lib/loja/loja-context";
@@ -27,7 +27,6 @@ export function BottomNav() {
   // o toque só vale até a tela mudar; guardado, ele voltaria a valer no "voltar"
   if (toque && toque.de !== pathname) setToque(null);
   const atual = toque?.de === pathname ? toque.para : rota;
-  const IconeAtivo = paths[atual]?.Icon;
 
   return (
     <nav
@@ -35,9 +34,7 @@ export function BottomNav() {
       className="mv-menu-inferior pointer-events-none fixed inset-x-0 bottom-0 z-20 px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:hidden"
     >
       <div className="pointer-events-auto relative mx-auto grid max-w-[480px] grid-cols-4">
-        <MenuCurvo menu="cliente" total={paths.length} ativa={atual}>
-          {IconeAtivo && <IconeAtivo className="size-6" strokeWidth={2.3} />}
-        </MenuCurvo>
+        <MenuBarra menu="cliente" total={paths.length} ativa={atual} />
         {paths.map(({ path, label, Icon }, i) => {
           const destino = href(path);
           const ativo = i === atual;
@@ -53,8 +50,8 @@ export function BottomNav() {
               className="mv-menu-item relative flex h-16 min-w-0 items-center justify-center no-underline"
             >
               <span data-alvo-carrinho={path === "/pagamento" ? "" : undefined} className="relative flex h-7 w-12 items-center justify-center">
-                <Icon className={cn("size-6 transition-opacity duration-200", ativo && "opacity-0")} strokeWidth={1.8} />
-                {path === "/pagamento" && !ativo && quantidadeTotal > 0 && (
+                <Icon className="size-6" strokeWidth={ativo ? 2.3 : 1.8} />
+                {path === "/pagamento" && quantidadeTotal > 0 && (
                   <span
                     key={quantidadeTotal}
                     className={cn(

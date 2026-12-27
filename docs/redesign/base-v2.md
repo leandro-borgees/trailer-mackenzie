@@ -66,4 +66,4 @@ Atualização no mesmo dia: o dono autorizou o download; `99logos.zip` (5 KB, ba
 - Cardápio no celular: capa com foto no topo, categorias em pílula com foto e fundo que desliza, cartões que entram com a rolagem, item sozinho em cartão largo.
 - Folhas do cliente: usar `components/app/Folha.tsx` (entra e sai animada). Abas: `useIndicador` + classes `mv-ind`.
 - Carregando: `Esqueleto` / `mv-brilho`. Botão enviando: `aria-busy`. Não repetir nome de `@keyframes`.
-- Menu do celular (vale sobre o descrito antes): barra escura flutuante, só ícones, recorte raso e botão mostarda encaixado, copiado da referência do dono. Não voltar a pôr nomes nem fundo claro.
+- Menu do celular (vale sobre o descrito antes): barra escura flutuante e reta, só ícones, bolinha mostarda que desliza por dentro dela. O dono recusou recorte na barra e aba levantada.

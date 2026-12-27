@@ -7,7 +7,7 @@
 //  - busca/atalhos Ctrl+K e G + tecla
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { MenuCurvo } from "@/components/app/MenuCurvo";
+import { MenuBarra } from "@/components/app/MenuBarra";
 import { tipoDaTroca } from "@/lib/app/troca";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -566,12 +566,7 @@ export function AppShell({
         className="mv-menu-inferior pointer-events-none fixed inset-x-0 bottom-0 z-30 px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:hidden"
       >
         <div className="pointer-events-auto relative mx-auto grid max-w-[520px] grid-cols-5">
-        <MenuCurvo menu="painel" total={5} ativa={naBarra ? barra.findIndex((a) => a.href === rota?.item.href) : 4}>
-          {(() => {
-            const Ativo = naBarra ? barra.find((a) => a.href === rota?.item.href)?.icon : LayoutGrid;
-            return Ativo ? <Ativo className="size-6" strokeWidth={2.3} /> : null;
-          })()}
-        </MenuCurvo>
+        <MenuBarra menu="painel" total={5} ativa={naBarra ? barra.findIndex((a) => a.href === rota?.item.href) : 4} />
         {barra.map((item, i) => {
           const ativo = item.href === rota?.item.href;
           const Icon = item.icon;
@@ -585,8 +580,8 @@ export function AppShell({
               data-ativo={ativo || undefined}
               className="mv-menu-item relative flex h-16 items-center justify-center"
             >
-              <Icon className={cn("size-6", ativo && "opacity-0")} strokeWidth={1.8} />
-              {item.label === "Pedidos" && <ContadorFila n={gestao?.naFila ?? 0} className={cn("absolute top-2.5 left-[calc(50%+6px)]", ativo && "hidden")} />}
+              <Icon className="size-6" strokeWidth={ativo ? 2.3 : 1.8} />
+              {item.label === "Pedidos" && <ContadorFila n={gestao?.naFila ?? 0} className="absolute top-2 left-[calc(50%+8px)]" />}
             </Link>
           );
         })}
@@ -597,7 +592,7 @@ export function AppShell({
           data-ativo={!naBarra || undefined}
           className="mv-menu-item relative flex h-16 items-center justify-center"
         >
-          <LayoutGrid className={cn("size-6", !naBarra && "opacity-0")} strokeWidth={1.8} />
+          <LayoutGrid className="size-6" strokeWidth={!naBarra ? 2.3 : 1.8} />
         </button>
         </div>
       </nav>
