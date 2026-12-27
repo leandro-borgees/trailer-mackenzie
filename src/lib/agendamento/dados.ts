@@ -1,7 +1,7 @@
 import { modoDemo } from "@/lib/mock/demo/modo";
 import { horarioPadrao, normalizarHorario } from "@/lib/loja/horario";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
-import type { ConfigAgenda } from "./horarios";
+import { horariosParaAgendar, type ConfigAgenda } from "./horarios";
 
 export type RegraAgenda = { agendamento_ativo: boolean; agendamento_antecedencia_min: number; agendamento_dias: number };
 
@@ -16,7 +16,9 @@ export async function getAgenda(lojaId: string): Promise<ConfigAgenda | null> {
     .eq("loja_id", lojaId)
     .maybeSingle();
   if (!data?.agendamento_ativo || !data.aberto || !data.horario_funcionamento) return null;
-  return { ativo: true, antecedenciaMin: data.agendamento_antecedencia_min, dias: data.agendamento_dias, horario: normalizarHorario(data.horario_funcionamento), uf: data.endereco_uf };
+  const agenda = { ativo: true, antecedenciaMin: data.agendamento_antecedencia_min, dias: data.agendamento_dias, horario: normalizarHorario(data.horario_funcionamento), uf: data.endereco_uf };
+  // sem nenhum horário no período não há o que oferecer
+  return horariosParaAgendar(agenda).length ? agenda : null;
 }
 
 export async function getRegraAgenda(lojaId: string): Promise<RegraAgenda | null> {

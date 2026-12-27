@@ -14,8 +14,10 @@ import { Estacoes } from "@/components/admin/visoes/Estacoes";
 import { getEstacoes } from "@/lib/data/operacao";
 import { Bloco, Chips, Linha, Vazio, listaCls } from "@/components/admin/visoes/blocos";
 import { dataSP } from "@/lib/fuso";
+import { paraDepois } from "@/lib/operacao/agendados";
+import { getTempoPreparoMinutos } from "@/lib/data/loja-config";
 import { BotaoPronto } from "./BotaoPronto";
-import { plural } from "@/lib/format";
+import { formatDataHora, plural } from "@/lib/format";
 
 export default async function Producao({ params, searchParams }: { params: Promise<{ lojaSlug: string }>; searchParams: Promise<{ estacao?: string }> }) {
   const { lojaSlug } = await params;
@@ -23,12 +25,16 @@ export default async function Producao({ params, searchParams }: { params: Promi
   const loja = await getLojaPorSlug(lojaSlug);
   if (!loja) notFound();
 
-  const [pedidos, produtos] = await Promise.all([getPedidosOperacao(loja.id), getEstacoes(loja.id)]);
+  const [pedidos, produtos, preparoMin] = await Promise.all([getPedidosOperacao(loja.id), getEstacoes(loja.id), getTempoPreparoMinutos(loja.id)]);
   const estacoes = [...new Set(produtos.flatMap((p) => (p.estacao ? [p.estacao] : [])))].sort((a, b) => a.localeCompare(b, "pt-BR"));
   const estacaoDe = new Map(produtos.flatMap((p) => [[p.id, p.estacao], [p.nome, p.estacao]] as [string, string | null][]));
   const agora = new Date();
-  const preparo = pedidos
-    .filter((p) => etapaDoPedido(p) === "preparo")
+  const emPreparo = pedidos.filter((p) => etapaDoPedido(p) === "preparo");
+  const agendados = emPreparo
+    .filter((p) => paraDepois(p, agora, preparoMin))
+    .sort((a, b) => Date.parse(a.origem_dados!.agendado_para!) - Date.parse(b.origem_dados!.agendado_para!));
+  const preparo = emPreparo
+    .filter((p) => !paraDepois(p, agora, preparoMin))
     .map((p) => (escolhida ? { ...p, itens: p.itens.filter((i) => (estacaoDe.get(i.produto_id ?? "") ?? estacaoDe.get(i.nome_produto_no_momento)) === escolhida) } : p))
     .filter((p) => p.itens.length > 0 || !escolhida)
     .sort((a, b) => (prazoDoPedido(a) ?? Date.parse(a.criado_em)) - (prazoDoPedido(b) ?? Date.parse(b.criado_em)));
@@ -94,6 +100,15 @@ export default async function Producao({ params, searchParams }: { params: Promi
               </ul>
             )}
           </Bloco>
+          {agendados.length > 0 && (
+            <Bloco titulo="Agendados">
+              <ul className={listaCls}>
+                {agendados.map((p) => (
+                  <Linha key={p.id} href={`${base}?pedido=${p.id}`} titulo={<span className="inline-flex flex-wrap items-center gap-x-2"><OrigemBadge origem={origemExibida(p)} altura={16} limpo />{numeroDoPedido(p)} · {p.cliente_nome}</span>} detalhe={p.itens.map((i) => `${i.quantidade}× ${i.nome_produto_no_momento}`).join(", ")} fim={formatDataHora(p.origem_dados!.agendado_para!)} />
+                ))}
+              </ul>
+            </Bloco>
+          )}
           <Bloco titulo="Prontos aguardando" acao={<Link href={`/l/${lojaSlug}/gestao/entregas`} className="text-sm font-bold underline">Ver Entregas</Link>}>
             {prontos.length === 0 ? (
               <Vazio>Nenhum pedido pronto esperando.</Vazio>

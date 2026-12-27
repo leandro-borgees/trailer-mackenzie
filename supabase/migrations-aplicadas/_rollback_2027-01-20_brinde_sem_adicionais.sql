@@ -1,0 +1,1 @@
+-- reaplicar a função cupom_codigo_aplicar de 2027-01-16_cupom_tipos.sql

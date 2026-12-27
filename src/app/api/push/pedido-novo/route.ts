@@ -29,7 +29,7 @@ export async function POST(request: Request) {
   const banco = createServiceRoleClient();
   const { data: pedido, error } = await banco
     .from("pedidos")
-    .select("id, loja_id, numero, origem, origem_codigo, canal, valor_total, status, estoque_pendente_em")
+    .select("id, loja_id, numero, origem, origem_codigo, canal, valor_total, status, estoque_pendente_em, origem_dados")
     .eq("id", corpo.pedido_id)
     .maybeSingle();
   if (error) {

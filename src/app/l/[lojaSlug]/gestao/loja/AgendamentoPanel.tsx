@@ -54,7 +54,7 @@ export function AgendamentoPanel({ lojaId }: { lojaId: string }) {
           Até quantos dias à frente
           <input inputMode="numeric" value={f.dias} onChange={(e) => setF({ ...f, dias: e.target.value })} className={campo} />
         </label>
-        <p className="text-sm text-muted-foreground sm:col-span-2">Os horários oferecidos seguem o horário de funcionamento salvo, mesmo com a abertura automática desligada.</p>
+        <p className="text-sm text-muted-foreground sm:col-span-2">Os horários seguem o funcionamento salvo. Para receber agendamento com a loja fechada, ligue a abertura automática: fechando pela chave, o agendamento também para.</p>
         {aviso && (
           <p role="status" className="text-sm font-semibold sm:col-span-2">
             {aviso}

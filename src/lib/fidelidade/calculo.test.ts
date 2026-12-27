@@ -45,3 +45,10 @@ describe("cashback", () => {
     expect(descontoDoCupom(saldo, promo, 30, 0)).toBe(29);
   });
 });
+
+describe("brinde não leva adicional de graça", () => {
+  const brinde = { id: "c", tipo: "brinde" as const, produtoId: "a", valor: 0, minimo: 0, expira_em: "2099-01-01" };
+  it("abate só o preço do brinde, não o que veio junto", () => {
+    expect(descontoDoCupom(brinde, [{ produtoId: "a", preco: 30, precoBrinde: 10, emPromocao: false, quantidade: 1 }], 30)).toBe(10);
+  });
+});

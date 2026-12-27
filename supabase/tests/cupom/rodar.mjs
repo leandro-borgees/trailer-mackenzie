@@ -35,7 +35,8 @@ await q(`
     pagamento_referencia text, criado_em timestamptz default now(), atualizado_em timestamptz, loja_id uuid, pronto_estimado_em timestamptz, origem text, origem_pedido_id text,
     origem_codigo text, cliente_nome_externo text, cliente_celular_externo text, origem_dados jsonb, tipo_entrega text, endereco_entrega jsonb, distancia_km numeric,
     taxa_entrega numeric, entrega_status text, entrega_dados jsonb, pronto_em timestamptz, saiu_em timestamptz, concluido_em timestamptz, integracao_id uuid, origem_nome text, canal text, estoque_pendente_em timestamptz);
-  create table pedido_itens (pedido_id uuid, quantidade int, preco_no_momento numeric(10,2), preco_original numeric(10,2), produto_id uuid);
+  create table pedido_itens (pedido_id uuid, quantidade int, preco_no_momento numeric(10,2), preco_original numeric(10,2), produto_id uuid, opcoes jsonb);
+  create table produto_tamanhos (produto_id uuid, preco numeric(10,2));
   create table produtos (id uuid primary key default gen_random_uuid(), loja_id uuid, nome text, ativo boolean default true);
   create function is_admin_da_loja(p uuid) returns boolean language sql stable as $$ select p::text = current_setting('app.loja', true) $$;
 `);
@@ -159,6 +160,19 @@ ok("primeira compra vale pra quem nunca comprou", (await usar(primeiro, "BEMVIND
 await q("update pedidos set status='retirado' where id=$1", [primeiro]);
 ok("e não vale na segunda", (await usar(await entrega(novato, 0, [[1, 50, 50]]), "BEMVINDO")) === 0 && /primeira compra/.test((await q("select cupom_codigo_consultar($1,'BEMVINDO',$2) v", [loja, novato]))[0].v.erro));
 ok("a consulta diz o produto do brinde", (await q("select cupom_codigo_consultar($1,'GANHE',$2) v", [loja, cli]))[0].v.produto_id === coca);
+
+// ---------- brinde sem adicionais
+await q(readFileSync(join(sup, "migrations-aplicadas", "2027-01-20_brinde_sem_adicionais.sql"), "utf8"));
+await q("update cupom_codigos set limite_por_cliente = 9 where codigo = 'GANHE'");
+const gordo = await entrega(cli, 0, [[1, 50, 50]]);
+await q("insert into pedido_itens (pedido_id, quantidade, preco_no_momento, preco_original, produto_id, opcoes) values ($1, 1, 16, 16, $2, $3)", [gordo, coca, JSON.stringify([{ preco: 5, quantidade: 2 }])]);
+await q("update pedidos set valor_total = 66 where id=$1", [gordo]);
+ok("brinde não leva os adicionais", (await usar(gordo, "GANHE")) === 6 && (await total(gordo)) === 60);
+await q("insert into produto_tamanhos values ($1, 6), ($1, 12)", [coca]);
+const grande = await entrega(cli, 0, [[1, 50, 50]]);
+await q("insert into pedido_itens (pedido_id, quantidade, preco_no_momento, preco_original, produto_id) values ($1, 1, 12, 12, $2)", [grande, coca]);
+await q("update pedidos set valor_total = 62 where id=$1", [grande]);
+ok("tamanho maior paga a diferença", (await usar(grande, "GANHE")) === 6);
 
 // ---------- cashback
 await q("create table auth.users (id uuid primary key, is_anonymous boolean)");

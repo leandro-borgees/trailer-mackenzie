@@ -22,3 +22,10 @@ describe("aparelhosParaEnviar", () => {
     expect(aparelhosParaEnviar(i, ["a", "b"])).toEqual([i[0]]);
   });
 });
+
+describe("aviso de pedido agendado", () => {
+  it("diz pra quando é", () => {
+    const aviso = montarAviso({ id: "x", numero: 1010, valor_total: 20, origem: "proprio", origem_dados: { agendado_para: "2026-12-28T21:00:00Z" } }, "loja", "novo");
+    expect(aviso.corpo).toContain("Agendado para 28/12");
+  });
+});

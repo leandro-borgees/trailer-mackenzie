@@ -1,6 +1,6 @@
 // Texto e destinatários do aviso de pedido novo ao lojista. Puro.
 // Sem nome, telefone nem endereço: a notificação aparece na tela bloqueada.
-import { formatMoney } from "@/lib/format";
+import { formatDataHora, formatMoney } from "@/lib/format";
 import { nomeOrigem, origemExibida } from "@/lib/integracoes/origens";
 import { numeroCurto } from "@/lib/pedidos/codigo";
 
@@ -13,14 +13,17 @@ interface PedidoDoAviso {
   origem_codigo?: string | null;
   canal?: string | null;
   valor_total: number;
+  origem_dados?: { agendado_para?: string | null } | null;
 }
 
 export function montarAviso(pedido: PedidoDoAviso, slug: string, motivo: MotivoAviso) {
   const numero = numeroCurto(pedido);
   const valor = formatMoney(Number(pedido.valor_total));
+  const quando = pedido.origem_dados?.agendado_para;
+  const marcado = quando ? ` · Agendado para ${formatDataHora(quando)}` : "";
   return {
     titulo: motivo === "novo" ? `Pedido novo #${numero}` : `Pedido #${numero} precisa de você`,
-    corpo: motivo === "novo" ? `${nomeOrigem(origemExibida(pedido))} · ${valor}` : `Pago, mas sem estoque · ${valor}`,
+    corpo: motivo === "novo" ? `${nomeOrigem(origemExibida(pedido))} · ${valor}${marcado}` : `Pago, mas sem estoque · ${valor}`,
     url: `/l/${slug}/gestao/pedidos`,
     tag: `pedido-${pedido.id}`,
   };

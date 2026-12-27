@@ -126,7 +126,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
     ? descontoDoCupom(
         cupom,
         // promoção é do produto (vale para todos os tamanhos)
-        itens.map((i) => ({ preco: precoUnitarioItem(i), emPromocao: (i.produto.desconto_percentual ?? 0) > 0 || i.produto.preco_original != null, quantidade: i.quantidade, produtoId: i.produto.id })),
+        itens.map((i) => ({ preco: precoUnitarioItem(i), emPromocao: (i.produto.desconto_percentual ?? 0) > 0 || i.produto.preco_original != null, quantidade: i.quantidade, produtoId: i.produto.id, precoBrinde: Math.min(i.tamanho?.preco ?? i.produto.preco, ...(i.produto.tamanhos ?? []).map((t) => t.preco)) })),
         total + selecao.taxa,
         selecao.taxa,
       )
