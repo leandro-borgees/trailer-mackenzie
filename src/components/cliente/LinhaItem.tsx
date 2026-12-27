@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { despedir } from "@/components/app/despedir";
 import Image from "next/image";
 import { useLoja } from "@/lib/loja/loja-context";
 import type { Produto } from "@/lib/types";
@@ -19,14 +20,11 @@ export function LinhaItem({ item: i }: { item: ItemCarrinho }) {
   const [editando, setEditando] = useState<Produto | null>(null);
   const [aviso, setAviso] = useState("");
   const [buscando, setBuscando] = useState(false);
-  const [saindo, setSaindo] = useState(false);
-  const tirar = () => decrementarItem(i.produto.id, i.tamanho?.nome ?? null, i.observacoes, i.opcoes);
-  // o último item encolhe antes de sair da lista
+  const linha = useRef<HTMLLIElement>(null);
+  // o item sai do carrinho na hora; a despedida é só um desenho dele, sem toque
   function menos() {
-    if (i.quantidade > 1) return tirar();
-    if (saindo) return;
-    setSaindo(true);
-    setTimeout(tirar, 220);
+    if (i.quantidade === 1 && linha.current) despedir(linha.current);
+    decrementarItem(i.produto.id, i.tamanho?.nome ?? null, i.observacoes, i.opcoes);
   }
 
   // edita com o produto de agora, não com o que ficou salvo no aparelho
@@ -48,7 +46,7 @@ export function LinhaItem({ item: i }: { item: ItemCarrinho }) {
   }
 
   return (
-    <li className={saindo ? "mv-item mv-item-sai py-3.5" : "mv-item py-3.5"}>
+    <li ref={linha} className="py-3.5">
       <div className="flex items-start justify-between gap-3">
         {i.produto.imagem_url && (
           <div className="relative size-14 flex-none overflow-hidden rounded-lg bg-bege">

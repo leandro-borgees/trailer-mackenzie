@@ -55,11 +55,10 @@ export function BottomNav() {
             >
               <span data-alvo-carrinho={path === "/pagamento" ? "" : undefined} className="relative flex h-7 w-12 items-center justify-center">
                 <Icon className={cn("size-[1.4rem] transition-opacity duration-200", ativo && "opacity-0")} strokeWidth={1.8} />
-                {path === "/pagamento" && quantidadeTotal > 0 && (
+                {path === "/pagamento" && !ativo && quantidadeTotal > 0 && (
                   <span
                     key={quantidadeTotal}
                     className={cn(
-                      ativo && "-translate-y-9 translate-x-1.5",
                       "mv-pula absolute -top-1 right-0 z-10 flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full border-2 px-1 text-xs font-extrabold",
                       "border-card bg-acao text-white",
                     )}

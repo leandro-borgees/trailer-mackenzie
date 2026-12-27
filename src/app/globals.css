@@ -504,7 +504,7 @@ dialog.mv-janela[open] { animation: mv-entra var(--mv-dur-modal) var(--mv-ease-e
 .mv-cascata > :nth-child(2) { animation-delay: 70ms; }
 .mv-cascata > :nth-child(3) { animation-delay: 140ms; }
 .mv-cascata > :nth-child(n + 4) { animation-delay: 210ms; }
-@keyframes mv-surge { from { opacity: 0; translate: 0 18px; } }
+@keyframes mv-surge { from { opacity: 0.5; translate: 0 18px; } }
 .tema-cliente :is(button, a[class]):active { scale: 0.96; }
 
 /* carregando */
@@ -581,8 +581,8 @@ dialog.mv-janela[open] { animation: mv-entra var(--mv-dur-modal) var(--mv-ease-e
 .mv-brilho-painel { background-image: linear-gradient(100deg, var(--admin-muted) 35%, var(--admin-card) 50%, var(--admin-muted) 65%); }
 
 /* carrinho e pagamento */
-.mv-item { interpolate-size: allow-keywords; height: auto; overflow: hidden; transition: height 220ms var(--mv-ease-sai), opacity 180ms, translate 220ms var(--mv-ease-sai), padding 220ms; }
-.mv-item-sai { height: 0; padding-block: 0; opacity: 0; translate: -40px 0; }
+.mv-despedida { position: fixed; z-index: 30; pointer-events: none; padding-block: 0.875rem; animation: mv-despedida 240ms var(--mv-ease-sai) forwards; }
+@keyframes mv-despedida { to { opacity: 0; translate: -48px 0; scale: 0.96; } }
 span.mv-troca { display: inline-block; }
 :is(.tema-cliente, .mv-conta) button:is([aria-busy="true"], .mv-conta [type="submit"]:disabled)::before { content: ""; display: inline-block; flex: none; width: 1.05em; height: 1.05em; margin-right: 0.55em; vertical-align: -0.15em; border: 2px solid currentColor; border-right-color: transparent; border-radius: 999px; animation: mv-gira 700ms linear infinite; }
 @keyframes mv-gira { to { rotate: 1turn; } }

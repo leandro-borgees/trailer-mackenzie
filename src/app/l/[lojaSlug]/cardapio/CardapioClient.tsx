@@ -134,6 +134,7 @@ export function CardapioClient({
   // sem capa enviada, a foto de um produto faz as vezes dela no computador
   const fotoLateral = midia?.capa ? null : produtos.find((p) => p.imagem_url)?.imagem_url;
   const destaque = midia?.capa ?? fotoLateral;
+  const comCapa = !!destaque && !capaQuebrou;
 
   return (
     <LojaShell>
@@ -144,26 +145,34 @@ export function CardapioClient({
             <Image src={midia.capa} alt="" fill priority sizes="(min-width: 1024px) 1072px, 100vw" className="object-cover" />
           </div>
         )}
-        {/* no celular a primeira coisa que se vê é comida, não texto */}
-        {destaque && !capaQuebrou && (
-          <div className="mv-capa relative aspect-[16/10] w-full overflow-hidden rounded-t-[20px] bg-bege md:hidden">
+        {/* no celular a primeira coisa que se vê é comida; nome e situação vão por cima, sem empurrar o cardápio */}
+        {comCapa && (
+          <div className="mv-capa relative aspect-[16/8] w-full overflow-hidden rounded-t-[20px] bg-navy md:hidden">
             <Image src={destaque} alt="" fill priority sizes="100vw" className="object-cover" onError={() => setCapaQuebrou(true)} />
+            <span aria-hidden className="absolute inset-0 bg-linear-to-t from-black/80 via-black/25 to-transparent" />
+            <div className="absolute inset-x-0 bottom-0 flex items-end gap-2 p-3 text-white">
+              <p aria-hidden className="min-w-0 flex-1 font-display text-[1.35rem] leading-tight break-words">{loja.nome}</p>
+              <span className={cn("flex-none rounded-md px-2.5 py-1 text-[0.75rem] font-extrabold", aberta ? "bg-sit-pronto" : "bg-sit-erro")}>
+                {aberta ? "Aberto" : "Fechado"}
+              </span>
+            </div>
           </div>
         )}
-        <header className={cn("mv-cascata flex items-center gap-4 rounded-[14px] border border-line bg-card p-4 text-navy max-md:p-3 md:p-8", destaque && !capaQuebrou && "max-md:rounded-t-none max-md:border-t-0")}>
+        <header className={cn("mv-cascata flex items-center gap-4 rounded-[14px] border border-line bg-card p-4 text-navy max-md:p-3 md:p-8", comCapa && "max-md:rounded-t-none max-md:border-t-0")}>
           <div className="min-w-0 flex-1">
             {midia?.logo && (
               <div className="relative mb-3 size-16 overflow-hidden rounded-full border border-line bg-card max-md:float-right max-md:mb-1 max-md:ml-2 max-md:size-11 md:size-20">
                 <Image src={midia.logo} alt="" fill sizes="80px" className="object-cover" />
               </div>
             )}
-            <h1 className="font-display text-[1.25rem] leading-[1.15] break-words md:text-[2.4rem]">{loja.nome}</h1>
+            <h1 className={cn("font-display text-[1.25rem] leading-[1.15] break-words md:text-[2.4rem]", comCapa && "max-md:sr-only")}>{loja.nome}</h1>
             {/* no celular o endereço fica em "Informações da loja", para o primeiro produto caber na tela */}
             {enderecoResumo && <p className="mt-2 text-[0.9rem] text-ink-soft max-md:hidden">{enderecoResumo}</p>}
             <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.85rem] md:mt-3 md:gap-y-2">
               <span
                 className={cn(
                   "rounded-md px-2.5 py-1 text-[0.75rem] font-extrabold",
+                  comCapa && "max-md:sr-only",
                   aberta ? "bg-sit-pronto text-white" : "bg-sit-erro text-white",
                 )}
               >
