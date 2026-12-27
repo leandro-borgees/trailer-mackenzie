@@ -10,6 +10,7 @@ import { useGestao } from "@/components/admin/mesaviva/gestao-context";
 import { cn } from "@/lib/cn";
 import { ArrowRight, Check, Copy, ExternalLink, Lightbulb } from "lucide-react";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
+import { CartaoAppPainel } from "@/components/app/CartaoAppPainel";
 import { PageHeader, Panel, PanelHeader } from "@/components/admin/mesaviva/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { useToast } from "@/components/ui/toast/toast-context";
@@ -148,7 +149,12 @@ export function AdminDashboardView({
             </div>
           ),
           substituto: lojaNova ? primeirosPassos : undefined,
-          alertas,
+          alertas: (
+            <>
+              <CartaoAppPainel />
+              {alertas}
+            </>
+          ),
         })}
 
         {/* loja que já vende mas ficou com passo pendente */}

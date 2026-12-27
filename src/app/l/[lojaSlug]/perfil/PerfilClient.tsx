@@ -12,6 +12,7 @@ import { Toggle } from "@/components/ui/Toggle";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 import { ativarNotificacoesCardapio, desativarNotificacoesCardapio } from "@/lib/push/push-client";
 import { cn } from "@/lib/cn";
+import { removerAparelhoDoPainel } from "@/lib/push/push-painel";
 import { useLoja } from "@/lib/loja/loja-context";
 import { ConviteInstalar } from "@/components/app/ConviteInstalar";
 import type { Perfil } from "@/lib/types";
@@ -68,6 +69,7 @@ export function PerfilClient({
     if (isSupabaseConfigured) {
       const { createClient } = await import("@/lib/supabase/client");
       const supabase = createClient();
+      await removerAparelhoDoPainel();
       await supabase.auth.signOut();
     }
     router.push(`/login?loja=${loja.slug}`);

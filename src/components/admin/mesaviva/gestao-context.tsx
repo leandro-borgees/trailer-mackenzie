@@ -9,6 +9,8 @@ import { atualizarLojaAbertaSupabase } from "@/lib/data/loja-config-actions";
 import { lojaEstaAberta, type ConfigAbertura } from "@/lib/loja/horario";
 
 interface Gestao {
+  /** null no modo demonstração */
+  lojaId: string | null;
   aberto: boolean;
   foraDoHorario: boolean;
   alternarAberto: () => void;
@@ -130,7 +132,7 @@ export function GestaoProvider({
   }, [aberto, lojaId, mostrarToast]);
 
   return (
-    <Contexto.Provider value={{ aberto, foraDoHorario: aberto && !lojaEstaAberta({ ...abertura, aberto }, agora), alternarAberto, recebePagamento, temAssistente, aoVivo, setAoVivo, naFila, setNaFila, lojaSlug, nomeLoja, menuRecolhido, menuAnimado, alternarMenu, gruposFechados, alternarGrupo }}>
+    <Contexto.Provider value={{ lojaId, aberto, foraDoHorario: aberto && !lojaEstaAberta({ ...abertura, aberto }, agora), alternarAberto, recebePagamento, temAssistente, aoVivo, setAoVivo, naFila, setNaFila, lojaSlug, nomeLoja, menuRecolhido, menuAnimado, alternarMenu, gruposFechados, alternarGrupo }}>
       {children}
     </Contexto.Provider>
   );

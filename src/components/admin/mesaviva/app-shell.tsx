@@ -42,6 +42,7 @@ import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 import { Sexta } from "@/components/admin/assistente/Sexta";
 import { AvisoPagamento } from "@/components/admin/AvisoPagamento";
 import { marcarRolagem } from "@/lib/rolagem";
+import { removerAparelhoDoPainel } from "@/lib/push/push-painel";
 import { useAchados } from "@/lib/busca-painel";
 import { EVENTO_ABRIR_ASSISTENTE, useGestao } from "./gestao-context";
 import { abaAtiva, gruposNav, localizarRota, type AdminAba, type AdminNavGroup, type AdminNavItem } from "./nav";
@@ -54,6 +55,7 @@ function useSair() {
   return useCallback(async () => {
     if (isSupabaseConfigured) {
       const { createClient } = await import("@/lib/supabase/client");
+      await removerAparelhoDoPainel();
       await createClient().auth.signOut();
     }
     router.push("/mesaviva/entrar");

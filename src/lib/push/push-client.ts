@@ -21,7 +21,8 @@ export function ativarAvisosDoPedido(lojaId: string): Promise<void> {
   return inscrever(lojaId, { avisos_pedido: true });
 }
 
-async function inscrever(lojaId: string, extras: { avisos_pedido: boolean }): Promise<void> {
+/** Pede permissão, registra o service worker e devolve a inscrição deste navegador. */
+export async function obterInscricao(): Promise<PushSubscription> {
   if (!pushSuportado()) throw new Error("Esse navegador não suporta notificações push.");
 
   const chavePublica = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
@@ -33,10 +34,21 @@ async function inscrever(lojaId: string, extras: { avisos_pedido: boolean }): Pr
   const registro = await navigator.serviceWorker.register("/sw.js");
   await navigator.serviceWorker.ready;
 
-  const subscription = await registro.pushManager.subscribe({
+  return registro.pushManager.subscribe({
     userVisibleOnly: true,
     applicationServerKey: urlBase64ParaUint8Array(chavePublica) as BufferSource,
   });
+}
+
+/** A inscrição que o navegador já tem, sem pedir nada. */
+export async function inscricaoExistente(): Promise<PushSubscription | null> {
+  if (!pushSuportado()) return null;
+  const registro = await navigator.serviceWorker.getRegistration("/sw.js");
+  return (await registro?.pushManager.getSubscription()) ?? null;
+}
+
+async function inscrever(lojaId: string, extras: { avisos_pedido: boolean }): Promise<void> {
+  const subscription = await obterInscricao();
 
   const json = subscription.toJSON();
   const { createClient } = await import("@/lib/supabase/client");
@@ -59,17 +71,13 @@ async function inscrever(lojaId: string, extras: { avisos_pedido: boolean }): Pr
   if (error) throw error;
 }
 
-/** Cancela a inscrição local e remove do Supabase. */
+/** Remove do Supabase. A inscrição do navegador fica: o painel da loja pode estar usando a mesma,
+ * às vezes com outra conta. Sem a linha no banco, nada é enviado. */
 export async function desativarNotificacoesCardapio(): Promise<void> {
-  if (!pushSuportado()) return;
-
-  const registro = await navigator.serviceWorker.getRegistration("/sw.js");
-  const subscription = await registro?.pushManager.getSubscription();
+  const subscription = await inscricaoExistente();
   if (!subscription) return;
 
   const { createClient } = await import("@/lib/supabase/client");
   const supabase = createClient();
   await supabase.from("push_subscriptions").delete().eq("endpoint", subscription.endpoint);
-
-  await subscription.unsubscribe();
 }

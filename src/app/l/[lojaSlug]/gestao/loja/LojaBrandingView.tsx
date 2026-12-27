@@ -23,6 +23,7 @@ export const CORES_PRONTAS: Array<{ nome: string; hex: string }> = [
 import { useEffect, useState } from "react";
 import { Check } from "lucide-react";
 import { useParams } from "next/navigation";
+import { CartaoAppPainel } from "@/components/app/CartaoAppPainel";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { Abas, PageHeader, Panel, PanelHeader } from "@/components/admin/mesaviva/shared";
 import { Button } from "@/components/ui/shadcn/button";
@@ -52,7 +53,7 @@ const ABAS: { valor: Aba; rotulo: string }[] = [
   { valor: "aparencia", rotulo: "Aparência" },
 ];
 // âncoras antigas (#marca, #contato...) continuam abrindo a seção certa
-const ABA_DA_ANCORA: Record<string, Aba> = { marca: "aparencia", contato: "loja", horario: "loja", preparo: "loja", entrega: "entrega" };
+const ABA_DA_ANCORA: Record<string, Aba> = { marca: "aparencia", contato: "loja", horario: "loja", preparo: "loja", aplicativo: "loja", entrega: "entrega" };
 
 export function LojaBrandingView({
   lojaId,
@@ -273,6 +274,7 @@ export function LojaBrandingView({
         <div hidden={aba !== "loja"} className="space-y-4">
           <div className="grid items-start gap-4 xl:grid-cols-2">
             <div className="min-w-0 space-y-4">
+            <CartaoAppPainel fixo />
             <Panel id="contato">
               <PanelHeader title="Contato" />
               <div className="p-4">
