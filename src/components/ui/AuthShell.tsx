@@ -27,7 +27,9 @@ export function AuthShell({ children, nav = false }: { children: ReactNode; nav?
   return (
     <div className="admin-theme flex min-h-dvh flex-col bg-admin-background text-admin-foreground">
       <header className="mv-navy bg-mv-topo flex min-h-[72px] items-center justify-between gap-6 px-4 py-3 text-navy sm:px-7">
-        <Logo semLink={!nav} />
+        <span className="mv-marca-chega">
+          <Logo semLink={!nav} />
+        </span>
         {nav && (
           <nav aria-label="Site TeiFood" className="hidden items-center gap-1 md:flex">
             {NAV.map((l) => (

@@ -611,6 +611,10 @@ span.mv-troca { display: inline-block; }
 }
 @keyframes mv-bloco { from { opacity: 0; translate: 0 12px; } }
 
+/* telas de conta: a marca cai no lugar e dá um quique */
+.mv-marca-chega { display: inline-flex; animation: mv-marca 700ms var(--mv-ease-entra) backwards; }
+@keyframes mv-marca { 0% { opacity: 0; translate: 0 -28px; scale: 0.7; } 60% { opacity: 1; translate: 0 4px; scale: 1.06; } 80% { translate: 0 -3px; scale: 0.98; } }
+
 /* abertura: só no app instalado */
 .mv-abertura { display: none; }
 @media (display-mode: standalone) and (prefers-reduced-motion: no-preference) {
@@ -625,7 +629,7 @@ span.mv-troca { display: inline-block; }
 @keyframes mv-abertura-some { to { clip-path: circle(0% at 50% 50%); visibility: hidden; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .mv-brilho, .mv-capa img, .mv-blocos *, .mv-conta *, .mv-cartao-conta, .mv-feito, .mv-feito *, .mv-carregando *, .mv-cena *, .mv-pulsa, .mv-enche, .mv-chega, .mv-cascata > * { animation: none !important; }
+  .mv-marca-chega, .mv-brilho, .mv-capa img, .mv-blocos *, .mv-conta *, .mv-cartao-conta, .mv-feito, .mv-feito *, .mv-carregando *, .mv-cena *, .mv-pulsa, .mv-enche, .mv-chega, .mv-cascata > * { animation: none !important; }
   .mv-curva-peca, .mv-curva-botao { transition: none !important; }
   *, *::before, *::after { animation-delay: 0s !important; }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
