@@ -5,11 +5,11 @@
 - [ ] Vercel > projeto > Settings > Environment Variables: `META_APP_SECRET` = chave secreta do app (developers.facebook.com > app > Configurações do app > Básico > Mostrar). Não mandar no chat. Depois, publicar de novo.
 
 ## 2. Testes (loja-teste > Marketing > Anúncios)
-- [ ] Conectar conta de anúncios (aceitar as 4 permissões).
-- [ ] Escolher conta e Página.
-- [ ] Criar anúncio pausado (produto com foto).
-- [ ] Conferir no Gerenciador de Anúncios: campanha, raio, orçamento total, link.
-- [ ] Resultado (zerado vale).
+- [x] Conectar conta de anúncios (aceitar as 4 permissões). (27/12)
+- [x] Escolher conta e Página. (27/12)
+- [x] Criar anúncio pausado (produto com foto). (27/12)
+- [x] Campanha no Gerenciador de Anúncios, desativada e R$ 0 (27/12). Raio, orçamento e link ainda não conferidos lá.
+- [x] Resultado (zerado vale). (27/12)
 - [ ] Ativar e pausar em seguida (gasta centavos; só se quiser mostrar no vídeo).
 - [ ] Desconectar e conectar de novo.
 
