@@ -5,10 +5,10 @@ import type { CSSProperties, ReactNode } from "react";
 import { AoAparecer } from "./Pecas";
 import { Logo } from "./Vitrine";
 import { cn } from "@/lib/cn";
-import lanche from "../../../public/vitrine/lanche-exemplo.webp";
+import lanche from "../../../public/vitrine/fotos/lanche.jpg";
 
 // um só pedido de exemplo alimenta a conversa e a comanda
-const pedido = { numero: "#1043", qtd: 2, item: "Burger Clássico", obs: "um sem cebola", modalidade: "Entrega", total: "R$ 55,80" };
+const pedido = { numero: "#1043", qtd: 2, item: "Burger Bacon", obs: "um sem cebola", modalidade: "Entrega", total: "R$ 55,80" };
 const atraso = (n: number) => `calc(var(--atraso, 0s) + ${n * 0.35}s)`;
 
 function Fala({ de, n, children }: { de: "cliente" | "loja"; n: number; children: ReactNode }) {
@@ -55,8 +55,8 @@ const passos: { titulo: string; texto: string; conversa: ReactNode }[] = [
     texto: "Por texto, áudio ou foto, do jeito que fala.",
     conversa: (
       <>
-        <li className="vt-fala justify-self-end rounded-2xl rounded-br-md bg-salvia p-1 shadow-site" style={{ animationDelay: atraso(0) }}>
-          <Image src={lanche} alt="Foto de um hambúrguer enviada pelo cliente" sizes="110px" className="h-auto w-28 rounded-xl" />
+        <li className="vt-fala w-[85%] max-w-60 justify-self-end rounded-2xl rounded-br-md bg-salvia p-1 shadow-site" style={{ animationDelay: atraso(0) }}>
+          <Image src={lanche} alt="Foto enviada pelo cliente: hambúrguer com carne, queijo e bacon" sizes="240px" className="h-auto w-full rounded-xl" />
         </li>
         <Fala de="cliente" n={1}>
           <span className="flex items-center gap-1.5">

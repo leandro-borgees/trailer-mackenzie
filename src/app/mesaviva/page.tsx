@@ -6,7 +6,8 @@ import { faq } from "@/lib/marketing/planos";
 const perguntas = faq.filter(([pergunta]) => !pergunta.includes("comissão"));
 
 // a imagem que aparece quando alguém compartilha o link
-export const metadata = { openGraph: { images: [{ url: "https://teifood.com.br/vitrine/compartilhar.jpg", width: 1200, height: 630 }] } };
+const capa = { url: "https://teifood.com.br/vitrine/compartilhar-v2.jpg", width: 1200, height: 630, alt: "TeiFood: do primeiro pedido ao fechamento do caixa" };
+export const metadata = { openGraph: { type: "website", locale: "pt_BR", siteName: "TeiFood", url: "https://teifood.com.br/", images: [capa] }, twitter: { card: "summary_large_image", images: [capa] } };
 
 // a letra mais parecida com a do logo
 const poppins = Poppins({ variable: "--font-marca", subsets: ["latin"], weight: ["400", "500", "600", "700", "800"] });
