@@ -83,7 +83,7 @@ const passos: { titulo: string; texto: string; conversa: ReactNode }[] = [
   },
 ];
 
-const garantias = ["Conversa como gente, sem menu de robô", "Faz o pedido do começo ao fim, sozinho", "Atende vários clientes ao mesmo tempo", "O pedido pago cai direto na sua fila"];
+const garantias = ["Sem menu de robô nem “digite 1”", "Faz o pedido do começo ao fim, sozinho", "Atende vários clientes ao mesmo tempo", "O pedido pago cai direto na sua fila"];
 
 export function Atendente() {
   return (
@@ -91,7 +91,7 @@ export function Atendente() {
       <div className="mx-auto max-w-3xl text-center">
         <Logo marca="whatsapp" escala={1.8} className="mx-auto rounded-full bg-white p-1" />
         <h2 className="mt-5 text-[34px] leading-[1.1] font-extrabold tracking-tight text-balance sm:text-[50px]">Um atendente virtual que vende por você no WhatsApp.</h2>
-        <p className="mt-5 text-lg leading-8 text-balance text-white/85">Ele recebe o cliente, tira o pedido, cobra e avisa cada passo. Você só precisa preparar.</p>
+        <p className="mt-5 text-lg leading-8 text-balance text-white/85">Atendimento 100% humanizado: ele conversa como gente, tira o pedido, cobra e avisa cada passo, sozinho.</p>
       </div>
       <AoAparecer className="mt-10">
         <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

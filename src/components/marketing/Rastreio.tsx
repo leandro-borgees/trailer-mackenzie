@@ -39,7 +39,7 @@ export function Rastreio() {
         referrerPolicy: "strict-origin",
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
       }).addTo(mapa);
-      const enquadrar = () => mapa.fitBounds(L.latLngBounds(PONTOS), { paddingTopLeft: [40, 100], paddingBottomRight: [40, 105] });
+      const enquadrar = () => mapa.fitBounds(L.latLngBounds(PONTOS), { paddingTopLeft: [40, el.clientWidth < 340 ? 130 : 100], paddingBottomRight: [40, 105] });
       enquadrar();
       L.polyline(PONTOS, { color: "#ffffff", weight: 10, opacity: 0.95, interactive: false }).addTo(mapa);
       L.polyline(PONTOS, { color: "#4a2c1d", weight: 5, interactive: false }).addTo(mapa);
