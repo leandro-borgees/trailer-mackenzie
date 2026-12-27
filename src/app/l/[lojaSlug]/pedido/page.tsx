@@ -22,5 +22,5 @@ export default async function MeusPedidos({ params }: { params: Promise<{ lojaSl
     return <MeusPedidosView pedidos={pedidos} />;
   }
 
-  return <MeusPedidosMock clienteId={perfil.id} nomeLoja={loja.nome} />;
+  return <MeusPedidosMock clienteId={perfil.id} />;
 }
