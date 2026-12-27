@@ -1,6 +1,6 @@
 "use client";
 
-// Visual novo (portado do protótipo Lovable "MesaViva", ver CLAUDE.md).
+// Visual novo (portado do protótipo Lovable "TeiFood", ver CLAUDE.md).
 // Props inalteradas em relação à versão antiga (PhoneShell): continua
 // recebendo dado real via AdminCardapioSupabase, ou mock via
 // AdminCardapioMock, sem precisar mexer nesses dois wrappers.

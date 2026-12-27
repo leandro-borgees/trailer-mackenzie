@@ -1,4 +1,4 @@
-// CSV padronizado da MesaViva para extratos (marketplace, gateway ou banco). Puro: o servidor roda este mesmo parser
+// CSV padronizado do TeiFood para extratos (marketplace, gateway ou banco). Puro: o servidor roda este mesmo parser
 // na prévia e na confirmação; nunca aceita linhas já normalizadas pelo navegador.
 //
 // Formato (UTF-8, separador ";", primeira linha = cabeçalho, nomes sem acento, ordem livre):

@@ -1,6 +1,6 @@
 "use client";
 
-// Visual novo (portado do protótipo Lovable "MesaViva", ver CLAUDE.md).
+// Visual novo (portado do protótipo Lovable "TeiFood", ver CLAUDE.md).
 // Item "Configurações" do menu: cor da loja, telefone/endereço de retirada,
 // horário de funcionamento (com abertura automática) e tempo de preparo.
 // Entrega (taxa por distância) tem painel próprio em EntregaPanel.tsx; usuários da loja ainda não têm suporte.

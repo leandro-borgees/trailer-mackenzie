@@ -137,7 +137,7 @@ export function CertificadoCsc({ emissor }: { emissor: Emissor }) {
         }}
       >
         <p className="text-xs text-admin-muted-foreground">
-          {estado.certificadoValidade ? `Certificado enviado, válido até ${estado.certificadoValidade.split("-").reverse().join("/")}.` : "Nenhum certificado enviado."} O arquivo e a senha não são guardados no MesaViva.
+          {estado.certificadoValidade ? `Certificado enviado, válido até ${estado.certificadoValidade.split("-").reverse().join("/")}.` : "Nenhum certificado enviado."} O arquivo e a senha não são guardados no TeiFood.
         </p>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>

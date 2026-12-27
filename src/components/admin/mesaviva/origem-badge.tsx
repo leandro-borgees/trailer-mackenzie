@@ -2,7 +2,7 @@
 // há arquivo registrado em LOGOS_ORIGEM, senão o nome. O Site usa o símbolo da própria plataforma.
 import { cn } from "@/lib/cn";
 import { LOGOS_ORIGEM, MARCAS_ORIGEM, nomeOrigem } from "@/lib/integracoes/origens";
-import { SimboloMesaViva } from "@/components/ui/SimboloMesaViva";
+import { SimboloTeiFood } from "@/components/ui/MarcaTeiFood";
 
 /** Só a marca (logo, símbolo ou ponto da cor), pra usar ao lado de um texto que já diz o nome. */
 export function ChannelLogo({ origem, altura = 20 }: { origem?: string | null; altura?: number }) {
@@ -12,7 +12,7 @@ export function ChannelLogo({ origem, altura = 20 }: { origem?: string | null; a
     // eslint-disable-next-line @next/next/no-img-element -- logo local pequena, sem otimização
     return <img src={logo.arquivo} alt="" width={Math.round(altura * logo.proporcao)} height={altura} className="shrink-0 object-contain" />;
   }
-  if (o === "proprio") return <span style={{ width: altura, height: altura }} className="grid shrink-0 place-items-center"><SimboloMesaViva className="size-full text-navy" /></span>;
+  if (o === "proprio") return <span style={{ width: altura, height: altura }} className="grid shrink-0 place-items-center"><SimboloTeiFood className="size-full text-navy" /></span>;
   return <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: MARCAS_ORIGEM[o]?.fundo ?? "var(--mv-texto-2)" }} />;
 }
 

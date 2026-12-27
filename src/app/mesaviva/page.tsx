@@ -8,7 +8,7 @@ const perguntas = faq.filter(([pergunta]) => !pergunta.includes("comissão"));
 // a letra mais parecida com a do logo
 const poppins = Poppins({ variable: "--font-marca", subsets: ["latin"], weight: ["400", "500", "600", "700", "800"] });
 
-export default function MesaViva() {
+export default function TeiFood() {
   return (
     <div className={poppins.variable}>
       <LandingPage perguntas={perguntas} />

@@ -52,7 +52,7 @@ const emPreparoStatus: StatusPedido[] = ["em_preparo", "recebido"];
 const podeCancelar = (p: PedidoAdmin) => emPreparoStatus.includes(p.status) || (p.status === "finalizado" && (p.origem === "99food" || !!p.recebimento_pendente));
 
 const COLUNAS: { id: Coluna; titulo: string; icone: LucideIcon; cor: string; selo: string; borda: string; vazio: string; navy?: boolean }[] = [
-  { id: "novos", titulo: "Novos", icone: ClipboardList, cor: "text-navy", selo: "bg-destaque-solido", borda: "border-navy", navy: true, vazio: "Pedidos pagos já chegam confirmados, direto em Em preparo." },
+  { id: "novos", titulo: "Novos", icone: ClipboardList, cor: "text-navy", selo: "bg-mostarda !text-titulo", borda: "border-navy", navy: true, vazio: "Pedidos pagos já chegam confirmados, direto em Em preparo." },
   { id: "preparo", titulo: "Em preparo", icone: ChefHat, cor: "text-sit-preparo", selo: "bg-sit-preparo", borda: "border-sit-preparo", vazio: "Fila livre. Avisamos com som quando chegar pedido." },
   { id: "pronto", titulo: "Prontos", icone: CircleCheck, cor: "text-sit-pronto", selo: "bg-sit-pronto", borda: "border-sit-pronto", vazio: "Nada esperando no balcão." },
   { id: "entrega", titulo: "Em entrega", icone: Truck, cor: "text-navy", selo: "bg-navy", borda: "border-navy", navy: true, vazio: "Nenhuma entrega na rua." },
@@ -1169,7 +1169,7 @@ export function AdminPedidosView({
           )}
           {cancelando?.origem === "proprio" && cancelando.pagamento_gateway === "mercado_pago" && cancelando.status !== "aguardando_pagamento" && (
             <p role="alert" className="rounded-md border border-admin-destructive px-3 py-2 text-sm font-semibold text-admin-destructive">
-              Este pedido foi pago: devolva {formatMoney(cancelando.valor_total)} no Mercado Pago. O MesaViva não devolve sozinho. O estorno fica pendente em Estoque até você confirmar.
+              Este pedido foi pago: devolva {formatMoney(cancelando.valor_total)} no Mercado Pago. O TeiFood não devolve sozinho. O estorno fica pendente em Estoque até você confirmar.
             </p>
           )}
           <p className="text-xs text-admin-muted-foreground">Se este pedido já tem nota fiscal, cancele a nota em Fiscal (só até 30 minutos).</p>

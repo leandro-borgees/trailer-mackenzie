@@ -1,26 +1,31 @@
 # Base visual (o que as telas devem usar)
 
-Identidade **Azul meia-noite e vermelho pimenta** (23/12/2026). Substitui "Oliva e damasco". Sem modo escuro.
+Identidade **TeiFood: creme, café e mostarda** (27/12/2026), aprovada na landing e aplicada ao sistema todo. Substitui "Azul meia-noite e vermelho pimenta". Sem modo escuro.
 
 ## Proporção
 
-Branco domina (~70–75%), navy `#14213D` estrutura (~15–20%), vermelho `#FF3B30` destaca (~5–8%), creme `#F4EDDD` quase nada.
+Fundo creme bem claro e cartões brancos dominam; café estrutura (botão principal, item ativo, títulos quase pretos); mostarda é marca e destaque; preto e branco quando precisar de contraste.
 
 ## Tokens (`src/app/tokens.css`, fonte única)
 
-- Variáveis `--mv-*`; utilitários `bg-acao`, `bg-acao-suave`, `bg-navy`, `bg-coluna`, `bg-destaque`, `bg-destaque-solido`, `bg-creme`, `text-titulo`, `border-borda-forte`, `rounded-mv`, `shadow-(--mv-sombra)`.
-- `#FF3B30` (`destaque`) só em linha, detalhe e gráfico: com texto branco não passa AA. Botão ou contador vermelho com texto branco usa `destaque-solido` (`#C62925`).
-- Sucesso verde e alerta âmbar são semânticos. Cor da loja (cardápio do cliente) e cores de meios de pagamento não mudam.
-- Não usar hex solto.
+- Variáveis `--mv-*`; utilitários `bg-acao`, `bg-acao-suave`, `bg-navy` (hoje café; o nome ficou), `bg-coluna`, `bg-mostarda`, `bg-destaque`, `bg-creme`, `text-titulo`, `border-borda-forte`, `rounded-mv`, `shadow-(--mv-sombra)`.
+- Mostarda NUNCA com texto branco: sempre `text-navy` ou `text-titulo`. Mostarda também não serve como cor de texto sobre fundo claro.
+- Situações: sucesso verde, alerta laranja (com ícone), erro vermelho, entrega/informação petróleo. Mostarda é marca, não aviso.
+- Cor da loja (cardápio do cliente) e cores de meios de pagamento não mudam. Não usar hex solto.
+
+## Letra e marca
+
+- Poppins (`--font-marca`): h1/h2/h3, botões e marca. Plus Jakarta Sans: texto, tabelas, valores (tem número alinhado).
+- Logo: `LogoTeiFood` / `SimboloTeiFood` (`src/components/ui/MarcaTeiFood.tsx`).
 
 ## Botões (`src/components/ui/shadcn/button.tsx`)
 
-`default` navy (ação principal), `aceitar` vermelho sólido, `recusar` borda neutra com texto vermelho, `pronto` e `concluir`/`entregar` brancos com borda navy,
-`despachar` navy, `destructive`. `default` tem imagem de fundo: trocar pela variante, não por `bg-*`.
+`default` café (ação principal), `aceitar` mostarda com texto café, `recusar` borda neutra com texto vermelho, `pronto` e `concluir`/`entregar` brancos com borda café,
+`despachar` café, `destructive`. `default` tem imagem de fundo: trocar pela variante, não por `bg-*`.
 
 ## Shell do painel (`src/components/admin/mesaviva/app-shell.tsx`)
 
-Lateral branca de 248px (68px recolhida) com a marca no topo, grupos Operação / Produto / Gestão; item ativo navy com barra vermelha.
+Lateral branca de 248px (68px recolhida) com a marca no topo, grupos Operação / Produto / Gestão; item ativo café com barra mostarda.
 Cabeçalho branco de 72px à direita da lateral: loja, chave aberta/fechada, "Ao vivo", data (telas largas), busca, assistente e conta.
 Sem sino (não existe central de notificações). No celular, barra inferior + "Mais".
 

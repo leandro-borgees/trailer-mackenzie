@@ -18,8 +18,8 @@ html, body {
      (as injetadas pelo next/font, ex: --font-dm-serif) — sem "inline" o
      Tailwind cria uma indireção em :root que não enxerga essas variáveis
      (elas só existem no className do <html>, não em :root). */
-  --font-display: var(--font-dm-serif), serif;
-  --font-body: var(--font-nunito), sans-serif;
+  --font-display: var(--font-marca), sans-serif;
+  --font-body: var(--font-jakarta), sans-serif;
 }
 
 /* Cores num @theme SEM "inline" de propósito: assim o Tailwind gera cada
@@ -35,20 +35,20 @@ html, body {
      todas as lojas. */
   --color-orange: #ff7a00;
   --color-orange-deep: #e85d04;
-  --color-dark: #14213d;
-  --color-ink-soft: #536078;
-  --color-bg: #fafbfd;
+  --color-dark: #2b1a11;
+  --color-ink-soft: #6b5446;
+  --color-bg: #faf6ef;
   --color-card: #ffffff;
-  --color-line: #e2e7ef;
-  --color-bege: #f6f8fb;
+  --color-line: #e8dcc8;
+  --color-bege: #f6efe3;
 
   /* Gradiente da capa (hero de topo, tela 1) */
   --color-grad-top: #f2831e;
-  --color-grad-bottom: #14213d;
+  --color-grad-bottom: #4a2c1d;
 
   /* Gradiente do hero escuro (login/cadastro, telas 2 e 6) */
   --color-hero-top: #e8791c;
-  --color-hero-bottom: #5e1414;
+  --color-hero-bottom: #4a2c1d;
 
   /* Cores de status (badges de pedido, mensagens) — fixas, não fazem parte
      da identidade visual da loja (consistência entre todas as lojas). */
@@ -189,10 +189,10 @@ html, body {
   --admin-primary-foreground: #ffffff;
   --admin-primary-soft: var(--mv-acao-suave);
   --admin-primary-hover: var(--mv-acao-hover);
-  --admin-primary-tint: rgb(20 33 61 / 18%);
+  --admin-primary-tint: rgb(74 44 29 / 18%);
   --admin-ink: var(--mv-navy-2);
   --admin-ink-foreground: #ffffff;
-  --admin-ink-muted: #c9d2e3;
+  --admin-ink-muted: #e7d8c0;
   --admin-secondary: var(--mv-superficie-2);
   --admin-secondary-foreground: var(--mv-texto);
   --admin-muted: var(--mv-superficie-2);
@@ -213,7 +213,7 @@ html, body {
   --admin-info: var(--mv-info);
   --admin-info-soft: var(--mv-info-suave);
   --admin-logo: var(--mv-navy);
-  --admin-overlay: rgb(16 26 48 / 55%);
+  --admin-overlay: rgb(43 26 17 / 55%);
   --admin-sidebar: var(--mv-fundo);
   --admin-sidebar-foreground: var(--mv-navy);
   --admin-sidebar-accent: var(--mv-acao-suave);
@@ -256,7 +256,7 @@ html, body {
 
 /* ------------------------------------------------------------------ */
 /* Site de vendas MesaViva (/mesaviva) — desenhado no Lovable.         */
-/* Reaproveita os tokens do .admin-theme (mesma identidade navy).     */
+/* Reaproveita os tokens do .admin-theme.                              */
 /* ------------------------------------------------------------------ */
 @theme inline {
   --shadow-site: 0 1px 2px oklch(0.22 0.018 25 / 6%);
@@ -405,3 +405,8 @@ dialog.mv-janela[open] { animation: mv-entra var(--mv-dur-modal) var(--mv-ease-e
 .tf-mapa .tf-pino { display: grid; place-items: center; border-radius: 999px; border: 4px solid #fff; box-shadow: 0 4px 12px rgb(0 0 0 / 25%); }
 .tf-mapa .tf-pino-ponto { background: #fff; color: var(--color-rota); border-color: var(--color-rota); }
 .tf-mapa .tf-pino-moto { background: var(--color-rota); color: #fff; }
+
+/* Títulos na letra do logo; texto, tabela e valor seguem na Jakarta (tem número alinhado). */
+@layer base {
+  .admin-theme :is(h1, h2, h3) { font-family: var(--font-marca), sans-serif; }
+}

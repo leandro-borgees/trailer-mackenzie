@@ -37,7 +37,7 @@ import {
 } from "@/components/ui/shadcn/dropdown-menu";
 import { Switch } from "@/components/ui/shadcn/switch";
 import { cn } from "@/lib/cn";
-import { SimboloMesaViva } from "@/components/ui/SimboloMesaViva";
+import { LogoTeiFood, SimboloTeiFood } from "@/components/ui/MarcaTeiFood";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 import { Sexta } from "@/components/admin/assistente/Sexta";
 import { AvisoPagamento } from "@/components/admin/AvisoPagamento";
@@ -93,7 +93,7 @@ function ChaveLoja({ aberto, foraDoHorario, onToggle }: { aberto?: boolean; fora
 function ContadorFila({ n, className }: { n: number; className?: string }) {
   if (!n) return null;
   return (
-    <span className={cn("min-w-5 rounded-full bg-destaque-solido px-1.5 text-center text-xs leading-5 font-extrabold text-white tabular-nums", className)}>
+    <span className={cn("min-w-5 rounded-full bg-mostarda px-1.5 text-center text-xs leading-5 font-extrabold text-titulo tabular-nums", className)}>
       {n > 99 ? "99+" : n}
       <span className="sr-only"> na fila</span>
     </span>
@@ -455,9 +455,9 @@ export function AppShell({
           animar && "transition-[margin] duration-(--mv-dur-menu) ease-(--mv-ease-entra)",
         )}
       >
-        <Link href={todos[0].href} className="flex min-h-11 shrink-0 items-center gap-2.5 text-navy no-underline md:hidden" aria-label="MesaViva, ir para o Início">
-          <SimboloMesaViva className="size-7" />
-          <span className="text-[1.35rem] font-extrabold tracking-tight text-navy max-[419px]:hidden md:text-2xl">MesaViva</span>
+        <Link href={todos[0].href} className="flex min-h-11 shrink-0 items-center gap-2.5 text-navy no-underline md:hidden" aria-label="TeiFood, ir para o Início">
+          <SimboloTeiFood className="size-8 min-[420px]:hidden" />
+          <LogoTeiFood className="h-7 max-[419px]:hidden md:h-8" />
         </Link>
         {/* no celular: segunda linha */}
         <div className="order-3 flex w-full min-w-0 items-center gap-2 md:order-none md:w-auto md:gap-3">
@@ -514,9 +514,8 @@ export function AppShell({
           animar && "overflow-hidden transition-[width] duration-(--mv-dur-menu) ease-(--mv-ease-entra)",
         )}
       >
-        <Link href={todos[0].href} className={cn("flex h-[72px] shrink-0 items-center gap-2.5 text-navy no-underline", recolhido ? "justify-center" : "px-5")} aria-label="MesaViva, ir para o Início">
-          <SimboloMesaViva className="size-8" />
-          {!recolhido && <span className="text-2xl font-extrabold tracking-tight">MesaViva</span>}
+        <Link href={todos[0].href} className={cn("flex h-[72px] shrink-0 items-center gap-2.5 text-navy no-underline", recolhido ? "justify-center" : "px-5")} aria-label="TeiFood, ir para o Início">
+          {recolhido ? <SimboloTeiFood className="size-8" /> : <LogoTeiFood className="h-8" />}
         </Link>
         <Menu grupos={grupos} atual={rota?.item.href} compacto={recolhido} />
         <div className={cn("flex items-center gap-2 px-3 pb-3", recolhido ? "justify-center" : "justify-between")}>

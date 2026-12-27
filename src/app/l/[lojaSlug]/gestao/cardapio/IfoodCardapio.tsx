@@ -77,7 +77,7 @@ export function DialogoEnviarIfood({ lojaId, produto, jaNoIfood, aberto, onFecha
             {produto ? <b>{produto.nome}</b> : null}
             {jaNoIfood
               ? ". Reenviar substitui o item inteiro no iFood (nome, preço, complementos): o que foi mudado só lá se perde."
-              : `. Vai criar o produto no cardápio do iFood${produto?.categoria ? ` na categoria "${produto.categoria}"` : ""}, com os complementos. O cardápio da MesaViva não muda.`}
+              : `. Vai criar o produto no cardápio do iFood${produto?.categoria ? ` na categoria "${produto.categoria}"` : ""}, com os complementos. O cardápio do TeiFood não muda.`}
           </DialogDescription>
         </DialogHeader>
         <fieldset className="space-y-3" disabled={trabalhando}>
@@ -173,7 +173,7 @@ export function DialogoLoteIfood({ lojaId, produtos, aberto, onFechar }: { lojaI
       <DialogContent className="max-h-[92vh] max-w-2xl overflow-y-auto">
         <DialogHeader className="text-left">
           <DialogTitle>Atualizar vários produtos no iFood</DialogTitle>
-          <DialogDescription>Pausar, reativar ou reajustar o preço de uma vez. Só entram produtos que a MesaViva enviou ao iFood. O reajuste de preço vale só no iFood: o preço aqui não muda.</DialogDescription>
+          <DialogDescription>Pausar, reativar ou reajustar o preço de uma vez. Só entram produtos que a TeiFood enviou ao iFood. O reajuste de preço vale só no iFood: o preço aqui não muda.</DialogDescription>
         </DialogHeader>
         {produtos.length === 0 ? (
           <p className="text-sm text-admin-muted-foreground">Nenhum produto foi enviado ao iFood ainda.</p>
@@ -317,7 +317,7 @@ export function DialogoEnviarTodos({ lojaId, produtos, aberto, onFechar, aoVincu
         <DialogHeader className="text-left">
           <DialogTitle>Enviar todos ao iFood</DialogTitle>
           <DialogDescription>
-            Vai criar no cardápio do iFood os produtos ativos que ainda não estão lá ({produtos.length}), um por vez, cada um na sua categoria. O cardápio da MesaViva não muda. Pode levar alguns minutos: mantenha esta janela aberta.
+            Vai criar no cardápio do iFood os produtos ativos que ainda não estão lá ({produtos.length}), um por vez, cada um na sua categoria. O cardápio do TeiFood não muda. Pode levar alguns minutos: mantenha esta janela aberta.
           </DialogDescription>
         </DialogHeader>
         {(rodando || terminou) && (

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/shadcn/button";
-import { SimboloMesaViva } from "@/components/ui/SimboloMesaViva";
+import { SimboloTeiFood } from "@/components/ui/MarcaTeiFood";
 import { cn } from "@/lib/cn";
 import { BotaoWhatsapp } from "./Pecas";
 
@@ -19,7 +19,7 @@ export function Logo({ semLink = false, claro = false, novo = false }: { semLink
   ) : (
     <>
       <span className="bg-navy grid size-9 place-items-center rounded-lg text-white">
-        <SimboloMesaViva className="size-[18px]" />
+        <SimboloTeiFood className="size-[18px]" />
       </span>
       <span className={cn("text-lg font-extrabold tracking-tight sm:text-xl", claro ? "text-white" : "text-admin-foreground")}>TeiFood</span>
     </>

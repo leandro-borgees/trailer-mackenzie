@@ -150,7 +150,7 @@ export function Sexta({ lojaSlug }: { lojaSlug: string }) {
     <>
     <button type="button" onClick={() => setAberto((v) => !v)} aria-expanded={aberto} aria-label={quantos === 1 ? "1 aviso" : `${quantos} avisos`} title="Avisos" className="relative grid size-11 place-items-center rounded-lg hover:bg-admin-muted">
       <CircleAlert className="size-5" />
-      {quantos > 0 && <span className="absolute right-0.5 top-0.5 min-w-5 rounded-full bg-destaque-solido px-1 text-center text-xs font-bold leading-5 text-white">{quantos}</span>}
+      {quantos > 0 && <span className="absolute right-0.5 top-0.5 min-w-5 rounded-full bg-mostarda px-1 text-center text-xs font-bold leading-5 text-titulo">{quantos}</span>}
     </button>
     {aberto && (
     <aside role="status" aria-label="Aviso do assistente" className="fixed inset-x-3 top-16 z-40 max-h-[75dvh] overflow-y-auto rounded-2xl border border-admin-border bg-admin-card p-4 text-admin-foreground shadow-xl md:left-auto md:right-4 md:w-[360px]">

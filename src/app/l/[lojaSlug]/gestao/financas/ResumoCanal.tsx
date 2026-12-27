@@ -28,7 +28,7 @@ function Liquido({ g }: { g: GrupoResumo }) {
   return <span className="font-semibold text-sit-pronto">{brl(g.liquidoEsperadoCentavos)} <span className="text-xs font-normal text-admin-muted-foreground">(esperado)</span></span>;
 }
 
-/** Taxa do gateway mais a da MesaViva, o que de fato sai do líquido. */
+/** Taxa do gateway mais a do TeiFood, o que de fato sai do líquido. */
 function Taxas({ g }: { g: GrupoResumo }) {
   const comissao = g.comissaoCentavos ?? 0;
   // nenhuma taxa conhecida (iFood, 99Food, gateway que ainda não informou): não é zero
@@ -38,7 +38,7 @@ function Taxas({ g }: { g: GrupoResumo }) {
   return (
     <>
       <span className={g.taxasCentavos + comissao > 0 ? "text-sit-erro" : ""}>{brl(g.taxasCentavos + comissao)}</span>
-      {!!comissao && <span className="block text-xs text-admin-muted-foreground">gateway {brl(g.taxasCentavos)} + MesaViva {brl(comissao)}</span>}
+      {!!comissao && <span className="block text-xs text-admin-muted-foreground">gateway {brl(g.taxasCentavos)} + TeiFood {brl(comissao)}</span>}
       {g.taxasPendentes > 0 && <span className="block text-xs text-sit-pendente">{plural(g.taxasPendentes, "pendente", "pendentes")}</span>}
     </>
   );
@@ -103,7 +103,7 @@ export function ResumoCanal({ resumo }: { resumo: ResumoCanais }) {
             ))}
           </ul>
         )}
-        <p className="text-xs text-admin-muted-foreground">Líquido = vendido (com o frete, já com os descontos) − taxa do gateway{grupos.some((g) => !!g.comissaoCentavos) ? " − taxa MesaViva" : ""}. Ajustes do extrato não entram no líquido. Sem a taxa informada, o líquido não é calculado.</p>
+        <p className="text-xs text-admin-muted-foreground">Líquido = vendido (com o frete, já com os descontos) − taxa do gateway{grupos.some((g) => !!g.comissaoCentavos) ? " − taxa TeiFood" : ""}. Ajustes do extrato não entram no líquido. Sem a taxa informada, o líquido não é calculado.</p>
       </div>
 
       <Dialog open={!!aberto} onOpenChange={(v) => !v && setAberto(null)}>
@@ -117,7 +117,7 @@ export function ResumoCanal({ resumo }: { resumo: ResumoCanais }) {
               <li className="flex justify-between"><span>Desconto pago pela loja <i className="text-xs">(pedido)</i></span><span>{brl(aberto.descontoCentavos)}{aberto.descontoDesconhecido > 0 ? ` · ${plural(aberto.descontoDesconhecido, "pedido", "pedidos")} sem preço original` : ""}</span></li>
               <li className="flex justify-between"><span>Frete cobrado <i className="text-xs">(pedido)</i></span><span>{brl(aberto.freteCentavos)}</span></li>
               <li className="flex justify-between"><span>Taxas do gateway <i className="text-xs">(gateway)</i></span><span>{brl(aberto.taxasCentavos)}{aberto.taxasPendentes > 0 ? ` · ${plural(aberto.taxasPendentes, "pendente", "pendentes")}, fora da soma` : ""}</span></li>
-              {!!aberto.comissaoCentavos && <li className="flex justify-between"><span>Taxa MesaViva <i className="text-xs">(retida na venda)</i></span><span>{brl(aberto.comissaoCentavos)}</span></li>}
+              {!!aberto.comissaoCentavos && <li className="flex justify-between"><span>Taxa TeiFood <i className="text-xs">(retida na venda)</i></span><span>{brl(aberto.comissaoCentavos)}</span></li>}
               {aberto.canceladosCentavos > 0 && <li className="flex justify-between"><span>Cancelados/estornados (fora do bruto)</span><span>{brl(aberto.canceladosCentavos)}</span></li>}
               <li className="flex justify-between border-t border-admin-border pt-1"><span>Líquido esperado (vendas do período)</span><Liquido g={aberto} /></li>
               <li className="flex justify-between"><span>Ajustes do extrato <i className="text-xs">(extrato, pela data do lançamento)</i></span><span>{aberto.ajustesLinhas > 0 ? `${brl(aberto.ajustesCentavos)} · ${plural(aberto.ajustesLinhas, "lançamento", "lançamentos")}` : "nenhum"}</span></li>
@@ -130,7 +130,7 @@ export function ResumoCanal({ resumo }: { resumo: ResumoCanais }) {
               {aberto.linhas.slice(0, 200).map((l) => (
                 <li key={l.id} className="flex flex-wrap justify-between gap-x-3 py-1.5">
                   <span>#{l.codigo} · {dataBR(l.data)}{l.cancelado ? " · cancelado" : ""}</span>
-                  <span>{brl(l.brutoCentavos)} · taxa {l.taxaCentavos === null ? "pendente" : brl(l.taxaCentavos)}{l.comissaoCentavos ? ` · MesaViva ${brl(l.comissaoCentavos)}` : ""} <span className="text-xs text-admin-muted-foreground">({l.origemTaxa})</span></span>
+                  <span>{brl(l.brutoCentavos)} · taxa {l.taxaCentavos === null ? "pendente" : brl(l.taxaCentavos)}{l.comissaoCentavos ? ` · TeiFood ${brl(l.comissaoCentavos)}` : ""} <span className="text-xs text-admin-muted-foreground">({l.origemTaxa})</span></span>
                 </li>
               ))}
             </ul>

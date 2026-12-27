@@ -4,17 +4,17 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/cn";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-bold transition-[color,background-color,border-color,filter,scale] duration-150 active:scale-[0.98] motion-reduce:transition-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-admin-ring focus-visible:ring-offset-2",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg font-(family-name:--font-marca) text-sm font-semibold transition-[color,background-color,border-color,filter,scale] duration-150 active:scale-[0.98] motion-reduce:transition-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-admin-ring focus-visible:ring-offset-2",
   {
     variants: {
       variant: {
-        // primário navy. Uma ação principal por área.
+        // primário café. Uma ação principal por área.
         default: "bg-mv-primario text-white hover:bg-acao-hover hover:bg-none",
         outline: "border border-admin-input/50 bg-admin-card text-admin-foreground hover:bg-admin-muted",
         ghost: "text-admin-foreground hover:bg-admin-muted",
         destructive: "bg-admin-destructive text-admin-destructive-foreground hover:brightness-90",
         // ações do pedido: a cor é a função (não trocar)
-        aceitar: "bg-(--mv-aceitar) bg-(image:--mv-grad-aceitar) text-white hover:brightness-90",
+        aceitar: "bg-(--mv-aceitar) bg-(image:--mv-grad-aceitar) text-navy hover:brightness-90",
         recusar: "border border-(--mv-recusar-borda) bg-white text-(--mv-recusar) hover:bg-sit-erro-suave",
         pronto: "border border-(--mv-entregar-borda) bg-(--mv-pronto) text-(--mv-pronto-texto) hover:bg-(--mv-pronto-hover)",
         despachar: "bg-(--mv-despachar) text-white hover:bg-(--mv-despachar-hover)",

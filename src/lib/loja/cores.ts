@@ -58,7 +58,7 @@ function escurecer(hex: string, quantidade: number): string {
 }
 
 const TINTA = "#111216";
-const SUPERFICIE_ESCURA_DE_REFERENCIA = "#ecedef"; // a superfície mais escura do tema do cliente
+const SUPERFICIE_ESCURA_DE_REFERENCIA = "#f2e9d8"; // a superfície mais escura do tema do cliente
 
 function luminancia(hex: string): number {
   const [r, g, b] = [1, 3, 5].map((i) => {

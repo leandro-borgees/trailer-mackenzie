@@ -181,7 +181,7 @@ export function FinancasView({
   function exportarCsv() {
     const dec = (n: number) => n.toFixed(2).replace(".", ",");
     baixarCSV(`receita-${dataSP(new Date())}.csv`, [
-      ["Data", "Valor", "Taxa", ...(comissoes > 0 ? ["Taxa MesaViva"] : []), "Valor líquido", "Método", "Status"],
+      ["Data", "Valor", "Taxa", ...(comissoes > 0 ? ["Taxa TeiFood"] : []), "Valor líquido", "Método", "Status"],
       ...filtradas.map((t) => [
         formatDataHora(t.criado_em),
         dec(t.valor),
@@ -218,8 +218,8 @@ export function FinancasView({
           </div>
           <ul className="space-y-0.5 text-xs text-admin-muted-foreground">
             <li>
-              <b>Líquido = vendido − taxa do gateway{comissoes > 0 ? " − taxa MesaViva" : ""}.</b>
-              {comissoes > 0 && ` Taxa do gateway ${formatMoney(taxas)} e taxa MesaViva ${formatMoney(comissoes)}.`}
+              <b>Líquido = vendido − taxa do gateway{comissoes > 0 ? " − taxa TeiFood" : ""}.</b>
+              {comissoes > 0 && ` Taxa do gateway ${formatMoney(taxas)} e taxa TeiFood ${formatMoney(comissoes)}.`}
               {semTaxa > 0 && " Venda ainda sem taxa informada entra pelo valor sem essa taxa."}
             </li>
             <li>
@@ -342,7 +342,7 @@ export function FinancasView({
                         {codigoDe(t)} · {formatDataHora(t.criado_em)} · {metodoDe(t)}
                       </p>
                       {t.taxa_pendente && <p className="text-xs text-admin-muted-foreground">líquido pendente</p>}
-                      {(t.taxa_gateway > 0 || !!t.comissao_plataforma) && !t.taxa_pendente && <p className="text-xs text-admin-muted-foreground">líquido {formatMoney(t.valor_liquido)}{t.comissao_plataforma ? ` (taxa MesaViva ${formatMoney(t.comissao_plataforma)})` : ""}</p>}
+                      {(t.taxa_gateway > 0 || !!t.comissao_plataforma) && !t.taxa_pendente && <p className="text-xs text-admin-muted-foreground">líquido {formatMoney(t.valor_liquido)}{t.comissao_plataforma ? ` (taxa TeiFood ${formatMoney(t.comissao_plataforma)})` : ""}</p>}
                     </div>
                     <SeloVenda status={t.status} />
                   </li>
@@ -356,7 +356,7 @@ export function FinancasView({
                       <TableHead>Data</TableHead>
                       <TableHead>Valor</TableHead>
                       <TableHead>Taxa</TableHead>
-                      {comissoes > 0 && <TableHead>Taxa MesaViva</TableHead>}
+                      {comissoes > 0 && <TableHead>Taxa TeiFood</TableHead>}
                       <TableHead>Valor líquido</TableHead>
                       <TableHead>Método</TableHead>
                       <TableHead>Status</TableHead>

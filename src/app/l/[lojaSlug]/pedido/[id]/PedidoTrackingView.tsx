@@ -8,7 +8,7 @@ import { LojaShell } from "@/components/ui/LojaShell";
 import { TituloPagina } from "../TituloPagina";
 import { botaoPrincipal, botaoSecundario, cartao } from "@/components/cliente/botoes";
 import { useCarrinhoPago } from "@/components/cliente/useCarrinhoPago";
-import { FeitoComMesaViva } from "@/components/cliente/Marca";
+import { FeitoComTeiFood } from "@/components/cliente/Marca";
 import { COR_SITUACAO, situacaoDoPedido } from "@/components/cliente/situacao";
 import { Timeline, formatarJanelaHorario } from "@/components/ui/Timeline";
 import { formatMoney, formatNomeItemPedido } from "@/lib/format";
@@ -295,7 +295,7 @@ export function PedidoTrackingView({
           </div>
         </div>
 
-        <FeitoComMesaViva className="pt-8" />
+        <FeitoComTeiFood className="pt-8" />
       </div>
     </LojaShell>
   );

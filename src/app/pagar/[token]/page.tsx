@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { formatMoney } from "@/lib/format";
 import { chavePublica, pedidoDoLink } from "@/lib/whatsapp/pagina-pagamento";
-import { FeitoComMesaViva } from "@/components/cliente/Marca";
+import { FeitoComTeiFood } from "@/components/cliente/Marca";
 import { viewportCliente } from "@/components/cliente/viewport";
 import { PagarCartao } from "./PagarCartao";
 
@@ -51,7 +51,7 @@ export default async function Pagar({ params }: { params: Promise<{ token: strin
             )}
           </section>
         </div>
-        <FeitoComMesaViva className="pt-8" />
+        <FeitoComTeiFood className="pt-8" />
       </main>
     </div>
   );

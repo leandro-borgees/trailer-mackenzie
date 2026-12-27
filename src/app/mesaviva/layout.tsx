@@ -12,6 +12,6 @@ export const metadata: Metadata = {
 // (mesma identidade H3 Clara do painel da loja) e o próprio layout de tela cheia.
 export const viewport: Viewport = { themeColor: "#ffffff" };
 
-export default function MesaVivaLayout({ children }: { children: ReactNode }) {
+export default function TeiFoodLayout({ children }: { children: ReactNode }) {
   return children;
 }

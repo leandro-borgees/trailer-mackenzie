@@ -1,4 +1,4 @@
-// Planos e textos do site de vendas da MesaViva (/mesaviva). Desenhado no Lovable
+// Planos e textos do site de vendas do TeiFood (/mesaviva). Desenhado no Lovable
 // ("Restaurant Hub", site/ data), portado em 2026-10-01.
 // TODO(dono): PREÇOS ILUSTRATIVOS — substituir pelos valores comerciais reais antes de
 // divulgar. Nenhum valor daqui é cobrado de ninguém: o checkout de assinatura ainda não existe.

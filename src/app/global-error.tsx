@@ -13,7 +13,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
     <html lang="pt-BR">
       <body className="flex min-h-dvh items-center justify-center bg-[#f3f4f6] px-7 text-center font-sans text-[#111216]">
         <div className="w-full max-w-md rounded-2xl border border-[#dddfe3] bg-white p-8">
-          <p className="text-sm font-extrabold">MesaViva</p>
+          <p className="text-sm font-extrabold">TeiFood</p>
           <h1 className="mt-4 text-2xl font-extrabold">Algo deu errado</h1>
           <p className="mt-2 text-[0.9rem] text-[#52565e]">
             Não conseguimos carregar o site agora. Tente de novo em instantes.
@@ -21,7 +21,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
           <button
             type="button"
             onClick={reset}
-            className="mt-7 rounded-[10px] bg-[#14213d] px-7 py-3.5 text-[0.95rem] font-extrabold text-white"
+            className="mt-7 rounded-[10px] bg-[#4a2c1d] px-7 py-3.5 text-[0.95rem] font-extrabold text-white"
           >
             Tentar de novo
           </button>

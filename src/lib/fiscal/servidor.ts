@@ -62,7 +62,7 @@ export async function estadoFiscal(lojaId: string): Promise<EstadoFiscal> {
 /** Cria ou atualiza a empresa da loja no Focus com o cadastro salvo (e certificado/CSC, se vierem). */
 export async function sincronizarEmpresa(lojaId: string, certificado: DadosEmpresa["certificado"] = null): Promise<string> {
   const tokenPrincipal = process.env.FOCUS_NFE_TOKEN_PRINCIPAL;
-  if (!tokenPrincipal) throw new ErroFiscal("O emissor de notas ainda não foi ativado pelo MesaViva.");
+  if (!tokenPrincipal) throw new ErroFiscal("O emissor de notas ainda não foi ativado pelo TeiFood.");
   const db = createServiceRoleClient();
   await exigirLiberada(db, lojaId);
   const { data: loja } = await db.from("loja_fiscal").select("*").eq("loja_id", lojaId).maybeSingle();

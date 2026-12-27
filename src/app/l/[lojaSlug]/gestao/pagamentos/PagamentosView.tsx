@@ -1,6 +1,6 @@
 "use client";
 
-// Visual novo (portado do protótipo Lovable "MesaViva", ver CLAUDE.md).
+// Visual novo (portado do protótipo Lovable "TeiFood", ver CLAUDE.md).
 import { useEffect, useState, type ReactNode } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
@@ -212,8 +212,8 @@ export function PagamentosView({
             )}
             {comissaoCentavos > 0 && (
               <Linha
-                rotulo="Taxa da MesaViva"
-                detalhe={`A cada venda paga online (Pix ou cartão) são retidos ${(comissaoCentavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })} para a MesaViva, além da taxa do próprio Mercado Pago. O valor é descontado na hora, e o restante fica na sua conta. Aparece separado em Dinheiro.`}
+                rotulo="Taxa do TeiFood"
+                detalhe={`A cada venda paga online (Pix ou cartão) são retidos ${(comissaoCentavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })} para a TeiFood, além da taxa do próprio Mercado Pago. O valor é descontado na hora, e o restante fica na sua conta. Aparece separado em Dinheiro.`}
               />
             )}
           </div>

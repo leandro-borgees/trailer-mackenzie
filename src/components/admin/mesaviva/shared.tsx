@@ -1,4 +1,4 @@
-// Portado de src/components/admin/shared.tsx do protótipo Lovable "MesaViva"
+// Portado de src/components/admin/shared.tsx do protótipo Lovable "TeiFood"
 // (projeto separado, ver CLAUDE.md). Só os nomes de classe de cor mudaram
 // (bg-primary -> bg-admin-primary etc, tokens em globals.css / .admin-theme).
 "use client";

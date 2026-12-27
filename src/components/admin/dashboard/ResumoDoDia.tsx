@@ -225,7 +225,7 @@ export function ResumoDoDia({
                 <Link href={href} className={cn("flex min-h-11 items-center gap-3 rounded-lg px-2 text-sm font-bold hover:bg-admin-muted", n > 0 && rotulo === "Novos" && "bg-destaque-suave")}>
                   <Icone className="size-4 shrink-0" aria-hidden />
                   <span className="flex-1">{rotulo}</span>
-                  <span className={cn("min-w-7 rounded-full px-2 text-center leading-6 tabular-nums", n > 0 && rotulo === "Novos" && "bg-destaque-solido text-white")}>{n}</span>
+                  <span className={cn("min-w-7 rounded-full px-2 text-center leading-6 tabular-nums", n > 0 && rotulo === "Novos" && "bg-mostarda text-titulo")}>{n}</span>
                   <ChevronRight className="size-4 shrink-0" aria-hidden />
                 </Link>
               </li>

@@ -1,12 +1,12 @@
 import type { ReactNode } from "react";
-import { SimboloMesaViva } from "@/components/ui/SimboloMesaViva";
+import { LogoTeiFood, SimboloTeiFood } from "@/components/ui/MarcaTeiFood";
 
 export function CabecalhoEntrega({ children }: { children: ReactNode }) {
   return (
     <header className="flex min-h-16 items-center gap-3 border-b border-admin-border bg-white px-4 py-2">
-      <span className="flex shrink-0 items-center gap-2 text-lg font-extrabold text-navy">
-        <SimboloMesaViva className="size-7" />
-        <span className="max-[430px]:sr-only">MesaViva</span>
+      <span className="flex shrink-0 items-center">
+        <SimboloTeiFood className="size-7 min-[431px]:hidden" />
+        <LogoTeiFood className="h-6 max-[430px]:hidden" />
       </span>
       <div className="flex min-w-0 flex-1 items-center justify-end gap-2 border-l border-admin-border pl-3">{children}</div>
     </header>

@@ -1,5 +1,5 @@
 import { cn } from "@/lib/cn";
-import { SimboloMesaViva } from "@/components/ui/SimboloMesaViva";
+import { LogoTeiFood } from "@/components/ui/MarcaTeiFood";
 
 const iniciais = (nome: string) =>
   nome
@@ -25,12 +25,11 @@ export function MarcaLoja({ nome, className }: { nome: string; className?: strin
   );
 }
 
-export function FeitoComMesaViva({ className }: { className?: string }) {
+export function FeitoComTeiFood({ className }: { className?: string }) {
   return (
     <p className={cn("flex items-center justify-center gap-1.5 text-[0.75rem] text-ink-soft", className)}>
       feito com
-      <SimboloMesaViva className="h-3.5 w-3.5 text-acao" />
-      <b className="font-extrabold text-dark">MesaViva</b>
+      <LogoTeiFood className="h-4" />
     </p>
   );
 }

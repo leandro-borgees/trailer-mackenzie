@@ -7,7 +7,7 @@ import Link from "next/link";
 import { LojaShell } from "@/components/ui/LojaShell";
 import { BottomNav } from "@/components/ui/BottomNav";
 import { CarrinhoFlutuante } from "@/components/ui/CarrinhoFlutuante";
-import { FeitoComMesaViva } from "@/components/cliente/Marca";
+import { FeitoComTeiFood } from "@/components/cliente/Marca";
 import { LinhaItem, chaveDaLinha } from "@/components/cliente/LinhaItem";
 import { Quantidade } from "@/components/cliente/Quantidade";
 import { botaoPrincipal, botaoSecundario, cartao } from "@/components/cliente/botoes";
@@ -274,7 +274,7 @@ export function CardapioClient({
               </div>
             )}
           </div>
-          <FeitoComMesaViva className="pt-10" />
+          <FeitoComTeiFood className="pt-10" />
         </div>
 
         <CarrinhoLateral aberta={aberta} />
