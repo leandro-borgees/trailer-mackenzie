@@ -11,7 +11,7 @@ export async function getFidelidade(lojaId: string): Promise<DadosFidelidade | n
   const supabase = await createClient();
   const [regra, cupons] = await Promise.all([
     supabase.from("fidelidade_regras").select("ativa, pedidos, dias, valor, validade_dias, minimo_produtos").eq("loja_id", lojaId).maybeSingle(),
-    supabase.from("cupons").select("pedidos(status, cupom_desconto)").eq("loja_id", lojaId),
+    supabase.from("cupons").select("pedidos(status, cupom_desconto)").eq("loja_id", lojaId).eq("origem", "fidelidade"),
   ]);
   if (regra.error || cupons.error) {
     console.error("fidelidade:", regra.error?.message ?? cupons.error?.message);

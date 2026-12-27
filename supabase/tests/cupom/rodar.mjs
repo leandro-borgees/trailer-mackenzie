@@ -201,6 +201,21 @@ ok("cliente não se credita", await recusa("insert into cashback_creditos (pedid
 ok("cliente não aplica direto", await recusa("select cashback_aplicar($1)", [u3]));
 await q("reset role");
 
+// ---------- recuperação de cliente
+await q("create table perfis (id uuid primary key)");
+await q("insert into perfis values ($1)", [dani]);
+await q(readFileSync(join(sup, "migrations-aplicadas", "2027-01-18_recuperacao.sql"), "utf8"));
+ok("cupons antigos continuam sendo de fidelidade", (await q("select count(*)::int n from cupons where origem <> 'fidelidade'"))[0].n === 0);
+const envio = "insert into recuperacao_envios (loja_id, cliente_id, ultimo_pedido_em) values ($1,$2,'2026-11-01')";
+await q(envio, [loja, dani]);
+ok("o mesmo sumiço não é avisado duas vezes", await recusa(envio, [loja, dani]));
+await q("set role authenticated"); await q("set app.loja = ''");
+ok("quem não é da loja não cria regra", await recusa("insert into recuperacao_regras (loja_id, ativa) values ($1, true)", [loja]));
+ok("cliente não lê os envios", (await q("select * from recuperacao_envios")).length === 0);
+await q(`set app.loja = '${loja}'`);
+ok("a loja liga a própria regra", (await q("insert into recuperacao_regras (loja_id, ativa, dias) values ($1, true, 30) returning 1", [loja])).length === 1);
+await q("reset role");
+
 await db.end();
 console.log(`\n${passou} passaram, ${falhas.length} falharam`);
 process.exit(falhas.length ? 1 : 0);

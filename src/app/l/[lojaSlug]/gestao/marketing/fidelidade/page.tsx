@@ -8,13 +8,15 @@ import { CuponsCodigo } from "./CuponsCodigo";
 import { getCupomCodigos } from "@/lib/fidelidade/codigos";
 import { getProdutos } from "@/lib/data/produtos";
 import { Cashback } from "./Cashback";
+import { Recuperacao } from "./Recuperacao";
+import { getRecuperacao } from "@/lib/recuperacao/dados";
 import { getCashbackRegra } from "@/lib/fidelidade/cashback";
 
 export default async function PaginaFidelidade({ params }: { params: Promise<{ lojaSlug: string }> }) {
   const { lojaSlug } = await params;
   const loja = await getLojaPorSlug(lojaSlug);
   if (!loja) notFound();
-  const [dados, codigos, produtos, cashback] = await Promise.all([getFidelidade(loja.id), getCupomCodigos(loja.id), getProdutos(loja.id), getCashbackRegra(loja.id)]);
+  const [dados, codigos, produtos, cashback, recuperacao] = await Promise.all([getFidelidade(loja.id), getCupomCodigos(loja.id), getProdutos(loja.id), getCashbackRegra(loja.id), getRecuperacao(loja.id)]);
 
   return (
     <AppShell lojaSlug={lojaSlug} nomeLoja={loja.nome}>
@@ -25,6 +27,9 @@ export default async function PaginaFidelidade({ params }: { params: Promise<{ l
         </Panel>
         <Panel className="max-w-2xl p-4 md:p-5">
           <Cashback lojaId={loja.id} inicial={cashback} />
+        </Panel>
+        <Panel className="max-w-2xl p-4 md:p-5">
+          <Recuperacao lojaId={loja.id} inicial={recuperacao} />
         </Panel>
         <Panel className="max-w-2xl p-4 md:p-5">
           <CuponsCodigo lojaId={loja.id} iniciais={codigos} produtos={produtos.map((p) => ({ id: p.id, nome: p.nome }))} />

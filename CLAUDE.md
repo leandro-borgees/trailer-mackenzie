@@ -833,3 +833,6 @@ Vale para cliente e painel. Sem biblioteca de animação: CSS em `globals.css` (
 
 ## Cashback (27/12/2026) — publicado em 27/12
 Marketing > Fidelidade > Cashback (desligado; porcentagem dos produtos). Credita ao concluir o pedido (gatilho `pedidos_cashback`, só cliente com conta), saldo sem validade, usado no checkout no lugar do cupom (um desconto por pedido, reaproveita `pedidos.cupom_desconto` e `cupom_soltar`). Sem sistema de pontos à parte. Migration `2027-01-17_cashback` APLICADA; teste em `supabase/tests/cupom/rodar.mjs` (52 casos). Sem pagamento real.
+
+## Cliente sumido (27/12/2026) — publicado em 27/12
+Marketing > Fidelidade > Cliente sumido (desligado). `pg_cron` `recuperacao-clientes` (minuto 17) chama `/api/recuperacao/rodar` (segredo `CRON_SECRET`): notificação, com cupom pessoal opcional de 7 dias (`cupons.origem = 'recuperacao'`), 11h–20h no fuso da loja, uma vez por sumiço, só quem ativou notificações. WhatsApp fica para a fase do WhatsApp. Migrations `2027-01-18_recuperacao` e `_cron` APLICADAS. Teste: `supabase/tests/cupom/rodar.mjs` e `src/lib/recuperacao`. Nunca testado com notificação real.
