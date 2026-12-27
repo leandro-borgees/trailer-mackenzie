@@ -28,6 +28,7 @@ import { BrickPagamento, type ClienteMercadoPago } from "./BrickPagamento";
 import { LoadingDots } from "@/components/ui/LoadingDots";
 import { EntregaSelecao, SELECAO_RETIRADA, type SelecaoEntrega } from "./EntregaSelecao";
 import { CampoCupom } from "./CampoCupom";
+import { Folha } from "@/components/app/Folha";
 import { DadosConvidado, type Convidado } from "./DadosConvidado";
 import { IconePagamento } from "@/components/cliente/IconePagamento";
 import { ehFormaNaEntrega, FORMAS_NA_ENTREGA, type ConfigNaEntrega, type FormaNaEntrega } from "@/lib/pagamento/na-entrega";
@@ -882,14 +883,13 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
       </div>
       {vazio && <BottomNav />}
 
-      {taxaNova !== null && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-dark/50 lg:items-center">
+      <Folha aberta={taxaNova !== null}>
           <div role="alertdialog" aria-labelledby="frete-mudou" className="w-full max-w-[480px] rounded-t-[22px] bg-card px-6 lg:rounded-[22px] pt-7 pb-[calc(28px+env(safe-area-inset-bottom))] text-center">
             <h2 id="frete-mudou" className="font-display text-xl font-bold">O valor da entrega mudou</h2>
             <p className="mt-2 text-[0.9rem] text-ink-soft">
-              A loja atualizou o frete: de {formatMoney(selecao.taxa)} para {formatMoney(taxaNova)}. Nada foi cobrado.
+              A loja atualizou o frete: de {formatMoney(selecao.taxa)} para {formatMoney(taxaNova ?? 0)}. Nada foi cobrado.
             </p>
-            <p className="mt-3 text-[1.05rem] font-extrabold text-dark">Novo total: {formatMoney(total + taxaNova - desconto)}</p>
+            <p className="mt-3 text-[1.05rem] font-extrabold text-dark">Novo total: {formatMoney(total + (taxaNova ?? 0) - desconto)}</p>
             <div className="mt-6 flex flex-col gap-2.5">
               <button
                 type="button"
@@ -907,26 +907,18 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
               </Link>
             </div>
           </div>
-        </div>
-      )}
+      </Folha>
 
-      {pedirDados && (
+      <Folha aberta={pedirDados} onFundo={() => setPedirDados(false)}>
         <DadosConvidado
           onEnviar={continuarSemConta}
           onEntrar={() => router.push(`/login?next=${encodeURIComponent(href("/pagamento"))}`)}
-          onFechar={() => setPedirDados(false)}
         />
-      )}
+      </Folha>
 
-      {avisoLoginVisivel && (
-        <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-dark/50 lg:items-center"
-          onClick={() => setAvisoLoginVisivel(false)}
-        >
+      <Folha aberta={avisoLoginVisivel} onFundo={() => setAvisoLoginVisivel(false)}>
           <div
-            className="animate-rise w-full max-w-[480px] rounded-t-[22px] bg-card px-6 lg:rounded-[22px] pt-7 pb-[calc(28px+env(safe-area-inset-bottom))] text-center"
-            style={{ animationDuration: "0.25s" }}
-            onClick={(e) => e.stopPropagation()}
+            className="w-full rounded-t-[22px] bg-card px-6 lg:rounded-[22px] pt-7 pb-[calc(28px+env(safe-area-inset-bottom))] text-center"
           >
             <span className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-bege text-dark">
               <IconUser className="h-6 w-6" />
@@ -959,8 +951,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
               </button>
             </div>
           </div>
-        </div>
-      )}
+      </Folha>
     </LojaShell>
   );
 }

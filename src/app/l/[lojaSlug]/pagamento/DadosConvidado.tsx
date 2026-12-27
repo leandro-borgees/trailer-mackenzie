@@ -10,7 +10,7 @@ import { cn } from "@/lib/cn";
 export type Convidado = { nome: string; sobrenome: string; celular: string; email: string };
 
 /** Os três dados que um pedido precisa de quem não tem conta. `onEnviar` devolve o erro, se houver. */
-export function DadosConvidado({ onEnviar, onEntrar, onFechar }: { onEnviar: (d: Convidado) => Promise<string | null>; onEntrar: () => void; onFechar: () => void }) {
+export function DadosConvidado({ onEnviar, onEntrar }: { onEnviar: (d: Convidado) => Promise<string | null>; onEntrar: () => void }) {
   const [nome, setNome] = useState("");
   const [celular, setCelular] = useState("");
   const [email, setEmail] = useState("");
@@ -37,14 +37,12 @@ export function DadosConvidado({ onEnviar, onEntrar, onFechar }: { onEnviar: (d:
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-dark/50 lg:items-center" onClick={onFechar}>
-      <form
+    <form
         role="dialog"
         aria-labelledby="convidado-titulo"
         noValidate
         onSubmit={enviar}
-        onClick={(e) => e.stopPropagation()}
-        className="animate-rise max-h-[92dvh] w-full max-w-[480px] overflow-y-auto rounded-t-[22px] bg-card px-6 pt-6 pb-[calc(20px+env(safe-area-inset-bottom))] lg:rounded-[22px]"
+        className="max-h-[92dvh] w-full overflow-y-auto rounded-t-[22px] bg-card px-6 pt-6 pb-[calc(20px+env(safe-area-inset-bottom))] lg:rounded-[22px]"
       >
         <h2 id="convidado-titulo" className="font-display text-xl font-bold">Seus dados</h2>
         <p className="mt-1 text-[0.85rem] text-ink-soft">Não precisa criar conta.</p>
@@ -65,6 +63,5 @@ export function DadosConvidado({ onEnviar, onEntrar, onFechar }: { onEnviar: (d:
           Já tenho conta: entrar
         </button>
       </form>
-    </div>
   );
 }

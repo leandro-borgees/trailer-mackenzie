@@ -8,6 +8,7 @@ import { AlertTriangle, ArrowDownRight, ArrowUpRight, RotateCw, Search } from "l
 import { Button } from "@/components/ui/shadcn/button";
 import { Input } from "@/components/ui/shadcn/input";
 import { cn } from "@/lib/cn";
+import { useIndicador } from "@/components/app/useIndicador";
 
 /** Cabeçalho de página compacto: título e ação principal na mesma linha. */
 export function PageHeader({
@@ -112,8 +113,9 @@ export function Abas({
   onChange: (v: string) => void;
 }) {
   const fileira = useMostrarAbaAtiva<HTMLDivElement>(valor);
+  useIndicador(fileira, valor);
   return (
-    <div ref={fileira} role="tablist" className="flex max-w-full gap-1 overflow-x-auto [scrollbar-width:none] shadow-[inset_0_-1px_0_var(--admin-border)]">
+    <div ref={fileira} role="tablist" className="mv-ind mv-ind-linha relative flex max-w-full gap-1 overflow-x-auto [scrollbar-width:none] shadow-[inset_0_-1px_0_var(--admin-border)]">
       {itens.map((i) => {
         const ativo = i.valor === valor;
         return (
@@ -138,7 +140,7 @@ export function Abas({
 }
 
 export function Esqueleto({ className }: { className?: string }) {
-  return <div aria-hidden className={cn("animate-pulse rounded-lg bg-admin-muted motion-reduce:animate-none", className)} />;
+  return <div aria-hidden className={cn("mv-brilho mv-brilho-painel rounded-lg", className)} />;
 }
 
 export function Panel({ children, className, id }: { children: ReactNode; className?: string; id?: string }) {
