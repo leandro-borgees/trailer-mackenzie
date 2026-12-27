@@ -824,3 +824,9 @@ Vale para cliente e painel. Sem biblioteca de animação: CSS em `globals.css` (
 - Observação do pedido inteiro: `pedidos.observacao` (migration `2027-01-14`, aplicada), gravada por `/api/pagamento/criar`; aparece no painel, na comanda e no acompanhamento. Não testada com pedido real.
 - Item em oferta no cardápio: moldura e selo mostarda (`.mv-oferta`).
 - Regra do dono (27/12): sem texto de apoio que só repete o título ou explica o óbvio, em tela nenhuma (ficam avisos, erros e a base de cálculo de números). Débito e crédito levam sempre o cartão desenhado. Visual novo (creme, café, mostarda) em tudo; a cor das duas lojas passou a café.
+
+## Pixel, sugestão no carrinho e tipos de cupom (27/12/2026) — publicado em 27/12
+- Pixel da Meta por loja (`loja_config.meta_pixel_id`, Gestão > Integrações), só nas telas do cliente; eventos PageView, AddToCart, InitiateCheckout e Purchase (uma vez por aparelho). Sem dado do cliente. NÃO conferido no Gerenciador de Eventos da Meta.
+- Resumo do pedido sugere sobremesa e bebida que entram com um toque (`lib/cardapio/sugestao.ts`, pelo nome da categoria).
+- Cupom com código ganhou frete grátis, brinde (abate uma unidade do produto, que precisa estar no carrinho), "só na primeira compra" e "mostrar no cardápio". Migrations `2027-01-15_meta_pixel` e `2027-01-16_cupom_tipos` APLICADAS. Teste: `supabase/tests/cupom/rodar.mjs` (36 casos). Sem pagamento real.
+- Fila pedida pelo dono (comparação com a Brendi): agendamento, cashback/pontos e recuperação de cliente; WhatsApp e anúncios por último, só quando ele mandar.

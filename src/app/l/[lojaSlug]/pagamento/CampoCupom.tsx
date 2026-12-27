@@ -18,7 +18,11 @@ export function CampoCupom({ lojaId, aplicado, onChange }: { lojaId: string; apl
     const salvo = sessionStorage.getItem(chave);
     if (!salvo || aplicado || modoDemo) return;
     fetch("/api/cupom", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lojaId, codigo: salvo }) })
-      .then(async (r) => (r.ok ? onChange((await r.json()).cupom) : sessionStorage.removeItem(chave)))
+      .then(async (r) => {
+        if (r.ok) return onChange((await r.json()).cupom);
+        // sem login o código fica guardado pra depois de entrar
+        if (r.status === 404) sessionStorage.removeItem(chave);
+      })
       .catch(() => {});
     // só ao abrir
     // eslint-disable-next-line react-hooks/exhaustive-deps

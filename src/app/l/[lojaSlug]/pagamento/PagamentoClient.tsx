@@ -106,8 +106,9 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
     ? descontoDoCupom(
         cupom,
         // promoção é do produto (vale para todos os tamanhos)
-        itens.map((i) => ({ preco: precoUnitarioItem(i), emPromocao: (i.produto.desconto_percentual ?? 0) > 0 || i.produto.preco_original != null, quantidade: i.quantidade })),
+        itens.map((i) => ({ preco: precoUnitarioItem(i), emPromocao: (i.produto.desconto_percentual ?? 0) > 0 || i.produto.preco_original != null, quantidade: i.quantidade, produtoId: i.produto.id })),
         total + selecao.taxa,
+        selecao.taxa,
       )
     : 0;
   const desconto = corrigido?.chave === chaveTotal ? corrigido.desconto : calculado;
@@ -627,7 +628,11 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
       )}
       {cupom && desconto === 0 && (
         <p className="pb-2 text-[0.82rem] text-ink-soft">
-          {cupom.codigo ? `O cupom ${cupom.codigo}` : `Seu cupom de ${formatMoney(cupom.valor)}`} vale a partir de {formatMoney(cupom.minimo)} em itens fora de promoção.
+          {cupom.tipo === "frete" && selecao.taxa === 0
+            ? `O cupom ${cupom.codigo} vale só para entrega.`
+            : cupom.tipo === "brinde" && !itens.some((i) => i.produto.id === cupom.produtoId)
+              ? `Coloque ${cupom.produto} no carrinho para usar o cupom ${cupom.codigo}.`
+              : `${cupom.codigo ? `O cupom ${cupom.codigo}` : `Seu cupom de ${formatMoney(cupom.valor)}`} vale a partir de ${formatMoney(cupom.minimo)}${cupom.tipo === "frete" ? "" : " em itens fora de promoção"}.`}
         </p>
       )}
       {resumo && (

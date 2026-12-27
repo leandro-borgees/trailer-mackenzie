@@ -3,7 +3,10 @@ import { modoDemo } from "@/lib/mock/demo/modo";
 export interface CupomCodigo {
   id: string;
   codigo: string;
-  tipo: "valor" | "percentual";
+  tipo: "valor" | "percentual" | "frete" | "brinde";
+  produto_id: string | null;
+  so_primeira_compra: boolean;
+  no_cardapio: boolean;
   valor: number;
   minimo_produtos: number;
   expira_em: string;
@@ -20,7 +23,7 @@ export async function getCupomCodigos(lojaId: string): Promise<CupomCodigo[] | n
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("cupom_codigos")
-    .select("id, codigo, tipo, valor, minimo_produtos, expira_em, limite_total, limite_por_cliente, ativo, cupom_codigo_usos(pedidos(status, cupom_desconto))")
+    .select("id, codigo, tipo, valor, minimo_produtos, expira_em, limite_total, limite_por_cliente, ativo, produto_id, so_primeira_compra, no_cardapio, cupom_codigo_usos(pedidos(status, cupom_desconto))")
     .eq("loja_id", lojaId)
     .order("criado_em", { ascending: false });
   if (error) {

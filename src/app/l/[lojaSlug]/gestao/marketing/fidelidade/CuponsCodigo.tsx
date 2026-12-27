@@ -8,11 +8,12 @@ import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 import { createClient } from "@/lib/supabase/client";
 import { modoDemo } from "@/lib/mock/demo/modo";
 import type { CupomCodigo } from "@/lib/fidelidade/codigos";
+import { textoDoCupom } from "@/lib/fidelidade/calculo";
 
-const VAZIO = { codigo: "", tipo: "valor", valor: "", minimo: "0", validade: "", total: "", cliente: "1" };
+const VAZIO = { codigo: "", tipo: "valor", valor: "", minimo: "0", validade: "", total: "", cliente: "1", produto: "", primeira: "", vitrine: "" };
 const campo = "mt-1 h-11 w-full rounded-md border border-admin-input bg-card px-3 tabular-nums";
 
-export function CuponsCodigo({ lojaId, iniciais }: { lojaId: string; iniciais: CupomCodigo[] | null }) {
+export function CuponsCodigo({ lojaId, iniciais, produtos }: { lojaId: string; iniciais: CupomCodigo[] | null; produtos: { id: string; nome: string }[] }) {
   const [lista, setLista] = useState(iniciais);
   const [f, setF] = useState(VAZIO);
   const [aviso, setAviso] = useState("");
@@ -29,7 +30,9 @@ export function CuponsCodigo({ lojaId, iniciais }: { lojaId: string; iniciais: C
     const limiteTotal = f.total.trim() ? Number(f.total) : null;
     const porCliente = Number(f.cliente);
     if (!/^[A-Z0-9]{3,20}$/.test(codigo)) return setAviso("O código usa de 3 a 20 letras ou números, sem espaço.");
-    if (f.tipo === "percentual" ? !(Number.isInteger(valor) && valor >= 1 && valor <= 90) : !(valor > 0 && valor <= 500))
+    const semValor = f.tipo === "frete" || f.tipo === "brinde";
+    if (f.tipo === "brinde" && !f.produto) return setAviso("Escolha o produto do brinde.");
+    if (!semValor && (f.tipo === "percentual" ? !(Number.isInteger(valor) && valor >= 1 && valor <= 90) : !(valor > 0 && valor <= 500)))
       return setAviso(f.tipo === "percentual" ? "Use um percentual inteiro de 1 a 90." : "Use um valor de até R$ 500.");
     if (!(minimo >= 0)) return setAviso("Confira o mínimo em produtos.");
     // vale até o fim do dia escolhido, no horário de Brasília
@@ -38,7 +41,7 @@ export function CuponsCodigo({ lojaId, iniciais }: { lojaId: string; iniciais: C
     if (limiteTotal != null && !(Number.isInteger(limiteTotal) && limiteTotal > 0)) return setAviso("Confira o limite total.");
     if (!(Number.isInteger(porCliente) && porCliente >= 1 && porCliente <= 100)) return setAviso("Usos por cliente: de 1 a 100.");
 
-    const novo = { codigo, tipo: f.tipo as CupomCodigo["tipo"], valor, minimo_produtos: minimo, expira_em: expira.toISOString(), limite_total: limiteTotal, limite_por_cliente: porCliente, ativo: true };
+    const novo = { codigo, tipo: f.tipo as CupomCodigo["tipo"], valor: semValor ? 0 : valor, produto_id: f.tipo === "brinde" ? f.produto : null, so_primeira_compra: !!f.primeira, no_cardapio: !!f.vitrine, minimo_produtos: minimo, expira_em: expira.toISOString(), limite_total: limiteTotal, limite_por_cliente: porCliente, ativo: true };
     setSalvando(true);
     let id: string = crypto.randomUUID();
     if (!semBanco) {
@@ -80,20 +83,41 @@ export function CuponsCodigo({ lojaId, iniciais }: { lojaId: string; iniciais: C
           <select value={f.tipo} onChange={(e) => setF({ ...f, tipo: e.target.value })} className={campo}>
             <option value="valor">Valor em reais</option>
             <option value="percentual">Percentual</option>
+            <option value="frete">Frete grátis</option>
+            <option value="brinde">Brinde (um item grátis)</option>
           </select>
         </label>
-        {texto("valor", f.tipo === "percentual" ? "Desconto (%)" : "Desconto (R$)", { inputMode: "decimal" })}
+        {(f.tipo === "valor" || f.tipo === "percentual") && texto("valor", f.tipo === "percentual" ? "Desconto (%)" : "Desconto (R$)", { inputMode: "decimal" })}
+        {f.tipo === "brinde" && (
+          <label className="text-sm font-medium">
+            Produto de brinde
+            <select value={f.produto} onChange={(e) => setF({ ...f, produto: e.target.value })} className={campo}>
+              <option value="">Escolha</option>
+              {produtos.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.nome}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         {texto("minimo", "Mínimo em produtos (R$)", { inputMode: "decimal" })}
         {texto("validade", "Vale até", { type: "date" })}
         {texto("total", "Limite total de usos (vazio = sem limite)", { inputMode: "numeric" })}
         {texto("cliente", "Usos por cliente", { inputMode: "numeric" })}
+        {([["primeira", "Só na primeira compra"], ["vitrine", "Mostrar no cardápio"]] as const).map(([k, rotulo]) => (
+          <label key={k} className="flex min-h-11 items-center gap-2 text-sm font-medium">
+            <input type="checkbox" className="size-5" checked={!!f[k]} onChange={(e) => setF({ ...f, [k]: e.target.checked ? "1" : "" })} />
+            {rotulo}
+          </label>
+        ))}
         <div className="flex items-end">
           <Button type="submit" className="min-h-11" disabled={salvando}>
             {salvando ? "Criando..." : "Criar cupom"}
           </Button>
         </div>
       </form>
-      <p className="text-sm text-muted-foreground">O desconto vale só nos produtos, não na entrega, e não soma com promoção nem com outro cupom. Só no pedido pelo site.</p>
+      <p className="text-sm text-muted-foreground">Um cupom por pedido, só no site. Desconto e brinde não somam com promoção; o brinde precisa estar no carrinho.</p>
       {aviso && (
         <p role="status" className="text-sm font-semibold">
           {aviso}
@@ -104,7 +128,7 @@ export function CuponsCodigo({ lojaId, iniciais }: { lojaId: string; iniciais: C
           <li key={c.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
             <div className="min-w-0 text-sm">
               <p className="font-semibold break-all">
-                {c.codigo} · {c.tipo === "percentual" ? `${c.valor}%` : formatMoney(c.valor)}
+                {c.codigo} · {textoDoCupom({ tipo: c.tipo, percentual: c.tipo === "percentual", valor: c.valor, produto: produtos.find((p) => p.id === c.produto_id)?.nome }, formatMoney)}
               </p>
               <p className="text-muted-foreground tabular-nums">
                 Até {new Date(c.expira_em).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })} · {c.usados}

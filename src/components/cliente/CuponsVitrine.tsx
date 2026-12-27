@@ -1,0 +1,53 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { Ticket } from "lucide-react";
+import { textoDoCupom, type Cupom } from "@/lib/fidelidade/calculo";
+import { formatMoney } from "@/lib/format";
+import { cn } from "@/lib/cn";
+import { modoDemo } from "@/lib/mock/demo/modo";
+
+/** Cupons da loja no cardápio. Um toque guarda o código, e o pagamento já abre com ele. */
+export function CuponsVitrine({ lojaId }: { lojaId: string }) {
+  const [cupons, setCupons] = useState<Cupom[]>([]);
+  const [pego, setPego] = useState("");
+
+  useEffect(() => {
+    try {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- lê o aparelho depois da hidratação
+      setPego(sessionStorage.getItem(`cupom-codigo:${lojaId}`) ?? "");
+    } catch {}
+    if (modoDemo) return setCupons([{ id: "demo-frete", codigo: "FRETEGRATIS", tipo: "frete", valor: 0, minimo: 40, expira_em: "2099-01-01" }]);
+    fetch(`/api/cupom?lojaId=${lojaId}`)
+      .then(async (r) => (r.ok ? setCupons((await r.json()).cupons ?? []) : undefined))
+      .catch(() => {});
+  }, [lojaId]);
+
+  if (cupons.length === 0) return null;
+  return (
+    <ul aria-label="Cupons" className="flex gap-2 overflow-x-auto px-4 pt-3">
+      {cupons.map((c) => (
+        <li key={c.id} className="flex-none">
+          <button
+            type="button"
+            aria-pressed={pego === c.codigo}
+            onClick={() => {
+              sessionStorage.setItem(`cupom-codigo:${lojaId}`, c.codigo!);
+              setPego(c.codigo!);
+            }}
+            className={cn("flex min-h-14 items-center gap-2.5 rounded-mv border-2 border-dashed border-mostarda bg-card px-3 text-left", pego === c.codigo && "border-solid bg-mostarda/15")}
+          >
+            <Ticket aria-hidden className="size-5 flex-none" />
+            <span>
+              <span className="block text-[0.9rem] font-extrabold">{textoDoCupom(c, formatMoney)}</span>
+              <span className="block text-[0.78rem] text-ink-soft">
+                {pego === c.codigo ? "Guardado" : c.codigo}
+                {c.minimo > 0 ? ` · a partir de ${formatMoney(c.minimo)}` : ""}
+              </span>
+            </span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}

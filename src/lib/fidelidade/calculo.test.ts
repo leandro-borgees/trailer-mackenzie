@@ -18,3 +18,21 @@ describe("cupom com código percentual", () => {
     expect(descontoDoCupom(cupom, itens, 93.33)).toBe(5);
   });
 });
+
+describe("frete grátis e brinde", () => {
+  const base = { id: "c", expira_em: "2099-01-01", valor: 0, minimo: 30 };
+  const linhas = [
+    { produtoId: "a", preco: 40, emPromocao: true, quantidade: 1 },
+    { produtoId: "b", preco: 12, emPromocao: false, quantidade: 2 },
+  ];
+  it("frete grátis abate só a taxa, e o mínimo conta todos os itens", () => {
+    expect(descontoDoCupom({ ...base, tipo: "frete" }, linhas, 72, 8)).toBe(8);
+    expect(descontoDoCupom({ ...base, tipo: "frete" }, linhas, 64, 0)).toBe(0);
+    expect(descontoDoCupom({ ...base, tipo: "frete", minimo: 100 }, linhas, 72, 8)).toBe(0);
+  });
+  it("brinde abate uma unidade do produto, se ele estiver no carrinho a preço cheio", () => {
+    expect(descontoDoCupom({ ...base, tipo: "brinde", produtoId: "b", minimo: 20 }, linhas, 64, 0)).toBe(12);
+    expect(descontoDoCupom({ ...base, tipo: "brinde", produtoId: "x", minimo: 0 }, linhas, 64, 0)).toBe(0);
+    expect(descontoDoCupom({ ...base, tipo: "brinde", produtoId: "a", minimo: 0 }, linhas, 64, 0)).toBe(0);
+  });
+});

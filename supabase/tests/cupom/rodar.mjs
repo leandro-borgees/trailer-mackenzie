@@ -35,7 +35,8 @@ await q(`
     pagamento_referencia text, criado_em timestamptz default now(), atualizado_em timestamptz, loja_id uuid, pronto_estimado_em timestamptz, origem text, origem_pedido_id text,
     origem_codigo text, cliente_nome_externo text, cliente_celular_externo text, origem_dados jsonb, tipo_entrega text, endereco_entrega jsonb, distancia_km numeric,
     taxa_entrega numeric, entrega_status text, entrega_dados jsonb, pronto_em timestamptz, saiu_em timestamptz, concluido_em timestamptz, integracao_id uuid, origem_nome text, canal text, estoque_pendente_em timestamptz);
-  create table pedido_itens (pedido_id uuid, quantidade int, preco_no_momento numeric(10,2), preco_original numeric(10,2));
+  create table pedido_itens (pedido_id uuid, quantidade int, preco_no_momento numeric(10,2), preco_original numeric(10,2), produto_id uuid);
+  create table produtos (id uuid primary key default gen_random_uuid(), loja_id uuid, nome text, ativo boolean default true);
   create function is_admin_da_loja(p uuid) returns boolean language sql stable as $$ select p::text = current_setting('app.loja', true) $$;
 `);
 await q(readFileSync(join(sup, pasta, nome), "utf8"));
@@ -129,6 +130,36 @@ await q("reset role");
 await q("update fidelidade_regras set ativa = false");
 for (let i = 0; i < 4; i++) await retirar(await novo(bia));
 ok("regra desligada não dá cupom", (await cupons(bia)).length === 0);
+// ---------- cupom com código: frete grátis, brinde e primeira compra
+await db.query("reset role");
+for (const f of ["2027-01-06_cupom_codigo.sql", "2027-01-16_cupom_tipos.sql"]) await q(readFileSync(join(sup, "migrations-aplicadas", f), "utf8"));
+const coca = (await q("insert into produtos (loja_id, nome) values ($1,'Refri') returning id", [loja]))[0].id;
+const cod = (c, tipo, extra = {}) => q("insert into cupom_codigos (loja_id, codigo, tipo, valor, minimo_produtos, expira_em, produto_id, so_primeira_compra, limite_por_cliente) values ($1,$2,$3,$4,$5, now() + interval '1 day', $6,$7,9)",
+  [loja, c, tipo, extra.valor ?? 0, extra.minimo ?? 0, extra.produto ?? null, extra.primeira ?? false]);
+const usar = async (p, c) => Number((await q("select cupom_codigo_aplicar($1,$2) v", [p, c]))[0].v);
+const entrega = async (cli, taxa, itens) => { const t = itens.reduce((s, [n, p]) => s + n * p, 0) + taxa; const id = await novo(cli, t, itens, "aguardando_pagamento"); if (taxa) await q("update pedidos set tipo_entrega='entrega', taxa_entrega=$2 where id=$1", [id, taxa]); return id; };
+const cli = "33333333-3333-3333-3333-333333333333";
+await cod("FRETE", "frete", { minimo: 30 });
+const f1 = await entrega(cli, 8, [[2, 20, 40]]);
+ok("frete grátis abate a taxa, mesmo com tudo em promoção", (await usar(f1, "frete")) === 8 && (await total(f1)) === 40);
+ok("frete grátis não vale na retirada", (await usar(await entrega(cli, 0, [[1, 50, 50]]), "FRETE")) === 0);
+ok("frete grátis respeita o mínimo", (await usar(await entrega(cli, 8, [[1, 20, 20]]), "FRETE")) === 0);
+await cod("GANHE", "brinde", { produto: coca });
+const comBrinde = await entrega(cli, 0, [[1, 50, 50]]);
+await q("insert into pedido_itens values ($1, 2, 6, 6, $2)", [comBrinde, coca]);
+await q("update pedidos set valor_total = 62 where id=$1", [comBrinde]);
+ok("brinde abate uma unidade do produto", (await usar(comBrinde, "GANHE")) === 6 && (await total(comBrinde)) === 56);
+ok("sem o produto no carrinho não há brinde", (await usar(await entrega(cli, 0, [[1, 50, 50]]), "GANHE")) === 0);
+ok("brinde sem produto é recusado", await recusa("insert into cupom_codigos (loja_id, codigo, tipo, valor, expira_em) values ($1,'SEMITEM','brinde',0,now())", [loja]));
+ok("cupom de valor continua exigindo valor", await recusa("insert into cupom_codigos (loja_id, codigo, tipo, valor, expira_em) values ($1,'ZERO','valor',0,now())", [loja]));
+await cod("BEMVINDO", "valor", { valor: 10, primeira: true });
+const novato = "44444444-4444-4444-4444-444444444444";
+const primeiro = await entrega(novato, 0, [[1, 50, 50]]);
+ok("primeira compra vale pra quem nunca comprou", (await usar(primeiro, "BEMVINDO")) === 10);
+await q("update pedidos set status='retirado' where id=$1", [primeiro]);
+ok("e não vale na segunda", (await usar(await entrega(novato, 0, [[1, 50, 50]]), "BEMVINDO")) === 0 && /primeira compra/.test((await q("select cupom_codigo_consultar($1,'BEMVINDO',$2) v", [loja, novato]))[0].v.erro));
+ok("a consulta diz o produto do brinde", (await q("select cupom_codigo_consultar($1,'GANHE',$2) v", [loja, cli]))[0].v.produto_id === coca);
+
 await db.end();
 console.log(`\n${passou} passaram, ${falhas.length} falharam`);
 process.exit(falhas.length ? 1 : 0);

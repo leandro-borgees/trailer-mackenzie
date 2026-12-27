@@ -17,6 +17,7 @@ import { IconSearch } from "@/components/icons";
 import { useCarrinho } from "@/lib/cart/cart-context";
 import { useLoja } from "@/lib/loja/loja-context";
 import { formatMoney } from "@/lib/format";
+import { CuponsVitrine } from "@/components/cliente/CuponsVitrine";
 import { marcarRolagem } from "@/lib/rolagem";
 import { cn } from "@/lib/cn";
 import type { Produto } from "@/lib/types";
@@ -235,6 +236,8 @@ export function CardapioClient({
           Esta loja ainda não está recebendo pedidos pelo site.
         </p>
       )}
+
+      {recebePagamento && <CuponsVitrine lojaId={loja.id} />}
 
       <div className="mx-auto max-w-[720px] pb-40 lg:grid lg:max-w-[1120px] lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start lg:gap-6 lg:px-6 lg:pb-10">
         <div className="min-w-0">
