@@ -37,7 +37,7 @@ const largo = {
     [0.9, 1008, 572, 0.4],
     [1, 1000, 538, 0.27],
   ] as Caminho,
-  cartao: { l: 246, a: 186, texto: 27, item: true },
+  cartao: { l: 252, a: 186, texto: 23, item: true },
 };
 
 const estreito = {
@@ -52,7 +52,7 @@ const estreito = {
     [0.9, 620, 474, 0.42],
     [1, 608, 440, 0.28],
   ] as Caminho,
-  cartao: { l: 176, a: 138, texto: 29, item: false },
+  cartao: { l: 180, a: 138, texto: 27, item: false },
 };
 
 function ponto(caminho: Caminho, t: number) {
@@ -96,7 +96,7 @@ function Comandas({ modelo, nome, className }: { modelo: typeof largo; nome: str
                 )}
               </text>
               {item && (
-                <text textAnchor="middle" y={topo + 156} fontSize={21} fontWeight={600} className="fill-admin-muted-foreground">
+                <text textAnchor="middle" y={topo + 156} fontSize={18} fontWeight={600} className="fill-admin-muted-foreground">
                   {c.item}
                 </text>
               )}
@@ -154,8 +154,8 @@ export function Esteira({ className }: { className?: string }) {
           Novo
         </span>
       </div>
-      <figcaption className="relative flex items-center justify-between gap-3">
-        <ul aria-label="Pedidos chegam por" className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm font-bold">
+      <figcaption className="relative flex items-center justify-center">
+        <ul aria-label="Pedidos chegam por" className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-sm font-bold">
           {canais.map((c) => (
             <li key={c.marca} className="flex items-center gap-1.5">
               {c.marca === "cardapio" ? (
@@ -168,7 +168,7 @@ export function Esteira({ className }: { className?: string }) {
             </li>
           ))}
         </ul>
-        <button type="button" onClick={() => setPausado((v) => !v)} aria-label={pausado ? "Retomar a animação" : "Pausar a animação"} className="grid size-11 shrink-0 place-items-center rounded-full border border-admin-border bg-admin-card motion-reduce:hidden">
+        <button type="button" onClick={() => setPausado((v) => !v)} aria-label={pausado ? "Retomar a animação" : "Pausar a animação"} className="sr-only focus-visible:not-sr-only focus-visible:absolute focus-visible:right-0 focus-visible:grid focus-visible:size-11 focus-visible:place-items-center focus-visible:rounded-full focus-visible:bg-admin-card motion-reduce:hidden">
           {pausado ? <Play aria-hidden className="size-4" /> : <Pause aria-hidden className="size-4" />}
         </button>
       </figcaption>
