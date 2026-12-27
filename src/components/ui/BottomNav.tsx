@@ -24,6 +24,8 @@ export function BottomNav() {
   const rota = paths.findIndex(({ path }) => pathname === href(path));
   // a curva anda no toque, sem esperar a próxima tela chegar
   const [toque, setToque] = useState<{ de: string; para: number } | null>(null);
+  // o toque só vale até a tela mudar; guardado, ele voltaria a valer no "voltar"
+  if (toque && toque.de !== pathname) setToque(null);
   const atual = toque?.de === pathname ? toque.para : rota;
   const IconeAtivo = paths[atual]?.Icon;
 

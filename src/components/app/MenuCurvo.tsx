@@ -26,7 +26,13 @@ export function MenuCurvo({ menu, total, ativa, children }: { menu: string; tota
 
   return (
     <>
-      <span aria-hidden className="mv-curva-fundo" data-recorte={tem || undefined} style={estilo} />
+      <span aria-hidden className="mv-curva-fundo" data-recorte={tem || undefined} style={estilo}>
+        {tem && (
+          <span className="mv-curva-peca">
+            <b />
+          </span>
+        )}
+      </span>
       {tem && (
         <span aria-hidden className="mv-curva-botao" style={estilo}>
           {/* a chave refaz o pulo do ícone a cada troca */}

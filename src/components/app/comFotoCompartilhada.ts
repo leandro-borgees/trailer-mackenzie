@@ -9,7 +9,8 @@ export function comFotoCompartilhada(origem: HTMLElement | null, mudar: () => vo
   const raiz = document.documentElement;
   let chegada: HTMLElement | null = null;
   origem.style.viewTransitionName = "mv-foto";
-  raiz.classList.add("mv-folha-vt");
+  const sentido = origem.classList.contains("mv-foto-cartao") ? "mv-folha-abre" : "mv-folha-fecha";
+  raiz.classList.add("mv-folha-vt", sentido);
   const transicao = document.startViewTransition(() => {
     origem.style.viewTransitionName = "";
     flushSync(mudar);
@@ -23,7 +24,7 @@ export function comFotoCompartilhada(origem: HTMLElement | null, mudar: () => vo
     chegada.style.backgroundPosition = "center";
   });
   transicao.finished.finally(() => {
-    raiz.classList.remove("mv-folha-vt");
+    raiz.classList.remove("mv-folha-vt", sentido);
     if (chegada) chegada.style.viewTransitionName = "";
   });
 }
