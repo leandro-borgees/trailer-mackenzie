@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
-import { ativar, criarPausado, ErroAds, listarAtivos, pausar, resultado, tokenLongo, tokenMorto, totalMaximo, validarAnuncio, type Anuncio } from "@/lib/ads/meta";
-import { PARAMETRO, resumoPedidos } from "@/lib/ads/atribuicao";
+import { ativar, criarPausado, ErroAds, listarAtivos, pausar, porDia, tokenLongo, tokenMorto, totalMaximo, validarAnuncio, type Anuncio } from "@/lib/ads/meta";
+import { PARAMETRO } from "@/lib/ads/atribuicao";
+import { montarMetricas } from "@/lib/ads/metricas";
+import { fusoDaLoja } from "@/lib/loja/horario";
+import { diaNoFuso, inicioDoDiaNoFuso, somarDias } from "@/lib/financas/periodo";
 import { appAds, lojaQueAnuncia } from "@/lib/ads/servidor";
 import { pixelValido } from "@/lib/pixel";
 
@@ -77,6 +80,39 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: true, id, nome: anuncio.nome });
     }
 
+    if (b.acao === "metricas") {
+      const periodo = [7, 30, 90].includes(Number(b.dias)) ? Number(b.dias) : 30;
+      const [campanhas, config] = await Promise.all([
+        db.from("meta_ads_campanhas").select("id, campanha_id").eq("loja_id", loja.id).order("criado_em", { ascending: false }).limit(20),
+        db.from("loja_config").select("endereco_uf").eq("loja_id", loja.id).maybeSingle(),
+      ]);
+      ok(campanhas);
+      const lista = campanhas.data ?? [];
+      const fuso = fusoDaLoja(config.data?.endereco_uf);
+      const hoje = diaNoFuso(new Date(), fuso);
+      const dias = Array.from({ length: periodo }, (_, i) => somarDias(hoje, i - periodo + 1));
+      // uma campanha apagada direto na Meta não pode esconder as outras
+      const respostas = await Promise.allSettled(lista.map((c) => porDia(token, c.campanha_id, dias[0], hoje)));
+      const vencido = respostas.find((r) => r.status === "rejected" && tokenMorto(r.reason));
+      if (vencido?.status === "rejected") throw vencido.reason;
+      const pedidos = await db
+        .from("pedidos")
+        .select("status, valor_total, recebimento_pendente, criado_em, origem_dados")
+        .eq("loja_id", loja.id)
+        .in("origem_dados->>anuncio_id", lista.map((c) => c.id))
+        .gte("criado_em", inicioDoDiaNoFuso(dias[0], fuso).toISOString());
+      ok(pedidos);
+      return NextResponse.json({
+        ...montarMetricas({
+          dias,
+          anuncios: lista.map((c) => c.id),
+          meta: respostas.flatMap((r, i) => (r.status === "fulfilled" ? r.value.map((d) => ({ ...d, anuncio: lista[i].id, dia: d.date_start })) : [])),
+          pedidos: (pedidos.data ?? []).map((p) => ({ ...p, anuncio: (p.origem_dados as { anuncio_id: string }).anuncio_id, dia: diaNoFuso(p.criado_em, fuso) })),
+        }),
+        incompleto: respostas.some((r) => r.status === "rejected"),
+      });
+    }
+
     if (b.acao === "desconectar") {
       const { data: ativas, error } = await db.from("meta_ads_campanhas").select("campanha_id").eq("loja_id", loja.id).eq("ativa", true);
       ok({ error });
@@ -98,14 +134,6 @@ export async function POST(request: Request) {
     const { data: campanha } = await db.from("meta_ads_campanhas").select("id, campanha_id, conjunto_id, anuncio_id, orcamento_dia, dias").eq("loja_id", loja.id).eq("id", texto(b.campanhaId)).maybeSingle();
     if (!campanha) return erro("Anúncio não encontrado.", 404);
 
-    if (b.acao === "resultado") {
-      const [numeros, pedidos] = await Promise.all([
-        resultado(token, campanha.campanha_id),
-        db.from("pedidos").select("status, valor_total, recebimento_pendente").eq("loja_id", loja.id).eq("origem_dados->>anuncio_id", campanha.id),
-      ]);
-      ok(pedidos);
-      return NextResponse.json({ ...numeros, ...resumoPedidos(pedidos.data ?? []) });
-    }
     if (b.acao === "pausar") {
       await pausar(token, campanha.campanha_id);
       ok(await db.from("meta_ads_campanhas").update({ ativa: false }).eq("id", campanha.id));

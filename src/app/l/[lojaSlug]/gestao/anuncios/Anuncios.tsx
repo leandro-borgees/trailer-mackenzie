@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/shadcn/input";
 import { Label } from "@/components/ui/shadcn/label";
 import { Textarea } from "@/components/ui/shadcn/textarea";
 import { formatMoney } from "@/lib/format";
+import { Metricas } from "./Metricas";
 
 interface Props {
   lojaId: string;
@@ -23,8 +24,6 @@ interface Props {
 }
 
 type Ativos = { contas: { id: string; name: string }[]; paginas: { id: string; name: string }[] };
-type Numeros = { spend?: string; impressions?: string; reach?: string; clicks?: string; pedidos?: number; vendas?: number };
-
 const ORCAMENTOS = [
   { total: 30, dia: "10", dias: "3" },
   { total: 50, dia: "10", dias: "5" },
@@ -50,7 +49,6 @@ export function Anuncios({ lojaId, lojaSlug, temPixel, appId, configId, conexao,
   const [pagina, setPagina] = useState("");
   const [novo, setNovo] = useState({ produtoId: "", texto: "", orcamentoDia: "10", dias: "5", raioKm: "3", objetivo: "visitas" });
   const [escrevendo, setEscrevendo] = useState(false);
-  const [numeros, setNumeros] = useState<Record<string, Numeros>>({});
   const [pergunta, setPergunta] = useState<{ titulo: string; texto: string; botao: string; sim: () => void } | null>(null);
   const [preparando, setPreparando] = useState(false);
   const [conectando, setConectando] = useState(false);
@@ -191,6 +189,18 @@ export function Anuncios({ lojaId, lojaSlug, temPixel, appId, configId, conexao,
         )}
       </section>
 
+      {conexao && campanhas.length > 0 && (
+        <Metricas
+          lojaId={lojaId}
+          campanhas={campanhas}
+          acao={(c) => (
+            <Button className="h-11" variant={c.ativa ? "outline" : "default"} disabled={ocupado} onClick={() => (c.ativa ? void fazer("pausar", { campanhaId: c.id }) : ativar(c))}>
+              {c.ativa ? "Pausar" : "Ativar"}
+            </Button>
+          )}
+        />
+      )}
+
       {escolhida && (
         <form className={cartao} onSubmit={(e) => { e.preventDefault(); void criar(); }}>
           <h2 className="font-bold">Novo anúncio</h2>
@@ -253,34 +263,6 @@ export function Anuncios({ lojaId, lojaSlug, temPixel, appId, configId, conexao,
           <Button className="h-11" type="submit" disabled={ocupado}>Criar pausado</Button>
         </form>
       )}
-
-      {campanhas.map((c) => {
-        const n = numeros[c.id];
-        return (
-          <section key={c.id} className={cartao}>
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="min-w-0">
-                <p className="font-bold">{c.nome}</p>
-                <p className="text-sm tabular-nums">{c.ativa ? "Ativo" : "Pausado"} · até {formatMoney((Math.round(c.orcamento_dia * 100) * c.dias) / 100)} · {c.dias} dias</p>
-              </div>
-              <div className="flex gap-2">
-                <Button className="h-11" variant="outline" disabled={ocupado || !conexao} onClick={async () => { const r = await chamar<Numeros>("resultado", { campanhaId: c.id }); if (r) setNumeros({ ...numeros, [c.id]: r }); }}>Resultado</Button>
-                <Button className="h-11" disabled={ocupado || !conexao} onClick={() => (c.ativa ? void fazer("pausar", { campanhaId: c.id }) : ativar(c))}>{c.ativa ? "Pausar" : "Ativar"}</Button>
-              </div>
-            </div>
-            {n && (
-              <div className="space-y-2">
-              <dl className="grid grid-cols-3 gap-2 text-center">
-                {([["Pedidos", String(n.pedidos ?? 0)], ["Vendas", formatMoney(n.vendas ?? 0)], ["Gasto", formatMoney(Number(n.spend ?? 0))], ["Viram", n.reach ?? "0"], ["Exibições", n.impressions ?? "0"], ["Cliques", n.clicks ?? "0"]] as const).map(([rotulo, valor]) => (
-                  <div key={rotulo}><dt className="text-xs">{rotulo}</dt><dd className="font-bold tabular-nums">{valor}</dd></div>
-                ))}
-              </dl>
-              <p className="text-xs">Pedidos feitos no site em até 7 dias depois do toque no anúncio.</p>
-              </div>
-            )}
-          </section>
-        );
-      })}
 
       <Dialog open={preparando} onOpenChange={setPreparando}>
         <DialogContent>

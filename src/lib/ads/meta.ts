@@ -144,14 +144,16 @@ export async function ativar(token: string, c: Criados, dias: number): Promise<v
 
 export const pausar = (token: string, campanhaId: string) => chamar(token, campanhaId, { status: "PAUSED" });
 
-export interface Resultado {
+export interface DiaMeta {
+  date_start: string;
   spend?: string;
   impressions?: string;
-  reach?: string;
-  clicks?: string;
+  inline_link_clicks?: string;
 }
 
-export async function resultado(token: string, campanhaId: string): Promise<Resultado> {
-  const r = await chamar<{ data?: Resultado[] }>(token, `${campanhaId}/insights?fields=spend,impressions,reach,clicks&date_preset=maximum`);
-  return r.data?.[0] ?? {};
+/** Números da campanha dia a dia. O período tem no máximo 90 dias, então cabe numa página. */
+export async function porDia(token: string, campanhaId: string, desde: string, ate: string): Promise<DiaMeta[]> {
+  const q = new URLSearchParams({ fields: "spend,impressions,inline_link_clicks", time_increment: "1", time_range: JSON.stringify({ since: desde, until: ate }), limit: "100" });
+  const r = await chamar<{ data?: DiaMeta[] }>(token, `${campanhaId}/insights?${q}`);
+  return r.data ?? [];
 }

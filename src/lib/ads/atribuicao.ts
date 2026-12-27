@@ -25,7 +25,5 @@ export function anuncioDoAparelho(lojaId: string, ler = (chave: string) => local
   }
 }
 
-export function resumoPedidos(pedidos: { status: string; valor_total: number | string; recebimento_pendente?: boolean }[]) {
-  const pagos = pedidos.filter((p) => p.status !== "aguardando_pagamento" && p.status !== "cancelado" && !p.recebimento_pendente);
-  return { pedidos: pagos.length, vendas: pagos.reduce((s, p) => s + Math.round(Number(p.valor_total) * 100), 0) / 100 };
-}
+/** Só é venda o pedido pago e já recebido. */
+export const pedidoVale = (p: { status: string; recebimento_pendente?: boolean }) => p.status !== "aguardando_pagamento" && p.status !== "cancelado" && !p.recebimento_pendente;

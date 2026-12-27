@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { anuncioDoAparelho, anuncioValido, guardarAnuncio, lerAnuncio, resumoPedidos } from "./atribuicao";
+import { anuncioDoAparelho, anuncioValido, guardarAnuncio, lerAnuncio, pedidoVale } from "./atribuicao";
 
 const id = "6fdc1a13-a8d3-4994-9d5b-eb8f073623c3";
 const dia = 86_400_000;
@@ -27,17 +27,11 @@ describe("pedidos que vieram do anúncio", () => {
     expect(anuncioDoAparelho("l", bloqueado)).toBeUndefined();
     expect(anuncioDoAparelho("l", () => guardarAnuncio(id))).toBe(id);
   });
-  it("não conta como venda o que ainda não foi recebido", () => {
-    expect(resumoPedidos([{ status: "em_preparo", valor_total: 30, recebimento_pendente: true }])).toEqual({ pedidos: 0, vendas: 0 });
-  });
-  it("conta só pedido pago e soma em centavos", () => {
-    expect(
-      resumoPedidos([
-        { status: "retirado", valor_total: 10.1 },
-        { status: "em_preparo", valor_total: "20.2" },
-        { status: "aguardando_pagamento", valor_total: 99 },
-        { status: "cancelado", valor_total: 99 },
-      ]),
-    ).toEqual({ pedidos: 2, vendas: 30.3 });
+  it("só é venda o pedido pago e já recebido", () => {
+    expect(pedidoVale({ status: "retirado" })).toBe(true);
+    expect(pedidoVale({ status: "em_preparo" })).toBe(true);
+    expect(pedidoVale({ status: "aguardando_pagamento" })).toBe(false);
+    expect(pedidoVale({ status: "cancelado" })).toBe(false);
+    expect(pedidoVale({ status: "em_preparo", recebimento_pendente: true })).toBe(false);
   });
 });
