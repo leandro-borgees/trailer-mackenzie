@@ -64,18 +64,6 @@ function Lista({ itens, className }: { itens: Item[]; className?: string }) {
   );
 }
 
-const marcas: { marca: keyof typeof MARCAS; nome?: string }[] = [
-  { marca: "ifood", nome: "iFood" },
-  { marca: "mercadopago", nome: "Mercado Pago" },
-  { marca: "pix" },
-  { marca: "alelo" },
-  { marca: "pluxee" },
-  { marca: "ticket" },
-  { marca: "vr", nome: "VR" },
-  { marca: "food99", nome: "99Food" },
-  { marca: "whatsapp", nome: "WhatsApp" },
-];
-
 const canais: Item[] = [
   { marca: "ifood", titulo: "iFood", texto: "O pedido cai sozinho na sua tela. Você avisa que está pronto sem trocar de aparelho." },
   { icon: Globe, titulo: "Seu próprio cardápio", texto: "Um link e um QR Code com a sua marca, para o cliente pedir direto de você." },
@@ -142,18 +130,7 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
           </div>
         </section>
 
-        <section aria-label="Funciona com" className="border-b border-admin-border bg-white pt-24 pb-10 sm:pt-32">
-          <ul className={cn(wrap, "flex flex-wrap items-center justify-center gap-x-10 gap-y-6")}>
-            {marcas.map((m) => (
-              <li key={m.marca} className="flex items-center gap-2">
-                <Logo marca={m.marca} />
-                {m.nome && <span className="text-sm font-bold">{m.nome}</span>}
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <section id="recursos" className={secao}>
+        <section id="recursos" className={cn(secao, "pt-28 sm:pt-40")}>
           <div className={wrap}>
             <Titulo titulo="Chega de pular de aparelho em aparelho." texto="Todo pedido aparece na mesma fila, com o nome do cliente, o que ele pediu e há quanto tempo está esperando." />
             <Lista itens={canais} className="mt-14 sm:grid-cols-2 lg:grid-cols-3" />
