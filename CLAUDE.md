@@ -331,7 +331,7 @@ PC e fala comigo pelo celular (Remote Control): respostas CURTAS, português sim
 - "faz o 3" = executar o item 3 do plano. "próximo" = o primeiro item aberto cuja marca seja AUTÔNOMO.
 - Marcas: **AUTÔNOMO** = eu faço sozinho (código, testes, commit local, pesquisa). **PRECISA DO DONO** = depende de conta, CNPJ,
   decisão, dinheiro ou clique no portal de terceiros: eu preparo tudo e peço UMA coisa objetiva.
-- Regras fixas: nunca dar push/publicar sem o dono mandar ("publica"); nunca criar pedido/cobrança de teste na loja de produção sem
+- Regras fixas: desde 27/12/2026 o dono pediu desenvolver e PUBLICAR direto (push no `master`), sem gravar vídeo de demonstração; ele avalia no site e pede correção; nunca criar pedido/cobrança de teste na loja de produção sem
   autorização explícita (testar na `loja-teste`); nunca pedir senha/token/chave no chat (vão só na Vercel/`.env.local`); depois de
   cada tarefa, 3 a 5 linhas: o que mudou, como conferi, o que falta. Se o dono sumir, seguir sozinho só nos itens AUTÔNOMO e
   deixar commits locais.
@@ -798,4 +798,18 @@ Migration `migrations-aplicadas/2027-01-10_pagar_na_entrega.sql` aplicada em 26/
 Convite pra instalar o site como app (tela do pedido, Perfil, Início e Configurações do painel) em `src/components/app` e `src/lib/app`. No painel, "Ativar avisos de pedido" grava em `push_inscricoes_painel` (não usar `push_subscriptions`). O gatilho `pedidos_avisar_novo` chama `/api/push/pedido-novo` (mesmo segredo do polling do iFood) quando o pedido entra na fila, de qualquer canal menos o balcão. Desligar apaga só a linha: nunca chamar `unsubscribe()`, cliente e painel dividem a inscrição do navegador.
 Migrations `2027-01-12_push_painel` e `2027-01-13_aviso_pedido_novo` APLICADAS. Teste: `supabase/tests/aviso-pedido/rodar.mjs` (30 casos). Conferido em produção: o banco chama a rota e recebe 200. NÃO testado: instalação real e chegada do aviso em Android/iPhone; efeito do `scope: "/"` com dois apps no mesmo celular. Desenho e plano em `docs/superpowers/`.
 Ajustes do dono (27/12): o app instalado se chama **TeiFood** (cliente e painel), botão "Download TeiFood" com ícone do Android, só Android por enquanto. O app é o próprio site: mudança publicada aparece sozinha. Ícone: se `public/marca/marca.webp` mudar, rodar `node scripts/gerar-icones.mjs` (um teste falha se esquecer); o Android leva até um dia ou mais pra trocar nome/ícone já instalado.
-Movimento no celular (27/12): regras em `docs/redesign/base-v2.md` (menu curvo, foto voando, foto que cresce, `mv-frente`/`mv-tras`, carregamento, cena do pedido). NÃO testado em Android real.
+Movimento e visual no celular (27/12): ver "Visual e movimento no celular", abaixo.
+
+## Visual e movimento no celular (27/12/2026) — publicado em 27/12
+
+Vale para cliente e painel. Sem biblioteca de animação: CSS em `globals.css` (bloco "App no celular"), View Transitions e componentes em `src/components/app`. Regras de desenho em `docs/redesign/base-v2.md`.
+
+- **Menu inferior** (`MenuBarra.tsx`, usado por `BottomNav` e pelo `app-shell` do painel): barra escura flutuante e RETA, só ícones, bolinha mostarda que desliza por dentro. O dono recusou antes: pílula, curva branca com nomes, e recorte com aba levantada. Não voltar a nenhum deles.
+- **Telas:** abertura com o símbolo (só no app instalado), deslize entre abas (`mv-frente`/`mv-tras`, `lib/app/troca.ts`), topo parado, produto em folha que sobe (`JanelaProduto`; voltar do Android fecha) com a foto do cartão crescendo (`comFotoCompartilhada.ts`).
+- **Cardápio:** capa com foto e nome por cima, categorias em pílula com foto e fundo que desliza, cartões que entram com a rolagem, item sozinho em cartão largo, foto quebrada vira ícone de talheres.
+- **Carrinho e pedido:** a foto do item voa até o carrinho; item removido sai na hora e só uma cópia visual desliza (`despedir.ts`); folhas com entrada e saída (`Folha.tsx`); botão enviando usa `aria-busy`; "✓" no pedido confirmado; cena animada e etapas no acompanhamento (`lib/app/cena.ts`).
+- **Contas e carregamento:** marca e campos animados, erro treme; esqueletos com brilho (`Esqueleto`, `EsqueletoLoja`); abas com `useIndicador` + `mv-ind`; aviso (toast) desce e sobe.
+- **App instalável e aviso de pedido:** ver "App no celular e aviso de pedido novo". Só Android por enquanto.
+- **Cuidados:** não repetir nome de `@keyframes` (já quebrou o fechar da gaveta e o fundo das janelas do painel); tudo respeita "reduzir movimento"; `next dev` e o build alteram o `tsconfig.json` sozinhos (entradas `.next-demo`): não commitar.
+- **Não testado:** Android real, loja sem nenhuma foto, toques muito rápidos, pagamento real com as telas novas.
+
