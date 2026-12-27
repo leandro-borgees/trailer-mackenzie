@@ -74,7 +74,7 @@ export async function POST(request: Request) {
       const c = await criarPausado(token, conexao.conta_id, conexao.pagina_id, anuncio);
       const r = await db.from("meta_ads_campanhas").insert({ id, loja_id: loja.id, nome: anuncio.nome, campanha_id: c.campanhaId, conjunto_id: c.conjuntoId, anuncio_id: c.anuncioId, orcamento_dia: anuncio.orcamentoDia, dias: anuncio.dias });
       if (r.error) throw new Error(r.error.message);
-      return NextResponse.json({ ok: true });
+      return NextResponse.json({ ok: true, id, nome: anuncio.nome });
     }
 
     if (b.acao === "desconectar") {
@@ -101,7 +101,7 @@ export async function POST(request: Request) {
     if (b.acao === "resultado") {
       const [numeros, pedidos] = await Promise.all([
         resultado(token, campanha.campanha_id),
-        db.from("pedidos").select("status, valor_total").eq("loja_id", loja.id).eq("origem_dados->>anuncio_id", campanha.id),
+        db.from("pedidos").select("status, valor_total, recebimento_pendente").eq("loja_id", loja.id).eq("origem_dados->>anuncio_id", campanha.id),
       ]);
       ok(pedidos);
       return NextResponse.json({ ...numeros, ...resumoPedidos(pedidos.data ?? []) });

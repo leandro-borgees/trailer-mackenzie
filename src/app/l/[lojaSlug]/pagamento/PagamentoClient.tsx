@@ -1,6 +1,6 @@
 "use client";
 
-import { chaveAnuncio, lerAnuncio } from "@/lib/ads/atribuicao";
+import { anuncioDoAparelho } from "@/lib/ads/atribuicao";
 import { useCallback, useEffect, useRef, useState, type ComponentProps } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -440,7 +440,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         ...pedidoBase,
-        anuncio: lerAnuncio(localStorage.getItem(chaveAnuncio(lojaId))) ?? undefined,
+        anuncio: anuncioDoAparelho(lojaId),
         metodo: payload.metodo,
         troco: payload.troco,
         cpf: payload.cpf,

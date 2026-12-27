@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { anuncioValido, guardarAnuncio, lerAnuncio, resumoPedidos } from "./atribuicao";
+import { anuncioDoAparelho, anuncioValido, guardarAnuncio, lerAnuncio, resumoPedidos } from "./atribuicao";
 
 const id = "6fdc1a13-a8d3-4994-9d5b-eb8f073623c3";
 const dia = 86_400_000;
@@ -19,6 +19,16 @@ describe("pedidos que vieram do anúncio", () => {
     expect(lerAnuncio(null, 0)).toBeNull();
     expect(lerAnuncio("{", 0)).toBeNull();
     expect(lerAnuncio(JSON.stringify({ id: "x", em: 0 }), 0)).toBeNull();
+  });
+  it("armazenamento bloqueado nunca quebra o pagamento", () => {
+    const bloqueado = () => {
+      throw new Error("SecurityError");
+    };
+    expect(anuncioDoAparelho("l", bloqueado)).toBeUndefined();
+    expect(anuncioDoAparelho("l", () => guardarAnuncio(id))).toBe(id);
+  });
+  it("não conta como venda o que ainda não foi recebido", () => {
+    expect(resumoPedidos([{ status: "em_preparo", valor_total: 30, recebimento_pendente: true }])).toEqual({ pedidos: 0, vendas: 0 });
   });
   it("conta só pedido pago e soma em centavos", () => {
     expect(

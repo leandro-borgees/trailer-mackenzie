@@ -135,8 +135,10 @@ async function marcarAnuncio(pedidoId: string, lojaId: string, anuncioId: string
     const db = createServiceRoleClient();
     const { data: anuncio } = await db.from("meta_ads_campanhas").select("id").eq("loja_id", lojaId).eq("id", anuncioId).maybeSingle();
     if (!anuncio) return;
-    const { data: pedido } = await db.from("pedidos").select("origem_dados").eq("id", pedidoId).maybeSingle();
-    const { error } = await db.from("pedidos").update({ origem_dados: { ...(pedido?.origem_dados ?? {}), anuncio_id: anuncioId } }).eq("id", pedidoId);
+    const { data: pedido, error: erroLeitura } = await db.from("pedidos").select("origem_dados").eq("id", pedidoId).maybeSingle();
+    // sem ler o que já existe, gravar apagaria o horário do pedido agendado
+    if (erroLeitura || !pedido) throw new Error(erroLeitura?.message ?? "pedido não encontrado");
+    const { error } = await db.from("pedidos").update({ origem_dados: { ...(pedido.origem_dados ?? {}), anuncio_id: anuncioId } }).eq("id", pedidoId);
     if (error) throw new Error(error.message);
   } catch (e) {
     console.error("pagamento/criar: não marquei o anúncio", pedidoId, e);

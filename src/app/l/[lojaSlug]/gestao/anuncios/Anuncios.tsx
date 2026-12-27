@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { carregarSdkMeta, sdkMeta } from "@/components/app/sdkMeta";
@@ -132,6 +133,14 @@ export function Anuncios({ lojaId, lojaSlug, temPixel, appId, configId, conexao,
     else setErro(corpo?.error ?? "Não consegui escrever agora. Tente de novo.");
   }
 
+  // nasce pausado; a pergunta de ativar (com o teto) abre em seguida
+  async function criar() {
+    const r = await chamar<{ id: string; nome: string }>("criar", novo);
+    if (!r) return;
+    router.refresh();
+    ativar({ id: r.id, nome: r.nome, orcamento_dia: Number(novo.orcamentoDia), dias: Number(novo.dias), ativa: false });
+  }
+
   function ativar(c: Props["campanhas"][number]) {
     const total = (Math.round(c.orcamento_dia * 100) * c.dias) / 100;
     setPergunta({
@@ -183,8 +192,13 @@ export function Anuncios({ lojaId, lojaSlug, temPixel, appId, configId, conexao,
       </section>
 
       {escolhida && (
-        <form className={cartao} onSubmit={(e) => { e.preventDefault(); void fazer("criar", novo); }}>
+        <form className={cartao} onSubmit={(e) => { e.preventDefault(); void criar(); }}>
           <h2 className="font-bold">Novo anúncio</h2>
+          {produtos.length === 0 && (
+            <p className="text-sm font-semibold">
+              Coloque foto em um produto no <Link className="underline" href={`/l/${lojaSlug}/gestao/cardapio`}>Cardápio</Link> pra anunciar.
+            </p>
+          )}
           <Label className="block space-y-1">Produto
             <select required className={seletor} value={novo.produtoId} onChange={(e) => escolherProduto(e.target.value)}>
               <option value="">Escolha</option>
@@ -217,6 +231,8 @@ export function Anuncios({ lojaId, lojaSlug, temPixel, appId, configId, conexao,
               );
             })}
           </div>
+          <details className="space-y-4">
+            <summary className="flex h-11 cursor-pointer items-center text-sm font-bold">Ajustar</summary>
           {temPixel && (
             <Label className="block space-y-1">Procurar
               <select className={seletor} value={novo.objetivo} onChange={(e) => setNovo({ ...novo, objetivo: e.target.value })}>
@@ -232,7 +248,8 @@ export function Anuncios({ lojaId, lojaSlug, temPixel, appId, configId, conexao,
               </Label>
             ))}
           </div>
-          {total > 0 && <p className="text-sm font-bold tabular-nums">Gasta no máximo {formatMoney(total)}, só depois de ativar.</p>}
+          </details>
+          {total > 0 && <p className="text-sm font-bold tabular-nums">Gasta no máximo {formatMoney(total)} em {novo.dias} dias, num raio de {novo.raioKm} km.</p>}
           <Button className="h-11" type="submit" disabled={ocupado}>Criar pausado</Button>
         </form>
       )}

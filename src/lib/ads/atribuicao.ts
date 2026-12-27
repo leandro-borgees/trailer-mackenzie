@@ -16,7 +16,16 @@ export function lerAnuncio(guardado: string | null, agora = Date.now()): string 
   }
 }
 
-export function resumoPedidos(pedidos: { status: string; valor_total: number | string }[]) {
-  const pagos = pedidos.filter((p) => p.status !== "aguardando_pagamento" && p.status !== "cancelado");
+/** O que vai junto no checkout. Navegador que bloqueia armazenamento só não atribui. */
+export function anuncioDoAparelho(lojaId: string, ler = (chave: string) => localStorage.getItem(chave)): string | undefined {
+  try {
+    return lerAnuncio(ler(chaveAnuncio(lojaId))) ?? undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function resumoPedidos(pedidos: { status: string; valor_total: number | string; recebimento_pendente?: boolean }[]) {
+  const pagos = pedidos.filter((p) => p.status !== "aguardando_pagamento" && p.status !== "cancelado" && !p.recebimento_pendente);
   return { pedidos: pagos.length, vendas: pagos.reduce((s, p) => s + Math.round(Number(p.valor_total) * 100), 0) / 100 };
 }
