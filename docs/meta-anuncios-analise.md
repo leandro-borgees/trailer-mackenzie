@@ -63,3 +63,4 @@ Conta de teste do analista: só na `loja-teste`; a senha é você que digita no 
 - [x] (27/12) Login de teste preenchido nas instruções (conta que não é super admin, com acesso à `loja-teste`).
 - [ ] Os itens do WhatsApp aparecem como renovação: deixar.
 - [ ] Me pedir a lista final de permissões antes de clicar em enviar.
+- [ ] Depois da aprovação: publicar a tela nova de conectar (ramo local `anuncios-conectar`).
