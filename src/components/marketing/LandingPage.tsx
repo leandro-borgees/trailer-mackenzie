@@ -3,13 +3,14 @@
 // Home do site de venda da TeiFood (/mesaviva).
 import Image from "next/image";
 import Link from "next/link";
-import { Bike, BookOpen, ChartColumn, Check, ClipboardList, Coins, CreditCard, Gift, SmartphoneNfc, Wallet } from "lucide-react";
+import { Bike, BookOpen, ChartColumn, Check, ClipboardList, Coins, CreditCard, Gift, Heart, PhoneOff, Smartphone, SmartphoneNfc, Wallet } from "lucide-react";
 import { Esteira } from "./Esteira";
-import { AoAparecer, BarraWhatsapp, BotaoWhatsapp, Carimbos, ConversaDeExemplo } from "./Pecas";
+import { AoAparecer, BarraWhatsapp, BotaoWhatsapp, Carimbos } from "./Pecas";
 import { FaqAccordion } from "./Pricing";
 import { SiteFooter, SiteHeader } from "./SiteHeader";
 import { Celular, Logo } from "./Vitrine";
 import { Rastreio } from "./Rastreio";
+import { Atendente } from "./Atendente";
 import { cn } from "@/lib/cn";
 import cardapio from "../../../public/vitrine/cardapio.webp";
 import cartao from "../../../public/vitrine/cartao.webp";
@@ -50,40 +51,35 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
           </div>
         </section>
 
-        <section id="atendente" className={cn(painel, "mv-navy bg-navy text-white sm:py-24")}>
-          <div className={cn(wrap, "grid items-center gap-10 lg:grid-cols-[.8fr_1.2fr]")}>
-            <div>
-              <Logo marca="whatsapp" escala={1.8} className="rounded-full bg-white p-1" />
-              <h2 className="mt-5 text-[36px] leading-[1.08] font-extrabold tracking-tight text-balance sm:text-[46px]"><span className="block">Seu cliente manda.</span> <span className="block">O atendente anota.</span></h2>
-              <p className="mt-5 text-lg leading-8 text-white/85">Um atendente no WhatsApp do seu restaurante. Ele entende texto, áudio e foto, tira o pedido e manda para a sua fila.</p>
-              <ul className="mt-6 grid gap-3 font-semibold">
-                {["Responde na hora, mesmo no pico", "Confirma item, quantidade e observação", "Na dúvida sobre a foto, ele pergunta"].map((t) => (
-                  <li key={t} className="flex items-center gap-3">
-                    <Check aria-hidden className="size-5 shrink-0 text-mostarda" />
-                    {t}
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div className="text-admin-foreground">
-              <ConversaDeExemplo />
-            </div>
+        <section id="atendente" className={cn(painel, "mv-navy bg-navy text-white sm:py-20")}>
+          <div className={wrap}>
+            <Atendente />
           </div>
         </section>
 
         <section id="entrega" className={cn(painel, "bg-palco-2")}>
           <div className={cn(wrap, "grid items-center gap-8 lg:grid-cols-[.8fr_1.2fr]")}>
             <div>
-              <h2 className={h2}>Seu cliente vê onde o entregador está.</h2>
-              <p className={apoio}>Saiu para entrega, ele acompanha no mapa e sabe quantos minutos faltam. Menos gente perguntando “cadê meu pedido?”.</p>
-              <ul className="mt-6 grid gap-3 font-semibold">
-                {["O seu motoboy só abre um link no celular", "Sem instalar aplicativo", "Taxa de entrega calculada pela distância"].map((t) => (
-                  <li key={t} className="flex items-center gap-3">
-                    <Check aria-hidden className="size-5 shrink-0" />
-                    {t}
+              <h2 className="text-[32px] leading-[1.12] font-extrabold tracking-tight sm:text-[40px]"><span className="block">“Cadê meu pedido?”</span> <span className="block">Nunca mais.</span></h2>
+              <p className={apoio}>Seu cliente vê o entregador chegando no mapa e sabe quantos minutos faltam. Igual aos grandes aplicativos, só que com a sua marca.</p>
+              <ul className="mt-7 grid gap-5">
+                {[
+                  { Icone: PhoneOff, titulo: "Menos telefone tocando", texto: "Ele acompanha sozinho, e sua equipe segue no preparo." },
+                  { Icone: Heart, titulo: "Cliente tranquilo volta", texto: "Quem sabe quando vai chegar espera sem estresse." },
+                  { Icone: Smartphone, titulo: "Nada para instalar", texto: "Seu motoboy abre um link no celular dele, e pronto." },
+                ].map(({ Icone, titulo, texto }) => (
+                  <li key={titulo} className="flex gap-4">
+                    <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-mostarda text-navy">
+                      <Icone aria-hidden className="size-5" />
+                    </span>
+                    <span>
+                      <b className="block text-lg leading-6">{titulo}</b>
+                      <span className="text-admin-muted-foreground">{texto}</span>
+                    </span>
                   </li>
                 ))}
               </ul>
+              <BotaoWhatsapp onde="meio" className="mt-8 w-full sm:w-auto" />
             </div>
             <Rastreio />
           </div>

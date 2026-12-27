@@ -1,60 +1,124 @@
-// Desenho do acompanhamento da entrega: o entregador anda no mapa até a casa do cliente.
-// Dados de exemplo. Três voltas e para; com movimento reduzido fica parado.
-import { Bike, Check, House, Store } from "lucide-react";
-import { cn } from "@/lib/cn";
+"use client";
 
-const ROTA = "M70 330 H190 Q205 330 205 315 V215 Q205 200 220 200 H390 Q405 200 405 185 V95 Q405 80 420 80 H520";
-const etapas = ["Recebido", "Preparando", "Saiu para entrega", "Entregue"];
+// Mapa de verdade (OpenStreetMap) com um entregador de exemplo andando por um
+// trajeto na região da Avenida Paulista. Três voltas e para; fora da tela ou com
+// movimento reduzido fica parado. O mapa é só para ver: não prende a rolagem.
+import { useEffect, useRef, useState } from "react";
+import { Bike, House, Store } from "lucide-react";
+import "leaflet/dist/leaflet.css";
+import rota from "@/lib/marketing/rota-exemplo.json";
 
-function Entregador() {
-  return (
-    <>
-      <circle r={26} className="fill-navy stroke-white" strokeWidth={5} />
-      <Bike x={-15} y={-15} width={30} height={30} className="text-white" />
-    </>
-  );
+const VOLTA = 16_000;
+const PONTOS = rota as [number, number][];
+// distância acumulada, para o entregador andar em velocidade constante
+const ACUMULADO = PONTOS.reduce<number[]>((a, p, i) => [...a, i ? a[i - 1] + Math.hypot(p[0] - PONTOS[i - 1][0], p[1] - PONTOS[i - 1][1]) : 0], []);
+
+function posicao(t: number): [number, number] {
+  const alvo = t * ACUMULADO[ACUMULADO.length - 1];
+  const i = Math.max(1, ACUMULADO.findIndex((d) => d >= alvo));
+  const k = (alvo - ACUMULADO[i - 1]) / (ACUMULADO[i] - ACUMULADO[i - 1] || 1);
+  return [PONTOS[i - 1][0] + (PONTOS[i][0] - PONTOS[i - 1][0]) * k, PONTOS[i - 1][1] + (PONTOS[i][1] - PONTOS[i - 1][1]) * k];
 }
 
 export function Rastreio() {
+  const caixa = useRef<HTMLDivElement>(null);
+  const icones = useRef<HTMLDivElement>(null);
+  const [minutos, setMinutos] = useState(8);
+
+  useEffect(() => {
+    const el = caixa.current!;
+    let desfazer = () => {};
+    let vivo = true;
+    async function montar() {
+      const L = (await import("leaflet")).default;
+      if (!vivo) return;
+      const mapa = L.map(el, { zoomControl: false, dragging: false, scrollWheelZoom: false, doubleClickZoom: false, touchZoom: false, boxZoom: false, keyboard: false, zoomSnap: 0.25 });
+      mapa.attributionControl.setPrefix(false);
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        referrerPolicy: "strict-origin",
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+      }).addTo(mapa);
+      const enquadrar = () => mapa.fitBounds(L.latLngBounds(PONTOS), { paddingTopLeft: [40, 100], paddingBottomRight: [40, 105] });
+      enquadrar();
+      L.polyline(PONTOS, { color: "#ffffff", weight: 10, opacity: 0.95, interactive: false }).addTo(mapa);
+      L.polyline(PONTOS, { color: "#4a2c1d", weight: 5, interactive: false }).addTo(mapa);
+      const desenhos = [...icones.current!.children].map((c) => c.outerHTML);
+      const marca = (i: number, onde: [number, number], classe: string) =>
+        L.marker(onde, { interactive: false, keyboard: false, zIndexOffset: i === 0 ? 1000 : 0, icon: L.divIcon({ className: `tf-pino ${classe}`, html: desenhos[i], iconSize: [46, 46], iconAnchor: [23, 23] }) }).addTo(mapa);
+      marca(1, PONTOS[0], "tf-pino-ponto");
+      marca(2, PONTOS[PONTOS.length - 1], "tf-pino-ponto");
+      const moto = marca(0, posicao(0.35), "tf-pino-moto");
+
+      const parado = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      let quadro = 0;
+      let visivel = false;
+      let andado = VOLTA * 0.1;
+      let antes = 0;
+      const passo = (agora: number) => {
+        andado = Math.min(andado + (antes ? agora - antes : 0), VOLTA * 3);
+        antes = agora;
+        const t = andado >= VOLTA * 3 ? 0.92 : (andado % VOLTA) / VOLTA;
+        moto.setLatLng(posicao(t));
+        setMinutos(Math.max(1, Math.round((1 - t) * 10)));
+        if (visivel && andado < VOLTA * 3) quadro = requestAnimationFrame(passo);
+      };
+      const obs = new IntersectionObserver(([e]) => {
+        visivel = e.isIntersecting;
+        cancelAnimationFrame(quadro);
+        antes = 0;
+        if (visivel && !parado) quadro = requestAnimationFrame(passo);
+      });
+      obs.observe(el);
+      const tamanho = new ResizeObserver(() => {
+        mapa.invalidateSize();
+        enquadrar();
+      });
+      tamanho.observe(el);
+      desfazer = () => {
+        cancelAnimationFrame(quadro);
+        obs.disconnect();
+        tamanho.disconnect();
+        mapa.remove();
+      };
+    }
+    // as imagens do mapa só são baixadas quando a seção está chegando
+    const perto = new IntersectionObserver(
+      ([e]) => {
+        if (!e.isIntersecting) return;
+        perto.disconnect();
+        montar();
+      },
+      { rootMargin: "500px" },
+    );
+    perto.observe(el);
+    return () => {
+      vivo = false;
+      perto.disconnect();
+      desfazer();
+    };
+  }, []);
+
   return (
-    <figure aria-label="Exemplo: o entregador a caminho, visto pelo cliente no mapa" className="overflow-hidden rounded-3xl border border-admin-border bg-admin-card text-admin-foreground shadow-site">
-      <svg viewBox="0 0 590 400" aria-hidden className="block w-full bg-coluna">
-        {/* quadras e ruas */}
-        {[[20, 20], [225, 20], [430, 130], [20, 130], [225, 240], [430, 260], [20, 360]].map(([x, y]) => (
-          <rect key={`${x}-${y}`} x={x} y={y} width={160} height={y === 20 || y === 360 ? 40 : 80} rx={14} className="fill-palco-2/70" />
-        ))}
-        <path d={ROTA} fill="none" strokeWidth={22} strokeLinecap="round" className="stroke-white" />
-        <path d={ROTA} fill="none" strokeWidth={8} strokeLinecap="round" className="stroke-mostarda" />
-        <g transform="translate(70 330)">
-          <circle r={24} className="fill-mostarda stroke-white" strokeWidth={5} />
-          <Store x={-13} y={-13} width={26} height={26} className="text-navy" />
-        </g>
-        <g transform="translate(520 80)">
-          <circle r={24} className="fill-mostarda stroke-white" strokeWidth={5} />
-          <House x={-13} y={-13} width={26} height={26} className="text-navy" />
-        </g>
-        <g className="motion-reduce:hidden">
-          <Entregador />
-          <animateMotion dur="9s" repeatCount="3" fill="freeze" path={ROTA} keyPoints="0;0.92" keyTimes="0;1" calcMode="linear" />
-        </g>
-        <g transform="translate(405 150)" className="hidden motion-reduce:block">
-          <Entregador />
-        </g>
-      </svg>
-      <figcaption className="p-5 sm:p-6">
-        <p className="flex flex-wrap items-baseline justify-between gap-2">
-          <span className="text-lg font-extrabold">Seu pedido saiu para entrega</span>
-          <span className="font-extrabold">Chega em 8 min</span>
-        </p>
-        <ol className="mt-4 grid grid-cols-4 gap-1.5">
-          {etapas.map((e, i) => (
-            <li key={e} className="text-center text-xs leading-4 font-semibold">
-              <span className={cn("mb-2 block h-2 rounded-full", i < 3 ? "bg-mostarda" : "bg-admin-border")} />
-              {i < 2 && <Check aria-hidden className="mr-1 inline size-3" />}
-              {e}
-            </li>
-          ))}
-        </ol>
+    <figure aria-label="Exemplo: o entregador a caminho, visto pelo cliente no mapa" className="relative isolate overflow-hidden rounded-3xl border border-admin-border bg-coluna text-admin-foreground shadow-site">
+      <div ref={icones} hidden>
+        <Bike size={24} />
+        <Store size={22} />
+        <House size={22} />
+      </div>
+      <div ref={caixa} className="tf-mapa h-[440px] w-full sm:h-[520px]" />
+      <p className="absolute top-3 right-3 left-3 z-[1000] mx-auto flex max-w-sm items-center gap-3 rounded-2xl bg-white p-3 text-sm leading-5 shadow-lg">
+        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-mostarda">
+          <Bike aria-hidden className="size-5" />
+        </span>
+        <span>
+          <b className="block">Seu pedido saiu para entrega</b>
+          Acompanhe o entregador ao vivo
+        </span>
+      </p>
+      <figcaption className="absolute right-3 bottom-7 left-3 z-[1000] mx-auto flex max-w-sm items-center justify-between gap-3 rounded-2xl bg-navy px-4 py-3 text-white shadow-lg">
+        <span className="text-sm">Chega em aproximadamente</span>
+        <span className="text-2xl font-extrabold whitespace-nowrap tabular-nums">{minutos} min</span>
       </figcaption>
     </figure>
   );

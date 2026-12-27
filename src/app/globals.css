@@ -389,3 +389,9 @@ dialog.mv-janela[open] { animation: mv-entra var(--mv-dur-modal) var(--mv-ease-e
 .tema-cafe :is(h1, h2) { letter-spacing: -0.025em; }
 .tema-cafe .mv-navy [data-cta], .tema-cafe .mv-navy :focus-visible { outline-color: #e0a526 !important; }
 .tema-cafe :is([data-cta], .vt-carimbo) { color: var(--mv-texto); }
+
+/* Mapa de exemplo da landing: tons puxados para a paleta café e os três pinos. */
+.tf-mapa .leaflet-tile-pane { filter: sepia(0.35) saturate(0.85); }
+.tf-mapa .tf-pino { display: grid; place-items: center; border-radius: 999px; border: 4px solid #fff; box-shadow: 0 4px 12px rgb(0 0 0 / 25%); }
+.tf-mapa .tf-pino-ponto { background: #e0a526; color: #4a2c1d; }
+.tf-mapa .tf-pino-moto { background: #4a2c1d; color: #fff; }
