@@ -11,7 +11,7 @@
 - [x] Campanha no Gerenciador de Anúncios, desativada e R$ 0 (27/12). Raio, orçamento e link ainda não conferidos lá.
 - [x] Resultado (zerado vale). (27/12)
 - [ ] Ativar e pausar em seguida (gasta centavos; só se quiser mostrar no vídeo).
-- [ ] Desconectar e conectar de novo.
+- [ ] Desconectar e conectar de novo (desconectar feito em 27/12; a loja ficou desconectada pro vídeo começar em "Conectar").
 
 As chamadas contam como teste das permissões; o painel da Meta pode levar até um dia pra marcar.
 
@@ -47,7 +47,10 @@ Conta de teste do analista: só na `loja-teste`; a senha é você que digita no 
 - Exclusão: botão Desconectar e https://teifood.com.br/empresa/exclusao-de-dados
 
 ## 6. Antes de enviar
-- [ ] Tirar do rascunho: itens do Instagram e "Marketing API Access Tier" (exige 500 chamadas; fica pra 2ª rodada, e até lá o volume é limitado).
-- [ ] Conferir os "Requisitos" de `pages_show_list` e `pages_read_engagement` (ainda não abri).
+- [x] (27/12) Tirar do rascunho: itens do Instagram e "Marketing API Access Tier" (exige 500 chamadas; fica pra 2ª rodada, e até lá o volume é limitado).
+- [x] (27/12) Descrições das 4 permissões salvas no rascunho (`ads_management` exige `pages_read_engagement`, que exige `pages_show_list`).
+- [ ] Subir o vídeo nas 4 permissões e marcar o "concordo" de cada uma.
+- [ ] `ads_read` e `ads_management` ainda mostram 0 de 1 chamada de teste (pode levar 24 h): conferir antes de enviar.
+- [ ] Tratamento de dados e instruções para o analista.
 - [ ] Os itens do WhatsApp aparecem como renovação: deixar.
 - [ ] Me pedir a lista final de permissões antes de clicar em enviar.
