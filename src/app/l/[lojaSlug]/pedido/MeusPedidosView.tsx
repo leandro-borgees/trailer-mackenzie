@@ -3,7 +3,6 @@
 import { numeroCurto } from "@/lib/pedidos/codigo";
 import Link from "next/link";
 import { LojaShell } from "@/components/ui/LojaShell";
-import { BottomNav } from "@/components/ui/BottomNav";
 import { botaoPrincipal, botaoSecundario, cartao } from "@/components/cliente/botoes";
 import { COR_SITUACAO, situacaoDoPedido } from "@/components/cliente/situacao";
 import { IconCart } from "@/components/icons";
@@ -61,7 +60,6 @@ export function MeusPedidosView({ pedidos, nomeLoja }: { pedidos: PedidoComItens
           ))}
         </div>
       </div>
-      <BottomNav />
     </LojaShell>
   );
 }

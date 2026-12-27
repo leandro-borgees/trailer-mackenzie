@@ -6,7 +6,6 @@ import Link from "next/link";
 import { LojaShell } from "@/components/ui/LojaShell";
 import { TituloPagina } from "../pedido/TituloPagina";
 import { botaoSecundario, cartao } from "@/components/cliente/botoes";
-import { BottomNav } from "@/components/ui/BottomNav";
 import { IconChart } from "@/components/icons";
 import { Toggle } from "@/components/ui/Toggle";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
@@ -136,7 +135,6 @@ export function PerfilClient({
           </section>
         </div>
       </div>
-      <BottomNav />
     </LojaShell>
   );
 }

@@ -16,11 +16,28 @@ export function JanelaProduto({ produto, aberta, editar, onFechar }: { produto: 
   // o "voltar" do celular fecha a folha em vez de sair do cardápio
   useEffect(() => {
     if (!window.history.state?.mvJanela) window.history.pushState({ ...window.history.state, mvJanela: true }, "");
-    const voltou = () => fecharRef.current();
+    let espera: ReturnType<typeof setTimeout> | undefined;
+    const voltou = () => {
+      // no celular a folha desce antes de sumir
+      const animar = window.matchMedia("(max-width: 1023px) and (prefers-reduced-motion: no-preference)").matches;
+      if (!animar) return fecharRef.current();
+      ref.current?.classList.add("mv-saindo");
+      espera = setTimeout(() => fecharRef.current(), 180);
+    };
     window.addEventListener("popstate", voltou);
-    return () => window.removeEventListener("popstate", voltou);
+    return () => {
+      clearTimeout(espera);
+      window.removeEventListener("popstate", voltou);
+    };
   }, []);
-  const fechar = () => (window.history.state?.mvJanela ? window.history.back() : onFechar());
+  // history.back() não é imediato: um segundo toque no × voltaria mais uma página
+  const fechando = useRef(false);
+  const fechar = () => {
+    if (fechando.current) return;
+    fechando.current = true;
+    if (window.history.state?.mvJanela) window.history.back();
+    else onFechar();
+  };
 
   useEffect(() => {
     const janela = ref.current;

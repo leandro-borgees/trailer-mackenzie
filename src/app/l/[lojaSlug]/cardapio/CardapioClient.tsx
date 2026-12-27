@@ -6,7 +6,6 @@ import { Utensils } from "lucide-react";
 import Link from "next/link";
 import { voarParaCarrinho } from "@/components/app/voarParaCarrinho";
 import { LojaShell } from "@/components/ui/LojaShell";
-import { BottomNav } from "@/components/ui/BottomNav";
 import { CarrinhoFlutuante } from "@/components/ui/CarrinhoFlutuante";
 import { FeitoComTeiFood } from "@/components/cliente/Marca";
 import { ChannelLogo } from "@/components/admin/mesaviva/origem-badge";
@@ -280,7 +279,6 @@ export function CardapioClient({
       </div>
 
       <CarrinhoFlutuante />
-      <BottomNav />
 
       {emJanela && <JanelaProduto produto={emJanela} aberta={aberta} onFechar={() => setEmJanela(null)} />}
     </LojaShell>

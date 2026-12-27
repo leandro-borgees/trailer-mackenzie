@@ -1,3 +1,4 @@
+import { Abertura } from "@/components/app/Abertura";
 import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans, Poppins } from "next/font/google";
 import "./globals.css";
@@ -40,6 +41,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html suppressHydrationWarning lang="pt-BR" className={`${poppins.variable} ${jakarta.variable}`}>
       <body className="min-h-dvh bg-bg font-body text-dark antialiased">
+        <Abertura />
         <Providers>{children}</Providers>
         <CapturaInstalacao />
       </body>
