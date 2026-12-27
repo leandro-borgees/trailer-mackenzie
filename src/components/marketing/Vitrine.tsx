@@ -17,6 +17,7 @@ export const MARCAS = {
   pix: { nome: "Pix", src: "/pagamentos/pix.svg", w: 78, h: 28 },
   alelo: { nome: "Alelo", src: "/pagamentos/alelo.svg", w: 70, h: 26 },
   pluxee: { nome: "Pluxee", src: "/pagamentos/pluxee.svg", w: 80, h: 28 },
+  vr: { nome: "VR", src: "/pagamentos/vr.png", w: 30, h: 30 },
   ticket: { nome: "Ticket", src: "/pagamentos/ticket.png", w: 70, h: 30 },
 } as const;
 

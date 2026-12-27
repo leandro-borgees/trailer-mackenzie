@@ -14,7 +14,8 @@ import { SiteFooter, SiteHeader } from "./SiteHeader";
 import { Celular, Janela, Logo, PainelDoDono, type MARCAS } from "./Vitrine";
 import acompanhar from "../../../public/vitrine/acompanhar.webp";
 import cardapio from "../../../public/vitrine/cardapio.webp";
-import fidelidade from "../../../public/vitrine/fidelidade.webp";
+import cartao from "../../../public/vitrine/cartao.webp";
+import Image from "next/image";
 import pedidos from "../../../public/vitrine/pedidos.webp";
 import produto from "../../../public/vitrine/produto.webp";
 
@@ -78,6 +79,7 @@ const marcas: { marca: keyof typeof MARCAS; nome?: string; breve?: boolean }[] =
   { marca: "alelo" },
   { marca: "pluxee" },
   { marca: "ticket" },
+  { marca: "vr", nome: "VR", breve: true },
   { marca: "food99", nome: "99Food", breve: true },
   { marca: "whatsapp", nome: "WhatsApp", breve: true },
 ];
@@ -149,7 +151,7 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
             {/* o painel do dono e o celular do cliente, juntos */}
             <div className="relative mx-auto mt-14 max-w-4xl translate-y-10 text-left text-admin-foreground sm:translate-y-16">
               <Janela priority foto={pedidos} alt="Tela de pedidos com as colunas novos, em preparo, prontos e em entrega" />
-              <Celular priority foto={cardapio} alt="Cardápio no celular do cliente, com promoção e fidelidade" className="absolute -right-2 -bottom-8 w-[128px] sm:-right-8 sm:w-[210px]" />
+              <Celular priority foto={cardapio} alt="Cardápio no celular do cliente, com promoção e fidelidade" className="absolute -right-2 -bottom-8 w-[128px] sm:right-0 sm:w-[190px] lg:-right-8 lg:w-[210px]" />
             </div>
           </div>
         </section>
@@ -188,7 +190,7 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
 
         <section id="pagamento" className={secao}>
           <div className={wrap}>
-            <Titulo titulo="Receba do jeito que o cliente quiser pagar." texto="Na hora do pedido, na entrega ou no balcão. Você escolhe o que aceita." />
+            <Titulo titulo="Receba do jeito que o cliente quiser pagar." texto="Na hora do pedido, na entrega ou na retirada. Você escolhe o que aceita." />
             <div className="mt-12 grid gap-5 lg:grid-cols-2">
               <div className="rounded-3xl bg-navy p-7 text-white sm:p-10">
                 <div className="flex items-center gap-4">
@@ -212,7 +214,7 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
                     <Banknote className="size-8 text-destaque" aria-hidden />
                   </span>
                   <div>
-                    <h3 className="text-2xl font-extrabold">Na entrega ou no balcão</h3>
+                    <h3 className="text-2xl font-extrabold">Na entrega ou na retirada</h3>
                     <p className="text-sm text-admin-muted-foreground">Dinheiro, cartão e vale</p>
                   </div>
                 </div>
@@ -221,6 +223,7 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
                   {(["alelo", "pluxee", "ticket"] as const).map((m) => (
                     <li key={m} className="flex h-14 items-center rounded-xl border border-admin-border bg-white px-4"><Logo marca={m} /></li>
                   ))}
+                  <li className="flex h-14 items-center gap-2 rounded-xl border border-admin-border bg-white px-4"><Logo marca="vr" /><EmBreve /></li>
                 </ul>
               </div>
             </div>
@@ -232,7 +235,10 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
             <Titulo titulo="Faça o cliente voltar." texto="Vender uma vez é bom. Ter cliente que pede toda semana é o que paga as contas." />
             <div className="mt-12 grid items-start gap-12 lg:grid-cols-2">
               <Lista itens={voltar} />
-              <Janela foto={fidelidade} alt="Configuração da fidelidade: quantos pedidos, em quantos dias e o valor do presente" />
+              <figure className="self-center rounded-3xl bg-coluna p-5 sm:p-10">
+                <Image src={cartao} alt="No cardápio do cliente: faltam 2 pedidos para ganhar R$ 25,00" sizes="(min-width: 1024px) 460px, 90vw" className="h-auto w-full rounded-2xl shadow-site" />
+                <figcaption className="mt-5 text-center text-sm font-semibold text-admin-muted-foreground">Seu cliente vê no cardápio quanto falta para ganhar. E volta.</figcaption>
+              </figure>
             </div>
           </div>
         </section>

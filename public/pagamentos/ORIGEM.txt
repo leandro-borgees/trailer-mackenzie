@@ -1,2 +1,2 @@
 Logos usados só para indicar as formas de pagamento aceitas. São marcas das respectivas empresas.
-pix.svg e ticket.png: Wikimedia Commons (Pix_logo.svg, Ticket_Logo_2012.png). alelo.svg: alelo.com.br. pluxee.svg: pluxee.com.br. Baixados em 26/12/2026. mercadopago.svg: Simple Icons (cdn.jsdelivr.net/npm/simple-icons), pintado na cor da marca, a pedido do dono.
+pix.svg e ticket.png: Wikimedia Commons (Pix_logo.svg, Ticket_Logo_2012.png). alelo.svg: alelo.com.br. pluxee.svg: pluxee.com.br. Baixados em 26/12/2026. vr.png: vr.com.br (ícone do site). mercadopago.svg: Simple Icons (cdn.jsdelivr.net/npm/simple-icons), pintado na cor da marca, a pedido do dono.

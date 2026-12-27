@@ -124,7 +124,7 @@ export const faq: [string, string][] = [
   ["Preciso instalar alguma coisa?", "Não. Abre no navegador do celular, do tablet ou do computador. É só entrar com seu e-mail e senha."],
   ["Como os pedidos do iFood chegam?", "Você conecta sua loja do iFood uma vez. Depois disso eles aparecem sozinhos na mesma fila dos outros."],
   ["Onde cai o dinheiro do Pix e do cartão?", "Direto na sua conta do Mercado Pago. A TeiFood não segura o seu dinheiro."],
-  ["Posso aceitar vale-refeição?", "Sim, na entrega ou na retirada, na sua própria maquininha: Alelo, Pluxee e Ticket."],
+  ["Posso aceitar vale-refeição?", "Sim, na entrega ou na retirada, na sua própria maquininha: Alelo, Pluxee e Ticket. A VR está chegando."],
   ["Funciona com impressora?", "Sim, com impressora térmica de cozinha, de 80 mm."],
   ["Dá para fazer entrega?", "Sim. Com o seu motoboy, cobrando a taxa pela distância, ou chamando o entregador do iFood."],
   ["Já funciona com a 99Food?", "Ainda não para as lojas. Está chegando, assim como o pedido pelo WhatsApp, o cashback e a nota fiscal."],
