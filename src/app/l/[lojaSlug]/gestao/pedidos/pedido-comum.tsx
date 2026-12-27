@@ -150,7 +150,7 @@ export function DetalhePedidoCorpo({
           <CalendarClock className="size-3.5 text-admin-muted-foreground" />
           {formatDataHora(pedido.criado_em)}
         </span>
-        {externo && dados?.agendado_para && (
+        {dados?.agendado_para && (
           <span className={cn(chip, "bg-sit-pendente-suave text-sit-pendente")}>
             <CalendarClock className="size-3.5" />
             Agendado para {formatDataHora(dados.agendado_para)}

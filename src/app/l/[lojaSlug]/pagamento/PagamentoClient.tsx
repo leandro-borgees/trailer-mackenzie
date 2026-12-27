@@ -28,6 +28,8 @@ import { BrickPagamento, type ClienteMercadoPago } from "./BrickPagamento";
 import { LoadingDots } from "@/components/ui/LoadingDots";
 import { EntregaSelecao, SELECAO_RETIRADA, type SelecaoEntrega } from "./EntregaSelecao";
 import { Sugestoes } from "./Sugestoes";
+import { Agendamento } from "./Agendamento";
+import type { ConfigAgenda } from "@/lib/agendamento/horarios";
 import { rastrear } from "@/lib/pixel";
 import { CampoCupom } from "./CampoCupom";
 import { Folha } from "@/components/app/Folha";
@@ -64,6 +66,8 @@ interface PagamentoClientProps {
   // presente só quando a loja oferece entrega
   entrega: { pedidoMinimo: number; acrescimoMin: number } | null;
   aberta: boolean;
+  /** null = a loja não aceita pedido agendado */
+  agenda?: ConfigAgenda | null;
   enderecoRetirada: string | null;
   tempoPreparo: number;
   /** a loja cobra pelo site (Mercado Pago) */
@@ -71,7 +75,10 @@ interface PagamentoClientProps {
   naEntrega: ConfigNaEntrega;
 }
 
-export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entrega, aberta, enderecoRetirada, tempoPreparo, online, naEntrega }: PagamentoClientProps) {
+export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entrega, aberta, enderecoRetirada, tempoPreparo, online, naEntrega, agenda = null }: PagamentoClientProps) {
+  const [marcado, setMarcado] = useState("");
+  // loja fechada só aceita pedido com horário marcado
+  const podePedir = aberta || !!marcado;
   const router = useRouter();
   const { href } = useLoja();
   const { itens, total, quantidadeTotal, limpar, carregado, substituir } = useCarrinho();
@@ -270,7 +277,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
   // carrinho (que já está salvo no localStorage).
   async function irParaPagamento() {
     if (itens.length === 0) return;
-    if (!selecao.pronta || !aberta) return;
+    if (!selecao.pronta || !podePedir) return;
     setErro(null);
     setCartaoAberto(false);
     setMetodo(online ? "pix" : naEntrega.formas[0]);
@@ -398,6 +405,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
       entrega: selecao.modo === "entrega" && selecao.payload ? { ...selecao.payload, taxaVista: selecao.taxa } : undefined,
       observacao: obs.trim() || undefined,
       totalVisto: totalFinal,
+      agendadoPara: marcado || undefined,
     };
     const assinatura = JSON.stringify(pedidoBase);
 
@@ -746,6 +754,8 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
 
           <div className="flex min-w-0 flex-col gap-3 lg:col-start-1 lg:row-span-2 lg:row-start-1">
 
+            {!vazio && resumo && agenda && <Agendamento agenda={agenda} aberta={aberta} valor={marcado} onChange={setMarcado} />}
+
             {/* fica montado também no pagamento: se o frete mudar, é ele que cota de novo */}
             {!vazio && entrega && (
               <EntregaSelecao
@@ -881,11 +891,11 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
                     <button
                       type="button"
                       onClick={irParaPagamento}
-                      disabled={verificandoLogin || !selecao.pronta || !aberta}
+                      disabled={verificandoLogin || !selecao.pronta || !podePedir}
                       className={botaoPagar}
                     >
-                      {!aberta
-                        ? "Loja fechada agora"
+                      {!podePedir
+                        ? agenda ? "Escolha o horário" : "Loja fechada agora"
                         : verificandoLogin
                           ? "Verificando..."
                           : !selecao.pronta
@@ -893,11 +903,11 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
                             : `Continuar · ${formatMoney(totalFinal)}`}
                     </button>
                   ) : formaNaEntrega ? (
-                    <button type="button" onClick={pedirNaEntrega} aria-busy={enviando} disabled={enviando || !selecao.pronta || !aberta || trocoInvalido || acimaDoMaximo} className={botaoPagar}>
+                    <button type="button" onClick={pedirNaEntrega} aria-busy={enviando} disabled={enviando || !selecao.pronta || !podePedir || trocoInvalido || acimaDoMaximo} className={botaoPagar}>
                       {enviando ? "Enviando..." : `Fazer pedido · ${formatMoney(totalFinal)}`}
                     </button>
                   ) : (
-                    <button type="button" onClick={pagarPixMercadoPago} aria-busy={enviando} disabled={enviando || !selecao.pronta || !aberta} className={botaoPagar}>
+                    <button type="button" onClick={pagarPixMercadoPago} aria-busy={enviando} disabled={enviando || !selecao.pronta || !podePedir} className={botaoPagar}>
                       {enviando ? "Gerando Pix..." : `Gerar Pix · ${formatMoney(totalFinal)}`}
                     </button>
                   )}

@@ -93,6 +93,8 @@ interface CorpoRequisicao {
   cupom?: { id: string; desconto: number; codigo?: string } | null;
   // total que o cliente viu: nada é cobrado por um valor diferente
   totalVisto?: number;
+  // horário marcado (ISO); o banco confere se a loja aceita
+  agendadoPara?: string;
 }
 
 const limpar = (s: string | undefined, max: number) => (s ?? "").replace(/\s+/g, " ").trim().slice(0, max);
@@ -212,6 +214,9 @@ export async function POST(request: Request) {
     opcoes: Array.isArray(i.opcoes) ? i.opcoes.map((o) => ({ opcao_id: o.opcao_id, quantidade: o.quantidade ?? 1 })) : [],
   }));
 
+  const quando = typeof corpo.agendadoPara === "string" ? new Date(corpo.agendadoPara) : null;
+  if (quando && Number.isNaN(quando.getTime())) return NextResponse.json({ error: "Horário inválido." }, { status: 400 });
+
   // ---- retirada (fluxo de sempre) ou entrega ----
   let pedidoId: string | null = null;
   let erroPedido: { message: string } | null = null;
@@ -254,7 +259,8 @@ export async function POST(request: Request) {
     };
     taxaEntregaCentavos = Math.round(cotacao.taxa * 100);
 
-    const r = await createServiceRoleClient().rpc("criar_pedido_entrega", {
+    const r = await createServiceRoleClient().rpc(quando ? "criar_pedido_agendado" : "criar_pedido_entrega", {
+      ...(quando && { p_quando: quando.toISOString() }),
       p_cliente_id: user.id,
       p_loja_id: loja.id,
       p_itens: itensRpc,
@@ -273,6 +279,10 @@ export async function POST(request: Request) {
       if (nova && nova.ok) return NextResponse.json({ error: "Não foi possível fechar a entrega agora. Tente de novo." }, { status: 422 });
       return NextResponse.json({ error: nova ? nova.mensagem : "A entrega desta loja mudou. Refaça o pedido." }, { status: 422 });
     }
+    pedidoId = r.data;
+    erroPedido = r.error;
+  } else if (quando) {
+    const r = await createServiceRoleClient().rpc("criar_pedido_agendado", { p_cliente_id: user.id, p_loja_id: loja.id, p_itens: itensRpc, p_gateway: GATEWAY, p_metodo: metodoOnline, p_quando: quando.toISOString() });
     pedidoId = r.data;
     erroPedido = r.error;
   } else {

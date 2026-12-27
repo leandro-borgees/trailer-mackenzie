@@ -19,7 +19,7 @@ import { AvisoEstoquePedidos } from "@/components/admin/estoque/AvisoEstoquePedi
 import { ChannelLogo, OrigemBadge } from "@/components/admin/mesaviva/origem-badge";
 import { COR_SITUACAO, FUNDO_SITUACAO, SearchBox } from "@/components/admin/mesaviva/shared";
 import { useGestao } from "@/components/admin/mesaviva/gestao-context";
-import { duracao, formatHora, formatMoney, formatNomeItemPedido } from "@/lib/format";
+import { duracao, formatDataHora, formatHora, formatMoney, formatNomeItemPedido } from "@/lib/format";
 import { dataSP } from "@/lib/fuso";
 import { cn } from "@/lib/cn";
 import { marcarRolagem } from "@/lib/rolagem";
@@ -63,6 +63,9 @@ const COLUNAS: { id: Coluna; titulo: string; icone: LucideIcon; cor: string; sel
 const tempoCurto = (iso: string, agora: number) => formatarDecorrido(iso, agora).replace(/^há /, "");
 
 /** "Novo" = ainda não aberto neste aparelho. Só visual: não aceita nem muda o pedido. */
+// agendado pra outro dia precisa mostrar a data
+const quandoAgendado = (iso: string) => (new Date(iso).toDateString() === new Date().toDateString() ? formatHora(iso) : formatDataHora(iso));
+
 function useNaoVistos(lojaSlug: string, pedidos: PedidoAdmin[]) {
   const chave = `trailler:pedidos-vistos:${lojaSlug}`;
   const [vistos, setVistos] = useState<Set<string> | null>(null);
@@ -613,7 +616,7 @@ export function AdminPedidosView({
             {conta && <span className="max-w-full truncate rounded-md bg-coluna px-1.5 text-xs font-bold" title={`Conta: ${conta}`}>{conta}</span>}
             {sla && (
               <span className={cn("ml-auto rounded-full text-xs font-bold", atrasado ? cn("px-2 py-0.5 font-extrabold", FUNDO_SITUACAO.erro) : sla.tom === "atencao" ? "text-sit-preparo" : "text-admin-muted-foreground")}>
-                {!atrasado && p.origem_dados?.agendado_para ? `Agendado ${formatHora(p.origem_dados.agendado_para)}` : sla.texto.replace(" restantes", " de prazo")}
+                {!atrasado && p.origem_dados?.agendado_para ? `Agendado ${quandoAgendado(p.origem_dados.agendado_para)}` : sla.texto.replace(" restantes", " de prazo")}
               </span>
             )}
             {novo && <span className="rounded-full bg-acao-suave px-2 text-xs font-extrabold text-acao">Novo</span>}

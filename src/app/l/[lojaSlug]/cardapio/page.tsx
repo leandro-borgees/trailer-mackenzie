@@ -13,6 +13,7 @@ import { viewportCliente } from "@/components/cliente/viewport";
 import { getAvaliacoesPublicas } from "@/lib/avaliacoes/dados";
 import { getMidiaLoja } from "@/lib/loja/midia";
 import { getProgresso } from "@/lib/fidelidade/progresso";
+import { getAgenda } from "@/lib/agendamento/dados";
 import { normalizarFaixas } from "@/lib/entrega/faixas";
 import { textosDaEntrega } from "@/lib/entrega/resumo";
 import { CardapioClient } from "./CardapioClient";
@@ -52,6 +53,7 @@ export default async function Cardapio({ params }: { params: Promise<{ lojaSlug:
       : { ...textosDaEntrega(faixas, cfgEntrega!.pedido_minimo_entrega), acrescimoMin: cfgEntrega!.entrega_acrescimo_min };
 
   const fidelidade = await getProgresso(loja.id, perfil?.id ?? null);
+  const agenda = !!(await getAgenda(loja.id));
   const e = dados?.endereco;
   const enderecoResumo = e?.logradouro
     ? [[e.logradouro, e.numero].filter(Boolean).join(", "), e.bairro, e.cidade].filter(Boolean).join(" · ")
@@ -65,6 +67,7 @@ export default async function Cardapio({ params }: { params: Promise<{ lojaSlug:
       produtos={produtos}
       nome={perfil?.nome ?? null}
       aberta={lojaAberta}
+      agenda={agenda}
       proximoHorario={proximoHorario}
       tempoPreparo={tempoPreparo}
       enderecoResumo={enderecoResumo}

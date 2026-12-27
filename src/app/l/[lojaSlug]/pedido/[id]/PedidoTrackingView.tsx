@@ -16,7 +16,7 @@ import { IconePagamento } from "@/components/cliente/IconePagamento";
 import { ChannelLogo } from "@/components/admin/mesaviva/origem-badge";
 import { COR_SITUACAO, situacaoDoPedido } from "@/components/cliente/situacao";
 import { Timeline, formatarJanelaHorario } from "@/components/ui/Timeline";
-import { formatMoney, formatNomeItemPedido } from "@/lib/format";
+import { formatDataHora, formatMoney, formatNomeItemPedido } from "@/lib/format";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 import { createClient } from "@/lib/supabase/client";
 import { useLoja } from "@/lib/loja/loja-context";
@@ -201,6 +201,9 @@ export function PedidoTrackingView({
                 <span key={frase} className="mv-troca block">{frase}</span>
               </h2>
               <p className={cn("mt-3 w-fit rounded-md px-2.5 py-1 text-[0.75rem] font-extrabold", cor.selo)}>{rotulo}</p>
+              {pedido.origem_dados?.agendado_para && (
+                <p className="mt-2 text-[0.95rem] font-extrabold">Agendado para {formatDataHora(pedido.origem_dados.agendado_para)}</p>
+              )}
               {previsao && (
                 <p className="mt-3">
                   <span className="block text-[0.85rem] font-bold text-ink-soft">{entrega ? "Fica pronto para sair entre " : "Fica pronto entre "}</span>

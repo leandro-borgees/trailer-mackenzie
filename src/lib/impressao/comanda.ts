@@ -44,10 +44,11 @@ export function montarComandaHtml(pedido: PedidoAdmin, nomeLoja: string, config:
       ? (metodoLabel[pedido.pagamento_metodo] ?? pedido.pagamento_metodo)
       : pedido.pagamento_gateway;
   // a cozinha pode montar pedidos de várias lojas: a conta de origem vai em destaque
+  const agendado = dados?.agendado_para ? `<div><b>AGENDADO PARA ${formatDataHora(dados.agendado_para)}</b></div>` : "";
   const contaOrigem = externo && pedido.origem_nome ? `<div><b>Conta: ${escaparHtml(pedido.origem_nome)} (${canal})</b></div>` : "";
   const pendenteEstoque = pedido.estoque_pendente ? `<div><b>ESTOQUE PENDENTE: ${escaparHtml(pedido.estoque_pendente.join(", "))}</b></div>` : "";
   const descoberto = pedido.sem_cobertura ? `<div><b>SEM COBERTURA: ${escaparHtml(pedido.sem_cobertura.join(", "))}</b></div>` : "";
-  const tipoEntrega = descoberto + pendenteEstoque + contaOrigem + (pedido.canal === "whatsapp" ? "<div><b>PEDIDO PELO WHATSAPP</b></div>" : "") + (externo && dados?.tipo === "entrega" ? `<div><b>ENTREGA (${canal})</b></div>` : externo ? `<div><b>RETIRADA (${canal})</b></div>` : "");
+  const tipoEntrega = agendado + descoberto + pendenteEstoque + contaOrigem + (pedido.canal === "whatsapp" ? "<div><b>PEDIDO PELO WHATSAPP</b></div>" : "") + (externo && dados?.tipo === "entrega" ? `<div><b>ENTREGA (${canal})</b></div>` : externo ? `<div><b>RETIRADA (${canal})</b></div>` : "");
   const endereco = externo && dados?.tipo === "entrega" && dados.endereco ? `<div>End: ${escaparHtml(dados.endereco)}</div>` : "";
   const propria = ehEntregaPropria(pedido) && pedido.endereco_entrega;
   const blocoEntrega = propria

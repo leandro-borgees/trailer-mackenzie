@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getProduto } from "@/lib/data/produtos";
 import { getLojaPorSlug } from "@/lib/data/lojas";
 import { getLojaAberta } from "@/lib/data/loja-config";
+import { getAgenda } from "@/lib/agendamento/dados";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 import { viewportCliente } from "@/components/cliente/viewport";
 import { ProdutoClient } from "./ProdutoClient";
@@ -17,7 +18,8 @@ export default async function ProdutoPage({ params }: { params: Promise<{ lojaSl
   const produto = await getProduto(id, loja.id, { paraCliente: true });
   if (!produto) notFound();
 
-  const aberta = isSupabaseConfigured || modoDemo ? await getLojaAberta(loja.id) : true;
+  // com agendamento, dá pra montar o pedido com a loja fechada
+  const aberta = isSupabaseConfigured || modoDemo ? (await getLojaAberta(loja.id)) || !!(await getAgenda(loja.id)) : true;
 
   return <ProdutoClient produto={produto} aberta={aberta} />;
 }

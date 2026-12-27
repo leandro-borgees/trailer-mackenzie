@@ -38,6 +38,7 @@ import {
 import type { ConfigEntregaAdmin, LojaDadosPublicos } from "@/lib/data/loja-config";
 import { EntregaPanel } from "./EntregaPanel";
 import { PagarNaEntregaPanel } from "./PagarNaEntregaPanel";
+import { AgendamentoPanel } from "./AgendamentoPanel";
 import { MidiaLoja } from "./MidiaLoja";
 import type { MidiaLoja as Midia } from "@/lib/loja/midia";
 import { NOMES_DIAS, validarHorario, type DiaHorario } from "@/lib/loja/horario";
@@ -375,6 +376,7 @@ export function LojaBrandingView({
         <div hidden={aba !== "entrega"} className="space-y-4">
           <EntregaPanel lojaId={lojaId} inicial={entregaInicial} />
           <PagarNaEntregaPanel lojaId={lojaId} />
+          <AgendamentoPanel lojaId={lojaId} />
         </div>
 
         <div hidden={aba !== "aparencia"} className="space-y-4">

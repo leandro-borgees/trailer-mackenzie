@@ -7,6 +7,7 @@ import { getConfiguracaoPagamentoPublica, lojaRecebePagamento } from "@/lib/paga
 import { getLojaPorSlug } from "@/lib/data/lojas";
 import { lerConfigEntrega } from "@/lib/entrega/cotar";
 import { getLojaAberta, getLojaDados, getTempoPreparoMinutos } from "@/lib/data/loja-config";
+import { getAgenda } from "@/lib/agendamento/dados";
 import { viewportCliente } from "@/components/cliente/viewport";
 import { botaoPrincipal } from "@/components/cliente/botoes";
 import { PagamentoClient } from "./PagamentoClient";
@@ -62,8 +63,11 @@ export default async function Pagamento({ params }: { params: Promise<{ lojaSlug
   const e = dados?.endereco;
   const retirada = e?.logradouro ? [[e.logradouro, e.numero].filter(Boolean).join(", "), e.bairro, e.cidade].filter(Boolean).join(" · ") : null;
 
+  const agenda = await getAgenda(loja.id);
+
   return (
     <PagamentoClient
+      agenda={agenda}
       aberta={aberta}
       enderecoRetirada={retirada}
       tempoPreparo={tempoPreparo}

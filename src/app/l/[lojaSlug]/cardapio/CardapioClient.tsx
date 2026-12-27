@@ -43,6 +43,8 @@ interface CardapioClientProps {
   produtos: Produto[];
   nome: string | null;
   aberta: boolean;
+  /** loja fechada ainda aceita pedido agendado */
+  agenda?: boolean;
   proximoHorario?: string | null;
   tempoPreparo: number;
   enderecoResumo?: string | null;
@@ -57,6 +59,7 @@ interface CardapioClientProps {
 export function CardapioClient({
   produtos,
   aberta,
+  agenda = false,
   proximoHorario,
   tempoPreparo,
   enderecoResumo,
@@ -228,7 +231,7 @@ export function CardapioClient({
 
       {!aberta && (
         <p role="status" className="mt-3 bg-sit-erro-suave px-4 py-3 text-center text-[0.85rem] font-bold text-sit-erro">
-          Estamos fechados agora. {proximoHorario}
+          Estamos fechados agora. {agenda ? "Você já pode agendar o seu pedido." : proximoHorario}
         </p>
       )}
       {!recebePagamento && (
@@ -293,7 +296,7 @@ export function CardapioClient({
                 <h2 className="mb-3 font-display text-[1.25rem]">{s.categoria}</h2>
                 <div className={cn("grid gap-2.5 md:grid-cols-3 md:gap-4", comFotos && "mv-duas grid-cols-2")}>
                   {s.itens.map((p, j) => (
-                    <ProdutoCard key={p.id} ordem={j} produto={p} aberta={aberta} prioridade={i === 0 && j < 2} onAbrir={abrir} comFotos={comFotos} largo={s.itens.length === 1} />
+                    <ProdutoCard key={p.id} ordem={j} produto={p} aberta={aberta || agenda} prioridade={i === 0 && j < 2} onAbrir={abrir} comFotos={comFotos} largo={s.itens.length === 1} />
                   ))}
                 </div>
               </section>
@@ -315,12 +318,12 @@ export function CardapioClient({
           <FeitoComTeiFood className="pt-10" />
         </div>
 
-        <CarrinhoLateral aberta={aberta} />
+        <CarrinhoLateral aberta={aberta || agenda} />
       </div>
 
       <CarrinhoFlutuante />
 
-      {emJanela && <JanelaProduto produto={emJanela} aberta={aberta} fotoVolta onFechar={fecharProduto} />}
+      {emJanela && <JanelaProduto produto={emJanela} aberta={aberta || agenda} fotoVolta onFechar={fecharProduto} />}
     </LojaShell>
   );
 }
