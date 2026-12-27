@@ -49,10 +49,8 @@ export function SiteHeader() {
 
   return (
     <>
-    <header
-      className="mv-navy bg-mv-topo fixed inset-x-0 top-0 z-40"
-    >
-      <div className="mx-auto flex h-[72px] max-w-[1120px] items-center justify-between gap-2 px-4 sm:px-6">
+    <header className="mv-navy fixed inset-x-0 top-0 z-40 px-3 pt-3">
+      <div className="mx-auto flex h-[60px] max-w-[1120px] items-center justify-between gap-2 rounded-full border border-admin-border bg-admin-card/95 pr-2 pl-4 shadow-site sm:pl-6">
         <Logo />
         <nav className="hidden items-center gap-1 md:flex" aria-label="Seções">
           {anchors.map((a) => (
@@ -72,7 +70,7 @@ export function SiteHeader() {
     </header>
       {/* fora do <header>: o backdrop-blur dele viraria o bloco de referência do `fixed` */}
       {open && (
-        <div className="fixed inset-x-0 top-[72px] bottom-0 z-30 overflow-y-auto bg-admin-card px-4 pt-4 pb-8 md:hidden">
+        <div className="fixed inset-x-0 top-0 bottom-0 z-30 overflow-y-auto bg-admin-card px-4 pt-[84px] pb-8 md:hidden">
           <nav className="grid gap-1" aria-label="Menu">
             {anchors.map((a) => (
               <a key={a.href} href={a.href} onClick={() => setOpen(false)} className="flex min-h-14 items-center border-b border-admin-border text-xl font-extrabold text-admin-foreground no-underline">

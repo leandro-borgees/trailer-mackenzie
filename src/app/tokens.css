@@ -5,6 +5,8 @@
 
 :root {
   --mv-fundo: #fafbfd;
+  --mv-palco: #f7f4ed; /* fundo do site de venda: a mesma cor das ilustrações 3D */
+  --mv-palco-2: #efeae0;
   --mv-coluna: #f6f8fb; /* fundo de coluna do quadro e de blocos neutros */
   --mv-superficie: #ffffff;
   --mv-superficie-2: #f6f8fb;
@@ -92,6 +94,8 @@
   --color-navy: var(--mv-navy);
   --color-navy-2: var(--mv-navy-2);
   --color-coluna: var(--mv-coluna);
+  --color-palco: var(--mv-palco);
+  --color-palco-2: var(--mv-palco-2);
   --color-grafite: var(--mv-grafite);
   --color-destaque: var(--mv-destaque);
   --color-destaque-solido: var(--mv-destaque-solido);
