@@ -18,7 +18,13 @@ import { assistenteLigado } from "@/lib/assistente/acesso";
 
 // atalho instalado a partir do painel abre o painel, não o cardápio
 export async function generateMetadata({ params }: { params: Promise<{ lojaSlug: string }> }) {
-  return { manifest: `/l/${(await params).lojaSlug}/manifest.webmanifest?app=painel` };
+  const { lojaSlug } = await params;
+  const loja = await getLojaPorSlug(lojaSlug);
+  return {
+    manifest: `/l/${lojaSlug}/manifest.webmanifest?app=painel`,
+    // no iPhone o nome do atalho vem daqui
+    appleWebApp: { capable: true, statusBarStyle: "black-translucent" as const, title: `Painel ${loja?.nome ?? "TeiFood"}` },
+  };
 }
 
 export default async function GestaoLayout({

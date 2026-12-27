@@ -17,6 +17,7 @@ import { formatMoney, formatNomeItemPedido } from "@/lib/format";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 import { createClient } from "@/lib/supabase/client";
 import { useLoja } from "@/lib/loja/loja-context";
+import { ConviteInstalar } from "@/components/app/ConviteInstalar";
 import { linkWhatsapp } from "@/lib/loja/whatsapp-link";
 import { cn } from "@/lib/cn";
 import type { PedidoComItens, StatusPedido } from "@/lib/types";
@@ -51,7 +52,7 @@ export function PedidoTrackingView({
   retirada?: DadosRetirada;
 }) {
   const searchParams = useSearchParams();
-  const { href } = useLoja();
+  const { href, loja } = useLoja();
   const [pedido, setPedido] = useState(pedidoInicial);
   const recemFeito = searchParams.get("novo") === "1";
   useCarrinhoPago(pedido as typeof pedido & { estoque_pendente_em?: string | null });
@@ -148,6 +149,8 @@ export function PedidoTrackingView({
             ✓ Pedido {aguardandoAceite ? "enviado" : "confirmado"}! Total de {formatMoney(pedido.valor_total)}.
           </p>
         )}
+
+        {!cancelado && pedido.status !== "aguardando_pagamento" && <ConviteInstalar chave={loja.slug} className="mx-4 mb-3 lg:mx-6" />}
 
         <div className="flex flex-col gap-3 px-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 lg:px-6">
           <div className="flex min-w-0 flex-col gap-3">

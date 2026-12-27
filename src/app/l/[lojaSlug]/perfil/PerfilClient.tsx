@@ -13,6 +13,7 @@ import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 import { ativarNotificacoesCardapio, desativarNotificacoesCardapio } from "@/lib/push/push-client";
 import { cn } from "@/lib/cn";
 import { useLoja } from "@/lib/loja/loja-context";
+import { ConviteInstalar } from "@/components/app/ConviteInstalar";
 import type { Perfil } from "@/lib/types";
 import { CartaoFidelidade } from "@/components/cliente/CartaoFidelidade";
 import type { Progresso } from "@/lib/fidelidade/progresso";
@@ -106,6 +107,8 @@ export function PerfilClient({
               <Toggle on={notificacoes} onToggle={alternarNotificacoes} label="Ativar/desativar novidades" />
             </div>
             {erroNotificacoes && <p role="alert" className="mt-2 text-[0.8rem] text-sit-erro">{erroNotificacoes}</p>}
+
+            <ConviteInstalar chave={loja.slug} fixo className="mt-4" />
 
             <div className="mt-4 flex flex-wrap gap-2">
               {isAdminDaLoja && (
