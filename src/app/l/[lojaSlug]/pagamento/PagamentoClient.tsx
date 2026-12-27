@@ -85,7 +85,10 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
   const [cupomFidelidade, setCupom] = useState<Cupom | null>(null);
   // o código digitado toma o lugar do cupom de fidelidade: é um cupom por pedido
   const [cupomCodigo, setCupomCodigo] = useState<Cupom | null>(null);
-  const cupom = cupomCodigo ?? cupomFidelidade;
+  // saldo de cashback: usar ele toma o lugar do cupom (um desconto por pedido)
+  const [saldo, setSaldo] = useState(0);
+  const [usarSaldo, setUsarSaldo] = useState(false);
+  const cupom: Cupom | null = usarSaldo && saldo > 0 ? { id: "cashback", tipo: "cashback", valor: saldo, minimo: 0, expira_em: "2099-01-01" } : (cupomCodigo ?? cupomFidelidade);
   // o banco disse um desconto diferente: vale o dele, enquanto o carrinho não mudar
   const [corrigido, setCorrigido] = useState<{ chave: string; desconto: number } | null>(null);
   const chaveTotal = `${total}|${selecao.taxa}|${cupom?.id ?? ""}`;
@@ -101,6 +104,16 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
     createClient()
       .rpc("cupom_disponivel", { p_loja_id: lojaId })
       .then(({ data }) => setCupom(data ? { ...(data as Cupom), valor: Number((data as Cupom).valor), minimo: Number((data as Cupom).minimo) } : null));
+  }, [lojaId]);
+  useEffect(() => {
+    if (!isSupabaseConfigured) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- demonstração: saldo fictício
+      setSaldo(6.5);
+      return;
+    }
+    createClient()
+      .rpc("cashback_saldo", { p_loja_id: lojaId })
+      .then(({ data }) => setSaldo(Number(data) || 0));
   }, [lojaId]);
   const calculado = cupom
     ? descontoDoCupom(
@@ -622,7 +635,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
       )}
       {desconto > 0 && (
         <p className="flex justify-between pb-2 text-[0.9rem] font-extrabold text-sit-pronto">
-          <span>{cupom?.codigo ? `Cupom ${cupom.codigo}` : "Seu cupom"}</span>
+          <span>{cupom?.tipo === "cashback" ? "Seu cashback" : cupom?.codigo ? `Cupom ${cupom.codigo}` : "Seu cupom"}</span>
           <span>-{formatMoney(desconto)}</span>
         </p>
       )}
@@ -648,7 +661,13 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
           />
         </label>
       )}
-      {resumo && <CampoCupom lojaId={lojaId} aplicado={cupomCodigo} onChange={setCupomCodigo} />}
+      {resumo && saldo > 0 && (
+        <label className="flex min-h-11 items-center gap-2.5 text-[0.9rem] font-extrabold">
+          <input type="checkbox" className="size-5 accent-(--mv-acao)" checked={usarSaldo} onChange={(e) => setUsarSaldo(e.target.checked)} />
+          Usar meu cashback ({formatMoney(saldo)})
+        </label>
+      )}
+      {resumo && !usarSaldo && <CampoCupom lojaId={lojaId} aplicado={cupomCodigo} onChange={setCupomCodigo} />}
       <p className="flex justify-between text-[1.15rem] font-extrabold">
         <span>Total</span>
         <span key={totalFinal} className="mv-troca">{formatMoney(totalFinal)}</span>

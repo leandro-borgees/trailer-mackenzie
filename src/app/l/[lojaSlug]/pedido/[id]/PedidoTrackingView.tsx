@@ -302,7 +302,7 @@ export function PedidoTrackingView({
               )}
               {Number(pedido.cupom_desconto ?? 0) > 0 && (
                 <div className={linha}>
-                  <span>Cupom</span>
+                  <span>Desconto</span>
                   <span className="flex-none">-{formatMoney(Number(pedido.cupom_desconto))}</span>
                 </div>
               )}

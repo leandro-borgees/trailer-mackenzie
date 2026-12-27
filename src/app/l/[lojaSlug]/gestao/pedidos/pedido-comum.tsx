@@ -265,7 +265,7 @@ export function DetalhePedidoCorpo({
         <Linha rotulo="Subtotal" valor={formatMoney(subtotal)} />
         {(externo || entregaPropria) && taxaEntrega > 0 && <Linha rotulo="Taxa de entrega" valor={formatMoney(taxaEntrega)} />}
         {Number(dados?.desconto?.valor ?? 0) > 0 && <Linha rotulo="Desconto no caixa" valor={`-${formatMoney(Number(dados!.desconto!.valor))}`} />}
-        {Number(pedido.cupom_desconto ?? 0) > 0 && <Linha rotulo="Cupom de fidelidade" valor={`-${formatMoney(Number(pedido.cupom_desconto))}`} />}
+        {Number(pedido.cupom_desconto ?? 0) > 0 && <Linha rotulo="Cupom ou cashback" valor={`-${formatMoney(Number(pedido.cupom_desconto))}`} />}
         {externo && taxaServico > 0 && <Linha rotulo="Taxa de serviço" valor={formatMoney(taxaServico)} />}
         {externo && outrasTaxas.filter(([, v]) => v > 0).map(([rotulo, v]) => <Linha key={rotulo} rotulo={rotulo} valor={formatMoney(v)} />)}
         {externo && dados?.cupom && <p className="font-semibold">{textoCupom(dados.cupom)}</p>}

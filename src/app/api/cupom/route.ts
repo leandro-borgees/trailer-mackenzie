@@ -27,7 +27,8 @@ export async function GET(request: Request) {
   const consultas = await Promise.all(
     (data ?? []).map((c) => service.rpc("cupom_codigo_consultar", { p_loja_id: lojaId, p_codigo: c.codigo, p_cliente_id: user?.id ?? "00000000-0000-0000-0000-000000000000" })),
   );
-  return NextResponse.json({ cupons: consultas.map((r) => r.data as Consulta | null).filter((d): d is Consulta => !!d && !d.erro).map(paraOSite) });
+  const { data: regra } = await service.from("cashback_regras").select("percentual").eq("loja_id", lojaId).eq("ativa", true).maybeSingle();
+  return NextResponse.json({ cashback: regra ? Number(regra.percentual) : null, cupons: consultas.map((r) => r.data as Consulta | null).filter((d): d is Consulta => !!d && !d.erro).map(paraOSite) });
 }
 
 /** Prévia do cupom com código. O desconto de verdade é calculado no banco, ao criar o pedido. */

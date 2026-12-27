@@ -36,3 +36,12 @@ describe("frete grátis e brinde", () => {
     expect(descontoDoCupom({ ...base, tipo: "brinde", produtoId: "a", minimo: 0 }, linhas, 64, 0)).toBe(0);
   });
 });
+
+describe("cashback", () => {
+  it("abate o saldo de qualquer produto, nunca do frete, e nunca zera o pedido", () => {
+    const saldo = { id: "cashback", tipo: "cashback" as const, valor: 50, minimo: 0, expira_em: "2099-01-01" };
+    const promo = [{ preco: 30, emPromocao: true, quantidade: 1 }];
+    expect(descontoDoCupom(saldo, promo, 38, 8)).toBe(30);
+    expect(descontoDoCupom(saldo, promo, 30, 0)).toBe(29);
+  });
+});

@@ -98,7 +98,7 @@ function Pedido({ pedido: p }: { pedido: PedidoComItens }) {
       )}
       {Number(p.cupom_desconto ?? 0) > 0 && (
         <span className="flex justify-between gap-3 border-b border-line py-2.5 text-[0.9rem]">
-          <span>Cupom</span>
+          <span>Desconto</span>
           <span>-{formatMoney(Number(p.cupom_desconto))}</span>
         </span>
       )}

@@ -11,21 +11,35 @@ import { modoDemo } from "@/lib/mock/demo/modo";
 export function CuponsVitrine({ lojaId }: { lojaId: string }) {
   const [cupons, setCupons] = useState<Cupom[]>([]);
   const [pego, setPego] = useState("");
+  const [cashback, setCashback] = useState<number | null>(null);
 
   useEffect(() => {
     try {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- lê o aparelho depois da hidratação
       setPego(sessionStorage.getItem(`cupom-codigo:${lojaId}`) ?? "");
     } catch {}
-    if (modoDemo) return setCupons([{ id: "demo-frete", codigo: "FRETEGRATIS", tipo: "frete", valor: 0, minimo: 40, expira_em: "2099-01-01" }]);
+    if (modoDemo) {
+      setCashback(5);
+      return setCupons([{ id: "demo-frete", codigo: "FRETEGRATIS", tipo: "frete", valor: 0, minimo: 40, expira_em: "2099-01-01" }]);
+    }
     fetch(`/api/cupom?lojaId=${lojaId}`)
-      .then(async (r) => (r.ok ? setCupons((await r.json()).cupons ?? []) : undefined))
+      .then(async (r) => {
+        if (!r.ok) return;
+        const d = await r.json();
+        setCupons(d.cupons ?? []);
+        setCashback(d.cashback ?? null);
+      })
       .catch(() => {});
   }, [lojaId]);
 
-  if (cupons.length === 0) return null;
+  if (cupons.length === 0 && !cashback) return null;
   return (
     <ul aria-label="Cupons" className="flex gap-2 overflow-x-auto px-4 pt-3">
+      {cashback && (
+        <li className="flex min-h-14 flex-none items-center rounded-mv border-2 border-mostarda bg-mostarda/15 px-3 text-[0.9rem] font-extrabold">
+          {String(cashback).replace(".", ",")}% de volta em cashback
+        </li>
+      )}
       {cupons.map((c) => (
         <li key={c.id} className="flex-none">
           <button
