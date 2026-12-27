@@ -24,7 +24,7 @@ As chamadas contam como teste das permissões; o painel da Meta pode levar até 
 | Escolher conta e Página | ads_read lists ad accounts, pages_show_list lists Pages |
 | Preencher e criar pausado | ads_management creates campaign, ad set and ad, all PAUSED |
 | Mostrar no Gerenciador de Anúncios | The same objects in Ads Manager |
-| Ativar, ler o aviso, confirmar | Nothing runs without explicit confirmation of the maximum spend |
+| Ativar e ler o aviso (pode clicar em Voltar, sem gastar) | Nothing runs without explicit confirmation of the maximum spend |
 | Resultado | ads_read shows spend, reach and clicks |
 | Pausar e Desconectar | The owner can pause and disconnect at any time |
 
@@ -35,14 +35,14 @@ As chamadas contam como teste das permissões; o painel da Meta pode levar até 
 
 **pages_show_list** — Used to list the Pages the owner manages, so they choose which Page the ad is published under.
 
-**pages_read_engagement** — Used to read the name of the chosen Page and use it as the identity of the ad.
+**pages_read_engagement** — Used to read the chosen Page and use it as the identity of the ad. *(Provisório: no 1º teste, ver se o anúncio é criado sem ela; se for, tirar da configuração e do rascunho.)*
 
 **Instruções pro analista** — 1) Sign in at https://teifood.com.br/mesaviva/entrar with the test account. 2) Open Marketing > Anúncios. 3) Connect an ad account. 4) Choose ad account and Page. 5) Create the ad (paused). 6) Activate (confirmation shows the maximum spend), pause, disconnect.
 
 Conta de teste do analista: só na `loja-teste`; a senha é você que digita no formulário.
 
 ## 5. Tratamento de dados (conferir antes de marcar)
-- Guardamos: token de acesso, id e nome da conta e da Página, ids das campanhas. Sem dados de quem vê o anúncio.
+- Guardamos: token de acesso, id e nome da conta e da Página, ids das campanhas (estes ficam mesmo após Desconectar, até pedido de exclusão). Sem dados de quem vê o anúncio.
 - Onde: Supabase (banco) e Vercel (servidor), operadores nossos. Sem venda nem compartilhamento pra publicidade.
 - Exclusão: botão Desconectar e https://teifood.com.br/empresa/exclusao-de-dados
 
