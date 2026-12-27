@@ -91,10 +91,9 @@ export async function POST(request: Request) {
       const fuso = fusoDaLoja(config.data?.endereco_uf);
       const hoje = diaNoFuso(new Date(), fuso);
       const dias = Array.from({ length: periodo }, (_, i) => somarDias(hoje, i - periodo + 1));
-      // uma campanha apagada direto na Meta não pode esconder as outras
-      const respostas = await Promise.allSettled(lista.map((c) => porDia(token, c.campanha_id, dias[0], hoje)));
-      const vencido = respostas.find((r) => r.status === "rejected" && tokenMorto(r.reason));
-      if (vencido?.status === "rejected") throw vencido.reason;
+      if (!conexao.conta_id) return erro("Escolha a conta de anúncios e a Página.", 409);
+      const { linhas, ausentes } = await porDia(token, conexao.conta_id, lista.map((c) => c.campanha_id), dias[0], hoje);
+      const daMeta = new Map(lista.map((c) => [c.campanha_id, c.id]));
       const pedidos = await db
         .from("pedidos")
         .select("status, valor_total, recebimento_pendente, criado_em, origem_dados")
@@ -106,10 +105,10 @@ export async function POST(request: Request) {
         ...montarMetricas({
           dias,
           anuncios: lista.map((c) => c.id),
-          meta: respostas.flatMap((r, i) => (r.status === "fulfilled" ? r.value.map((d) => ({ ...d, anuncio: lista[i].id, dia: d.date_start })) : [])),
+          meta: linhas.map((d) => ({ ...d, anuncio: daMeta.get(d.campaign_id) ?? "", dia: d.date_start })),
           pedidos: (pedidos.data ?? []).map((p) => ({ ...p, anuncio: (p.origem_dados as { anuncio_id: string }).anuncio_id, dia: diaNoFuso(p.criado_em, fuso) })),
         }),
-        incompleto: respostas.some((r) => r.status === "rejected"),
+        falhas: ausentes.map((id) => daMeta.get(id)!),
       });
     }
 
@@ -156,6 +155,7 @@ export async function POST(request: Request) {
     return erro("Ação desconhecida.");
   } catch (e) {
     console.error("[anuncios]", e instanceof Error ? e.message : e);
+    if (tokenMorto(e)) return erro("A conexão com a Meta venceu. Toque em Desconectar e conecte de novo.", 409);
     return erro(e instanceof ErroAds ? e.message : "Não deu certo agora. Tente de novo.", e instanceof ErroAds ? 409 : 500);
   }
 }

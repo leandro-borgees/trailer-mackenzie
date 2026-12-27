@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { campanha, conjunto, criativo, tokenLongo, validarAnuncio, totalMaximo } from "./meta";
+import { campanha, conjunto, criativo, porDia, tokenLongo, validarAnuncio, totalMaximo } from "./meta";
 
 const base = { nome: "X-burger", texto: "Peça agora", orcamentoDia: 10, dias: 5, raioKm: 3, lat: -23.5, lng: -46.7, link: "https://teifood.com.br/l/a/cardapio", imagem: "https://x.co/a.jpg" };
 
@@ -57,5 +57,29 @@ describe("anúncio que procura pedidos", () => {
     expect(campanha("x", "999").objective).toBe("OUTCOME_SALES");
     expect(p.optimization_goal).toBe("OFFSITE_CONVERSIONS");
     expect(p.promoted_object).toEqual({ pixel_id: "999", custom_event_type: "PURCHASE" });
+  });
+});
+
+describe("números por dia", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("uma consulta pra todas as campanhas, seguindo as páginas, e diz quais a conta não tem", async () => {
+    const chamadas: string[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+      chamadas.push(url);
+      if (url.includes("/campaigns")) return Response.json({ data: [{ id: "1" }] });
+      return Response.json(url.includes("after=p2") ? { data: [{ campaign_id: "1", date_start: "2026-12-02" }] } : { data: [{ campaign_id: "1", date_start: "2026-12-01" }], paging: { cursors: { after: "p2" }, next: "x" } });
+    }));
+    const r = await porDia("t", "act_9", ["1", "2"], "2026-12-01", "2026-12-02");
+    expect(r.linhas.map((l) => l.date_start)).toEqual(["2026-12-01", "2026-12-02"]);
+    expect(r.ausentes).toEqual(["2"]);
+    expect(chamadas).toHaveLength(3);
+    expect(chamadas.every((u) => u.includes("/act_9/"))).toBe(true);
+  });
+  it("sem campanha não chama a Meta", async () => {
+    const f = vi.fn();
+    vi.stubGlobal("fetch", f);
+    expect(await porDia("t", "9", [], "2026-12-01", "2026-12-02")).toEqual({ linhas: [], ausentes: [] });
+    expect(f).not.toHaveBeenCalled();
   });
 });

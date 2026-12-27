@@ -32,6 +32,9 @@ describe("métricas dos anúncios", () => {
     expect(m.porAnuncio.b.pedidos).toBe(0);
     expect(m.total).toEqual({ gasto: 35.3, exibicoes: 1600, cliques: 25, pedidos: 1, vendas: 40.4 });
   });
+  it("sem gasto não diz que o pedido saiu de graça", () => {
+    expect(indices({ gasto: 0, exibicoes: 0, cliques: 0, pedidos: 1, vendas: 45 }).porPedido).toBeNull();
+  });
   it("calcula os índices e não divide por zero", () => {
     expect(indices({ gasto: 50, exibicoes: 2000, cliques: 100, pedidos: 4, vendas: 300 })).toEqual({ ctr: 0.05, cpc: 0.5, porPedido: 12.5, retorno: 6 });
     expect(indices({ gasto: 0, exibicoes: 0, cliques: 0, pedidos: 0, vendas: 0 })).toEqual({ ctr: null, cpc: null, porPedido: null, retorno: null });

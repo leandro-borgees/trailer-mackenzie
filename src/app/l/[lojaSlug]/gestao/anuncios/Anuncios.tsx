@@ -193,6 +193,7 @@ export function Anuncios({ lojaId, lojaSlug, temPixel, appId, configId, conexao,
         <Metricas
           lojaId={lojaId}
           campanhas={campanhas}
+          podeCriar={escolhida}
           acao={(c) => (
             <Button className="h-11" variant={c.ativa ? "outline" : "default"} disabled={ocupado} onClick={() => (c.ativa ? void fazer("pausar", { campanhaId: c.id }) : ativar(c))}>
               {c.ativa ? "Pausar" : "Ativar"}
@@ -202,7 +203,7 @@ export function Anuncios({ lojaId, lojaSlug, temPixel, appId, configId, conexao,
       )}
 
       {escolhida && (
-        <form className={cartao} onSubmit={(e) => { e.preventDefault(); void criar(); }}>
+        <form id="novo-anuncio" className={`${cartao} scroll-mt-20`} onSubmit={(e) => { e.preventDefault(); void criar(); }}>
           <h2 className="font-bold">Novo anúncio</h2>
           {produtos.length === 0 && (
             <p className="text-sm font-semibold">

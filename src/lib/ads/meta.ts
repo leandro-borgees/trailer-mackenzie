@@ -145,15 +145,42 @@ export async function ativar(token: string, c: Criados, dias: number): Promise<v
 export const pausar = (token: string, campanhaId: string) => chamar(token, campanhaId, { status: "PAUSED" });
 
 export interface DiaMeta {
+  campaign_id: string;
   date_start: string;
   spend?: string;
   impressions?: string;
   inline_link_clicks?: string;
 }
 
-/** Números da campanha dia a dia. O período tem no máximo 90 dias, então cabe numa página. */
-export async function porDia(token: string, campanhaId: string, desde: string, ate: string): Promise<DiaMeta[]> {
-  const q = new URLSearchParams({ fields: "spend,impressions,inline_link_clicks", time_increment: "1", time_range: JSON.stringify({ since: desde, until: ate }), limit: "100" });
-  const r = await chamar<{ data?: DiaMeta[] }>(token, `${campanhaId}/insights?${q}`);
-  return r.data ?? [];
+async function todasAsPaginas<T>(token: string, caminho: string, parametros: Record<string, string>): Promise<T[]> {
+  const itens: T[] = [];
+  let after = "";
+  do {
+    const q = new URLSearchParams({ ...parametros, limit: "500", ...(after && { after }) });
+    const r = await chamar<{ data?: T[]; paging?: { cursors?: { after?: string }; next?: string } }>(token, `${caminho}?${q}`);
+    itens.push(...(r.data ?? []));
+    after = (r.paging?.next && r.paging.cursors?.after) || "";
+  } while (after);
+  return itens;
+}
+
+/**
+ * Números dia a dia das campanhas, numa consulta só pela conta: a Meta limita as chamadas por hora,
+ * e estourar o limite atrapalharia até o "Pausar". `ausentes` são as que a conta não tem mais.
+ */
+export async function porDia(token: string, contaId: string, campanhaIds: string[], desde: string, ate: string): Promise<{ linhas: DiaMeta[]; ausentes: string[] }> {
+  if (!campanhaIds.length) return { linhas: [], ausentes: [] };
+  const conta = `act_${contaId.replace(/\D/g, "")}`;
+  const [campanhas, linhas] = await Promise.all([
+    todasAsPaginas<{ id: string }>(token, `${conta}/campaigns`, { fields: "id" }),
+    todasAsPaginas<DiaMeta>(token, `${conta}/insights`, {
+      level: "campaign",
+      fields: "campaign_id,spend,impressions,inline_link_clicks",
+      time_increment: "1",
+      time_range: JSON.stringify({ since: desde, until: ate }),
+      filtering: JSON.stringify([{ field: "campaign.id", operator: "IN", value: campanhaIds }]),
+    }),
+  ]);
+  const existentes = new Set(campanhas.map((c) => c.id));
+  return { linhas, ausentes: campanhaIds.filter((id) => !existentes.has(id)) };
 }

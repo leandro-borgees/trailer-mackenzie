@@ -58,7 +58,7 @@ const razao = (a: number, b: number) => (b > 0 ? a / b : null);
 export const indices = (t: Totais) => ({
   ctr: razao(t.cliques, t.exibicoes),
   cpc: razao(t.gasto, t.cliques),
-  porPedido: razao(t.gasto, t.pedidos),
+  porPedido: t.gasto > 0 ? razao(t.gasto, t.pedidos) : null,
   // quanto vendeu para cada R$ 1 gasto
   retorno: razao(t.vendas, t.gasto),
 });
