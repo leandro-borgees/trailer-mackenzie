@@ -5,7 +5,7 @@
 // recebendo dado real via AdminCardapioSupabase, ou mock via
 // AdminCardapioMock, sem precisar mexer nesses dois wrappers.
 import { ChannelLogo } from "@/components/admin/mesaviva/origem-badge";
-import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import { Boxes, Camera, ChevronDown, Eye, Layers, MoreHorizontal, Pencil, Plus, Send, Trash2, UploadCloud } from "lucide-react";
 import { EstoqueProduto } from "@/components/admin/estoque/EstoqueProduto";
@@ -94,12 +94,12 @@ function Erro({ children }: { children: string | null }) {
   ) : null;
 }
 
-function Selo({ cor, children }: { cor: string; children: string }) {
-  return <span className={cn("inline-flex items-center whitespace-nowrap rounded-[5px] px-2 py-1 text-xs font-bold", cor)}>{children}</span>;
+function Selo({ cor, children }: { cor: string; children: ReactNode }) {
+  return <span className={cn("inline-flex items-center gap-1 whitespace-nowrap rounded-[5px] px-2 py-1 text-xs font-bold", cor)}>{children}</span>;
 }
 
 // tabela no computador (lg); abaixo disso cada produto vira um cartão com o rótulo de cada campo
-const COLUNAS = "lg:grid lg:grid-cols-[minmax(0,1fr)_7.5rem_6.5rem_8.5rem_6rem_2.75rem] lg:items-center lg:gap-3 lg:px-4";
+const COLUNAS = "lg:grid lg:grid-cols-[minmax(0,1fr)_6.5rem_10rem_5.5rem_2.75rem] xl:grid-cols-[minmax(0,1fr)_7.5rem_6.5rem_10rem_6rem_2.75rem] lg:items-center lg:gap-3 lg:px-4";
 const CELULA = "flex min-w-0 items-center justify-between gap-3 py-1.5 lg:block lg:py-0";
 
 function Rotulo({ children }: { children: string }) {
@@ -516,7 +516,8 @@ export function AdminCardapioView({
             )}
           </span>
         </Principal>
-        <div className={CELULA}>
+        {/* entre 1024 e 1279 a coluna some (a lista já é agrupada por categoria) pra sobrar lugar pro nome */}
+        <div className={cn(CELULA, "lg:hidden xl:block")}>
           <Rotulo>Categoria</Rotulo>
           <span className="block min-w-0 truncate text-sm text-admin-foreground">{p.categoria?.trim() || "Sem categoria"}</span>
         </div>
@@ -533,9 +534,9 @@ export function AdminCardapioView({
         <div className={CELULA}>
           <Rotulo>Status</Rotulo>
           <div className="flex min-w-0 flex-wrap items-center justify-end gap-1 lg:justify-start">
-            {p.rascunho ? <Selo cor={FUNDO_SITUACAO.pendente}>Rascunho do iFood</Selo> : semIngrediente ? <Selo cor={FUNDO_SITUACAO.erro}>Sem ingrediente</Selo> : <Selo cor={FUNDO_SITUACAO.pronto}>Ativo</Selo>}
-            {emPromocao(p) && <Selo cor={FUNDO_SITUACAO.entrega}>Em promoção</Selo>}
-            {ifood?.vinculados.includes(p.id) && <Selo cor="bg-admin-muted text-admin-muted-foreground">No iFood</Selo>}
+            {p.rascunho ? <Selo cor={FUNDO_SITUACAO.pendente}><ChannelLogo origem="ifood" altura={14} />Rascunho do iFood</Selo> : semIngrediente ? <Selo cor={FUNDO_SITUACAO.erro}>Sem ingrediente</Selo> : <Selo cor={FUNDO_SITUACAO.pronto}>Ativo</Selo>}
+            {emPromocao(p) && <Selo cor="bg-destaque-suave text-navy">Em promoção</Selo>}
+            {ifood?.vinculados.includes(p.id) && <Selo cor="bg-admin-muted text-admin-muted-foreground"><ChannelLogo origem="ifood" altura={14} />No iFood</Selo>}
             {e?.ativo && (
               <button type="button" onClick={() => iniciarEdicao(p, "estoque")} aria-label={`Abrir estoque de ${p.nome}`} className="flex min-h-9 flex-wrap items-center justify-end gap-1 rounded-lg text-left hover:bg-admin-muted lg:justify-start">
                 <span className="text-xs font-bold tabular-nums text-admin-foreground">{e.previsao.disponivel} un.</span>
@@ -576,7 +577,7 @@ export function AdminCardapioView({
               )}
               {ifood && !p.rascunho && (
                 <DropdownMenuItem onSelect={() => setIfoodEnviar(p)}>
-                  <UploadCloud /> {ifood.vinculados.includes(p.id) ? "Atualizar no iFood" : "Enviar ao iFood"}
+                  <ChannelLogo origem="ifood" altura={16} /> {ifood.vinculados.includes(p.id) ? "Atualizar no iFood" : "Enviar ao iFood"}
                 </DropdownMenuItem>
               )}
               <DropdownMenuSeparator />
@@ -602,7 +603,7 @@ export function AdminCardapioView({
                 <DropdownMenu modal={false}>
                   <DropdownMenuTrigger asChild>
                     <Button variant="outline" className="h-11">
-                      iFood <ChevronDown />
+                      <ChannelLogo origem="ifood" altura={16} /> iFood <ChevronDown />
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
@@ -629,6 +630,7 @@ export function AdminCardapioView({
 
         {onPublicar && contagemSituacao.rascunhos > 0 && (
           <p className={cn("rounded-lg px-4 py-2.5 text-sm font-semibold", FUNDO_SITUACAO.pendente)}>
+            <span className="mr-2 inline-block align-[-3px]"><ChannelLogo origem="ifood" altura={16} /></span>
             {contagemSituacao.rascunhos} {contagemSituacao.rascunhos === 1 ? "produto importado do iFood aguarda publicação: os clientes ainda não veem." : "produtos importados do iFood aguardam publicação: os clientes ainda não veem."}{" "}
             <button type="button" className="min-h-9 font-extrabold underline" onClick={() => setSituacao("rascunhos")}>
               Ver rascunhos
@@ -689,7 +691,7 @@ export function AdminCardapioView({
                 <>
                   <div aria-hidden className={cn("hidden rounded-t-lg bg-admin-muted py-3 text-xs font-bold uppercase tracking-wide text-admin-muted-foreground", COLUNAS)}>
                     <span>Produto</span>
-                    <span>Categoria</span>
+                    <span className="lg:hidden xl:inline">Categoria</span>
                     <span>Preço</span>
                     <span>Status</span>
                     <span>Disponível</span>
@@ -832,7 +834,7 @@ export function AdminCardapioView({
             </DialogHeader>
             {atual.rascunho && onPublicar && (
               <div className={cn("mx-4 mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm font-semibold sm:mx-6", FUNDO_SITUACAO.pendente)}>
-                Rascunho do iFood: os clientes ainda não veem.
+                <span className="inline-flex items-center gap-2"><ChannelLogo origem="ifood" altura={16} />Rascunho do iFood: os clientes ainda não veem.</span>
                 <Button size="sm" variant="outline" onClick={() => onPublicar(atual.id)}>Publicar</Button>
               </div>
             )}

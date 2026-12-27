@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { ChannelLogo } from "@/components/admin/mesaviva/origem-badge";
 import { Panel, PanelHeader } from "@/components/admin/mesaviva/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import type { PublicadoSemEstoque } from "@/lib/integracoes/pausas";
@@ -44,7 +45,14 @@ export function PublicadosSemEstoque({ lojaId }: { lojaId: string }) {
         {itens.map((i) => (
           <li key={i.produtoId} className="space-y-1 p-4 text-sm">
             <p className="font-semibold">{i.nome} <span className="font-normal text-admin-muted-foreground">· <b className={i.semEstoque ? "text-sit-erro" : "text-sit-pronto"}>{i.semEstoque ? "sem estoque" : "estoque reposto"}</b></span></p>
-            <p className="text-xs text-admin-muted-foreground">{i.contas.map((c) => `${c.nome}${c.pausa ? ` (pausado: ${c.pausa === "manual" ? "manual" : "falta de estoque"})` : ""}`).join(" · ")}</p>
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-admin-muted-foreground">
+              {i.contas.map((c) => (
+                <span key={c.id} className="inline-flex items-center gap-1.5">
+                  <ChannelLogo origem={c.manual ? "99food" : "ifood"} altura={14} />
+                  {c.nome}{c.pausa ? ` (pausado: ${c.pausa === "manual" ? "manual" : "falta de estoque"})` : ""}
+                </span>
+              ))}
+            </p>
             <div className="flex flex-wrap gap-2">
               {i.semEstoque && i.contas.some((c) => !c.pausa && !c.manual) && <Button size="sm" variant="outline" disabled={ocupado} onClick={() => void agir(i.produtoId, "pausar")}>Pausar nas contas</Button>}
               {!i.semEstoque && i.contas.some((c) => c.pausa === "estoque") && <Button size="sm" variant="outline" disabled={ocupado || i.pausadoNoCardapio} onClick={() => void agir(i.produtoId, "reativar")}>Reativar</Button>}

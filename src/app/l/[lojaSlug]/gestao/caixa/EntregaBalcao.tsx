@@ -61,7 +61,7 @@ export function EntregaBalcao({ lojaSlug, campos, mudar, cotacao, aoCotar, itens
 
   const vale = cotacao && cotacao.chave === chaveDaEntrega(campos) ? cotacao : null;
   return (
-    <div className="space-y-2 rounded-md border p-3">
+    <div className="space-y-2 rounded-md border border-admin-border p-3">
       {campo("telefone", "Telefone", { inputMode: "tel", maxLength: 30 })}
       <div className="grid grid-cols-2 gap-2">
         {campo("cep", "CEP", { inputMode: "numeric", maxLength: 9 })}

@@ -215,7 +215,7 @@ export function AdminRealtimeAlerta({ lojaId }: { lojaId: string }) {
 
   return (
     <div className="fixed inset-x-0 top-0 z-50 flex justify-center px-4 pt-[calc(12px+env(safe-area-inset-top))]">
-      <div className="flex w-full max-w-[400px] items-center justify-between gap-3 rounded-2xl bg-dark px-4 py-3 text-white shadow-[0_10px_24px_rgba(0,0,0,.3)]">
+      <div className="flex w-full max-w-[400px] items-center justify-between gap-3 rounded-2xl bg-navy px-4 py-3 text-white shadow-[0_10px_24px_color-mix(in_srgb,var(--mv-titulo)_35%,transparent)]">
         <span className="text-[0.86rem] font-bold">{mensagem}</span>
         <div className="flex items-center gap-3">
           <Link
@@ -224,7 +224,7 @@ export function AdminRealtimeAlerta({ lojaId }: { lojaId: string }) {
               setVisivel(false);
               atender();
             }}
-            className="rounded-full bg-white px-3 py-1.5 text-[0.78rem] font-extrabold text-[#111216]"
+            className="rounded-full bg-mostarda px-3 py-1.5 text-[0.78rem] font-extrabold text-titulo"
           >
             Ver
           </Link>

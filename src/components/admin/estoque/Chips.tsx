@@ -12,7 +12,7 @@ export function Chips<T extends string>({ itens, valor, onChange, rotulo }: { it
           onClick={() => onChange(i.valor)}
           className={cn(
             "flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-4 text-sm font-bold sm:min-h-9",
-            i.valor === valor ? "border-admin-foreground bg-admin-foreground text-admin-card" : "border-admin-border bg-admin-card text-admin-muted-foreground hover:text-admin-foreground",
+            i.valor === valor ? "border-navy bg-navy text-white" : "border-admin-border bg-admin-card text-admin-muted-foreground hover:text-admin-foreground",
           )}
         >
           {i.rotulo}

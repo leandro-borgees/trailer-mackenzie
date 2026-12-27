@@ -178,7 +178,7 @@ export function EstoqueView({ lojaId, nomeLoja, dados, insumos }: { lojaId: stri
           <>
             {dados.pagamentosSemEstoque.length > 0 && (
               <div className="rounded-mv border border-l-4 border-admin-border border-l-sit-erro bg-admin-card p-4 shadow-(--mv-sombra)">
-                <p className="text-sm font-extrabold">Pagos, mas sem estoque: você decide</p>
+                <h2 className="text-sm font-extrabold">Pagos, mas sem estoque: você decide</h2>
                 <p className="mt-1 text-xs text-admin-foreground">
                   O pagamento foi aprovado quando as unidades ou os ingredientes já tinham saído. Estes pedidos não foram pro preparo. Reponha o produto e libere, ou cancele e faça o estorno no painel do seu meio de pagamento.
                 </p>
@@ -219,7 +219,7 @@ export function EstoqueView({ lojaId, nomeLoja, dados, insumos }: { lojaId: stri
 
             {dados.estornosPendentes.length > 0 && (
               <div className={cn("rounded-mv p-4", FUNDO_SITUACAO.erro)}>
-                <p className="text-sm font-extrabold">Estorno manual pendente</p>
+                <h2 className="text-sm font-extrabold">Estorno manual pendente</h2>
                 <p className="mt-1 text-xs text-admin-foreground">
                   Estes pedidos foram pagos e depois cancelados. O TeiFood não devolve o dinheiro sozinho: faça o estorno no painel do seu meio de pagamento e só depois marque aqui.
                 </p>
@@ -251,7 +251,7 @@ export function EstoqueView({ lojaId, nomeLoja, dados, insumos }: { lojaId: stri
 
             {dados.cancelamentos.length > 0 && (
               <div className="rounded-mv border border-l-4 border-admin-border border-l-sit-preparo bg-admin-card p-4 shadow-(--mv-sombra)">
-                <p className="text-sm font-extrabold">Pedidos cancelados depois de pagos: a unidade voltou?</p>
+                <h2 className="text-sm font-extrabold">Pedidos cancelados depois de pagos: a unidade voltou?</h2>
                 <ul className="mt-2 divide-y divide-admin-warning/20">
                   {dados.cancelamentos.map((c) => (
                     <li key={`${c.pedidoId}|${c.produtoId}`} className="flex flex-col gap-2 py-2 sm:flex-row sm:items-center sm:justify-between">

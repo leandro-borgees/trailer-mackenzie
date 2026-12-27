@@ -239,7 +239,7 @@ export function CentralEntregas({
                 <Maximize className="size-5" />
               </button>
               <ul aria-label="Legenda" className={cn("pointer-events-none absolute bottom-3 left-3 z-[500] flex gap-3 rounded-lg bg-white px-3 py-2 text-xs font-bold shadow-sm", sel && "max-lg:hidden")}>
-                {[["bg-navy", "Loja e entregador"], ["bg-[#FF3B30]", "Destino"], ["bg-black/40", "Outras entregas"]].map(([cor, nome]) => (
+                {[["bg-navy", "Loja e entregador"], ["bg-mostarda", "Destino"], ["bg-black/40", "Outras entregas"]].map(([cor, nome]) => (
                   <li key={nome} className="flex items-center gap-1.5">
                     <span aria-hidden className={cn("size-2.5 rounded-full", cor)} /> {nome}
                   </li>

@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, ChevronRight, Info, Plus } from "lucide-react";
 import { Abas, COR_SITUACAO, EmptyState, FUNDO_SITUACAO, Panel, SearchBox } from "@/components/admin/mesaviva/shared";
+import { NomeCanal } from "@/components/admin/mesaviva/origem-badge";
 import { Button } from "@/components/ui/shadcn/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
 import { Input } from "@/components/ui/shadcn/input";
@@ -348,7 +349,7 @@ function Detalhe({ i, dados, porId }: { i: Ingrediente; dados: DadosInsumos; por
           )}
           <p className="flex gap-2 rounded-lg bg-admin-muted p-3 text-xs text-admin-muted-foreground">
             <Info className="size-4 flex-none" />
-            <span>Os produtos compartilham o mesmo saldo, então as quantidades acima não se somam. Em iFood e 99Food nada é pausado sozinho: se faltar, pause o item por lá.</span>
+            <span>Os produtos compartilham o mesmo saldo, então as quantidades acima não se somam. Em <NomeCanal texto="iFood" /> e <NomeCanal texto="99Food" /> nada é pausado sozinho: se faltar, pause o item por lá.</span>
           </p>
         </>
       )}
@@ -504,7 +505,7 @@ export function CancelamentosIngredientes({ dados }: { dados: DadosInsumos }) {
 
   return (
     <div className={cn("rounded-mv p-4", FUNDO_SITUACAO.pendente)}>
-      <p className="text-sm font-extrabold">Pedidos cancelados depois de pagos: os ingredientes voltam?</p>
+      <h2 className="text-sm font-extrabold">Pedidos cancelados depois de pagos: os ingredientes voltam?</h2>
       <p className="mt-1 text-xs text-admin-warning-foreground">Se ainda não tinha sido preparado, devolva ao estoque. Se já foi pra chapa, registre como perda.</p>
       <ul className="mt-2 divide-y divide-admin-warning/20">
         {dados.cancelamentos.map((c) => (

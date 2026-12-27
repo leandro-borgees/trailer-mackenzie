@@ -93,7 +93,7 @@ export function Calculadora({ lojaSlug, itens }: { lojaSlug: string; itens: Item
       <Panel className="space-y-5 p-4 md:p-5">
         <div className="space-y-1.5">
           <Label htmlFor="produto">Produto</Label>
-          <select id="produto" value={chave} onChange={(e) => escolher(e.target.value)} className="h-11 w-full rounded-lg border border-admin-border bg-admin-card px-3 text-base">
+          <select id="produto" value={chave} onChange={(e) => escolher(e.target.value)} className="h-11 w-full rounded-lg border border-admin-input bg-admin-card px-3 text-base">
             <option value="">Produto novo ou avulso</option>
             {itens.map((i) => (
               <option key={i.chave} value={i.chave}>

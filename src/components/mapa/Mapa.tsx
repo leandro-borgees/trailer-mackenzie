@@ -21,13 +21,13 @@ const desenho: Record<TipoPonto, string> = {
   entregador: '<circle cx="5.5" cy="17" r="3"/><circle cx="18.5" cy="17" r="3"/><path d="M8.5 17H15l-2-7h4l2 4M9 7h4"/>',
   outro: '<circle cx="12" cy="12" r="4"/>',
 };
-const cor: Record<TipoPonto, string> = { loja: "#14213D", destino: "#FF3B30", entregador: "#14213D", outro: "#6B7280" };
+const cor: Record<TipoPonto, string> = { loja: "#4a2c1d", destino: "#e0a526", entregador: "#4a2c1d", outro: "#8c7565" };
 
 function icone(tipo: TipoPonto) {
   const t = tipo === "outro" ? 26 : 40;
   return L.divIcon({
     className: cn("mv-pino", tipo === "entregador" && "mv-pino-anda"),
-    html: `<span style="display:grid;place-items:center;width:${t}px;height:${t}px;border-radius:999px;background:${cor[tipo]};border:3px solid #fff;box-shadow:0 3px 10px rgba(20,33,61,.3)"><svg width="${t - 20 < 12 ? 12 : t - 20}" height="${t - 20 < 12 ? 12 : t - 20}" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${desenho[tipo]}</svg></span>`,
+    html: `<span style="display:grid;place-items:center;width:${t}px;height:${t}px;border-radius:999px;background:${cor[tipo]};border:3px solid #fff;box-shadow:0 3px 10px rgba(74,44,29,.3)"><svg width="${t - 20 < 12 ? 12 : t - 20}" height="${t - 20 < 12 ? 12 : t - 20}" viewBox="0 0 24 24" fill="none" stroke="${tipo === "destino" ? "#4a2c1d" : "#fff"}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${desenho[tipo]}</svg></span>`,
     iconSize: [t, t],
     iconAnchor: [t / 2, t / 2],
   });
@@ -132,7 +132,7 @@ export default function Mapa({
       linha.current?.remove();
       linha.current = null;
     } else if (linha.current) linha.current.setLatLngs(rota);
-    else linha.current = L.polyline(rota, { color: "#14213D", weight: 5, opacity: 0.9, className: "mv-rota" }).addTo(m);
+    else linha.current = L.polyline(rota, { color: "#4a2c1d", weight: 5, opacity: 0.9, className: "mv-rota" }).addTo(m);
   }, [rota]);
 
   return (

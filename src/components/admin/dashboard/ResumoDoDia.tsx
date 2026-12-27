@@ -188,7 +188,7 @@ export function ResumoDoDia({
             <p className="mt-6 text-sm text-admin-muted-foreground">Nenhuma venda hoje ainda.</p>
           ) : (
             <ul className="mt-3 space-y-3">
-              {r.canais.map((c, idx) => {
+              {r.canais.map((c) => {
                 const pct = totalCanais ? Math.round((c.total / totalCanais) * 100) : 0;
                 return (
                   <li key={c.origem}>
@@ -199,7 +199,7 @@ export function ResumoDoDia({
                       <span className="w-10 text-right tabular-nums text-admin-muted-foreground">{pct}%</span>
                     </div>
                     <div className="mt-1 h-2 overflow-hidden rounded-full bg-acao-suave">
-                      <div className={cn("h-full rounded-full", idx % 2 ? "bg-destaque" : "bg-navy")} style={{ width: `${pct}%` }} />
+                      <div className={"h-full rounded-full bg-navy"} style={{ width: `${pct}%` }} />
                     </div>
                   </li>
                 );

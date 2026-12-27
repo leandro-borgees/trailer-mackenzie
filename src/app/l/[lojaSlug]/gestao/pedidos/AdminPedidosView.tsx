@@ -51,12 +51,12 @@ const emPreparoStatus: StatusPedido[] = ["em_preparo", "recebido"];
 // pedido a receber também: o cliente pode não aparecer ou recusar na porta
 const podeCancelar = (p: PedidoAdmin) => emPreparoStatus.includes(p.status) || (p.status === "finalizado" && (p.origem === "99food" || !!p.recebimento_pendente));
 
-const COLUNAS: { id: Coluna; titulo: string; icone: LucideIcon; cor: string; selo: string; borda: string; vazio: string; navy?: boolean }[] = [
-  { id: "novos", titulo: "Novos", icone: ClipboardList, cor: "text-navy", selo: "bg-mostarda !text-titulo", borda: "border-navy", navy: true, vazio: "Pedidos pagos já chegam confirmados, direto em Em preparo." },
-  { id: "preparo", titulo: "Em preparo", icone: ChefHat, cor: "text-sit-preparo", selo: "bg-sit-preparo", borda: "border-sit-preparo", vazio: "Fila livre. Avisamos com som quando chegar pedido." },
-  { id: "pronto", titulo: "Prontos", icone: CircleCheck, cor: "text-sit-pronto", selo: "bg-sit-pronto", borda: "border-sit-pronto", vazio: "Nada esperando no balcão." },
-  { id: "entrega", titulo: "Em entrega", icone: Truck, cor: "text-navy", selo: "bg-navy", borda: "border-navy", navy: true, vazio: "Nenhuma entrega na rua." },
-  { id: "concluidos", titulo: "Concluídos", icone: CircleCheck, cor: "text-sit-pronto", selo: "bg-sit-pronto", borda: "border-sit-pronto", vazio: "Nenhum pedido concluído hoje." },
+const COLUNAS: { id: Coluna; titulo: string; icone: LucideIcon; cor: string; selo: string; borda: string; vazio: string; topo?: string }[] = [
+  { id: "novos", titulo: "Novos", icone: ClipboardList, cor: "text-navy", selo: "bg-mostarda text-titulo", borda: "border-navy", topo: "border-navy bg-navy text-white", vazio: "Pedidos pagos já chegam confirmados, direto em Em preparo." },
+  { id: "preparo", titulo: "Em preparo", icone: ChefHat, cor: "text-sit-preparo", selo: "bg-sit-preparo text-white", borda: "border-sit-preparo", vazio: "Fila livre. Avisamos com som quando chegar pedido." },
+  { id: "pronto", titulo: "Prontos", icone: CircleCheck, cor: "text-sit-pronto", selo: "bg-sit-pronto text-white", borda: "border-sit-pronto", vazio: "Nada esperando no balcão." },
+  { id: "entrega", titulo: "Em entrega", icone: Truck, cor: "text-sit-entrega", selo: "bg-sit-entrega text-white", borda: "border-sit-entrega", topo: "border-sit-entrega bg-sit-entrega text-white [&>span]:bg-white [&>span]:text-sit-entrega", vazio: "Nenhuma entrega na rua." },
+  { id: "concluidos", titulo: "Concluídos", icone: CircleCheck, cor: "text-sit-concluido", selo: "bg-sit-concluido text-white", borda: "border-sit-concluido", vazio: "Nenhum pedido concluído hoje." },
 ];
 
 /** Tempo curto do canto do cartão: "agora", "7 min", "2 h", "3 d". */
@@ -681,7 +681,7 @@ export function AdminPedidosView({
           </p>
         </button>
         {concluido && (
-          <p className="mx-3 mb-3 flex items-center justify-center gap-1.5 rounded-lg bg-sit-pronto-suave py-1.5 text-xs font-extrabold text-sit-pronto">
+          <p className="mx-3 mb-3 flex items-center justify-center gap-1.5 rounded-lg bg-sit-concluido-suave py-1.5 text-xs font-extrabold text-sit-concluido">
             <CircleCheck className="size-4" aria-hidden /> Concluído{p.concluido_em ? ` às ${formatHora(p.concluido_em)}` : ""}
           </p>
         )}
@@ -727,7 +727,7 @@ export function AdminPedidosView({
               onClick={() => setAbaMobile(col.id)}
             >
               {col.titulo}
-              <span className={cn("min-w-5 rounded-md px-1 text-center text-xs tabular-nums", aba === col.id ? cn(col.selo, "text-white") : "bg-coluna")}>
+              <span className={cn("min-w-5 rounded-md px-1 text-center text-xs tabular-nums", aba === col.id ? col.selo : "bg-coluna")}>
                 {colunas[col.id].length}
               </span>
             </button>
@@ -753,10 +753,10 @@ export function AdminPedidosView({
                   aba !== col.id ? "hidden lg:flex" : "flex",
                 )}
               >
-                <header className={cn("mb-2 hidden items-center gap-2 rounded-lg border px-2.5 py-2 lg:flex", col.navy ? "border-navy bg-navy text-white" : "border-admin-border bg-admin-card text-titulo")}>
+                <header className={cn("mb-2 hidden items-center gap-2 rounded-lg border px-2.5 py-2 lg:flex", col.topo ?? "border-admin-border bg-admin-card text-titulo")}>
                   <Icone className={cn("size-5 shrink-0 lg:max-xl:hidden", col.id === "concluidos" && !grande && "lg:max-[1599px]:hidden")} aria-hidden />
                   <h2 className={cn("min-w-0 flex-1 truncate font-extrabold", grande ? "text-xl" : "text-base")}>{col.titulo}</h2>
-                  <span className={cn("grid h-7 min-w-8 place-items-center rounded-md px-2 text-sm font-extrabold tabular-nums text-white", col.selo)}>{lista.length}</span>
+                  <span className={cn("grid h-7 min-w-8 place-items-center rounded-md px-2 text-sm font-extrabold tabular-nums", col.selo)}>{lista.length}</span>
                 </header>
                 <div className={cn("grid auto-rows-max content-start gap-2.5 md:max-lg:grid-cols-2", !grande && "lg:max-h-[calc(100dvh-20rem)] lg:overflow-y-auto lg:[scrollbar-width:thin]")}>
                   {lista.length === 0 ? (
@@ -917,8 +917,9 @@ export function AdminPedidosView({
                 if (!p) return null;
                 return (
                   <li key={`${a.tipo}:${a.pedidoId}`} className="min-w-0">
-                    <button type="button" onClick={() => abrir(a.pedidoId)} className="min-h-11 text-left text-xs font-semibold underline underline-offset-2 md:min-h-9">
-                      {codigoPedido(p)}: {a.motivo}
+                    <button type="button" onClick={() => abrir(a.pedidoId)} className="inline-flex min-h-11 items-center gap-1.5 text-left text-xs font-semibold underline underline-offset-2 md:min-h-9">
+                      <ChannelLogo origem={origemExibida(p)} altura={14} />
+                      <span>{codigoPedido(p)}: {a.motivo}</span>
                     </button>
                   </li>
                 );
@@ -941,7 +942,7 @@ export function AdminPedidosView({
                       <OrigemBadge origem={origemExibida(p)} conta={nomeDaConta(p)} />
                       <b className="tabular-nums">{codigoPedido(p)}</b>
                       <span className="min-w-0 flex-1 truncate">{p.cliente_nome}</span>
-                      <span className={cn("text-xs font-extrabold", COR_SITUACAO[situacaoDoPedido(p)])}>
+                      <span className={cn("text-xs font-extrabold", etapa === "novos" ? "text-titulo" : COR_SITUACAO[situacaoDoPedido(p)])}>
                         {etapa ? COLUNAS.find((c) => c.id === etapa)!.titulo : `${rotuloStatusPedido(p)} · histórico`}
                       </span>
                     </button>
@@ -1015,7 +1016,7 @@ export function AdminPedidosView({
             {disputaDoPedido(aberto) && (
               <div className="space-y-3 rounded-lg border border-sit-erro bg-sit-erro-suave p-4">
                 <p className="flex items-center gap-2 text-sm font-extrabold text-sit-erro">
-                  <AlertTriangle className="size-4" /> O cliente pediu para cancelar este pedido
+                  <AlertTriangle className="size-4" /> <ChannelLogo origem={aberto.origem} altura={16} /> O cliente pediu para cancelar este pedido
                 </p>
                 {disputaDoPedido(aberto)!.mensagem && <p className="text-sm">&ldquo;{disputaDoPedido(aberto)!.mensagem}&rdquo;</p>}
                 <p className="text-sm font-semibold">
@@ -1105,7 +1106,7 @@ export function AdminPedidosView({
       <Dialog open={!!recusando} onOpenChange={(v) => !v && setRecusando(null)}>
         <DialogContent className="max-w-md">
           <DialogHeader className="text-left">
-            <DialogTitle>Recusar o cancelamento?</DialogTitle>
+            <DialogTitle className="flex items-center gap-2"><ChannelLogo origem="ifood" altura={20} /> Recusar o cancelamento?</DialogTitle>
             <DialogDescription>O iFood vai ouvir o cliente. Explique o motivo: ele é enviado junto com a recusa.</DialogDescription>
           </DialogHeader>
           <textarea
@@ -1131,7 +1132,10 @@ export function AdminPedidosView({
       <Dialog open={!!cancelando} onOpenChange={(v) => !v && setCancelando(null)}>
         <DialogContent className="max-w-md">
           <DialogHeader className="text-left">
-            <DialogTitle>{recusaDeNovo ? "Recusar" : "Cancelar"} pedido {cancelando ? codigoPedido(cancelando) : ""}?</DialogTitle>
+            <DialogTitle className="flex items-center gap-2">
+              {cancelando && <ChannelLogo origem={origemExibida(cancelando)} altura={20} />}
+              <span>{recusaDeNovo ? "Recusar" : "Cancelar"} pedido {cancelando ? codigoPedido(cancelando) : ""}?</span>
+            </DialogTitle>
             <DialogDescription>{cancelando && cancelandoIfood ? `O cancelamento será enviado para ${nomeOrigem(cancelando.origem!)}. Esta ação não pode ser desfeita.` : cancelandoEntrega ? "Há um entregador do iFood chamado: a entrega também será cancelada no iFood. O cliente verá o pedido como cancelado. Esta ação não pode ser desfeita." : "O cliente verá o pedido como cancelado. Esta ação não pode ser desfeita."}</DialogDescription>
           </DialogHeader>
           {(cancelandoIfood || cancelandoEntrega) && (
@@ -1154,7 +1158,7 @@ export function AdminPedidosView({
                     value={m.codigo}
                     checked={motivoEscolhido === m.codigo}
                     onChange={() => setMotivoEscolhido(m.codigo)}
-                    className="mt-0.5"
+                    className="mt-0.5 accent-navy"
                   />
                   <span>{m.descricao || m.codigo}</span>
                 </label>

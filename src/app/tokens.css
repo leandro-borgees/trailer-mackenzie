@@ -70,8 +70,8 @@
 
   /* Situações: a cor do texto acompanha o que está acontecendo. Todas passam
      em AA sobre branco e sobre o cinza do fundo; sempre com rótulo junto. */
-  --mv-sit-pendente: var(--mv-alerta); /* aguardando pagamento */
-  --mv-sit-pendente-suave: var(--mv-alerta-suave);
+  --mv-sit-pendente: var(--mv-foco); /* aguardando pagamento */
+  --mv-sit-pendente-suave: var(--mv-destaque-suave);
   --mv-sit-preparo: var(--mv-alerta);
   --mv-sit-preparo-suave: var(--mv-alerta-suave);
   --mv-sit-pronto: var(--mv-sucesso); /* também: pago, loja aberta */

@@ -30,9 +30,9 @@ function detalhar(l: Escolhido, produtos: Produto[]) {
   return { ...l, nome: [p.nome, t?.nome, ...extras.map((e) => e.o!.nome)].filter(Boolean).join(", "), preco: somar([t?.preco ?? p.preco, ...extras.map((e) => e.o!.preco * e.qtd)]) };
 }
 
-const campo = "mt-1 h-11 w-full rounded-md border bg-card px-3 tabular-nums";
+const campo = "mt-1 h-11 w-full rounded-md border border-campo bg-card px-3 tabular-nums";
 const agora = () => new Date().toISOString();
-const escolha = "min-h-12 rounded-md border px-2 text-sm font-bold aria-pressed:border-navy aria-pressed:bg-navy aria-pressed:text-white";
+const escolha = "min-h-12 rounded-md border border-borda-forte bg-card px-2 text-sm font-bold aria-pressed:border-navy aria-pressed:bg-navy aria-pressed:text-white";
 
 export function Caixa({ lojaId, lojaSlug, nomeLoja, dados, produtos }: { lojaId: string; lojaSlug: string; nomeLoja: string; dados: DadosCaixa; produtos: Produto[] }) {
   const router = useRouter();
@@ -223,24 +223,24 @@ function Vender({ lojaId, lojaSlug, nomeLoja, d, produtos, ocupado, executar, se
         <input aria-label="Buscar produto" placeholder="Buscar produto" value={busca} onChange={(e) => setBusca(e.target.value)} className={campo} />
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
           {visiveis.map((p) => (
-            <button key={p.id} type="button" onClick={() => tocar(p)} className="min-h-20 rounded-lg border bg-card p-3 text-left hover:bg-admin-muted">
+            <button key={p.id} type="button" onClick={() => tocar(p)} className="min-h-20 rounded-lg border border-admin-border bg-card p-3 text-left shadow-(--mv-sombra) hover:border-borda-forte hover:bg-acao-suave">
               <span className="block text-sm font-bold">{p.nome}</span>
-              <span className="text-sm tabular-nums text-muted-foreground">{p.tamanhos.length ? "Escolher tamanho" : formatMoney(p.preco)}</span>
+              <span className="text-sm tabular-nums text-admin-muted-foreground">{p.tamanhos.length ? "Escolher tamanho" : formatMoney(p.preco)}</span>
             </button>
           ))}
         </div>
-        {visiveis.length === 0 && <p className="text-sm text-muted-foreground">Nenhum produto disponível.</p>}
+        {visiveis.length === 0 && <p className="text-sm text-admin-muted-foreground">Nenhum produto disponível.</p>}
       </div>
 
       <Panel id="venda-atual" className="scroll-mt-20 space-y-3 p-4">
-        <p className="text-sm font-extrabold">Venda atual</p>
-        {itens.length === 0 && <p className="text-sm text-muted-foreground">Toque num produto para começar.</p>}
+        <h2 className="text-base font-extrabold text-titulo">Venda atual</h2>
+        {itens.length === 0 && <p className="text-sm text-admin-muted-foreground">Toque num produto para começar.</p>}
         {itens.map((l) => (
           <div key={l.chave} className="space-y-1">
           <div className="flex items-center gap-2 text-sm">
             <span className="min-w-0 flex-1">{l.nome}</span>
             {[-1, 1].map((n) => (
-              <button key={n} type="button" aria-label={`${n > 0 ? "Mais um" : "Menos um"}: ${l.nome}`} className="h-11 w-11 flex-none rounded-md border font-bold" onClick={() => setLinhas((a) => a.map((x) => (x.chave === l.chave ? { ...x, quantidade: x.quantidade + n } : x)).filter((x) => x.quantidade > 0))}>
+              <button key={n} type="button" aria-label={`${n > 0 ? "Mais um" : "Menos um"}: ${l.nome}`} className="h-11 w-11 flex-none rounded-md border border-borda-forte font-bold" onClick={() => setLinhas((a) => a.map((x) => (x.chave === l.chave ? { ...x, quantidade: x.quantidade + n } : x)).filter((x) => x.quantidade > 0))}>
                 {n > 0 ? "+" : "−"}
               </button>
             ))}
@@ -254,11 +254,11 @@ function Vender({ lojaId, lojaSlug, nomeLoja, d, produtos, ocupado, executar, se
             )}
           </div>
         ))}
-        <div className="border-t pt-3">
+        <div className="border-t border-admin-border pt-3">
           <p className="text-sm font-medium">Desconto</p>
           <div className="mt-1 flex gap-2">
             {(["valor", "percentual"] as const).map((t) => (
-              <button key={t} type="button" aria-pressed={tipoDesconto === t} onClick={() => setTipoDesconto(t)} className="h-11 w-12 flex-none rounded-md border font-bold aria-pressed:border-navy aria-pressed:bg-navy aria-pressed:text-white">
+              <button key={t} type="button" aria-pressed={tipoDesconto === t} onClick={() => setTipoDesconto(t)} className="h-11 w-12 flex-none rounded-md border border-borda-forte font-bold aria-pressed:border-navy aria-pressed:bg-navy aria-pressed:text-white">
                 {t === "valor" ? "R$" : "%"}
               </button>
             ))}
@@ -308,7 +308,7 @@ function Vender({ lojaId, lojaSlug, nomeLoja, d, produtos, ocupado, executar, se
         {dinheiro > 0 && (
           <div className="flex flex-wrap gap-2">
             {[dinheiro, ...[10, 20, 50, 100, 200].filter((n) => n > dinheiro)].slice(0, 5).map((n, i) => (
-              <button key={n} type="button" onClick={() => setRecebido(n.toFixed(2).replace(".", ","))} className="h-11 rounded-md border px-3 text-sm font-bold tabular-nums">
+              <button key={n} type="button" onClick={() => setRecebido(n.toFixed(2).replace(".", ","))} className="h-11 rounded-md border border-borda-forte px-3 text-sm font-bold tabular-nums">
                 {i === 0 ? "Exato" : formatMoney(n)}
               </button>
             ))}
@@ -316,7 +316,7 @@ function Vender({ lojaId, lojaSlug, nomeLoja, d, produtos, ocupado, executar, se
         )}
         {dinheiro > 0 && recebido && troco >= 0 && <p className="text-sm font-bold">Troco: {formatMoney(troco)}</p>}
         {(forma === "pix" || forma === "debito" || forma === "credito" || (segunda && segunda !== "dinheiro" && segunda !== "fiado")) && (
-          <p className="text-xs text-muted-foreground">Cobre na maquininha ou no seu Pix. O sistema só anota.</p>
+          <p className="text-xs text-admin-muted-foreground">Cobre na maquininha ou no seu Pix. O sistema só anota.</p>
         )}
         {temFiado && (
           <label className="block text-sm font-medium">
@@ -328,7 +328,7 @@ function Vender({ lojaId, lojaSlug, nomeLoja, d, produtos, ocupado, executar, se
           </label>
         )}
         <label className="flex min-h-11 items-center gap-3 text-sm font-semibold">
-          <input type="checkbox" className="h-5 w-5" checked={comEntrega} onChange={(e) => setComEntrega(e.target.checked)} />
+          <input type="checkbox" className="h-5 w-5 accent-navy" checked={comEntrega} onChange={(e) => setComEntrega(e.target.checked)} />
           Pedido por telefone, com entrega
         </label>
         {comEntrega && (
@@ -341,7 +341,7 @@ function Vender({ lojaId, lojaSlug, nomeLoja, d, produtos, ocupado, executar, se
                 </button>
               ))}
             </div>
-            {naEntrega && <p className="text-xs text-muted-foreground">O dinheiro só entra no caixa quando você tocar em Receber, na aba Caixa. Em &quot;valor recebido&quot;, ponha para quanto o cliente quer troco.</p>}
+            {naEntrega && <p className="text-xs text-admin-muted-foreground">O dinheiro só entra no caixa quando você tocar em Receber, na aba Caixa. Em &quot;valor recebido&quot;, ponha para quanto o cliente quer troco.</p>}
           </>
         )}
         <label className="block text-sm font-medium">
@@ -350,7 +350,7 @@ function Vender({ lojaId, lojaSlug, nomeLoja, d, produtos, ocupado, executar, se
         </label>
         {!comEntrega && (
           <label className="flex min-h-11 items-center gap-3 text-sm font-semibold">
-            <input type="checkbox" className="h-5 w-5" checked={entregue} onChange={(e) => setEntregue(e.target.checked)} />
+            <input type="checkbox" className="h-5 w-5 accent-navy" checked={entregue} onChange={(e) => setEntregue(e.target.checked)} />
             Já entreguei (não vai para a fila de preparo)
           </label>
         )}
@@ -363,7 +363,7 @@ function Vender({ lojaId, lojaSlug, nomeLoja, d, produtos, ocupado, executar, se
 
       {/* celular: total sempre à vista, acima da barra de navegação */}
       {itens.length > 0 && (
-        <div className="fixed inset-x-0 bottom-[calc(4.35rem+env(safe-area-inset-bottom))] z-20 flex items-center gap-3 border-t bg-card p-3 md:hidden">
+        <div className="fixed inset-x-0 bottom-[calc(4.35rem+env(safe-area-inset-bottom))] z-20 flex items-center gap-3 border-t border-admin-border bg-card p-3 md:hidden">
           <p className="min-w-0 flex-1 text-sm">
             {itens.reduce((s, l) => s + l.quantidade, 0)} {itens.reduce((s, l) => s + l.quantidade, 0) === 1 ? "item" : "itens"}
             <b className="block text-lg tabular-nums">{formatMoney(total)}</b>
@@ -402,14 +402,14 @@ function Escolha({ produto, fechar, adicionar }: { produto: Produto; fechar: () 
         <DialogHeader><DialogTitle>{produto.nome}</DialogTitle></DialogHeader>
         {produto.tamanhos.map((t) => (
           <label key={t.id} className="flex min-h-11 items-center gap-3 text-sm">
-            <input type="radio" name="tamanho" className="h-5 w-5" checked={tamanho?.id === t.id} onChange={() => setTamanho(t)} />
+            <input type="radio" name="tamanho" className="h-5 w-5 accent-navy" checked={tamanho?.id === t.id} onChange={() => setTamanho(t)} />
             <span className="flex-1">{t.nome}</span>
             <span className="tabular-nums">{formatMoney(t.preco)}</span>
           </label>
         ))}
         {grupos.map((g) => (
           <div key={g.id}>
-            <p className="text-sm font-extrabold">{g.nome} <span className="font-medium text-muted-foreground">(de {g.minimo} a {g.maximo})</span></p>
+            <p className="text-sm font-extrabold">{g.nome} <span className="font-medium text-admin-muted-foreground">(de {g.minimo} a {g.maximo})</span></p>
             {g.maximo === 1 ? (
               <div className="mt-1 grid gap-2">
                 {g.opcoes.filter((o) => o.disponivel).map((o) => (
@@ -435,9 +435,9 @@ function Escolha({ produto, fechar, adicionar }: { produto: Produto; fechar: () 
               return (
                 <div key={o.id} className="flex items-center gap-2 py-0.5 text-sm">
                   <span className="flex-1">{o.nome}{o.preco > 0 && ` (+ ${formatMoney(o.preco)})`}</span>
-                  <button type="button" aria-label={`Menos um: ${o.nome}`} disabled={!atual} className="h-11 w-11 rounded-md border font-bold disabled:opacity-40" onClick={() => setQtd({ ...qtd, [o.id]: atual - 1 })}>−</button>
+                  <button type="button" aria-label={`Menos um: ${o.nome}`} disabled={!atual} className="h-11 w-11 rounded-md border border-borda-forte font-bold disabled:opacity-40" onClick={() => setQtd({ ...qtd, [o.id]: atual - 1 })}>−</button>
                   <span className="w-5 text-center tabular-nums">{atual}</span>
-                  <button type="button" aria-label={`Mais um: ${o.nome}`} disabled={cheio} className="h-11 w-11 rounded-md border font-bold disabled:opacity-40" onClick={() => setQtd({ ...qtd, [o.id]: atual + 1 })}>+</button>
+                  <button type="button" aria-label={`Mais um: ${o.nome}`} disabled={cheio} className="h-11 w-11 rounded-md border border-borda-forte font-bold disabled:opacity-40" onClick={() => setQtd({ ...qtd, [o.id]: atual + 1 })}>+</button>
                 </div>
               );
             })}
@@ -504,13 +504,13 @@ function Gaveta({ lojaId, d, gaveta, ocupado, executar }: Comum & { gaveta: numb
       <Panel className="space-y-3 p-4">
         {!d.sessao ? (
           <>
-            <p className="text-sm font-extrabold">Abrir o caixa</p>
+            <h2 className="text-base font-extrabold text-titulo">Abrir o caixa</h2>
             <label className="block text-sm font-medium">Dinheiro na gaveta agora (R$)<input inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} className={campo} /></label>
             <Button className="min-h-11" disabled={ocupado || !valor.trim()} onClick={abrir}>Abrir caixa</Button>
           </>
         ) : (
           <>
-            <p className="text-sm text-muted-foreground">Aberto em {formatDataHora(d.sessao.aberto_em)} com {formatMoney(d.sessao.valor_inicial)}</p>
+            <p className="text-sm text-admin-muted-foreground">Aberto em {formatDataHora(d.sessao.aberto_em)} com {formatMoney(d.sessao.valor_inicial)}</p>
             <p className="text-sm font-extrabold">Dinheiro que deve estar na gaveta</p>
             <p className="text-3xl font-extrabold tabular-nums">{formatMoney(gaveta)}</p>
             <div className="grid grid-cols-2 gap-2 text-sm">
@@ -518,13 +518,13 @@ function Gaveta({ lojaId, d, gaveta, ocupado, executar }: Comum & { gaveta: numb
                 <p key={f.forma} className="rounded-md bg-admin-muted p-2">{FORMAS[f.forma]}<br /><b className="tabular-nums">{formatMoney(f.valor)}</b></p>
               ))}
             </div>
-            <div className="grid gap-2 border-t pt-3 sm:grid-cols-2">
+            <div className="grid gap-2 border-t border-admin-border pt-3 sm:grid-cols-2">
               <label className="text-sm font-medium">Movimento<select value={tipo} onChange={(e) => setTipo(e.target.value)} className={campo}><option value="sangria">Sangria (tirar)</option><option value="suprimento">Suprimento (colocar)</option></select></label>
               <label className="text-sm font-medium">Valor (R$)<input inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} className={campo} /></label>
               <label className="text-sm font-medium sm:col-span-2">Motivo<input value={motivo} onChange={(e) => setMotivo(e.target.value)} maxLength={200} className={campo} /></label>
               <Button variant="outline" className="min-h-11 sm:col-span-2" disabled={ocupado || !valor.trim() || !motivo.trim()} onClick={movimentar}>Lançar</Button>
             </div>
-            <div className="space-y-2 border-t pt-3">
+            <div className="space-y-2 border-t border-admin-border pt-3">
               <label className="block text-sm font-medium">Fechar: quanto você contou em dinheiro? (R$)<input inputMode="decimal" value={contado} onChange={(e) => { setContado(e.target.value); setConfirmarFechar(false); }} className={campo} /></label>
               {contado.trim() && !contadoValido && <p className="text-sm font-semibold">Digite só o valor, como 155,80.</p>}
               {contadoValido && <p className="text-sm font-bold">Diferença: {formatMoney(somar([numeroDigitado(contado), -gaveta]))}</p>}
@@ -535,7 +535,7 @@ function Gaveta({ lojaId, d, gaveta, ocupado, executar }: Comum & { gaveta: numb
           </>
         )}
         {d.fechamentos.length > 0 && (
-          <div className="border-t pt-3 text-sm">
+          <div className="border-t border-admin-border pt-3 text-sm">
             <p className="font-extrabold">Últimos fechamentos</p>
             {d.fechamentos.map((f) => (
               <p key={f.id} className="flex justify-between gap-2 py-1 tabular-nums">
@@ -548,14 +548,14 @@ function Gaveta({ lojaId, d, gaveta, ocupado, executar }: Comum & { gaveta: numb
       </Panel>
 
       <Panel className="space-y-2 p-4">
-        <p className="text-sm font-extrabold">Últimas vendas do balcão</p>
-        <p className="text-xs text-muted-foreground">Estas vendas aparecem em Relatórios e Resultado, mas não em Financeiro &gt; Receita.</p>
-        {d.vendas.length === 0 && <p className="text-sm text-muted-foreground">Nenhuma venda ainda.</p>}
+        <h2 className="text-base font-extrabold text-titulo">Últimas vendas do balcão</h2>
+        <p className="text-xs text-admin-muted-foreground">Estas vendas aparecem em Relatórios e Resultado, mas não em Financeiro &gt; Receita.</p>
+        {d.vendas.length === 0 && <p className="text-sm text-admin-muted-foreground">Nenhuma venda ainda.</p>}
         {d.vendas.map((v) => (
-          <div key={v.id} className="flex flex-wrap items-center gap-2 border-t py-2 text-sm">
+          <div key={v.id} className="flex flex-wrap items-center gap-2 border-t border-admin-border py-2 text-sm">
             <span className="min-w-0 flex-1">
               <b>{v.nome}</b> · {FORMAS[v.metodo as Forma] ?? "Dividido"}
-              <span className="block text-xs text-muted-foreground">{formatDataHora(v.criado_em)}{v.status === "cancelado" && " · cancelada"}{v.receber && v.status !== "cancelado" && " · a receber na entrega"}</span>
+              <span className="block text-xs text-admin-muted-foreground">{formatDataHora(v.criado_em)}{v.status === "cancelado" && " · cancelada"}{v.receber && v.status !== "cancelado" && " · a receber na entrega"}</span>
             </span>
             <span className={v.status === "cancelado" ? "tabular-nums line-through" : "font-bold tabular-nums"}>{formatMoney(v.total)}</span>
             {v.status !== "cancelado" && v.receber && (
@@ -580,7 +580,7 @@ function Gaveta({ lojaId, d, gaveta, ocupado, executar }: Comum & { gaveta: numb
           </div>
         ))}
         {d.movimentos.filter((m) => m.tipo === "sangria" || m.tipo === "suprimento").map((m) => (
-          <p key={m.id} className="flex justify-between gap-2 border-t py-2 text-sm"><span>{m.tipo === "sangria" ? "Sangria" : "Suprimento"}: {m.motivo}</span><span className="tabular-nums">{formatMoney(m.valor)}</span></p>
+          <p key={m.id} className="flex justify-between gap-2 border-t border-admin-border py-2 text-sm"><span>{m.tipo === "sangria" ? "Sangria" : "Suprimento"}: {m.motivo}</span><span className="tabular-nums">{formatMoney(m.valor)}</span></p>
         ))}
       </Panel>
     </div>
@@ -627,11 +627,11 @@ function Fiado({ lojaId, d, ocupado, executar, setAviso, setDemo }: Comum & { se
         <Button variant="outline" className="min-h-11" disabled={!nome.trim()} onClick={cadastrar}>Cadastrar</Button>
       </Panel>
       <Panel className="p-4">
-        {ordenados.length === 0 && <p className="text-sm text-muted-foreground">Nenhum cliente cadastrado.</p>}
+        {ordenados.length === 0 && <p className="text-sm text-admin-muted-foreground">Nenhum cliente cadastrado.</p>}
         {ordenados.map((c) => (
-          <div key={c.id} className="border-t py-2 text-sm first:border-t-0">
+          <div key={c.id} className="border-t border-admin-border py-2 text-sm first:border-t-0">
             <div className="flex items-center gap-2">
-              <span className="min-w-0 flex-1"><b>{c.nome}</b>{c.celular && <span className="block text-xs text-muted-foreground">{c.celular}</span>}</span>
+              <span className="min-w-0 flex-1"><b>{c.nome}</b>{c.celular && <span className="block text-xs text-admin-muted-foreground">{c.celular}</span>}</span>
               <span className="font-bold tabular-nums">{c.deve < 0 ? `crédito ${formatMoney(-c.deve)}` : formatMoney(c.deve)}</span>
               {c.deve > 0 && <Button variant="outline" className="min-h-11" onClick={() => { setRecebendo(c.id); setValor(String(c.deve).replace(".", ",")); }}>Receber</Button>}
             </div>

@@ -92,7 +92,7 @@ export function ContagemRapida({
     <aside
       role="dialog"
       aria-label={`Conferir saldo de ${produto.nome}`}
-      className="fixed inset-x-0 bottom-0 z-50 max-h-[88dvh] overflow-y-auto rounded-t-2xl border border-admin-border bg-admin-card p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-[0_-8px_30px_oklch(0.22_0.018_25/18%)] xl:static xl:z-auto xl:max-h-none xl:rounded-2xl xl:pb-5 xl:shadow-[0_1px_2px_oklch(0.22_0.018_25/6%)]"
+      className="fixed inset-x-0 bottom-0 z-50 max-h-[88dvh] overflow-y-auto rounded-t-2xl border border-admin-border bg-admin-card p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-[0_-8px_30px_color-mix(in_srgb,var(--mv-titulo)_18%,transparent)] xl:static xl:z-auto xl:max-h-none xl:rounded-2xl xl:pb-5 xl:shadow-(--mv-sombra)"
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">

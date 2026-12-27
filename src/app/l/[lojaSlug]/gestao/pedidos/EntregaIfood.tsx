@@ -5,6 +5,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Bike, Copy, ExternalLink, MapPin, RefreshCw } from "lucide-react";
+import { ChannelLogo } from "@/components/admin/mesaviva/origem-badge";
 import { Button } from "@/components/ui/shadcn/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
 import { formatMoney } from "@/lib/format";
@@ -104,7 +105,7 @@ export function EntregaIfood({ pedido }: { pedido: PedidoAdmin }) {
   return (
     <section aria-label="Entregador do iFood" className="space-y-3 rounded-lg border border-admin-border p-4">
       <h3 className="flex items-center gap-2 text-sm font-extrabold">
-        <Bike className="size-4" /> Entregador do iFood
+        <ChannelLogo origem="ifood" altura={18} /> Entregador do iFood
       </h3>
 
       {ativa ? (
@@ -168,7 +169,7 @@ export function EntregaIfood({ pedido }: { pedido: PedidoAdmin }) {
       <Dialog open={!!cotacao} onOpenChange={(o) => !o && !ocupado && setCotacao(null)}>
         <DialogContent className="max-w-md">
           <DialogHeader className="text-left">
-            <DialogTitle>Chamar entregador do iFood</DialogTitle>
+            <DialogTitle className="flex items-center gap-2"><ChannelLogo origem="ifood" altura={20} /> Chamar entregador do iFood</DialogTitle>
             <DialogDescription>Confira o custo. Ao confirmar, o pedido é registrado no iFood e o entregador é chamado.</DialogDescription>
           </DialogHeader>
           {cotacao && (
@@ -190,7 +191,7 @@ export function EntregaIfood({ pedido }: { pedido: PedidoAdmin }) {
       <Dialog open={!!motivos} onOpenChange={(o) => !o && !ocupado && setMotivos(null)}>
         <DialogContent className="max-w-md">
           <DialogHeader className="text-left">
-            <DialogTitle>Cancelar a entrega no iFood</DialogTitle>
+            <DialogTitle className="flex items-center gap-2"><ChannelLogo origem="ifood" altura={20} /> Cancelar a entrega no iFood</DialogTitle>
             <DialogDescription>Escolha o motivo. A lista vem do iFood para este pedido.</DialogDescription>
           </DialogHeader>
           <div className="space-y-2">

@@ -3,6 +3,7 @@
 // Peças compartilhadas entre "Pedidos Novos" e "Pedidos Históricos".
 import type { ReactNode } from "react";
 import { AlertTriangle, CalendarClock, ChevronDown, MapPin, Wallet } from "lucide-react";
+import { ChannelLogo } from "@/components/admin/mesaviva/origem-badge";
 import { COR_SITUACAO, FUNDO_SITUACAO, type Situacao } from "@/components/admin/mesaviva/shared";
 import { etapaDoPedido } from "@/lib/pedidos/quadro";
 import { formatDataHora, formatHora, formatMoney, formatNomeItemPedido } from "@/lib/format";
@@ -40,8 +41,10 @@ export function situacaoDoPedido(p: PedidoAdmin): Situacao {
 
 export function SeloStatus({ pedido }: { pedido: PedidoAdmin }) {
   const externo = pedido.origem === "ifood" || pedido.origem === "99food";
+  // "novo" (esperando aceite) usa a mesma mostarda da coluna, pra não se confundir com "em preparo"
+  const novo = etapaDoPedido(pedido) === "novos";
   return (
-    <span className={cn("inline-flex items-center rounded-full px-2.5 py-1 text-xs font-extrabold", FUNDO_SITUACAO[situacaoDoPedido(pedido)])}>
+    <span className={cn("inline-flex items-center rounded-full px-2.5 py-1 text-xs font-extrabold", novo ? "bg-destaque text-titulo" : FUNDO_SITUACAO[situacaoDoPedido(pedido)])}>
       {externo && pedido.status === "retirado" ? "Concluído" : rotuloStatusPedido(pedido)}
     </span>
   );
@@ -207,8 +210,8 @@ export function DetalhePedidoCorpo({
         {pedido.cliente_celular && (
           <p className="flex flex-wrap items-center gap-x-3">
             <span className="tabular-nums">{pedido.cliente_celular}</span>
-            <a href={linkWhats(pedido.cliente_celular)} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center font-bold text-admin-primary underline">
-              Chamar no WhatsApp
+            <a href={linkWhats(pedido.cliente_celular)} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-2 font-bold text-admin-primary underline">
+              <ChannelLogo origem="whatsapp" altura={16} /> Chamar no WhatsApp
             </a>
           </p>
         )}
@@ -234,7 +237,10 @@ export function DetalhePedidoCorpo({
 
       <section aria-label="Entrega" className="space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h3 className={titulo}>{modalidadeTexto}</h3>
+          <h3 className={cn(titulo, "flex items-center gap-2")}>
+            {externo && !entregaPropria && dados?.tipo === "entrega" && <ChannelLogo origem={pedido.origem} altura={18} />}
+            {modalidadeTexto}
+          </h3>
           {pedido.status === "em_preparo" && pedido.pronto_estimado_em && (
             <span className={cn("text-sm font-extrabold", COR_SITUACAO.preparo)}>Pronto às {formatHora(pedido.pronto_estimado_em)}</span>
           )}
@@ -282,8 +288,8 @@ export function DetalhePedidoCorpo({
           {e99?.localizador && <Linha rotulo="Localizador" valor={e99.localizador} />}
           {dados?.documento && <Linha rotulo="CPF/CNPJ na nota" valor={dados.documento} />}
           {e99?.link_confirmacao && pedido.status !== "cancelado" && (
-            <a href={e99.link_confirmacao} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center font-bold text-admin-primary underline">
-              Confirmar entrega na 99
+            <a href={e99.link_confirmacao} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-2 font-bold text-admin-primary underline">
+              <ChannelLogo origem="99food" altura={18} /> Confirmar entrega na 99
             </a>
           )}
         </Recolhido>

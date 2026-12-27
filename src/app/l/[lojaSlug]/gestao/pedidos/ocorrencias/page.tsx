@@ -1,5 +1,5 @@
 import { BaixarCsv } from "@/components/admin/visoes/BaixarCsv";
-import { NomeCanal } from "@/components/admin/mesaviva/origem-badge";
+import { NomeCanal, OrigemBadge } from "@/components/admin/mesaviva/origem-badge";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { notFound } from "next/navigation";
 import { getLojaPorSlug } from "@/lib/data/lojas";
@@ -8,6 +8,7 @@ import { problemaDaConta } from "@/lib/operacao/canais";
 import { getPedidosOperacao } from "@/lib/data/pedidos";
 import { getDisputasPendentes } from "@/lib/data/disputas";
 import { etapaDoPedido, prazoDoPedido } from "@/lib/pedidos/quadro";
+import { origemExibida } from "@/lib/integracoes/origens";
 import { quemCancelou } from "@/lib/operacao/analise";
 import { numeroDoPedido } from "@/lib/operacao/visoes";
 import { Indicadores, PageHeader } from "@/components/admin/mesaviva/shared";
@@ -41,7 +42,12 @@ export default async function Ocorrencias({ params }: { params: Promise<{ lojaSl
     ) : (
       <ul className={listaCls}>
         {itens.map((p) => (
-          <Linha key={p.id} href={`${base}?pedido=${p.id}`} titulo={`${numeroDoPedido(p)} · ${p.cliente_nome}`} detalhe={detalhe(p)} fim={fim(p)} />
+          <Linha key={p.id} href={`${base}?pedido=${p.id}`} titulo={
+            <span className="inline-flex max-w-full items-center gap-2">
+              <OrigemBadge origem={origemExibida(p)} altura={16} limpo />
+              <span className="min-w-0 break-words">{`${numeroDoPedido(p)} · ${p.cliente_nome}`}</span>
+            </span>
+          } detalhe={detalhe(p)} fim={fim(p)} />
         ))}
       </ul>
     );

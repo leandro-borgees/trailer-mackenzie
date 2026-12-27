@@ -3,6 +3,8 @@
 // Telas do Catalog do iFood no Cardápio: enviar produto, canais, lote e conferência do que está no iFood.
 // Cada ação só roda por clique do lojista; o servidor revalida loja e produto (nada aqui é confiado).
 import { useState } from "react";
+import { Clock } from "lucide-react";
+import { ChannelLogo } from "@/components/admin/mesaviva/origem-badge";
 import { Button } from "@/components/ui/shadcn/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
 import { Input } from "@/components/ui/shadcn/input";
@@ -72,7 +74,7 @@ export function DialogoEnviarIfood({ lojaId, produto, jaNoIfood, aberto, onFecha
     <Dialog open={aberto} onOpenChange={(o) => !o && !trabalhando && onFechar()}>
       <DialogContent className="max-h-[92vh] max-w-xl overflow-y-auto">
         <DialogHeader className="text-left">
-          <DialogTitle>{jaNoIfood ? "Atualizar no iFood" : "Enviar ao iFood"}</DialogTitle>
+          <DialogTitle className="flex items-center gap-2"><ChannelLogo origem="ifood" />{jaNoIfood ? "Atualizar no iFood" : "Enviar ao iFood"}</DialogTitle>
           <DialogDescription>
             {produto ? <b>{produto.nome}</b> : null}
             {jaNoIfood
@@ -172,7 +174,7 @@ export function DialogoLoteIfood({ lojaId, produtos, aberto, onFechar }: { lojaI
     <Dialog open={aberto} onOpenChange={(o) => !o && !trabalhando && onFechar()}>
       <DialogContent className="max-h-[92vh] max-w-2xl overflow-y-auto">
         <DialogHeader className="text-left">
-          <DialogTitle>Atualizar vários produtos no iFood</DialogTitle>
+          <DialogTitle className="flex items-center gap-2"><ChannelLogo origem="ifood" />Atualizar vários produtos no iFood</DialogTitle>
           <DialogDescription>Pausar, reativar ou reajustar o preço de uma vez. Só entram produtos que a TeiFood enviou ao iFood. O reajuste de preço vale só no iFood: o preço aqui não muda.</DialogDescription>
         </DialogHeader>
         {produtos.length === 0 ? (
@@ -248,7 +250,7 @@ export function DialogoCardapioIfood({ lojaId, aberto, onFechar }: { lojaId: str
     <Dialog open={aberto} onOpenChange={(o) => { if (!o) onFechar(); }}>
       <DialogContent className="max-h-[92vh] max-w-2xl overflow-y-auto">
         <DialogHeader className="text-left">
-          <DialogTitle>Cardápio no iFood</DialogTitle>
+          <DialogTitle className="flex items-center gap-2"><ChannelLogo origem="ifood" />Cardápio no iFood</DialogTitle>
           <DialogDescription>O que está publicado agora na conta do iFood. Só leitura.</DialogDescription>
         </DialogHeader>
         {!dados && !carregando && <Button onClick={carregar}>Carregar do iFood</Button>}
@@ -264,7 +266,7 @@ export function DialogoCardapioIfood({ lojaId, aberto, onFechar }: { lojaId: str
                 <ul className="mt-1 divide-y divide-admin-border rounded-md border border-admin-border text-sm">
                   {c.itens.map((i) => (
                     <li key={i.id} className="flex items-center gap-3 px-3 py-2">
-                      <span className="min-w-0 flex-1 break-words">{i.nome}{i.horarios.length > 0 && <span className="ml-2 text-xs text-admin-muted-foreground">⏰ {i.horarios.join(" · ")}</span>}</span>
+                      <span className="min-w-0 flex-1 break-words">{i.nome}{i.horarios.length > 0 && <span className="ml-2 inline-flex items-center gap-1 text-xs text-admin-muted-foreground"><Clock className="size-3" aria-label="Horário de venda" />{i.horarios.join(" · ")}</span>}</span>
                       <span className="tabular-nums">{formatMoney(i.preco)}</span>
                       <span className={i.status === "UNAVAILABLE" ? "font-bold text-sit-erro" : "font-bold text-sit-pronto"}>{i.status === "UNAVAILABLE" ? "Pausado" : "À venda"}</span>
                     </li>
@@ -315,7 +317,7 @@ export function DialogoEnviarTodos({ lojaId, produtos, aberto, onFechar, aoVincu
     <Dialog open={aberto} onOpenChange={(o) => !o && !rodando && onFechar()}>
       <DialogContent className="max-h-[92vh] max-w-xl overflow-y-auto">
         <DialogHeader className="text-left">
-          <DialogTitle>Enviar todos ao iFood</DialogTitle>
+          <DialogTitle className="flex items-center gap-2"><ChannelLogo origem="ifood" />Enviar todos ao iFood</DialogTitle>
           <DialogDescription>
             Vai criar no cardápio do iFood os produtos ativos que ainda não estão lá ({produtos.length}), um por vez, cada um na sua categoria. O cardápio do TeiFood não muda. Pode levar alguns minutos: mantenha esta janela aberta.
           </DialogDescription>

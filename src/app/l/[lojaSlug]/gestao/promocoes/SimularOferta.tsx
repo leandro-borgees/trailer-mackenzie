@@ -5,6 +5,7 @@
 import { useRef, useState } from "react";
 import { AlertTriangle, ArrowRight, ArrowUp, ChevronDown, Info } from "lucide-react";
 import { Panel, StatusBadge } from "@/components/admin/mesaviva/shared";
+import { ChannelLogo } from "@/components/admin/mesaviva/origem-badge";
 import { Button } from "@/components/ui/shadcn/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
 import { useToast } from "@/components/ui/toast/toast-context";
@@ -351,7 +352,10 @@ export function SimularOferta({
             <div className="grid grid-cols-2 gap-3">
               <label className="block">
                 <span className={rotulo}>Canal</span>
-                <input className={cn(campo, "bg-admin-muted")} value="Site próprio" readOnly />
+                <span className="relative block">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2"><ChannelLogo origem="proprio" altura={18} /></span>
+                  <input className={cn(campo, "bg-admin-muted pl-10")} value="Site próprio" readOnly />
+                </span>
               </label>
               <label className="block">
                 <span className={rotulo}>Preço atual</span>
