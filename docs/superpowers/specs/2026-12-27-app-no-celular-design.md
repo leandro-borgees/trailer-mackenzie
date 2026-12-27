@@ -58,7 +58,7 @@ App na Play Store/App Store, funcionamento sem internet, alarme que toca sem par
 
 **Inscrições do lojista**: tabela nova `push_inscricoes_painel` (`loja_id`, `user_id`, `endpoint`, chaves), RLS por `user_id = auth.uid()` e `is_admin_da_loja(loja_id)`. No envio, confere de novo se a pessoa ainda é admin. Sair do painel remove o aparelho.
 - Não reaproveitar `push_subscriptions`: mesmo aparelho tem um endpoint só, e o lojista passaria a receber promoções.
-- Ajustar `desativarNotificacoesCardapio`: só cancelar a inscrição no navegador se o painel não a usa (e o contrário também).
+- Desligar (cliente ou painel) só apaga a linha do banco; a inscrição do navegador nunca é cancelada, porque os dois a dividem.
 
 **Mensagem**: "Pedido novo #1023", canal e valor. Sem nome nem endereço (aparece na tela bloqueada). Toque abre Gestão > Pedidos. `urgency: high`, validade de 10 minutos. O `sw.js` passa a usar uma marca por pedido e vibração.
 

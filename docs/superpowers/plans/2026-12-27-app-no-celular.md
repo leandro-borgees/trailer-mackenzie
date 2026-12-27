@@ -35,7 +35,7 @@
 
 **Files:**
 - Create: `src/lib/app/instalacao.ts`, `src/lib/app/instalacao.test.ts`, `src/lib/app/instalacao-client.ts`, `src/components/app/CapturaInstalacao.tsx`
-- Modify: `src/app/l/[lojaSlug]/layout.tsx` (renderizar `<CapturaInstalacao />`)
+- Modify: `src/app/layout.tsx` (renderizar `<CapturaInstalacao />` no layout raiz: o login fica fora de `/l/<slug>` e o evento pode disparar antes de chegar ao painel)
 
 **Interfaces (Produces):**
 - `type Ambiente = "instalado" | "embutido" | "ios" | "outro"`
@@ -69,7 +69,7 @@ it("silêncio de 14 dias", () => {
 - [ ] **Step 2:** `npx vitest run src/lib/app/instalacao.test.ts` → FAIL (módulo não existe).
 - [ ] **Step 3:** Implementar `instalacao.ts`. O WhatsApp no Android abre em webview (`wv`); no iPhone abre no Safari ou numa folha sem marca própria, então cai em `ios`.
 - [ ] **Step 4:** Mesmo comando → PASS.
-- [ ] **Step 5:** `instalacao-client.ts`: ouvir `beforeinstallprompt` (com `preventDefault`) e `appinstalled` no nível do módulo, guardar o evento numa loja lida por `useSyncExternalStore`. Standalone = `matchMedia("(display-mode: standalone)")` ou `navigator.standalone`. `CapturaInstalacao` importa o módulo e registra `/sw.js` se houver `serviceWorker` (registrar não pede permissão).
+- [ ] **Step 5:** `instalacao-client.ts`: ouvir `beforeinstallprompt` (com `preventDefault`) e `appinstalled` no nível do módulo, guardar sempre o evento mais recente numa loja lida por `useSyncExternalStore`. Standalone = `matchMedia("(display-mode: standalone)")` ou `navigator.standalone`. `CapturaInstalacao` importa o módulo e registra `/sw.js` se houver `serviceWorker` (registrar não pede permissão).
 - [ ] **Step 6:** `npx tsc --noEmit` sem erro. Commit `feat: detectar e capturar instalação do app`.
 
 ### Task 2: Convite do cliente e nome do app do painel
@@ -97,9 +97,9 @@ it("painel tem nome próprio", () => expect(montarManifest(loja, true)).toMatchO
   - `podeInstalar`: "Instale o app e peça de novo com um toque." + botão "Instalar".
   - `ios`: "No iPhone: toque em Compartilhar e depois em Adicionar à Tela de Início."
   - `embutido`: "Para instalar, abra este link no Chrome ou no Safari."
-  - `outro` sem `podeInstalar`: só quando `fixo`: "Abra o menu do navegador e toque em Instalar app."
+  - `outro` sem `podeInstalar`: só quando `fixo` ou `chave` começa com `painel:`: "Abra o menu do navegador e toque em Instalar app."
   - `!fixo` ganha "Agora não". `localStorage` em `try/catch`.
-- [ ] **Step 6:** Colocar no acompanhamento (depois do aviso de "Pedido confirmado", quando o pedido não está cancelado; `chave={loja.slug}`) e no Perfil (`fixo`, na seção Preferências), no estilo `cartao` do cliente.
+- [ ] **Step 6:** Colocar no acompanhamento (depois do aviso de "Pedido confirmado", quando o pedido não está cancelado nem `aguardando_pagamento`; `chave={loja.slug}`) e no Perfil (`fixo`, na seção Preferências), no estilo `cartao` do cliente. Convidado no iPhone lê também: "Este pedido continua aqui no navegador; o app instalado pode não mostrá-lo."
 - [ ] **Step 7:** `npx tsc --noEmit`; abrir as duas telas em modo demonstração, largura de celular, sem erro no console. Commit `feat: convite para instalar o app`.
 
 ### Task 3: Banco — aparelhos do painel e gatilho
@@ -121,7 +121,7 @@ it("painel tem nome próprio", () => expect(montarManifest(loja, true)).toMatchO
 | update | `old.status = 'aguardando_pagamento'`, novo em `('recebido','em_preparo')`, `old.estoque_pendente_em is null` | `novo` |
 | update | `estoque_pendente_em` passa de nulo a preenchido | `sem_estoque` |
 
-Sem o segredo no Vault, retorna sem chamar. A chamada `net.http_post(url := …, headers := …, body := …, timeout_milliseconds := 5000)` fica em `begin … exception when others then raise warning`.
+Sem o segredo no Vault, retorna sem chamar. A chamada `net.http_post(url := …, headers := …, body := …, timeout_milliseconds := 25000)` fica em `begin … exception when others then raise warning`.
 
 - [ ] **Step 1:** Escrever `rodar.mjs` no molde de `supabase/tests/convidado/rodar.mjs` (porta 54981). Mínimo: `lojas`, `perfis`, `pedidos(id, loja_id, status, origem, estoque_pendente_em)`, `eventos_saude` com o check, `auth.uid()` lendo `current_setting('app.uid')`, `is_admin_da_loja` sobre `loja_admins`, `vault.decrypted_secrets`, `net.http_post` que grava em `net.chamadas` e levanta erro quando `app.net_falha = '1'`. Casos (`ok`):
   - insert `ifood`/`em_preparo` e `99food`/`recebido` → 1 chamada cada, com o header `Bearer <segredo>` e a URL exata;
@@ -132,6 +132,8 @@ Sem o segredo no Vault, retorna sem chamar. A chamada `net.http_post(url := …,
   - `net_falha` e segredo ausente → o pedido é gravado do mesmo jeito;
   - RLS: admin insere a própria; não-admin e outra loja são recusados; não lê a de outro usuário;
   - os dois rollbacks rodam sem erro.
+  - o teste carrega o SQL real de `estoque_liberar_pedido_pago` (de `2026-12-17_estoque.sql`, que muda status e `estoque_pendente_em` num `UPDATE` só) para o caso de liberação;
+  - `is_admin_da_loja` do teste igual à do schema (super admin também passa).
 - [ ] **Step 2:** `node supabase/tests/aviso-pedido/rodar.mjs` (com `PG_BIN` e `PG_DEPS`) → falha por migration ausente.
 - [ ] **Step 3:** Escrever as duas migrations e os rollbacks.
 - [ ] **Step 4:** Mesmo comando → `0 falharam`. Commit `feat: banco do aviso de pedido novo`.
@@ -165,28 +167,23 @@ it("só admin atual, um envio por aparelho", () => {
 - [ ] **Step 2:** `npx vitest run src/lib/push/aviso-pedido.test.ts` → FAIL.
 - [ ] **Step 3:** Implementar com `numeroCurto`, `nomeOrigem`, `origemExibida` e `formatMoney`.
 - [ ] **Step 4:** Mesmo comando → PASS.
-- [ ] **Step 5:** Rota `POST`: conferir `Bearer CRON_SECRET` com `timingSafeEqual` (como em `api/integracoes/ifood/poll/route.ts`), 401 senão; ler pedido, `lojas.slug`, `loja_admins.perfil_id` e inscrições com `createServiceRoleClient`; `novo` exige `status in ('recebido','em_preparo')`, `sem_estoque` exige `estoque_pendente_em`; sem VAPID ou sem aparelho, 200 com `enviadas: 0`. Enviar com `{ urgency: "high", TTL: 600 }`; apagar 404/410 pelo `id`; outras recusas → `registrarFalha({ tipo: "push_pedido", lojaId, mensagem })`.
+- [ ] **Step 5:** Rota `POST`: conferir `Bearer CRON_SECRET` com `timingSafeEqual` (como em `api/integracoes/ifood/poll/route.ts`), 401 senão; ler pedido, `lojas.slug` e inscrições com `createServiceRoleClient`; os `admins` são `loja_admins.perfil_id` da loja mais os `perfis.id` com `is_super_admin` (igual a `is_admin_da_loja`); `novo` exige `status in ('recebido','em_preparo')`, `sem_estoque` exige `estoque_pendente_em`; sem VAPID ou sem aparelho, 200 com `enviadas: 0`. Enviar com `{ urgency: "high", TTL: 600 }`; apagar 404/410 pelo `id`; outras recusas → `registrarFalha({ tipo: "push_pedido", lojaId, mensagem })`.
 - [ ] **Step 6:** `sw.js`: passar `tag: dados.tag`, `renotify: Boolean(dados.tag)`, `vibrate: [300, 150, 300]` quando houver `tag`. Avisos sem `tag` seguem como hoje.
 - [ ] **Step 7:** `npx tsc --noEmit` e `npx eslint src/app/api/push src/lib/push`; com o `dev` de pé, `POST` sem cabeçalho → 401. Commit `feat: enviar aviso de pedido novo ao lojista`.
 
 ### Task 5: Ativar no painel
 
 **Files:**
-- Create: `src/lib/push/push-painel.ts`, `src/lib/push/uso-inscricao.ts`, `src/lib/push/uso-inscricao.test.ts`, `src/components/app/CartaoAppPainel.tsx`
-- Modify: `src/lib/push/push-client.ts`, `gestao/AdminDashboardView.tsx`, `gestao/loja/LojaBrandingView.tsx`, `components/admin/mesaviva/app-shell.tsx` (`useSair`), `components/ui/AdminLogoutButton.tsx`
+- Create: `src/lib/push/push-painel.ts`, `src/lib/push/estado-aviso.ts`, `src/lib/push/estado-aviso.test.ts`, `src/components/app/CartaoAppPainel.tsx`
+- Modify: `src/lib/push/push-client.ts`, `gestao/AdminDashboardView.tsx`, `gestao/loja/LojaBrandingView.tsx`, `components/admin/mesaviva/app-shell.tsx` (`useSair`), `components/ui/AdminLogoutButton.tsx`, `app/l/[lojaSlug]/perfil/PerfilClient.tsx` (`sair`)
 
 **Interfaces:**
 - Consumes: `useInstalacao`, `conviteSilenciado`, `ConviteInstalar`, tabela da Tarefa 3, `useGestao().lojaId`.
-- Produces: `podeSoltarInscricao(linhasCliente: number, linhasPainel: number): boolean`; `estadoDoAviso(e: { suportado: boolean; ambiente: Ambiente; permissao: "default" | "granted" | "denied"; inscrito: boolean }): "sem_suporte" | "instalar_antes" | "bloqueado" | "desligado" | "ligado"`; `ativarAvisosPainel(lojaId)`, `desativarAvisosPainel(lojaId)`, `avisosPainelAtivos(lojaId): Promise<boolean>`, `removerAparelhoDoPainel(): Promise<void>` (nunca lança).
+- Produces: `estadoDoAviso(e: { suportado: boolean; ambiente: Ambiente; permissao: "default" | "granted" | "denied"; inscrito: boolean }): "sem_suporte" | "instalar_antes" | "bloqueado" | "desligado" | "ligado"`; `ativarAvisosPainel(lojaId)`, `desativarAvisosPainel(lojaId)`, `avisosPainelAtivos(lojaId): Promise<boolean>`, `removerAparelhoDoPainel(): Promise<void>` (nunca lança).
 
 - [ ] **Step 1: Teste**
 
 ```ts
-it("só solta a inscrição do navegador se ninguém usa", () => {
-  expect(podeSoltarInscricao(0, 0)).toBe(true);
-  expect(podeSoltarInscricao(0, 1)).toBe(false);
-  expect(podeSoltarInscricao(1, 0)).toBe(false);
-});
 const base = { suportado: true, ambiente: "outro", permissao: "default", inscrito: false } as const;
 it("estados do aviso", () => {
   expect(estadoDoAviso(base)).toBe("desligado");
@@ -197,9 +194,9 @@ it("estados do aviso", () => {
 });
 ```
 
-- [ ] **Step 2:** `npx vitest run src/lib/push/uso-inscricao.test.ts` → FAIL.
-- [ ] **Step 3:** Implementar `uso-inscricao.ts`; mesmo comando → PASS.
-- [ ] **Step 4:** Em `push-client.ts`, exportar `obterInscricao(): Promise<PushSubscription>` (permissão, registro, subscribe, extraído de `inscrever`) e fazer `desativarNotificacoesCardapio` contar as linhas do endpoint nas duas tabelas depois de apagar, só chamando `unsubscribe()` se `podeSoltarInscricao`. `push-painel.ts` segue a mesma regra; `removerAparelhoDoPainel` apaga as linhas do endpoint deste aparelho e é chamado nos dois "Sair" antes do `signOut`.
+- [ ] **Step 2:** `npx vitest run src/lib/push/estado-aviso.test.ts` → FAIL.
+- [ ] **Step 3:** Implementar `estado-aviso.ts`; mesmo comando → PASS.
+- [ ] **Step 4:** Em `push-client.ts`, exportar `obterInscricao(): Promise<PushSubscription>` (permissão, registro, subscribe, extraído de `inscrever`) e **tirar o `unsubscribe()`** de `desativarNotificacoesCardapio`: cliente e painel dividem a mesma inscrição do navegador, às vezes com contas diferentes, e o RLS não deixa um enxergar o outro. Desligar é só apagar a linha do banco. `ligado` = existe linha em `push_inscricoes_painel` para este endpoint, usuário e loja. `removerAparelhoDoPainel` apaga as linhas do usuário com o endpoint deste aparelho e é chamado nos três "Sair" antes do `signOut`.
 - [ ] **Step 5:** `CartaoAppPainel({ fixo })`: passo 1 é `ConviteInstalar` (`chave="painel:<slug>"`, texto do botão "Instalar o painel"); passo 2 por estado:
   - `desligado`: botão "Ativar avisos de pedido neste aparelho";
   - `ligado`: "Avisos de pedido ligados neste aparelho." + "Desligar";
@@ -218,5 +215,5 @@ it("estados do aviso", () => {
 - [ ] **Step 2:** Aplicar a 12; `get_advisors` de segurança sem achado novo.
 - [ ] **Step 3:** Publicar (push no `master`); CI verde com `gh run list --limit 3`.
 - [ ] **Step 4:** Aplicar a 13. Conferir que o Vault tem `cron_secret_ifood` (só o nome, nunca o valor).
-- [ ] **Step 5:** Dono: no Android e no iPhone, instalar o painel da `loja-teste`, ligar avisos, fechar o app e gerar um pedido lá. Conferir `net._http_response` (200) e `eventos_saude`. No Android, instalar também o cardápio e outra loja, para ver o efeito do `scope: "/"` e se `/login` abre dentro do app; corrigir se atrapalhar.
+- [ ] **Step 5:** Dono: no Android e no iPhone, instalar o painel da `loja-teste`, ligar avisos, fechar o app e gerar um pedido lá. Conferir `net._http_response` (200) e `eventos_saude`. No Android, conferir que os caminhos login → painel → Instalar e Perfil → "Acessar gestão" → Instalar instalam o painel, não o cardápio. Instalar também o cardápio e outra loja, para ver o efeito do `scope: "/"` e se `/login` abre dentro do app; corrigir se atrapalhar.
 - [ ] **Step 6:** Registrar em `CLAUDE.md` e no snapshot o que foi e o que não foi testado. Commit `docs: app no celular e aviso de pedido`.
