@@ -811,5 +811,10 @@ Vale para cliente e painel. Sem biblioteca de animação: CSS em `globals.css` (
 - **Contas e carregamento:** marca e campos animados, erro treme; esqueletos com brilho (`Esqueleto`, `EsqueletoLoja`); abas com `useIndicador` + `mv-ind`; aviso (toast) desce e sobe.
 - **App instalável e aviso de pedido:** ver "App no celular e aviso de pedido novo". Só Android por enquanto.
 - **Cuidados:** não repetir nome de `@keyframes` (já quebrou o fechar da gaveta e o fundo das janelas do painel); tudo respeita "reduzir movimento"; `next dev` e o build alteram o `tsconfig.json` sozinhos (entradas `.next-demo`): não commitar.
-- **Não testado:** Android real, loja sem nenhuma foto, toques muito rápidos, pagamento real com as telas novas.
+- **Gestos** (`components/app/arrastar.ts`, regras em `lib/app/gesto.ts`): produto e folhas que fecham tocando fora também fecham puxando pra baixo; linha do carrinho sai arrastando pra esquerda (tira a linha inteira). A janela de taxa nova não fecha por gesto.
+- **Vibração** (`lib/app/vibrar.ts`, só Android): item na sacola, troca de aba, remover por arrasto, pedido confirmado (com confete, `festejar.ts`, uma vez por pedido) e etapa nova no acompanhamento.
+- **Sem internet:** `public/sw.js` só intercepta navegação (rede primeiro) e mostra `public/offline.html`; não guarda páginas nem `/api`.
+- **Velocidade:** só a aba Cardápio usa `prefetch` completo, com `staleTimes.static` 60 s (não usar em telas que dependem do login); fotos com `sizes` real e cache de 31 dias (nomes únicos). Banco em ca-central-1 e funções em iad1: levar os dois pra São Paulo seria o maior ganho, mas é migração e decisão do dono.
+- A abertura do app dura cerca de 2,2 s (dono pediu 1 s a mais em 27/12).
+- **Não testado:** Android real (gestos e vibração só com toque simulado), loja sem nenhuma foto, toques muito rápidos, pagamento real com as telas novas.
 

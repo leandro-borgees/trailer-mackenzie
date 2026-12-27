@@ -6,6 +6,7 @@ import { CircleUserRound, ReceiptText, ShoppingBag, UtensilsCrossed } from "luci
 import { useState } from "react";
 import { MenuBarra } from "@/components/app/MenuBarra";
 import { tipoDaTroca } from "@/lib/app/troca";
+import { vibrar } from "@/lib/app/vibrar";
 import { useCarrinho } from "@/lib/cart/cart-context";
 import { useLoja } from "@/lib/loja/loja-context";
 import { cn } from "@/lib/cn";
@@ -42,10 +43,15 @@ export function BottomNav() {
             <Link
               key={path}
               href={destino}
+              // o cardápio não depende de quem está logado: pode vir pronto antes do toque
+              prefetch={path === "/cardapio" ? true : undefined}
               aria-current={pathname === destino ? "page" : undefined}
               aria-label={label}
               data-ativo={ativo || undefined}
-              onClick={() => setToque({ de: pathname, para: i })}
+              onClick={() => {
+                if (i !== rota) vibrar(8);
+                setToque({ de: pathname, para: i });
+              }}
               transitionTypes={tipoDaTroca(rota, i)}
               className="mv-menu-item relative flex h-16 min-w-0 items-center justify-center no-underline"
             >

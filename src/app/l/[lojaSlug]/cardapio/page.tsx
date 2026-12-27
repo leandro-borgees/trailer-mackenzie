@@ -26,7 +26,7 @@ export default async function Cardapio({ params }: { params: Promise<{ lojaSlug:
   const loja = await getLojaPorSlug(lojaSlug);
   if (!loja) notFound();
 
-  const [produtos, perfil, lojaAberta, tempoPreparo, dados, cfgEntrega, recebePagamento] = await Promise.all([
+  const [produtos, perfil, lojaAberta, tempoPreparo, dados, cfgEntrega, recebePagamento, avaliacoes, midia] = await Promise.all([
     getProdutos(loja.id, { paraCliente: true }),
     getPerfilAtual(),
     isSupabaseConfigured || modoDemo ? getLojaAberta(loja.id) : Promise.resolve(true),
@@ -36,6 +36,8 @@ export default async function Cardapio({ params }: { params: Promise<{ lojaSlug:
     isSupabaseConfigured
       ? lojaRecebePagamento(loja.id).then(async (online) => online || (await lerNaEntrega(loja.id)).formas.length > 0)
       : Promise.resolve(loja.id !== ID_VAZIO),
+    getAvaliacoesPublicas(loja.id),
+    getMidiaLoja(loja.id),
   ]);
 
   // mesma regra da tela de pagamento: entrega só aparece se a loja ligou, é própria e tem localização
@@ -49,11 +51,7 @@ export default async function Cardapio({ params }: { params: Promise<{ lojaSlug:
       ? { taxa: "Entrega a partir de R$ 5,00", minimo: "Pedido mínimo R$ 20,00", acrescimoMin: 20 }
       : { ...textosDaEntrega(faixas, cfgEntrega!.pedido_minimo_entrega), acrescimoMin: cfgEntrega!.entrega_acrescimo_min };
 
-  const [avaliacoes, midia, fidelidade] = await Promise.all([
-    getAvaliacoesPublicas(loja.id),
-    getMidiaLoja(loja.id),
-    getProgresso(loja.id, perfil?.id ?? null),
-  ]);
+  const fidelidade = await getProgresso(loja.id, perfil?.id ?? null);
   const e = dados?.endereco;
   const enderecoResumo = e?.logradouro
     ? [[e.logradouro, e.numero].filter(Boolean).join(", "), e.bairro, e.cidade].filter(Boolean).join(" · ")

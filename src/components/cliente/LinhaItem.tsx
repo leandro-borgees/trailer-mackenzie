@@ -1,7 +1,10 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Trash2 } from "lucide-react";
+import { arrastavel } from "@/components/app/arrastar";
 import { despedir } from "@/components/app/despedir";
+import { vibrar } from "@/lib/app/vibrar";
 import Image from "next/image";
 import { useLoja } from "@/lib/loja/loja-context";
 import type { Produto } from "@/lib/types";
@@ -15,7 +18,7 @@ export const chaveDaLinha = (i: ItemCarrinho) =>
 
 /** Item do carrinho com complementos, observação e ajuste de quantidade. */
 export function LinhaItem({ item: i }: { item: ItemCarrinho }) {
-  const { adicionarItem, decrementarItem } = useCarrinho();
+  const { adicionarItem, decrementarItem, removerItem } = useCarrinho();
   const { loja } = useLoja();
   const [editando, setEditando] = useState<Produto | null>(null);
   const [aviso, setAviso] = useState("");
@@ -26,6 +29,18 @@ export function LinhaItem({ item: i }: { item: ItemCarrinho }) {
     if (i.quantidade === 1 && linha.current) despedir(linha.current);
     decrementarItem(i.produto.id, i.tamanho?.nome ?? null, i.observacoes, i.opcoes);
   }
+
+  // arrastar pro lado tira a linha inteira, não uma unidade
+  const corpo = useRef<HTMLDivElement>(null);
+  const remover = useRef(() => {});
+  useEffect(() => {
+    remover.current = () => {
+      vibrar();
+      if (linha.current) despedir(linha.current);
+      removerItem(i.produto.id, i.tamanho?.nome ?? null, i.observacoes, i.opcoes);
+    };
+  });
+  useEffect(() => (corpo.current ? arrastavel(corpo.current, "x", () => remover.current()) : undefined), []);
 
   // edita com o produto de agora, não com o que ficou salvo no aparelho
   async function editar() {
@@ -46,7 +61,9 @@ export function LinhaItem({ item: i }: { item: ItemCarrinho }) {
   }
 
   return (
-    <li ref={linha} className="py-3.5">
+    <li ref={linha} className="relative py-3.5">
+      {/* só o miolo arrasta: a janela de edição, que também vive no <li>, fica de fora */}
+      <div ref={corpo} className="mv-arrasta">
       <div className="flex items-start justify-between gap-3">
         {i.produto.imagem_url && (
           <div className="relative size-14 flex-none overflow-hidden rounded-lg bg-bege">
@@ -83,6 +100,10 @@ export function LinhaItem({ item: i }: { item: ItemCarrinho }) {
           {buscando ? "Abrindo..." : "Editar"}
         </button>
       </div>
+      </div>
+      <span aria-hidden className="mv-arrasta-lixo">
+        <Trash2 className="size-5" />
+      </span>
       {aviso && (
         <p role="alert" className="mt-1 text-[0.8rem] font-bold text-sit-erro">
           {aviso}

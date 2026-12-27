@@ -1,6 +1,9 @@
+import { vibrar } from "@/lib/app/vibrar";
+
 /** A foto do item sai do lugar, faz um arco e cai no carrinho do menu, que só pula quando ela
  * chega. Só enfeite: sem alvo, sem foto ou com "reduzir movimento", nada voa. */
 export function voarParaCarrinho(origem: Element) {
+  vibrar();
   const alvo = [...document.querySelectorAll<HTMLElement>("[data-alvo-carrinho]")].find((el) => el.getClientRects().length > 0);
   if (!alvo || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const chegou = () => alvo.animate([{ scale: 1 }, { scale: 1.45 }, { scale: 0.9 }, { scale: 1 }], { duration: 420, easing: "ease-out" });

@@ -601,6 +601,21 @@ span.mv-troca { display: inline-block; }
 .mv-marca-chega { display: inline-flex; animation: mv-marca 700ms var(--mv-ease-entra) backwards; }
 @keyframes mv-marca { 0% { opacity: 0; translate: 0 -28px; scale: 0.7; } 60% { opacity: 1; translate: 0 4px; scale: 1.06; } 80% { translate: 0 -3px; scale: 0.98; } }
 
+/* arrastar: folha pra baixo, linha do carrinho pro lado */
+.mv-janela, .mv-folha-corpo { overscroll-behavior: contain; }
+.mv-arrasta { position: relative; z-index: 1; touch-action: pan-y; }
+.mv-arrasta-lixo { position: absolute; top: 50%; right: 0; translate: 0 -50%; color: var(--color-sit-erro); opacity: 0; pointer-events: none; }
+.mv-arrasta[data-arrastando] + .mv-arrasta-lixo { opacity: 1; }
+
+/* pedido confirmado: confete que sobe em leque e cai */
+.mv-festa { position: fixed; top: 38%; left: 50%; z-index: 60; pointer-events: none; }
+.mv-festa span { position: absolute; width: 8px; height: 13px; border-radius: 2px; opacity: 0; animation: mv-confete 1500ms cubic-bezier(0.2, 0.7, 0.4, 1) forwards; }
+@keyframes mv-confete {
+  0% { opacity: 1; transform: translate(0, 0) rotate(0deg); }
+  45% { opacity: 1; transform: translate(var(--x), var(--y)) rotate(calc(var(--g) * 0.6)); }
+  100% { opacity: 0; transform: translate(calc(var(--x) * 1.25), calc(var(--y) + 240px)) rotate(var(--g)); }
+}
+
 /* abertura: só no app instalado */
 .mv-abertura { display: none; }
 @media (display-mode: standalone) and (prefers-reduced-motion: no-preference) {

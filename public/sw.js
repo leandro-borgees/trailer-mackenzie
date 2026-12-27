@@ -1,5 +1,31 @@
-// Service worker mínimo: só existe pra receber notificações push do
-// "novidades do cardápio" (não faz cache/offline — fora de escopo aqui).
+// Service worker mínimo: notificações push e a tela de "sem internet".
+// Não guarda páginas nem respostas: só o aviso de offline, usado quando abrir uma tela falha.
+
+const OFFLINE = "/offline.html";
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(caches.open("mv-offline-v1").then((c) => c.add(OFFLINE)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener("activate", (event) => {
+  // o navegador já vai buscando a página enquanto o worker acorda: não atrasa a abertura
+  event.waitUntil(Promise.all([self.registration.navigationPreload?.enable(), self.clients.claim()]));
+});
+
+self.addEventListener("fetch", (event) => {
+  if (event.request.mode !== "navigate") return;
+  event.respondWith(
+    (async () => {
+      try {
+        return (await event.preloadResponse) || (await fetch(event.request));
+      } catch (erro) {
+        const aviso = await caches.match(OFFLINE);
+        if (aviso) return aviso;
+        throw erro;
+      }
+    })(),
+  );
+});
 
 self.addEventListener("push", (event) => {
   if (!event.data) return;

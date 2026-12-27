@@ -290,7 +290,7 @@ export function CardapioClient({
                 <h2 className="mb-3 font-display text-[1.25rem]">{s.categoria}</h2>
                 <div className={cn("grid gap-2.5 md:grid-cols-3 md:gap-4", comFotos && "mv-duas grid-cols-2")}>
                   {s.itens.map((p, j) => (
-                    <ProdutoCard key={p.id} ordem={j} produto={p} aberta={aberta} prioridade={i === 0 && j < 2} onAbrir={abrir} comFotos={comFotos} />
+                    <ProdutoCard key={p.id} ordem={j} produto={p} aberta={aberta} prioridade={i === 0 && j < 2} onAbrir={abrir} comFotos={comFotos} largo={s.itens.length === 1} />
                   ))}
                 </div>
               </section>
@@ -363,12 +363,14 @@ function ProdutoCard({
   ordem,
   onAbrir,
   comFotos,
+  largo,
 }: {
   produto: Produto;
   aberta: boolean;
   prioridade: boolean;
   ordem: number;
   comFotos: boolean;
+  largo: boolean;
   onAbrir: (p: Produto, e: MouseEvent) => void;
 }) {
   const { itens, adicionarItem, decrementarItem } = useCarrinho();
@@ -423,7 +425,7 @@ function ProdutoCard({
       )}
       {foto && (
         <div className="mv-foto-cartao relative aspect-square w-full overflow-hidden rounded-xl bg-bege md:aspect-[5/4] md:rounded-lg">
-          <Image src={foto} alt="" fill priority={prioridade} sizes="(min-width: 768px) 260px, 100vw" className="object-cover" onError={() => setQuebrou(true)} />
+          <Image src={foto} alt="" fill priority={prioridade} sizes={largo ? "(min-width: 768px) 260px, 100vw" : "(min-width: 768px) 260px, 50vw"} className="object-cover" onError={() => setQuebrou(true)} />
         </div>
       )}
       <h3 className="col-start-1 text-[0.95rem] leading-snug font-extrabold break-words md:text-[0.95rem]">

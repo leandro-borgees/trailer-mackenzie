@@ -1,7 +1,9 @@
 "use client";
 
 import { numeroCurto } from "@/lib/pedidos/codigo";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { festejar } from "@/components/app/festejar";
+import { vibrar } from "@/lib/app/vibrar";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { LojaShell } from "@/components/ui/LojaShell";
@@ -142,13 +144,26 @@ export function PedidoTrackingView({
   const painel = cn(cartao, "p-4 shadow-(--mv-sombra) lg:p-5");
   const linha = "flex justify-between gap-4 border-b border-line py-3 text-[0.9rem]";
 
+  // comemora o pedido confirmado (não o que ainda espera a loja aceitar) e avisa no toque cada etapa nova
+  const confirmado = useRef<HTMLParagraphElement>(null);
+  const comemorar = recemFeito && !aguardandoAceite && (pedido.status === "recebido" || pedido.status === "em_preparo");
+  useEffect(() => {
+    const onde = confirmado.current?.parentElement;
+    if (comemorar && onde) festejar(pedido.id, onde);
+  }, [comemorar, pedido.id]);
+  const rotuloAnterior = useRef(rotulo);
+  useEffect(() => {
+    if (rotuloAnterior.current !== rotulo) vibrar([15, 60, 15]);
+    rotuloAnterior.current = rotulo;
+  }, [rotulo]);
+
   return (
     <LojaShell>
       <div className="mx-auto max-w-[640px] pb-10 lg:max-w-[1120px]">
         <TituloPagina titulo={`Pedido #${numero}`} apoio={nomeLoja} voltar={href("/pedido")} />
 
         {recemFeito && (pedido.status === "recebido" || pedido.status === "em_preparo") && (
-          <p role="status" className="mv-feito mx-4 mb-3 flex items-center gap-3 rounded-mv bg-sit-pronto-suave px-4 py-3 text-[0.9rem] font-bold text-sit-pronto lg:mx-6">
+          <p ref={confirmado} role="status" className="mv-feito mx-4 mb-3 flex items-center gap-3 rounded-mv bg-sit-pronto-suave px-4 py-3 text-[0.9rem] font-bold text-sit-pronto lg:mx-6">
             <svg aria-hidden viewBox="0 0 24 24" className="size-9 flex-none" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
               <circle cx="12" cy="12" r="10.5" pathLength="1" />
               <path d="M7 12.5l3.4 3.4L17.2 9" pathLength="1" />
@@ -164,7 +179,8 @@ export function PedidoTrackingView({
             {/* a caminho: a hora de chegada e o mapa vêm antes de tudo */}
             {aCaminho && pedido.status === "finalizado" && <RastreioEntrega pedidoId={pedido.id} endereco={pedido.endereco_entrega ?? null} />}
             <section className={painel}>
-              {cena && <CenaDoPedido cena={cena} />}
+              {/* a chave faz a cena entrar de novo a cada etapa */}
+              {cena && <CenaDoPedido key={cena} cena={cena} />}
               <h2 aria-live="polite" className="font-display text-[1.2rem] leading-snug">
                 {/* a chave faz a frase entrar de novo quando o status muda ao vivo */}
                 <span key={frase} className="mv-troca block">{frase}</span>

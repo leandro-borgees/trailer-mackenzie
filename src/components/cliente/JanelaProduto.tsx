@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { arrastavel } from "@/components/app/arrastar";
 import { cn } from "@/lib/cn";
 import type { ItemCarrinho } from "@/lib/cart/cart-context";
 import type { Produto } from "@/lib/types";
@@ -14,6 +15,8 @@ export function JanelaProduto({ produto, aberta, editar, fotoVolta, onFechar }: 
     fecharRef.current = onFechar;
   });
   const adicionou = useRef(false);
+  // fechada puxando pra baixo: desce de onde está, sem a foto voltar pro cartão
+  const puxou = useRef(false);
   const fotoVoltaRef = useRef(fotoVolta);
   // o "voltar" do celular fecha a folha em vez de sair do cardápio
   useEffect(() => {
@@ -23,9 +26,9 @@ export function JanelaProduto({ produto, aberta, editar, fotoVolta, onFechar }: 
       // no celular a folha desce antes de sumir
       const animar = window.matchMedia("(max-width: 1023px) and (prefers-reduced-motion: no-preference)").matches;
       // a foto voltando pro cartão é a própria saída
-      if (!animar || (fotoVoltaRef.current && !adicionou.current && "startViewTransition" in document)) return fecharRef.current(adicionou.current);
+      if (!animar || (fotoVoltaRef.current && !adicionou.current && !puxou.current && "startViewTransition" in document)) return fecharRef.current(adicionou.current);
       ref.current?.classList.add("mv-saindo");
-      espera = setTimeout(() => fecharRef.current(adicionou.current), 180);
+      espera = setTimeout(() => fecharRef.current(adicionou.current || puxou.current), 180);
     };
     window.addEventListener("popstate", voltou);
     return () => {
@@ -42,11 +45,23 @@ export function JanelaProduto({ produto, aberta, editar, fotoVolta, onFechar }: 
     else onFechar(adicionou.current);
   };
 
+  const fecharAtual = useRef(fechar);
+  useEffect(() => {
+    fecharAtual.current = fechar;
+  });
+
   useEffect(() => {
     const janela = ref.current;
     janela?.showModal();
     document.body.style.overflow = "hidden";
+    const soltar =
+      janela &&
+      arrastavel(janela, "y", () => {
+        puxou.current = true;
+        fecharAtual.current();
+      });
     return () => {
+      soltar?.();
       document.body.style.overflow = "";
       janela?.close();
     };

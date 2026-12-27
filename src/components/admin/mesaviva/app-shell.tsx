@@ -9,6 +9,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { MenuBarra } from "@/components/app/MenuBarra";
 import { tipoDaTroca } from "@/lib/app/troca";
+import { vibrar } from "@/lib/app/vibrar";
 import { usePathname, useRouter } from "next/navigation";
 import {
   ChevronDown,
@@ -575,6 +576,7 @@ export function AppShell({
               key={item.href}
               href={item.href}
               aria-current={ativo ? "page" : undefined}
+              onClick={() => !ativo && vibrar(8)}
               transitionTypes={tipoDaTroca(barra.findIndex((a) => a.href === rota?.item.href), i)}
               aria-label={item.label === "Visão geral" ? "Início" : item.label}
               data-ativo={ativo || undefined}

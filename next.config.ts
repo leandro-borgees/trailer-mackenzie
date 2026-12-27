@@ -24,7 +24,11 @@ const nextConfig: NextConfig = {
   // o servidor de demonstração (scripts/demo.mjs) usa outra pasta de build, para
   // conviver com um `next dev` normal; sem MV_DEMO nada muda
   ...(process.env.MV_DEMO === "1" ? { distDir: ".next-demo" } : {}),
+  // voltar pro cardápio em menos de 1 minuto usa a tela já carregada (só a aba com prefetch completo)
+  experimental: { staleTimes: { static: 60 } },
   images: {
+    // cada foto enviada tem nome único: a versão reduzida pode ficar guardada
+    minimumCacheTTL: 2678400,
     remotePatterns: [
       {
         protocol: "https",
