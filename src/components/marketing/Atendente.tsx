@@ -137,7 +137,7 @@ export function Atendente() {
           <h2 className="text-[31px] leading-[1.12] font-extrabold text-balance sm:text-[52px]">
             <span className="block">Chegou mensagem?</span> <span className="block text-mostarda">Ele tira o pedido e cobra.</span>
           </h2>
-          <p className="mt-5 max-w-xl text-lg leading-8 text-white/85">É o seu atendente virtual no WhatsApp. Atendimento 100% humanizado: conversa como gente e avisa cada passo, sozinho.</p>
+          <p className="mt-5 max-w-xl text-lg leading-8 text-pretty text-white/85">É o seu atendente virtual no WhatsApp. Atendimento 100% humanizado: conversa como gente e avisa cada passo, sozinho.</p>
         </div>
         <ul className="grid gap-3 border-t border-white/20 pt-6 font-semibold sm:grid-cols-2 lg:grid-cols-1 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8">
           {garantias.map((g) => (

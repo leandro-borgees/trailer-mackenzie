@@ -61,7 +61,7 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
               <p className={cn(apoio, "max-w-xl")}>Você escolhe a recompensa. O cliente acompanha quanto falta para ganhar.</p>
               <div className="mt-8 grid gap-3">
                 <div className="rounded-3xl bg-admin-card p-6 shadow-site">
-                  <h3 className="flex items-center gap-2 text-lg font-extrabold"><Gift aria-hidden className="size-6 text-destaque" />Fidelidade: cada pedido vale um carimbo</h3>
+                  <h3 className="flex items-center gap-2 text-lg font-extrabold text-balance"><Gift aria-hidden className="size-6 shrink-0 text-destaque" />Fidelidade: cada pedido vale um carimbo</h3>
                   <div className="mt-5">
                     <Carimbos />
                     <p className="mt-4 text-center text-base font-extrabold text-balance">Faltam 2 pedidos para ganhar R$ 25,00</p>
@@ -70,7 +70,7 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-ganho-suave p-6 text-ganho">
                   <div className="min-w-48 flex-1">
-                    <h3 className="flex items-center gap-2 text-lg font-extrabold"><Coins aria-hidden className="size-6" />Cashback</h3>
+                    <h3 className="flex items-center gap-2 text-lg font-extrabold"><Coins aria-hidden className="size-6 shrink-0" />Cashback</h3>
                     <p className="mt-1 leading-7">Parte da compra vira saldo para o próximo pedido.</p>
                   </div>
                   <p className="rounded-2xl bg-admin-card px-5 py-3 text-center shadow-site">

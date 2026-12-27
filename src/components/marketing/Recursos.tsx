@@ -15,14 +15,14 @@ function CenaPedidos() {
     { marca: "whatsapp", pos: "rotate-6 translate-y-4" },
   ] as const;
   return (
-    <div className="flex items-end justify-center gap-2 pt-5 sm:gap-4">
+    <div className="flex w-full items-stretch justify-center gap-2 self-stretch pt-5 sm:gap-4">
       {comandas.map(({ marca, pos }) => (
-        <div key={marca} className={cn("w-24 rounded-t-lg bg-white px-3 pt-3 pb-6 text-navy shadow-lg sm:w-32", pos)}>
+        <div key={marca} className={cn("flex w-24 flex-col rounded-t-lg bg-white px-3 pt-3 pb-7 text-navy shadow-lg sm:w-32", pos)}>
           <Logo marca={marca} />
           <span className="mt-3 block h-2 w-full rounded-full bg-navy/75" />
           <span className="mt-2 block h-2 w-3/4 rounded-full bg-navy/20" />
           <span className="mt-2 block h-2 w-1/2 rounded-full bg-navy/20" />
-          <span className="mt-3 block border-t-2 border-dashed border-navy/25 pt-2">
+          <span className="mt-auto block border-t-2 border-dashed border-navy/25 pt-3">
             <span className="block h-2 w-2/3 rounded-full bg-mostarda" />
           </span>
         </div>
@@ -141,18 +141,18 @@ function CenaGestao() {
 /** Cartão de carimbos e o presente no fim. */
 function CenaVolta() {
   return (
-    <div className="flex items-center justify-center gap-4">
-      <div className="-rotate-6 rounded-2xl bg-white p-4 shadow-lg">
+    <div className="flex items-center justify-center gap-3">
+      <div className="-rotate-6 rounded-2xl bg-white p-3 shadow-lg">
         <p className="text-xs font-extrabold text-navy">Cartão fidelidade</p>
-        <div className="mt-3 grid grid-cols-5 gap-2">
+        <div className="mt-3 grid grid-cols-5 gap-1.5">
           {[1, 2, 3, 4, 5].map((n) => (
-            <span key={n} className={cn("grid size-7 place-items-center rounded-full border-2", n <= 4 ? "border-mostarda bg-mostarda text-navy" : "border-dashed border-navy/30")}>
-              {n <= 4 && <Check className="size-4" strokeWidth={3} />}
+            <span key={n} className={cn("grid size-6 place-items-center rounded-full border-2", n <= 3 ? "border-mostarda bg-mostarda text-navy" : "border-dashed border-navy/30")}>
+              {n <= 3 && <Check className="size-4" strokeWidth={3} />}
             </span>
           ))}
         </div>
       </div>
-      <svg viewBox="0 0 80 84" className="h-24 w-20 shrink-0 rotate-6">
+      <svg viewBox="0 0 80 84" className="h-[68px] w-16 shrink-0 rotate-6">
         <path d="M10 36h60v42a4 4 0 01-4 4H14a4 4 0 01-4-4z" className="fill-navy" />
         <rect x="4" y="24" width="72" height="16" rx="4" className="fill-navy-2" />
         <path d="M33 24h14v58H33z" className="fill-white" />
@@ -178,11 +178,11 @@ export function Recursos() {
   return (
     <div className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       {recursos.map(({ nome, cena, itens, fundo, caixa, lado, escuro }) => (
-        <article key={nome} className={cn("flex flex-col overflow-hidden rounded-3xl shadow-site", escuro ? "bg-navy text-white" : "bg-admin-card", lado && "sm:flex-row", caixa)}>
-          <div aria-hidden className={cn("flex min-h-44 items-center justify-center overflow-hidden px-4 py-4", fundo, lado && "sm:w-1/2", escuro && "flex-1 items-end pb-0")}>
+        <article key={nome} className={cn("flex flex-col overflow-hidden rounded-3xl shadow-site", escuro ? "bg-navy text-white" : "bg-admin-card", lado && "md:flex-row", caixa)}>
+          <div aria-hidden className={cn("flex shrink-0 items-center justify-center overflow-hidden px-4", fundo, escuro ? "min-h-52 flex-1" : "h-52", lado && "md:h-auto md:min-h-52 md:w-1/2")}>
             {cena}
           </div>
-          <div className={cn("p-6 sm:p-7", !escuro && "flex-1", lado && "sm:self-center")}>
+          <div className={cn("p-6 sm:p-7", !escuro && "flex-1", lado && "md:self-center")}>
             <h3 className="text-[22px] leading-7 font-extrabold text-balance">{nome}</h3>
             <ul className={cn("mt-4 grid gap-x-5 gap-y-2.5", (caixa && !lado) && "md:grid-cols-2", lado && "lg:grid-cols-2")}>
               {itens.map((i) => (
