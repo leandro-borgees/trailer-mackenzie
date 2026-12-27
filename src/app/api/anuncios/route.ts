@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
-import { ativar, criarPausado, ErroAds, listarAtivos, pausar, resultado, tokenDoCodigo, tokenMorto, totalMaximo, validarAnuncio, type Anuncio } from "@/lib/ads/meta";
+import { ativar, criarPausado, ErroAds, listarAtivos, pausar, resultado, tokenLongo, tokenMorto, totalMaximo, validarAnuncio, type Anuncio } from "@/lib/ads/meta";
 import { appAds, lojaQueAnuncia } from "@/lib/ads/servidor";
 
 export const maxDuration = 60;
@@ -21,7 +21,7 @@ export async function POST(request: Request) {
   try {
     if (b.acao === "conectar") {
       const { appId, segredo } = appAds();
-      const t = await tokenDoCodigo(texto(b.code), appId, segredo);
+      const t = await tokenLongo(texto(b.token), appId, segredo);
       const expira = t.expires_in ? new Date(Date.now() + t.expires_in * 1000).toISOString() : null;
       const r = await db.from("meta_ads_conexoes").upsert({ loja_id: loja.id, access_token: t.access_token, expira_em: expira, conta_id: null, conta_nome: null, pagina_id: null, pagina_nome: null });
       if (r.error) throw new Error(r.error.message);

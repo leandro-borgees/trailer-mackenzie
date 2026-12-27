@@ -85,13 +85,16 @@ async function chamar<T>(token: string | null, caminho: string, corpo?: Record<s
   return json;
 }
 
-/** Troca o code do login por um token de longa duração. */
-export async function tokenDoCodigo(code: string, appId: string, segredo: string) {
-  const app = { client_id: appId, client_secret: segredo };
-  const curto = await chamar<{ access_token: string }>(null, `oauth/access_token?${new URLSearchParams({ ...app, code })}`);
+/** O login devolve um token curto no navegador: confere que é do nosso app e troca por um de longa duração. */
+export async function tokenLongo(curto: string, appId: string, segredo: string) {
+  const conferido = await chamar<{ data?: { app_id?: string; is_valid?: boolean } }>(
+    null,
+    `debug_token?${new URLSearchParams({ input_token: curto, access_token: `${appId}|${segredo}` })}`,
+  );
+  if (!conferido.data?.is_valid || conferido.data.app_id !== appId) throw new ErroAds("A conexão não foi aceita. Tente de novo.");
   return chamar<{ access_token: string; expires_in?: number }>(
     null,
-    `oauth/access_token?${new URLSearchParams({ ...app, grant_type: "fb_exchange_token", fb_exchange_token: curto.access_token })}`,
+    `oauth/access_token?${new URLSearchParams({ client_id: appId, client_secret: segredo, grant_type: "fb_exchange_token", fb_exchange_token: curto })}`,
   );
 }
 

@@ -3,7 +3,7 @@
 // SDK do Facebook, usado pra conectar WhatsApp e conta de anúncios.
 export type SdkMeta = {
   init: (p: { appId: string; autoLogAppEvents: boolean; xfbml: boolean; version: string }) => void;
-  login: (cb: (r: { authResponse?: { code?: string } }) => void, p: Record<string, unknown>) => void;
+  login: (cb: (r: { authResponse?: { code?: string; accessToken?: string } }) => void, p: Record<string, unknown>) => void;
 };
 
 const janela = () => window as unknown as { FB?: SdkMeta; fbAsyncInit?: () => void };

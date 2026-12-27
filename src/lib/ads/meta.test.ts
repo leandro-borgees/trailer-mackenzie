@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { conjunto, criativo, validarAnuncio, totalMaximo } from "./meta";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { conjunto, criativo, tokenLongo, validarAnuncio, totalMaximo } from "./meta";
 
 const base = { nome: "X-burger", texto: "Peça agora", orcamentoDia: 10, dias: 5, raioKm: 3, lat: -23.5, lng: -46.7, link: "https://teifood.com.br/l/a/cardapio", imagem: "https://x.co/a.jpg" };
 
@@ -28,5 +28,20 @@ describe("anúncio na Meta", () => {
     const c = criativo(base, "pg1");
     expect(c.object_story_spec.page_id).toBe("pg1");
     expect(c.object_story_spec.link_data.link).toBe(base.link);
+  });
+});
+
+describe("token do login", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const meta = (appId: string) =>
+    vi.fn(async (url: string) => Response.json(url.includes("debug_token") ? { data: { app_id: appId, is_valid: true } } : { access_token: "longo", expires_in: 100 }));
+
+  it("troca por um de longa duração", async () => {
+    vi.stubGlobal("fetch", meta("1"));
+    expect((await tokenLongo("curto", "1", "s")).access_token).toBe("longo");
+  });
+  it("recusa token de outro app", async () => {
+    vi.stubGlobal("fetch", meta("2"));
+    await expect(tokenLongo("curto", "1", "s")).rejects.toThrow();
   });
 });

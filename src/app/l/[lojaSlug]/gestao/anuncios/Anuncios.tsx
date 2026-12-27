@@ -66,11 +66,11 @@ export function Anuncios({ lojaId, appId, configId, conexao, campanhas, produtos
     setErro(null);
     sdk.login(
       (r) => {
-        const code = r.authResponse?.code;
-        if (code) void fazer("conectar", { code });
+        const token = r.authResponse?.accessToken;
+        if (token) void fazer("conectar", { token });
         else setErro("A conexão não foi concluída.");
       },
-      { config_id: configId, response_type: "code", override_default_response_type: true },
+      { config_id: configId },
     );
   }
 
