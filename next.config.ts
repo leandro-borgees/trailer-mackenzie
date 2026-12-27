@@ -1,13 +1,19 @@
 import type { NextConfig } from "next";
 
+const antigo = [{ type: "host" as const, value: "trailer-mackenzie\\.vercel\\.app" }];
+
 const nextConfig: NextConfig = {
   // planos e assinatura desativados (24/12/2026); as telas seguem no código para reativar
   async redirects() {
     return [
+      // o endereço antigo leva ao novo, só as páginas: /api fica onde está, porque avisos de pagamento
+      // cadastrados lá fora não seguem redirecionamento; sw.js também não, senão as notificações param
+      { source: "/", has: antigo, destination: "https://teifood.com.br/l/trailer-do-erivan/cardapio", permanent: false },
+      { source: "/:caminho((?!api/|_next/|sw\\.js).*)", has: antigo, destination: "https://teifood.com.br/:caminho", permanent: false },
       { source: "/mesaviva/assinar/:caminho*", destination: "/mesaviva", permanent: false },
     ];
   },
-  // no domínio novo a raiz mostra o site de venda sem mudar o endereço; no antigo, "/" segue abrindo a loja (QR codes impressos)
+  // no domínio novo a raiz mostra o site de venda sem mudar o endereço; no antigo, "/" leva à loja (QR codes impressos)
   async rewrites() {
     return {
       beforeFiles: [{ source: "/", has: [{ type: "host" as const, value: "(www\\.)?teifood\\.com\\.br" }], destination: "/mesaviva" }],

@@ -11,7 +11,7 @@ citações a ela mais abaixo são histórico. A conta Mercado Pago em uso é a d
 
 Next.js 16 (App Router) + TypeScript + Tailwind v4 · Supabase (Postgres + Auth)
 · gateway por loja: Mercado Pago ou PagBank (`loja_config.gateway_pagamento_ativo`,
-código em `src/lib/pagamento`) · produção: Vercel, `https://trailer-mackenzie.vercel.app`
+código em `src/lib/pagamento`) · produção: Vercel, `https://teifood.com.br` (o endereço antigo, trailer-mackenzie.vercel.app, redireciona só as páginas; `/api` continua respondendo nele)
 (deploy a cada push no `master`).
 
 ## Multi-tenant
@@ -241,7 +241,7 @@ App **distribuído** do Portal do Desenvolvedor (credenciais `IFOOD_CLIENT_ID`/
   (site → pagamento) com complementos — só a RPC no banco (9 cenários) e a tela até o resumo.
 - **Publicado em produção (2026-09-30, deploy do commit 5b71f2d) e polling automático
   ativo:** job `ifood-poll` no `pg_cron` do Supabase chama a cada 30 s
-  `https://trailer-mackenzie.vercel.app/api/integracoes/ifood/poll` via `pg_net`; o segredo
+  `https://teifood.com.br/api/integracoes/ifood/poll` via `pg_net`; o segredo
   fica no Vault (`cron_secret_ifood`) e tem que ser igual ao `CRON_SECRET` da Vercel (trocar:
   ver `supabase/migrations-aplicadas/2026-09-30_ifood_polling_cron.sql`, que também diz como
   pausar e como ver as execuções). **Já parou uma vez por 401 (01–05/10: `CRON_SECRET` sumiu da Vercel); diagnóstico em 10 s:
