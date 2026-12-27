@@ -367,11 +367,11 @@ dialog.mv-janela[open] { animation: mv-entra var(--mv-dur-modal) var(--mv-ease-e
 @keyframes vt-revela { from { opacity: 0; transform: translateY(18px); } }
 @media (prefers-reduced-motion: no-preference) {
   .vt-pedido { animation: vt-chega 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
-  .vt-ver[data-estado="esperando"] :is(.vt-pedido, .vt-fala, .vt-carimbo, .vt-cartao, .vt-comanda) { opacity: 0; animation: none; }
+  .vt-ver[data-estado="esperando"] :is(.vt-pedido, .vt-fala, .vt-carimbo, .vt-cartao), .vt-ver[data-estado="esperando"] > .vt-comanda { opacity: 0; animation: none; }
   .vt-ver[data-estado="visto"] .vt-fala { animation: vt-fala 0.4s ease-out backwards; }
   .vt-ver[data-estado="visto"] .vt-carimbo { animation: vt-carimbo 0.45s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
   .vt-ver[data-estado="visto"] .vt-cartao { animation: vt-revela 0.6s ease-out backwards; }
-  .vt-ver[data-estado="visto"] .vt-comanda { animation: vt-comanda 0.5s ease-out backwards; }
+  .vt-ver[data-estado="visto"] > .vt-comanda { animation: vt-comanda 0.5s ease-out backwards; }
 }
 
 /* Esteira do topo da vitrine: os quadros de cada caminho ficam no componente (Esteira.tsx). */

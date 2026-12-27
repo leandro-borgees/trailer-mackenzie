@@ -23,23 +23,28 @@ function Fala({ de, n, children }: { de: "cliente" | "loja"; n: number; children
 /** O mesmo pedido da conversa, como chega na fila da loja. */
 function Comanda({ n }: { n: number }) {
   return (
-    <li className="vt-comanda my-1 rounded-xl border-t-4 border-dashed border-navy/25 bg-white p-3 text-navy shadow-lg" style={{ animationDelay: atraso(n) }}>
-      <p className="text-[11px] font-semibold text-admin-muted-foreground">Na fila da sua loja</p>
-      <p className="mt-1 flex items-center justify-between gap-2 text-sm font-extrabold">
-        <span className="flex items-center gap-1.5">
-          <Logo marca="whatsapp" escala={0.75} /> WhatsApp
-        </span>
-        <span className="rounded-full bg-navy px-2 py-0.5 text-[11px] text-white">Novo</span>
-      </p>
-      <p className="text-[11px] text-admin-muted-foreground">Pedido de exemplo {pedido.numero}</p>
-      <p className="mt-2 text-sm font-extrabold">
-        {pedido.qtd}× {pedido.item}
-      </p>
-      <p className="text-sm font-bold">Obs.: {pedido.obs}</p>
-      <p className="mt-2 flex justify-between border-t border-admin-border pt-2 text-xs font-bold">
-        <span>{pedido.modalidade}</span>
-        <span className="tabular-nums">{pedido.total}</span>
-      </p>
+    <li className="my-1">
+      {/* aparece quando o próprio bilhete chega à tela, não junto com o começo da conversa */}
+      <AoAparecer>
+        <div className="vt-comanda rounded-xl border-t-4 border-dashed border-navy/25 bg-white p-3 text-navy shadow-lg" style={{ animationDelay: atraso(n) }}>
+          <p className="text-[11px] font-semibold text-admin-muted-foreground">Na fila da sua loja</p>
+          <p className="mt-1 flex items-center justify-between gap-2 text-sm font-extrabold">
+            <span className="flex items-center gap-1.5">
+              <Logo marca="whatsapp" escala={0.75} /> WhatsApp
+            </span>
+            <span className="rounded-full bg-navy px-2 py-0.5 text-[11px] text-white">Novo</span>
+          </p>
+          <p className="text-[11px] text-admin-muted-foreground">Pedido de exemplo {pedido.numero}</p>
+          <p className="mt-2 text-sm font-extrabold">
+            {pedido.qtd}× {pedido.item}
+          </p>
+          <p className="text-sm font-bold">Obs.: {pedido.obs}</p>
+          <p className="mt-2 flex justify-between border-t border-admin-border pt-2 text-xs font-bold">
+            <span>{pedido.modalidade}</span>
+            <span className="tabular-nums">{pedido.total}</span>
+          </p>
+        </div>
+      </AoAparecer>
     </li>
   );
 }
