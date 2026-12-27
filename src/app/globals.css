@@ -358,3 +358,16 @@ dialog.mv-janela[open] { animation: mv-entra var(--mv-dur-modal) var(--mv-ease-e
 .mv-mapa.leaflet-zoom-anim .mv-pino-anda { transition: none; }
 .mv-mapa .mv-rota { animation: mv-aparece 0.3s ease-out; }
 .mv-mapa .leaflet-control-zoom a { width: 44px; height: 44px; line-height: 44px; }
+
+/* Site de venda (/mesaviva): o estado final é o padrão; só anima quem aceita movimento. */
+@keyframes vt-chega { from { opacity: 0; transform: translateY(-14px) scale(0.97); } }
+@keyframes vt-fala { from { opacity: 0; transform: translateY(10px); } }
+@keyframes vt-carimbo { from { opacity: 0; transform: scale(1.5) rotate(-14deg); } }
+@keyframes vt-revela { from { opacity: 0; transform: translateY(18px); } }
+@media (prefers-reduced-motion: no-preference) {
+  .vt-pedido { animation: vt-chega 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+  .vt-ver[data-estado="esperando"] :is(.vt-pedido, .vt-fala, .vt-carimbo, .vt-cartao) { opacity: 0; animation: none; }
+  .vt-ver[data-estado="visto"] .vt-fala { animation: vt-fala 0.4s ease-out backwards; }
+  .vt-ver[data-estado="visto"] .vt-carimbo { animation: vt-carimbo 0.45s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+  .vt-ver[data-estado="visto"] .vt-cartao { animation: vt-revela 0.6s ease-out backwards; }
+}

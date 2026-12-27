@@ -121,12 +121,14 @@ export const faq: [string, string][] = [
     "A TeiFood cobra comissão por pedido?",
     "A TeiFood não fica com percentual dos pedidos do seu cardápio próprio. Nos pedidos que vêm do iFood, o iFood continua cobrando a taxa dele normalmente.",
   ],
-  ["Preciso instalar alguma coisa?", "Não. Abre no navegador do celular, do tablet ou do computador. É só entrar com seu e-mail e senha."],
-  ["Como os pedidos do iFood chegam?", "Você conecta sua loja do iFood uma vez. Depois disso eles aparecem sozinhos na mesma fila dos outros."],
-  ["Onde cai o dinheiro do Pix e do cartão?", "Direto na sua conta do Mercado Pago. A TeiFood não segura o seu dinheiro."],
+  ["Quanto custa?", "Os valores são passados no WhatsApp, de acordo com o que sua loja precisa."],
+  ["Como os pedidos do iFood chegam?", "A gente conecta sua loja do iFood junto com você. Depois eles aparecem sozinhos na mesma fila."],
+  ["E a 99Food e o WhatsApp?", "Os pedidos dos dois entram na mesma fila, junto com os do iFood e os do seu cardápio."],
+  ["Onde cai o dinheiro do Pix e do cartão?", "Direto na sua conta do Mercado Pago, que cobra a taxa dele. A TeiFood não segura o seu dinheiro."],
   ["Posso aceitar vale-refeição?", "Sim, na entrega ou na retirada, na sua própria maquininha: Alelo, Pluxee, Ticket e VR."],
+  ["Que aparelho eu preciso?", "Celular, tablet ou computador com internet. Não precisa instalar nada para usar."],
   ["Funciona com impressora?", "Sim, com impressora térmica de cozinha, de 80 mm."],
-  ["Dá para fazer entrega?", "Sim. Com o seu motoboy, cobrando a taxa pela distância, ou chamando o entregador do iFood."],
+  ["Dá para fazer entrega?", "Sim, com o seu motoboy, cobrando a taxa pela distância."],
 ];
 
 /** FAQ com a taxa fixa por venda quando ela está ligada (env lida no servidor). */

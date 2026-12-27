@@ -6,6 +6,7 @@ import { Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/shadcn/button";
 import { SimboloMesaViva } from "@/components/ui/SimboloMesaViva";
 import { cn } from "@/lib/cn";
+import { BotaoWhatsapp } from "./Pecas";
 
 /** Marca: símbolo branco sobre navy e o nome. `claro` = nome branco, para
  * cabeçalhos navy. `semLink` nas telas que o cliente final ou o entregador
@@ -30,9 +31,9 @@ export function Logo({ semLink = false, claro = false }: { semLink?: boolean; cl
 
 const anchors = [
   { href: "/mesaviva#recursos", label: "Pedidos" },
+  { href: "/mesaviva#fidelidade", label: "Fidelidade" },
   { href: "/mesaviva#cliente", label: "Seu cliente" },
   { href: "/mesaviva#pagamento", label: "Pagamentos" },
-  { href: "/mesaviva#fidelidade", label: "Fidelidade" },
   { href: "/mesaviva#duvidas", label: "Dúvidas" },
 ];
 
@@ -61,9 +62,8 @@ export function SiteHeader() {
           ))}
         </nav>
         <div className="flex items-center gap-1.5 sm:gap-2">
-          <Button asChild variant="default" className="h-11 rounded-[7px] px-4 font-bold">
-            <Link href="/mesaviva/entrar" className="no-underline">Entrar</Link>
-          </Button>
+          <Link href="/mesaviva/entrar" className="flex min-h-11 items-center px-2 text-sm font-bold text-navy underline-offset-4 hover:underline">Entrar</Link>
+          <BotaoWhatsapp onde="topo" className="hidden h-11 text-sm lg:inline-flex" />
           <Button variant="ghost" size="icon" className="size-11 text-navy hover:bg-admin-muted md:hidden" aria-label={open ? "Fechar menu" : "Abrir menu"} aria-expanded={open} onClick={() => setOpen((v) => !v)}>
             {open ? <X className="size-5" /> : <Menu className="size-5" />}
           </Button>

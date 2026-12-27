@@ -21,10 +21,10 @@ export const MARCAS = {
   ticket: { nome: "Ticket", src: "/pagamentos/ticket.png", w: 70, h: 30 },
 } as const;
 
-export function Logo({ marca, className }: { marca: keyof typeof MARCAS; className?: string }) {
+export function Logo({ marca, className, escala = 1 }: { marca: keyof typeof MARCAS; className?: string; escala?: number }) {
   const m = MARCAS[marca];
   // eslint-disable-next-line @next/next/no-img-element -- logos pequenos em SVG, sem otimização a fazer
-  return <img src={m.src} alt={m.nome} width={m.w} height={m.h} className={cn("shrink-0 object-contain", className)} style={{ width: m.w, height: m.h }} />;
+  return <img src={m.src} alt={m.nome} width={m.w} height={m.h} className={cn("shrink-0 object-contain", className)} style={{ width: m.w * escala, height: m.h * escala }} />;
 }
 
 /** Foto de uma tela do painel numa janela de navegador. No celular corta pela esquerda para continuar legível. */
