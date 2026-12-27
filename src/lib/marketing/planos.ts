@@ -121,16 +121,13 @@ export const faq: [string, string][] = [
     "A TeiFood cobra comissão por pedido?",
     "A TeiFood não fica com percentual dos pedidos do seu cardápio próprio. Nos pedidos que vêm do iFood, o iFood continua cobrando a taxa dele normalmente.",
   ],
-  ["Preciso instalar alguma coisa?", "Não. O painel abre no navegador do celular, do tablet ou do computador. É só entrar com seu e-mail e senha."],
-  [
-    "Como os pedidos do iFood chegam?",
-    "Você conecta sua loja do iFood uma vez. Depois disso, os pedidos entram sozinhos na mesma fila e o iFood é avisado quando ficam prontos.",
-  ],
-  ["Onde cai o dinheiro do Pix e do cartão?", "Direto na conta da sua loja, pelo seu gateway de pagamento. A TeiFood não segura o seu dinheiro."],
-  ["Funciona com impressora?", "Sim, em impressoras térmicas de 80 mm, pela janela de impressão do navegador. Para imprimir direto, sem janela, use o programa gratuito QZ Tray no computador."],
-  ["Dá para fazer entrega?", "Sim. Você atende retirada no balcão e entrega própria, com taxa por faixa de distância em km."],
-  ["O que o assistente de IA faz?", "Você pede por texto ou áudio. Ele pausa produto, abre ou fecha a loja e muda o tempo de preparo na hora. Preço, promoção, horário e entrega só mudam depois que você confirma."],
-  ["E outras plataformas além do iFood?", "Estão no nosso caminho. Novas integrações vão chegar à mesma fila."],
+  ["Preciso instalar alguma coisa?", "Não. Abre no navegador do celular, do tablet ou do computador. É só entrar com seu e-mail e senha."],
+  ["Como os pedidos do iFood chegam?", "Você conecta sua loja do iFood uma vez. Depois disso eles aparecem sozinhos na mesma fila dos outros."],
+  ["Onde cai o dinheiro do Pix e do cartão?", "Direto na sua conta do Mercado Pago. A TeiFood não segura o seu dinheiro."],
+  ["Posso aceitar vale-refeição?", "Sim, na entrega ou na retirada, na sua própria maquininha: Alelo, Pluxee e Ticket."],
+  ["Funciona com impressora?", "Sim, com impressora térmica de cozinha, de 80 mm."],
+  ["Dá para fazer entrega?", "Sim. Com o seu motoboy, cobrando a taxa pela distância, ou chamando o entregador do iFood."],
+  ["Já funciona com a 99Food?", "Ainda não para as lojas. Está chegando, assim como o pedido pelo WhatsApp, o cashback e a nota fiscal."],
 ];
 
 /** FAQ com a taxa fixa por venda quando ela está ligada (env lida no servidor). */

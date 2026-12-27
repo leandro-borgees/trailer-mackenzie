@@ -2,8 +2,8 @@ import type { ReactNode } from "react";
 import type { Metadata, Viewport } from "next";
 
 export const metadata: Metadata = {
-  title: "TeiFood — sua operação inteira num lugar só",
-  description: "Cardápio próprio, iFood, balcão, caixa, estoque e entregas no mesmo painel, com assistente de IA.",
+  title: "TeiFood — venda mais e controle tudo numa tela só",
+  description: "Pedidos do iFood, do seu cardápio e do balcão numa tela só, com pagamento, entrega, fidelidade e caixa.",
   // sem indexação até o dono liberar a divulgação.
   robots: { index: false, follow: false },
 };
