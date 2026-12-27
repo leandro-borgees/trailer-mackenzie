@@ -36,7 +36,7 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
       <main className="grid grid-cols-1 gap-3 pb-3">
         <section className="px-4 pt-[96px] pb-6 sm:px-6 sm:pt-[112px]">
           <div className="mx-auto grid max-w-[1360px] items-center gap-4 lg:grid-cols-[minmax(0,.75fr)_minmax(0,1.45fr)]">
-            <div id="topo">
+            <div id="topo" className="scroll-mt-28">
               <h1 className="text-[40px] leading-[1.03] font-extrabold tracking-tight text-balance sm:text-[56px]">
                 Todo pedido chega à <span className="text-destaque-solido">mesma fila.</span>
               </h1>
