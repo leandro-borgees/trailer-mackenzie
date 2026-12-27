@@ -3,6 +3,7 @@
 import { numeroCurto } from "@/lib/pedidos/codigo";
 import { useEffect, useRef, useState } from "react";
 import { festejar } from "@/components/app/festejar";
+import { rastrear } from "@/lib/pixel";
 import { vibrar } from "@/lib/app/vibrar";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -143,6 +144,20 @@ export function PedidoTrackingView({
 
   const painel = cn(cartao, "p-4 shadow-(--mv-sombra) lg:p-5");
   const linha = "flex justify-between gap-4 border-b border-line py-3 text-[0.9rem]";
+
+  // compra para o Pixel: pedido já aceito, de hoje, uma vez por aparelho
+  useEffect(() => {
+    if (cancelado || aguardandoAceite || pedido.status === "aguardando_pagamento") return;
+    if (Date.now() - new Date(pedido.criado_em).getTime() > 86_400_000) return;
+    try {
+      const chave = `mv-compra-${pedido.id}`;
+      if (localStorage.getItem(chave)) return;
+      localStorage.setItem(chave, "1");
+    } catch {
+      return;
+    }
+    rastrear("Purchase", { value: pedido.valor_total, currency: "BRL" });
+  }, [cancelado, aguardandoAceite, pedido.status, pedido.criado_em, pedido.id, pedido.valor_total]);
 
   // comemora o pedido confirmado (não o que ainda espera a loja aceitar) e avisa no toque cada etapa nova
   const confirmado = useRef<HTMLParagraphElement>(null);

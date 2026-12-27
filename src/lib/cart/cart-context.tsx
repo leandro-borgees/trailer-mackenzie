@@ -2,6 +2,7 @@
 
 import { descontarPagos } from "@/lib/cart/pix-pendente";
 import { trocarLinha } from "@/lib/cart/trocar";
+import { rastrear } from "@/lib/pixel";
 import {
   createContext,
   useCallback,
@@ -118,6 +119,7 @@ export function CarrinhoProvider({ lojaId, children }: { lojaId: string; childre
       observacoes: string,
       opcoes: OpcaoEscolhida[] = [],
     ) => {
+      rastrear("AddToCart");
       setItens((atual) => {
         const alvo = chave(produto.id, tamanho?.nome ?? null, observacoes, opcoes);
         const existente = atual.find((i) => chaveDoItem(i) === alvo);

@@ -102,7 +102,9 @@ export function IntegracoesView({
   comCatalogo = true,
   comMerchant = true,
   food99 = null,
+  extra,
 }: {
+  extra?: React.ReactNode;
   food99?: { contas: IntegracaoLoja[]; lojaDeTeste: boolean } | null;
   nomeLoja: string;
   lojaId: string;
@@ -211,6 +213,7 @@ export function IntegracoesView({
         </Panel>,
             )}
         </div>
+        {extra}
       </div>
     </AppShell>
   );

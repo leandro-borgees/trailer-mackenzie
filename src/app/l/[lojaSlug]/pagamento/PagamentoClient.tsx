@@ -27,6 +27,8 @@ import type { MetodoPagamento } from "@/lib/pagamento/tipos";
 import { BrickPagamento, type ClienteMercadoPago } from "./BrickPagamento";
 import { LoadingDots } from "@/components/ui/LoadingDots";
 import { EntregaSelecao, SELECAO_RETIRADA, type SelecaoEntrega } from "./EntregaSelecao";
+import { Sugestoes } from "./Sugestoes";
+import { rastrear } from "@/lib/pixel";
 import { CampoCupom } from "./CampoCupom";
 import { Folha } from "@/components/app/Folha";
 import { DadosConvidado, type Convidado } from "./DadosConvidado";
@@ -316,6 +318,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
     abriuEm.current = Date.now();
     window.history.pushState(null, "");
     setEtapa("pagamento");
+    rastrear("InitiateCheckout", { value: total, currency: "BRL" });
   }
   useEffect(() => {
     const voltou = () => {
@@ -713,6 +716,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
                 <Link href={href("/cardapio")} transitionTypes={["mv-tras"]} className="flex min-h-12 items-center border-t border-line text-[0.9rem] font-extrabold text-acao no-underline">
                   + Adicionar mais itens
                 </Link>
+                {resumo && <Sugestoes lojaId={lojaId} />}
               </section>
           )}
 
