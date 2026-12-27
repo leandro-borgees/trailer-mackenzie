@@ -102,7 +102,7 @@ export function CartaoAppPainel({ fixo = false }: { fixo?: boolean }) {
             </Button>
           </div>
         )}
-        {estado === "instalar_antes" && <p className="text-sm">No iPhone, instale primeiro e abra pelo ícone para ligar os avisos.</p>}
+        {estado === "instalar_antes" && <p className="text-sm">No iPhone ou iPad, instale primeiro e abra pelo ícone para ligar os avisos.</p>}
         {estado === "bloqueado" && <p className="text-sm">As notificações estão bloqueadas. Libere nas configurações do navegador para este site.</p>}
         {estado === "sem_suporte" && <p className="text-sm">Este navegador não recebe notificações.</p>}
         {erro && <p role="alert" className="text-sm text-sit-erro">{erro}</p>}

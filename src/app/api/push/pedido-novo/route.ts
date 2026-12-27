@@ -40,12 +40,22 @@ export async function POST(request: Request) {
   const valeAinda = corpo.motivo === "novo" ? ["recebido", "em_preparo"].includes(pedido.status) : Boolean(pedido.estoque_pendente_em);
   if (!valeAinda) return nada("ja_mudou");
 
-  const [{ data: inscricoes }, { data: loja }, { data: vinculos }, { data: supers }] = await Promise.all([
+  const [inscritos, daLoja, vinculados, superAdmins] = await Promise.all([
     banco.from("push_inscricoes_painel").select("id, user_id, endpoint, p256dh, auth").eq("loja_id", pedido.loja_id),
     banco.from("lojas").select("slug").eq("id", pedido.loja_id).maybeSingle(),
     banco.from("loja_admins").select("perfil_id").eq("loja_id", pedido.loja_id),
     banco.from("perfis").select("id").eq("is_super_admin", true),
   ]);
+  // sem isto, banco falhando viraria "sem aparelho" e ninguém ficaria sabendo
+  const falha = inscritos.error ?? daLoja.error ?? vinculados.error ?? superAdmins.error;
+  if (falha) {
+    await registrarFalha({ tipo: "push_pedido", lojaId: pedido.loja_id, mensagem: `ler os aparelhos: ${falha.message}` });
+    return NextResponse.json({ error: "Falha ao ler os aparelhos." }, { status: 500 });
+  }
+  const inscricoes = inscritos.data;
+  const loja = daLoja.data;
+  const vinculos = vinculados.data;
+  const supers = superAdmins.data;
   // mesma regra de is_admin_da_loja: admin da loja ou super admin
   const admins = [...(vinculos ?? []).map((v) => v.perfil_id as string), ...(supers ?? []).map((s) => s.id as string)];
   const aparelhos = aparelhosParaEnviar(inscricoes ?? [], admins);

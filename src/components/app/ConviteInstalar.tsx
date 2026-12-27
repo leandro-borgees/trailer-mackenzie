@@ -3,7 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { botaoPrincipal, botaoSecundario, cartao } from "@/components/cliente/botoes";
 import { useInstalacao } from "@/lib/app/instalacao-client";
-import { conviteSilenciado } from "@/lib/app/instalacao";
+import { conviteSilenciado, manifestDoConvite } from "@/lib/app/instalacao";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 import { cn } from "@/lib/cn";
 
@@ -31,7 +31,7 @@ export function ConviteInstalar({
   rotuloBotao?: string;
   className?: string;
 }) {
-  const { ambiente, podeInstalar, instalar } = useInstalacao();
+  const { ambiente, podeInstalar, eventoDeOutro, instalar } = useInstalacao(manifestDoConvite(chave));
   const painel = chave.startsWith("painel:");
   const silenciado = useSyncExternalStore(semAssinatura, () => conviteSilenciado(lerDispensa(chave), Date.now()), () => true);
   const [dispensado, setDispensado] = useState(false);
@@ -54,10 +54,10 @@ export function ConviteInstalar({
       ? "Instale o painel e abra a loja com um toque."
       : "Instale o app e peça de novo com um toque."
     : ambiente === "ios"
-      ? "No iPhone: toque em Compartilhar e depois em Adicionar à Tela de Início."
+      ? "No iPhone ou iPad: toque em Compartilhar e depois em Adicionar à Tela de Início."
       : ambiente === "embutido"
         ? "Para instalar, abra este link no Chrome ou no Safari."
-        : fixo || painel
+        : fixo || painel || eventoDeOutro
           ? "Abra o menu do navegador e toque em Instalar app."
           : null;
   if (!texto) return null;

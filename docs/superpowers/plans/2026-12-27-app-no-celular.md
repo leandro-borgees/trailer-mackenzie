@@ -212,7 +212,7 @@ it("estados do aviso", () => {
 **Files:** Modify: `CLAUDE.md` (seção curta), `schema-ifood-condominio.sql`, mover as migrations para `migrations-aplicadas/`, spec (situação).
 
 - [ ] **Step 1:** Pedir ao dono o "pode" para banco e publicação.
-- [ ] **Step 2:** Aplicar a 12; `get_advisors` de segurança sem achado novo.
+- [ ] **Step 2:** Antes, ler em produção a definição atual de `eventos_saude_tipo_check`: a 12 reescreve a lista inteira e não pode apagar um tipo que só exista no banco. Aplicar a 12; `get_advisors` de segurança sem achado novo.
 - [ ] **Step 3:** Publicar (push no `master`); CI verde com `gh run list --limit 3`.
 - [ ] **Step 4:** Aplicar a 13. Conferir que o Vault tem `cron_secret_ifood` (só o nome, nunca o valor).
 - [ ] **Step 5:** Dono: no Android e no iPhone, instalar o painel da `loja-teste`, ligar avisos, fechar o app e gerar um pedido lá. Conferir `net._http_response` (200) e `eventos_saude`. No Android, conferir que os caminhos login → painel → Instalar e Perfil → "Acessar gestão" → Instalar instalam o painel, não o cardápio. Instalar também o cardápio e outra loja, para ver o efeito do `scope: "/"` e se `/login` abre dentro do app; corrigir se atrapalhar.
