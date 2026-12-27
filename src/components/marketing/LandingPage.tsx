@@ -1,7 +1,7 @@
 "use client";
 
 // Home do site de venda da TeiFood (/mesaviva): vende a vantagem para o dono da loja e para o cliente
-// dele, com as telas de verdade e linguagem simples. O que ainda não funciona leva o selo "em breve".
+// dele, com as telas de verdade e linguagem simples.
 import Link from "next/link";
 import {
   ArrowRight, Banknote, Bike, Boxes, Calculator, ClipboardList, Coins, CreditCard, Gift, Globe, Link2, MapPin,
@@ -19,11 +19,10 @@ import Image from "next/image";
 import pedidos from "../../../public/vitrine/pedidos.webp";
 import produto from "../../../public/vitrine/produto.webp";
 
-// número do atendimento (com DDI), definido no ambiente; vazio esconde os botões
-const whatsapp = (process.env.NEXT_PUBLIC_CONTATO_WHATSAPP ?? "").replace(/\D/g, "");
+// número do atendimento (com DDI); a variável de ambiente, se existir, tem preferência
+const whatsapp = (process.env.NEXT_PUBLIC_CONTATO_WHATSAPP || "5511943141599").replace(/\D/g, "");
 
 function BotaoWhatsapp() {
-  if (!whatsapp) return null;
   return (
     <Button asChild variant="aceitar" className="h-12 rounded-[7px] px-6 font-bold">
       <a href={`https://wa.me/${whatsapp}`} target="_blank" rel="noreferrer" className="no-underline">
@@ -44,11 +43,7 @@ function Titulo({ titulo, texto }: { titulo: string; texto: string }) {
   );
 }
 
-function EmBreve() {
-  return <span className="rounded-full bg-admin-warning-soft px-2.5 py-0.5 text-xs font-bold text-admin-warning-foreground">em breve</span>;
-}
-
-type Item = { icon?: typeof Gift; marca?: keyof typeof MARCAS; titulo: string; texto: string; breve?: boolean };
+type Item = { icon?: typeof Gift; marca?: keyof typeof MARCAS; titulo: string; texto: string };
 
 /** Lista com ícone ou logo da marca. */
 function Lista({ itens, className }: { itens: Item[]; className?: string }) {
@@ -60,10 +55,7 @@ function Lista({ itens, className }: { itens: Item[]; className?: string }) {
             {i.marca ? <Logo marca={i.marca} className="!size-8" /> : i.icon ? <i.icon className="size-5 text-destaque" aria-hidden /> : null}
           </span>
           <div className="min-w-0">
-            <h3 className="flex flex-wrap items-center gap-2 text-base font-extrabold">
-              {i.titulo}
-              {i.breve && <EmBreve />}
-            </h3>
+            <h3 className="text-base font-extrabold">{i.titulo}</h3>
             <p className="mt-1 text-sm leading-6 text-admin-muted-foreground">{i.texto}</p>
           </div>
         </li>
@@ -72,23 +64,24 @@ function Lista({ itens, className }: { itens: Item[]; className?: string }) {
   );
 }
 
-const marcas: { marca: keyof typeof MARCAS; nome?: string; breve?: boolean }[] = [
+const marcas: { marca: keyof typeof MARCAS; nome?: string }[] = [
   { marca: "ifood", nome: "iFood" },
   { marca: "mercadopago", nome: "Mercado Pago" },
   { marca: "pix" },
   { marca: "alelo" },
   { marca: "pluxee" },
   { marca: "ticket" },
-  { marca: "vr", nome: "VR", breve: true },
-  { marca: "food99", nome: "99Food", breve: true },
-  { marca: "whatsapp", nome: "WhatsApp", breve: true },
+  { marca: "vr", nome: "VR" },
+  { marca: "food99", nome: "99Food" },
+  { marca: "whatsapp", nome: "WhatsApp" },
 ];
 
 const canais: Item[] = [
   { marca: "ifood", titulo: "iFood", texto: "O pedido cai sozinho na sua tela. Você avisa que está pronto sem trocar de aparelho." },
   { icon: Globe, titulo: "Seu próprio cardápio", texto: "Um link e um QR Code com a sua marca, para o cliente pedir direto de você." },
   { icon: Store, titulo: "Balcão", texto: "Lance a venda na hora, com dinheiro, cartão ou fiado." },
-  { marca: "food99", titulo: "99Food", texto: "Os pedidos da 99 na mesma tela dos outros.", breve: true },
+  { marca: "food99", titulo: "99Food", texto: "Os pedidos da 99 na mesma tela dos outros." },
+  { marca: "whatsapp", titulo: "WhatsApp", texto: "O cliente pede conversando, sem sair do aplicativo." },
 ];
 
 const doCliente: Item[] = [
@@ -103,7 +96,7 @@ const voltar: Item[] = [
   { icon: Cupom, titulo: "Cupom de desconto", texto: "Crie um código e divulgue onde quiser." },
   { icon: Percent, titulo: "Promoção sem prejuízo", texto: "Veja quanto precisa vender a mais antes de baixar o preço." },
   { icon: Star, titulo: "Sorteios e posts", texto: "Faça o sorteio e a arte da divulgação no próprio sistema." },
-  { icon: Coins, titulo: "Cashback", texto: "Parte do valor volta para o cliente usar na próxima compra.", breve: true },
+  { icon: Coins, titulo: "Cashback", texto: "Parte do valor volta para o cliente usar na próxima compra." },
 ];
 
 const controle: Item[] = [
@@ -112,14 +105,7 @@ const controle: Item[] = [
   { icon: Calculator, titulo: "Custo de cada lanche", texto: "Quanto você gasta para fazer e por quanto vender." },
   { icon: Bike, titulo: "Entregas", texto: "Taxa pela distância, link para o motoboy ou entregador do iFood." },
   { icon: Printer, titulo: "Comanda impressa", texto: "Sai sozinha na impressora da cozinha." },
-  { icon: ReceiptText, titulo: "Nota fiscal", texto: "O cupom fiscal direto do pedido.", breve: true },
-];
-
-const futuro: Item[] = [
-  { marca: "food99", titulo: "99Food", texto: "Mais um canal na mesma fila.", breve: true },
-  { marca: "whatsapp", titulo: "Pedido pelo WhatsApp", texto: "O cliente pede conversando.", breve: true },
-  { icon: Coins, titulo: "Cashback", texto: "Dinheiro de volta para o cliente.", breve: true },
-  { icon: ReceiptText, titulo: "Nota fiscal", texto: "Cupom fiscal no pedido.", breve: true },
+  { icon: ReceiptText, titulo: "Nota fiscal", texto: "O cupom fiscal direto do pedido." },
 ];
 
 const secao = "scroll-mt-16 py-20 sm:py-28";
@@ -139,7 +125,7 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
             </p>
             <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
               <BotaoWhatsapp />
-              <Button asChild variant="aceitar" className="h-12 rounded-[7px] px-7 font-bold">
+              <Button asChild variant="ghost" className="h-12 rounded-[7px] border border-white/40 px-7 font-bold text-white hover:bg-white/10 hover:text-white">
                 <a href="#recursos" className="no-underline">
                   Ver como funciona <ArrowRight />
                 </a>
@@ -162,7 +148,6 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
               <li key={m.marca} className="flex items-center gap-2">
                 <Logo marca={m.marca} />
                 {m.nome && <span className="text-sm font-bold">{m.nome}</span>}
-                {m.breve && <EmBreve />}
               </li>
             ))}
           </ul>
@@ -171,7 +156,7 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
         <section id="recursos" className={secao}>
           <div className={wrap}>
             <Titulo titulo="Chega de pular de aparelho em aparelho." texto="Todo pedido aparece na mesma fila, com o nome do cliente, o que ele pediu e há quanto tempo está esperando." />
-            <Lista itens={canais} className="mt-14 sm:grid-cols-2 lg:grid-cols-4" />
+            <Lista itens={canais} className="mt-14 sm:grid-cols-2 lg:grid-cols-3" />
             <p className="mt-10 text-center text-xs text-admin-muted-foreground">As telas desta página são do sistema, com dados de exemplo.</p>
           </div>
         </section>
@@ -223,7 +208,7 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
                   {(["alelo", "pluxee", "ticket"] as const).map((m) => (
                     <li key={m} className="flex h-14 items-center rounded-xl border border-admin-border bg-white px-4"><Logo marca={m} /></li>
                   ))}
-                  <li className="flex h-14 items-center gap-2 rounded-xl border border-admin-border bg-white px-4"><Logo marca="vr" /><EmBreve /></li>
+                  <li className="flex h-14 items-center gap-2 rounded-xl border border-admin-border bg-white px-4"><Logo marca="vr" /></li>
                 </ul>
               </div>
             </div>
@@ -262,13 +247,6 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
             <p className="flex items-center gap-4 justify-self-start rounded-2xl bg-white/10 px-5 py-4 font-bold md:justify-self-end">
               <Mic className="size-6 shrink-0" aria-hidden />“Acabou o bacon, pausa o X-Bacon.”
             </p>
-          </div>
-        </section>
-
-        <section className="border-b border-admin-border bg-coluna py-16 sm:py-20">
-          <div className={wrap}>
-            <Titulo titulo="Vem mais por aí." texto="O que já estamos preparando para as próximas versões." />
-            <Lista itens={futuro} className="mt-10 sm:grid-cols-2 lg:grid-cols-4" />
           </div>
         </section>
 
