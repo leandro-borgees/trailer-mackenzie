@@ -1,0 +1,32 @@
+import { describe, expect, it } from "vitest";
+import { conjunto, criativo, validarAnuncio, totalMaximo } from "./meta";
+
+const base = { nome: "X-burger", texto: "Peça agora", orcamentoDia: 10, dias: 5, raioKm: 3, lat: -23.5, lng: -46.7, link: "https://teifood.com.br/l/a/cardapio", imagem: "https://x.co/a.jpg" };
+
+describe("anúncio na Meta", () => {
+  it("recusa gasto fora do limite", () => {
+    expect(validarAnuncio(base)).toBeNull();
+    expect(validarAnuncio({ ...base, orcamentoDia: 1 })).toContain("R$");
+    expect(validarAnuncio({ ...base, orcamentoDia: 5000 })).toContain("R$");
+    expect(validarAnuncio({ ...base, dias: 0 })).toContain("dias");
+    expect(validarAnuncio({ ...base, raioKm: 200 })).toContain("km");
+    expect(validarAnuncio({ ...base, texto: " " })).toContain("texto");
+    expect(totalMaximo(base)).toBe(50);
+  });
+  it("o total é o teto do conjunto, mesmo pausando e reativando", () => {
+    const p = conjunto(base, "123", 0);
+    expect(p.lifetime_budget).toBe("5000");
+    expect("daily_budget" in p).toBe(false);
+    expect(p.end_time).toBe(new Date(5 * 86_400_000 + 3_600_000).toISOString());
+  });
+  it("conjunto nasce pausado, em centavos, só perto da loja", () => {
+    const p = conjunto(base, "123");
+    expect(p.status).toBe("PAUSED");
+    expect(p.targeting.geo_locations.custom_locations[0]).toEqual({ latitude: -23.5, longitude: -46.7, radius: 3, distance_unit: "kilometer" });
+  });
+  it("criativo leva ao cardápio da loja", () => {
+    const c = criativo(base, "pg1");
+    expect(c.object_story_spec.page_id).toBe("pg1");
+    expect(c.object_story_spec.link_data.link).toBe(base.link);
+  });
+});

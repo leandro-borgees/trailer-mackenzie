@@ -130,6 +130,8 @@ export function gruposNav(lojaSlug: string): AdminNavGroup[] {
             { href: `${base}/marketing/sorteios`, label: "Sorteios", titulo: "Sorteios" },
             { href: `${base}/marketing/avaliacoes`, label: "Avaliações", titulo: "Avaliações dos clientes" },
             { href: `${base}/marketing/fidelidade`, label: "Fidelidade", titulo: "Fidelidade e cupons" },
+            // ponytail: só a loja de teste até a Meta aprovar (mesmo padrão de ADS_LOJAS)
+            ...(lojaSlug === "loja-teste" ? [{ href: `${base}/anuncios`, label: "Anúncios", titulo: "Anúncios no Facebook e Instagram" }] : []),
           ],
         }),
         um("/integracoes", "Integrações", Plug, {

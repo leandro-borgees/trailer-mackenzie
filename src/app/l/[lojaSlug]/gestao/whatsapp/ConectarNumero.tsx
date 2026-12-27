@@ -3,25 +3,9 @@
 // Embedded Signup v4 (portado do Pulso): o popup da Meta devolve o code e os ids da conta.
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { carregarSdkMeta as carregarSdk, sdkMeta } from "@/components/app/sdkMeta";
 import { Button } from "@/components/ui/shadcn/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
-
-type Sdk = {
-  init: (p: { appId: string; autoLogAppEvents: boolean; xfbml: boolean; version: string }) => void;
-  login: (cb: (r: { authResponse?: { code?: string } }) => void, p: Record<string, unknown>) => void;
-};
-const janela = () => window as unknown as { FB?: Sdk; fbAsyncInit?: () => void };
-
-function carregarSdk(appId: string) {
-  if (janela().FB || document.getElementById("facebook-jssdk")) return;
-  janela().fbAsyncInit = () => janela().FB?.init({ appId, autoLogAppEvents: true, xfbml: false, version: "v25.0" });
-  const s = document.createElement("script");
-  s.id = "facebook-jssdk";
-  s.src = "https://connect.facebook.net/pt_BR/sdk.js";
-  s.async = true;
-  s.onerror = () => s.remove();
-  document.body.appendChild(s);
-}
 
 const PASSOS = [
   "Deixe à mão o celular com o WhatsApp Business atualizado.",
@@ -76,7 +60,7 @@ export function ConectarNumero({ lojaId, conexao }: { lojaId: string; conexao: C
   }
 
   function conectar() {
-    const sdk = janela().FB;
+    const sdk = sdkMeta();
     if (!sdk) {
       carregarSdk(conexao.appId);
       return setErro("O login da Meta ainda está carregando. Desative bloqueadores e tente de novo.");
