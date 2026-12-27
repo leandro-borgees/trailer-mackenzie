@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans, Poppins } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./providers";
+import { CapturaInstalacao } from "@/components/app/CapturaInstalacao";
 
 // Letra do logo: títulos, marca e botões.
 const poppins = Poppins({
@@ -40,6 +41,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="pt-BR" className={`${poppins.variable} ${jakarta.variable}`}>
       <body className="min-h-dvh bg-bg font-body text-dark antialiased">
         <Providers>{children}</Providers>
+        <CapturaInstalacao />
       </body>
     </html>
   );
