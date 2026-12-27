@@ -205,13 +205,13 @@ export function PlanComparison() {
 }
 
 export function FaqAccordion({ perguntas = faq }: { perguntas?: [string, string][] }) {
-  const [open, setOpen] = useState<number | null>(0);
+  const [open, setOpen] = useState<number | null>(null);
   return (
-    <div className="divide-y divide-admin-border rounded-mv border border-admin-border bg-admin-card shadow-site">
+    <div className="grid items-start gap-3 md:grid-cols-2">
       {perguntas.map(([q, a], i) => {
         const isOpen = open === i;
         return (
-          <div key={q}>
+          <div key={q} className="min-w-0 rounded-mv border border-admin-border bg-admin-card shadow-site">
             <h3>
               <button
                 type="button"

@@ -381,6 +381,16 @@ dialog.mv-janela[open] { animation: mv-entra var(--mv-dur-modal) var(--mv-ease-e
 .tema-cafe :is([data-cta], .vt-carimbo) { color: var(--mv-texto); }
 
 /* Mapa de exemplo da landing: tons puxados para a paleta café e os três pinos. */
+/* Esteira do topo da vitrine: a correia e as comandas andam; tocar pausa. */
+@keyframes tf-correr { from { transform: translateX(-50%); } to { transform: none; } }
+@keyframes tf-passo-correia { to { background-position-x: 26px; } }
+.tf-correia { background: repeating-linear-gradient(90deg, var(--mv-texto) 0 22px, color-mix(in srgb, var(--mv-texto) 65%, white) 22px 26px); }
+@media (prefers-reduced-motion: no-preference) {
+  .tf-trilho { animation: tf-correr 22s linear infinite; }
+  .tf-correia { animation: tf-passo-correia 0.9s linear infinite; }
+  .tf-esteira[data-parada="true"] :is(.tf-trilho, .tf-correia) { animation-play-state: paused; }
+}
+
 /* Fundo da conversa de exemplo e do FAQ: desenhos miúdos, como no aplicativo de mensagens. */
 .tf-zap-fundo, .tf-desenhos { position: relative; }
 .tf-zap-fundo { background-color: var(--mv-zap-fundo); }

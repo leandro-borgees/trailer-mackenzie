@@ -5,4 +5,5 @@ As demais imagens desta pasta são telas do sistema com dados inventados.
 ../marca/logo*.webp e marca.webp: logo enviado pelo dono em 26/12/2026, com o fundo recortado. A lanchonete foi recolorida para a paleta cafe.
 
 bastidor/*: fotos tiradas do prototipo que o dono enviou em 27/12/2026 (arquivo HTML). Autor e licenca NAO confirmados; balcao-noite pode ser imagem gerada por IA. Trocar por fotos proprias quando houver.
+bastidor/cozinha.webp: foto ilustrativa de Stella He, Unsplash (licença gratuita), https://unsplash.com/photos/hM6MSq__M0Q . Baixada em 27/12/2026 a pedido do dono. Não é cliente da TeiFood.
 compartilhar-v2.jpg: capa com logo e titulo, sobre imagem gerada por IA e entregue pelo dono em 27/12/2026.

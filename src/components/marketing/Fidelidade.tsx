@@ -1,5 +1,5 @@
 // A recompensa como o cliente vê: cartão de carimbos e saldo dentro da conversa.
-import { Coins, Gift } from "lucide-react";
+import { Coins, Gift, Ticket } from "lucide-react";
 import { AoAparecer, Carimbos } from "./Pecas";
 import { Conversa, Fala } from "./Zap";
 import { loja, pedido } from "./exemplo";
@@ -7,6 +7,7 @@ import { loja, pedido } from "./exemplo";
 const vantagens = [
   { Icone: Gift, titulo: "Fidelidade: cada pedido vale um carimbo", texto: "Cinco pedidos em 30 dias, no exemplo, valem R$ 25,00 de desconto." },
   { Icone: Coins, titulo: "Cashback", texto: "Parte da compra vira saldo para o próximo pedido." },
+  { Icone: Ticket, titulo: "Cupons, sorteios e posts prontos", texto: "Para chamar de volta quem sumiu." },
 ];
 
 export function Fidelidade() {
