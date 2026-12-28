@@ -54,7 +54,7 @@ export default function EsqueciSenhaLojista() {
           <h1 className={`mt-5 ${tituloConta}`}>Confira sua caixa de entrada.</h1>
           <p className="mt-3 text-admin-muted-foreground">Se houver uma conta com esse contato, enviamos um link para criar uma nova senha. Olhe também o spam.</p>
           <Button asChild variant="outline" className="mt-8 h-12 w-full rounded-lg font-bold">
-            <Link href="/mesaviva/entrar" className="no-underline">
+            <Link href="/entrar" className="no-underline">
               <ArrowLeft />
               Voltar para entrar
             </Link>
@@ -85,7 +85,7 @@ export default function EsqueciSenhaLojista() {
               {enviando ? "Enviando..." : "Enviar link"}
             </Button>
           </form>
-          <Link href="/mesaviva/entrar" className={`${linkConta} mt-3 w-full`}>
+          <Link href="/entrar" className={`${linkConta} mt-3 w-full`}>
             <ArrowLeft className="size-4" />
             Voltar para entrar
           </Link>

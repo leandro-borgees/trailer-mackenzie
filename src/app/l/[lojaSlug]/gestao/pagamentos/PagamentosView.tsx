@@ -245,7 +245,7 @@ export function PagamentosView({
 
         {!contaConectada && (
           <Panel>
-            <details open={!podeConectar || !!mercadoPagoAccessTokenMascaradoInicial}>
+            <details>
               <summary className="min-h-11 cursor-pointer px-4 py-3 text-base font-extrabold">
                 {podeConectar ? "Avançado: colar credenciais na mão" : "Credenciais do Mercado Pago"}
               </summary>

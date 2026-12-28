@@ -11,19 +11,19 @@ export async function GET(request: Request) {
   const ir = (caminho: string) => NextResponse.redirect(new URL(caminho, url));
   const app = appMercadoPago();
   const state = app ? lerState(url.searchParams.get("state"), app.clientSecret) : null;
-  if (!state) return ir("/mesaviva/entrar");
+  if (!state) return ir("/entrar");
 
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (user?.id !== state.u) return ir("/mesaviva/entrar");
+  if (user?.id !== state.u) return ir("/entrar");
   const { data: admin } = await supabase.rpc("is_admin_da_loja", { p_loja_id: state.l });
-  if (admin !== true) return ir("/mesaviva/entrar");
+  if (admin !== true) return ir("/entrar");
 
   const servico = createServiceRoleClient();
   const { data: loja } = await servico.from("lojas").select("slug").eq("id", state.l).maybeSingle();
-  if (!loja) return ir("/mesaviva/entrar");
+  if (!loja) return ir("/entrar");
   const voltar = (resultado: "ok" | "negado" | "erro") => ir(`/l/${loja.slug}/gestao/pagamentos?mp=${resultado}`);
 
   // uso único: quem apaga o registro é quem pode trocar o código

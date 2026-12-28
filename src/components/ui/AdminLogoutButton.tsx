@@ -16,7 +16,7 @@ export function AdminLogoutButton() {
       await removerAparelhoDoPainel();
       await supabase.auth.signOut();
     }
-    router.push("/mesaviva/entrar");
+    router.push("/entrar");
   }
 
   return (

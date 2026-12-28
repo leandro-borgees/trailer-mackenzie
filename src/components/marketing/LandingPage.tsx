@@ -97,7 +97,7 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
             <p className="mx-auto mt-4 max-w-md text-white/85 lg:mx-0">Para lanchonete, hamburgueria, pizzaria, food truck e restaurante.</p>
             <div className="mt-8 flex flex-col items-center gap-3 lg:items-start">
               <BotaoWhatsapp onde="fim" className="w-full sm:w-auto" />
-              <Link href="/mesaviva/entrar" className="flex min-h-11 items-center font-bold text-white underline underline-offset-4">Já sou cliente</Link>
+              <Link href="/entrar" className="flex min-h-11 items-center font-bold text-white underline underline-offset-4">Já sou cliente</Link>
             </div>
           </div>
         </section>

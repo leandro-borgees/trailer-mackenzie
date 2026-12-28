@@ -35,7 +35,7 @@ export async function getPerfilAtual(): Promise<Perfil | null> {
 // tela de login não sabe de quem é o cardápio.
 const loginCliente = (lojaSlug?: string) => (lojaSlug ? `/login?loja=${lojaSlug}` : "/login");
 // Login do lojista/super-admin: tela própria do site do TeiFood (layout normal, não o cartão de celular).
-const LOGIN_LOJISTA = "/mesaviva/entrar";
+const LOGIN_LOJISTA = "/entrar";
 
 /** Garante um cliente logado — redireciona pro login quando não há sessão. */
 export async function requireCliente(lojaSlug?: string): Promise<Perfil> {

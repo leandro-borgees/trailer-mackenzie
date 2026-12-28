@@ -859,3 +859,6 @@ Vale sobre o parágrafo acima. Tela em passos: "O que você quer fazer?" (produt
 
 ## Envs e login (27/12/2026), vale sobre os trechos anteriores
 Supabase: "Anonymous sign-ins" (pedido sem conta ativo) e bloqueio de senha vazada LIGADOS. Vercel: envs do WhatsApp (`WHATSAPP_APP_SECRET|VERIFY_TOKEN|URL_BASE|EMAIL_DOMINIO`, `NEXT_PUBLIC_META_APP_ID|WHATSAPP_CONFIG_ID`) e `FOCUS_NFE_TOKEN_PRINCIPAL` cadastradas; cron `whatsapp-fila` aplicado e respondendo 200. Não testado: conexão real de número, mensagem real e emissão no Focus. Falta certificado A1 e CSC na `loja-teste`.
+
+## Redesenho pelos mockups de 28/12/2026
+Mapa das 59 telas, tokens, lotes e conflitos abertos: `docs/redesign/2026-12-28-mapa-telas.md`. O login do lojista é `/entrar` (vale sobre `/mesaviva/entrar`, que só redireciona). Lote P0-A feito: vínculos sem conta dentro do painel, 404 no painel, busca sem "fechar a loja", credenciais do pagamento fechadas.

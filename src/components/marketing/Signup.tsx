@@ -62,7 +62,7 @@ function SignupShell({ step, children }: { step: number; children: ReactNode }) 
                 {l}
               </Link>
             ))}
-            <Link href="/mesaviva/entrar" className="flex min-h-11 items-center rounded-lg px-3 text-sm font-bold text-navy no-underline hover:bg-admin-muted">
+            <Link href="/entrar" className="flex min-h-11 items-center rounded-lg px-3 text-sm font-bold text-navy no-underline hover:bg-admin-muted">
               Já tenho conta
             </Link>
           </nav>

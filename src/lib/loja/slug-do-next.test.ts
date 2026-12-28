@@ -18,7 +18,7 @@ describe("slugDoNext", () => {
   });
   it("ignora o que não é caminho de loja", () => {
     expect(slugDoNext(undefined)).toBeNull();
-    expect(slugDoNext("/mesaviva/entrar")).toBeNull();
+    expect(slugDoNext("/entrar")).toBeNull();
     expect(slugDoNext("https://x.com/l/a/")).toBeNull();
   });
 });

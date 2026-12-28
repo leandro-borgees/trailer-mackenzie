@@ -64,7 +64,7 @@ export function ConviteForm() {
       }
       if (!temConta) {
         const { error } = await entrar();
-        if (error) return router.push("/mesaviva/entrar");
+        if (error) return router.push("/entrar");
       }
       router.push(`/l/${json.slug}/gestao`);
     } catch {

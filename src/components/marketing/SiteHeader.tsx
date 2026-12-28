@@ -54,7 +54,7 @@ export function SiteHeader() {
           ))}
         </nav>
         <div className="flex items-center gap-1.5 sm:gap-2">
-          <Link href="/mesaviva/entrar" className="flex min-h-11 items-center px-2 text-sm font-bold text-navy underline-offset-4 hover:underline">Entrar</Link>
+          <Link href="/entrar" className="flex min-h-11 items-center px-2 text-sm font-bold text-navy underline-offset-4 hover:underline">Entrar</Link>
           <BotaoWhatsapp onde="topo" className="hidden h-11 text-sm md:inline-flex lg:hidden xl:inline-flex" />
           <Button variant="ghost" size="icon" className="size-11 text-navy hover:bg-admin-muted lg:hidden" aria-label={open ? "Fechar menu" : "Abrir menu"} aria-expanded={open} onClick={() => setOpen((v) => !v)}>
             {open ? <X className="size-5" /> : <Menu className="size-5" />}
@@ -82,7 +82,7 @@ export function SiteHeader() {
           <div className="mt-auto grid shrink-0 gap-2.5 pt-4" onClick={() => setOpen(false)}>
             <BotaoWhatsapp onde="menu" className="h-14 w-full rounded-2xl text-base max-sm:h-14" />
             <Button asChild variant="outline" className="h-14 max-sm:h-14 rounded-2xl border-navy bg-admin-card text-base font-bold text-navy">
-              <Link href="/mesaviva/entrar" className="no-underline">Entrar na minha conta</Link>
+              <Link href="/entrar" className="no-underline">Entrar na minha conta</Link>
             </Button>
           </div>
         </div>
@@ -105,7 +105,7 @@ export function SiteFooter() {
               {a.label}
             </a>
           ))}
-          <Link href="/mesaviva/entrar" className="flex min-h-11 items-center text-admin-muted-foreground no-underline hover:text-admin-foreground">
+          <Link href="/entrar" className="flex min-h-11 items-center text-admin-muted-foreground no-underline hover:text-admin-foreground">
             Entrar
           </Link>
         </nav>

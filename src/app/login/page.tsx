@@ -13,7 +13,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
   // Esta tela é o login do CLIENTE de uma loja. Sem loja no endereço
   // quem chega aqui é lojista (sessão expirada, link antigo): vai pro login dele, que é
   // uma tela normal e responsiva.
-  if (!lojaSlug && !next?.startsWith("/l/")) redirect("/mesaviva/entrar");
+  if (!lojaSlug && !next?.startsWith("/l/")) redirect("/entrar");
   const slug = lojaSlug ?? slugDoNext(next);
   const loja = slug ? await getLojaPorSlug(slug) : null;
   const lojaAberta = loja && isSupabaseConfigured ? await getLojaAberta(loja.id) : true;

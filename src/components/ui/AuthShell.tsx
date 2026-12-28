@@ -9,10 +9,10 @@ import cena from "../../../public/vitrine/3d/esteira.webp";
 const NAV = [
   { href: "/mesaviva#recursos", label: "Recursos" },
   { href: "/mesaviva#duvidas", label: "Dúvidas" },
-  { href: "/mesaviva/entrar", label: "Entrar" },
+  { href: "/entrar", label: "Entrar" },
 ];
 
-const CANAIS = [
+export const CANAIS = [
   { origem: "ifood", nome: "iFood" },
   { origem: "99food", nome: "99Food" },
   { origem: "proprio", nome: "Cardápio digital" },

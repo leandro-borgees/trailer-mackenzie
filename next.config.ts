@@ -10,6 +10,8 @@ const nextConfig: NextConfig = {
       // cadastrados lá fora não seguem redirecionamento; sw.js também não, senão as notificações param
       { source: "/", has: antigo, destination: "https://teifood.com.br/l/trailer-do-erivan/cardapio", permanent: false },
       { source: "/:caminho((?!api/|_next/|sw\\.js).*)", has: antigo, destination: "https://teifood.com.br/:caminho", permanent: false },
+      // login único em /entrar; o endereço antigo continua valendo pra link salvo
+      { source: "/mesaviva/entrar", destination: "/entrar", permanent: true },
       { source: "/mesaviva/assinar/:caminho*", destination: "/mesaviva", permanent: false },
     ];
   },

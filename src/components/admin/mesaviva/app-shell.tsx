@@ -61,7 +61,7 @@ function useSair() {
       await removerAparelhoDoPainel();
       await createClient().auth.signOut();
     }
-    router.push("/mesaviva/entrar");
+    router.push("/entrar");
   }, [router]);
 }
 
@@ -418,17 +418,8 @@ export function AppShell({
   }, [todos, router]);
 
   const acoes: AcaoBusca[] = useMemo(() => {
+    // destinos primeiro: o Enter da busca vazia leva a uma tela, nunca fecha a loja nem sai da conta
     const lista: AcaoBusca[] = [];
-    if (aberto !== undefined && onToggleAberto) {
-      lista.push({
-        id: "acao-loja",
-        rotulo: aberto ? "Fechar a loja agora" : "Abrir a loja agora",
-        grupo: "Ações rápidas",
-        icon: Power,
-        executar: onToggleAberto,
-      });
-    }
-    lista.push({ id: "acao-sair", rotulo: "Sair da conta", grupo: "Ações rápidas", icon: LogOut, executar: sair });
     for (const g of grupos) {
       for (const item of g.items) {
         for (const destino of item.abas ?? [{ href: item.href, titulo: item.label, emBreve: false }]) {
@@ -444,6 +435,11 @@ export function AppShell({
         }
       }
     }
+    // fechar a loja fica fora da busca; abrir é seguro
+    if (aberto === false && onToggleAberto) {
+      lista.push({ id: "acao-loja", rotulo: "Abrir a loja agora", grupo: "Ações rápidas", icon: Power, executar: onToggleAberto });
+    }
+    lista.push({ id: "acao-sair", rotulo: "Sair da conta", grupo: "Ações rápidas", icon: LogOut, executar: sair });
     return lista;
   }, [grupos, aberto, onToggleAberto, sair, router]);
 
