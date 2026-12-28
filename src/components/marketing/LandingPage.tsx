@@ -32,32 +32,27 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
       <main className="grid grid-cols-1 gap-3 pb-3">
         <Hero />
 
-        {/* loja real, citada com autorização; sem número nem depoimento enquanto não houver */}
-        <p className="mx-3 flex flex-wrap items-center justify-center gap-x-2 rounded-2xl bg-admin-card px-4 py-3 text-center text-sm shadow-site">
-          <Image src={reino} alt="" width={44} height={44} className="size-11 rounded-full border border-admin-border" />
-          <b className="font-(family-name:--font-marca) text-base">Reino D’e Açaí, de Jandira (SP), escolheu o TeiFood</b>
-          <span className="text-admin-muted-foreground">para juntar os pedidos do iFood, da 99Food e do balcão.</span>
-        </p>
-
         <section id="antes-depois" className={cn(painel, "bg-coluna px-3 sm:px-10")}>
-          <div className={cn(wrap, "grid items-center gap-7 lg:grid-cols-[minmax(0,.8fr)_minmax(0,1.2fr)] lg:gap-12")}>
+          <div className={wrap}>
             <div className="px-2">
-              <h2 className={cn(h2, "tf-acende")}>
+              <h2 className={cn(h2, "tf-acende max-w-3xl")}>
                 {"Sexta, 19h. Tudo apita junto. Aqui vira uma fila.".split(" ").map((palavra, i) => (
                   <span key={i} style={{ ["--i" as string]: i }}>{palavra} </span>
                 ))}
               </h2>
-              <ul className="mt-6 grid gap-3 font-semibold max-sm:hidden">
+              <ul className="mt-5 flex flex-wrap gap-x-6 gap-y-2 font-semibold max-sm:hidden">
                 {["iFood, 99Food, cardápio, WhatsApp e balcão juntos", "Alerta sonoro no pedido novo", "Comanda impressa sozinha (80 mm)"].map((item) => (
-                  <li key={item} className="flex items-center gap-3">
+                  <li key={item} className="flex items-center gap-2">
                     <Check aria-hidden className="size-5 shrink-0 text-ganho" />
                     {item}
                   </li>
                 ))}
               </ul>
-              <p className="mt-4 text-sm text-admin-muted-foreground">Arraste a imagem para comparar. Pedidos de exemplo.</p>
             </div>
-            <AntesDepois />
+            <div className="mt-6">
+              <AntesDepois />
+            </div>
+            <p className="mt-3 px-2 text-sm text-admin-muted-foreground">Pedidos de exemplo.</p>
           </div>
         </section>
 
@@ -67,9 +62,20 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
           </div>
         </section>
 
+        {/* loja real, citada com autorização; sem número nem depoimento enquanto não houver */}
+        <p className="mx-3 flex flex-wrap items-center justify-center gap-x-2 rounded-2xl bg-admin-card px-4 py-3 text-center text-sm shadow-site">
+          <Image src={reino} alt="" width={44} height={44} className="size-11 rounded-full border border-admin-border" />
+          <b className="font-(family-name:--font-marca) text-base">Reino D’e Açaí, de Jandira (SP), escolheu o TeiFood</b>
+          <span className="text-admin-muted-foreground">para juntar os pedidos do iFood, da 99Food e do balcão.</span>
+        </p>
+
         <section id="fidelidade" className={cn(painel, "bg-coluna")}>
           <Fidelidade />
         </section>
+
+        <div className="mx-3 rounded-2xl bg-admin-card px-5 py-6 shadow-site sm:px-10">
+          <Vantagens className={cn(wrap, "md:grid-cols-3 md:gap-8")} />
+        </div>
 
         <section id="entrega" className={cn(painel, "bg-admin-card")}>
           <div className={cn(wrap, "grid items-center gap-8 lg:grid-cols-[.8fr_1.2fr]")}>
@@ -125,7 +131,6 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
             <p className="mx-auto mt-4 max-w-md text-admin-muted-foreground lg:mx-0">Para lanchonete, hamburgueria, pizzaria, food truck e restaurante.</p>
             <div className="mt-8 flex flex-col items-center gap-3 lg:items-start">
               <BotaoWhatsapp onde="fim" texto={CHAMADA} className="w-full sm:w-auto" />
-              <Vantagens className="max-w-md" />
               <Link href="/entrar" className="flex min-h-11 items-center font-bold text-navy underline underline-offset-4">Já sou cliente</Link>
             </div>
           </div>

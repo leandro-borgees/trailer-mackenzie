@@ -1,7 +1,7 @@
 // O topo: a promessa, o botão e a esteira com os pedidos entrando na cozinha.
 import { ArrowDown } from "lucide-react";
 import { Esteira } from "./Esteira";
-import { BotaoWhatsapp, Vantagens } from "./Pecas";
+import { BotaoWhatsapp } from "./Pecas";
 
 export const CHAMADA = "Ver funcionando no WhatsApp";
 
@@ -19,7 +19,6 @@ export function Hero() {
               Ver como funciona <ArrowDown aria-hidden className="size-4" />
             </a>
           </div>
-          <Vantagens className="mt-5 max-w-md" />
         </div>
         <Esteira />
       </div>

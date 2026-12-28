@@ -1,10 +1,7 @@
-"use client";
-
-// A mesma sexta-feira de dois jeitos: o visitante arrasta a divisória entre a bagunça e a fila única.
+// A mesma sexta-feira de dois jeitos, lado a lado: a bagunça e a fila única.
 // Loja, pedidos e valores são de exemplo.
 import Image from "next/image";
-import { useState } from "react";
-import { BellRing, ChevronsLeftRight, Store } from "lucide-react";
+import { BellRing, Store } from "lucide-react";
 import { Logo } from "./Vitrine";
 import { pedido } from "./exemplo";
 import { cn } from "@/lib/cn";
@@ -51,12 +48,33 @@ const avisos: { canal: Canal; texto: string; lugar: string }[] = [
 ];
 
 export function AntesDepois() {
-  const [corte, setCorte] = useState(50);
   return (
-    <div className="relative mx-auto h-[400px] w-full max-w-[640px] overflow-hidden rounded-3xl bg-admin-card shadow-site select-none sm:h-[460px]">
-      {/* depois: a fila */}
-      <div role="group" aria-label="Depois: todos os pedidos numa fila só" className="absolute inset-0 flex flex-col">
-        <p className="flex items-center justify-between gap-2 border-b border-admin-border bg-coluna px-4 py-3">
+    <div className="grid gap-4 lg:grid-cols-2 lg:gap-6">
+      <figure className="flex flex-col">
+        <figcaption className="mb-2 self-start rounded-full bg-grafite px-3 py-1 text-sm font-bold text-white">Antes</figcaption>
+        <div role="group" aria-label="Antes: avisos de todos os lados ao mesmo tempo" className="relative min-h-[480px] flex-1 lg:min-h-[380px] overflow-hidden rounded-3xl bg-grafite shadow-site">
+        <Image src={cozinha} alt="Cozinha cheia na hora do pico" fill sizes="(min-width: 1024px) 560px, 100vw" className="object-cover opacity-60" />
+        {avisos.map((a) => (
+          <p key={a.texto} className={cn("absolute flex max-w-[70%] items-center gap-2 rounded-2xl bg-white px-3 py-2.5 text-sm font-semibold text-admin-foreground shadow-site", a.lugar)}>
+            <span aria-hidden className="flex shrink-0">
+              <Logo marca={a.canal as "whatsapp" | "ifood" | "food99"} escala={0.6} />
+            </span>
+            {a.texto}
+          </p>
+        ))}
+        <p aria-hidden className="absolute bottom-[5%] left-[5%] -rotate-6 rounded-md bg-white px-3 py-2 font-mono text-xs leading-5 text-admin-foreground shadow-site">
+          mesa? entrega?
+          <br />
+          2x bacon s/ cebola??
+          <br />
+          troco p/ 100
+        </p>
+        </div>
+      </figure>
+      <figure className="flex flex-col">
+        <figcaption className="mb-2 self-start rounded-full bg-mostarda px-3 py-1 text-sm font-bold text-botao-texto">Com o TeiFood</figcaption>
+        <div role="group" aria-label="Depois: todos os pedidos numa fila só" className="flex flex-1 flex-col overflow-hidden rounded-3xl bg-admin-card shadow-site">
+          <p className="flex items-center justify-between gap-2 border-b border-admin-border bg-coluna px-4 py-3">
           <b className="flex items-center gap-2">
             <BellRing aria-hidden className="size-4 text-destaque" /> Fila de pedidos
           </b>
@@ -78,49 +96,8 @@ export function AntesDepois() {
             </li>
           ))}
         </ul>
-      </div>
-
-      {/* antes: a bagunça, recortada até a divisória */}
-      <div role="group" aria-label="Antes: avisos de todos os lados ao mesmo tempo" className="absolute inset-0 bg-grafite" style={{ clipPath: `inset(0 ${100 - corte}% 0 0)` }}>
-        <Image src={cozinha} alt="Cozinha cheia na hora do pico" fill sizes="(min-width: 1024px) 640px, 100vw" className="object-cover opacity-60" />
-        {avisos.map((a) => (
-          <p key={a.texto} className={cn("absolute flex max-w-[70%] items-center gap-2 rounded-2xl bg-white px-3 py-2.5 text-sm font-semibold text-admin-foreground shadow-site", a.lugar)}>
-            <span aria-hidden className="flex shrink-0">
-              <Logo marca={a.canal as "whatsapp" | "ifood" | "food99"} escala={0.6} />
-            </span>
-            {a.texto}
-          </p>
-        ))}
-        <p aria-hidden className="absolute bottom-[5%] left-[5%] -rotate-6 rounded-md bg-white px-3 py-2 font-mono text-xs leading-5 text-admin-foreground shadow-site">
-          mesa? entrega?
-          <br />
-          2x bacon s/ cebola??
-          <br />
-          troco p/ 100
-        </p>
-      </div>
-
-      <span aria-hidden className="pointer-events-none absolute top-14 left-3 rounded-full bg-grafite px-3 py-1 text-xs font-bold text-white" style={{ opacity: corte > 20 ? 1 : 0 }}>
-        Antes
-      </span>
-      <span aria-hidden className="pointer-events-none absolute right-3 bottom-3 rounded-full bg-mostarda px-3 py-1 text-xs font-bold text-botao-texto" style={{ opacity: corte < 80 ? 1 : 0 }}>
-        Com o TeiFood
-      </span>
-
-      <input
-        type="range"
-        min={0}
-        max={100}
-        value={corte}
-        onChange={(e) => setCorte(Number(e.target.value))}
-        aria-label="Arraste para comparar o antes e o depois"
-        className="peer absolute inset-0 size-full cursor-ew-resize touch-pan-y appearance-none bg-transparent opacity-0"
-      />
-      <span aria-hidden className="pointer-events-none absolute inset-y-0 -ml-0.5 w-1 bg-mostarda peer-focus-visible:[&>span]:ring-4 peer-focus-visible:[&>span]:ring-navy" style={{ left: `${corte}%` }}>
-        <span className="absolute top-1/2 left-1/2 grid size-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-mostarda text-botao-texto shadow-site">
-          <ChevronsLeftRight className="size-5" />
-        </span>
-      </span>
+        </div>
+      </figure>
     </div>
   );
 }
