@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { NomeCanal } from "@/components/admin/mesaviva/origem-badge";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
-import { Indicadores, PageHeader } from "@/components/admin/mesaviva/shared";
+import { PageHeader } from "@/components/admin/mesaviva/shared";
 import { Bloco, Chips, Linha, Vazio, listaCls } from "@/components/admin/visoes/blocos";
 import { getLojaPorSlug } from "@/lib/data/lojas";
 import { getBaseDeClientes } from "@/lib/data/clientes-base";
@@ -37,8 +37,7 @@ export default async function Segmentos({ params, searchParams }: { params: Prom
          
           action={<BaixarCsv nome={`clientes-${atual}`} linhas={[["Nome", "Celular", "Canal", "Pedidos", "Total", "Último pedido"], ...lista.map((c) => [c.nome, c.celular ?? "", nomeOrigem(c.origem), c.pedidos, c.total, c.ultimo])]} />}
         />
-        <Indicadores itens={(Object.keys(SEGMENTOS) as Segmento[]).map((s) => ({ rotulo: SEGMENTOS[s].rotulo, valor: por(s).length }))} />
-        <Chips ativo={atual} itens={(Object.keys(SEGMENTOS) as Segmento[]).map((s) => ({ id: s, rotulo: SEGMENTOS[s].rotulo, href: `?s=${s}` }))} />
+        <Chips ativo={atual} itens={(Object.keys(SEGMENTOS) as Segmento[]).map((s) => ({ id: s, rotulo: `${SEGMENTOS[s].rotulo} · ${por(s).length}`, href: `?s=${s}` }))} />
         {perfil && (
           <Bloco titulo={perfil.nome} detalhe={<span className="inline-flex flex-wrap items-center gap-x-1"><NomeCanal texto={nomeOrigem(perfil.origem)} />{` · ${plural(perfil.pedidos, "pedido", "pedidos")} · total ${formatMoney(perfil.total)} · ticket ${formatMoney(perfil.total / Math.max(1, perfil.pedidos))} · último ${formatDataHora(perfil.ultimo)}`}</span>}>
             {perfil.origem !== "proprio" ? (

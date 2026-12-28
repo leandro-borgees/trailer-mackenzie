@@ -393,7 +393,7 @@ function ProdutoCard({
   const precoCheio = temTamanhos ? Math.min(...p.tamanhos.map((t) => t.preco_original ?? t.preco)) : (p.preco_original ?? p.preco);
   const podePedir = aberta && p.disponivel_hoje;
   const mais =
-    "relative z-10 flex min-h-11 w-full items-center justify-center rounded-lg border border-(--mv-entregar-borda) bg-card px-2 text-[0.85rem] font-extrabold text-(--mv-entregar-texto) no-underline transition-[background-color,scale] hover:bg-acao-suave active:scale-[0.98]";
+    "relative z-10 flex min-h-11 w-full items-center justify-center rounded-full bg-(--mv-aceitar) bg-(image:--mv-grad-aceitar) px-2 text-[0.85rem] font-extrabold text-navy no-underline transition-[filter,scale] hover:brightness-90 active:scale-[0.98]";
 
   const controle = !podePedir ? null : precisaEscolher ? (
     <Link href={href(`/produto/${p.id}`)} onClick={(e) => onAbrir(p, e)} aria-label={`Escolher opções de ${p.nome}`} className={mais}>
