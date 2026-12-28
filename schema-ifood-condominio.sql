@@ -6963,3 +6963,17 @@ create index on meta_ads_campanhas (loja_id, criado_em desc);
 alter table meta_ads_conexoes enable row level security;
 alter table meta_ads_campanhas enable row level security;
 revoke all on meta_ads_conexoes, meta_ads_campanhas from anon, authenticated;
+
+-- 2027-01-22: anúncios (coluna config e bucket anuncios-midia)
+-- Escolhas da campanha (objetivo, público, mídia, onde, total) e um bucket para as fotos e vídeos de anúncio.
+alter table meta_ads_campanhas add column config jsonb;
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('anuncios-midia', 'anuncios-midia', true, 52428800, array['image/jpeg', 'image/png', 'video/mp4', 'video/quicktime'])
+on conflict (id) do nothing;
+
+create policy "anuncios-midia: admin da loja insere" on storage.objects
+  for insert with check (bucket_id = 'anuncios-midia' and is_admin_da_loja((split_part(name, '/', 1))::uuid));
+create policy "anuncios-midia: admin da loja remove" on storage.objects
+  for delete using (bucket_id = 'anuncios-midia' and is_admin_da_loja((split_part(name, '/', 1))::uuid));
+

@@ -1,34 +1,14 @@
 // Anúncios na Meta (Marketing API). Tudo nasce PAUSADO; só o lojista ativa, confirmando o gasto. Só servidor.
+import { posicionamentos, publico, type Objetivo, type Rascunho } from "./campanha";
 const versao = () => process.env.WHATSAPP_GRAPH_VERSION || "v25.0";
-export const LIMITES = { diaMin: 6, diaMax: 500, diasMax: 30, raioMin: 1, raioMax: 80 };
+export type Anuncio = Rascunho & { lat: number; lng: number; link: string; pixelId?: string };
 
-export interface Anuncio {
-  nome: string;
-  texto: string;
-  orcamentoDia: number;
-  dias: number;
-  raioKm: number;
-  lat: number;
-  lng: number;
-  link: string;
-  imagem: string;
-  // com o Pixel da loja, a Meta procura quem compra em vez de quem só clica
-  pixelId?: string;
-}
+const OBJETIVO_META = { pedidos: "OUTCOME_SALES", visitas: "OUTCOME_TRAFFIC", conhecer: "OUTCOME_AWARENESS" } as const;
+const BUSCA = { pedidos: "OFFSITE_CONVERSIONS", visitas: "LINK_CLICKS", conhecer: "REACH" } as const;
 
-export const totalMaximo = (a: { orcamentoDia: number; dias: number }) => Math.round(a.orcamentoDia * 100) * a.dias / 100;
-
-export function validarAnuncio(a: Anuncio): string | null {
-  if (!a.texto.trim() || a.texto.length > 500) return "Escreva o texto do anúncio (até 500 letras).";
-  if (!(a.orcamentoDia >= LIMITES.diaMin && a.orcamentoDia <= LIMITES.diaMax)) return `O gasto por dia vai de R$ ${LIMITES.diaMin} a R$ ${LIMITES.diaMax}.`;
-  if (!Number.isInteger(a.dias) || a.dias < 1 || a.dias > LIMITES.diasMax) return `A duração vai de 1 a ${LIMITES.diasMax} dias.`;
-  if (!(a.raioKm >= LIMITES.raioMin && a.raioKm <= LIMITES.raioMax)) return `O raio vai de ${LIMITES.raioMin} a ${LIMITES.raioMax} km.`;
-  return null;
-}
-
-export const campanha = (nome: string, pixelId?: string) => ({
+export const campanha = (nome: string, objetivo: Objetivo) => ({
   name: nome,
-  objective: pixelId ? "OUTCOME_SALES" : "OUTCOME_TRAFFIC",
+  objective: OBJETIVO_META[objetivo],
   status: "PAUSED",
   special_ad_categories: [] as string[],
   is_adset_budget_sharing_enabled: false,
@@ -37,32 +17,39 @@ export const campanha = (nome: string, pixelId?: string) => ({
 // uma hora de folga: a Meta recusa fim a menos de 24 h do começo
 const fim = (dias: number, agora = Date.now()) => new Date(agora + dias * 86_400_000 + 3_600_000).toISOString();
 
-/** Sem posicionamentos escolhidos: a Meta distribui entre Facebook, Instagram e Reels. */
 export const conjunto = (a: Anuncio, campanhaId: string, agora = Date.now()) => ({
   name: a.nome,
   campaign_id: campanhaId,
   status: "PAUSED",
   // orçamento total, não diário: é o teto de gasto que a Meta respeita mesmo pausando e reativando
-  lifetime_budget: String(Math.round(totalMaximo(a) * 100)),
+  lifetime_budget: String(Math.round(a.total * 100)),
   end_time: fim(a.dias, agora),
   billing_event: "IMPRESSIONS",
-  optimization_goal: a.pixelId ? "OFFSITE_CONVERSIONS" : "LINK_CLICKS",
-  ...(a.pixelId && { promoted_object: { pixel_id: a.pixelId, custom_event_type: "PURCHASE" } }),
+  optimization_goal: BUSCA[a.objetivo],
+  ...(a.objetivo === "pedidos" && { promoted_object: { pixel_id: a.pixelId, custom_event_type: "PURCHASE" } }),
   bid_strategy: "LOWEST_COST_WITHOUT_CAP",
-  destination_type: "WEBSITE",
-  targeting: {
-    geo_locations: { custom_locations: [{ latitude: a.lat, longitude: a.lng, radius: a.raioKm, distance_unit: "kilometer" }] },
-    targeting_automation: { advantage_audience: 0 },
-  },
+  ...(a.objetivo !== "conhecer" && { destination_type: "WEBSITE" }),
+  targeting: { ...publico(a, a), ...posicionamentos(a.canais, a.formatos) },
 });
 
-export const criativo = (a: Anuncio, paginaId: string) => ({
-  name: a.nome,
-  object_story_spec: {
-    page_id: paginaId,
-    link_data: { link: a.link, message: a.texto, picture: a.imagem, call_to_action: { type: "ORDER_NOW", value: { link: a.link } } },
-  },
-});
+interface Criativo {
+  name: string;
+  object_story_spec: { page_id: string; instagram_user_id?: string; link_data?: Record<string, unknown>; video_data?: Record<string, unknown> };
+}
+
+export function criativo(a: Anuncio, paginaId: string, instagramId?: string): Criativo {
+  const call_to_action = { type: "ORDER_NOW", value: { link: a.link } };
+  return {
+    name: a.nome,
+    object_story_spec: {
+      page_id: paginaId,
+      ...(instagramId && { instagram_user_id: instagramId }),
+      ...(a.midia === "video"
+        ? { video_data: { video_id: a.videoId, image_url: a.imagem, message: a.texto, call_to_action } }
+        : { link_data: { link: a.link, message: a.texto, picture: a.imagem, call_to_action } }),
+    },
+  };
+}
 
 export class ErroAds extends Error {
   codigo?: number;
@@ -74,6 +61,8 @@ export class ErroAds extends Error {
 
 /** 190: token vencido ou retirado pelo dono da conta. */
 export const tokenMorto = (e: unknown) => e instanceof ErroAds && e.codigo === 190;
+
+const contaDaMeta = (id: string) => `act_${id.replace(/\D/g, "")}`;
 
 async function chamar<T>(token: string | null, caminho: string, corpo?: Record<string, unknown>, metodo?: string): Promise<T> {
   const body = corpo && new URLSearchParams(Object.entries(corpo).map(([k, v]) => [k, typeof v === "string" ? v : JSON.stringify(v)]));
@@ -121,18 +110,48 @@ export interface Criados {
 }
 
 /** Cria campanha, conjunto e anúncio pausados. Se um passo falhar, apaga a campanha (leva o resto junto). */
-export async function criarPausado(token: string, contaId: string, paginaId: string, a: Anuncio): Promise<Criados> {
-  const conta = `act_${contaId.replace(/\D/g, "")}`;
-  const { id: campanhaId } = await chamar<{ id: string }>(token, `${conta}/campaigns`, campanha(a.nome, a.pixelId));
+export async function criarPausado(token: string, contaId: string, paginaId: string, a: Anuncio, instagramId?: string): Promise<Criados> {
+  const conta = contaDaMeta(contaId);
+  const { id: campanhaId } = await chamar<{ id: string }>(token, `${conta}/campaigns`, campanha(a.nome, a.objetivo));
   try {
     const { id: conjuntoId } = await chamar<{ id: string }>(token, `${conta}/adsets`, conjunto(a, campanhaId));
-    const { id: criativoId } = await chamar<{ id: string }>(token, `${conta}/adcreatives`, criativo(a, paginaId));
+    const { id: criativoId } = await chamar<{ id: string }>(token, `${conta}/adcreatives`, { ...criativo(a, paginaId, instagramId) });
     const { id: anuncioId } = await chamar<{ id: string }>(token, `${conta}/ads`, { name: a.nome, adset_id: conjuntoId, creative: { creative_id: criativoId }, status: "PAUSED" });
     return { campanhaId, conjuntoId, anuncioId };
   } catch (e) {
     await chamar(token, campanhaId, undefined, "DELETE").catch(() => {});
     throw e;
   }
+}
+
+/**
+ * Quem assina o anúncio no Instagram: a conta ligada à Página; sem ela, a identidade que a Meta cria a partir
+ * da própria Página (mesmo nome e foto). Só devolve undefined quando a Meta não libera nenhuma das duas.
+ */
+export async function identidadeInstagram(token: string, paginaId: string): Promise<string | undefined> {
+  const paginas = await chamar<{ data?: { id: string; access_token?: string }[] }>(token, "me/accounts?fields=id,access_token&limit=100");
+  const daPagina = paginas.data?.find((p) => p.id === paginaId)?.access_token;
+  if (!daPagina) return undefined;
+  const ligada = await chamar<{ data?: { id: string }[] }>(daPagina, `${paginaId}/instagram_accounts?fields=id`).catch(() => null);
+  if (ligada?.data?.[0]) return ligada.data[0].id;
+  const criada = await chamar<{ data?: { id: string }[] }>(daPagina, `${paginaId}/page_backed_instagram_accounts`).catch(() => null);
+  if (criada?.data?.[0]) return criada.data[0].id;
+  return (await chamar<{ id?: string }>(daPagina, `${paginaId}/page_backed_instagram_accounts`, {}, "POST").catch(() => null))?.id;
+}
+
+/** A Meta busca o arquivo no endereço e processa depois: o anúncio só pode ser criado quando ficar pronto. */
+export const enviarVideo = async (token: string, contaId: string, url: string) =>
+  (await chamar<{ id: string }>(token, `${contaDaMeta(contaId)}/advideos`, { file_url: url })).id;
+
+export async function situacaoVideo(token: string, videoId: string): Promise<"pronto" | "processando" | "erro"> {
+  const r = await chamar<{ status?: { video_status?: string } }>(token, `${videoId}?fields=status`);
+  const s = r.status?.video_status;
+  return s === "ready" ? "pronto" : s === "error" ? "erro" : "processando";
+}
+
+export async function buscarInteresses(token: string, termo: string): Promise<{ id: string; name: string }[]> {
+  const r = await chamar<{ data?: { id: string; name: string }[] }>(token, `search?${new URLSearchParams({ type: "adinterest", q: termo, limit: "8", locale: "pt_BR" })}`);
+  return (r.data ?? []).map(({ id, name }) => ({ id, name }));
 }
 
 /** Ativar renova o fim; o teto continua sendo o orçamento total do conjunto. */
@@ -168,19 +187,22 @@ async function todasAsPaginas<T>(token: string, caminho: string, parametros: Rec
  * Números dia a dia das campanhas, numa consulta só pela conta: a Meta limita as chamadas por hora,
  * e estourar o limite atrapalharia até o "Pausar". `ausentes` são as que a conta não tem mais.
  */
-export async function porDia(token: string, contaId: string, campanhaIds: string[], desde: string, ate: string): Promise<{ linhas: DiaMeta[]; ausentes: string[] }> {
-  if (!campanhaIds.length) return { linhas: [], ausentes: [] };
-  const conta = `act_${contaId.replace(/\D/g, "")}`;
-  const [campanhas, linhas] = await Promise.all([
-    todasAsPaginas<{ id: string }>(token, `${conta}/campaigns`, { fields: "id" }),
-    todasAsPaginas<DiaMeta>(token, `${conta}/insights`, {
-      level: "campaign",
-      fields: "campaign_id,spend,impressions,inline_link_clicks",
-      time_increment: "1",
-      time_range: JSON.stringify({ since: desde, until: ate }),
-      filtering: JSON.stringify([{ field: "campaign.id", operator: "IN", value: campanhaIds }]),
-    }),
+export async function porDia(token: string, contaId: string, campanhaIds: string[], desde: string, ate: string) {
+  const vazio = { linhas: [] as DiaMeta[], ausentes: [] as string[], alcance: {} as Record<string, number>, estados: {} as Record<string, { campanha: string; anuncio?: string; fim?: string }> };
+  if (!campanhaIds.length) return vazio;
+  const conta = contaDaMeta(contaId);
+  const filtro = { level: "campaign", time_range: JSON.stringify({ since: desde, until: ate }), filtering: JSON.stringify([{ field: "campaign.id", operator: "IN", value: campanhaIds }]) };
+  const [campanhas, anuncios, conjuntos, linhas, unicos] = await Promise.all([
+    todasAsPaginas<{ id: string; effective_status: string }>(token, `${conta}/campaigns`, { fields: "id,effective_status" }),
+    todasAsPaginas<{ campaign_id: string; effective_status: string }>(token, `${conta}/ads`, { fields: "campaign_id,effective_status" }),
+    todasAsPaginas<{ campaign_id: string; end_time?: string }>(token, `${conta}/adsets`, { fields: "campaign_id,end_time" }),
+    todasAsPaginas<DiaMeta>(token, `${conta}/insights`, { ...filtro, fields: "campaign_id,spend,impressions,inline_link_clicks", time_increment: "1" }),
+    // alcance são pessoas diferentes: somar os dias contaria a mesma pessoa várias vezes
+    todasAsPaginas<{ campaign_id: string; reach?: string }>(token, `${conta}/insights`, { ...filtro, fields: "campaign_id,reach" }),
   ]);
-  const existentes = new Set(campanhas.map((c) => c.id));
-  return { linhas, ausentes: campanhaIds.filter((id) => !existentes.has(id)) };
+  const porId = new Map(campanhas.map((c) => [c.id, c.effective_status]));
+  const estados = Object.fromEntries(
+    campanhaIds.filter((id) => porId.has(id)).map((id) => [id, { campanha: porId.get(id)!, anuncio: anuncios.find((a) => a.campaign_id === id)?.effective_status, fim: conjuntos.find((c) => c.campaign_id === id)?.end_time }]),
+  );
+  return { linhas, ausentes: campanhaIds.filter((id) => !porId.has(id)), alcance: Object.fromEntries(unicos.map((u) => [u.campaign_id, Number(u.reach ?? 0)])), estados };
 }

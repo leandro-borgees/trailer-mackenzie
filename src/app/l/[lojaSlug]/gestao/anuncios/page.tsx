@@ -3,8 +3,8 @@ import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { PageHeader } from "@/components/admin/mesaviva/shared";
 import { anunciosLigados, appAds } from "@/lib/ads/servidor";
 import { getLojaPorSlug } from "@/lib/data/lojas";
-import { pixelValido } from "@/lib/pixel";
 import { requireAdminDaLoja } from "@/lib/data/perfil";
+import { pixelValido } from "@/lib/pixel";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { Anuncios } from "./Anuncios";
 
@@ -17,20 +17,30 @@ export default async function GestaoAnuncios({ params }: { params: Promise<{ loj
   let dados = null;
   if (anunciosLigados(lojaSlug)) {
     const db = createServiceRoleClient();
-    const [conexao, campanhas, produtos, config] = await Promise.all([
+    const agora = new Date().toISOString();
+    const [conexao, campanhas, produtos, promocoes, config] = await Promise.all([
       db.from("meta_ads_conexoes").select("conta_nome, pagina_nome").eq("loja_id", loja.id).maybeSingle(),
-      db.from("meta_ads_campanhas").select("id, nome, orcamento_dia, dias, ativa").eq("loja_id", loja.id).order("criado_em", { ascending: false }).limit(20),
-      db.from("produtos").select("id, nome, imagem_url").eq("loja_id", loja.id).eq("ativo", true).not("imagem_url", "is", null).order("nome"),
-      db.from("loja_config").select("meta_pixel_id").eq("loja_id", loja.id).maybeSingle(),
+      db.from("meta_ads_campanhas").select("id, nome, orcamento_dia, dias, ativa, config, criado_em").eq("loja_id", loja.id).order("criado_em", { ascending: false }).limit(20),
+      db.from("produtos").select("id, nome, preco, imagem_url, categoria").eq("loja_id", loja.id).eq("ativo", true).order("nome"),
+      db.from("promocoes").select("id, nome, percentual, produto_id, categoria, fim").eq("loja_id", loja.id).eq("ativa", true).or(`inicio.is.null,inicio.lte.${agora}`).or(`fim.is.null,fim.gte.${agora}`),
+      db.from("loja_config").select("meta_pixel_id, capa_url, logo_url").eq("loja_id", loja.id).maybeSingle(),
     ]);
-    if (!conexao.error) dados = { conexao: conexao.data, campanhas: campanhas.data ?? [], produtos: produtos.data ?? [], temPixel: pixelValido(config.data?.meta_pixel_id) };
+    if (!conexao.error)
+      dados = {
+        conexao: conexao.data,
+        campanhas: campanhas.data ?? [],
+        produtos: produtos.data ?? [],
+        promocoes: promocoes.data ?? [],
+        temPixel: pixelValido(config.data?.meta_pixel_id),
+        fotosDaLoja: [config.data?.capa_url, config.data?.logo_url].filter((u): u is string => Boolean(u)),
+      };
   }
 
   return (
     <AppShell lojaSlug={lojaSlug} nomeLoja={loja.nome}>
       <div className="space-y-6">
         <PageHeader title="Anúncios" />
-        {dados ? <Anuncios lojaId={loja.id} lojaSlug={lojaSlug} appId={appAds().appId} configId={appAds().configId} {...dados} /> : <p className="text-sm font-semibold">Disponível em breve.</p>}
+        {dados ? <Anuncios lojaId={loja.id} lojaSlug={lojaSlug} nomeLoja={loja.nome} appId={appAds().appId} configId={appAds().configId} {...dados} /> : <p className="text-sm font-semibold">Disponível em breve.</p>}
       </div>
     </AppShell>
   );

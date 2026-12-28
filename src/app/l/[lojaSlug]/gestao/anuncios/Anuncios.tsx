@@ -1,35 +1,30 @@
 "use client";
 
-import Link from "next/link";
+import { Megaphone, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { carregarSdkMeta, sdkMeta } from "@/components/app/sdkMeta";
 import { Button } from "@/components/ui/shadcn/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
-import { Input } from "@/components/ui/shadcn/input";
 import { Label } from "@/components/ui/shadcn/label";
-import { Textarea } from "@/components/ui/shadcn/textarea";
+import { totalDaCampanha, type Situacao } from "@/lib/ads/campanha";
 import { formatMoney } from "@/lib/format";
-import { Metricas } from "./Metricas";
+import { DetalheCampanha, ListaCampanhas } from "./Campanhas";
+import { CriarCampanha } from "./CriarCampanha";
+import { useMetricas } from "./Metricas";
+import { api, cartao, seletor, type Campanha, type Loja } from "./tipos";
 
-interface Props {
+interface Props extends Loja {
   lojaId: string;
   lojaSlug: string;
-  temPixel: boolean;
+  nomeLoja: string;
   appId: string;
   configId: string;
   conexao: { conta_nome: string | null; pagina_nome: string | null } | null;
-  campanhas: { id: string; nome: string; orcamento_dia: number; dias: number; ativa: boolean }[];
-  produtos: { id: string; nome: string; imagem_url: string }[];
+  campanhas: Campanha[];
 }
 
 type Ativos = { contas: { id: string; name: string }[]; paginas: { id: string; name: string }[] };
-const ORCAMENTOS = [
-  { total: 30, dia: "10", dias: "3" },
-  { total: 50, dia: "10", dias: "5" },
-  { total: 100, dia: "20", dias: "5" },
-];
-const textoPronto = (nome: string) => `${nome} no nosso cardápio. Peça online!`;
 
 const PASSOS = [
   "Tenha uma Página no Facebook e uma conta de anúncios com forma de pagamento.",
@@ -37,34 +32,35 @@ const PASSOS = [
   "Escolha a conta e a Página da loja.",
 ];
 
-const cartao = "space-y-4 rounded-2xl border border-admin-border bg-admin-card p-5";
-const seletor = "h-11 w-full rounded-md border border-admin-border bg-admin-card px-3 text-sm";
-
-export function Anuncios({ lojaId, lojaSlug, temPixel, appId, configId, conexao, campanhas, produtos }: Props) {
+export function Anuncios({ lojaId, lojaSlug, nomeLoja, appId, configId, conexao, campanhas, ...loja }: Props) {
   const router = useRouter();
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [ativos, setAtivos] = useState<Ativos | null>(null);
   const [conta, setConta] = useState("");
   const [pagina, setPagina] = useState("");
-  const [novo, setNovo] = useState({ produtoId: "", texto: "", orcamentoDia: "10", dias: "5", raioKm: "3", objetivo: "visitas" });
-  const [escrevendo, setEscrevendo] = useState(false);
+  const [criando, setCriando] = useState(false);
+  const [aberta, setAberta] = useState<string | null>(null);
+  const [periodo, setPeriodo] = useState(30);
   const [pergunta, setPergunta] = useState<{ titulo: string; texto: string; botao: string; sim: () => void } | null>(null);
   const [preparando, setPreparando] = useState(false);
   const [conectando, setConectando] = useState(false);
   const escolhida = Boolean(conexao?.conta_nome && conexao.pagina_nome);
+  const detalhe = campanhas.find((c) => c.id === aberta);
 
   useEffect(() => carregarSdkMeta(appId), [appId]);
 
   async function chamar<T>(acao: string, dados: Record<string, unknown> = {}): Promise<T | null> {
     setOcupado(true);
     setErro(null);
-    const r = await fetch("/api/anuncios", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lojaId, acao, ...dados }) }).catch(() => null);
-    const corpo = await r?.json().catch(() => null);
-    setOcupado(false);
-    if (r?.ok) return corpo as T;
-    setErro(corpo?.error ?? "Não deu certo agora. Tente de novo.");
-    return null;
+    try {
+      return await api<T>("/api/anuncios", { lojaId, acao, ...dados });
+    } catch (e) {
+      setErro((e as Error).message);
+      return null;
+    } finally {
+      setOcupado(false);
+    }
   }
 
   async function fazer(acao: string, dados?: Record<string, unknown>) {
@@ -111,158 +107,86 @@ export function Anuncios({ lojaId, lojaSlug, temPixel, appId, configId, conexao,
     );
   }
 
-  const produto = produtos.find((p) => p.id === novo.produtoId);
-  const total = (Math.round(Number(novo.orcamentoDia) * 100) * Number(novo.dias)) / 100;
-
-  // troca o texto pronto junto com o produto, sem apagar o que a pessoa escreveu
-  function escolherProduto(id: string) {
-    const meu = novo.texto && (!produto || novo.texto !== textoPronto(produto.nome));
-    const escolhido = produtos.find((p) => p.id === id);
-    setNovo({ ...novo, produtoId: id, texto: meu ? novo.texto : escolhido ? textoPronto(escolhido.nome) : "" });
-  }
-
-  async function escreverComIa() {
-    setEscrevendo(true);
-    setErro(null);
-    const r = await fetch("/api/conteudo/legenda", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug: lojaSlug, produtoId: novo.produtoId, tipo: "anuncio" }) }).catch(() => null);
-    const corpo = await r?.json().catch(() => null);
-    setEscrevendo(false);
-    if (r?.ok) setNovo((n) => ({ ...n, texto: String(corpo.legenda).slice(0, 500) }));
-    else setErro(corpo?.error ?? "Não consegui escrever agora. Tente de novo.");
-  }
-
-  // nasce pausado; a pergunta de ativar (com o teto) abre em seguida
-  async function criar() {
-    const r = await chamar<{ id: string; nome: string }>("criar", novo);
-    if (!r) return;
-    router.refresh();
-    ativar({ id: r.id, nome: r.nome, orcamento_dia: Number(novo.orcamentoDia), dias: Number(novo.dias), ativa: false });
-  }
-
-  function ativar(c: Props["campanhas"][number]) {
-    const total = (Math.round(c.orcamento_dia * 100) * c.dias) / 100;
+  function ativar(c: { id: string; nome: string; total: number; dias: number }) {
     setPergunta({
       titulo: `Ativar "${c.nome}"?`,
-      texto: `Gasta no máximo ${formatMoney(total)}, em até ${c.dias} dias, cobrados pela Meta na sua conta de anúncios.`,
+      texto: `Gasta no máximo ${formatMoney(c.total)}, em até ${c.dias} dias, cobrados pela Meta na sua conta de anúncios.`,
       botao: "Ativar",
-      sim: () => void fazer("ativar", { campanhaId: c.id, totalConfirmado: total }),
+      sim: () => void fazer("ativar", { campanhaId: c.id, totalConfirmado: c.total }),
     });
   }
 
+  const acao = (c: Campanha, s: Situacao) => {
+    if (s === "encerrada" || s === "reprovada") return null;
+    const ligada = s === "ativa" || s === "analise";
+    return (
+      <Button className="h-11" variant={ligada ? "outline" : "default"} disabled={ocupado}
+        onClick={() => (ligada ? void fazer("pausar", { campanhaId: c.id }) : ativar({ id: c.id, nome: c.nome, total: totalDaCampanha(c), dias: c.dias }))}>
+        {ligada ? "Pausar" : "Ativar"}
+      </Button>
+    );
+  };
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {erro && <p role="alert" className="text-sm font-semibold text-admin-destructive">{erro}</p>}
 
-      <section className={cartao}>
-        {!conexao ? (
-          <Button className="h-11" onClick={() => setPreparando(true)} disabled={conectando} aria-busy={conectando}>
-            {conectando ? "Conectando..." : "Conectar conta de anúncios"}
-          </Button>
-        ) : (
-          <>
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="min-w-0 text-sm font-bold">{escolhida ? `${conexao.conta_nome} · ${conexao.pagina_nome}` : "Conta conectada"}</p>
-              <Button className="h-11" variant="outline" disabled={ocupado} onClick={() => setPergunta({ titulo: "Desconectar?", texto: "Os anúncios ativos são pausados.", botao: "Desconectar", sim: () => void fazer("desconectar") })}>Desconectar</Button>
-            </div>
-            {!ativos ? (
-              <Button className="h-11" variant={escolhida ? "outline" : "default"} disabled={ocupado} onClick={() => void carregarAtivos()}>
-                {escolhida ? "Trocar conta ou Página" : "Escolher conta e Página"}
-              </Button>
-            ) : (
-              <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-                <Label className="space-y-1">Conta de anúncios
-                  <select className={seletor} value={conta} onChange={(e) => setConta(e.target.value)}>
-                    <option value="">Escolha</option>
-                    {ativos.contas.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                  </select>
-                </Label>
-                <Label className="space-y-1">Página do Facebook
-                  <select className={seletor} value={pagina} onChange={(e) => setPagina(e.target.value)}>
-                    <option value="">Escolha</option>
-                    {ativos.paginas.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-                  </select>
-                </Label>
-                <Button className="h-11" disabled={ocupado || !conta || !pagina} onClick={async () => { await fazer("escolher", { contaId: conta, paginaId: pagina }); setAtivos(null); }}>Salvar</Button>
-              </div>
-            )}
-          </>
-        )}
-      </section>
-
-      {conexao && campanhas.length > 0 && (
-        <Metricas
-          lojaId={lojaId}
-          campanhas={campanhas}
-          podeCriar={escolhida}
-          acao={(c) => (
-            <Button className="h-11" variant={c.ativa ? "outline" : "default"} disabled={ocupado} onClick={() => (c.ativa ? void fazer("pausar", { campanhaId: c.id }) : ativar(c))}>
-              {c.ativa ? "Pausar" : "Ativar"}
-            </Button>
-          )}
-        />
-      )}
-
-      {escolhida && (
-        <form id="novo-anuncio" className={`${cartao} scroll-mt-20`} onSubmit={(e) => { e.preventDefault(); void criar(); }}>
-          <h2 className="font-bold">Novo anúncio</h2>
-          {produtos.length === 0 && (
-            <p className="text-sm font-semibold">
-              Coloque foto em um produto no <Link className="underline" href={`/l/${lojaSlug}/gestao/cardapio`}>Cardápio</Link> pra anunciar.
-            </p>
-          )}
-          <Label className="block space-y-1">Produto
-            <select required className={seletor} value={novo.produtoId} onChange={(e) => escolherProduto(e.target.value)}>
-              <option value="">Escolha</option>
-              {produtos.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
-            </select>
-          </Label>
-          <div className="space-y-2">
-            <Label className="block space-y-1">Texto
-              <Textarea required maxLength={500} value={novo.texto} onChange={(e) => setNovo({ ...novo, texto: e.target.value })} />
-            </Label>
-            <Button className="h-11" type="button" variant="outline" disabled={!produto || escrevendo} aria-busy={escrevendo} onClick={() => void escreverComIa()}>
-              {escrevendo ? "Escrevendo..." : "Escrever com IA"}
-            </Button>
-          </div>
-          {produto && (
-            <figure className="max-w-xs overflow-hidden rounded-xl border border-admin-border" aria-label="Prévia do anúncio">
-              <figcaption className="whitespace-pre-wrap p-3 text-sm">{novo.texto}</figcaption>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={produto.imagem_url} alt={produto.nome} className="aspect-square w-full object-cover" />
-              <p className="p-3 text-right text-xs font-bold">Pedir agora</p>
-            </figure>
-          )}
-          <div className="grid grid-cols-3 gap-3" role="group" aria-label="Quanto investir">
-            {ORCAMENTOS.map((o) => {
-              const marcado = novo.orcamentoDia === o.dia && novo.dias === o.dias;
-              return (
-                <Button key={o.total} className="h-11 tabular-nums" type="button" variant={marcado ? "default" : "outline"} aria-pressed={marcado} onClick={() => setNovo({ ...novo, orcamentoDia: o.dia, dias: o.dias })}>
-                  {formatMoney(o.total)}
+      {criando ? (
+        <CriarCampanha lojaId={lojaId} lojaSlug={lojaSlug} nomeLoja={nomeLoja} loja={loja} onFechar={() => setCriando(false)}
+          onCriada={(c) => {
+            setCriando(false);
+            router.refresh();
+            ativar(c);
+          }} />
+      ) : (
+        <>
+          {conexao && campanhas.length > 0 ? (
+            <Desempenho lojaId={lojaId} campanhas={campanhas} detalhe={detalhe} periodo={periodo} onPeriodo={setPeriodo} onAbrir={setAberta} acao={acao}
+              topo={escolhida && <Button className="h-11" onClick={() => setCriando(true)}><Plus className="size-4" /> Nova campanha</Button>} />
+          ) : (
+            <section className={`${cartao} flex flex-col items-center py-12 text-center`}>
+              <span className="flex size-16 items-center justify-center rounded-full bg-admin-secondary"><Megaphone className="size-7" aria-hidden="true" /></span>
+              <h2 className="text-lg font-bold">Anuncie no Instagram e no Facebook</h2>
+              {!conexao ? (
+                <Button className="h-11" onClick={() => setPreparando(true)} disabled={conectando} aria-busy={conectando}>
+                  {conectando ? "Conectando..." : "Conectar conta de anúncios"}
                 </Button>
-              );
-            })}
-          </div>
-          <details className="space-y-4">
-            <summary className="flex h-11 cursor-pointer items-center text-sm font-bold">Ajustar</summary>
-          {temPixel && (
-            <Label className="block space-y-1">Procurar
-              <select className={seletor} value={novo.objetivo} onChange={(e) => setNovo({ ...novo, objetivo: e.target.value })}>
-                <option value="visitas">Quem visita o cardápio</option>
-                <option value="pedidos">Quem faz pedido</option>
-              </select>
-            </Label>
+              ) : (
+                escolhida && <Button className="h-11" onClick={() => setCriando(true)}><Plus className="size-4" /> Criar primeira campanha</Button>
+              )}
+            </section>
           )}
-          <div className="grid grid-cols-3 gap-3">
-            {([["orcamentoDia", "R$ por dia"], ["dias", "Dias"], ["raioKm", "Raio (km)"]] as const).map(([campo, rotulo]) => (
-              <Label key={campo} className="space-y-1">{rotulo}
-                <Input className="h-11" required type="number" min={1} inputMode="numeric" value={novo[campo]} onChange={(e) => setNovo({ ...novo, [campo]: e.target.value })} />
-              </Label>
-            ))}
-          </div>
-          </details>
-          {total > 0 && <p className="text-sm font-bold tabular-nums">Gasta no máximo {formatMoney(total)} em {novo.dias} dias, num raio de {novo.raioKm} km.</p>}
-          <Button className="h-11" type="submit" disabled={ocupado}>Criar pausado</Button>
-        </form>
+
+          {conexao && !detalhe && (
+            <section className={cartao}>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="min-w-0 text-sm font-bold">{escolhida ? `${conexao.conta_nome} · ${conexao.pagina_nome}` : "Conta conectada"}</p>
+                <Button className="h-11" variant="outline" disabled={ocupado} onClick={() => setPergunta({ titulo: "Desconectar?", texto: "Os anúncios ativos são pausados.", botao: "Desconectar", sim: () => void fazer("desconectar") })}>Desconectar</Button>
+              </div>
+              {!ativos ? (
+                <Button className="h-11" variant={escolhida ? "outline" : "default"} disabled={ocupado} onClick={() => void carregarAtivos()}>
+                  {escolhida ? "Trocar conta ou Página" : "Escolher conta e Página"}
+                </Button>
+              ) : (
+                <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+                  <Label className="space-y-1">Conta de anúncios
+                    <select className={seletor} value={conta} onChange={(e) => setConta(e.target.value)}>
+                      <option value="">Escolha</option>
+                      {ativos.contas.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                    </select>
+                  </Label>
+                  <Label className="space-y-1">Página do Facebook
+                    <select className={seletor} value={pagina} onChange={(e) => setPagina(e.target.value)}>
+                      <option value="">Escolha</option>
+                      {ativos.paginas.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                    </select>
+                  </Label>
+                  <Button className="h-11" disabled={ocupado || !conta || !pagina} onClick={async () => { await fazer("escolher", { contaId: conta, paginaId: pagina }); setAtivos(null); }}>Salvar</Button>
+                </div>
+              )}
+            </section>
+          )}
+        </>
       )}
 
       <Dialog open={preparando} onOpenChange={setPreparando}>
@@ -296,5 +220,26 @@ export function Anuncios({ lojaId, lojaSlug, temPixel, appId, configId, conexao,
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+// componente à parte: os números só são buscados quando há campanha para mostrar
+function Desempenho({ lojaId, campanhas, detalhe, periodo, onPeriodo, onAbrir, acao, topo }: {
+  lojaId: string;
+  campanhas: Campanha[];
+  detalhe?: Campanha;
+  periodo: number;
+  onPeriodo: (d: number) => void;
+  onAbrir: (id: string | null) => void;
+  acao: (c: Campanha, s: Situacao) => React.ReactNode;
+  topo: React.ReactNode;
+}) {
+  const consulta = useMetricas(lojaId, periodo, campanhas.map((c) => c.id + c.ativa).join(), detalhe?.id);
+  if (detalhe) return <DetalheCampanha c={detalhe} consulta={consulta} periodo={periodo} onPeriodo={onPeriodo} onVoltar={() => onAbrir(null)} acao={acao} />;
+  return (
+    <>
+      <div className="flex justify-end">{topo}</div>
+      <ListaCampanhas campanhas={campanhas} consulta={consulta} periodo={periodo} onPeriodo={onPeriodo} onAbrir={onAbrir} acao={acao} />
+    </>
   );
 }

@@ -1,11 +1,13 @@
 import { NextResponse } from "next/server";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
-import { ativar, criarPausado, ErroAds, listarAtivos, pausar, porDia, tokenLongo, tokenMorto, totalMaximo, validarAnuncio, type Anuncio } from "@/lib/ads/meta";
 import { PARAMETRO } from "@/lib/ads/atribuicao";
+import { RASCUNHO, situacao, totalDaCampanha, validarRascunho, type Rascunho } from "@/lib/ads/campanha";
+import { ativar, buscarInteresses, criarPausado, enviarVideo, ErroAds, identidadeInstagram, listarAtivos, pausar, porDia, situacaoVideo, tokenLongo, tokenMorto, type Anuncio } from "@/lib/ads/meta";
 import { montarMetricas } from "@/lib/ads/metricas";
-import { fusoDaLoja } from "@/lib/loja/horario";
-import { diaNoFuso, inicioDoDiaNoFuso, somarDias } from "@/lib/financas/periodo";
+import { arquivoDaLoja, BUCKET_ANUNCIOS } from "@/lib/ads/midia";
 import { appAds, lojaQueAnuncia } from "@/lib/ads/servidor";
+import { diaNoFuso, inicioDoDiaNoFuso, somarDias } from "@/lib/financas/periodo";
+import { fusoDaLoja } from "@/lib/loja/horario";
 import { pixelValido } from "@/lib/pixel";
 
 export const maxDuration = 60;
@@ -15,6 +17,16 @@ const erro = (mensagem: string, status = 400) => NextResponse.json({ error: mens
 const ok = ({ error }: { error: { message: string } | null }) => {
   if (error) throw new Error(error.message);
 };
+
+/** O rascunho vem do navegador: cada campo entra no tipo certo ou fica o padrão. */
+function rascunhoDe(v: unknown): Rascunho {
+  const e = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
+  const r = { ...RASCUNHO } as unknown as Record<string, unknown>;
+  for (const [k, padrao] of Object.entries(RASCUNHO)) if (typeof e[k] === typeof padrao && Array.isArray(e[k]) === Array.isArray(padrao)) r[k] = e[k];
+  const final = r as unknown as Rascunho;
+  final.interesses = final.interesses.filter((i) => /^\d+$/.test(String(i?.id)) && typeof i.name === "string").slice(0, 5).map(({ id, name }) => ({ id, name }));
+  return final;
+}
 
 export async function POST(request: Request) {
   const b = (await request.json().catch(() => null)) as Record<string, unknown> | null;
@@ -49,34 +61,63 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: true });
     }
 
+    const base = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
+    const semConta = () => erro("Escolha a conta de anúncios e a Página.", 409);
+
+    if (b.acao === "identidade") {
+      if (!conexao.pagina_id) return semConta();
+      return NextResponse.json({ instagram: Boolean(await identidadeInstagram(token, conexao.pagina_id)) });
+    }
+    if (b.acao === "interesses") {
+      const termo = texto(b.termo).slice(0, 40);
+      return NextResponse.json({ interesses: termo.length < 2 ? [] : await buscarInteresses(token, termo) });
+    }
+    if (b.acao === "video") {
+      if (!conexao.conta_id) return semConta();
+      const url = texto(b.url);
+      if (!arquivoDaLoja(url, loja.id, base)) return erro("Envie o vídeo de novo.");
+      return NextResponse.json({ videoId: await enviarVideo(token, conexao.conta_id, url) });
+    }
+    if (b.acao === "video-status") {
+      const id = texto(b.videoId);
+      if (!/^\d+$/.test(id)) return erro("Vídeo inválido.");
+      return NextResponse.json({ status: await situacaoVideo(token, id) });
+    }
+
     if (b.acao === "criar") {
-      if (!conexao.conta_id || !conexao.pagina_id) return erro("Escolha a conta de anúncios e a Página.", 409);
-      const [{ data: config }, { data: produto }] = await Promise.all([
+      if (!conexao.conta_id || !conexao.pagina_id) return semConta();
+      const r = rascunhoDe(b.rascunho);
+      const [{ data: config }, { data: fotos }] = await Promise.all([
         db.from("loja_config").select("loja_lat, loja_lng, meta_pixel_id").eq("loja_id", loja.id).maybeSingle(),
-        db.from("produtos").select("nome, imagem_url").eq("loja_id", loja.id).eq("id", texto(b.produtoId)).eq("ativo", true).maybeSingle(),
+        db.from("produtos").select("imagem_url").eq("loja_id", loja.id).eq("ativo", true),
       ]);
       if (config?.loja_lat == null || config.loja_lng == null) return erro("Salve o endereço da loja em Configurações.", 409);
-      if (!produto?.imagem_url) return erro("Escolha um produto com foto.");
-      if (b.objetivo === "pedidos" && !pixelValido(config.meta_pixel_id)) return erro("Cadastre o Pixel da loja em Integrações.", 409);
+      const invalido = validarRascunho(r);
+      if (invalido) return erro(invalido);
+      if (r.objetivo === "pedidos" && !pixelValido(config.meta_pixel_id)) return erro("Cadastre o Pixel da loja em Integrações.", 409);
+      const daLoja = arquivoDaLoja(r.imagem, loja.id, base, [BUCKET_ANUNCIOS, "produtos-imagens"]) || fotos?.some((f) => f.imagem_url === r.imagem);
+      if (!daLoja) return erro("Escolha a foto do anúncio de novo.");
+      let instagramId: string | undefined;
+      if (r.canais !== "facebook") {
+        instagramId = await identidadeInstagram(token, conexao.pagina_id);
+        if (!instagramId) return erro("O Instagram não está disponível para esta Página. Escolha só Facebook.", 409);
+      }
       // nasce antes da Meta pra ir no link do anúncio
       const id = crypto.randomUUID();
       const anuncio: Anuncio = {
-        nome: produto.nome,
-        texto: texto(b.texto),
-        orcamentoDia: Number(b.orcamentoDia),
-        dias: Number(b.dias),
-        raioKm: Number(b.raioKm),
+        ...r,
+        nome: r.nome.trim(),
         lat: config.loja_lat,
         lng: config.loja_lng,
         link: `https://teifood.com.br/l/${loja.slug}/cardapio?${PARAMETRO}=${id}`,
-        pixelId: b.objetivo === "pedidos" ? config.meta_pixel_id : undefined,
-        imagem: produto.imagem_url,
+        pixelId: r.objetivo === "pedidos" ? config.meta_pixel_id : undefined,
       };
-      const invalido = validarAnuncio(anuncio);
-      if (invalido) return erro(invalido);
-      const c = await criarPausado(token, conexao.conta_id, conexao.pagina_id, anuncio);
-      const r = await db.from("meta_ads_campanhas").insert({ id, loja_id: loja.id, nome: anuncio.nome, campanha_id: c.campanhaId, conjunto_id: c.conjuntoId, anuncio_id: c.anuncioId, orcamento_dia: anuncio.orcamentoDia, dias: anuncio.dias });
-      if (r.error) throw new Error(r.error.message);
+      const c = await criarPausado(token, conexao.conta_id, conexao.pagina_id, anuncio, instagramId);
+      const gravado = await db.from("meta_ads_campanhas").insert({
+        id, loja_id: loja.id, nome: anuncio.nome, campanha_id: c.campanhaId, conjunto_id: c.conjuntoId, anuncio_id: c.anuncioId,
+        orcamento_dia: Math.round((r.total / r.dias) * 100) / 100, dias: r.dias, config: r,
+      });
+      if (gravado.error) throw new Error(gravado.error.message);
       return NextResponse.json({ ok: true, id, nome: anuncio.nome });
     }
 
@@ -87,12 +128,13 @@ export async function POST(request: Request) {
         db.from("loja_config").select("endereco_uf").eq("loja_id", loja.id).maybeSingle(),
       ]);
       ok(campanhas);
-      const lista = campanhas.data ?? [];
+      // uma campanha só quando a tela está no detalhe dela
+      const lista = (campanhas.data ?? []).filter((c) => !b.campanhaId || c.id === b.campanhaId);
       const fuso = fusoDaLoja(config.data?.endereco_uf);
       const hoje = diaNoFuso(new Date(), fuso);
       const dias = Array.from({ length: periodo }, (_, i) => somarDias(hoje, i - periodo + 1));
-      if (!conexao.conta_id) return erro("Escolha a conta de anúncios e a Página.", 409);
-      const { linhas, ausentes } = await porDia(token, conexao.conta_id, lista.map((c) => c.campanha_id), dias[0], hoje);
+      if (!conexao.conta_id) return semConta();
+      const { linhas, ausentes, alcance, estados } = await porDia(token, conexao.conta_id, lista.map((c) => c.campanha_id), dias[0], hoje);
       const daMeta = new Map(lista.map((c) => [c.campanha_id, c.id]));
       const pedidos = await db
         .from("pedidos")
@@ -101,6 +143,7 @@ export async function POST(request: Request) {
         .in("origem_dados->>anuncio_id", lista.map((c) => c.id))
         .gte("criado_em", inicioDoDiaNoFuso(dias[0], fuso).toISOString());
       ok(pedidos);
+      const porCampanha = <T,>(o: Record<string, T>) => Object.fromEntries(Object.entries(o).map(([k, v]) => [daMeta.get(k)!, v]));
       return NextResponse.json({
         ...montarMetricas({
           dias,
@@ -109,6 +152,8 @@ export async function POST(request: Request) {
           pedidos: (pedidos.data ?? []).map((p) => ({ ...p, anuncio: (p.origem_dados as { anuncio_id: string }).anuncio_id, dia: diaNoFuso(p.criado_em, fuso) })),
         }),
         falhas: ausentes.map((id) => daMeta.get(id)!),
+        alcance: porCampanha(alcance),
+        situacoes: porCampanha(Object.fromEntries(Object.entries(estados).map(([k, v]) => [k, situacao(v)]))),
       });
     }
 
@@ -130,7 +175,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: true, aviso });
     }
 
-    const { data: campanha } = await db.from("meta_ads_campanhas").select("id, campanha_id, conjunto_id, anuncio_id, orcamento_dia, dias").eq("loja_id", loja.id).eq("id", texto(b.campanhaId)).maybeSingle();
+    const { data: campanha } = await db.from("meta_ads_campanhas").select("id, campanha_id, conjunto_id, anuncio_id, orcamento_dia, dias, config").eq("loja_id", loja.id).eq("id", texto(b.campanhaId)).maybeSingle();
     if (!campanha) return erro("Anúncio não encontrado.", 404);
 
     if (b.acao === "pausar") {
@@ -140,7 +185,7 @@ export async function POST(request: Request) {
     }
     if (b.acao === "ativar") {
       // gasta dinheiro de verdade: o total confirmado tem que ser o que vai valer
-      if (Number(b.totalConfirmado) !== totalMaximo({ orcamentoDia: Number(campanha.orcamento_dia), dias: campanha.dias })) return erro("Confirme o valor a gastar.", 409);
+      if (Number(b.totalConfirmado) !== totalDaCampanha(campanha)) return erro("Confirme o valor a gastar.", 409);
       // grava antes de chamar a Meta: a tela nunca pode dizer "Pausado" com o anúncio gastando
       ok(await db.from("meta_ads_campanhas").update({ ativa: true }).eq("id", campanha.id));
       try {
