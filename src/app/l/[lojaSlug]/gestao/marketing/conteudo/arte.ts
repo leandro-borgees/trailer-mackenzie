@@ -52,7 +52,8 @@ export function desenhar(canvas: HTMLCanvasElement, a: Arte) {
   ctx.fillStyle = "#fffaf1";
   ctx.fillRect(0, 0, w, h);
 
-  const alturaFoto = Math.round(h * 0.58);
+  // sem foto o texto sobe e ocupa o meio, com a inicial do produto no lugar da imagem
+  const alturaFoto = Math.round(h * (a.foto ? 0.58 : 0.48));
   if (a.foto) {
     // corta a foto para preencher o espaço, sem esticar
     const escala = Math.max(w / a.foto.width, alturaFoto / a.foto.height);
@@ -64,8 +65,15 @@ export function desenhar(canvas: HTMLCanvasElement, a: Arte) {
     ctx.drawImage(a.foto, (w - lw) / 2, (alturaFoto - lh) / 2, lw, lh);
     ctx.restore();
   } else {
-    ctx.fillStyle = "#f1e8d8";
-    ctx.fillRect(0, 0, w, alturaFoto);
+    const [cy, raio] = [alturaFoto * 0.55, 170];
+    ctx.fillStyle = a.cor;
+    ctx.beginPath();
+    ctx.arc(w / 2, cy, raio, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = sobreCor;
+    ctx.textAlign = "center";
+    ctx.font = fonte(800, 170);
+    ctx.fillText(a.nome.trim().charAt(0).toUpperCase(), w / 2, cy + 60);
   }
 
   ctx.textAlign = "center";

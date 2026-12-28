@@ -13,8 +13,16 @@ const LOGOS: Partial<Record<Forma, string>> = {
   ticket: "/pagamentos/ticket.png",
 };
 
-export function IconePagamento({ forma, className }: { forma: Forma; className?: string }) {
+export function IconePagamento({ forma, className, soSimbolo }: { forma: Forma; className?: string; soSimbolo?: boolean }) {
   const logo = LOGOS[forma];
+  // só o losango do Pix, para ícone pequeno: as letras finas do logo somem, e o botão já escreve "Pix"
+  if (soSimbolo && forma === "pix")
+    return (
+      <span aria-hidden className={cn("block h-4 w-[15px] flex-none overflow-hidden", className)}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={LOGOS.pix} alt="" className="h-4 w-auto max-w-none" />
+      </span>
+    );
   // fundo branco fixo: os logos são desenhados para fundo claro
   if (logo)
     return (

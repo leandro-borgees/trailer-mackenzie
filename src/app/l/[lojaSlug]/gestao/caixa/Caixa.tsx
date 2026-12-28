@@ -271,7 +271,7 @@ function Vender({ lojaId, lojaSlug, nomeLoja, d, produtos, ocupado, executar, se
           <div className="mt-1 grid grid-cols-3 gap-2">
             {(Object.keys(FORMAS) as Forma[]).map((v) => (
               <button key={v} type="button" aria-pressed={forma === v} onClick={() => { setForma(v); if (segunda === v) setSegunda(""); }} className={cn(escolha, "px-1 whitespace-nowrap")}>
-                {(v === "pix" || v === "debito" || v === "credito") && <IconePagamento forma={v} className={v === "pix" ? "mr-1 inline-flex h-5 w-10 rounded px-0.5 align-middle" : "mr-1 inline-flex h-4 w-6 align-middle"} />}
+                {(v === "pix" || v === "debito" || v === "credito") && <IconePagamento forma={v} soSimbolo className={v === "pix" ? "mr-1 inline-block align-middle" : "mr-1 inline-flex h-4 w-6 align-middle"} />}
                 {FORMAS[v]}
               </button>
             ))}

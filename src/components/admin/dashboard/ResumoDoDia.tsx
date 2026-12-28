@@ -128,7 +128,7 @@ export function ResumoDoDia({
 
       {doServidor}
       {alertas.length > 0 && (
-        <ul aria-label="Pendências" className="grid gap-2 lg:grid-cols-2">
+        <ul aria-label="Pendências" className="grid gap-2 lg:grid-cols-2 lg:[&>li:last-child:nth-child(odd)]:col-span-2">
           {alertas.map((a) => (
             <li key={a.href}>
               <Link
