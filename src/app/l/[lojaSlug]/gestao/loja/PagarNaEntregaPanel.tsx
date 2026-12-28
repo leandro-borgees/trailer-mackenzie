@@ -56,7 +56,7 @@ export function PagarNaEntregaPanel({ lojaId }: { lojaId: string }) {
         ) : (
           <>
             <p className="text-sm text-admin-muted-foreground">
-              Marque o que a sua loja recebe (na sua maquininha ou em dinheiro). Sem nada marcado, o cliente só paga pelo site.
+              Marque o que a sua loja recebe (na sua maquininha ou em dinheiro). Sem nada marcado, o cliente só paga pelo TeiFood.
             </p>
             <div className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-2">
               {FORMAS_NA_ENTREGA.map((f) => (

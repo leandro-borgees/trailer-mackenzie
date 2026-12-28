@@ -41,7 +41,7 @@ export function Cashback({ lojaId, inicial }: { lojaId: string; inicial: Cashbac
         Volta para o cliente (%)
         <input inputMode="decimal" value={percentual} onChange={(e) => setPercentual(e.target.value)} className="mt-1 h-11 w-full rounded-md border border-admin-input bg-card px-3 tabular-nums" />
       </label>
-      <p className="text-sm text-muted-foreground">Sobre os produtos pagos, em pedidos do site concluídos, de clientes com conta. O saldo não vence.</p>
+      <p className="text-sm text-muted-foreground">Sobre os produtos pagos, em pedidos do TeiFood concluídos, de clientes com conta. O saldo não vence.</p>
       {aviso && (
         <p role="status" className="text-sm font-semibold">
           {aviso}

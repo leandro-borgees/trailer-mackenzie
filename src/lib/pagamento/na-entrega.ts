@@ -36,10 +36,10 @@ export function textoCobrar(total: number, forma: string | null | undefined, tro
 export function mensagemNaEntrega(erro: string): string {
   const frases: Record<string, string> = {
     forma_indisponivel: "A loja não aceita mais essa forma de pagamento. Escolha outra.",
-    valor_acima: "Este pedido passa do valor máximo para pagar na entrega. Pague agora pelo site.",
+    valor_acima: "Este pedido passa do valor máximo para pagar na entrega. Pague agora pelo TeiFood.",
     troco_menor: "O valor do troco precisa ser maior que o total do pedido.",
     sem_celular: "Informe um celular válido no seu perfil.",
-    pedido_em_aberto: "Você já tem um pedido a pagar em aberto nesta loja. Espere ele ser entregue ou pague este pelo site.",
+    pedido_em_aberto: "Você já tem um pedido a pagar em aberto nesta loja. Espere ele ser entregue ou pague este pelo TeiFood.",
     pedido_invalido: "Não deu pra confirmar este pedido. Tente de novo.",
   };
   return frases[erro] ?? erro;

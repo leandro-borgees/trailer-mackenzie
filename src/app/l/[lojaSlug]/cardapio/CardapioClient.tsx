@@ -236,7 +236,7 @@ export function CardapioClient({
       )}
       {!recebePagamento && (
         <p role="status" className="mt-3 border-y border-line bg-card px-4 py-3 text-center text-[0.85rem] font-bold">
-          Esta loja ainda não está recebendo pedidos pelo site.
+          Esta loja ainda não está recebendo pedidos pelo TeiFood.
         </p>
       )}
 

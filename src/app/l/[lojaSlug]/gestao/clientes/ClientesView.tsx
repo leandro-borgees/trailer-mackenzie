@@ -401,7 +401,7 @@ export function ClientesView({
               <DialogTitle className="break-words">{selecionado.nome}</DialogTitle>
               <DialogDescription>
                 {selecionado.tipo === "pedido"
-                  ? "Cliente que pediu pelo site."
+                  ? "Cliente que pediu pelo TeiFood."
                   : selecionado.tipo === "externo"
                     ? `Cliente que pediu pelo ${nomeOrigem(selecionado.externo.origem)}.`
                     : "Cadastrado por você, ainda sem pedidos."}

@@ -133,7 +133,7 @@ export function IntegracoesView({
           <ul className="divide-y divide-admin-border">
             {/* o site da própria loja é um canal como os outros */}
             <li className="flex flex-wrap items-center gap-3 py-4">
-              <h3 className="sr-only">Site próprio</h3>
+              <h3 className="sr-only">TeiFood</h3>
               <span className="w-28 shrink-0">
                 <OrigemBadge origem="proprio" altura={24} />
               </span>

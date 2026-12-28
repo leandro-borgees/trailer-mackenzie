@@ -191,7 +191,7 @@ export function LojaBrandingView({
       await atualizarBrandingLojaSupabase(lojaId, cor);
       setSalvo((v) => ({ ...v, cor }));
       mostrarToast("Cor salva");
-      setMensagem({ tipo: "sucesso", texto: "Cor salva! Já vale pro site inteiro da loja." });
+      setMensagem({ tipo: "sucesso", texto: "Cor salva! Já vale pro cardápio inteiro da loja." });
     } catch (e) {
       console.error(e);
       setMensagem({ tipo: "erro", texto: "Não deu pra salvar agora. Tente de novo." });

@@ -77,7 +77,7 @@ export async function PainelDesempenho({ lojaId, q }: { lojaId: string; q: Busca
               name="canal"
               className="w-full"
               defaultValue={q.canal ?? ""}
-              opcoes={[{ valor: "", rotulo: "Todos" }, { valor: "proprio", rotulo: "Site próprio", origem: "proprio" }, { valor: "ifood", rotulo: "iFood", origem: "ifood" }, ...(integracoes.some((i) => i.provedor === "99food") || todos.some((p) => p.origem === "99food") ? [{ valor: "99food", rotulo: "99Food", origem: "99food" }] : [])]}
+              opcoes={[{ valor: "", rotulo: "Todos" }, { valor: "proprio", rotulo: "TeiFood", origem: "proprio" }, { valor: "ifood", rotulo: "iFood", origem: "ifood" }, ...(integracoes.some((i) => i.provedor === "99food") || todos.some((p) => p.origem === "99food") ? [{ valor: "99food", rotulo: "99Food", origem: "99food" }] : [])]}
             />
           </Campo>
           {contas.length > 1 && (

@@ -205,7 +205,7 @@ export function FinancasView({
         {aba === "resumo" && (
         <section className="space-y-2">
           <h2 className="text-sm font-extrabold">
-            Pedidos pagos no site
+            Pedidos pagos no TeiFood
             {temIfood && <span className="font-medium text-admin-muted-foreground"> · <span className="mr-1 inline-block align-text-bottom"><ChannelLogo origem="ifood" altura={14} /></span>iFood fica fora destes números (o iFood repassa direto à sua conta)</span>}
           </h2>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 [&_p]:whitespace-nowrap max-sm:[&_p]:text-lg">
@@ -259,7 +259,7 @@ export function FinancasView({
         <Panel className="min-w-0">
           <PanelHeader
             title="Evolução das vendas"
-            description={visao === "Por dia" ? "Vendas pagas no site, por dia" : "Vendas pagas no site, por mês"}
+            description={visao === "Por dia" ? "Vendas pagas no TeiFood, por dia" : "Vendas pagas no TeiFood, por mês"}
             action={<Segmented items={["Por dia", "Por mês"]} value={visao} onChange={(v) => setVisao(v as "Por dia" | "Por mês")} />}
           />
           <div className="h-64 p-3 sm:h-72 sm:p-5">

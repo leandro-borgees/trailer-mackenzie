@@ -83,7 +83,7 @@ export function ListaCampanhas({ campanhas, consulta, periodo, onPeriodo, onAbri
             );
           })}
         </ul>
-        <p className="text-xs">Pedidos feitos no site em até 7 dias depois do toque no anúncio.</p>
+        <p className="text-xs">Pedidos feitos no TeiFood em até 7 dias depois do toque no anúncio.</p>
       </section>
     </>
   );

@@ -51,7 +51,7 @@ export default async function SaudeCanais({ params }: { params: Promise<{ lojaSl
         <PageHeader title="Saúde dos canais" action={<BaixarCsv nome="canais" linhas={[["Canal", "Pedidos", "Total", "Cancelados", "Preparo (mediana, min)"], ...canais.map((c) => [nomeOrigem(c.origem), c.pedidos, c.total, c.cancelados, c.preparo ?? ""])]} />} />
         <Bloco titulo="Contas">
           {contas.length === 0 ? (
-            <Vazio>Nenhum marketplace conectado. O site próprio não depende de integração.</Vazio>
+            <Vazio>Nenhum marketplace conectado. O TeiFood não depende de integração.</Vazio>
           ) : (
             <ul className={listaCls}>
               {contas.map((c) => (

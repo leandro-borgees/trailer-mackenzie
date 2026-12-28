@@ -354,7 +354,7 @@ export function SimularOferta({
                 <span className={rotulo}>Canal</span>
                 <span className="relative block">
                   <span className="absolute left-3 top-1/2 -translate-y-1/2"><ChannelLogo origem="proprio" altura={18} /></span>
-                  <input className={cn(campo, "bg-admin-muted pl-10")} value="Site próprio" readOnly />
+                  <input className={cn(campo, "bg-admin-muted pl-10")} value="TeiFood" readOnly />
                 </span>
               </label>
               <label className="block">

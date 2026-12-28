@@ -86,7 +86,7 @@ export function montarRelatorio(pedidos: PedidoRelatorio[]): Relatorio {
     descontoDado += p.cupom_desconto ?? 0;
     horas.set(hora, (horas.get(hora) ?? 0) + 1);
 
-    const origem = p.origem ? nomeOrigem(p.origem) : "Site";
+    const origem = p.origem ? nomeOrigem(p.origem) : nomeOrigem("proprio");
     const o = origens.get(origem) ?? { pedidos: 0, receita: 0 };
     origens.set(origem, { pedidos: o.pedidos + 1, receita: o.receita + p.valor_total });
 

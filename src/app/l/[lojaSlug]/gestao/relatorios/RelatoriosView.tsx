@@ -166,7 +166,7 @@ export function RelatoriosView({
 
   const crescimento = (
     <Panel className="min-w-0">
-      <PanelHeader title="Crescimento da base de clientes" description="Total acumulado nos últimos 6 meses (site, integrações e cadastros). Não muda com o período escolhido." />
+      <PanelHeader title="Crescimento da base de clientes" description="Total acumulado nos últimos 6 meses (TeiFood, integrações e cadastros). Não muda com o período escolhido." />
       {evolucao ? (
         <Barras rotulo="Clientes na base por mês" itens={evolucao.map((e) => ({ rotulo: e.label, valor: e.total }))} unidade={["cliente", "clientes"]} />
       ) : (
@@ -422,7 +422,7 @@ function TabelaPartes({
           return (
             <li key={l.nome}>
               <div className="flex items-baseline justify-between gap-3 text-sm">
-                <span className="min-w-0 truncate font-bold">{l.nome === "Site" ? <NomeCanal texto={l.nome} /> : <NomeMarca texto={l.nome} />}</span>
+                <span className="min-w-0 truncate font-bold">{l.nome === "TeiFood" ? <NomeCanal texto={l.nome} /> : <NomeMarca texto={l.nome} />}</span>
                 <span className="shrink-0 text-admin-muted-foreground">
                   {plural(l.pedidos, "pedido", "pedidos")} · <b className="text-admin-foreground">{formatMoney(l.receita)}</b>
                 </span>

@@ -39,7 +39,7 @@ export default async function RelatorioEntregas({ params, searchParams }: { para
       ) : (
         <ul className={listaCls}>
           {itens.map(([nome, g]) => (
-            <Linha key={nome} titulo={nome === "Site" ? <NomeCanal texto={nome} /> : <NomeMarca texto={nome} />} detalhe={plural(g.pedidos, "entrega", "entregas")} fim={formatMoney(g.total)} />
+            <Linha key={nome} titulo={nome === "TeiFood" ? <NomeCanal texto={nome} /> : <NomeMarca texto={nome} />} detalhe={plural(g.pedidos, "entrega", "entregas")} fim={formatMoney(g.total)} />
           ))}
         </ul>
       )}

@@ -194,7 +194,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: mensagemNaEntrega("forma_indisponivel") }, { status: 409 });
     }
   } else if (!(await lojaRecebePagamento(loja.id))) {
-    return NextResponse.json({ error: "Esta loja ainda não está recebendo pagamentos pelo site." }, { status: 409 });
+    return NextResponse.json({ error: "Esta loja ainda não está recebendo pagamentos pelo TeiFood." }, { status: 409 });
   }
 
   // um pagamento com cartão salvo no Mercado Pago pode chegar sem CPF (o Brick

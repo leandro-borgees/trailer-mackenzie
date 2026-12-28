@@ -117,7 +117,7 @@ export function CuponsCodigo({ lojaId, iniciais, produtos }: { lojaId: string; i
           </Button>
         </div>
       </form>
-      <p className="text-sm text-muted-foreground">Um cupom por pedido, só no site. Desconto e brinde não somam com promoção; o brinde precisa estar no carrinho.</p>
+      <p className="text-sm text-muted-foreground">Um cupom por pedido, só no TeiFood. Desconto e brinde não somam com promoção; o brinde precisa estar no carrinho.</p>
       {aviso && (
         <p role="status" className="text-sm font-semibold">
           {aviso}

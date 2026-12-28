@@ -5,7 +5,7 @@ const base = { id: "abc", numero: 1023, origem: "proprio", valor_total: 45 };
 
 describe("montarAviso", () => {
   it("site", () =>
-    expect(montarAviso(base, "x", "novo")).toEqual({ titulo: "Pedido novo #1023", corpo: "Site · R$ 45,00", url: "/l/x/gestao/pedidos", tag: "pedido-abc" }));
+    expect(montarAviso(base, "x", "novo")).toEqual({ titulo: "Pedido novo #1023", corpo: "TeiFood · R$ 45,00", url: "/l/x/gestao/pedidos", tag: "pedido-abc" }));
   it("canais", () => {
     expect(montarAviso({ ...base, origem: "ifood", origem_codigo: "4821" }, "x", "novo")).toMatchObject({ titulo: "Pedido novo #4821", corpo: "iFood · R$ 45,00" });
     expect(montarAviso({ ...base, canal: "whatsapp" }, "x", "novo").corpo).toBe("WhatsApp · R$ 45,00");

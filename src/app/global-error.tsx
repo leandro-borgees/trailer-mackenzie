@@ -17,7 +17,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
           <LogoTeiFood className="mx-auto h-9" />
           <h1 className="mt-5 text-2xl font-extrabold">Algo deu errado</h1>
           <p className="mt-2 text-[0.9rem] text-[color:var(--mv-texto-2)]">
-            Não conseguimos carregar o site agora. Tente de novo em instantes.
+            Não conseguimos carregar o TeiFood agora. Tente de novo em instantes.
           </p>
           <button
             type="button"

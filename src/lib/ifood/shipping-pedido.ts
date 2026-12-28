@@ -53,7 +53,7 @@ function validar(c: Conexao): Conexao {
 
 /** Pedido do site que já pode chamar entregador: entrega, pago, ainda sem saída. */
 export function podeChamarEntregador(p: PedidoParaEntrega): string | null {
-  if (p.origem !== "proprio" || p.tipo_entrega !== "entrega") return "Só pedido de entrega feito pelo site chama o entregador do iFood.";
+  if (p.origem !== "proprio" || p.tipo_entrega !== "entrega") return "Só pedido de entrega feito pelo TeiFood chama o entregador do iFood.";
   if (p.recebimento_pendente) return "Pedido a pagar na entrega: registre o recebimento antes ou leve com entregador da loja.";
   if (!["em_preparo", "recebido", "finalizado"].includes(p.status)) return "O pedido precisa estar pago e em andamento.";
   if ((p.entrega_status ?? "aguardando_despacho") !== "aguardando_despacho") return "Este pedido já saiu para entrega.";

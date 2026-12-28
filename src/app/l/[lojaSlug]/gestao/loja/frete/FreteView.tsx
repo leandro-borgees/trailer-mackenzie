@@ -285,7 +285,7 @@ export function FreteView({ lojaId, nomeLoja, demonstracao }: { lojaId: string; 
                 <summary className="flex min-h-11 cursor-pointer items-center text-sm font-bold">Como calculamos</summary>
                 <div className="space-y-1">
                 <p>
-                  <b>Recorte:</b> pedidos de entrega do site com pagamento confirmado nos últimos {dias} dias. Retirada e entregas de marketplace ficam fora. Cancelados não entram nas médias
+                  <b>Recorte:</b> pedidos de entrega do TeiFood com pagamento confirmado nos últimos {dias} dias. Retirada e entregas de marketplace ficam fora. Cancelados não entram nas médias
                   {linhas.some((l) => l.cancelados > 0) ? ` (${linhas.reduce((s, l) => s + l.cancelados, 0)} no período; estornos confirmados: ${linhas.reduce((s, l) => s + l.estornosFeitos, 0)}, pendentes: ${linhas.reduce((s, l) => s + l.estornosPendentes, 0)})` : ""}.
                 </p>
                 <p>

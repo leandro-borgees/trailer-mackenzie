@@ -164,7 +164,7 @@ function CartaoVantagens({ progresso: p, cashback }: { progresso?: Progresso | n
           )}
           {p.faltam != null && (
             <p className="mt-3 text-[0.9rem]">
-              {p.faltam === 1 ? "Falta 1 pedido" : `Faltam ${p.faltam} pedidos`} para ganhar <b>{formatMoney(p.valor)}</b>. Vale pedido pelo site concluído em {p.dias} dias.
+              {p.faltam === 1 ? "Falta 1 pedido" : `Faltam ${p.faltam} pedidos`} para ganhar <b>{formatMoney(p.valor)}</b>. Vale pedido pelo TeiFood concluído em {p.dias} dias.
             </p>
           )}
         </>

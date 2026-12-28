@@ -201,7 +201,7 @@ export async function emitirNfce(lojaId: string, pedidoId: string, documento: st
     .eq("loja_id", lojaId)
     .maybeSingle();
   if (!pedido) throw new ErroFiscal("Pedido não encontrado.");
-  if (pedido.origem !== "proprio" && pedido.origem !== "balcao") throw new ErroFiscal("Por enquanto a nota sai só para pedidos do site e do balcão.");
+  if (pedido.origem !== "proprio" && pedido.origem !== "balcao") throw new ErroFiscal("Por enquanto a nota sai só para pedidos do TeiFood e do balcão.");
   if (pedido.tipo_entrega === "entrega") throw new ErroFiscal("A nota de pedido com entrega ainda não está disponível.");
   if (pedido.recebimento_pendente || !["recebido", "em_preparo", "finalizado", "retirado"].includes(pedido.status)) throw new ErroFiscal("Só pedido pago e não cancelado recebe nota.");
 

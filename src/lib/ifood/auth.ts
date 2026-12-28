@@ -30,8 +30,8 @@ async function postForm<T>(caminho: string, corpo: Record<string, string>): Prom
   if (!resposta.ok) {
     console.error("[ifood] falha em", caminho, resposta.status, texto);
     throw new ErroIfood(
-      "O iFood recusou a requisição de autenticação.",
-      resposta.status === 400 || resposta.status === 401 ? 400 : 502,
+      `O iFood recusou a requisição de autenticação (HTTP ${resposta.status}).`,
+      [400, 401, 403].includes(resposta.status) ? 400 : 502,
     );
   }
   return JSON.parse(texto) as T;
@@ -122,6 +122,8 @@ export async function getAccessTokenDaAutorizacao(autorizacaoId: string): Promis
     // a renovação pode ter falhado porque o outro ciclo já girou o refresh token: confere antes de dar erro
     const depois = await lerAutorizacao(autorizacaoId).catch(() => null);
     if (tokenValido(depois)) return depois.access_token;
+    // iFood fora do ar ou limitando (5xx/429): a conta continua ligada e o próximo ciclo tenta de novo
+    if (!(e instanceof ErroIfood) || e.status !== 400) throw e;
     // erro só nas contas DESTA autorização; as de outras autorizações seguem funcionando
     await supabase
       .from("loja_integracoes")

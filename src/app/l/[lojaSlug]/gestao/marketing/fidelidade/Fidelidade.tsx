@@ -63,7 +63,7 @@ export function Fidelidade({ lojaId, dados }: { lojaId: string; dados: DadosFide
         ))}
       </div>
       <p className="text-sm text-muted-foreground">
-        A cada {v("pedidos")} pedidos pagos pelo site e concluídos em {v("dias")} dias, o cliente ganha um cupom. O desconto vale só nos produtos, não na entrega, e não soma com promoção. Pedidos do iFood e da 99Food não contam. A contagem começa quando você liga.
+        A cada {v("pedidos")} pedidos pagos pelo TeiFood e concluídos em {v("dias")} dias, o cliente ganha um cupom. O desconto vale só nos produtos, não na entrega, e não soma com promoção. Pedidos do iFood e da 99Food não contam. A contagem começa quando você liga.
       </p>
       {aviso && <p role="status" className="text-sm font-semibold">{aviso}</p>}
       <Button className="min-h-11" disabled={salvando} onClick={salvar}>{salvando ? "Salvando..." : "Salvar"}</Button>

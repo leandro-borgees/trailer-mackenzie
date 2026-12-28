@@ -32,9 +32,9 @@ export default async function Pagamento({ params }: { params: Promise<{ lojaSlug
     return (
       <LojaShell>
         <div className="flex min-h-dvh flex-col items-center justify-center px-7 text-center">
-          <h1 className="font-display text-2xl font-bold text-dark">Pedidos pelo site em breve</h1>
+          <h1 className="font-display text-2xl font-bold text-dark">Pedidos pelo TeiFood em breve</h1>
           <p className="mt-2 text-[0.9rem] text-ink-soft">
-            {loja.nome} ainda não está recebendo pagamentos pelo site. Nada foi cobrado.
+            {loja.nome} ainda não está recebendo pagamentos pelo TeiFood. Nada foi cobrado.
           </p>
           <Link href={`/l/${loja.slug}/cardapio`} className={`${botaoPrincipal} mt-6`}>
             Voltar ao cardápio

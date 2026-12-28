@@ -82,12 +82,12 @@ function Grupo({ g, lojaId, de, ate }: { g: GrupoResultado; lojaId: string; de: 
         ) : comparacao === "erro" ? (
           <p className="text-xs font-semibold text-sit-erro">Não deu pra comparar agora. Tente de novo mais tarde.</p>
         ) : comparacao.anterior.unidades === 0 ? (
-          <p className="text-xs text-admin-muted-foreground">Sem vendas deste produto no site entre {dia(comparacao.anterior.de)} e {dia(comparacao.anterior.ate)}: não há base de comparação.</p>
+          <p className="text-xs text-admin-muted-foreground">Sem vendas deste produto no TeiFood entre {dia(comparacao.anterior.de)} e {dia(comparacao.anterior.ate)}: não há base de comparação.</p>
         ) : (
           <div className="text-xs">
             <p><b>{dia(comparacao.atual.de)} a {dia(comparacao.atual.ate)}:</b> {un(comparacao.atual.unidades)}, {brl(Number(comparacao.atual.receita))}</p>
             <p><b>{dia(comparacao.anterior.de)} a {dia(comparacao.anterior.ate)}:</b> {un(comparacao.anterior.unidades)}, {brl(Number(comparacao.anterior.receita))}</p>
-            <p className="mt-1 text-admin-muted-foreground">Todas as vendas do produto no site, com e sem oferta, nos mesmos dias da semana. É uma comparação entre períodos: a diferença pode ter outras causas além da promoção.</p>
+            <p className="mt-1 text-admin-muted-foreground">Todas as vendas do produto no TeiFood, com e sem oferta, nos mesmos dias da semana. É uma comparação entre períodos: a diferença pode ter outras causas além da promoção.</p>
           </div>
         )}
       </div>
@@ -131,7 +131,7 @@ export function Resultados({ lojaId, demonstracao }: { lojaId: string; demonstra
         </div>
         {atual && "dados" in atual && (
           <p className="text-xs text-admin-muted-foreground">
-            {dia(atual.de)} a {dia(atual.ate)} · pedidos do site com pagamento confirmado no período
+            {dia(atual.de)} a {dia(atual.ate)} · pedidos do TeiFood com pagamento confirmado no período
           </p>
         )}
       </div>

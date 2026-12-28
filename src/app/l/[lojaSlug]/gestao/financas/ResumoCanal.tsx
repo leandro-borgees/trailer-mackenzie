@@ -12,7 +12,7 @@ import { NomeMarca } from "@/components/admin/visoes/NomeMarca";
 
 const brl = (c: number) => formatMoney(c / 100);
 const NOME_GATEWAY: Record<string, string> = { mercado_pago: "Mercado Pago", pagbank: "PagBank" };
-const nomeCanal = (c: string) => (c === "ifood" ? "iFood" : c === "99food" ? "99Food" : c === "banco" ? "Banco" : "Site próprio");
+const nomeCanal = (c: string) => (c === "ifood" ? "iFood" : c === "99food" ? "99Food" : c === "banco" ? "Banco" : "TeiFood");
 const dataBR = (d: string) => d.split("-").reverse().join("/");
 
 function Nome({ g }: { g: GrupoResumo }) {

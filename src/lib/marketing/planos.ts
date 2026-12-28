@@ -108,7 +108,7 @@ export const comparacao: { group: string; rows: { label: string; values: Record<
   {
     group: "Gestão",
     rows: [
-      { label: "Clientes unificados (site + iFood)", values: { inicio: true, balcao: true, completo: true, turbo: true } },
+      { label: "Clientes unificados (TeiFood + iFood)", values: { inicio: true, balcao: true, completo: true, turbo: true } },
       { label: "Relatórios", values: { inicio: "Básicos", balcao: "Básicos", completo: "Completos", turbo: "Completos" } },
       { label: "Suporte", values: { inicio: "E-mail", balcao: "Chat", completo: "Prioritário", turbo: "Prioritário + telefone" } },
     ],

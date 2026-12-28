@@ -17,7 +17,7 @@ export function CartaoFidelidade({ progresso: p, className }: { progresso: Progr
             <div className="h-full rounded-full bg-loja" style={{ width: `${(feitos / p.pedidos) * 100}%` }} />
           </div>
           <p className="mt-1 text-[0.78rem] text-ink-soft tabular-nums">
-            {feitos} de {p.pedidos} · pedidos pelo site concluídos em {p.dias} dias
+            {feitos} de {p.pedidos} · pedidos pelo TeiFood concluídos em {p.dias} dias
           </p>
         </>
       )}

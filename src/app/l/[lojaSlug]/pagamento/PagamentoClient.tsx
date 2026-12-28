@@ -838,7 +838,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
                     {trocoInvalido && <p className="mb-2 text-[0.82rem] font-bold text-sit-erro">O valor precisa ser maior que o total.</p>}
                     <p className="text-[0.82rem] text-ink-soft">
                       {acimaDoMaximo
-                        ? `Pagamento ${quando} só até ${formatMoney(naEntrega.valorMax!)}. Pague agora pelo site.`
+                        ? `Pagamento ${quando} só até ${formatMoney(naEntrega.valorMax!)}. Pague agora pelo TeiFood.`
                         : naEntrega.aceite
                           ? "A loja precisa aceitar o pedido antes de começar o preparo."
                           : `Você paga ${quando}. O pedido já vai para a cozinha.`}
