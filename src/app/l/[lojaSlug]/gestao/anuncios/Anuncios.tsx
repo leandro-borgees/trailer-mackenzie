@@ -109,9 +109,9 @@ export function Anuncios({ lojaId, lojaSlug, nomeLoja, appId, configId, conexao,
 
   function ativar(c: { id: string; nome: string; total: number; dias: number }) {
     setPergunta({
-      titulo: `Ativar "${c.nome}"?`,
+      titulo: `Publicar "${c.nome}"?`,
       texto: `Gasta no máximo ${formatMoney(c.total)}, em até ${c.dias} dias, cobrados pela Meta na sua conta de anúncios.`,
-      botao: "Ativar",
+      botao: "Publicar",
       sim: () => void fazer("ativar", { campanhaId: c.id, totalConfirmado: c.total }),
     });
   }

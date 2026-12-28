@@ -6,7 +6,7 @@ export const LIMITES = { diaMin: 6, diaMax: 500, diasMax: 30, raioMin: 1, raioMa
 export const OBJETIVOS = { pedidos: "Mais pedidos", visitas: "Visitas no cardápio", conhecer: "Ficar conhecido", whatsapp: "Pedidos no WhatsApp" } as const;
 export const CANAIS = { ambos: "Instagram e Facebook", instagram: "Instagram", facebook: "Facebook" } as const;
 export const FORMATOS = { feed: "Feed", stories: "Stories", reels: "Reels" } as const;
-export const DIVULGA = { produto: "Um produto", promocao: "Uma promoção", loja: "A loja", outro: "Outra coisa" } as const;
+export const DIVULGA = { produto: "Um produto", promocao: "Uma promoção", cupom: "Um cupom", loja: "A loja", outro: "Outra coisa" } as const;
 export const GENEROS = { todos: "Todos", mulheres: "Mulheres", homens: "Homens" } as const;
 
 export type Objetivo = keyof typeof OBJETIVOS;
@@ -29,6 +29,7 @@ export interface Rascunho {
   divulga: keyof typeof DIVULGA;
   produtoId: string;
   promocaoId: string;
+  cupomId: string;
   texto: string;
   midia: "foto" | "video";
   /** foto do anúncio; no vídeo, a capa */
@@ -42,25 +43,64 @@ export interface Rascunho {
 
 export const RASCUNHO: Rascunho = {
   nome: "", objetivo: "visitas", idadeMin: 18, idadeMax: 65, genero: "todos", raioKm: 3, interesses: [],
-  divulga: "produto", produtoId: "", promocaoId: "", texto: "", midia: "foto", imagem: "", videoId: "",
+  divulga: "produto", produtoId: "", promocaoId: "", cupomId: "", texto: "", midia: "foto", imagem: "", videoId: "",
   canais: "ambos", formatos: ["feed", "stories", "reels"], total: 50, dias: 5,
 };
 
 const entre = (v: number, min: number, max: number) => Number.isFinite(v) && v >= min && v <= max;
 
-export function validarRascunho(r: Rascunho): string | null {
-  if (!r.nome.trim() || r.nome.length > 80) return "Dê um nome à campanha (até 80 letras).";
-  if (!(r.objetivo in OBJETIVOS)) return "Escolha o objetivo.";
-  if (!Number.isInteger(r.dias) || !entre(r.dias, 1, LIMITES.diasMax)) return `A duração vai de 1 a ${LIMITES.diasMax} dias.`;
-  if (!entre(r.total, LIMITES.diaMin * r.dias, LIMITES.diaMax * r.dias)) return `Em ${r.dias} dias o investimento vai de R$ ${LIMITES.diaMin * r.dias} a R$ ${LIMITES.diaMax * r.dias}.`;
-  if (!entre(r.raioKm, LIMITES.raioMin, LIMITES.raioMax)) return `A distância vai de ${LIMITES.raioMin} a ${LIMITES.raioMax} km.`;
-  if (!entre(r.idadeMin, LIMITES.idadeMin, LIMITES.idadeMax) || !entre(r.idadeMax, r.idadeMin, LIMITES.idadeMax)) return `A idade vai de ${LIMITES.idadeMin} a ${LIMITES.idadeMax}.`;
-  if (!(r.genero in GENEROS)) return "Escolha quem vai ver.";
-  if (!r.texto.trim() || r.texto.length > 500) return "Escreva o texto do anúncio (até 500 letras).";
-  if (r.midia === "video" && !r.videoId) return "Envie o vídeo do anúncio.";
-  if (!r.imagem) return "Escolha a foto do anúncio.";
-  if (!(r.canais in CANAIS) || !r.formatos.length || r.formatos.some((f) => !(f in FORMATOS))) return "Escolha onde o anúncio aparece.";
+/** O primeiro problema que impede publicar, e o passo (0 a 4) onde se resolve. */
+export function erroNoPasso(r: Rascunho): { passo: number; texto: string } | null {
+  const em = (passo: number, texto: string) => ({ passo, texto });
+  if (!(r.objetivo in OBJETIVOS)) return em(0, "Escolha o objetivo.");
+  if (!entre(r.raioKm, LIMITES.raioMin, LIMITES.raioMax)) return em(1, `A distância vai de ${LIMITES.raioMin} a ${LIMITES.raioMax} km.`);
+  if (!entre(r.idadeMin, LIMITES.idadeMin, LIMITES.idadeMax) || !entre(r.idadeMax, r.idadeMin, LIMITES.idadeMax)) return em(1, `A idade vai de ${LIMITES.idadeMin} a ${LIMITES.idadeMax}.`);
+  if (!(r.genero in GENEROS)) return em(1, "Escolha quem vai ver.");
+  if (r.midia === "video" && !r.videoId) return em(2, "Envie o vídeo do anúncio.");
+  if (!r.imagem) return em(2, "Escolha a foto do anúncio.");
+  if (!r.texto.trim() || r.texto.length > 500) return em(2, "Escreva o texto do anúncio (até 500 letras).");
+  if (!(r.canais in CANAIS) || !r.formatos.length || r.formatos.some((f) => !(f in FORMATOS))) return em(3, "Escolha onde o anúncio aparece.");
+  // a Meta só aceita Stories do Facebook junto com o feed dele ou com os Stories do Instagram
+  if (r.canais === "facebook" && r.formatos.includes("stories") && !r.formatos.includes("feed")) return em(3, "No Facebook, Stories precisa vir junto com o Feed.");
+  if (!Number.isInteger(r.dias) || !entre(r.dias, 1, LIMITES.diasMax)) return em(4, `A duração vai de 1 a ${LIMITES.diasMax} dias.`);
+  if (!entre(r.total, LIMITES.diaMin * r.dias, LIMITES.diaMax * r.dias)) return em(4, `Em ${r.dias} dias o investimento vai de R$ ${LIMITES.diaMin * r.dias} a R$ ${LIMITES.diaMax * r.dias}.`);
+  if (!r.nome.trim() || r.nome.length > 80) return em(4, "Dê um nome à campanha (até 80 letras).");
   return null;
+}
+
+export const validarRascunho = (r: Rascunho) => erroNoPasso(r)?.texto ?? null;
+
+export interface Aviso {
+  texto: string;
+  /** conserto de um toque */
+  corrigir?: Partial<Rascunho>;
+  botao?: string;
+}
+
+const PROMESSA = /gr[aá]tis|desconto|promo[cç][aã]o|\d\s*%|\boff\b|brinde/i;
+
+/** O que costuma dar errado, visto antes de gastar. */
+export function avisos(r: Rascunho, c: { agora?: number; raioEntrega?: number | null; ofertaFim?: string | null; codigo?: string }): Aviso[] {
+  const saida: Aviso[] = [];
+  if (c.raioEntrega && r.raioKm > c.raioEntrega) {
+    const km = Math.max(LIMITES.raioMin, Math.floor(c.raioEntrega));
+    saida.push({ texto: `Você entrega até ${c.raioEntrega} km: quem está mais longe não consegue receber.`, corrigir: { raioKm: km }, botao: `Usar ${km} km` });
+  }
+  if (c.ofertaFim) {
+    const resta = Math.floor((Date.parse(c.ofertaFim) - (c.agora ?? Date.now())) / 86_400_000);
+    if (resta < r.dias) saida.push({ texto: "A oferta acaba antes do fim da campanha.", ...(resta >= 1 && { corrigir: { dias: resta }, botao: `Rodar ${resta} ${resta === 1 ? "dia" : "dias"}` }) });
+  }
+  if (r.dias > 1 && r.total / r.dias < 10) {
+    const dias = Math.max(1, Math.floor(r.total / 10));
+    saida.push({ texto: "Pouco dinheiro por dia: o anúncio quase não aparece.", corrigir: { dias }, botao: `Concentrar em ${dias} ${dias === 1 ? "dia" : "dias"}` });
+  }
+  if (r.idadeMax - r.idadeMin < 8 || (r.interesses.length > 0 && r.raioKm < 3))
+    saida.push({ texto: "Pouca gente nesse público: o anúncio fica caro.", corrigir: { idadeMin: 18, idadeMax: 65, interesses: [] }, botao: "Abrir o público" });
+  if (r.divulga === "cupom" && c.codigo && r.texto && !r.texto.toUpperCase().includes(c.codigo))
+    saida.push({ texto: "O texto não diz o código do cupom.", corrigir: { texto: `${r.texto.trim()} Use o cupom ${c.codigo}.` }, botao: "Colocar o código" });
+  if (r.divulga !== "cupom" && r.divulga !== "promocao" && PROMESSA.test(r.texto))
+    saida.push({ texto: "O texto promete uma vantagem que você não cadastrou em cupom ou promoção." });
+  return saida;
 }
 
 /** O total confirmado pelo lojista; campanhas antigas só têm diária e dias. */
@@ -116,7 +156,7 @@ export function dicas(t: Totais, objetivo?: Objetivo): string[] {
 }
 
 /** A resposta da IA é só um palpite: entra o que estiver nas opções, nos limites e for desta loja. */
-export function aplicarSugestao(bruto: unknown, loja: { produtos: string[]; promocoes: string[]; temPixel: boolean; whatsapp?: boolean }) {
+export function aplicarSugestao(bruto: unknown, loja: { produtos: string[]; promocoes: string[]; temPixel: boolean; whatsapp?: boolean; cupons?: string[] }) {
   const s = (bruto && typeof bruto === "object" ? bruto : {}) as Record<string, unknown>;
   const rascunho: Partial<Rascunho> = {};
   const texto = (v: unknown, max: number) => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : undefined);
@@ -131,11 +171,13 @@ export function aplicarSugestao(bruto: unknown, loja: { produtos: string[]; prom
   rascunho.genero = opcao(s.genero, GENEROS);
   rascunho.idadeMin = limitar(s.idadeMin);
   rascunho.idadeMax = limitar(s.idadeMax);
-  if (typeof s.promocaoId === "string" && loja.promocoes.includes(s.promocaoId)) Object.assign(rascunho, { promocaoId: s.promocaoId, divulga: "promocao" });
+  if (typeof s.cupomId === "string" && loja.cupons?.includes(s.cupomId)) Object.assign(rascunho, { cupomId: s.cupomId, divulga: "cupom" });
+  else if (typeof s.promocaoId === "string" && loja.promocoes.includes(s.promocaoId)) Object.assign(rascunho, { promocaoId: s.promocaoId, divulga: "promocao" });
   else if (typeof s.produtoId === "string" && loja.produtos.includes(s.produtoId)) Object.assign(rascunho, { produtoId: s.produtoId, divulga: "produto" });
   rascunho.dias = numero(s.dias, 1, LIMITES.diasMax);
   rascunho.total = numero(s.total, LIMITES.diaMin, LIMITES.diaMax * LIMITES.diasMax);
   if (rascunho.total && rascunho.total < LIMITES.diaMin * (rascunho.dias ?? RASCUNHO.dias)) rascunho.total = undefined;
+  if (!rascunho.total && rascunho.dias && LIMITES.diaMin * rascunho.dias > RASCUNHO.total) rascunho.total = LIMITES.diaMin * rascunho.dias;
   rascunho.raioKm = numero(s.raioKm, LIMITES.raioMin, LIMITES.raioMax);
   rascunho.canais = opcao(s.canais, CANAIS);
   const formatos = Array.isArray(s.formatos) ? s.formatos.filter((f): f is Formato => typeof f === "string" && f in FORMATOS) : [];

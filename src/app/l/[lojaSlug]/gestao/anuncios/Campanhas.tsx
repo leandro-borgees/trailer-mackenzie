@@ -75,7 +75,7 @@ export function ListaCampanhas({ campanhas, consulta, periodo, onPeriodo, onAbri
                 <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                   {numeros.map(([a, b]) => <div key={a}><dt className="text-xs">{a}</dt><dd className="font-bold tabular-nums">{b}</dd></div>)}
                 </dl>
-                <div className="flex gap-2">
+                <div className="flex gap-2 lg:w-60 lg:justify-end">
                   <Button className="h-11" variant="outline" onClick={() => onAbrir(c.id)}>Ver métricas</Button>
                   {acao(c, situacaoDe(c, consulta))}
                 </div>

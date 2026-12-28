@@ -18,12 +18,13 @@ export default async function GestaoAnuncios({ params }: { params: Promise<{ loj
   if (anunciosLigados(lojaSlug)) {
     const db = createServiceRoleClient();
     const agora = new Date().toISOString();
-    const [conexao, campanhas, produtos, promocoes, config] = await Promise.all([
+    const [conexao, campanhas, produtos, promocoes, config, cupons] = await Promise.all([
       db.from("meta_ads_conexoes").select("conta_nome, pagina_nome").eq("loja_id", loja.id).maybeSingle(),
       db.from("meta_ads_campanhas").select("id, nome, orcamento_dia, dias, ativa, config, criado_em").eq("loja_id", loja.id).order("criado_em", { ascending: false }).limit(20),
       db.from("produtos").select("id, nome, preco, imagem_url, categoria").eq("loja_id", loja.id).eq("ativo", true).order("nome"),
       db.from("promocoes").select("id, nome, percentual, produto_id, categoria, fim").eq("loja_id", loja.id).eq("ativa", true).or(`inicio.is.null,inicio.lte.${agora}`).or(`fim.is.null,fim.gte.${agora}`),
-      db.from("loja_config").select("meta_pixel_id, capa_url, logo_url").eq("loja_id", loja.id).maybeSingle(),
+      db.from("loja_config").select("meta_pixel_id, capa_url, logo_url, entrega_ativa, raio_max_km").eq("loja_id", loja.id).maybeSingle(),
+      db.from("cupom_codigos").select("id, codigo, tipo, valor, so_primeira_compra, expira_em").eq("loja_id", loja.id).eq("ativo", true).gt("expira_em", agora).order("criado_em", { ascending: false }),
     ]);
     if (!conexao.error)
       dados = {
@@ -32,6 +33,8 @@ export default async function GestaoAnuncios({ params }: { params: Promise<{ loj
         produtos: produtos.data ?? [],
         promocoes: promocoes.data ?? [],
         whatsapp: whatsappLiberado(),
+        cupons: cupons.data ?? [],
+        raioEntrega: config.data?.entrega_ativa && config.data.raio_max_km ? Number(config.data.raio_max_km) : null,
         temPixel: pixelValido(config.data?.meta_pixel_id),
         fotosDaLoja: [config.data?.capa_url, config.data?.logo_url].filter((u): u is string => Boolean(u)),
       };

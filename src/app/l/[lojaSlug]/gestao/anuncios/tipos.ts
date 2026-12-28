@@ -14,6 +14,8 @@ export interface Campanha {
 export interface Loja {
   produtos: { id: string; nome: string; preco: number; imagem_url: string | null; categoria: string | null }[];
   promocoes: { id: string; nome: string; percentual: number; produto_id: string | null; categoria: string | null; fim: string | null }[];
+  cupons: { id: string; codigo: string; tipo: "valor" | "percentual" | "frete" | "brinde"; valor: number; so_primeira_compra: boolean; expira_em: string }[];
+  raioEntrega: number | null;
   temPixel: boolean;
   whatsapp: boolean;
   fotosDaLoja: string[];

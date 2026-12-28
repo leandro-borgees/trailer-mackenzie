@@ -72,7 +72,7 @@ export function PainelMetricas({ dados, erro, periodo, onPeriodo }: Consulta & {
               <button key={q.chave} type="button" aria-pressed={q.chave === metrica} onClick={() => setMetrica(q.chave)}
                 className={`min-w-0 rounded-2xl border p-4 text-left ${q.chave === metrica ? "border-admin-primary bg-admin-secondary ring-1 ring-admin-primary" : "border-admin-border"}`}>
                 <span className="block text-xs font-bold">{q.rotulo}</span>
-                <span className="block text-2xl font-bold tabular-nums">{q.valor(dados.total[q.chave])}</span>
+                <span className="block whitespace-nowrap text-lg font-bold tabular-nums sm:text-2xl">{q.valor(dados.total[q.chave])}</span>
                 <span className="block text-xs tabular-nums">{q.detalhe(dados.total)}</span>
               </button>
             ))}

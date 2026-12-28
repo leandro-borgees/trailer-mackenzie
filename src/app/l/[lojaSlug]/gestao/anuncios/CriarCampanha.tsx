@@ -1,14 +1,15 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element */
-import { Camera, Check, Eye, Loader2, MapPin, MessageCircle, ShoppingBag, Sparkles, Upload, Video, X } from "lucide-react";
+import { Camera, Check, Eye, Loader2, MapPin, MessageCircle, Percent, ShoppingBag, Sparkles, Store, Ticket, TriangleAlert, Upload, Utensils, Video, X } from "lucide-react";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/shadcn/button";
 import { Input } from "@/components/ui/shadcn/input";
 import { Label } from "@/components/ui/shadcn/label";
 import { Textarea } from "@/components/ui/shadcn/textarea";
-import { CANAIS, DIVULGA, FORMATOS, GENEROS, LIMITES, OBJETIVOS, RASCUNHO, validarRascunho, type Canal, type Formato, type Interesse, type Objetivo, type Rascunho } from "@/lib/ads/campanha";
+import { avisos, CANAIS, DIVULGA, erroNoPasso, FORMATOS, GENEROS, LIMITES, OBJETIVOS, RASCUNHO, type Canal, type Formato, type Interesse, type Objetivo, type Rascunho } from "@/lib/ads/campanha";
+import { textoDoCupom } from "@/lib/fidelidade/calculo";
 import { formatMoney } from "@/lib/format";
 import { capaDoVideo, enviarArquivo, enviarFoto, fotoAceita, MB_MAXIMO } from "./arquivos";
 import { Previa } from "./Previa";
@@ -22,7 +23,7 @@ const SOBRE: Record<Objetivo, { icone: typeof Eye; texto: string }> = {
   whatsapp: { icone: MessageCircle, texto: "O toque no anúncio abre a conversa com a loja." },
 };
 const VALORES = [30, 50, 100, 200];
-const EXEMPLOS = ["Divulgar meu hambúrguer na sexta à noite", "Ficar conhecido no bairro gastando R$ 50", "Anunciar minha promoção para famílias"];
+const EXEMPLOS = ["Divulgar meu hambúrguer na sexta à noite", "Primeira compra com frete grátis", "Ficar conhecido no bairro gastando R$ 50"];
 
 interface Props {
   lojaId: string;
@@ -37,7 +38,7 @@ function Opcao({ marcada, onClick, disabled, children }: { marcada: boolean; onC
   return (
     <button type="button" aria-pressed={marcada} disabled={disabled} onClick={onClick}
       className={`relative min-h-11 rounded-2xl border p-4 text-left text-sm transition-colors disabled:opacity-50 ${marcada ? "border-admin-primary bg-admin-secondary ring-1 ring-admin-primary" : "border-admin-border hover:bg-admin-secondary"}`}>
-      {marcada && <Check className="absolute right-3 top-3 size-4" aria-hidden="true" />}
+      {marcada && <Check className="absolute right-1.5 top-1.5 size-3.5" aria-hidden="true" />}
       {children}
     </button>
   );
@@ -51,6 +52,8 @@ export function CriarCampanha({ lojaId, lojaSlug, nomeLoja, loja, onFechar, onCr
   const [aviso, setAviso] = useState("");
   const [pedido, setPedido] = useState("");
   const [videoLocal, setVideoLocal] = useState<string>();
+  // foto que o lojista enviou não é trocada pela do cardápio
+  const [fotoPropria, setFotoPropria] = useState(false);
   const [instagram, setInstagram] = useState<boolean | null>(null);
   const [termo, setTermo] = useState("");
   const [achados, setAchados] = useState<Interesse[]>([]);
@@ -64,11 +67,11 @@ export function CriarCampanha({ lojaId, lojaSlug, nomeLoja, loja, onFechar, onCr
   };
   // foto que acompanha o que foi escolhido pra divulgar
   const fotoDe = (x: Pick<Rascunho, "divulga" | "produtoId" | "promocaoId">) =>
-    x.divulga === "produto" ? fotoDoProduto(x.produtoId) : x.divulga === "promocao" ? fotoDaPromocao(x.promocaoId) : x.divulga === "loja" ? (loja.fotosDaLoja[0] ?? "") : "";
+    x.divulga === "produto" ? fotoDoProduto(x.produtoId) : x.divulga === "promocao" ? fotoDaPromocao(x.promocaoId) : x.divulga === "outro" ? "" : (loja.fotosDaLoja[0] ?? "");
   const divulgar = (m: Partial<Rascunho>) =>
     setR((antes) => {
       const novo = { ...antes, ...m };
-      return { ...novo, imagem: novo.midia === "video" ? novo.imagem : fotoDe(novo) };
+      return { ...novo, imagem: fotoPropria || novo.midia === "video" ? novo.imagem : fotoDe(novo) };
     });
 
   async function tentar(tipo: NonNullable<typeof fazendo>, acao: () => Promise<void>) {
@@ -85,30 +88,47 @@ export function CriarCampanha({ lojaId, lojaSlug, nomeLoja, loja, onFechar, onCr
 
   const buscar = (q: string) => api<{ interesses: Interesse[] }>("/api/anuncios", { lojaId, acao: "interesses", termo: q }).then((x) => x.interesses);
 
+  async function conferirInstagram() {
+    if (instagram !== null) return;
+    const sim = await api<{ instagram: boolean }>("/api/anuncios", { lojaId, acao: "identidade" }).then((x) => x.instagram).catch(() => false);
+    setInstagram(sim);
+    if (!sim) mudar({ canais: "facebook" });
+  }
+
   const montarComIa = () =>
     tentar("ia", async () => {
-      const s = await api<{ rascunho: Partial<Rascunho>; interesses: string[] }>("/api/anuncios/sugestao", { lojaId, pedido });
+      const s = await api<{ rascunho: Partial<Rascunho>; interesses: string[] }>("/api/anuncios/sugestao", { lojaId, pedido, imagem: fotoPropria ? r.imagem : "" });
       // a IA sugere o tema; o identificador do interesse vem sempre da busca da Meta
       const interesses = (await Promise.all(s.interesses.map((n) => buscar(n).then((l) => l[0]).catch(() => undefined)))).filter((i): i is Interesse => Boolean(i));
       setR((antes) => {
         const novo = { ...antes, ...s.rascunho, ...(interesses.length && { interesses }) };
-        return { ...novo, imagem: novo.midia === "video" ? novo.imagem : fotoDe(novo) || novo.imagem };
+        return { ...novo, imagem: fotoPropria || novo.midia === "video" ? novo.imagem : fotoDe(novo) || novo.imagem };
       });
+      await conferirInstagram();
       setPasso(2);
     });
+
+  const cupom = loja.cupons.find((c) => c.id === r.cupomId);
+  const nomeDoCupom = (c: Loja["cupons"][number]) =>
+    `${c.codigo} · ${textoDoCupom({ tipo: c.tipo, percentual: c.tipo === "percentual", valor: c.valor }, formatMoney)}${c.so_primeira_compra ? " · primeira compra" : ""}`;
 
   const escreverTexto = () =>
     tentar("ia", async () => {
       const oQue =
         r.divulga === "produto" ? loja.produtos.find((p) => p.id === r.produtoId)?.nome
         : r.divulga === "promocao" ? loja.promocoes.find((p) => p.id === r.promocaoId)?.nome
+        : r.divulga === "cupom" && cupom ? `o cupom ${nomeDoCupom(cupom)}`
         : r.divulga === "loja" ? "a loja" : pedido;
-      const s = await api<{ rascunho: Partial<Rascunho> }>("/api/anuncios/sugestao", { lojaId, pedido: `Escreva o texto do anúncio para divulgar ${oQue || "a loja"}. Objetivo: ${OBJETIVOS[r.objetivo]}.` });
+      const s = await api<{ rascunho: Partial<Rascunho> }>("/api/anuncios/sugestao", { lojaId, pedido: `Escreva o texto do anúncio para divulgar ${oQue || "o que está na foto"}. Objetivo: ${OBJETIVOS[r.objetivo]}.`, imagem: fotoPropria ? r.imagem : "" });
       if (!s.rascunho.texto) throw new Error("Não consegui escrever agora. Tente de novo.");
       mudar({ texto: s.rascunho.texto });
     });
 
-  const escolherFoto = (arquivo: File) => tentar("midia", async () => mudar({ imagem: await enviarFoto(lojaId, arquivo) }));
+  const escolherFoto = (arquivo: File) =>
+    tentar("midia", async () => {
+      mudar({ imagem: await enviarFoto(lojaId, arquivo), midia: "foto", videoId: "" });
+      setFotoPropria(true);
+    });
 
   const escolherVideo = (arquivo: File) =>
     tentar("midia", async () => {
@@ -130,45 +150,25 @@ export function CriarCampanha({ lojaId, lojaSlug, nomeLoja, loja, onFechar, onCr
       throw new Error("A Meta não conseguiu preparar o vídeo. Envie de novo ou use outro.");
     });
 
-  async function conferirInstagram() {
-    if (instagram === null) {
-      const sim = await api<{ instagram: boolean }>("/api/anuncios", { lojaId, acao: "identidade" }).then((x) => x.instagram).catch(() => false);
-      setInstagram(sim);
-      if (!sim) mudar({ canais: "facebook" });
-    }
-  }
-
+  // avançar só com o passo atual completo; voltar é sempre livre
   async function irPara(n: number) {
+    const falta = erroNoPasso(r);
+    if (falta && falta.passo > 0 && falta.passo < n && n > passo) {
+      setPasso(falta.passo);
+      return setErro(falta.texto);
+    }
     setErro(null);
     setPasso(n);
-    if (n === 3) await conferirInstagram();
+    if (n >= 3) await conferirInstagram();
   }
-
-  const fotoRapida = (arquivo: File) =>
-    tentar("midia", async () => mudar({ midia: "foto", videoId: "", divulga: r.produtoId ? "produto" : "outro", imagem: await enviarFoto(lojaId, arquivo) }));
-
-  // foto (ou a do produto) e valor: o resto vem preenchido e o lojista só confere
-  const montarRapido = () =>
-    tentar("ia", async () => {
-      const produto = loja.produtos.find((p) => p.id === r.produtoId);
-      const s = await api<{ rascunho: Partial<Rascunho> }>("/api/anuncios/sugestao", { lojaId, pedido: `Anúncio para vender ${produto?.nome ?? "o que está na foto"}. Escreva o texto e o nome.` }).catch((e: Error) => {
-        setErro(`${e.message} Escreva o texto no passo Anúncio.`);
-        return null;
-      });
-      mudar({
-        nome: s?.rascunho.nome ?? produto?.nome ?? "Anúncio rápido",
-        texto: s?.rascunho.texto ?? r.texto,
-        divulga: produto ? "produto" : "outro",
-        imagem: r.imagem || (produto?.imagem_url ?? ""),
-      });
-      await conferirInstagram();
-      setPasso(s ? 4 : 2);
-    });
 
   const criar = () =>
     tentar("criar", async () => {
-      const invalido = validarRascunho(r);
-      if (invalido) throw new Error(invalido);
+      const falta = erroNoPasso(r);
+      if (falta) {
+        setPasso(falta.passo);
+        throw new Error(falta.texto);
+      }
       const rascunho = { ...r, imagem: await fotoAceita(lojaId, r.imagem) };
       const c = await api<{ id: string; nome: string }>("/api/anuncios", { lojaId, acao: "criar", rascunho });
       onCriada({ ...c, total: r.total, dias: r.dias });
@@ -177,8 +177,43 @@ export function CriarCampanha({ lojaId, lojaSlug, nomeLoja, loja, onFechar, onCr
   const promo = loja.promocoes.find((p) => p.id === r.promocaoId);
   // referência fixa do momento em que a tela abriu
   const [abriuEm] = useState(() => Date.now());
-  const promoAcabaAntes = r.divulga === "promocao" && promo?.fim && Date.parse(promo.fim) < abriuEm + r.dias * 86_400_000;
+  const alertas = avisos(r, {
+    agora: abriuEm,
+    raioEntrega: loja.raioEntrega,
+    ofertaFim: r.divulga === "promocao" ? promo?.fim : r.divulga === "cupom" ? cupom?.expira_em : null,
+    codigo: cupom?.codigo,
+  });
   const ocupado = fazendo !== null;
+
+  const comecar = (m: Partial<Rascunho>) => {
+    setFotoPropria(false);
+    setR((antes) => {
+      const novo = { ...antes, ...m };
+      return { ...novo, imagem: fotoDe(novo) };
+    });
+    setErro(null);
+    setPasso(2);
+  };
+  const primeiroComFoto = loja.produtos.find((p) => p.imagem_url);
+  const MODELOS = [
+    { nome: "Vender um produto", icone: Utensils, foto: primeiroComFoto?.imagem_url, abre: () => comecar({ divulga: "produto", produtoId: "", objetivo: "visitas", dias: 5, total: 50 }) },
+    { nome: "Divulgar uma promoção", icone: Percent, foto: fotoDaPromocao(loja.promocoes[0]?.id ?? ""), falta: loja.promocoes.length ? null : { texto: "Criar promoção", href: "promocoes" }, abre: () => comecar({ divulga: "promocao", promocaoId: loja.promocoes[0]?.id ?? "", objetivo: "visitas", dias: 5, total: 50 }) },
+    { nome: "Frete grátis ou primeira compra", icone: Ticket, foto: loja.fotosDaLoja[0], falta: loja.cupons.length ? null : { texto: "Criar cupom", href: "marketing/fidelidade" }, abre: () => comecar({ divulga: "cupom", cupomId: (loja.cupons.find((c) => c.so_primeira_compra || c.tipo === "frete") ?? loja.cupons[0])?.id ?? "", objetivo: "visitas", dias: 7, total: 70 }) },
+    { nome: "Divulgar a loja", icone: Store, foto: loja.fotosDaLoja[0], abre: () => comecar({ divulga: "loja", objetivo: "conhecer", dias: 7, total: 50 }) },
+    { nome: "Pedidos no WhatsApp", icone: MessageCircle, falta: loja.whatsapp ? null : { texto: "Aguarda a liberação da Meta" }, abre: () => comecar({ divulga: "produto", objetivo: "whatsapp", dias: 5, total: 50 }) },
+    { nome: "Começar do zero", icone: ShoppingBag, abre: () => comecar({ divulga: "outro" }) },
+  ];
+
+  const listaDeAlertas = passo > 0 && alertas.length > 0 && (
+    <ul className="space-y-2" aria-label="O que ajustar antes de publicar">
+      {alertas.map((a) => (
+        <li key={a.texto} className="space-y-2 rounded-2xl border border-admin-border bg-admin-secondary p-4 text-sm">
+          <p className="flex gap-2 font-semibold"><TriangleAlert className="mt-0.5 size-4 shrink-0 text-sit-pendente" aria-hidden="true" />{a.texto}</p>
+          {a.corrigir && <Button className="h-11" variant="outline" onClick={() => mudar(a.corrigir!)}>{a.botao}</Button>}
+        </li>
+      ))}
+    </ul>
+  );
 
   return (
     <div className="space-y-4">
@@ -204,59 +239,60 @@ export function CriarCampanha({ lojaId, lojaSlug, nomeLoja, loja, onFechar, onCr
         <div className="space-y-4">
           {passo === 0 && (
             <>
-              <section className={cartao}>
-                <h3 className="flex items-center gap-2 font-bold"><Camera className="size-4" /> Anúncio rápido</h3>
-                <div className="grid gap-3 sm:grid-cols-[9rem_minmax(0,1fr)]">
-                  <label className="relative flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 overflow-hidden rounded-2xl border border-dashed border-admin-border p-3 text-center text-sm font-bold">
-                    {r.imagem ? <img src={r.imagem} alt="Foto do anúncio" className="absolute inset-0 size-full object-cover" /> : fazendo === "midia" ? <Loader2 className="size-6 animate-spin" /> : <><Camera className="size-6" /> Foto do lanche</>}
-                    <input type="file" accept="image/*" aria-label="Foto do lanche" className="sr-only" disabled={ocupado} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void fotoRapida(f); }} />
-                  </label>
-                  <div className="space-y-3">
-                    <select aria-label="Qual produto é" className={seletor} value={r.produtoId} onChange={(e) => divulgar({ produtoId: e.target.value, divulga: "produto" })}>
-                      <option value="">Qual produto é? (opcional)</option>
-                      {loja.produtos.map((p) => <option key={p.id} value={p.id}>{p.nome} · {formatMoney(p.preco)}</option>)}
-                    </select>
-                    <div className="grid grid-cols-4 gap-2">
-                      {VALORES.map((v) => <Opcao key={v} marcada={r.total === v} onClick={() => mudar({ total: v })}><span className="font-bold tabular-nums">R$ {v}</span></Opcao>)}
-                    </div>
-                    <Button className="h-11 w-full" disabled={ocupado || (!r.imagem && !fotoDoProduto(r.produtoId))} aria-busy={fazendo === "ia"} onClick={() => void montarRapido()}>
-                      {fazendo === "ia" ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />} Montar anúncio
-                    </Button>
-                  </div>
-                </div>
+              <section className="space-y-3">
+                <h3 className="text-2xl font-bold">O que você quer fazer?</h3>
+                <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                  {MODELOS.map((m) => (
+                    <li key={m.nome} className="relative overflow-hidden rounded-2xl border border-admin-border bg-admin-card">
+                      <button type="button" disabled={Boolean(m.falta)} onClick={m.abre} className="group block w-full text-left disabled:opacity-60">
+                        <span className="flex aspect-[4/3] items-center justify-center overflow-hidden bg-admin-secondary">
+                          {m.foto ? <img src={m.foto} alt="" className="size-full object-cover transition-transform duration-300 group-enabled:group-hover:scale-105" /> : <m.icone className="size-10" aria-hidden="true" />}
+                        </span>
+                        <span className="flex min-h-14 items-center gap-2 p-3 text-sm font-bold"><m.icone className="size-4 shrink-0" aria-hidden="true" />{m.nome}</span>
+                      </button>
+                      {m.falta && ("href" in m.falta && m.falta.href
+                        ? <Link className="block min-h-11 px-3 pb-3 text-xs font-bold underline" href={`/l/${lojaSlug}/gestao/${m.falta.href}`}>{m.falta.texto}</Link>
+                        : <p className="px-3 pb-3 text-xs">{m.falta.texto}</p>)}
+                    </li>
+                  ))}
+                </ul>
               </section>
+
               <section className={cartao}>
-                <h3 className="flex items-center gap-2 font-bold"><Sparkles className="size-4" /> Montar com IA</h3>
-                <Textarea aria-label="O que você quer anunciar" placeholder="O que você quer anunciar?" maxLength={600} value={pedido} onChange={(e) => setPedido(e.target.value)} />
+                <h3 className="flex items-center gap-2 font-bold"><Sparkles className="size-4" /> Ou conte para a IA montar</h3>
+                <Textarea aria-label="O que você quer anunciar" placeholder="Ex.: primeira compra com frete grátis neste fim de semana" maxLength={600} value={pedido} onChange={(e) => setPedido(e.target.value)} />
                 <div className="flex flex-wrap gap-2">
                   {EXEMPLOS.map((e) => <button key={e} type="button" onClick={() => setPedido(e)} className="min-h-11 rounded-full border border-admin-border px-4 text-left text-xs">{e}</button>)}
                 </div>
-                <Button className="h-11" disabled={ocupado || !pedido.trim()} aria-busy={fazendo === "ia"} onClick={() => void montarComIa()}>
-                  {fazendo === "ia" ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />} Montar campanha
-                </Button>
-              </section>
-              <section className={cartao}>
-                <h3 className="font-bold">Qual é o objetivo?</h3>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {(Object.keys(OBJETIVOS) as Objetivo[]).map((o) => {
-                    const Icone = SOBRE[o].icone;
-                    return (
-                      <Opcao key={o} marcada={r.objetivo === o} disabled={(o === "pedidos" && !loja.temPixel) || (o === "whatsapp" && !loja.whatsapp)} onClick={() => mudar({ objetivo: o })}>
-                        <Icone className="mb-3 size-6" aria-hidden="true" />
-                        <span className="block font-bold">{OBJETIVOS[o]}</span>
-                        <span className="block text-xs">{SOBRE[o].texto}</span>
-                      </Opcao>
-                    );
-                  })}
+                <div className="flex flex-wrap gap-2">
+                  <label className="flex h-11 cursor-pointer items-center gap-2 rounded-md border border-admin-border px-4 text-sm font-bold">
+                    {fazendo === "midia" ? <Loader2 className="size-4 animate-spin" /> : fotoPropria ? <img src={r.imagem} alt="" className="size-7 rounded object-cover" /> : <Camera className="size-4" />}
+                    {fotoPropria ? "Trocar foto" : "Anexar foto"}
+                    <input type="file" accept="image/*" className="sr-only" disabled={ocupado} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void escolherFoto(f); }} />
+                  </label>
+                  <Button className="h-11" disabled={ocupado || !pedido.trim()} aria-busy={fazendo === "ia"} onClick={() => void montarComIa()}>
+                    {fazendo === "ia" ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />} Montar campanha
+                  </Button>
                 </div>
-                {!loja.whatsapp && <p className="text-xs">Pedidos no WhatsApp aguarda a liberação da Meta.</p>}
-                {!loja.temPixel && <p className="text-xs">Mais pedidos precisa do Pixel da loja, em <Link className="underline" href={`/l/${lojaSlug}/gestao/integracoes`}>Integrações</Link>.</p>}
               </section>
             </>
           )}
 
           {passo === 1 && (
             <section className={cartao}>
+              <h3 className="font-bold">Qual é o objetivo?</h3>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {(Object.keys(OBJETIVOS) as Objetivo[]).map((o) => {
+                  const Icone = SOBRE[o].icone;
+                  return (
+                    <Opcao key={o} marcada={r.objetivo === o} disabled={(o === "pedidos" && !loja.temPixel) || (o === "whatsapp" && !loja.whatsapp)} onClick={() => mudar({ objetivo: o })}>
+                      <span className="flex items-center gap-2 font-bold"><Icone className="size-4" aria-hidden="true" />{OBJETIVOS[o]}</span>
+                      <span className="block text-xs">{SOBRE[o].texto}</span>
+                    </Opcao>
+                  );
+                })}
+              </div>
+              {!loja.temPixel && <p className="text-xs">Mais pedidos precisa do Pixel da loja, em <Link className="underline" href={`/l/${lojaSlug}/gestao/integracoes`}>Integrações</Link>.</p>}
               <h3 className="font-bold">Quem você quer atingir?</h3>
               <Label className="block space-y-2">
                 <span className="flex justify-between"><span>Distância da loja</span><span className="font-bold tabular-nums">{r.raioKm} km</span></span>
@@ -295,9 +331,9 @@ export function CriarCampanha({ lojaId, lojaSlug, nomeLoja, loja, onFechar, onCr
           {passo === 2 && (
             <section className={cartao}>
               <h3 className="font-bold">O que você vai divulgar?</h3>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
                 {(Object.keys(DIVULGA) as Rascunho["divulga"][]).map((d) => (
-                  <Opcao key={d} marcada={r.divulga === d} disabled={d === "promocao" && !loja.promocoes.length} onClick={() => divulgar({ divulga: d })}><span className="font-bold">{DIVULGA[d]}</span></Opcao>
+                  <Opcao key={d} marcada={r.divulga === d} disabled={(d === "promocao" && !loja.promocoes.length) || (d === "cupom" && !loja.cupons.length)} onClick={() => divulgar({ divulga: d })}><span className="font-bold">{DIVULGA[d]}</span></Opcao>
                 ))}
               </div>
               {r.divulga === "produto" && (
@@ -312,16 +348,24 @@ export function CriarCampanha({ lojaId, lojaSlug, nomeLoja, loja, onFechar, onCr
                   {loja.promocoes.map((p) => <option key={p.id} value={p.id}>{p.nome} · {p.percentual}%</option>)}
                 </select>
               )}
-              {promoAcabaAntes && <p className="text-sm font-semibold text-admin-destructive">Essa promoção acaba antes do fim da campanha.</p>}
+              {r.divulga === "cupom" && (
+                <>
+                  <select aria-label="Cupom" className={seletor} value={r.cupomId} onChange={(e) => divulgar({ cupomId: e.target.value })}>
+                    <option value="">Escolha o cupom</option>
+                    {loja.cupons.map((c) => <option key={c.id} value={c.id}>{nomeDoCupom(c)}</option>)}
+                  </select>
+                  <p className="text-xs">Cupom com código vale só para quem pede com conta.</p>
+                </>
+              )}
 
               <div className="grid grid-cols-2 gap-2">
-                <Opcao marcada={r.midia === "foto"} onClick={() => mudar({ midia: "foto", videoId: "", imagem: fotoDe(r) })}><Camera className="mb-1 size-5" /><span className="font-bold">Foto</span></Opcao>
+                <Opcao marcada={r.midia === "foto"} onClick={() => { setFotoPropria(false); mudar({ midia: "foto", videoId: "", imagem: fotoDe(r) }); }}><Camera className="mb-1 size-5" /><span className="font-bold">Foto</span></Opcao>
                 <Opcao marcada={r.midia === "video"} onClick={() => mudar({ midia: "video", imagem: "" })}><Video className="mb-1 size-5" /><span className="font-bold">Vídeo</span></Opcao>
               </div>
               {r.midia === "foto" && loja.fotosDaLoja.length > 0 && r.divulga === "loja" && (
                 <div className="flex gap-2">
                   {loja.fotosDaLoja.map((u) => (
-                    <button key={u} type="button" aria-pressed={r.imagem === u} onClick={() => mudar({ imagem: u })} className={`size-16 overflow-hidden rounded-xl border-2 ${r.imagem === u ? "border-admin-primary" : "border-transparent"}`}><img src={u} alt="Foto da loja" className="size-full object-cover" /></button>
+                    <button key={u} type="button" aria-pressed={r.imagem === u} onClick={() => { setFotoPropria(false); mudar({ imagem: u }); }} className={`size-16 overflow-hidden rounded-xl border-2 ${r.imagem === u ? "border-admin-primary" : "border-transparent"}`}><img src={u} alt="Foto da loja" className="size-full object-cover" /></button>
                   ))}
                 </div>
               )}
@@ -384,19 +428,24 @@ export function CriarCampanha({ lojaId, lojaSlug, nomeLoja, loja, onFechar, onCr
             </section>
           )}
 
-          <div className="flex justify-between gap-3">
-            <Button className="h-11" variant="outline" disabled={passo === 0} onClick={() => void irPara(passo - 1)}>Voltar</Button>
+          <div className="lg:hidden">{listaDeAlertas}</div>
+
+          <div className={passo === 0 ? "hidden" : "flex justify-between gap-3"}>
+            <Button className="h-11" variant="outline" onClick={() => void irPara(passo - 1)}>Voltar</Button>
             {passo < 4 ? (
               <Button className="h-11" disabled={fazendo === "midia"} onClick={() => void irPara(passo + 1)}>Continuar</Button>
             ) : (
               <Button className="h-11" disabled={ocupado} aria-busy={fazendo === "criar"} onClick={() => void criar()}>
-                {fazendo === "criar" && <Loader2 className="size-4 animate-spin" />} Criar pausada
+                {fazendo === "criar" && <Loader2 className="size-4 animate-spin" />} Publicar campanha
               </Button>
             )}
           </div>
         </div>
 
-        <aside className="lg:sticky lg:top-20"><Previa r={r} loja={nomeLoja} videoLocal={videoLocal} /></aside>
+        <aside className={`space-y-4 lg:sticky lg:top-20 ${passo === 0 ? "hidden lg:block" : ""}`}>
+          <div className="hidden lg:block">{listaDeAlertas}</div>
+          <Previa r={r} loja={nomeLoja} videoLocal={videoLocal} />
+        </aside>
       </div>
     </div>
   );

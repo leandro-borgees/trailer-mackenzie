@@ -88,16 +88,20 @@ export async function POST(request: Request) {
       if (!conexao.conta_id || !conexao.pagina_id) return semConta();
       const r = rascunhoDe(b.rascunho);
       const [{ data: config }, { data: fotos }] = await Promise.all([
-        db.from("loja_config").select("loja_lat, loja_lng, meta_pixel_id").eq("loja_id", loja.id).maybeSingle(),
+        db.from("loja_config").select("loja_lat, loja_lng, meta_pixel_id, capa_url, logo_url").eq("loja_id", loja.id).maybeSingle(),
         db.from("produtos").select("imagem_url").eq("loja_id", loja.id).eq("ativo", true),
       ]);
       if (config?.loja_lat == null || config.loja_lng == null) return erro("Salve o endereço da loja em Configurações.", 409);
       const invalido = validarRascunho(r);
       if (invalido) return erro(invalido);
       if (r.objetivo === "pedidos" && !pixelValido(config.meta_pixel_id)) return erro("Cadastre o Pixel da loja em Integrações.", 409);
-      const daLoja = arquivoDaLoja(r.imagem, loja.id, base, [BUCKET_ANUNCIOS, "produtos-imagens"]) || fotos?.some((f) => f.imagem_url === r.imagem);
+      const daLoja = arquivoDaLoja(r.imagem, loja.id, base, [BUCKET_ANUNCIOS, "produtos-imagens"]) || fotos?.some((f) => f.imagem_url === r.imagem) || r.imagem === config.capa_url || r.imagem === config.logo_url;
       if (!daLoja) return erro("Escolha a foto do anúncio de novo.");
       if (r.objetivo === "whatsapp" && !whatsappLiberado()) return erro("Anúncio para o WhatsApp ainda não foi liberado pela Meta.", 409);
+      if (r.divulga === "cupom") {
+        const { data: cupom } = await db.from("cupom_codigos").select("id").eq("id", r.cupomId).eq("loja_id", loja.id).eq("ativo", true).gt("expira_em", new Date().toISOString()).maybeSingle();
+        if (!cupom) return erro("Esse cupom não está mais valendo. Escolha outro.", 409);
+      }
       let instagramId: string | undefined;
       if (r.canais !== "facebook") {
         instagramId = await identidadeInstagram(token, conexao.pagina_id);

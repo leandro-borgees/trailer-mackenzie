@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aplicarSugestao, dicas, posicionamentos, publico, RASCUNHO, situacao, totalDaCampanha, validarRascunho } from "./campanha";
+import { aplicarSugestao, avisos, dicas, erroNoPasso, posicionamentos, publico, RASCUNHO, situacao, totalDaCampanha, validarRascunho } from "./campanha";
 
 const bom = { ...RASCUNHO, nome: "Sexta", texto: "Peça agora", imagem: "https://x.co/a.jpg" };
 
@@ -93,5 +93,54 @@ describe("anúncio que abre o WhatsApp", () => {
     const base = { produtos: [], promocoes: [], temPixel: false };
     expect(aplicarSugestao({ objetivo: "whatsapp" }, base).rascunho.objetivo).toBeUndefined();
     expect(aplicarSugestao({ objetivo: "whatsapp" }, { ...base, whatsapp: true }).rascunho.objetivo).toBe("whatsapp");
+  });
+});
+
+describe("erros por passo", () => {
+  it("diz em que passo está o problema", () => {
+    expect(erroNoPasso({ ...bom, idadeMin: 10 })?.passo).toBe(1);
+    expect(erroNoPasso({ ...bom, texto: "" })?.passo).toBe(2);
+    expect(erroNoPasso({ ...bom, formatos: [] })?.passo).toBe(3);
+    expect(erroNoPasso({ ...bom, nome: "" })?.passo).toBe(4);
+    expect(erroNoPasso(bom)).toBeNull();
+  });
+  it("só Stories no Facebook a Meta recusa", () => {
+    expect(erroNoPasso({ ...bom, canais: "facebook", formatos: ["stories"] })?.passo).toBe(3);
+    expect(erroNoPasso({ ...bom, canais: "ambos", formatos: ["stories"] })).toBeNull();
+  });
+});
+
+describe("isso não vai funcionar", () => {
+  const agora = Date.parse("2026-12-10T12:00:00Z");
+  const textos = (r: typeof bom, c: Parameters<typeof avisos>[1] = {}) => avisos(r, { agora, ...c }).map((a) => a.texto).join(" | ");
+  it("não inventa problema", () => {
+    expect(avisos(bom, { agora })).toEqual([]);
+  });
+  it("raio maior que a entrega, com conserto de um toque", () => {
+    const [a] = avisos({ ...bom, raioKm: 10 }, { agora, raioEntrega: 4 });
+    expect(a.texto).toContain("4 km");
+    expect(a.corrigir).toEqual({ raioKm: 4 });
+  });
+  it("oferta que acaba antes da campanha", () => {
+    expect(avisos(bom, { agora, ofertaFim: "2026-12-12T12:00:00Z" })[0].corrigir).toEqual({ dias: 2 });
+  });
+  it("pouco dinheiro por dia e público estreito", () => {
+    expect(avisos({ ...bom, total: 60, dias: 10 }, { agora })[0].corrigir).toEqual({ dias: 6 });
+    expect(textos({ ...bom, idadeMin: 30, idadeMax: 33 })).toContain("Pouca gente");
+  });
+  it("promessa sem oferta cadastrada e código fora do texto", () => {
+    expect(textos({ ...bom, texto: "Frete grátis hoje!" })).toContain("não cadastrou");
+    const comCupom = avisos({ ...bom, divulga: "cupom" }, { agora, codigo: "VOLTE10" });
+    expect(comCupom[0].corrigir).toEqual({ texto: "Peça agora Use o cupom VOLTE10." });
+    expect(textos({ ...bom, divulga: "cupom", texto: "Frete grátis com VOLTE10" }, { codigo: "VOLTE10" })).toBe("");
+  });
+});
+
+describe("total e dias da IA", () => {
+  it("não deixa o padrão ficar abaixo do mínimo dos dias sugeridos", () => {
+    expect(aplicarSugestao({ dias: 10 }, { produtos: [], promocoes: [], temPixel: false }).rascunho).toEqual({ dias: 10, total: 60 });
+  });
+  it("aceita cupom da loja", () => {
+    expect(aplicarSugestao({ cupomId: "c1" }, { produtos: [], promocoes: [], cupons: ["c1"], temPixel: false }).rascunho).toEqual({ cupomId: "c1", divulga: "cupom" });
   });
 });
