@@ -379,7 +379,7 @@ function Vender({ lojaId, lojaSlug, nomeLoja, d, produtos, ocupado, executar, se
         )}
         {ultima && <Button variant="outline" className="min-h-11 w-full" onClick={() => imprimir(ultima)}>Imprimir comanda da última venda</Button>}
         {ultima && !ultimaEntrega && <NotaDaVenda key={ultima} slug={lojaSlug} pedidoId={ultima} />}
-        <Button variant="aceitar" className="min-h-12 w-full rounded-full text-base" disabled={ocupado || !d.sessao || itens.length === 0} onClick={vender}>
+        <Button variant="aceitar" className="min-h-12 w-full rounded-full text-base disabled:bg-admin-muted disabled:bg-none disabled:text-admin-muted-foreground disabled:opacity-100" disabled={ocupado || !d.sessao || itens.length === 0} onClick={vender}>
           {ocupado ? "Registrando..." : `Cobrar ${formatMoney(total)}`}
         </Button>
       </Panel>

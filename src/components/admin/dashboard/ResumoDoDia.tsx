@@ -24,7 +24,7 @@ export interface ProdutoDoResumo {
 }
 
 // cores das fatias de "De onde vem o pedido", na ordem do maior para o menor canal
-const FATIAS = ["var(--mv-destaque)", "var(--mv-navy)", "var(--mv-sucesso)", "var(--mv-info)", "var(--mv-borda-forte)", "color-mix(in srgb, var(--mv-destaque) 45%, var(--mv-navy))"];
+const FATIAS = ["var(--mv-destaque)", "var(--mv-sucesso)", "var(--mv-info)", "color-mix(in srgb, var(--mv-destaque) 45%, white)", "var(--mv-borda-forte)", "color-mix(in srgb, var(--mv-sucesso) 45%, white)"];
 
 /** Um número da faixa da operação. */
 function Numero({ rotulo, valor, detalhe, href, alerta }: { rotulo: string; valor: string; detalhe: React.ReactNode; href: string; alerta?: boolean }) {

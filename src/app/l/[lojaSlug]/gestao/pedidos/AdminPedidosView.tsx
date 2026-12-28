@@ -728,7 +728,7 @@ export function AdminPedidosView({
               aria-selected={aba === col.id}
               className={cn(
                 "flex min-h-11 flex-auto items-center justify-center gap-1 whitespace-nowrap border-b-[3px] px-0.5 text-xs font-extrabold sm:text-sm",
-                aba === col.id ? "border-navy text-titulo" : "border-transparent text-admin-foreground",
+                aba === col.id ? "border-botao text-titulo" : "border-transparent text-admin-foreground",
               )}
               onClick={() => setAbaMobile(col.id)}
             >
