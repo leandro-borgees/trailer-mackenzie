@@ -258,21 +258,7 @@ export function LojaBrandingView({
   return (
     <AppShell lojaSlug={lojaSlug} nomeLoja={nomeLoja}>
       <div className="space-y-4">
-        <PageHeader
-          title="Ajustes da loja"
-         
-          action={
-            aba !== "entrega" && (
-              <Button
-                className="hidden min-h-11 md:inline-flex"
-                onClick={aba === "loja" ? salvarAbaLoja : salvar}
-                disabled={aba === "loja" ? !pendenteLoja || salvandoLoja : !mudou.cor || salvando}
-              >
-                {(aba === "loja" ? salvandoLoja : salvando) ? "Salvando..." : "Salvar alterações"}
-              </Button>
-            )
-          }
-        />
+        <PageHeader title="Ajustes da loja" />
         {/* as três abas ficam montadas: trocar de aba não perde o que foi digitado */}
         <div hidden={aba !== "loja"} className="space-y-4">
           <div className="grid items-start gap-4 xl:grid-cols-2">
@@ -362,13 +348,28 @@ export function LojaBrandingView({
                     <span className="text-sm text-admin-muted-foreground">minutos</span>
                   </div>
                   {mensagemTempo && <Mensagem m={mensagemTempo} />}
-                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-admin-border pt-3">
-                    <span className="text-sm font-bold">Entrega</span>
-                    <Button type="button" variant="outline" size="sm" className="min-h-11 md:min-h-9" onClick={() => router.push("?secao=entrega")}>
-                      Configurar entrega
-                    </Button>
-                  </div>
               </div>
+            </Panel>
+
+            <Panel className="p-4 sm:p-5">
+              <h2 className="text-lg font-bold text-titulo">Atalhos</h2>
+              <ul className="divide-y divide-admin-border">
+                {[
+                  ["Entrega", "Raio, taxas e mínimo", "?secao=entrega"],
+                  ["Aparência do cardápio", "Cores, capa e logo", "?secao=aparencia"],
+                  ["Pagamentos", "Mercado Pago", `/l/${lojaSlug}/gestao/pagamentos`],
+                ].map(([titulo, sub, href]) => (
+                  <li key={titulo} className="flex items-center justify-between gap-3 py-3">
+                    <span className="min-w-0">
+                      <span className="block text-sm font-bold">{titulo}</span>
+                      <span className="block text-xs text-admin-muted-foreground">{sub}</span>
+                    </span>
+                    <Button type="button" variant="outline" size="sm" className="min-h-11 md:min-h-9" onClick={() => router.push(href)}>
+                      Abrir
+                    </Button>
+                  </li>
+                ))}
+              </ul>
             </Panel>
             </div>
           </div>
@@ -376,9 +377,15 @@ export function LojaBrandingView({
         </div>
 
         <div hidden={aba !== "entrega"} className="space-y-4">
-          <EntregaPanel lojaId={lojaId} inicial={entregaInicial} />
-          <PagarNaEntregaPanel lojaId={lojaId} />
-          <AgendamentoPanel lojaId={lojaId} />
+          <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(340px,1fr)]">
+            <div className="min-w-0">
+              <EntregaPanel lojaId={lojaId} inicial={entregaInicial} />
+            </div>
+            <div className="min-w-0 space-y-4">
+              <PagarNaEntregaPanel lojaId={lojaId} />
+              <AgendamentoPanel lojaId={lojaId} />
+            </div>
+          </div>
         </div>
 
         <div hidden={aba !== "aparencia"} className="space-y-4">
@@ -474,13 +481,17 @@ function PreviaCardapio({ nome, tema, midia, produto }: { nome: string; tema: Re
 /** Aparece só com alteração pendente; fica acima da barra inferior do celular. */
 function BarraSalvar({ salvando, onSalvar, erros }: { salvando: boolean; onSalvar: () => void; erros: string[] }) {
   return (
-    <div className="sticky bottom-20 z-10 flex flex-wrap items-center gap-3 rounded-xl border border-admin-border bg-admin-card p-3 shadow-lg md:bottom-4">
-      <Button onClick={onSalvar} disabled={salvando}>
+    <div className="sticky bottom-20 z-10 flex flex-wrap items-center gap-2 rounded-full bg-(--mv-grafite) p-2 pl-5 text-white shadow-lg max-sm:rounded-mv md:bottom-4">
+      <span className="min-w-0 flex-1 text-sm font-bold">Alterações não salvas</span>
+      {/* recarregar volta ao que está gravado */}
+      <Button variant="outline" className="min-h-11 text-titulo" onClick={() => window.location.reload()} disabled={salvando}>
+        Descartar
+      </Button>
+      <Button variant="aceitar" className="min-h-11" onClick={onSalvar} disabled={salvando}>
         {salvando ? "Salvando..." : "Salvar"}
       </Button>
-      <span className="text-sm font-bold">Alterações não salvas</span>
       {erros.map((e) => (
-        <p key={e} role="alert" className="w-full text-sm font-bold text-admin-destructive">
+        <p key={e} role="alert" className="w-full rounded-lg bg-admin-card px-3 py-2 text-sm font-bold text-admin-destructive">
           {e}
         </p>
       ))}

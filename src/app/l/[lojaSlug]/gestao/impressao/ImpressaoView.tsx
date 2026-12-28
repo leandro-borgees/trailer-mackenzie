@@ -153,7 +153,8 @@ export function ImpressaoView({ nomeLoja }: { nomeLoja: string }) {
       <div className="space-y-4">
         <PageHeader title="Este aparelho" />
 
-        <div className="grid items-start gap-4 xl:grid-cols-2">
+        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(320px,1fr)]">
+          <div className="min-w-0 space-y-4">
           <Panel>
             <PanelHeader title="Impressora" />
             <div className="space-y-3 p-4">
@@ -194,10 +195,6 @@ export function ImpressaoView({ nomeLoja }: { nomeLoja: string }) {
                   )}
                 </div>
                 {avisoQz && <p role="status" className={cn("text-sm font-semibold", avisoQz.tipo === "erro" ? "text-admin-destructive" : "text-admin-success")}>{avisoQz.texto}</p>}
-              <label className="flex min-h-11 cursor-pointer items-center gap-3 border-t border-admin-border pt-3">
-                <span className="flex-1 text-sm font-bold">Imprimir pedidos novos automaticamente</span>
-                <Switch checked={auto} onCheckedChange={mudarAuto} aria-label="Imprimir pedidos novos automaticamente" />
-              </label>
               <Button variant="outline" className="h-11 w-full sm:w-auto" onClick={() => imprimirComanda(exemplo, nomeLoja, config)}>
                 <Printer /> Imprimir teste
               </Button>
@@ -235,11 +232,14 @@ export function ImpressaoView({ nomeLoja }: { nomeLoja: string }) {
               </div>
             </div>
           </Panel>
-        </div>
-
+          </div>
         <Panel>
-          <PanelHeader title="Configuração da comanda" />
+          <PanelHeader title="O que imprime" />
           <div className="space-y-2 p-4">
+                <label className="flex min-h-11 cursor-pointer items-center gap-3 border-b border-admin-border pb-3">
+                  <span className="flex-1 text-sm font-bold">Imprimir pedidos novos automaticamente</span>
+                  <Switch checked={auto} onCheckedChange={mudarAuto} aria-label="Imprimir pedidos novos automaticamente" />
+                </label>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
                     <Label>Largura</Label>
@@ -272,6 +272,7 @@ export function ImpressaoView({ nomeLoja }: { nomeLoja: string }) {
                 </label>
           </div>
         </Panel>
+        </div>
       </div>
     </AppShell>
   );

@@ -6,7 +6,6 @@ import { Panel, PanelHeader } from "@/components/admin/mesaviva/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { Input } from "@/components/ui/shadcn/input";
 import { Switch } from "@/components/ui/shadcn/switch";
-import { cn } from "@/lib/cn";
 import type { ConfigEntregaAdmin } from "@/lib/data/loja-config";
 import { validarFaixas } from "@/lib/entrega/faixas";
 
@@ -36,6 +35,11 @@ export function EntregaPanel({ lojaId, inicial }: { lojaId: string; inicial: Con
   const [acrescimo, setAcrescimo] = useState(String(inicial.acrescimoMin));
   const [salvando, setSalvando] = useState(false);
   const [msg, setMsg] = useState<{ tipo: "sucesso" | "erro"; texto: string } | null>(null);
+
+  const atual = JSON.stringify([ativa, raio, faixas, minimo, acrescimo]);
+  const [salvo, setSalvo] = useState(atual);
+  // sem localização, salvar de novo é o jeito de procurar pelo CEP
+  const pendente = atual !== salvo || (ativa && !inicial.localizada);
 
   const setFaixa = (i: number, parcial: Partial<FaixaEdicao>) => setFaixas((f) => f.map((x, j) => (j === i ? { ...x, ...parcial } : x)));
 
@@ -69,6 +73,7 @@ export function EntregaPanel({ lojaId, inicial }: { lojaId: string; inicial: Con
       const j = (await r.json().catch(() => ({}))) as { error?: string; aviso?: string | null };
       if (!r.ok) throw new Error(j.error ?? "Não deu pra salvar agora. Tente de novo.");
       setVisto({ faixas: lista, pedidoMinimo: geral });
+      setSalvo(atual);
       setMsg({
         tipo: j.aviso ? "erro" : "sucesso",
         texto: j.aviso
@@ -100,7 +105,7 @@ export function EntregaPanel({ lojaId, inicial }: { lojaId: string; inicial: Con
           </label>
 
           {ativa && (
-            <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+            <div className="space-y-5">
               <div>
                 <p className="text-sm font-bold">Taxa por distância</p>
                 <p className="mb-3 text-xs text-admin-muted-foreground">
@@ -139,7 +144,7 @@ export function EntregaPanel({ lojaId, inicial }: { lojaId: string; inicial: Con
                 </Button>
               </div>
 
-              <div className="space-y-3">
+              <div className="grid items-start gap-3 sm:grid-cols-3">
                 <label className="block space-y-1.5">
                   <span className="text-sm font-bold">Raio máximo (km)</span>
                   <Input inputMode="decimal" value={raio} onChange={(e) => setRaio(e.target.value)} placeholder="Opcional" />
@@ -163,16 +168,18 @@ export function EntregaPanel({ lojaId, inicial }: { lojaId: string; inicial: Con
         </div>
       </Panel>
 
-      <div className="sticky bottom-20 z-10 flex flex-wrap items-center gap-3 rounded-xl border border-admin-border bg-admin-card p-3 shadow-lg md:bottom-4">
-        <Button onClick={salvar} disabled={salvando}>
-          {salvando ? "Salvando..." : "Salvar entrega"}
-        </Button>
-        {msg && (
-          <p role="status" className={cn("min-w-0 flex-1 text-sm font-bold", msg.tipo === "sucesso" ? "text-admin-success" : "text-admin-destructive")}>
-            {msg.texto}
+      {(pendente || msg) && (
+        <div className="sticky bottom-20 z-10 flex flex-wrap items-center gap-2 rounded-full bg-(--mv-grafite) p-2 pl-5 text-white shadow-lg max-sm:rounded-mv md:bottom-4">
+          <p role="status" className="min-w-0 flex-1 text-sm font-bold">
+            {msg?.texto ?? (atual !== salvo ? "Alterações não salvas" : "Falta localizar a loja")}
           </p>
-        )}
-      </div>
+          {pendente && (
+            <Button variant="aceitar" className="min-h-11" onClick={salvar} disabled={salvando}>
+              {salvando ? "Salvando..." : "Salvar entrega"}
+            </Button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

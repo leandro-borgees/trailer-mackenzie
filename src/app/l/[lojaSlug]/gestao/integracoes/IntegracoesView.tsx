@@ -28,69 +28,55 @@ function Selo({ texto, situacao }: { texto: string; situacao: Situacao }) {
   return <span className={cn("shrink-0 whitespace-nowrap rounded-[5px] px-2 py-1 text-xs font-bold", FUNDO_SITUACAO[situacao])}>{texto}</span>;
 }
 
-function CartaoCanal({
+function LinhaCanal({
   id,
   nome,
-  nomeLoja,
   contas,
   emPreparo,
   aberto,
   onAbrir,
-  hrefVinculos,
 }: {
   id: "ifood" | "99food" | "keeta";
   nome: string;
-  nomeLoja: string;
   contas: IntegracaoLoja[];
   /** canal que ainda não pode ser conectado nesta loja */
   emPreparo?: boolean;
   aberto: boolean;
   onAbrir: () => void;
-  hrefVinculos: string;
 }) {
   const ativas = contas.filter((c) => c.status !== "desconectada");
-  const conectada = contas.find((c) => c.status === "conectada");
   return (
-    <Panel className={cn("flex min-w-0 flex-col p-4", aberto && "border-acao ring-1 ring-acao")}>
-      <h2 className="sr-only">{nome}</h2>
-      <OrigemBadge origem={id} altura={24} />
-      <ul className="mt-2 flex-1 divide-y divide-admin-border">
+    <li className="flex flex-wrap items-center gap-3 py-4">
+      <h3 className="sr-only">{nome}</h3>
+      <span className="w-28 shrink-0">
+        <OrigemBadge origem={id} altura={24} />
+      </span>
+      <ul className="min-w-44 flex-1 space-y-2">
         {ativas.length === 0 && (
-          <li className="flex items-center justify-between gap-2 py-3">
-            <span className="min-w-0">
-              <span className="block truncate text-sm font-bold">{nomeLoja}</span>
-              {emPreparo && <span className="block text-xs text-admin-muted-foreground">Disponibilidade conforme integração</span>}
-            </span>
+          <li className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-sm text-admin-muted-foreground">{emPreparo ? "Disponibilidade conforme integração" : "Nenhuma conta ligada"}</span>
             <Selo {...(emPreparo ? { texto: "Em preparação", situacao: "concluido" as const } : { texto: "Não conectado", situacao: "concluido" as const })} />
           </li>
         )}
         {ativas.map((c) => (
-          <li key={c.id} className="space-y-1 py-3">
-            <div className="flex items-center justify-between gap-2">
+          <li key={c.id} className="space-y-0.5">
+            <span className="flex flex-wrap items-center justify-between gap-2">
               <span className="min-w-0 truncate text-sm font-bold">{c.nome_curto?.trim() || c.merchant_nome?.trim() || "Conta sem nome"}</span>
               <Selo {...estadoDaConta(c)} />
-            </div>
+            </span>
             {id === "ifood" && (
-              <p className="flex justify-between gap-2 text-xs text-admin-muted-foreground">
-                <span>Última sincronização</span>
-                <span suppressHydrationWarning>{haQuanto(c.ultimo_polling_em)}</span>
-              </p>
+              <span className="block text-xs text-admin-muted-foreground" suppressHydrationWarning>
+                Última sincronização {haQuanto(c.ultimo_polling_em)}
+              </span>
             )}
-            {c.ultimo_erro && <p className="break-words text-xs text-admin-destructive">{c.ultimo_erro}</p>}
+            {c.ultimo_erro && <span className="block break-words text-xs text-admin-destructive">{c.ultimo_erro}</span>}
           </li>
         ))}
       </ul>
-      <div className="mt-2 flex flex-wrap gap-2">
-        <Button variant="outline" onClick={onAbrir} aria-expanded={aberto} aria-controls={`canal-${id}`} className="min-h-11 md:min-h-9">
-          {emPreparo ? "Consultar disponibilidade" : ativas.length ? "Gerenciar conta" : "Conectar"}
-        </Button>
-        {conectada && (
-          <Button variant="outline" asChild className="min-h-11 md:min-h-9">
-            <Link href={`${hrefVinculos}?conta=${conectada.id}`}>Vínculos de produtos</Link>
-          </Button>
-        )}
-      </div>
-    </Panel>
+      <Button variant={ativas.length || emPreparo ? "outline" : "aceitar"} onClick={onAbrir} aria-expanded={aberto} aria-controls={`canal-${id}`} className="min-h-11 md:min-h-9">
+        {emPreparo ? "Consultar disponibilidade" : ativas.length ? "Gerenciar conta" : "Conectar"}
+      </Button>
+    </li>
   );
 }
 
@@ -118,6 +104,7 @@ export function IntegracoesView({
   const { lojaSlug } = useParams<{ lojaSlug: string }>();
 
   const [canal, setCanal] = useState<Canal | null>(null);
+  const [copiado, setCopiado] = useState(false);
   const detalhe = useRef<HTMLDivElement>(null);
   const hrefVinculos = `/l/${lojaSlug}/gestao/integracoes/vinculos`;
   const abrir = (id: Canal) => {
@@ -141,26 +128,53 @@ export function IntegracoesView({
       <div className="space-y-4">
         <PageHeader title="Canais de venda" />
 
-        <div className="@container">
-          <div className="grid gap-4 @lg:grid-cols-2 @3xl:grid-cols-3">
+        <Panel className="p-4 sm:p-5">
+          <h2 className="text-lg font-bold text-titulo">Seus canais</h2>
+          <ul className="divide-y divide-admin-border">
+            {/* o site da própria loja é um canal como os outros */}
+            <li className="flex flex-wrap items-center gap-3 py-4">
+              <h3 className="sr-only">Site próprio</h3>
+              <span className="w-28 shrink-0">
+                <OrigemBadge origem="proprio" altura={24} />
+              </span>
+              <span className="min-w-44 flex-1">
+                <span className="block truncate text-sm font-bold">{nomeLoja}</span>
+                <span className="block text-xs text-admin-muted-foreground">Cardápio digital</span>
+              </span>
+              <Button variant="outline" asChild className="min-h-11 md:min-h-9">
+                <Link href={`/l/${lojaSlug}/cardapio`}>Abrir cardápio</Link>
+              </Button>
+            </li>
             {visiveis.map((c) => (
-              <CartaoCanal key={c.id} {...c} nomeLoja={nomeLoja} aberto={canal === c.id} onAbrir={() => abrir(c.id)} hrefVinculos={hrefVinculos} />
+              <LinhaCanal key={c.id} {...c} aberto={canal === c.id} onAbrir={() => abrir(c.id)} />
             ))}
-            {/* o site da própria loja é um canal como os outros: mesmo cartão, na mesma grade */}
-            <Panel className="flex min-w-0 flex-col p-4">
-              <h2 className="sr-only">Site próprio</h2>
-              <OrigemBadge origem="proprio" altura={24} className="self-start" />
-              <div className="mt-2 flex-1 py-3">
-                <p className="truncate text-sm font-bold">{nomeLoja}</p>
-                <p className="text-xs text-admin-muted-foreground">Cardápio digital</p>
-              </div>
-              <div className="mt-2">
-                <Button variant="outline" asChild className="min-h-11 md:min-h-9">
-                  <Link href={`/l/${lojaSlug}/cardapio`}>Abrir cardápio</Link>
-                </Button>
-              </div>
+          </ul>
+        </Panel>
+
+        <div className="grid items-start gap-4 md:grid-cols-2">
+          <Panel className="space-y-2 p-4 sm:p-5">
+            <h2 className="text-lg font-bold text-titulo">Link da loja</h2>
+            <p className="break-all text-sm font-bold">teifood.com.br/l/{lojaSlug}/cardapio</p>
+            <Button
+              variant="outline"
+              className="min-h-11 md:min-h-9"
+              onClick={async () => {
+                await navigator.clipboard.writeText(`${window.location.origin}/l/${lojaSlug}/cardapio`);
+                setCopiado(true);
+              }}
+            >
+              {copiado ? "Link copiado" : "Copiar link"}
+            </Button>
+          </Panel>
+          {visiveis.some((c) => c.contas.some((x) => x.status === "conectada")) && (
+            <Panel className="space-y-2 p-4 sm:p-5">
+              <h2 className="text-lg font-bold text-titulo">Vínculos de produtos</h2>
+              <p className="text-sm text-admin-muted-foreground">Liga os itens dos canais ao seu estoque.</p>
+              <Button variant="outline" asChild className="min-h-11 md:min-h-9">
+                <Link href={`${hrefVinculos}?conta=${visiveis.flatMap((c) => c.contas).find((x) => x.status === "conectada")!.id}`}>Gerenciar vínculos</Link>
+              </Button>
             </Panel>
-          </div>
+          )}
         </div>
 
         {/* os canais ficam montados: trocar não perde código de vínculo nem o que foi digitado */}
