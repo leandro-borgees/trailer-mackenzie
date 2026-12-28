@@ -64,6 +64,6 @@ Conta de teste do analista: só na `loja-teste`; a senha é você que digita no 
 - [ ] Os itens do WhatsApp aparecem como renovação: deixar.
 - [ ] Me pedir a lista final de permissões antes de clicar em enviar.
 - [ ] **Antes de enviar:** a tela mudou (publicada em 27/12, a pedido do dono). Regravar o vídeo e atualizar as instruções do analista.
-- [ ] Decidir se `pages_manage_ads` (anúncio para o WhatsApp) entra neste envio ou numa 2ª rodada.
+- [x] (27/12) Dono decidiu: `pages_manage_ads` (anúncio para o WhatsApp) fica para a 2ª rodada. Não incluir neste envio.
 - [ ] Conferir se o Instagram exige permissão além das 4 (não confirmado na documentação).
 - [ ] Depois de publicar, testar na `loja-teste` com anúncio pausado: botão de IA, um pedido vindo do anúncio até aparecer no painel, os números do painel contra o Gerenciador de Anúncios (inclusive se o dia da conta de anúncios bate com o da loja) e a criação com Pixel contra a Meta.
