@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { EmptyState, Panel } from "@/components/admin/mesaviva/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { estrelas, type AvaliacaoAdmin } from "@/lib/avaliacoes/tipos";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
@@ -11,7 +12,12 @@ export function Avaliacoes({ iniciais }: { iniciais: AvaliacaoAdmin[] | null }) 
   const [erro, setErro] = useState("");
 
   if (!iniciais) return <p className="text-sm">Avaliações indisponíveis por enquanto.</p>;
-  if (!lista.length) return <p className="text-sm">Nenhuma avaliação ainda. O cliente avalia na tela do pedido, depois de retirar ou receber.</p>;
+  if (!lista.length)
+    return (
+      <Panel>
+        <EmptyState illustration="clipboard" title="Nenhuma avaliação ainda" description="O cliente avalia na tela do pedido, depois de retirar ou receber." />
+      </Panel>
+    );
 
   const media = lista.reduce((s, a) => s + a.nota, 0) / lista.length;
 

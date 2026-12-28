@@ -191,7 +191,8 @@ export function HistoricoView({ nomeLoja, pedidos, contas = [] }: { nomeLoja: st
         />
 
         <div className="space-y-2">
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:flex lg:flex-wrap lg:items-center">
+          <div className="flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-center">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:flex lg:flex-1 lg:flex-wrap lg:items-center">
             <SearchBox placeholder="Buscar pedido ou cliente" value={busca} onChange={setBusca} className="col-span-full sm:w-full lg:w-auto lg:min-w-60 lg:flex-1" />
             <select aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value as "todos" | StatusPedido)} className={seletor}>
               <option value="todos">Todos os status</option>
@@ -224,6 +225,7 @@ export function HistoricoView({ nomeLoja, pedidos, contas = [] }: { nomeLoja: st
             <Button variant="outline" className="h-11 max-sm:w-full" aria-expanded={maisFiltros} onClick={() => setMaisFiltros(!maisFiltros)}>
               <SlidersHorizontal className="size-4" /> Mais filtros{filtrosExtras > 0 && ` (${filtrosExtras})`}
             </Button>
+          </div>
           </div>
           {maisFiltros && (
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:flex lg:flex-wrap lg:items-center">

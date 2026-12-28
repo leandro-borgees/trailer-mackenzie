@@ -13,9 +13,9 @@ import { getRecuperacao } from "@/lib/recuperacao/dados";
 import { getCashbackRegra } from "@/lib/fidelidade/cashback";
 
 // uma regra aberta por vez na tela; o selo mostra o que está salvo
-function Secao({ titulo, aberta, ligada, children }: { titulo: string; aberta?: boolean; ligada?: boolean; children: React.ReactNode }) {
+function Secao({ titulo, ligada, children }: { titulo: string; ligada?: boolean; children: React.ReactNode }) {
   return (
-    <details open={aberta} className="max-w-2xl rounded-2xl border border-admin-border bg-admin-card shadow-(--mv-sombra)">
+    <details className="max-w-2xl rounded-2xl border border-admin-border bg-admin-card shadow-(--mv-sombra)">
       <summary className="flex min-h-14 cursor-pointer items-center gap-3 px-4 text-base font-extrabold text-titulo md:px-5">
         <span className="min-w-0 flex-1">{titulo}</span>
         {ligada !== undefined && (
@@ -37,7 +37,7 @@ export default async function PaginaFidelidade({ params }: { params: Promise<{ l
     <AppShell lojaSlug={lojaSlug} nomeLoja={loja.nome}>
       <div className="space-y-6">
         <PageHeader title="Fidelidade" />
-        <Secao titulo="Cartão fidelidade" aberta ligada={!!dados?.regra.ativa}>
+        <Secao titulo="Cartão fidelidade" ligada={!!dados?.regra.ativa}>
           <Fidelidade lojaId={loja.id} dados={dados} />
         </Secao>
         <Secao titulo="Cashback" ligada={!!cashback?.ativa}>

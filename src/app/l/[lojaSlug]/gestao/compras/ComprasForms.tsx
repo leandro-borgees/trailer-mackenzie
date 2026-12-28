@@ -148,7 +148,7 @@ export function Compras({ lojaId, demo, itens, fornecedores, compras, hoje }: { 
       )}
       <Bloco titulo="Compras" detalhe="As 100 mais recentes.">
         {compras.length === 0 ? (
-          <Vazio>Nenhuma compra registrada.</Vazio>
+          <Vazio>Nenhuma compra registrada. A primeira é lançada no formulário acima.</Vazio>
         ) : (
           <ul className={listaCls}>
             {compras.map((c) => (
@@ -256,7 +256,7 @@ export function Fornecedores({ lojaId, demo, fornecedores }: { lojaId: string; d
       )}
       <Bloco titulo="Fornecedores">
         {achados.length === 0 ? (
-          <Vazio>{busca ? "Nenhum fornecedor com esse nome." : "Nenhum fornecedor cadastrado."}</Vazio>
+          <Vazio>{busca ? "Nenhum fornecedor com esse nome." : "Nenhum fornecedor cadastrado. Use “Novo fornecedor”."}</Vazio>
         ) : (
           <ul className={listaCls}>
             {achados.map((x) => {

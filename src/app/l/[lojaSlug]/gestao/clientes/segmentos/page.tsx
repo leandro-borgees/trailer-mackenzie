@@ -64,7 +64,7 @@ export default async function Segmentos({ params, searchParams }: { params: Prom
             )}
           </Bloco>
         )}
-        <Bloco titulo={`${SEGMENTOS[atual].rotulo} (${lista.length})`} detalhe={`Critério: ${SEGMENTOS[atual].criterio}. Toque em um cliente para ver o perfil.`}>
+        <Bloco titulo={`${SEGMENTOS[atual].rotulo} (${lista.length})`} detalhe={`Critério: ${SEGMENTOS[atual].criterio}. Abra um cliente para ver o perfil.`}>
           {lista.length === 0 ? (
             <Vazio>Ninguém neste grupo agora.</Vazio>
           ) : (

@@ -40,7 +40,7 @@ export function ListaAvisos({ lojaSlug }: { lojaSlug: string }) {
       </div>
     );
   if (!lista) return <p role="status" className="text-sm text-admin-muted-foreground">Carregando...</p>;
-  if (lista.length === 0) return <p className={cn(cartao, "p-5 text-sm font-bold")}>Tudo em ordem. Nenhum aviso agora.</p>;
+  if (lista.length === 0) return <p className={cn(cartao, "p-5 text-sm font-bold")}>Tudo em ordem. Nenhum aviso agora. <a href="../gestao" className="underline">Voltar ao Início</a></p>;
 
   return (
     <ul className={cn(cartao, "divide-y divide-admin-border px-4")}>

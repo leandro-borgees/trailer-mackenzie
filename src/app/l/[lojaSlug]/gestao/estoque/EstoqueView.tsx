@@ -309,7 +309,7 @@ export function EstoqueView({ lojaId, nomeLoja, dados, insumos }: { lojaId: stri
                 <>
                   {totalControlados === 0 && dados.produtos.length > 0 && (
                     <p className="pb-3 text-sm text-admin-muted-foreground lg:border-b lg:border-admin-border lg:px-4 lg:py-3">
-                      Nenhum produto com controle de estoque. Toque em “Ligar controle” e informe quantas unidades você tem.
+                      Nenhum produto com controle de estoque. Use “Ligar controle” e informe quantas unidades você tem.
                     </p>
                   )}
                   {lista.length === 0 && nadaEncontrado}

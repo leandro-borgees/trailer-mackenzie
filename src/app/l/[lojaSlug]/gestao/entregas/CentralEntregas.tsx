@@ -187,7 +187,7 @@ export function CentralEntregas({
           <h2 className="px-4 pt-4 pb-2 text-lg font-bold text-titulo">Entregas de agora ({visiveis.length})</h2>
           {visiveis.length === 0 ? (
             <div className="p-4 text-sm text-admin-muted-foreground">
-              {itens.length === 0 ? "Nenhuma entrega agora." : "Nada com esses filtros."}{" "}
+              {itens.length === 0 ? "Nenhuma entrega agora. Os pedidos de entrega aparecem aqui quando ficam prontos ou saem." : "Nada com esses filtros."}{" "}
               {itens.length > 0 && (
                 <button type="button" className="min-h-11 font-bold underline" onClick={() => (setCanal(""), setSituacao(""), setBusca(""))}>
                   Limpar filtros
@@ -257,7 +257,7 @@ export function CentralEntregas({
 
         <section aria-label="Mapa" className={cn("relative min-h-0 overflow-hidden rounded-mv border border-admin-border lg:block", aba === "mapa" ? "block" : "hidden")}>
           {pontos.length === 0 ? (
-            <p className="grid h-64 place-items-center p-6 text-center text-sm text-admin-muted-foreground lg:h-full">Nenhuma localização para mostrar. A lista continua valendo.</p>
+            <p className="grid h-40 place-items-center p-6 text-center text-sm text-admin-muted-foreground lg:h-full">Nenhuma localização para mostrar. A lista continua valendo.</p>
           ) : (
             <MapaCliente
               pontos={pontos}

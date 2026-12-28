@@ -27,6 +27,8 @@ import {
   Store,
   Users,
   UtensilsCrossed,
+  Settings,
+  Printer,
 } from "lucide-react";
 import { Button } from "@/components/ui/shadcn/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/shadcn/dialog";
@@ -208,7 +210,7 @@ const iniciais = (nome: string) =>
     .map((p) => p[0]!.toUpperCase())
     .join("");
 
-function MenuUsuario({ nomeAdmin, nomeLoja }: { nomeAdmin: string; nomeLoja: string }) {
+function MenuUsuario({ nomeAdmin, nomeLoja, lojaSlug }: { nomeAdmin: string; nomeLoja: string; lojaSlug: string }) {
   const sair = useSair();
   return (
     <DropdownMenu>
@@ -224,6 +226,16 @@ function MenuUsuario({ nomeAdmin, nomeLoja }: { nomeAdmin: string; nomeLoja: str
           <span className="block truncate text-sm text-admin-foreground">{nomeAdmin}</span>
           <span className="block truncate font-normal">{nomeLoja}</span>
         </DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <Link href={`/l/${lojaSlug}/gestao/loja`}><Settings /> Ajustes da loja</Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link href={`/l/${lojaSlug}/gestao/impressao`}><Printer /> Este aparelho</Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link href={`/l/${lojaSlug}/cardapio`}><Store /> Ver cardápio</Link>
+        </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={sair} className="text-admin-destructive">
           <LogOut /> Sair
@@ -529,7 +541,7 @@ export function AppShell({
             </button>
           )}
           {gestao && <Sexta lojaSlug={lojaSlug} />}
-          <MenuUsuario nomeAdmin={nomeAdmin} nomeLoja={nomeLoja} />
+          <MenuUsuario lojaSlug={lojaSlug} nomeAdmin={nomeAdmin} nomeLoja={nomeLoja} />
         </div>
       </header>
 
@@ -572,8 +584,8 @@ export function AppShell({
         {gestao && !gestao.recebePagamento && <AvisoPagamento lojaSlug={lojaSlug} />}
         <div
           className={cn(
-            // leitura e formulário ficam estreitos; operação e tabelas usam a tela
-            /\/gestao\/(compras|loja|pagamentos|fiscal|impressao|integracoes|whatsapp|marketing|anuncios|cardapio\/disponibilidade)(\/|$)/.test(pathname) ? "mx-auto max-w-[1180px]" : "mx-auto max-w-[1560px]",
+            // teto de largura em tudo que é leitura, lista ou formulário; só fila, produção e mapa usam a tela toda
+            /\/gestao\/(pedidos\/?$|producao|entregas)(\/|$)?/.test(pathname) ? "mx-auto max-w-[1560px]" : "mx-auto max-w-[1180px]",
           )}
         >
           {abas && <AbasArea abas={abas} pathname={pathname} />}

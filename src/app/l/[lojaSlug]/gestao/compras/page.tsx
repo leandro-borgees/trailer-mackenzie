@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { BaixarCsv } from "@/components/admin/visoes/BaixarCsv";
 import { notFound } from "next/navigation";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
@@ -56,7 +57,9 @@ export default async function PaginaCompras({ params, searchParams }: { params: 
               detalhe={`Pelo consumo dos últimos 15 dias, mais ${FOLGA_DIAS} dias de folga. Nada é pedido sozinho.`}
             >
               {comprar.length === 0 ? (
-                <Vazio>Nada para repor agora.</Vazio>
+                <Vazio>
+                  Nada para repor agora. <Link href={`/l/${lojaSlug}/gestao/estoque`} className="font-bold underline">Ver o estoque</Link>
+                </Vazio>
               ) : (
                 <ul className={listaCls}>
                   {comprar.map((r) => (

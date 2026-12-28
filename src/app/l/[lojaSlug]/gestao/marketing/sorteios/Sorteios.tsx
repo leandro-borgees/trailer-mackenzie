@@ -180,7 +180,7 @@ export function Sorteios({ lojaSlug, nomeLoja, iniciais, inicio: inicioPadrao, f
       {aviso && <p role="alert" className="text-sm font-bold text-sit-erro">{aviso}</p>}
 
       {lista.length === 0 ? (
-        <EmptyState illustration="receipt" title="Nenhum sorteio ainda" />
+        <EmptyState illustration="receipt" title="Nenhum sorteio ainda" description="Crie o primeiro em “Novo sorteio”: entram os clientes que compraram no período." />
       ) : (
         <div className="space-y-3">
           {lista.map((s) => (

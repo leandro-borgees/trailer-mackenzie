@@ -279,6 +279,13 @@ export function ClientesView({
                   opcoes={[{ valor: "todas", rotulo: "Todas as origens" }, { valor: "proprio", rotulo: nomeOrigem("proprio"), origem: "proprio" }, ...origens.map((o) => ({ valor: o, rotulo: nomeOrigem(o), origem: o }))]}
                 />
               )}
+              <select aria-label="Situação do cliente" className={cn(fieldClass, "h-11 sm:w-44")} value={filter} onChange={(e) => setFilter(e.target.value)}>
+                {(["Todos", "Ativo", "Novo", "Inativo", "Cadastrado"] as const).map((s) => (
+                  <option key={s} value={s}>
+                    {s} ({s === "Todos" ? linhas.length : conta(s)})
+                  </option>
+                ))}
+              </select>
               <select aria-label="Ordenar clientes" className={cn(fieldClass, "h-11 sm:w-52")} value={ordem} onChange={(e) => setOrdem(e.target.value as typeof ordem)}>
                 <option value="recente">Compra mais recente</option>
                 <option value="gasto">Maior gasto</option>
@@ -298,22 +305,6 @@ export function ClientesView({
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-          </div>
-          <div className="-mx-3 flex gap-2 overflow-x-auto px-3 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
-            {(["Todos", "Ativo", "Novo", "Inativo", "Cadastrado"] as const).map((s) => (
-              <button
-                key={s}
-                type="button"
-                aria-pressed={filter === s}
-                onClick={() => setFilter(s)}
-                className={cn(
-                  "h-11 shrink-0 whitespace-nowrap rounded-lg border px-3 text-sm font-bold md:h-9",
-                  filter === s ? "border-botao bg-destaque-suave text-navy" : "border-admin-border bg-admin-card hover:bg-admin-muted",
-                )}
-              >
-                {s} <span className="tabular-nums">({s === "Todos" ? linhas.length : conta(s)})</span>
-              </button>
-            ))}
           </div>
         </div>
 

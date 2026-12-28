@@ -100,6 +100,8 @@ function Selo({ cor, children }: { cor: string; children: ReactNode }) {
 
 // tabela no computador (lg); abaixo disso cada produto vira um cartão com o rótulo de cada campo
 const COLUNAS = "lg:grid lg:grid-cols-[minmax(0,1fr)_6.5rem_10rem_5.5rem_2.75rem] xl:grid-cols-[minmax(0,1fr)_8rem_12rem_6rem_2.75rem] lg:items-center lg:gap-3 lg:px-4";
+// sem nenhum selo pra mostrar, a coluna Status não aparece
+const COLUNAS_SEM_STATUS = "lg:grid lg:grid-cols-[minmax(0,1fr)_6.5rem_5.5rem_2.75rem] xl:grid-cols-[minmax(0,1fr)_8rem_6rem_2.75rem] lg:items-center lg:gap-3 lg:px-4";
 const CELULA = "flex min-w-0 items-center justify-between gap-3 py-1.5 lg:block lg:py-0";
 
 function Rotulo({ children }: { children: string }) {
@@ -316,7 +318,6 @@ export function AdminCardapioView({
   const [situacao, setSituacao] = useState<FiltroSituacao>("todos");
   const inputArquivoRef = useRef<HTMLInputElement>(null);
   const [avisarClientes, setAvisarClientes] = useState(false);
-  const filtrosRef = useRef<HTMLDivElement>(null);
 
   const preview = useMemo(() => (imagemArquivo ? URL.createObjectURL(imagemArquivo) : null), [imagemArquivo]);
   useEffect(() => {
@@ -539,13 +540,18 @@ export function AdminCardapioView({
   const atual = editando ? (produtos.find((p) => p.id === editando.id) ?? editando) : null;
   const usaFicha = !!editando && !!insumos?.produtos.some((p) => p.id === editando.id && p.modo === "ficha");
 
+  const temStatus = visiveis.some(
+    (p) => p.rascunho || faltaIngrediente.has(p.id) || emPromocao(p) || ifood?.vinculados.includes(p.id) || (estoque?.disponivel && estoquePorId.get(p.id)?.ativo),
+  );
+  const colunas = temStatus ? COLUNAS : COLUNAS_SEM_STATUS;
+
   function linha(p: Produto) {
     const e = estoque?.disponivel ? estoquePorId.get(p.id) : undefined;
     const pausado = !p.disponivel_hoje && !p.rascunho;
     const Principal = onEditar ? "button" : "div";
     const semIngrediente = faltaIngrediente.has(p.id) && !p.rascunho;
     return (
-      <li key={p.id} className={cn("relative rounded-mv border border-admin-border bg-admin-card px-3 py-2 lg:rounded-none lg:border-0 lg:border-t lg:py-2.5", COLUNAS)}>
+      <li key={p.id} className={cn("relative rounded-mv border border-admin-border bg-admin-card px-3 py-2 lg:rounded-none lg:border-0 lg:border-t lg:py-2.5", colunas)}>
         <Principal
           {...(onEditar ? { type: "button" as const, onClick: () => iniciarEdicao(p) } : {})}
           className={cn("flex min-h-14 w-full min-w-0 items-center gap-3 rounded-lg pr-11 text-left max-lg:mb-1 max-lg:border-b max-lg:border-admin-border max-lg:pb-2 lg:pr-0", onEditar && "hover:bg-admin-muted/60")}
@@ -581,7 +587,7 @@ export function AdminCardapioView({
               : formatMoney(precoBase(p))}
           </span>
         </div>
-        <div className={cn(CELULA, "max-lg:has-[>div:empty]:hidden")}>
+        <div className={cn(CELULA, "max-lg:has-[>div:empty]:hidden", !temStatus && "hidden lg:hidden")}>
           <span className="lg:hidden"><Rotulo>Status</Rotulo></span>
           <div className="flex min-w-0 flex-wrap items-center justify-end gap-1 lg:justify-start">
             {p.rascunho ? <Selo cor={FUNDO_SITUACAO.pendente}><ChannelLogo origem="ifood" altura={14} />Rascunho do iFood</Selo> : semIngrediente ? <Selo cor={FUNDO_SITUACAO.erro}>Sem ingrediente</Selo> : null}
@@ -700,11 +706,11 @@ export function AdminCardapioView({
 
         {produtos.length === 0 ? (
           <Panel>
-            <EmptyState illustration="menu" title="Monte seu primeiro cardápio" description='Toque em "Cadastrar produto" pra adicionar o primeiro.' action={<Button variant="outline" className="h-11" onClick={abrirCadastro}><Plus /> Cadastrar produto</Button>} />
+            <EmptyState illustration="menu" title="Monte seu primeiro cardápio" description='Use "Cadastrar produto" pra adicionar o primeiro.' action={<Button variant="outline" className="h-11" onClick={abrirCadastro}><Plus /> Cadastrar produto</Button>} />
           </Panel>
         ) : (
           <>
-            <div ref={filtrosRef} className="flex scroll-mt-24 flex-col gap-2.5">
+            <div className="flex flex-col gap-2.5">
               <SearchBox placeholder="Buscar produto" value={busca} onChange={setBusca} className="sm:max-w-[560px]" />
               <Chips
                 rotulo="Filtrar o cardápio"
@@ -716,7 +722,7 @@ export function AdminCardapioView({
                 }}
                 itens={[
                   { valor: "c:Todas", rotulo: "Todos" },
-                  ...[...todasCategorias, ...(contagemCategorias.has("Sem categoria") ? ["Sem categoria"] : [])].map((c) => ({ valor: `c:${c}`, rotulo: c })),
+                  ...[...todasCategorias.filter((c) => contagemCategorias.has(c) || c === filtroCategoria), ...(contagemCategorias.has("Sem categoria") ? ["Sem categoria"] : [])].map((c) => ({ valor: `c:${c}`, rotulo: c })),
                   ...(
                     [
                       { valor: "pausados", rotulo: "Pausados" },
@@ -737,10 +743,10 @@ export function AdminCardapioView({
                 <EmptyState illustration="menu" title="Nada encontrado" />
               ) : (
                 <>
-                  <div aria-hidden className={cn("hidden rounded-t-lg bg-admin-muted py-3 text-xs font-bold uppercase tracking-wide text-admin-muted-foreground", COLUNAS)}>
+                  <div aria-hidden className={cn("hidden rounded-t-lg bg-admin-muted py-3 text-xs font-bold uppercase tracking-wide text-admin-muted-foreground", colunas)}>
                     <span>Produto</span>
                     <span>Preço</span>
-                    <span>Status</span>
+                    {temStatus && <span>Status</span>}
                     <span>Disponível</span>
                   </div>
                   {porCategoria.map(([nomeCategoria, lista]) => {
@@ -764,29 +770,6 @@ export function AdminCardapioView({
               )}
             </Panel>
 
-            <Panel className="p-4">
-              <h2 className="mb-1 text-lg font-extrabold text-admin-foreground">Categorias</h2>
-              <nav aria-label="Categorias" className="divide-y divide-admin-border">
-                {["Todas", ...todasCategorias.filter((c) => contagemCategorias.has(c) || c === filtroCategoria), ...(contagemCategorias.has("Sem categoria") ? ["Sem categoria"] : [])].map((c) => {
-                  const total = c === "Todas" ? produtos.length : (contagemCategorias.get(c) ?? 0);
-                  return (
-                    <button
-                      key={c}
-                      type="button"
-                      aria-pressed={filtroCategoria === c}
-                      onClick={() => {
-                        setFiltroCategoria(c);
-                        filtrosRef.current?.scrollIntoView({ block: "start" });
-                      }}
-                      className={cn("flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-2 text-left text-sm", filtroCategoria === c ? "bg-acao-suave text-acao" : "text-admin-foreground hover:bg-admin-muted")}
-                    >
-                      <span className="min-w-0 truncate font-bold">{c === "Todas" ? "Todas as categorias" : c}</span>
-                      <span className="flex-none tabular-nums">{total} {total === 1 ? "produto" : "produtos"}</span>
-                    </button>
-                  );
-                })}
-              </nav>
-            </Panel>
           </>
         )}
       </div>

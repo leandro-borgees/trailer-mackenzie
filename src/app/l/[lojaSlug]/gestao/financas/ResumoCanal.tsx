@@ -57,7 +57,7 @@ export function ResumoCanal({ resumo }: { resumo: ResumoCanais }) {
   const totalBruto = grupos.reduce((s, g) => s + g.brutoCentavos, 0);
   return (
     <Panel className="min-w-0">
-      <PanelHeader title="Vendas por canal" description={`Todos os canais, de ${dataBR(resumo.de)} a ${dataBR(resumo.ate)}, pela data da venda (fuso ${resumo.fuso}). Toque num canal para ver desconto, frete e ajustes.`} />
+      <PanelHeader title="Vendas por canal" description={`Todos os canais, de ${dataBR(resumo.de)} a ${dataBR(resumo.ate)}, pela data da venda (fuso ${resumo.fuso}). Abra um canal para ver desconto, frete e ajustes.`} />
       <div className="space-y-3 p-4 pt-3">
         {(resumo.contas?.length ?? 0) > 1 && (
           <label className="flex items-center gap-2 text-sm">

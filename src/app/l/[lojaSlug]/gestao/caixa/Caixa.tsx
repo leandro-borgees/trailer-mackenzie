@@ -242,7 +242,7 @@ function Vender({ lojaId, lojaSlug, nomeLoja, d, produtos, ocupado, executar, se
 
       <Panel id="venda-atual" className="scroll-mt-20 space-y-3 p-4">
         <h2 className="text-base font-extrabold text-titulo">Venda atual</h2>
-        {itens.length === 0 && <p className="text-sm text-admin-muted-foreground">Toque num produto para começar.</p>}
+        {itens.length === 0 && <p className="text-sm text-admin-muted-foreground">Escolha um produto para começar.</p>}
         {itens.map((l) => (
           <div key={l.chave} className="space-y-1">
           <div className="flex items-center gap-2 text-sm">
@@ -561,8 +561,10 @@ function Gaveta({ lojaId, d, gaveta, ocupado, executar }: Comum & { gaveta: numb
           {!d.sessao ? (
             <Panel className="space-y-3 p-4 sm:p-5">
               <h2 className="text-lg font-bold text-titulo">Abrir o caixa</h2>
-              <label className="block text-sm font-bold">Dinheiro na gaveta agora (R$)<input inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} className={`${campo} lg:max-w-[560px]`} /></label>
-              <Button className="min-h-11" disabled={ocupado || !valor.trim()} onClick={abrir}>Abrir caixa</Button>
+              <div className="flex flex-wrap items-end gap-3">
+                <label className="min-w-52 flex-1 text-sm font-bold">Dinheiro na gaveta agora (R$)<input inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} className={campo} /></label>
+                <Button className="min-h-11 max-sm:w-full" disabled={ocupado || !valor.trim()} onClick={abrir}>Abrir caixa</Button>
+              </div>
             </Panel>
           ) : (
             <Panel className="p-4 sm:p-5">

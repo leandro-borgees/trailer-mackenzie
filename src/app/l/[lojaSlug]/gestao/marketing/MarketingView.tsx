@@ -296,7 +296,7 @@ export function MarketingView({
               <p className="mt-1 text-xs text-admin-muted-foreground">
                 {tipoLabel[m.tipo]} · {publicoLabel[m.publico]}
               </p>
-              <p className="mb-4 mt-2 line-clamp-3 text-sm text-admin-muted-foreground">{m.texto}</p>
+              <p className="mb-4 mt-2 text-sm text-admin-muted-foreground">{m.texto}</p>
               <Button variant="outline" className="mt-auto h-11" aria-label={`Usar modelo ${m.titulo}`} onClick={() => novaComModelo(m)}>
                 Usar modelo
               </Button>

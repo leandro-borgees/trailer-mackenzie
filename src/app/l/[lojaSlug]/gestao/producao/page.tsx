@@ -59,7 +59,9 @@ export default async function Producao({ params, searchParams }: { params: Promi
       {/* a fila é o que a cozinha olha: um cartão por pedido, na ordem de saída */}
       {preparo.length === 0 ? (
         <Bloco titulo="Ordem de saída">
-          <Vazio>Fila de preparo vazia.</Vazio>
+          <Vazio>
+            Fila de preparo vazia. <Link href={base} className="font-bold underline">Ver os pedidos</Link>
+          </Vazio>
         </Bloco>
       ) : (
         <ul aria-label="Ordem de saída" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
