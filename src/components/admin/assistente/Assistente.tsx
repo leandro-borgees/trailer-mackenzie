@@ -252,7 +252,7 @@ export function Assistente({ lojaSlug, comAudio }: { lojaSlug: string; comAudio:
                 </div>
               ))}
               {item.cartoes?.map((c) => (
-                <div key={c.token} className={cn("rounded-xl border border-admin-border p-3 text-sm", c.estado === "cancelado" && "opacity-60")}>
+                <div key={c.token} className={cn("rounded-2xl border border-admin-border bg-admin-card p-3.5 text-sm shadow-(--mv-sombra)", c.estado === "cancelado" && "opacity-60")}>
                   <p className="font-extrabold">{c.titulo}</p>
                   <ul className="mt-1 space-y-0.5 break-words">
                     {c.linhas.map((l, j) => (
@@ -261,11 +261,11 @@ export function Assistente({ lojaSlug, comAudio }: { lojaSlug: string; comAudio:
                   </ul>
                   {(c.estado === "pendente" || c.estado === "gravando") && (
                     <div className="mt-3 flex gap-2">
-                      <button type="button" disabled={c.estado === "gravando"} onClick={() => confirmar(c.token)} className="flex h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-admin-primary font-(family-name:--font-marca) font-semibold text-admin-primary-foreground disabled:opacity-60">
+                      <button type="button" disabled={c.estado === "gravando"} onClick={() => confirmar(c.token)} className="flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-mostarda font-(family-name:--font-marca) font-semibold text-navy disabled:opacity-60">
                         {c.estado === "gravando" && <Loader2 className="size-4 animate-spin" />}
                         Confirmar
                       </button>
-                      <button type="button" disabled={c.estado === "gravando"} onClick={() => atualizarCartao(c.token, { estado: "cancelado" })} className="h-11 flex-1 rounded-lg border border-admin-border font-(family-name:--font-marca) font-semibold disabled:opacity-60">
+                      <button type="button" disabled={c.estado === "gravando"} onClick={() => atualizarCartao(c.token, { estado: "cancelado" })} className="h-11 flex-1 rounded-full border border-admin-border bg-admin-card font-(family-name:--font-marca) font-semibold disabled:opacity-60">
                         Cancelar
                       </button>
                     </div>

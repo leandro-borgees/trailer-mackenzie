@@ -51,9 +51,7 @@ export default function EsqueciSenhaLojista() {
       <main className="flex items-center justify-center px-4 py-8">
         <div className="w-full max-w-[430px]">
           <h1 className="text-3xl font-extrabold tracking-tight">{enviado ? "Confira sua caixa de entrada" : "Recuperar acesso"}</h1>
-          <p className="mt-2 text-admin-muted-foreground">
-            {enviado ? "Se houver uma conta com esse contato, enviamos um link para criar uma nova senha." : "Enviamos um link para você criar outra senha."}
-          </p>
+          {enviado && <p className="mt-2 text-admin-muted-foreground">Se houver uma conta com esse contato, enviamos um link para criar uma nova senha.</p>}
           <div className="mv-cartao-conta mt-5 rounded-2xl border border-admin-border bg-admin-card p-6 shadow-(--mv-sombra) sm:p-7">
             {enviado ? (
               <p role="status" className="flex items-center gap-3 text-sm font-bold">

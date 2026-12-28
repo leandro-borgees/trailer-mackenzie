@@ -3,6 +3,7 @@
 // lateral, pela barra inferior do celular, pela busca Ctrl+K e pelas abas do topo.
 import {
   BarChart3,
+  Bell,
   Bike,
   Boxes,
   Calculator,
@@ -72,6 +73,7 @@ export function gruposNav(lojaSlug: string): AdminNavGroup[] {
         um("/producao", "Produção", ChefHat),
         um("/entregas", "Entregas", Bike),
         um("/caixa", "Caixa", Wallet),
+        um("/avisos", "Avisos", Bell),
       ],
     },
     {

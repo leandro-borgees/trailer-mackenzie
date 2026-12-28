@@ -166,7 +166,11 @@ const cartaoEditor = "rounded-2xl border border-admin-border p-4";
 
 /** Só leitura: onde o produto está à venda hoje. `ifood` null = sem iFood na loja. */
 function OndeVende({ cardapio, ifood }: { cardapio: boolean; ifood: boolean | null }) {
-  const linhas = [{ nome: "Cardápio digital", ligado: cardapio }, ...(ifood === null ? [] : [{ nome: "iFood", ligado: ifood }])];
+  // do iFood só sabemos se o produto foi enviado; pausa e preço de lá não ficam aqui
+  const linhas = [
+    { nome: "Cardápio digital", ligado: cardapio, estado: cardapio ? "À venda" : "Fora" },
+    ...(ifood === null ? [] : [{ nome: "iFood", ligado: ifood, estado: ifood ? "No iFood" : "Ainda não enviado" }]),
+  ];
   return (
     <section className={cartaoEditor}>
       <h3 className="text-base font-extrabold">Onde vende</h3>
@@ -174,7 +178,7 @@ function OndeVende({ cardapio, ifood }: { cardapio: boolean; ifood: boolean | nu
         {linhas.map((l) => (
           <li key={l.nome} className="flex min-h-11 items-center justify-between gap-3 text-sm font-bold">
             {l.nome}
-            <Selo cor={l.ligado ? FUNDO_SITUACAO.pronto : FUNDO_SITUACAO.concluido}>{l.ligado ? "À venda" : "Fora"}</Selo>
+            <Selo cor={l.ligado ? FUNDO_SITUACAO.pronto : FUNDO_SITUACAO.concluido}>{l.estado}</Selo>
           </li>
         ))}
       </ul>
@@ -183,7 +187,7 @@ function OndeVende({ cardapio, ifood }: { cardapio: boolean; ifood: boolean | nu
 }
 
 /** Custo da ficha técnica base e margem sobre o preço digitado. Custo ausente nunca vira zero. */
-function CustoMargem({ dados, produtoId, preco, onVerFicha }: { dados: DadosInsumos; produtoId: string; preco: number | null; onVerFicha: () => void }) {
+function CustoMargem({ dados, produtoId, preco, emOferta, onVerFicha }: { dados: DadosInsumos; produtoId: string; preco: number | null; emOferta: boolean; onVerFicha: () => void }) {
   const linhas = linhasDoTamanho(dados.produtos.find((p) => p.id === produtoId)?.linhas ?? [], null);
   const custo = custoDaFicha(linhas, new Map(dados.ingredientes.map((i) => [i.id, i])));
   const completo = linhas.length > 0 && custo.semCusto.length === 0;
@@ -198,7 +202,7 @@ function CustoMargem({ dados, produtoId, preco, onVerFicha }: { dados: DadosInsu
         </div>
         {margem !== null && (
           <div className="flex min-h-11 items-center justify-between gap-3">
-            <dt className="font-bold">Margem antes de taxas e entrega</dt>
+            <dt className="font-bold">{emOferta ? "Margem no preço normal" : "Margem antes de taxas e entrega"}</dt>
             <dd className={cn("font-extrabold tabular-nums", margem < 0 && "text-admin-destructive")}>{margem}%</dd>
           </div>
         )}
@@ -910,6 +914,7 @@ export function AdminCardapioView({
                       dados={insumos}
                       produtoId={atual.id}
                       preco={editando.tamanhos.length === 0 ? Number(editPreco) : null}
+                      emOferta={emPromocao(editando)}
                       onVerFicha={() => {
                         setAba("estoque");
                         setSubEstoque("Ficha técnica");
