@@ -649,3 +649,6 @@ span.mv-troca { display: inline-block; }
   }
 }
 @keyframes tf-acender { from { color: color-mix(in srgb, var(--mv-titulo) 60%, var(--mv-coluna)); } to { color: var(--mv-titulo); } }
+
+/* preço, total, tempo e contador: o dígito não pula quando o valor muda */
+.admin-theme, .tema-cliente { font-variant-numeric: tabular-nums; }
