@@ -28,7 +28,8 @@ export const conjunto = (a: Anuncio, campanhaId: string, agora = Date.now()) => 
   optimization_goal: BUSCA[a.objetivo],
   ...(a.objetivo === "pedidos" && { promoted_object: { pixel_id: a.pixelId, custom_event_type: "PURCHASE" } }),
   bid_strategy: "LOWEST_COST_WITHOUT_CAP",
-  ...(a.objetivo === "whatsapp" && { promoted_object: { page_id: a.paginaId } }),
+  // no alcance a própria documentação da Meta manda a Página
+  ...((a.objetivo === "whatsapp" || a.objetivo === "conhecer") && { promoted_object: { page_id: a.paginaId } }),
   ...(a.objetivo !== "conhecer" && { destination_type: a.objetivo === "whatsapp" ? "WHATSAPP" : "WEBSITE" }),
   targeting: { ...publico(a, a), ...posicionamentos(a.canais, a.formatos) },
 });

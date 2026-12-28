@@ -56,6 +56,7 @@ export function erroNoPasso(r: Rascunho): { passo: number; texto: string } | nul
   if (!entre(r.raioKm, LIMITES.raioMin, LIMITES.raioMax)) return em(1, `A distância vai de ${LIMITES.raioMin} a ${LIMITES.raioMax} km.`);
   if (!entre(r.idadeMin, LIMITES.idadeMin, LIMITES.idadeMax) || !entre(r.idadeMax, r.idadeMin, LIMITES.idadeMax)) return em(1, `A idade vai de ${LIMITES.idadeMin} a ${LIMITES.idadeMax}.`);
   if (!(r.genero in GENEROS)) return em(1, "Escolha quem vai ver.");
+  if (r.divulga === "cupom" && !r.cupomId) return em(2, "Escolha o cupom.");
   if (r.midia === "video" && !r.videoId) return em(2, "Envie o vídeo do anúncio.");
   if (!r.imagem) return em(2, "Escolha a foto do anúncio.");
   if (!r.texto.trim() || r.texto.length > 500) return em(2, "Escreva o texto do anúncio (até 500 letras).");
@@ -78,6 +79,15 @@ export interface Aviso {
 }
 
 const PROMESSA = /gr[aá]tis|desconto|promo[cç][aã]o|\d\s*%|\boff\b|brinde/i;
+
+/** Ponto de partida de cada cartão da primeira tela. */
+export const MODELOS_PADRAO = {
+  produto: { divulga: "produto", objetivo: "visitas", dias: 5, total: 50 },
+  promocao: { divulga: "promocao", objetivo: "visitas", dias: 5, total: 50 },
+  cupom: { divulga: "cupom", objetivo: "visitas", dias: 7, total: 70 },
+  loja: { divulga: "loja", objetivo: "conhecer", dias: 7, total: 70 },
+  whatsapp: { divulga: "produto", objetivo: "whatsapp", dias: 5, total: 50 },
+} satisfies Record<string, Partial<Rascunho>>;
 
 /** O que costuma dar errado, visto antes de gastar. */
 export function avisos(r: Rascunho, c: { agora?: number; raioEntrega?: number | null; ofertaFim?: string | null; codigo?: string }): Aviso[] {
@@ -137,6 +147,7 @@ export type Situacao = keyof typeof SITUACOES;
 export function situacao({ campanha, anuncio, fim }: { campanha: string; anuncio?: string; fim?: string }, agora = Date.now()): Situacao {
   if (anuncio === "DISAPPROVED") return "reprovada";
   if (campanha === "WITH_ISSUES" || anuncio === "WITH_ISSUES") return "problema";
+  if (campanha === "IN_PROCESS") return "analise";
   if (campanha !== "ACTIVE") return "pausada";
   if (fim && Date.parse(fim) <= agora) return "encerrada";
   if (anuncio === "PENDING_REVIEW" || anuncio === "IN_PROCESS") return "analise";

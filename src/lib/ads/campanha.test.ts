@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aplicarSugestao, avisos, dicas, erroNoPasso, posicionamentos, publico, RASCUNHO, situacao, totalDaCampanha, validarRascunho } from "./campanha";
+import { MODELOS_PADRAO, aplicarSugestao, avisos, dicas, erroNoPasso, posicionamentos, publico, RASCUNHO, situacao, totalDaCampanha, validarRascunho } from "./campanha";
 
 const bom = { ...RASCUNHO, nome: "Sexta", texto: "Peça agora", imagem: "https://x.co/a.jpg" };
 
@@ -56,6 +56,7 @@ describe("situação na Meta", () => {
     expect(s("ACTIVE", "ACTIVE", "2026-12-01T00:00:00Z")).toBe("encerrada");
     expect(s("WITH_ISSUES", "ACTIVE")).toBe("problema");
     expect(s("PAUSED", "CAMPAIGN_PAUSED")).toBe("pausada");
+    expect(s("IN_PROCESS")).toBe("analise");
   });
 });
 
@@ -107,6 +108,15 @@ describe("erros por passo", () => {
   it("só Stories no Facebook a Meta recusa", () => {
     expect(erroNoPasso({ ...bom, canais: "facebook", formatos: ["stories"] })?.passo).toBe(3);
     expect(erroNoPasso({ ...bom, canais: "ambos", formatos: ["stories"] })).toBeNull();
+  });
+});
+
+describe("modelos e cupom", () => {
+  it("nenhum modelo começa já com alerta de verba", () => {
+    for (const m of Object.values(MODELOS_PADRAO)) expect(avisos({ ...bom, ...m }, {})).toEqual([]);
+  });
+  it("cupom sem escolher para no passo do anúncio", () => {
+    expect(erroNoPasso({ ...bom, divulga: "cupom", cupomId: "" })?.passo).toBe(2);
   });
 });
 

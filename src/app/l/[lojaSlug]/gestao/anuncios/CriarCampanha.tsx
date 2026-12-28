@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/shadcn/button";
 import { Input } from "@/components/ui/shadcn/input";
 import { Label } from "@/components/ui/shadcn/label";
 import { Textarea } from "@/components/ui/shadcn/textarea";
-import { avisos, CANAIS, DIVULGA, erroNoPasso, FORMATOS, GENEROS, LIMITES, OBJETIVOS, RASCUNHO, type Canal, type Formato, type Interesse, type Objetivo, type Rascunho } from "@/lib/ads/campanha";
+import { avisos, CANAIS, DIVULGA, erroNoPasso, FORMATOS, GENEROS, LIMITES, MODELOS_PADRAO, OBJETIVOS, RASCUNHO, type Canal, type Formato, type Interesse, type Objetivo, type Rascunho } from "@/lib/ads/campanha";
 import { textoDoCupom } from "@/lib/fidelidade/calculo";
 import { formatMoney } from "@/lib/format";
 import { capaDoVideo, enviarArquivo, enviarFoto, fotoAceita, MB_MAXIMO } from "./arquivos";
@@ -105,7 +105,7 @@ export function CriarCampanha({ lojaId, lojaSlug, nomeLoja, loja, onFechar, onCr
         return { ...novo, imagem: fotoPropria || novo.midia === "video" ? novo.imagem : fotoDe(novo) || novo.imagem };
       });
       await conferirInstagram();
-      setPasso(2);
+      setPasso(1);
     });
 
   const cupom = loja.cupons.find((c) => c.id === r.cupomId);
@@ -186,21 +186,22 @@ export function CriarCampanha({ lojaId, lojaSlug, nomeLoja, loja, onFechar, onCr
   const ocupado = fazendo !== null;
 
   const comecar = (m: Partial<Rascunho>) => {
-    setFotoPropria(false);
     setR((antes) => {
       const novo = { ...antes, ...m };
-      return { ...novo, imagem: fotoDe(novo) };
+      return { ...novo, imagem: fotoPropria ? antes.imagem : fotoDe(novo) };
     });
     setErro(null);
-    setPasso(2);
+    setPasso(1);
   };
   const primeiroComFoto = loja.produtos.find((p) => p.imagem_url);
+  // só um cupom que combina com o cartão vem escolhido
+  const cupomDeEntrada = loja.cupons.find((c) => c.so_primeira_compra || c.tipo === "frete");
   const MODELOS = [
-    { nome: "Vender um produto", icone: Utensils, foto: primeiroComFoto?.imagem_url, abre: () => comecar({ divulga: "produto", produtoId: "", objetivo: "visitas", dias: 5, total: 50 }) },
-    { nome: "Divulgar uma promoção", icone: Percent, foto: fotoDaPromocao(loja.promocoes[0]?.id ?? ""), falta: loja.promocoes.length ? null : { texto: "Criar promoção", href: "promocoes" }, abre: () => comecar({ divulga: "promocao", promocaoId: loja.promocoes[0]?.id ?? "", objetivo: "visitas", dias: 5, total: 50 }) },
-    { nome: "Frete grátis ou primeira compra", icone: Ticket, foto: loja.fotosDaLoja[0], falta: loja.cupons.length ? null : { texto: "Criar cupom", href: "marketing/fidelidade" }, abre: () => comecar({ divulga: "cupom", cupomId: (loja.cupons.find((c) => c.so_primeira_compra || c.tipo === "frete") ?? loja.cupons[0])?.id ?? "", objetivo: "visitas", dias: 7, total: 70 }) },
-    { nome: "Divulgar a loja", icone: Store, foto: loja.fotosDaLoja[0], abre: () => comecar({ divulga: "loja", objetivo: "conhecer", dias: 7, total: 50 }) },
-    { nome: "Pedidos no WhatsApp", icone: MessageCircle, falta: loja.whatsapp ? null : { texto: "Aguarda a liberação da Meta" }, abre: () => comecar({ divulga: "produto", objetivo: "whatsapp", dias: 5, total: 50 }) },
+    { nome: "Vender um produto", icone: Utensils, foto: primeiroComFoto?.imagem_url, abre: () => comecar({ ...MODELOS_PADRAO.produto, produtoId: "" }) },
+    { nome: "Divulgar uma promoção", icone: Percent, foto: fotoDaPromocao(loja.promocoes[0]?.id ?? ""), falta: loja.promocoes.length ? null : { texto: "Criar promoção", href: "promocoes" }, abre: () => comecar({ ...MODELOS_PADRAO.promocao, promocaoId: loja.promocoes[0]?.id ?? "" }) },
+    { nome: "Frete grátis ou primeira compra", icone: Ticket, foto: loja.fotosDaLoja[0], falta: cupomDeEntrada ? null : { texto: "Criar cupom", href: "marketing/fidelidade" }, abre: () => comecar({ ...MODELOS_PADRAO.cupom, cupomId: cupomDeEntrada?.id ?? "" }) },
+    { nome: "Divulgar a loja", icone: Store, foto: loja.fotosDaLoja[0], abre: () => comecar(MODELOS_PADRAO.loja) },
+    { nome: "Pedidos no WhatsApp", icone: MessageCircle, falta: loja.whatsapp ? null : { texto: "Aguarda a liberação da Meta" }, abre: () => comecar(MODELOS_PADRAO.whatsapp) },
     { nome: "Começar do zero", icone: ShoppingBag, abre: () => comecar({ divulga: "outro" }) },
   ];
 
@@ -225,9 +226,9 @@ export function CriarCampanha({ lojaId, lojaSlug, nomeLoja, loja, onFechar, onCr
       <ol className="grid grid-cols-5 gap-1" aria-label="Passos">
         {PASSOS.map((nome, i) => (
           <li key={nome}>
-            <button type="button" aria-current={i === passo ? "step" : undefined} onClick={() => void irPara(i)} className="flex min-h-11 w-full flex-col items-start gap-1 text-left">
+            <button type="button" aria-current={i === passo ? "step" : undefined} onClick={() => void irPara(i)} className="flex min-h-11 w-full min-w-0 flex-col items-start gap-1 text-left">
               <span className={`h-1 w-full rounded-full ${i <= passo ? "bg-admin-primary" : "bg-admin-muted"}`} />
-              <span className={`truncate text-xs ${i === passo ? "font-bold" : ""}`}><span className="hidden sm:inline">{i + 1}. </span>{nome}</span>
+              <span className={`w-full truncate text-xs ${i === passo ? "font-bold" : ""}`}><span className="hidden sm:inline">{i + 1}. </span>{i === 4 ? <><span className="sm:hidden">Valor</span><span className="hidden sm:inline">{nome}</span></> : nome}</span>
             </button>
           </li>
         ))}
@@ -359,8 +360,8 @@ export function CriarCampanha({ lojaId, lojaSlug, nomeLoja, loja, onFechar, onCr
               )}
 
               <div className="grid grid-cols-2 gap-2">
-                <Opcao marcada={r.midia === "foto"} onClick={() => { setFotoPropria(false); mudar({ midia: "foto", videoId: "", imagem: fotoDe(r) }); }}><Camera className="mb-1 size-5" /><span className="font-bold">Foto</span></Opcao>
-                <Opcao marcada={r.midia === "video"} onClick={() => mudar({ midia: "video", imagem: "" })}><Video className="mb-1 size-5" /><span className="font-bold">Vídeo</span></Opcao>
+                <Opcao marcada={r.midia === "foto"} onClick={() => { if (r.midia !== "foto") mudar({ midia: "foto", videoId: "", imagem: fotoDe(r) }); }}><Camera className="mb-1 size-5" /><span className="font-bold">Foto</span></Opcao>
+                <Opcao marcada={r.midia === "video"} onClick={() => { if (r.midia === "video") return; setFotoPropria(false); mudar({ midia: "video", imagem: "" }); }}><Video className="mb-1 size-5" /><span className="font-bold">Vídeo</span></Opcao>
               </div>
               {r.midia === "foto" && loja.fotosDaLoja.length > 0 && r.divulga === "loja" && (
                 <div className="flex gap-2">
@@ -405,7 +406,7 @@ export function CriarCampanha({ lojaId, lojaSlug, nomeLoja, loja, onFechar, onCr
           {passo === 4 && (
             <section className={cartao}>
               <h3 className="font-bold">Quanto e por quanto tempo?</h3>
-              <div className="grid grid-cols-4 gap-2">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {VALORES.map((v) => <Opcao key={v} marcada={r.total === v} onClick={() => mudar({ total: v })}><span className="font-bold tabular-nums">R$ {v}</span></Opcao>)}
               </div>
               <div className="grid grid-cols-2 gap-3">

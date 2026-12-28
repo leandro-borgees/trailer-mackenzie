@@ -118,7 +118,8 @@ export function Anuncios({ lojaId, lojaSlug, nomeLoja, appId, configId, conexao,
 
   const acao = (c: Campanha, s: Situacao) => {
     if (s === "encerrada" || s === "reprovada") return null;
-    const ligada = s === "ativa" || s === "analise";
+    // com problema na Meta a campanha pode continuar ligada: o botão precisa permitir desligar
+    const ligada = s === "ativa" || s === "analise" || (s === "problema" && c.ativa);
     return (
       <Button className="h-11" variant={ligada ? "outline" : "default"} disabled={ocupado}
         onClick={() => (ligada ? void fazer("pausar", { campanhaId: c.id }) : ativar({ id: c.id, nome: c.nome, total: totalDaCampanha(c), dias: c.dias }))}>

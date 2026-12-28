@@ -23,11 +23,11 @@ describe("anúncio na Meta", () => {
     expect(campanha("x", "pedidos").objective).toBe("OUTCOME_SALES");
     expect(vende.optimization_goal).toBe("OFFSITE_CONVERSIONS");
     expect(vende.promoted_object).toEqual({ pixel_id: "999", custom_event_type: "PURCHASE" });
-    const marca = conjunto({ ...base, objetivo: "conhecer" }, "1");
+    const marca = conjunto({ ...base, objetivo: "conhecer", paginaId: "pg1" }, "1");
     expect(campanha("x", "conhecer").objective).toBe("OUTCOME_AWARENESS");
     expect(marca.optimization_goal).toBe("REACH");
     expect("destination_type" in marca).toBe(false);
-    expect("promoted_object" in marca).toBe(false);
+    expect(marca.promoted_object).toEqual({ page_id: "pg1" });
   });
   it("foto e vídeo levam ao cardápio, com o Instagram quando houver", () => {
     const foto = criativo(base, "pg1").object_story_spec;
