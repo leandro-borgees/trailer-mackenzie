@@ -243,7 +243,7 @@ export function DadosDosProdutos({ lojaId, produtos, padrao }: { lojaId: string;
           Salvar padrão da loja
         </Button>
         <div className="flex flex-wrap items-center gap-3">
-          <Input aria-label="Buscar produto" placeholder="Buscar produto" className="h-11 min-w-48 flex-1" value={busca} onChange={(e) => setBusca(e.target.value)} />
+          <Input aria-label="Buscar produto" placeholder="Buscar produto" className="h-11 min-w-48 flex-1 lg:max-w-[560px]" value={busca} onChange={(e) => setBusca(e.target.value)} />
           <label className="flex min-h-11 items-center gap-2 text-sm font-semibold">
             <input type="checkbox" className="h-5 w-5 accent-(--mv-acao)" checked={soSemNcm} onChange={(e) => setSoSemNcm(e.target.checked)} />
             Só sem NCM ({semNcm})

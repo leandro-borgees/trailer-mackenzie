@@ -3,7 +3,7 @@
 import { numeroCurto } from "@/lib/pedidos/codigo";
 import Link from "next/link";
 import { LojaShell } from "@/components/ui/LojaShell";
-import { botaoPrincipal, botaoSecundario, cartao } from "@/components/cliente/botoes";
+import { botaoPrincipal, cartao } from "@/components/cliente/botoes";
 import { COR_SITUACAO, situacaoDoPedido } from "@/components/cliente/situacao";
 import { IconCart } from "@/components/icons";
 import { useLoja } from "@/lib/loja/loja-context";
@@ -72,46 +72,28 @@ function Pedido({ pedido: p }: { pedido: PedidoComItens }) {
     entregaStatus: p.entrega_status,
     semEstoque: semEstoque(p), aguardandoAceite: p.status === "recebido" && !!(p as { recebimento_pendente?: boolean }).recebimento_pendente,
   });
-  const taxa = entrega ? Number(p.taxa_entrega ?? 0) : 0;
   const acompanhar = !encerrado(p) && !semPagar(p);
+  // o cartão inteiro abre o pedido; botão só onde há o que fazer
+  // Pix antigo pode não ser mais aceito: quem decide é a tela do pedido
+  const acao = semPagar(p) ? "Ver pedido" : acompanhar ? "Acompanhar pedido" : null;
   return (
     <div className={cn(cartao, "shadow-(--mv-sombra)")}>
     <Link href={href(`/pedido/${p.id}`)} className="block rounded-[inherit] p-4 text-inherit no-underline lg:p-5">
       <span className="flex flex-wrap items-center justify-between gap-2">
-        <span className="font-display text-[1.15rem]">Pedido #{numeroCurto(p)}</span>
+        <span className="font-display text-[1.1rem]">Pedido #{numeroCurto(p)}</span>
         <span className={cn("rounded-md px-2.5 py-1 text-[0.75rem] font-extrabold", COR_SITUACAO[situacao].selo)}>{rotulo}</span>
       </span>
-      <span className="mt-2 block border-b border-line pb-3 text-[0.85rem] font-bold">{formatDataHora(p.criado_em)}</span>
-      {p.itens.map((i) => (
-        <span key={i.id} className="flex justify-between gap-3 border-b border-line py-2.5 text-[0.9rem]">
-          <span className="min-w-0 break-words">
-            {i.quantidade}x {formatNomeItemPedido(i.nome_produto_no_momento, i.tamanho_nome)}
-          </span>
-          <span className="flex-none">{formatMoney(i.preco_no_momento * i.quantidade)}</span>
-        </span>
-      ))}
-      {taxa > 0 && (
-        <span className="flex justify-between gap-3 border-b border-line py-2.5 text-[0.9rem]">
-          <span>Entrega</span>
-          <span>{formatMoney(taxa)}</span>
-        </span>
-      )}
-      {Number(p.cupom_desconto ?? 0) > 0 && (
-        <span className="flex justify-between gap-3 border-b border-line py-2.5 text-[0.9rem]">
-          <span>Desconto</span>
-          <span>-{formatMoney(Number(p.cupom_desconto))}</span>
-        </span>
-      )}
-      <span className="flex justify-between gap-3 py-2.5 text-[1rem] font-extrabold">
-        <span>Total</span>
-        <span>{formatMoney(p.valor_total)}</span>
+      <span className="mt-1.5 line-clamp-2 text-[0.9rem] break-words">
+        {p.itens.map((i) => `${i.quantidade}x ${formatNomeItemPedido(i.nome_produto_no_momento, i.tamanho_nome)}`).join(", ")}
       </span>
-      <span className={cn(acompanhar ? botaoPrincipal : botaoSecundario, "mt-1 min-h-11 w-full text-[0.85rem] lg:w-auto")}>
-        {acompanhar ? "Acompanhar pedido" : "Ver detalhes"}
+      <span className="mt-1.5 flex justify-between gap-3 text-[0.85rem]">
+        <span>{formatDataHora(p.criado_em)}</span>
+        <span className="font-extrabold">{formatMoney(p.valor_total)}</span>
       </span>
+      {acao && <span className={cn(botaoPrincipal, "mt-3 min-h-11 w-full text-[0.85rem] lg:w-auto")}>{acao}</span>}
     </Link>
       {encerrado(p) && p.itens.some((i) => i.produto_id) && (
-        <div className="px-4 pb-4 lg:px-5 lg:pb-5">
+        <div className="border-t border-line px-4 py-3 lg:px-5">
           <PedirDeNovo itens={p.itens} />
         </div>
       )}

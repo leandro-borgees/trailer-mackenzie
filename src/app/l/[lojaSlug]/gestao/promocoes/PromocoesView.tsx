@@ -275,7 +275,7 @@ export function PromocoesView({
           <>
             {linhas.length > 0 && (
               <div className="flex flex-col gap-2 sm:flex-row">
-                <div className="relative flex-1">
+                <div className="relative flex-1 lg:max-w-[560px]">
                   <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-admin-muted-foreground" />
                   <Input type="search" aria-label="Buscar promoção" placeholder="Buscar promoção" className="pl-9" value={busca} onChange={(e) => setBusca(e.target.value)} />
                 </div>

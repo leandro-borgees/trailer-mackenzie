@@ -226,7 +226,7 @@ function Vender({ lojaId, lojaSlug, nomeLoja, d, produtos, ocupado, executar, se
   return (
     <div className="grid items-start gap-4 max-md:pb-20 lg:grid-cols-[minmax(0,1fr)_380px]">
       <div className="space-y-3">
-        <input aria-label="Buscar produto" placeholder="Buscar produto" value={busca} onChange={(e) => setBusca(e.target.value)} className={campo} />
+        <input aria-label="Buscar produto" placeholder="Buscar produto" value={busca} onChange={(e) => setBusca(e.target.value)} className={`${campo} lg:max-w-[560px]`} />
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
           {visiveis.map((p) => (
             <button key={p.id} type="button" onClick={() => tocar(p)} className="min-h-20 rounded-lg border border-admin-border bg-card p-3 text-left shadow-(--mv-sombra) hover:border-borda-forte hover:bg-acao-suave">

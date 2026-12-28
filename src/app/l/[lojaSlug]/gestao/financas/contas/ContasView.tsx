@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "@/lib/cn";
 import { useState } from "react";
 import { Button } from "@/components/ui/shadcn/button";
 import { Indicadores } from "@/components/admin/mesaviva/shared";
@@ -82,7 +83,7 @@ export function ContasView({ lojaId, demo, lancamentos, hoje }: { lojaId: string
       <Bloco
         titulo="Lançamentos"
         acao={
-          <select aria-label="Mostrar" className={`${campo} w-auto`} value={filtro} onChange={(e) => setFiltro(e.target.value as typeof filtro)}>
+          <select aria-label="Mostrar" className={cn(campo, "w-auto")} value={filtro} onChange={(e) => setFiltro(e.target.value as typeof filtro)}>
             <option value="abertos">Em aberto</option>
             <option value="pagos">Pagos</option>
             <option value="todos">Todos</option>

@@ -129,7 +129,7 @@ export function CentralEntregas({
         }
       />
       <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-[1fr_12rem_12rem_11rem]">
-        <input type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar pedido, cliente ou entregador" aria-label="Buscar entrega" className={campo} />
+        <input type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar pedido, cliente ou entregador" aria-label="Buscar entrega" className={`${campo} lg:max-w-[560px]`} />
         <select value={canal} onChange={(e) => setCanal(e.target.value)} aria-label="Canal" className={campo}>
           <option value="">Todos os canais</option>
           {canais.map((c) => (

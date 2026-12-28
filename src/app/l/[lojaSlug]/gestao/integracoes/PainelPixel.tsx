@@ -28,7 +28,7 @@ export function PainelPixel({ lojaId, inicial }: { lojaId: string; inicial: stri
     <Panel>
       <PanelHeader title="Pixel da Meta" />
       <form onSubmit={salvar} className="flex flex-wrap items-end gap-3 p-4">
-        <label className="min-w-0 flex-1 text-sm font-medium">
+        <label className="min-w-0 flex-1 text-sm font-medium lg:max-w-[560px]">
           ID do Pixel
           <input value={id} onChange={(e) => setId(e.target.value)} inputMode="numeric" maxLength={20} className="mt-1 h-11 w-full rounded-md border border-admin-input bg-card px-3 tabular-nums" />
         </label>

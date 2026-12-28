@@ -1,21 +1,25 @@
 import { notFound } from "next/navigation";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { Indicadores, PageHeader } from "@/components/admin/mesaviva/shared";
-import { Bloco, Linha, Vazio, listaCls } from "@/components/admin/visoes/blocos";
+import { Bloco, Chips, Linha, Vazio, listaCls } from "@/components/admin/visoes/blocos";
 import { Barras } from "@/components/admin/visoes/Barras";
 import { BaixarCsv } from "@/components/admin/visoes/BaixarCsv";
 import { getLojaPorSlug } from "@/lib/data/lojas";
 import { getPedidosOperacao } from "@/lib/data/pedidos";
 import { numeroCurto } from "@/lib/pedidos/codigo";
 import { tempos } from "@/lib/operacao/visoes";
-import { dataSP } from "@/lib/fuso";
+import { addDias, dataSP, inicioDoDiaSPemUTC } from "@/lib/fuso";
 
-export default async function RelatorioOperacao({ params }: { params: Promise<{ lojaSlug: string }> }) {
+export default async function RelatorioOperacao({ params, searchParams }: { params: Promise<{ lojaSlug: string }>; searchParams: Promise<{ dias?: string }> }) {
   const { lojaSlug } = await params;
+  const q = (await searchParams).dias;
+  // a leitura traz 30 dias: é o máximo desta tela
+  const dias = q === "1" || q === "7" ? Number(q) : 30;
   const loja = await getLojaPorSlug(lojaSlug);
   if (!loja) notFound();
 
-  const pedidos = await getPedidosOperacao(loja.id);
+  const inicio = addDias(inicioDoDiaSPemUTC(dataSP(new Date())), -(dias - 1)).getTime();
+  const pedidos = (await getPedidosOperacao(loja.id)).filter((p) => Date.parse(p.criado_em) >= inicio);
   const agendado = (p: (typeof pedidos)[number]) => !!p.origem_dados?.agendado_para;
   const imediatos = pedidos.filter((p) => !agendado(p) && p.status !== "cancelado");
   const metricas = [
@@ -43,7 +47,8 @@ export default async function RelatorioOperacao({ params }: { params: Promise<{ 
   return (
     <AppShell lojaSlug={lojaSlug} nomeLoja={loja.nome}>
       <div className="space-y-6">
-        <PageHeader title="Operação e tempos" description="Últimos 30 dias. Só entra na conta o pedido que tem os dois horários gravados." action={<BaixarCsv nome="operacao" linhas={csv} />} />
+        <PageHeader title="Operação e tempos" description="Só entra na conta o pedido que tem os dois horários gravados." action={<BaixarCsv nome={`operacao-${dias}-dias`} linhas={csv} />} />
+        <Chips ativo={String(dias)} itens={[1, 7, 30].map((d) => ({ id: String(d), rotulo: d === 1 ? "Hoje" : `${d} dias`, href: `?dias=${d}` }))} />
         <Indicadores
           itens={[
             { rotulo: "Pedidos pagos", valor: pedidos.length },

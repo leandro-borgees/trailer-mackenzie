@@ -8,17 +8,24 @@ import { getLojaPorSlug } from "@/lib/data/lojas";
 import { getBaseDeClientes } from "@/lib/data/clientes-base";
 import { SEGMENTOS, segmento, type Segmento, coortes, intervaloMedioDias } from "@/lib/operacao/analise";
 import { nomeOrigem } from "@/lib/integracoes/origens";
+import { addDias, dataSP, inicioDoDiaSPemUTC } from "@/lib/fuso";
 import { formatMoney, plural } from "@/lib/format";
 
-export default async function RelatorioClientes({ params, searchParams }: { params: Promise<{ lojaSlug: string }>; searchParams: Promise<{ canal?: string }> }) {
+export default async function RelatorioClientes({ params, searchParams }: { params: Promise<{ lojaSlug: string }>; searchParams: Promise<{ canal?: string; dias?: string }> }) {
   const { lojaSlug } = await params;
-  const { canal } = await searchParams;
+  const { canal, dias: q } = await searchParams;
+  // a base guarda o histórico de cada cliente; o período escolhe quem comprou nele (0 = todos)
+  const dias = q === "1" || q === "7" || q === "30" || q === "90" ? Number(q) : 0;
+  const link = (c: string, d: number) => `?${new URLSearchParams({ ...(c && { canal: c }), ...(d && { dias: String(d) }) })}`;
   const loja = await getLojaPorSlug(lojaSlug);
   if (!loja) notFound();
 
   const todos = await getBaseDeClientes(loja.id);
-  const base = canal ? todos.filter((c) => c.origem === canal) : todos;
   const agora = new Date();
+  const inicio = dias ? addDias(inicioDoDiaSPemUTC(dataSP(agora)), -(dias - 1)).getTime() : 0;
+  // grupos e mês de entrada olham a base toda do canal: cortar por período distorceria os dois
+  const doCanal = todos.filter((c) => !canal || c.origem === canal);
+  const base = doCanal.filter((c) => !inicio || Date.parse(c.ultimo) >= inicio);
   const total = base.reduce((s, c) => s + c.total, 0);
   const voltaram = base.filter((c) => c.pedidos >= 2);
   const maiores = [...base].sort((a, b) => b.total - a.total).slice(0, 20);
@@ -28,8 +35,13 @@ export default async function RelatorioClientes({ params, searchParams }: { para
   return (
     <AppShell lojaSlug={lojaSlug} nomeLoja={loja.nome}>
       <div className="space-y-6">
-        <PageHeader title="Relatório de clientes" action={<BaixarCsv nome="relatorio-clientes" linhas={csv} />} />
-        <Chips ativo={canal ?? ""} itens={["", ...new Set(todos.map((c) => c.origem))].map((o) => ({ id: o, rotulo: o ? <NomeCanal texto={nomeOrigem(o)} /> : "Todos os canais", href: o ? `?canal=${o}` : "?" }))} />
+        <PageHeader
+          title="Relatório de clientes"
+          description={dias ? `Quem comprou ${dias === 1 ? "hoje" : `nos últimos ${dias} dias`}. Pedidos e valores são o histórico de cada um.` : undefined}
+          action={<BaixarCsv nome="relatorio-clientes" linhas={csv} />}
+        />
+        <Chips ativo={String(dias)} itens={[0, 1, 7, 30, 90].map((d) => ({ id: String(d), rotulo: d === 0 ? "Todo o período" : d === 1 ? "Hoje" : `${d} dias`, href: link(canal ?? "", d) }))} />
+        <Chips ativo={canal ?? ""} itens={["", ...new Set(todos.map((c) => c.origem))].map((o) => ({ id: o, rotulo: o ? <NomeCanal texto={nomeOrigem(o)} /> : "Todos os canais", href: link(o, dias) }))} />
         <Indicadores
           itens={[
             { rotulo: "Clientes", valor: base.length },
@@ -38,29 +50,29 @@ export default async function RelatorioClientes({ params, searchParams }: { para
             { rotulo: "Gasto médio por cliente", valor: base.length ? formatMoney(total / base.length) : "—" },
           ]}
         />
-        <Bloco titulo="Grupos por mês de entrada" detalhe="Pelo mês do primeiro pedido: quantos chegaram e quantos pediram de novo.">
-          {base.length === 0 ? (
+        <Bloco titulo="Grupos por mês de entrada" detalhe="Pelo mês do primeiro pedido: quantos chegaram e quantos pediram de novo. Vale a base toda.">
+          {doCanal.length === 0 ? (
             <Vazio>Nenhum cliente ainda.</Vazio>
           ) : (
             <ul className={listaCls}>
-              {coortes(base).map((g) => (
+              {coortes(doCanal).map((g) => (
                 <Linha key={g.mes} titulo={g.mes.split("-").reverse().join("/")} detalhe={`${plural(g.clientes, "cliente", "clientes")} · ${plural(g.voltaram, "voltou", "voltaram")} (${Math.round((g.voltaram / g.clientes) * 100)}%)`} fim={formatMoney(g.total)} />
               ))}
             </ul>
           )}
         </Bloco>
         <div className="grid gap-6 lg:grid-cols-2">
-          <Bloco titulo="Por grupo" acao={<a href={`/l/${lojaSlug}/gestao/clientes/segmentos`} className="text-sm font-bold underline">Ver segmentos</a>}>
+          <Bloco titulo="Por grupo" detalhe={dias ? "Vale a base toda." : undefined} acao={<a href={`/l/${lojaSlug}/gestao/clientes/segmentos`} className="text-sm font-bold underline">Ver segmentos</a>}>
             <ul className={listaCls}>
               {(Object.keys(SEGMENTOS) as Segmento[]).map((s) => {
-                const grupo = base.filter((c) => segmento(c, agora) === s);
+                const grupo = doCanal.filter((c) => segmento(c, agora) === s);
                 return <Linha key={s} titulo={SEGMENTOS[s].rotulo} detalhe={`${grupo.length} · ${SEGMENTOS[s].criterio}`} fim={formatMoney(grupo.reduce((n, c) => n + c.total, 0))} />;
               })}
             </ul>
           </Bloco>
           <Bloco titulo="Quem mais comprou">
             {maiores.length === 0 ? (
-              <Vazio>Nenhum cliente ainda.</Vazio>
+              <Vazio>{dias ? "Ninguém comprou no período." : "Nenhum cliente ainda."}</Vazio>
             ) : (
               <ul className={listaCls}>
                 {maiores.map((c) => (
