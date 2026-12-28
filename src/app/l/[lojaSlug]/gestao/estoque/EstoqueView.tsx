@@ -19,6 +19,7 @@ import { compararPorAcao } from "@/lib/estoque/previsao";
 import { ROTULO_MOVIMENTO, type DadosEstoque, type ProdutoEstoque } from "@/lib/estoque/tipos";
 import { cn } from "@/lib/cn";
 import { CARTAO_MOVEL, LINHA_CABECA, PAINEL_LISTA } from "@/components/admin/estoque/tabela";
+import { disponivel as disponivelIngrediente, estoqueBaixo } from "@/lib/insumos/calculo";
 import { CancelamentosIngredientes, Ingredientes } from "@/components/admin/insumos/Ingredientes";
 import type { DadosInsumos } from "@/lib/insumos/tipos";
 
@@ -110,6 +111,8 @@ export function EstoqueView({ lojaId, nomeLoja, dados, insumos }: { lojaId: stri
   const semControle = lista.filter((p) => !p.ativo);
   const totalControlados = dados.produtos.filter((p) => p.ativo).length;
   const movimentos = dados.movimentos.filter((m) => !q || m.produto.toLowerCase().includes(q));
+  // ingrediente acabando precisa aparecer mesmo com a aba Produtos aberta
+  const paraRepor = insumos.disponivel ? insumos.ingredientes.filter((i) => disponivelIngrediente(i) <= 0 || estoqueBaixo(i)).length : 0;
   const produtoAberto = aberto ? dados.produtos.find((p) => p.produtoId === aberto.id) : undefined;
 
 
@@ -277,7 +280,7 @@ export function EstoqueView({ lojaId, nomeLoja, dados, insumos }: { lojaId: stri
 
             <div className="space-y-3">
               <div className="[&>[role=tablist]]:overflow-y-hidden [&>[role=tablist]]:[scrollbar-width:none]">
-                <Abas itens={ABAS.map((a) => ({ valor: a, rotulo: a }))} valor={aba} onChange={setAba} />
+                <Abas itens={ABAS.map((a) => ({ valor: a, rotulo: a === "Ingredientes" && paraRepor > 0 ? `${a} · ${paraRepor} para repor` : a }))} valor={aba} onChange={setAba} />
               </div>
               {aba !== "Ingredientes" && (
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center">

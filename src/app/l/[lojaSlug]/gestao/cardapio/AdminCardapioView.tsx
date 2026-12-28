@@ -626,7 +626,7 @@ export function AdminCardapioView({
           <p className={cn("rounded-lg px-4 py-2.5 text-sm font-semibold", FUNDO_SITUACAO.pendente)}>
             <span className="mr-2 inline-block align-[-3px]"><ChannelLogo origem="ifood" altura={16} /></span>
             {contagemSituacao.rascunhos} {contagemSituacao.rascunhos === 1 ? "produto importado do iFood aguarda publicação: os clientes ainda não veem." : "produtos importados do iFood aguardam publicação: os clientes ainda não veem."}{" "}
-            <button type="button" className="min-h-9 font-extrabold underline" onClick={() => setSituacao("rascunhos")}>
+            <button type="button" className="min-h-9 font-extrabold underline" onClick={() => { setFiltroCategoria("Todas"); setSituacao("rascunhos"); }}>
               Ver rascunhos
             </button>
           </p>
@@ -636,7 +636,7 @@ export function AdminCardapioView({
           <p className="flex flex-wrap items-center gap-x-2 rounded-lg border border-admin-border bg-admin-card px-4 py-1.5 text-sm font-semibold">
             <Camera className="size-4 shrink-0 text-navy" aria-hidden />
             {contagemSituacao.semfoto === 1 ? "1 produto está sem foto no cardápio." : `${contagemSituacao.semfoto} produtos estão sem foto no cardápio.`}
-            <button type="button" className="min-h-9 font-extrabold underline" onClick={() => setSituacao("semfoto")}>
+            <button type="button" className="min-h-9 font-extrabold underline" onClick={() => { setFiltroCategoria("Todas"); setSituacao("semfoto"); }}>
               Ver quais
             </button>
           </p>

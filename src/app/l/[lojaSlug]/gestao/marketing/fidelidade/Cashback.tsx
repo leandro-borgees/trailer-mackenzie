@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/shadcn/button";
 import type { CashbackRegra } from "@/lib/fidelidade/cashback";
 import { numeroDigitado } from "@/lib/numero";
@@ -11,6 +12,7 @@ export function Cashback({ lojaId, inicial }: { lojaId: string; inicial: Cashbac
   const [ativa, setAtiva] = useState(inicial?.ativa ?? false);
   const [percentual, setPercentual] = useState(String(inicial?.percentual ?? 5).replace(".", ","));
   const [aviso, setAviso] = useState("");
+  const router = useRouter();
   const [salvando, setSalvando] = useState(false);
 
   if (!inicial) return <p className="text-sm">Cashback indisponível por enquanto.</p>;
@@ -24,6 +26,7 @@ export function Cashback({ lojaId, inicial }: { lojaId: string; inicial: Cashbac
       ? await createClient().from("cashback_regras").upsert({ loja_id: lojaId, ativa, percentual: p })
       : { error: null };
     setSalvando(false);
+    if (!error) router.refresh();
     setAviso(error ? "Não foi possível salvar. Tente de novo." : "Cashback salvo.");
   }
 

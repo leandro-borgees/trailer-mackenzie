@@ -98,10 +98,16 @@ export function AdminCardapioSupabase({
     setProdutos((atual) => atual.map((p) => (p.id === id ? { ...p, disponivel_hoje: novoValor } : p)));
     try {
       // marketplaces: resultado POR CONTA (uma falha não bloqueia as outras nem a mudança aqui)
-      const contas = await sincronizarDisponibilidadeIfood(id, novoValor).catch(() => []);
+      let semAviso = false;
+      const contas = await sincronizarDisponibilidadeIfood(id, novoValor).catch((e) => {
+        console.error(e);
+        semAviso = true;
+        return [];
+      });
       await atualizarDisponibilidadeSupabase(id, novoValor);
       const ruins = contas.filter((c) => c.estado !== "confirmado");
-      if (ruins.length > 0) mostrarToast(ruins.map((c) => `${c.conta}: ${c.estado === "manual" ? "ação manual necessária" : "falhou"}`).join(" · "), "erro");
+      if (semAviso) mostrarToast(`${novoValor ? "Voltou a vender" : "Pausado"} aqui, mas não consegui avisar o iFood. Confira no iFood.`, "erro");
+      else if (ruins.length > 0) mostrarToast(ruins.map((c) => `${c.conta}: ${c.estado === "manual" ? "ação manual necessária" : "falhou"}`).join(" · "), "erro");
       else mostrarToast(novoValor ? "Item à venda de novo" : "Item pausado", "sucesso", comDesfazer ? { rotulo: "Desfazer", aoClicar: () => mudarDisponivel(alvo, !novoValor, false) } : undefined);
     } catch (e) {
       setProdutos((atual) => atual.map((p) => (p.id === id ? { ...p, disponivel_hoje: !novoValor } : p)));

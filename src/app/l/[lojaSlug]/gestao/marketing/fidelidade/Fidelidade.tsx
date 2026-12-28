@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/shadcn/button";
 import { formatMoney } from "@/lib/format";
 import { numeroDigitado } from "@/lib/numero";
@@ -20,6 +21,7 @@ export function Fidelidade({ lojaId, dados }: { lojaId: string; dados: DadosFide
   const [ativa, setAtiva] = useState(dados?.regra.ativa ?? false);
   const [campos, setCampos] = useState<Record<string, string>>(() => Object.fromEntries(CAMPOS.map((c) => [c.chave, String(dados?.regra[c.chave] ?? "").replace(".", ",")])));
   const [aviso, setAviso] = useState("");
+  const router = useRouter();
   const [salvando, setSalvando] = useState(false);
   const [salvaLigada, setSalvaLigada] = useState(dados?.regra.ativa ?? false);
 
@@ -41,6 +43,7 @@ export function Fidelidade({ lojaId, dados }: { lojaId: string; dados: DadosFide
     }
     setSalvando(false);
     if (!erro) setSalvaLigada(ativa);
+    if (!erro) router.refresh();
     setAviso(erro ? "Não foi possível salvar. Tente de novo." : "Regra salva.");
   }
 

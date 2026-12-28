@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/shadcn/button";
 import { numeroDigitado } from "@/lib/numero";
 import type { RecuperacaoRegra } from "@/lib/recuperacao/dados";
@@ -14,6 +15,7 @@ export function Recuperacao({ lojaId, inicial }: { lojaId: string; inicial: { re
   const [ativa, setAtiva] = useState(r?.ativa ?? false);
   const [f, setF] = useState({ dias: String(r?.dias ?? 30), cupom: String(r?.cupom_valor ?? 0).replace(".", ","), minimo: String(r?.minimo_produtos ?? 0).replace(".", ","), mensagem: r?.mensagem ?? "" });
   const [aviso, setAviso] = useState("");
+  const router = useRouter();
   const [salvando, setSalvando] = useState(false);
 
   if (!inicial) return <p className="text-sm">Recuperação de clientes indisponível por enquanto.</p>;
@@ -30,6 +32,7 @@ export function Recuperacao({ lojaId, inicial }: { lojaId: string; inicial: { re
       ? await createClient().from("recuperacao_regras").upsert({ loja_id: lojaId, ativa, dias, cupom_valor: cupom, minimo_produtos: minimo, mensagem })
       : { error: null };
     setSalvando(false);
+    if (!error) router.refresh();
     setAviso(error ? "Não foi possível salvar. Tente de novo." : "Salvo.");
   }
 

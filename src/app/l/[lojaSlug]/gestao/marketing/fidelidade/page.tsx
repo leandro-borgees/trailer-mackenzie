@@ -12,17 +12,14 @@ import { Recuperacao } from "./Recuperacao";
 import { getRecuperacao } from "@/lib/recuperacao/dados";
 import { getCashbackRegra } from "@/lib/fidelidade/cashback";
 
-// uma regra aberta por vez na tela; o selo acompanha a caixa "ligado" do próprio formulário
-function Secao({ titulo, aberta, semChave, children }: { titulo: string; aberta?: boolean; semChave?: boolean; children: React.ReactNode }) {
+// uma regra aberta por vez na tela; o selo mostra o que está salvo
+function Secao({ titulo, aberta, ligada, children }: { titulo: string; aberta?: boolean; ligada?: boolean; children: React.ReactNode }) {
   return (
-    <details open={aberta} className="group max-w-2xl rounded-2xl border border-admin-border bg-admin-card shadow-(--mv-sombra)">
+    <details open={aberta} className="max-w-2xl rounded-2xl border border-admin-border bg-admin-card shadow-(--mv-sombra)">
       <summary className="flex min-h-14 cursor-pointer items-center gap-3 px-4 text-base font-extrabold text-titulo md:px-5">
         <span className="min-w-0 flex-1">{titulo}</span>
-        {!semChave && (
-          <span className="text-xs font-bold">
-            <span className="hidden rounded-full bg-sit-pronto-suave px-2.5 py-1 text-sit-pronto group-has-[input[type=checkbox]:checked]:inline">Ligado</span>
-            <span className="rounded-full bg-admin-muted px-2.5 py-1 text-admin-muted-foreground group-has-[input[type=checkbox]:checked]:hidden">Desligado</span>
-          </span>
+        {ligada !== undefined && (
+          <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${ligada ? "bg-sit-pronto-suave text-sit-pronto" : "bg-admin-muted text-admin-muted-foreground"}`}>{ligada ? "Ligado" : "Desligado"}</span>
         )}
       </summary>
       <div className="border-t border-admin-border p-4 md:p-5 [&_h2]:sr-only">{children}</div>
@@ -40,16 +37,16 @@ export default async function PaginaFidelidade({ params }: { params: Promise<{ l
     <AppShell lojaSlug={lojaSlug} nomeLoja={loja.nome}>
       <div className="space-y-6">
         <PageHeader title="Fidelidade" />
-        <Secao titulo="Cartão fidelidade" aberta>
+        <Secao titulo="Cartão fidelidade" aberta ligada={!!dados?.regra.ativa}>
           <Fidelidade lojaId={loja.id} dados={dados} />
         </Secao>
-        <Secao titulo="Cashback">
+        <Secao titulo="Cashback" ligada={!!cashback?.ativa}>
           <Cashback lojaId={loja.id} inicial={cashback} />
         </Secao>
-        <Secao titulo="Cliente sumido">
+        <Secao titulo="Cliente sumido" ligada={!!recuperacao?.regra.ativa}>
           <Recuperacao lojaId={loja.id} inicial={recuperacao} />
         </Secao>
-        <Secao titulo="Cupons com código" semChave>
+        <Secao titulo="Cupons com código">
           <CuponsCodigo lojaId={loja.id} iniciais={codigos} produtos={produtos.map((p) => ({ id: p.id, nome: p.nome }))} />
         </Secao>
       </div>
