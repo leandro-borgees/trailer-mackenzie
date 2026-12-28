@@ -5,7 +5,8 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { ArrowLeft, MailCheck } from "lucide-react";
-import { AuthShell, linkConta, tituloConta } from "@/components/ui/AuthShell";
+import { linkConta } from "@/components/ui/AuthShell";
+import { PainelAcesso } from "@/components/ui/PainelAcesso";
 import { Button } from "@/components/ui/shadcn/button";
 import { Input } from "@/components/ui/shadcn/input";
 import { Label } from "@/components/ui/shadcn/label";
@@ -45,52 +46,49 @@ export default function EsqueciSenhaLojista() {
   }
 
   return (
-    <AuthShell nav>
-      {enviado ? (
-        <div role="status">
-          <span className="grid size-14 place-items-center rounded-2xl bg-sit-pronto-suave text-sit-pronto">
-            <MailCheck className="size-7" />
-          </span>
-          <h1 className={`mt-5 ${tituloConta}`}>Confira sua caixa de entrada.</h1>
-          <p className="mt-3 text-admin-muted-foreground">Se houver uma conta com esse contato, enviamos um link para criar uma nova senha. Olhe também o spam.</p>
-          <Button asChild variant="outline" className="mt-8 h-12 w-full rounded-lg font-bold">
-            <Link href="/entrar" className="no-underline">
-              <ArrowLeft />
-              Voltar para entrar
-            </Link>
-          </Button>
-        </div>
-      ) : (
-        <>
-          <h1 className={tituloConta}>Recuperar acesso</h1>
-          <p className="mt-2 text-admin-muted-foreground">Informe seu e-mail ou celular e enviamos um link para você criar outra.</p>
-          <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-5">
-            <div>
-              <Label htmlFor="contato" className="text-sm font-bold text-admin-foreground">E-mail ou celular</Label>
-              <Input
-                id="contato"
-                autoComplete="username"
-                placeholder="voce@restaurante.com.br"
-                value={identificador}
-                onChange={(e) => setIdentificador(e.target.value)}
-                className="mt-2 h-12 rounded-lg text-base"
-              />
-            </div>
-            {erro && (
-              <p role="alert" className="text-sm font-semibold text-admin-destructive">
-                {erro}
+    <div className="admin-theme grid min-h-dvh bg-admin-background text-admin-foreground lg:grid-cols-[1.05fr_.95fr]">
+      <PainelAcesso />
+      <main className="flex items-center justify-center px-4 py-8">
+        <div className="w-full max-w-[430px]">
+          <h1 className="text-3xl font-extrabold tracking-tight">{enviado ? "Confira sua caixa de entrada" : "Recuperar acesso"}</h1>
+          <p className="mt-2 text-admin-muted-foreground">
+            {enviado ? "Se houver uma conta com esse contato, enviamos um link para criar uma nova senha." : "Enviamos um link para você criar outra senha."}
+          </p>
+          <div className="mv-cartao-conta mt-5 rounded-2xl border border-admin-border bg-admin-card p-6 shadow-(--mv-sombra) sm:p-7">
+            {enviado ? (
+              <p role="status" className="flex items-center gap-3 text-sm font-bold">
+                <MailCheck className="size-6 flex-none text-sit-pronto" /> Não chegou? Olhe o spam.
               </p>
+            ) : (
+              <form onSubmit={handleSubmit} noValidate className="space-y-4">
+                <div>
+                  <Label htmlFor="contato" className="text-sm font-bold text-admin-foreground">E-mail ou celular</Label>
+                  <Input
+                    id="contato"
+                    autoComplete="username"
+                    placeholder="voce@restaurante.com.br"
+                    value={identificador}
+                    onChange={(e) => setIdentificador(e.target.value)}
+                    className="mt-2 h-12 rounded-xl text-base"
+                  />
+                </div>
+                {erro && (
+                  <p role="alert" className="text-sm font-semibold text-admin-destructive">
+                    {erro}
+                  </p>
+                )}
+                <Button type="submit" variant="aceitar" disabled={enviando} className="h-12 w-full rounded-full text-base font-bold">
+                  {enviando ? "Enviando..." : "Enviar link"}
+                </Button>
+              </form>
             )}
-            <Button type="submit" disabled={enviando} className="h-12 w-full rounded-lg text-base font-bold">
-              {enviando ? "Enviando..." : "Enviar link"}
-            </Button>
-          </form>
+          </div>
           <Link href="/entrar" className={`${linkConta} mt-3 w-full`}>
             <ArrowLeft className="size-4" />
             Voltar para entrar
           </Link>
-        </>
-      )}
-    </AuthShell>
+        </div>
+      </main>
+    </div>
   );
 }

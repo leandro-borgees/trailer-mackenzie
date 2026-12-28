@@ -28,6 +28,7 @@ import { formatMoney } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import type { Produto } from "@/lib/types";
 import { paraRascunho, validarGrupos, type GrupoRascunho } from "@/lib/complementos";
+import { custoDaFicha, linhasDoTamanho } from "@/lib/insumos/calculo";
 import { ComplementosEditor } from "./ComplementosEditor";
 import { nomeRepetido } from "@/lib/duplicados";
 import { DialogoCardapioIfood, DialogoEnviarIfood, DialogoEnviarTodos, DialogoLoteIfood } from "./IfoodCardapio";
@@ -107,7 +108,7 @@ function Rotulo({ children }: { children: string }) {
 
 /** Aba "Básico": mesma no cadastro e na edição. */
 function CamposBasicos({
-  foto, onFoto, nome, onNome, categoria, onCategoria, categoriasSugeridas, descricao, onDescricao, inputRef,
+  foto, onFoto, nome, onNome, categoria, onCategoria, categoriasSugeridas, descricao, onDescricao, inputRef, preco,
 }: {
   foto: string | null;
   onFoto: (f: File | null) => void;
@@ -119,21 +120,21 @@ function CamposBasicos({
   descricao: string;
   onDescricao: (v: string) => void;
   inputRef?: React.Ref<HTMLInputElement>;
+  /** campo de preço, ao lado da categoria */
+  preco?: ReactNode;
 }) {
   const id = useId();
   return (
     <div className="grid gap-4">
-      <label className="flex cursor-pointer items-center gap-4 rounded-lg border border-dashed border-admin-border p-3 hover:bg-admin-muted focus-within:ring-2 focus-within:ring-admin-ring">
-        <span className="grid size-20 flex-none place-items-center overflow-hidden rounded-lg bg-admin-muted text-admin-muted-foreground">
-          {foto ? (
-            // eslint-disable-next-line @next/next/no-img-element -- prévia local (blob:) ou lista admin
-            <img src={foto} alt="Foto do produto" className="h-full w-full object-cover" />
-          ) : (
-            <UploadCloud className="size-6" />
-          )}
-        </span>
-        <span className="min-w-0">
-          <span className="block text-sm font-bold text-admin-foreground">{foto ? "Trocar foto" : "Escolher foto"}</span>
+      <label className="relative flex h-44 cursor-pointer items-center justify-center overflow-hidden rounded-2xl bg-admin-muted text-admin-muted-foreground focus-within:ring-2 focus-within:ring-admin-ring sm:h-52">
+        {foto ? (
+          // eslint-disable-next-line @next/next/no-img-element -- prévia local (blob:) ou lista admin
+          <img src={foto} alt="Foto do produto" className="h-full w-full object-cover" />
+        ) : (
+          <UploadCloud className="size-8" />
+        )}
+        <span className="absolute bottom-3 left-3 flex min-h-11 items-center rounded-full bg-admin-card px-4 text-sm font-bold text-admin-foreground shadow">
+          {foto ? "Trocar foto" : "Escolher foto"}
         </span>
         <input ref={inputRef} type="file" accept="image/*" className="sr-only" onChange={(e) => onFoto(e.target.files?.[0] ?? null)} />
       </label>
@@ -142,19 +143,70 @@ function CamposBasicos({
         <Input id={`${id}-nome`} value={nome} onChange={(e) => onNome(e.target.value)} placeholder="Ex: Burger Vegano" />
       </div>
       <div>
-        <label htmlFor={`${id}-categoria`} className={rotuloCampo}>Categoria</label>
-        <Input id={`${id}-categoria`} list={`${id}-lista`} value={categoria} onChange={(e) => onCategoria(e.target.value)} placeholder="Escolha ou digite uma nova" />
-        <datalist id={`${id}-lista`}>
-          {categoriasSugeridas.map((c) => (
-            <option key={c} value={c} />
-          ))}
-        </datalist>
-      </div>
-      <div>
         <label htmlFor={`${id}-descricao`} className={rotuloCampo}>Descrição (opcional)</label>
         <Textarea id={`${id}-descricao`} value={descricao} onChange={(e) => onDescricao(e.target.value)} rows={3} placeholder="Ex: Pão brioche, queijo cheddar e molho da casa" className="resize-none" />
       </div>
+      <div className={cn("grid gap-4", !!preco && "grid-cols-2")}>
+        <div>
+          <label htmlFor={`${id}-categoria`} className={rotuloCampo}>Categoria</label>
+          <Input id={`${id}-categoria`} list={`${id}-lista`} value={categoria} onChange={(e) => onCategoria(e.target.value)} placeholder="Escolha ou digite uma nova" />
+          <datalist id={`${id}-lista`}>
+            {categoriasSugeridas.map((c) => (
+              <option key={c} value={c} />
+            ))}
+          </datalist>
+        </div>
+        {preco}
+      </div>
     </div>
+  );
+}
+
+const cartaoEditor = "rounded-2xl border border-admin-border p-4";
+
+/** Só leitura: onde o produto está à venda hoje. `ifood` null = sem iFood na loja. */
+function OndeVende({ cardapio, ifood }: { cardapio: boolean; ifood: boolean | null }) {
+  const linhas = [{ nome: "Cardápio digital", ligado: cardapio }, ...(ifood === null ? [] : [{ nome: "iFood", ligado: ifood }])];
+  return (
+    <section className={cartaoEditor}>
+      <h3 className="text-base font-extrabold">Onde vende</h3>
+      <ul className="mt-1 divide-y divide-admin-border">
+        {linhas.map((l) => (
+          <li key={l.nome} className="flex min-h-11 items-center justify-between gap-3 text-sm font-bold">
+            {l.nome}
+            <Selo cor={l.ligado ? FUNDO_SITUACAO.pronto : FUNDO_SITUACAO.concluido}>{l.ligado ? "À venda" : "Fora"}</Selo>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** Custo da ficha técnica base e margem sobre o preço digitado. Custo ausente nunca vira zero. */
+function CustoMargem({ dados, produtoId, preco, onVerFicha }: { dados: DadosInsumos; produtoId: string; preco: number | null; onVerFicha: () => void }) {
+  const linhas = linhasDoTamanho(dados.produtos.find((p) => p.id === produtoId)?.linhas ?? [], null);
+  const custo = custoDaFicha(linhas, new Map(dados.ingredientes.map((i) => [i.id, i])));
+  const completo = linhas.length > 0 && custo.semCusto.length === 0;
+  const margem = completo && preco && preco > 0 ? Math.round(((preco - custo.centavos / 100) / preco) * 100) : null;
+  return (
+    <section className={cartaoEditor}>
+      <h3 className="text-base font-extrabold">Custo e margem</h3>
+      <dl className="mt-1 divide-y divide-admin-border text-sm">
+        <div className="flex min-h-11 items-center justify-between gap-3">
+          <dt className="font-bold">Custo da ficha</dt>
+          <dd className="font-extrabold tabular-nums">{linhas.length === 0 ? "Sem ficha" : completo ? formatMoney(custo.centavos / 100) : "Falta custo"}</dd>
+        </div>
+        {margem !== null && (
+          <div className="flex min-h-11 items-center justify-between gap-3">
+            <dt className="font-bold">Margem antes de taxas e entrega</dt>
+            <dd className={cn("font-extrabold tabular-nums", margem < 0 && "text-admin-destructive")}>{margem}%</dd>
+          </div>
+        )}
+      </dl>
+      <Button type="button" variant="outline" className="mt-3 h-11 w-full rounded-full" onClick={onVerFicha}>
+        {linhas.length === 0 ? "Montar ficha" : "Ver ficha completa"}
+      </Button>
+    </section>
   );
 }
 
@@ -322,7 +374,7 @@ export function AdminCardapioView({
     const problemaDados = !nomeLimpo ? "Informe o nome do produto." : semTamanhos && !(precoNum > 0) ? "O preço precisa ser maior que zero." : null;
     setErroEdicao(problemaDados);
     if (problemaDados) {
-      setAba(!nomeLimpo ? "basico" : "preco");
+      setAba("basico");
       return;
     }
     const tamanhosEditados = editTamanhos.map((t) => ({ ...(t.id ? { id: t.id } : {}), nome: t.nome.trim(), preco: Number(t.preco) }));
@@ -833,7 +885,7 @@ export function AdminCardapioView({
               <Abas
                 itens={[
                   { valor: "basico", rotulo: "Básico" },
-                  { valor: "preco", rotulo: "Preço e opções" },
+                  { valor: "preco", rotulo: "Tamanhos e opções" },
                   ...(estoque ? [{ valor: "estoque", rotulo: insumos ? "Estoque e ficha" : "Estoque" }] : []),
                   ...(ifood && !atual.rascunho ? [{ valor: "canais", rotulo: "Canais" }] : []),
                 ]}
@@ -844,7 +896,26 @@ export function AdminCardapioView({
             <div className={CORPO}>
               {aba === "basico" && (
                 <div className="space-y-6">
-                  <CamposBasicos foto={editImagemUrl ?? editando.imagem_url ?? null} onFoto={setEditImagem} nome={editNome} onNome={setEditNome} categoria={editCategoria} onCategoria={setEditCategoria} categoriasSugeridas={todasCategorias} descricao={editDescricao} onDescricao={setEditDescricao} />
+                  <CamposBasicos foto={editImagemUrl ?? editando.imagem_url ?? null} onFoto={setEditImagem} nome={editNome} onNome={setEditNome} categoria={editCategoria} onCategoria={setEditCategoria} categoriasSugeridas={todasCategorias} descricao={editDescricao} onDescricao={setEditDescricao}
+                    preco={editando.tamanhos.length === 0 ? (
+                      <div>
+                        <label htmlFor="edit-preco" className={rotuloCampo}>Preço (R$)</label>
+                        <Input id="edit-preco" type="number" step="0.01" value={editPreco} onChange={(e) => setEditPreco(e.target.value)} />
+                      </div>
+                    ) : undefined}
+                  />
+                  <OndeVende cardapio={atual.disponivel_hoje && !atual.rascunho} ifood={ifood && !atual.rascunho ? ifood.vinculados.includes(atual.id) : null} />
+                  {insumos && (
+                    <CustoMargem
+                      dados={insumos}
+                      produtoId={atual.id}
+                      preco={editando.tamanhos.length === 0 ? Number(editPreco) : null}
+                      onVerFicha={() => {
+                        setAba("estoque");
+                        setSubEstoque("Ficha técnica");
+                      }}
+                    />
+                  )}
                   <div className="border-t border-admin-border pt-4">
                     <Button
                       type="button"
@@ -862,12 +933,7 @@ export function AdminCardapioView({
               )}
               {aba === "preco" && (
                 <div className="space-y-4">
-                  {editando.tamanhos.length === 0 ? (
-                    <div>
-                      <label htmlFor="edit-preco" className={rotuloCampo}>Preço (R$)</label>
-                      <Input id="edit-preco" type="number" step="0.01" value={editPreco} onChange={(e) => setEditPreco(e.target.value)} />
-                    </div>
-                  ) : (
+                  {editando.tamanhos.length > 0 && (
                     <div className="space-y-2">
                       <span className={rotuloCampo}>Tamanhos e preços</span>
                       {editTamanhos.map((t, i) => (
@@ -887,6 +953,7 @@ export function AdminCardapioView({
                       <Erro>{erroTamanhos}</Erro>
                     </div>
                   )}
+                  {!comComplementos && editando.tamanhos.length === 0 && <p className="text-sm text-admin-muted-foreground">Sem tamanhos nem adicionais.</p>}
                   {comComplementos && (
                     <div className="space-y-2 border-t border-admin-border pt-4">
                       <ComplementosEditor
@@ -933,14 +1000,14 @@ export function AdminCardapioView({
               )}
             </div>
             {(aba === "basico" || aba === "preco" || alterado) && (
-              <div className={RODAPE}>
+              <div className={cn(RODAPE, alterado && "border-0 bg-(--mv-grafite) text-white")}>
                 <div className="mr-auto min-w-0">
-                  {erroEdicao ? <Erro>{erroEdicao}</Erro> : alterado && <p className="text-xs font-bold text-sit-pendente">Alterações não salvas</p>}
+                  {erroEdicao ? <Erro>{erroEdicao}</Erro> : alterado && <p className="text-sm font-extrabold">Alterações não salvas</p>}
                 </div>
-                <Button variant="outline" className="h-11" onClick={fecharEdicao}>
-                  Cancelar
+                <Button variant="outline" className="h-11 rounded-full text-admin-foreground" onClick={fecharEdicao}>
+                  {alterado ? "Descartar" : "Fechar"}
                 </Button>
-                <Button className="h-11" onClick={salvarEdicao}>
+                <Button variant="aceitar" className="h-11 rounded-full" onClick={salvarEdicao}>
                   Salvar
                 </Button>
               </div>

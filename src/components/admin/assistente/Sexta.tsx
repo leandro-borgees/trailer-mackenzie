@@ -180,9 +180,14 @@ export function Sexta({ lojaSlug }: { lojaSlug: string }) {
           </button>
         )}
       </div>
-      <button type="button" onClick={() => ligar(false)} className="mt-2 min-h-11 text-xs font-semibold text-admin-muted-foreground underline">
-        Parar de avisar neste aparelho
-      </button>
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3">
+        <Link href={`/l/${lojaSlug}/gestao/avisos`} onClick={() => setAberto(false)} className="flex min-h-11 items-center text-sm font-extrabold text-acao">
+          Ver todos os avisos
+        </Link>
+        <button type="button" onClick={() => ligar(false)} className="min-h-11 text-xs font-semibold text-admin-muted-foreground underline">
+          Parar de avisar neste aparelho
+        </button>
+      </div>
     </aside>
     )}
     </>

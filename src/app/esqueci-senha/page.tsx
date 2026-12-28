@@ -66,7 +66,8 @@ export default function EsqueciSenha() {
         </div>
       ) : (
         <>
-          <h1 className={`${tituloConta} mb-6`}>Recuperar senha</h1>
+          <h1 className={tituloConta}>Recuperar senha</h1>
+          <p className="mt-2 mb-6 text-admin-muted-foreground">Enviamos um link para você criar outra senha.</p>
           <form onSubmit={handleSubmit} noValidate>
             <BackendNotice />
             <Label htmlFor="ident" className="text-sm font-bold">E-mail ou celular</Label>
@@ -80,7 +81,7 @@ export default function EsqueciSenha() {
               className="mt-2 h-12 rounded-lg text-base sm:text-base"
             />
             {erro && <p role="alert" className="mt-2 text-sm font-semibold text-sit-erro">{erro}</p>}
-            <Button type="submit" disabled={enviando} className="mt-5 h-12 w-full rounded-lg text-base">
+            <Button type="submit" variant="aceitar" disabled={enviando} className="mt-5 h-12 w-full rounded-full text-base font-bold">
               {enviando ? "Enviando..." : "Enviar link"}
             </Button>
           </form>

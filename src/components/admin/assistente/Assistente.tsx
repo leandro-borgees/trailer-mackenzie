@@ -24,6 +24,8 @@ interface Item {
 }
 
 const MAX_GRAVACAO_MS = 120_000;
+// exemplos do que ele faz de verdade
+const SUGESTOES = ["Pausa a coxinha", "Sobe o X-bacon pra 28", "Fecha a loja", "Na sexta a gente abre até meia-noite"];
 
 /** O que o modelo precisa lembrar de cada fala antiga, incluindo o que houve com os cartões. */
 function paraHistorico(item: Item) {
@@ -48,6 +50,7 @@ export function Assistente({ lojaSlug, comAudio }: { lojaSlug: string; comAudio:
   const descartar = useRef(false);
   const mudou = useRef(false);
   const fim = useRef<HTMLDivElement>(null);
+  const campo = useRef<HTMLInputElement>(null);
   const chave = `assistente:${lojaSlug}`;
 
   // a conversa sobrevive ao recarregamento que atualiza o painel depois de uma mudança
@@ -221,12 +224,16 @@ export function Assistente({ lojaSlug, comAudio }: { lojaSlug: string; comAudio:
 
       <div className="flex-1 space-y-3 overflow-y-auto p-4" aria-live="polite">
         {itens.length === 0 && (
-          <div className="space-y-2 pt-6 text-center text-sm text-admin-muted-foreground">
-            <p className="font-bold text-admin-foreground">O que você quer mudar na loja?</p>
-            <p>“Pausa a coxinha”</p>
-            <p>“Sobe o X-bacon pra 28”</p>
-            <p>“Fecha a loja”</p>
-            <p>“Na sexta a gente abre até meia-noite”</p>
+          <div className="pt-4">
+            <p className="text-center text-sm font-bold">O que você quer mudar na loja?</p>
+            {/* preenche o campo sem enviar: algumas mudanças valem na hora */}
+            <div className="mt-3 flex flex-wrap justify-center gap-2">
+              {SUGESTOES.map((t) => (
+                <button key={t} type="button" onClick={() => { setRascunho(t); campo.current?.focus(); }} className="min-h-11 rounded-full border border-admin-border bg-admin-card px-4 text-sm font-semibold">
+                  {t}
+                </button>
+              ))}
+            </div>
           </div>
         )}
         {itens.map((item, i) =>
@@ -294,6 +301,7 @@ export function Assistente({ lojaSlug, comAudio }: { lojaSlug: string; comAudio:
           </p>
         ) : (
           <input
+            ref={campo}
             value={rascunho}
             onChange={(e) => setRascunho(e.target.value)}
             placeholder="Escreva aqui…"
