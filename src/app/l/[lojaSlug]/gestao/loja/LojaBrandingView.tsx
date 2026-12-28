@@ -21,7 +21,8 @@ export const CORES_PRONTAS: Array<{ nome: string; hex: string }> = [
   { nome: "Grafite", hex: "#2b2b2b" },
 ];
 import { useEffect, useState } from "react";
-import { Check } from "lucide-react";
+import { Check, Utensils } from "lucide-react";
+import { formatMoney } from "@/lib/format";
 import { useParams } from "next/navigation";
 import { CartaoAppPainel } from "@/components/app/CartaoAppPainel";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
@@ -56,6 +57,8 @@ const ABAS: { valor: Aba; rotulo: string }[] = [
 // âncoras antigas (#marca, #contato...) continuam abrindo a seção certa
 const ABA_DA_ANCORA: Record<string, Aba> = { marca: "aparencia", contato: "loja", horario: "loja", preparo: "loja", aplicativo: "loja", entrega: "entrega" };
 
+type ProdutoExemplo = { nome: string; preco: number; imagem: string | null };
+
 export function LojaBrandingView({
   lojaId,
   nomeLoja,
@@ -64,6 +67,7 @@ export function LojaBrandingView({
   dadosIniciais,
   entregaInicial,
   midiaInicial,
+  produtoExemplo,
 }: {
   lojaId: string;
   nomeLoja: string;
@@ -72,6 +76,7 @@ export function LojaBrandingView({
   dadosIniciais: LojaDadosPublicos;
   entregaInicial: ConfigEntregaAdmin;
   midiaInicial: Midia | null;
+  produtoExemplo: ProdutoExemplo | null;
 }) {
   const { lojaSlug } = useParams<{ lojaSlug: string }>();
   const [aba, setAba] = useState<Aba>("loja");
@@ -90,6 +95,7 @@ export function LojaBrandingView({
     horario: JSON.stringify([dadosIniciais.horario, dadosIniciais.aberturaAutomatica]),
   }));
   const [cor, setCor] = useState(corPrimariaInicial);
+  const [midia, setMidia] = useState(midiaInicial);
   const [salvando, setSalvando] = useState(false);
   const [mensagem, setMensagem] = useState<{ tipo: "sucesso" | "erro"; texto: string } | null>(null);
 
@@ -380,11 +386,12 @@ export function LojaBrandingView({
         </div>
 
         <div hidden={aba !== "aparencia"} className="space-y-4">
-          <MidiaLoja lojaId={lojaId} inicial={midiaInicial} />
-          <Panel id="marca">
-            <PanelHeader title="Cor da sua loja" />
-            <div className="grid items-start gap-5 p-4 lg:grid-cols-2">
-              <div className="space-y-4">
+          <div className="grid items-start gap-4 lg:grid-cols-[1fr_340px]">
+            <div className="min-w-0 space-y-4">
+              <MidiaLoja lojaId={lojaId} inicial={midiaInicial} aoMudar={setMidia} />
+              <Panel id="marca">
+                <PanelHeader title="Cor da sua loja" />
+                <div className="space-y-4 p-4">
                 <div role="radiogroup" aria-label="Cores prontas" className="grid grid-cols-5 gap-x-1 gap-y-3">
                   {CORES_PRONTAS.map((c) => {
                     const ativa = cor.toLowerCase() === c.hex;
@@ -409,40 +416,62 @@ export function LojaBrandingView({
                   </span>
                 </label>
                 {mensagem && <Mensagem m={mensagem} />}
-              </div>
-
-              <div>
-                <p className="mb-2 text-sm font-bold">Prévia no cardápio</p>
-                <div className="max-w-xs overflow-hidden rounded-2xl border border-admin-border bg-admin-card">
-                  <div style={{ backgroundColor: tema.loja, color: tema.lojaOn }} className="px-4 py-3">
-                    <p className="text-xs font-semibold">Aberto agora</p>
-                    <p className="text-base font-extrabold">{nomeLoja}</p>
-                  </div>
-                  <div className="flex items-center justify-between gap-3 border-b border-admin-border p-3">
-                    <div>
-                      <p className="text-sm font-bold">Produto de exemplo</p>
-                      <p style={{ color: tema.lojaTexto }} className="text-sm font-extrabold">
-                        R$ 24,90
-                      </p>
-                    </div>
-                    <span style={{ backgroundColor: tema.loja, color: tema.lojaOn }} className="grid size-8 place-items-center rounded-full text-lg font-bold leading-none">
-                      +
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between gap-3 p-3">
-                    <span className="text-sm font-bold">2 itens · R$ 58,20</span>
-                    <span style={{ backgroundColor: tema.loja, color: tema.lojaOn }} className="rounded-lg px-4 py-2 text-sm font-extrabold">
-                      Ver carrinho
-                    </span>
-                  </div>
                 </div>
-              </div>
+              </Panel>
             </div>
-          </Panel>
+            <PreviaCardapio nome={nomeLoja} tema={tema} midia={midia} produto={produtoExemplo} />
+          </div>
           {mudou.cor && <BarraSalvar salvando={salvando} onSalvar={salvar} erros={mensagem?.tipo === "erro" ? [mensagem.texto] : []} />}
         </div>
       </div>
     </AppShell>
+  );
+}
+
+/** O cardápio do cliente em miniatura, com a cor ainda não salva. A cor da loja aparece na faixa do topo e no selo com as iniciais. */
+function PreviaCardapio({ nome, tema, midia, produto }: { nome: string; tema: ReturnType<typeof derivarTema>; midia: Midia | null; produto: ProdutoExemplo | null }) {
+  const capa = midia?.capa ?? produto?.imagem;
+  return (
+    <Panel className="p-4 lg:sticky lg:top-24">
+      <p className="mb-3 text-sm font-bold">Prévia no cardápio</p>
+      <div className="mx-auto max-w-[280px] overflow-hidden rounded-[28px] border-8 border-navy bg-bege">
+        <span aria-hidden className="block h-1.5" style={{ backgroundColor: tema.loja }} />
+        {capa && (
+          // eslint-disable-next-line @next/next/no-img-element -- prévia no painel
+          <img src={capa} alt="" className="aspect-[16/8] w-full object-cover" />
+        )}
+        <div className="flex items-center gap-2 border-b border-admin-border bg-admin-card p-3">
+          {midia?.logo ? (
+            // eslint-disable-next-line @next/next/no-img-element -- prévia no painel
+            <img src={midia.logo} alt="" className="size-10 flex-none rounded-full object-cover" />
+          ) : (
+            <span aria-hidden style={{ backgroundColor: tema.loja, color: tema.lojaOn }} className="grid size-10 flex-none place-items-center rounded-full text-xs font-extrabold">
+              {nome.slice(0, 2).toUpperCase()}
+            </span>
+          )}
+          <p className="min-w-0 truncate font-extrabold">{nome}</p>
+        </div>
+        {produto ? (
+          <div className="m-3 overflow-hidden rounded-xl border border-admin-border bg-admin-card">
+            {produto.imagem ? (
+              // eslint-disable-next-line @next/next/no-img-element -- prévia no painel
+              <img src={produto.imagem} alt="" className="aspect-[16/10] w-full object-cover" />
+            ) : (
+              <span className="grid aspect-[16/10] place-items-center text-admin-muted-foreground">
+                <Utensils className="size-8" />
+              </span>
+            )}
+            <div className="space-y-2 p-3">
+              <p className="text-sm font-bold">{produto.nome}</p>
+              <p className="text-sm font-extrabold tabular-nums">{formatMoney(produto.preco)}</p>
+              <span className="block rounded-full bg-(--mv-aceitar) py-2 text-center text-sm font-extrabold text-navy">+ Adicionar</span>
+            </div>
+          </div>
+        ) : (
+          <p className="p-4 text-center text-sm text-admin-muted-foreground">Cadastre um produto para ver aqui.</p>
+        )}
+      </div>
+    </Panel>
   );
 }
 

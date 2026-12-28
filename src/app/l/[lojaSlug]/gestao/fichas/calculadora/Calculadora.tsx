@@ -114,19 +114,27 @@ export function Calculadora({ lojaSlug, itens }: { lojaSlug: string; itens: Item
           <Campo id="out" rotulo="Outros por unidade (R$)" valor={outros} mudar={setOutros} />
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Campo id="fixo" rotulo="Custos fixos do mês (R$)" valor={fixo} mudar={guardar("fixo", setFixo)} />
-          <Campo id="uni" rotulo="Unidades vendidas no mês" valor={unidades} mudar={guardar("unidades", setUnidades)} />
-          <Campo id="taxa" rotulo="Taxa de pagamento ou canal (%)" valor={taxa} mudar={guardar("taxa", setTaxa)} />
           <Campo id="margem" rotulo="Lucro que você quer (%)" valor={margem} mudar={guardar("margem", setMargem)} />
+          <Campo id="taxa" rotulo="Taxa de pagamento ou canal (%)" valor={taxa} mudar={guardar("taxa", setTaxa)} />
         </div>
+        <details className="rounded-lg border border-admin-border">
+          <summary className="flex min-h-11 cursor-pointer flex-wrap items-center gap-x-2 px-3 text-sm font-bold">
+            Custos fixos do mês
+            {(fixo || unidades) && <span className="font-semibold text-admin-muted-foreground tabular-nums">R$ {fixo || "0"} em {unidades || "0"} unidades</span>}
+          </summary>
+          <div className="grid gap-4 p-3 pt-1 sm:grid-cols-2">
+            <Campo id="fixo" rotulo="Custos fixos do mês (R$)" valor={fixo} mudar={guardar("fixo", setFixo)} />
+            <Campo id="uni" rotulo="Unidades vendidas no mês" valor={unidades} mudar={guardar("unidades", setUnidades)} />
+          </div>
+        </details>
       </Panel>
 
-      <Panel className="space-y-4 p-4 md:p-5 lg:sticky lg:top-24">
+      <div className="space-y-4 rounded-mv bg-navy p-4 text-white shadow-(--mv-sombra) max-lg:order-first md:p-5 lg:sticky lg:top-24">
         <div>
-          <p className="text-sm font-bold text-admin-muted-foreground">Preço sugerido</p>
-          <p className="text-3xl font-extrabold tabular-nums">{!temCusto || r.precoSugerido === null ? "—" : reais(r.precoSugerido)}</p>
-          {negativo ? <p role="alert" className="text-sm font-bold text-sit-erro">Não use valores negativos.</p> : !temCusto && <p className="text-sm text-admin-muted-foreground">Informe o custo dos ingredientes.</p>}
-          {temCusto && r.precoSugerido === null && <p className="text-sm font-bold text-sit-erro">Taxa mais lucro chegam a 100% ou mais. Reduza um dos dois.</p>}
+          <p className="text-sm font-bold text-white/70">Preço sugerido</p>
+          <p className="text-4xl font-extrabold text-(--mv-aceitar) tabular-nums">{!temCusto || r.precoSugerido === null ? "—" : reais(r.precoSugerido)}</p>
+          {negativo ? <p role="alert" className="text-sm font-bold">Não use valores negativos.</p> : !temCusto && <p className="text-sm text-white/70">Informe o custo dos ingredientes.</p>}
+          {temCusto && r.precoSugerido === null && <p role="alert" className="text-sm font-bold">Taxa mais lucro chegam a 100% ou mais. Reduza um dos dois.</p>}
         </div>
         <dl className="space-y-1.5 text-sm tabular-nums">
           <div className="flex justify-between gap-3"><dt>Custo por unidade</dt><dd className="font-bold">{temCusto ? reais(r.custoUnidade) : "—"}</dd></div>
@@ -136,18 +144,18 @@ export function Calculadora({ lojaSlug, itens }: { lojaSlug: string; itens: Item
           )}
         </dl>
         {hoje && item && (
-          <div className="border-t border-admin-border pt-3 text-sm">
+          <div className="border-t border-white/20 pt-3 text-sm">
             <p className="font-bold">No preço de hoje ({reais(item.preco)})</p>
-            <p className={hoje.lucro < 0 ? "font-bold text-sit-erro" : ""}>
+            <p className={hoje.lucro < 0 ? "font-bold text-(--mv-aceitar)" : ""}>
               {hoje.lucro < 0 ? "Prejuízo" : "Sobra"} de {reais(Math.abs(hoje.lucro))} por unidade
               {hoje.margemPct !== null && ` (${Math.round(hoje.margemPct)}%)`}.
             </p>
           </div>
         )}
-        <Link href={`/l/${lojaSlug}/gestao/cardapio`} className="flex h-11 items-center justify-center rounded-lg border border-admin-border text-sm font-bold no-underline">
+        <Link href={`/l/${lojaSlug}/gestao/cardapio`} className="flex h-11 items-center justify-center rounded-lg bg-(--mv-aceitar) text-sm font-extrabold text-navy no-underline">
           Mudar preço no Cardápio
         </Link>
-      </Panel>
+      </div>
     </div>
   );
 }

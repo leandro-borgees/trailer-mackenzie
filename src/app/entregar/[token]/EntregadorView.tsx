@@ -10,31 +10,32 @@ import type { DadosEntregador } from "@/lib/entrega/links";
 import { Button } from "@/components/ui/shadcn/button";
 import { cn } from "@/lib/cn";
 
-type Estado = "parado" | "ligando" | "enviando" | "sem_conexao" | "sem_permissao" | "encerrada";
+type Estado = "parado" | "ligando" | "enviando" | "sem_conexao" | "sem_gps" | "precisao_baixa" | "falha_envio" | "sem_permissao" | "sem_suporte" | "encerrada";
 
 const INTERVALO_MS = 5_000;
 // parado no semáforo o GPS não emite posição nova: pedimos uma leitura nova antes de reenviar
 const REENVIO_MS = 20_000;
 // leitura pior que isto (raio em metros) não vira posição no mapa do cliente
 const PRECISAO_MAX_M = 150;
+// sem leitura boa por este tempo, avisamos o entregador em vez de dizer que o cliente está vendo
+const SEM_BOA_MS = 30_000;
 
-const AVISOS: Record<Estado, string> = {
-  parado: "",
-  ligando: "Procurando o GPS...",
-  enviando: "O cliente está vendo você no mapa.",
-  sem_conexao: "Sem internet ou sem sinal de GPS. Tentando de novo...",
-  sem_permissao: "A localização está bloqueada. Libere a localização para este site nas configurações do navegador e recarregue a página.",
-  encerrada: "",
-};
+const CINZA = "bg-sit-concluido-suave text-sit-concluido";
+const AMBAR = "bg-sit-preparo-suave text-sit-preparo";
+const VERMELHO = "bg-sit-erro-suave text-sit-erro";
 
-// cor do aviso acompanha a situação; o texto diz o que está acontecendo
-const COR_AVISO: Record<Estado, string> = {
-  parado: "",
-  ligando: "bg-sit-concluido-suave text-sit-concluido",
-  enviando: "bg-sit-pronto-suave text-sit-pronto",
-  sem_conexao: "bg-sit-preparo-suave text-sit-preparo",
-  sem_permissao: "bg-sit-erro-suave text-sit-erro",
-  encerrada: "",
+// selo no mapa, aviso abaixo do endereço e cores (ponto do selo e caixa do aviso) de cada situação
+const SITUACOES: Record<Estado, { selo: string; aviso: string; ponto: string; cor: string }> = {
+  parado: { selo: "Localização desligada", aviso: "", ponto: "bg-sit-concluido", cor: "" },
+  ligando: { selo: "Procurando o GPS...", aviso: "Procurando o GPS...", ponto: "bg-sit-concluido", cor: CINZA },
+  enviando: { selo: "Localização compartilhada", aviso: "O cliente está vendo você no mapa.", ponto: "bg-sit-pronto", cor: "bg-sit-pronto-suave text-sit-pronto" },
+  sem_conexao: { selo: "Sem internet", aviso: "Sem internet. O cliente vê sua última posição. Tentando de novo...", ponto: "bg-sit-preparo", cor: AMBAR },
+  sem_gps: { selo: "Sem sinal de GPS", aviso: "Sem sinal de GPS. Vá para um lugar aberto; tentando de novo...", ponto: "bg-sit-preparo", cor: AMBAR },
+  precisao_baixa: { selo: "GPS impreciso", aviso: "O sinal está impreciso e o mapa do cliente não está atualizando. Vá para um lugar aberto.", ponto: "bg-sit-preparo", cor: AMBAR },
+  falha_envio: { selo: "Falha no envio", aviso: "Não consegui enviar sua posição. Tentando de novo...", ponto: "bg-sit-preparo", cor: AMBAR },
+  sem_permissao: { selo: "Localização bloqueada", aviso: "A localização está bloqueada. Libere a localização para este site nas configurações do navegador e recarregue a página.", ponto: "bg-sit-erro", cor: VERMELHO },
+  sem_suporte: { selo: "Sem GPS neste aparelho", aviso: "Este navegador não informa a localização. Abra o link no Chrome do celular.", ponto: "bg-sit-erro", cor: VERMELHO },
+  encerrada: { selo: "", aviso: "", ponto: "", cor: "" },
 };
 
 export function EntregadorView({ token, dados }: { token: string; dados: DadosEntregador | null }) {
@@ -73,6 +74,7 @@ export function EntregadorView({ token, dados }: { token: string; dados: DadosEn
     let pendente = false;
     let enviando = false;
     let parou = false;
+    let boaEm = Date.now();
 
     async function enviar() {
       if (parou || enviando || !ultima) return;
@@ -96,7 +98,7 @@ export function EntregadorView({ token, dados }: { token: string; dados: DadosEn
           setEstado("enviando");
         } else {
           pendente = true;
-          setEstado("sem_conexao");
+          setEstado("falha_envio");
         }
       } catch {
         pendente = true;
@@ -107,7 +109,13 @@ export function EntregadorView({ token, dados }: { token: string; dados: DadosEn
     }
 
     function receber(p: GeolocationPosition) {
-      if (parou || p.coords.accuracy > PRECISAO_MAX_M || Date.now() - p.timestamp > 30_000) return;
+      if (parou || Date.now() - p.timestamp > 30_000) return;
+      if (p.coords.accuracy > PRECISAO_MAX_M) {
+        // uma leitura ruim no meio de boas não muda o aviso
+        if (Date.now() - boaEm > SEM_BOA_MS) setEstado("precisao_baixa");
+        return;
+      }
+      boaEm = Date.now();
       ultima = { lat: p.coords.latitude, lng: p.coords.longitude };
       setAqui(ultima);
       pendente = true;
@@ -120,14 +128,14 @@ export function EntregadorView({ token, dados }: { token: string; dados: DadosEn
           setEstado("sem_permissao");
           setLigado(false);
         } else {
-          setEstado("sem_conexao");
+          setEstado("sem_gps");
         }
       },
       { enableHighAccuracy: true, maximumAge: 5_000 },
     );
     const relogio = setInterval(() => {
       if (!pendente && Date.now() - enviadaEm >= REENVIO_MS) {
-        navigator.geolocation.getCurrentPosition(receber, () => !parou && setEstado("sem_conexao"), { enableHighAccuracy: true, maximumAge: 0, timeout: 10_000 });
+        navigator.geolocation.getCurrentPosition(receber, () => !parou && setEstado("sem_gps"), { enableHighAccuracy: true, maximumAge: 0, timeout: 10_000 });
       } else enviar();
     }, INTERVALO_MS);
 
@@ -145,19 +153,29 @@ export function EntregadorView({ token, dados }: { token: string; dados: DadosEn
     }
     acender();
     document.addEventListener("visibilitychange", acender);
+    const caiu = () => setEstado("sem_conexao");
+    const voltou = () => {
+      enviadaEm = 0;
+      pendente = !!ultima;
+      enviar();
+    };
+    window.addEventListener("offline", caiu);
+    window.addEventListener("online", voltou);
 
     return () => {
       parou = true;
       navigator.geolocation.clearWatch(watch);
       clearInterval(relogio);
       document.removeEventListener("visibilitychange", acender);
+      window.removeEventListener("offline", caiu);
+      window.removeEventListener("online", voltou);
       trava?.release().catch(() => {});
     };
   }, [ligado, token]);
 
   function iniciar() {
     if (!("geolocation" in navigator)) {
-      setEstado("sem_permissao");
+      setEstado("sem_suporte");
       return;
     }
     setEstado("ligando");
@@ -186,6 +204,36 @@ export function EntregadorView({ token, dados }: { token: string; dados: DadosEn
     ...(aqui ? [{ id: "eu", ...aqui, tipo: "entregador" as const, rotulo: "Você" }] : []),
   ];
   const km = aqui && destino ? distanciaKm(aqui, destino) : null;
+  const concluir = dados.podeConcluir && (
+    <>
+      {aviso && <p role="alert" className="rounded-lg bg-sit-erro-suave px-3 py-2 text-sm font-bold text-sit-erro">{aviso}</p>}
+      {confirmando ? (
+        <div className="flex gap-2">
+          <Button
+            type="button"
+            variant="aceitar"
+            disabled={ocupado}
+            onClick={async () => {
+              if (await enviarAcao("entregue", {})) {
+                setLigado(false);
+                setEntregue(true);
+              }
+            }}
+            className="h-14 flex-1 rounded-xl text-base"
+          >
+            {ocupado ? "Confirmando..." : "Sim, entreguei"}
+          </Button>
+          <Button type="button" variant="outline" onClick={() => setConfirmando(false)} className="h-14 rounded-xl">
+            Voltar
+          </Button>
+        </div>
+      ) : (
+        <Button type="button" variant={ligado ? "aceitar" : "outline"} onClick={() => setConfirmando(true)} className="h-14 w-full rounded-xl text-base">
+          <CircleCheck /> Entreguei
+        </Button>
+      )}
+    </>
+  );
 
   return (
     <main className="admin-theme mx-auto min-h-dvh max-w-md bg-white text-navy lg:max-w-5xl">
@@ -201,8 +249,8 @@ export function EntregadorView({ token, dados }: { token: string; dados: DadosEn
             <p className="bg-admin-muted p-6 text-center text-sm font-bold">Este endereço não tem ponto no mapa. Use Abrir navegação.</p>
           )}
           <p aria-live="polite" className={cn("absolute left-3 top-3 z-[500] flex max-w-[75%] items-center gap-2 rounded-full bg-white px-3 py-2 text-xs font-bold shadow-md", !pontos.length && "static mx-3 mb-6")}>
-            <span aria-hidden className={cn("size-2.5 shrink-0 rounded-full", estado === "enviando" ? "bg-sit-pronto" : estado === "parado" ? "bg-sit-concluido" : estado === "sem_permissao" ? "bg-sit-erro" : estado === "ligando" ? "bg-sit-concluido" : "bg-sit-preparo")} />
-            {estado === "enviando" ? "Localização compartilhada" : estado === "parado" ? "Localização desligada" : estado === "ligando" ? "Procurando o GPS..." : estado === "sem_permissao" ? "Localização bloqueada" : "Sem sinal"}
+            <span aria-hidden className={cn("size-2.5 shrink-0 rounded-full", SITUACOES[estado].ponto)} />
+            {SITUACOES[estado].selo}
           </p>
         </div>
         <Folha>
@@ -216,15 +264,17 @@ export function EntregadorView({ token, dados }: { token: string; dados: DadosEn
               {dados.rota ? `${dados.rota.km.toFixed(1).replace(".", ",")} km · ${dados.rota.min} min (estimativa)` : `${km!.toFixed(1).replace(".", ",")} km em linha reta`}
             </p>
           )}
-          {AVISOS[estado] && <p role="status" className={cn("mt-3 rounded-xl px-4 py-3 text-sm font-bold", COR_AVISO[estado])}>{AVISOS[estado]}</p>}
+          {SITUACOES[estado].aviso && <p role="status" className={cn("mt-3 rounded-xl px-4 py-3 text-sm font-bold", SITUACOES[estado].cor)}>{SITUACOES[estado].aviso}</p>}
 
+          {/* compartilhando, o próximo passo é entregar: o botão sobe e ganha a cor de ação */}
           <div className="mt-4 flex flex-col gap-2.5">
+            {ligado && concluir}
             {!ligado && (
               <Button type="button" onClick={iniciar} className="h-14 w-full rounded-xl text-base">
                 <Navigation /> Compartilhar localização
               </Button>
             )}
-            <Button asChild variant={ligado ? "default" : "outline"} className="h-14 w-full rounded-xl text-base">
+            <Button asChild variant="outline" className="h-14 w-full rounded-xl text-base">
               <a href={`https://www.google.com/maps/dir/?api=1&destination=${consulta}&travelmode=driving`} target="_blank" rel="noopener noreferrer">
                 <Navigation /> Abrir navegação
               </a>
@@ -239,6 +289,7 @@ export function EntregadorView({ token, dados }: { token: string; dados: DadosEn
                 </a>
               </Button>
             )}
+            {!ligado && concluir}
           </div>
 
           <div className="mt-4 border-t border-admin-border pt-4">
@@ -253,33 +304,7 @@ export function EntregadorView({ token, dados }: { token: string; dados: DadosEn
               ))}
             </ul>
             {registrado && <p role="status" className="mt-3 rounded-lg bg-sit-pronto-suave px-3 py-2 text-sm font-bold">Registrado. Ligue para a loja para combinar o que fazer.</p>}
-            {aviso && <p role="alert" className="mt-3 rounded-lg bg-sit-erro-suave px-3 py-2 text-sm font-bold text-sit-erro">{aviso}</p>}
-            {dados.podeConcluir ? (
-              confirmando ? (
-                <div className="mt-3 flex gap-2">
-                  <Button
-                    type="button"
-                    disabled={ocupado}
-                    onClick={async () => {
-                      if (await enviarAcao("entregue", {})) {
-                        setLigado(false);
-                        setEntregue(true);
-                      }
-                    }}
-                    className="h-14 flex-1 rounded-xl text-base"
-                  >
-                    {ocupado ? "Confirmando..." : "Sim, entreguei"}
-                  </Button>
-                  <Button type="button" variant="outline" onClick={() => setConfirmando(false)} className="h-14 rounded-xl">
-                    Voltar
-                  </Button>
-                </div>
-              ) : (
-                <Button type="button" variant="outline" onClick={() => setConfirmando(true)} className="mt-3 h-14 w-full rounded-xl text-base">
-                  <CircleCheck /> Confirmar entrega
-                </Button>
-              )
-            ) : (
+            {!dados.podeConcluir && (
               <p className="mt-3 text-sm font-bold">{dados.cobrar ? "Depois de receber e entregar, avise a loja: ela registra o pagamento e encerra o pedido." : "Ao entregar, avise a loja para ela encerrar o pedido."}</p>
             )}
             {dados.podeConcluir && (

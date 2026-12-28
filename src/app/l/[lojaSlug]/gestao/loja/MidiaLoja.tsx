@@ -15,7 +15,7 @@ const CAMPOS = [
 ] as const;
 const TIPOS = ["image/jpeg", "image/png", "image/webp"];
 
-export function MidiaLoja({ lojaId, inicial }: { lojaId: string; inicial: Midia | null }) {
+export function MidiaLoja({ lojaId, inicial, aoMudar }: { lojaId: string; inicial: Midia | null; aoMudar?: (m: Midia) => void }) {
   const [midia, setMidia] = useState(inicial);
   const [enviando, setEnviando] = useState<string | null>(null);
   const [aviso, setAviso] = useState("");
@@ -31,7 +31,9 @@ export function MidiaLoja({ lojaId, inicial }: { lojaId: string; inicial: Midia 
         const { data, error } = await createClient().from("loja_config").update({ [campo.coluna]: url }).eq("loja_id", lojaId).select("loja_id");
         if (error || !data.length) throw error ?? new Error("loja sem configuração");
       }
-      setMidia((m) => ({ logo: m?.logo ?? null, capa: m?.capa ?? null, [campo.chave]: url }));
+      const nova: Midia = { logo: midia?.logo ?? null, capa: midia?.capa ?? null, [campo.chave]: url };
+      setMidia(nova);
+      aoMudar?.(nova);
       setAviso(arquivo ? `${campo.rotulo} salva.` : `${campo.rotulo} removida.`);
     } catch (e) {
       console.error(e);

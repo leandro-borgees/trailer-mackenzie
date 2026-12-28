@@ -76,6 +76,7 @@ export function FreteView({ lojaId, nomeLoja, demonstracao }: { lojaId: string; 
   const [refTxt, setRefTxt] = useState<string | null>(null);
   const [geral, setGeral] = useState<boolean | null>(null);
   const [revisando, setRevisando] = useState(false);
+  const [simulando, setSimulando] = useState(false);
   const [ocupado, setOcupado] = useState(false);
 
   const recarregar = useCallback(() => {
@@ -280,7 +281,9 @@ export function FreteView({ lojaId, nomeLoja, demonstracao }: { lojaId: string; 
                   </p>
                 ))}
 
-              <div className="mt-4 space-y-1 border-t border-admin-border pt-3 text-xs text-admin-muted-foreground">
+              <details className="mt-4 border-t border-admin-border text-xs text-admin-muted-foreground">
+                <summary className="flex min-h-11 cursor-pointer items-center text-sm font-bold">Como calculamos</summary>
+                <div className="space-y-1">
                 <p>
                   <b>Recorte:</b> pedidos de entrega do site com pagamento confirmado nos últimos {dias} dias. Retirada e entregas de marketplace ficam fora. Cancelados não entram nas médias
                   {linhas.some((l) => l.cancelados > 0) ? ` (${linhas.reduce((s, l) => s + l.cancelados, 0)} no período; estornos confirmados: ${linhas.reduce((s, l) => s + l.estornosFeitos, 0)}, pendentes: ${linhas.reduce((s, l) => s + l.estornosPendentes, 0)})` : ""}.
@@ -288,9 +291,15 @@ export function FreteView({ lojaId, nomeLoja, demonstracao }: { lojaId: string; 
                 <p>
                   <b>Cobertura:</b> {linhas.reduce((s, l) => s + l.custosReais, 0)} com custo de entrega real, {linhas.reduce((s, l) => s + l.custosEstimados, 0)} com custo de referência e {linhas.reduce((s, l) => s + l.custoPendente, 0)} com custo pendente. A contribuição também precisa do custo dos produtos (cadastrado em Promoções &gt; Simular oferta antes da venda); sem a taxa de pagamento, ela conta como estimada.
                 </p>
-              </div>
+                </div>
+              </details>
             </Panel>
 
+            {!simulando ? (
+              <Button variant="aceitar" className="h-12 w-full sm:w-auto" onClick={() => setSimulando(true)}>
+                Simular novo frete
+              </Button>
+            ) : (
             <Panel className="p-4">
               <h2 className="text-base font-extrabold">Simulador de frete</h2>
               <div className="mt-3 grid items-start gap-4 lg:grid-cols-2">
@@ -389,6 +398,7 @@ export function FreteView({ lojaId, nomeLoja, demonstracao }: { lojaId: string; 
                 </div>
               </div>
             </Panel>
+            )}
           </div>
         </>
       )}
