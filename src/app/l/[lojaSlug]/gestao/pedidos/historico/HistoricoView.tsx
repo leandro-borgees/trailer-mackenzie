@@ -167,13 +167,15 @@ export function HistoricoView({ nomeLoja, pedidos, contas = [] }: { nomeLoja: st
 
   const grupos = useMemo(() => agruparPorDia(filtrados), [filtrados]);
 
-  const filtrosExtras = [modalidadeF !== "todas", ocorrencia !== "todas", metodo !== "todos", origem !== "todas", conta !== ""].filter(Boolean).length;
   const atalhos: [string, string, string][] = [
     ["Hoje", deslocarDias(0), deslocarDias(0)],
     ["7 dias", deslocarDias(-6), deslocarDias(0)],
     ["30 dias", deslocarDias(-29), deslocarDias(0)],
     ["Tudo", "", ""],
   ];
+  // um período que não é nenhum dos atalhos também conta: senão ele filtraria escondido
+  const periodoProprio = !atalhos.some(([, inicio, fim]) => de === inicio && ate === fim);
+  const filtrosExtras = [periodoProprio, modalidadeF !== "todas", ocorrencia !== "todas", metodo !== "todos", origem !== "todas", conta !== ""].filter(Boolean).length;
   const seletor = `${fieldClass} h-11 w-full min-w-0 sm:h-10 lg:w-auto`;
 
   return (
@@ -268,8 +270,8 @@ export function HistoricoView({ nomeLoja, pedidos, contas = [] }: { nomeLoja: st
           <b className="text-admin-foreground">
             {resumo.pedidos} {resumo.pedidos === 1 ? "pedido" : "pedidos"} · {formatMoney(resumo.receita)}
           </b>{" "}
-          · ticket {formatMoney(resumo.ticket)} · {resumo.concluidos} concluídos
-          {resumo.cancelados > 0 && <span className={COR_SITUACAO.erro}> · {resumo.cancelados} cancelados (fora da soma)</span>}
+          · ticket {formatMoney(resumo.ticket)} · {resumo.concluidos} {resumo.concluidos === 1 ? "concluído" : "concluídos"}
+          {resumo.cancelados > 0 && <span className={COR_SITUACAO.erro}> · {resumo.cancelados} {resumo.cancelados === 1 ? "cancelado" : "cancelados"} (fora da soma)</span>}
         </p>
 
         {filtrados.length === 0 ? (

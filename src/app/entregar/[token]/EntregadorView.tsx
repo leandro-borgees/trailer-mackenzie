@@ -153,11 +153,13 @@ export function EntregadorView({ token, dados }: { token: string; dados: DadosEn
     }
     acender();
     document.addEventListener("visibilitychange", acender);
-    const caiu = () => setEstado("sem_conexao");
+    const caiu = () => {
+      pendente = false;
+      setEstado("sem_conexao");
+    };
     const voltou = () => {
-      enviadaEm = 0;
-      pendente = !!ultima;
-      enviar();
+      pendente = false;
+      navigator.geolocation.getCurrentPosition(receber, () => !parou && setEstado("sem_gps"), { enableHighAccuracy: true, maximumAge: 0, timeout: 10_000 });
     };
     window.addEventListener("offline", caiu);
     window.addEventListener("online", voltou);
@@ -206,7 +208,7 @@ export function EntregadorView({ token, dados }: { token: string; dados: DadosEn
   const km = aqui && destino ? distanciaKm(aqui, destino) : null;
   const concluir = dados.podeConcluir && (
     <>
-      {aviso && <p role="alert" className="rounded-lg bg-sit-erro-suave px-3 py-2 text-sm font-bold text-sit-erro">{aviso}</p>}
+      {aviso && !problema && <p role="alert" className="rounded-lg bg-sit-erro-suave px-3 py-2 text-sm font-bold text-sit-erro">{aviso}</p>}
       {confirmando ? (
         <div className="flex gap-2">
           <Button
@@ -314,6 +316,7 @@ export function EntregadorView({ token, dados }: { token: string; dados: DadosEn
                 </button>
                 {problema && (
                   <div className="grid grid-cols-2 gap-2">
+                    {aviso && <p role="alert" className="col-span-2 rounded-lg bg-sit-erro-suave px-3 py-2 text-sm font-bold text-sit-erro">{aviso}</p>}
                     {Object.entries(OCORRENCIAS).map(([motivo, rotulo]) => (
                       <Button
                         key={motivo}

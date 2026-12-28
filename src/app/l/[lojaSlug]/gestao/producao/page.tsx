@@ -84,6 +84,7 @@ export default async function Producao({ params, searchParams }: { params: Promi
                       </span>
                     ))}
                   </span>
+                  {p.observacao && <span className="block rounded-lg bg-sit-preparo-suave px-3 py-2 text-sm font-extrabold break-words text-sit-preparo">Obs. do pedido: {p.observacao}</span>}
                 </Link>
                 {/* com filtro de estação os itens estão cortados: não dá pra dizer que o pedido inteiro ficou pronto */}
                 {!escolhida && <BotaoPronto pedidoId={p.id} origem={p.origem} rotulo={`${numeroDoPedido(p)} ${p.cliente_nome}`} />}
