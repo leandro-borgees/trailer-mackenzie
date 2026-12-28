@@ -2,6 +2,7 @@
 
 import { NomeCanal } from "@/components/admin/mesaviva/origem-badge";
 import { useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { Download, Lightbulb } from "lucide-react";
@@ -47,7 +48,13 @@ export function RelatoriosView({
   entradasClientes: string[] | null;
 }) {
   const { lojaSlug } = useParams<{ lojaSlug: string }>();
-  const [periodo, setPeriodo] = useState<Periodo>("30 dias");
+  // o período fica na URL (?dias=) e acompanha a troca de aba
+  const diasNaUrl = Number(useSearchParams().get("dias"));
+  const [periodo, mudarPeriodo] = useState<Periodo>(periodos.find((p) => DIAS_DO_PERIODO[p] === diasNaUrl) ?? "30 dias");
+  const setPeriodo = (p: Periodo) => {
+    mudarPeriodo(p);
+    window.history.replaceState(null, "", `?dias=${DIAS_DO_PERIODO[p]}`);
+  };
   const [agora] = useState(() => new Date());
 
   const { lista, atual, anterior, inicio, fim } = useMemo(() => {

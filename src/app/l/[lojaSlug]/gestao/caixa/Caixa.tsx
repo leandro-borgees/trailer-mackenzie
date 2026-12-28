@@ -78,9 +78,10 @@ export function Caixa({ lojaId, lojaSlug, nomeLoja, dados, produtos }: { lojaId:
       />
       {aviso && <p role="status" className="rounded-md bg-admin-muted px-3 py-2 text-sm font-semibold">{aviso}</p>}
       {!d.sessao && aba !== "caixa" && (
-        <p className="text-sm font-semibold">
-          O caixa está fechado. <button type="button" className="min-h-11 underline" onClick={() => setAba("caixa")}>Abrir o caixa</button>
-        </p>
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-destaque/40 bg-destaque-suave px-4 py-3">
+          <p className="min-w-0 flex-1 text-sm font-bold text-titulo">Caixa fechado. Abra para registrar vendas.</p>
+          <Button className="min-h-11 rounded-full" onClick={() => setAba("caixa")}>Abrir o caixa</Button>
+        </div>
       )}
       {/* fica montada: trocar de aba não apaga a venda em andamento */}
       <div hidden={aba !== "vender"}>
@@ -106,6 +107,7 @@ function Vender({ lojaId, lojaSlug, nomeLoja, d, produtos, ocupado, executar, se
   const [nome, setNome] = useState("");
   const [cliente, setCliente] = useState("");
   const [entregue, setEntregue] = useState(false);
+  const [maisOpcoes, setMaisOpcoes] = useState(false);
   // a mesma venda reenviada leva a mesma chave: o banco não cobra duas vezes
   const tentativa = useRef<{ assinatura: string; chave: string } | null>(null);
 
@@ -150,6 +152,8 @@ function Vender({ lojaId, lojaSlug, nomeLoja, d, produtos, ocupado, executar, se
   }
 
   async function vender() {
+    // os avisos abaixo falam de campos que ficam em "Mais opções"
+    if (abatido === null || comEntrega || segunda) setMaisOpcoes(true);
     if (abatido === null) return setAviso("Confira o desconto: ele precisa ser menor que o total dos itens.");
     if (comEntrega && (!nome.trim() || campos.telefone.replace(/\D/g, "").length < 8)) return setAviso("Informe o nome e o telefone de quem pediu.");
     if (comEntrega && !cotada) return setAviso("Calcule a taxa de entrega.");
@@ -226,6 +230,10 @@ function Vender({ lojaId, lojaSlug, nomeLoja, d, produtos, ocupado, executar, se
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
           {visiveis.map((p) => (
             <button key={p.id} type="button" onClick={() => tocar(p)} className="min-h-20 rounded-lg border border-admin-border bg-card p-3 text-left shadow-(--mv-sombra) hover:border-borda-forte hover:bg-acao-suave">
+              {p.imagem_url && (
+                // eslint-disable-next-line @next/next/no-img-element -- foto do produto (endereço externo variável)
+                <img src={p.imagem_url} alt="" loading="lazy" className="mb-2 aspect-[4/3] w-full rounded-md object-cover" />
+              )}
               <span className="block text-sm font-bold">{p.nome}</span>
               <span className="text-sm tabular-nums text-admin-muted-foreground">{p.tamanhos.length ? "Escolher tamanho" : formatMoney(p.preco)}</span>
             </button>
@@ -256,24 +264,6 @@ function Vender({ lojaId, lojaSlug, nomeLoja, d, produtos, ocupado, executar, se
             )}
           </div>
         ))}
-        <div className="border-t border-admin-border pt-3">
-          <p className="text-sm font-medium">Desconto</p>
-          <div className="mt-1 flex gap-2">
-            {(["valor", "percentual"] as const).map((t) => (
-              <button key={t} type="button" aria-pressed={tipoDesconto === t} onClick={() => setTipoDesconto(t)} className="h-11 w-12 flex-none rounded-md border border-borda-forte font-bold aria-pressed:border-navy aria-pressed:bg-navy aria-pressed:text-white">
-                {t === "valor" ? "R$" : "%"}
-              </button>
-            ))}
-            <input inputMode="decimal" aria-label={tipoDesconto === "valor" ? "Desconto em reais" : "Desconto em porcentagem"} placeholder="0" value={desconto} onChange={(e) => setDesconto(e.target.value)} className={campo.replace("mt-1 ", "")} />
-          </div>
-          {abatido === null && <p className="mt-1 text-sm font-semibold">Desconto inválido.</p>}
-          {(abatido ?? 0) > 0 && (
-            <p className="mt-1 flex justify-between text-sm tabular-nums">
-              <span>Itens {formatMoney(subtotal)}</span>
-              <span>-{formatMoney(abatido!)}</span>
-            </p>
-          )}
-        </div>
         <p className="flex justify-between text-lg font-extrabold">
           <span>Total</span>
           <span className="tabular-nums">{formatMoney(total)}</span>
@@ -289,19 +279,6 @@ function Vender({ lojaId, lojaSlug, nomeLoja, d, produtos, ocupado, executar, se
             ))}
           </div>
         </div>
-        <label className="block text-sm font-medium">
-          Dividir com
-          <select value={segunda} onChange={(e) => setSegunda(e.target.value as Forma | "")} className={campo}>
-            <option value="">Não dividir</option>
-            {Object.entries(FORMAS).filter(([v]) => v !== forma).map(([v, r]) => <option key={v} value={v}>{r}</option>)}
-          </select>
-        </label>
-        {segunda && (
-          <label className="block text-sm font-medium">
-            Quanto em {FORMAS[forma]} (R$)
-            <input inputMode="decimal" value={valorPrimeira} onChange={(e) => setValorPrimeira(e.target.value)} className={campo} />
-          </label>
-        )}
         {dinheiro > 0 && (
           <label className="block text-sm font-medium">
             Valor recebido em dinheiro (para o troco)
@@ -330,6 +307,46 @@ function Vender({ lojaId, lojaSlug, nomeLoja, d, produtos, ocupado, executar, se
             </select>
           </label>
         )}
+        {/* o que estiver preenchido aparece no título, mesmo com a seção fechada */}
+        <details open={maisOpcoes} onToggle={(e) => setMaisOpcoes(e.currentTarget.open)} className="rounded-xl border border-admin-border px-3">
+          <summary className="min-h-11 cursor-pointer py-3 text-sm font-bold">
+            Mais opções
+            <span className="font-medium text-admin-muted-foreground">
+              {[(abatido ?? 0) > 0 && `desconto ${formatMoney(abatido!)}`, segunda && "dividido", comEntrega && "entrega", nome.trim() && nome.trim()].filter(Boolean).map((t) => ` · ${t}`).join("")}
+            </span>
+          </summary>
+          <div className="space-y-3 pb-3">
+        <div>
+          <p className="text-sm font-medium">Desconto</p>
+          <div className="mt-1 flex gap-2">
+            {(["valor", "percentual"] as const).map((t) => (
+              <button key={t} type="button" aria-pressed={tipoDesconto === t} onClick={() => setTipoDesconto(t)} className="h-11 w-12 flex-none rounded-md border border-borda-forte font-bold aria-pressed:border-navy aria-pressed:bg-navy aria-pressed:text-white">
+                {t === "valor" ? "R$" : "%"}
+              </button>
+            ))}
+            <input inputMode="decimal" aria-label={tipoDesconto === "valor" ? "Desconto em reais" : "Desconto em porcentagem"} placeholder="0" value={desconto} onChange={(e) => setDesconto(e.target.value)} className={campo.replace("mt-1 ", "")} />
+          </div>
+          {abatido === null && <p className="mt-1 text-sm font-semibold">Desconto inválido.</p>}
+          {(abatido ?? 0) > 0 && (
+            <p className="mt-1 flex justify-between text-sm tabular-nums">
+              <span>Itens {formatMoney(subtotal)}</span>
+              <span>-{formatMoney(abatido!)}</span>
+            </p>
+          )}
+        </div>
+        <label className="block text-sm font-medium">
+          Dividir com
+          <select value={segunda} onChange={(e) => setSegunda(e.target.value as Forma | "")} className={campo}>
+            <option value="">Não dividir</option>
+            {Object.entries(FORMAS).filter(([v]) => v !== forma).map(([v, r]) => <option key={v} value={v}>{r}</option>)}
+          </select>
+        </label>
+        {segunda && (
+          <label className="block text-sm font-medium">
+            Quanto em {FORMAS[forma]} (R$)
+            <input inputMode="decimal" value={valorPrimeira} onChange={(e) => setValorPrimeira(e.target.value)} className={campo} />
+          </label>
+        )}
         <label className="flex min-h-11 items-center gap-3 text-sm font-semibold">
           <input type="checkbox" className="h-5 w-5 accent-navy" checked={comEntrega} onChange={(e) => setComEntrega(e.target.checked)} />
           Pedido por telefone, com entrega
@@ -351,6 +368,8 @@ function Vender({ lojaId, lojaSlug, nomeLoja, d, produtos, ocupado, executar, se
           {comEntrega ? "Nome de quem pediu" : "Nome na comanda (opcional)"}
           <input value={nome} onChange={(e) => setNome(e.target.value)} maxLength={80} className={campo} />
         </label>
+          </div>
+        </details>
         {!comEntrega && (
           <label className="flex min-h-11 items-center gap-3 text-sm font-semibold">
             <input type="checkbox" className="h-5 w-5 accent-navy" checked={entregue} onChange={(e) => setEntregue(e.target.checked)} />
@@ -359,8 +378,8 @@ function Vender({ lojaId, lojaSlug, nomeLoja, d, produtos, ocupado, executar, se
         )}
         {ultima && <Button variant="outline" className="min-h-11 w-full" onClick={() => imprimir(ultima)}>Imprimir comanda da última venda</Button>}
         {ultima && !ultimaEntrega && <NotaDaVenda key={ultima} slug={lojaSlug} pedidoId={ultima} />}
-        <Button className="min-h-11 w-full" disabled={ocupado || !d.sessao || itens.length === 0} onClick={vender}>
-          {ocupado ? "Registrando..." : `Registrar venda · ${formatMoney(total)}`}
+        <Button variant="aceitar" className="min-h-12 w-full rounded-full text-base" disabled={ocupado || !d.sessao || itens.length === 0} onClick={vender}>
+          {ocupado ? "Registrando..." : `Cobrar ${formatMoney(total)}`}
         </Button>
       </Panel>
 
@@ -371,7 +390,7 @@ function Vender({ lojaId, lojaSlug, nomeLoja, d, produtos, ocupado, executar, se
             {itens.reduce((s, l) => s + l.quantidade, 0)} {itens.reduce((s, l) => s + l.quantidade, 0) === 1 ? "item" : "itens"}
             <b className="block text-lg tabular-nums">{formatMoney(total)}</b>
           </p>
-          <Button className="min-h-12" onClick={() => document.getElementById("venda-atual")?.scrollIntoView({ behavior: "smooth" })}>Cobrar</Button>
+          <Button className="min-h-12" onClick={() => document.getElementById("venda-atual")?.scrollIntoView({ behavior: "smooth" })}>Ver conta</Button>
         </div>
       )}
 

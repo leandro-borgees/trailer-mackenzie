@@ -1,7 +1,7 @@
 import { BaixarCsv } from "@/components/admin/visoes/BaixarCsv";
 import { notFound } from "next/navigation";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
-import { Indicadores, PageHeader } from "@/components/admin/mesaviva/shared";
+import { PageHeader } from "@/components/admin/mesaviva/shared";
 import { Bloco, Linha, Vazio, listaCls } from "@/components/admin/visoes/blocos";
 import { getLojaPorSlug } from "@/lib/data/lojas";
 import { getProdutos } from "@/lib/data/produtos";
@@ -23,38 +23,31 @@ export default async function Disponibilidade({ params }: { params: Promise<{ lo
   const acabando = estoque.produtos.filter((p) => p.ativo && p.minimo !== null && p.saldo - p.reservado > 0 && p.saldo <= p.minimo);
   const semFoto = produtos.filter((p) => p.ativo && !p.imagem_url);
 
-  const bloco = (titulo: string, detalhe: string, itens: { id: string; nome: string; fim?: string }[], href: string, vazio: string) => (
-    <Bloco titulo={`${titulo} (${itens.length})`} detalhe={detalhe}>
-      {itens.length === 0 ? (
-        <Vazio>{vazio}</Vazio>
-      ) : (
+  // grupo vazio não aparece: a tela mostra só o que pede ação
+  const bloco = (titulo: string, detalhe: string, itens: { id: string; nome: string; fim?: string }[], href: string) =>
+    itens.length > 0 && (
+      <Bloco titulo={`${titulo} (${itens.length})`} detalhe={detalhe}>
         <ul className={listaCls}>
           {itens.map((i) => (
             <Linha key={i.id} href={href} titulo={i.nome} fim={i.fim} />
           ))}
         </ul>
-      )}
-    </Bloco>
-  );
+      </Bloco>
+    );
+  const semPendencia = [faltaIngrediente, semSaldo, pausados, acabando, rascunhos, semFoto].every((l) => l.length === 0);
 
   return (
     <AppShell lojaSlug={lojaSlug} nomeLoja={loja.nome}>
       <div className="space-y-6">
         <PageHeader title="Disponibilidade do cardápio" action={<BaixarCsv nome="disponibilidade" linhas={[["Situação", "Produto"], ...([["Falta ingrediente", faltaIngrediente.map((p) => p.nome)], ["Sem unidades", semSaldo.map((p) => p.nome)], ["Pausado", pausados.map((p) => p.nome)], ["Acabando", acabando.map((p) => p.nome)], ["Rascunho", rascunhos.map((p) => p.nome)], ["Sem foto", semFoto.map((p) => p.nome)]] as [string, string[]][]).flatMap(([s, l]) => l.map((n) => [s, n]))]} />} />
-        <Indicadores
-          itens={[
-            { rotulo: "Pausados à mão", valor: pausados.length, situacao: pausados.length ? "preparo" : undefined },
-            { rotulo: "Sem estoque ou ingrediente", valor: semSaldo.length + faltaIngrediente.length, situacao: semSaldo.length + faltaIngrediente.length ? "erro" : undefined },
-            { rotulo: "Acabando", valor: acabando.length },
-          ]}
-        />
-        <div className="grid gap-6 lg:grid-cols-2">
-          {bloco("Falta ingrediente", "", faltaIngrediente, `${base}/estoque`, "Nenhum produto sem ingrediente.")}
-          {bloco("Sem unidades", "", semSaldo.map((p) => ({ id: p.produtoId, nome: p.nome, fim: `${p.saldo - p.reservado} un` })), `${base}/estoque`, "Nenhum produto zerado.")}
-          {bloco("Pausados à mão", "Voltam quando alguém reativar.", pausados, `${base}/cardapio`, "Nada pausado.")}
-          {bloco("Acabando", "No estoque mínimo ou abaixo.", acabando.map((p) => ({ id: p.produtoId, nome: p.nome, fim: `${p.saldo} un` })), `${base}/compras?aba=reposicao`, "Nada no mínimo.")}
-          {bloco("Rascunhos", "", rascunhos, `${base}/cardapio`, "Nenhum rascunho.")}
-          {bloco("Sem foto", "", semFoto, `${base}/cardapio`, "Todos com foto.")}
+        {semPendencia && <Vazio>Tudo à venda. Nada pedindo sua atenção.</Vazio>}
+        <div className="grid items-start gap-6 lg:grid-cols-2">
+          {bloco("Falta ingrediente", "", faltaIngrediente, `${base}/estoque`)}
+          {bloco("Sem unidades", "", semSaldo.map((p) => ({ id: p.produtoId, nome: p.nome, fim: `${p.saldo - p.reservado} un` })), `${base}/estoque`)}
+          {bloco("Pausados à mão", "Voltam quando alguém reativar.", pausados, `${base}/cardapio`)}
+          {bloco("Acabando", "No estoque mínimo ou abaixo.", acabando.map((p) => ({ id: p.produtoId, nome: p.nome, fim: `${p.saldo} un` })), `${base}/compras?aba=reposicao`)}
+          {bloco("Rascunhos", "", rascunhos, `${base}/cardapio`)}
+          {bloco("Sem foto", "", semFoto, `${base}/cardapio`)}
         </div>
       </div>
     </AppShell>

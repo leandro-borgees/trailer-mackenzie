@@ -157,6 +157,7 @@ function Menu({ grupos, atual, compacto }: { grupos: AdminNavGroup[]; atual?: st
 /** Abas da área atual: fileira rolável; em "Ajustes" vira sub-menu à esquerda no computador. */
 function AbasArea({ abas, pathname, lateral }: { abas: AdminAba[]; pathname: string; lateral?: boolean }) {
   const fileira = useMostrarAbaAtiva<HTMLElement>(pathname);
+  const router = useRouter();
   useEffect(() => marcarRolagem(fileira.current), [fileira]);
   return (
     <nav
@@ -180,7 +181,19 @@ function AbasArea({ abas, pathname, lateral }: { abas: AdminAba[]; pathname: str
             {aba.label} (em breve)
           </span>
         ) : (
-          <Link key={aba.href} href={aba.href} aria-current={ativo ? "page" : undefined} className={classe}>
+          <Link
+            key={aba.href}
+            href={aba.href}
+            aria-current={ativo ? "page" : undefined}
+            className={classe}
+            // nos relatórios, o período escolhido segue junto
+            onClick={(e) => {
+              const dias = new URLSearchParams(window.location.search).get("dias");
+              if (!dias || !aba.href.includes("/relatorios") || e.metaKey || e.ctrlKey) return;
+              e.preventDefault();
+              router.push(`${aba.href}?dias=${dias}`);
+            }}
+          >
             {aba.label}
           </Link>
         );
