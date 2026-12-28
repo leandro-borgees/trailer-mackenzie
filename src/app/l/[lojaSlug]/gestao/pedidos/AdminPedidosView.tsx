@@ -743,7 +743,7 @@ export function AdminPedidosView({
           ref={marcarRolagem}
           className={cn(
             "mv-rolagem-x mt-3 grid grid-cols-1 gap-2.5 lg:mt-0 xl:gap-3",
-            visiveis.length === 2 ? "lg:grid-cols-2" : visiveis.length === 4 ? "lg:grid-cols-4" : "lg:grid-cols-[repeat(4,minmax(11.5rem,1fr))_minmax(11rem,0.9fr)] lg:overflow-x-auto lg:pb-1",
+            visiveis.length === 2 ? "lg:grid-cols-2" : visiveis.length === 4 ? "lg:grid-cols-4" : "lg:grid-cols-[repeat(4,minmax(11.25rem,1fr))_minmax(11rem,0.9fr)] lg:overflow-x-auto lg:pb-1",
           )}
         >
           {visiveis.map((col) => {
