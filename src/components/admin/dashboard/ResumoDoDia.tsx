@@ -1,17 +1,19 @@
 "use client";
 
-// Topo da Visão geral: situação agora, 4 indicadores, vendas por horário e por canal,
-// pedidos em andamento, mais vendidos e o que precisa de atenção. Tudo de pedidos reais.
+// Painel do dia (mockup 05): faixa da operação, o que pede ação, a fila de agora,
+// vendas por hora e de onde vêm os pedidos. Tudo de pedidos reais.
 import Link from "next/link";
-import { AlertTriangle, ArrowDown, ArrowUp, ChevronRight, Clock3, PackageX, Receipt, ShoppingBag, Utensils, Wallet, type LucideIcon, BarChart3, Crown, ChefHat, CircleCheck, Store, Truck } from "lucide-react";
-import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { AlertTriangle, Clock3, PackageX } from "lucide-react";
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Panel } from "@/components/admin/mesaviva/shared";
 import { ChannelLogo } from "@/components/admin/mesaviva/origem-badge";
+import { Button } from "@/components/ui/shadcn/button";
 import { cn } from "@/lib/cn";
 import { resumoDoDia } from "@/lib/dashboard/resumo-dia";
 import { duracao, formatMoney } from "@/lib/format";
-import { nomeOrigem } from "@/lib/integracoes/origens";
-import { aguardandoColeta, etapaDoPedido, itensDeAtencao, type Etapa } from "@/lib/pedidos/quadro";
+import { nomeOrigem, origemExibida } from "@/lib/integracoes/origens";
+import { numeroCurto } from "@/lib/pedidos/codigo";
+import { aguardandoColeta, etapaDoPedido, itensDeAtencao, prazoDoPedido, type Etapa } from "@/lib/pedidos/quadro";
 import type { Disputa, PedidoAdmin } from "@/lib/types";
 
 export interface ProdutoDoResumo {
@@ -21,51 +23,17 @@ export interface ProdutoDoResumo {
   disponivel_hoje: boolean;
 }
 
-/** Variação contra ontem; `menorEMelhor` pro tempo de preparo. Sem base, diz que não há. */
-function Variacao({ atual, antes, menorEMelhor }: { atual: number | null; antes: number | null; menorEMelhor?: boolean }) {
-  if (atual === null || !antes) return <span className="text-xs text-admin-muted-foreground">sem comparação com ontem</span>;
-  const pct = Math.round(((atual - antes) / antes) * 100);
-  const bom = pct === 0 ? null : menorEMelhor ? pct < 0 : pct > 0;
-  const Seta = pct < 0 ? ArrowDown : ArrowUp;
-  return (
-    <span className="flex flex-wrap items-center gap-1 text-xs">
-      <span className={cn("inline-flex items-center gap-0.5 font-extrabold", bom === null ? "text-admin-muted-foreground" : bom ? "text-sit-pronto" : "text-sit-erro")}>
-        {pct !== 0 && <Seta className="size-3.5" aria-hidden />}
-        {Math.abs(pct)}%
-      </span>
-      <span className="text-admin-muted-foreground">vs. ontem, mesma hora</span>
-    </span>
-  );
-}
+// cores das fatias de "De onde vem o pedido", na ordem do maior para o menor canal
+const FATIAS = ["var(--mv-destaque)", "var(--mv-navy)", "var(--mv-sucesso)", "var(--mv-info)", "var(--mv-borda-forte)"];
 
-function Kpi({ rotulo, valor, icone: Icone, href, children }: { rotulo: string; valor: string; icone: LucideIcon; href: string; children: React.ReactNode }) {
+/** Um número da faixa escura da operação. */
+function Numero({ rotulo, valor, detalhe, href, alerta }: { rotulo: string; valor: string; detalhe: React.ReactNode; href: string; alerta?: boolean }) {
   return (
-    <Link href={href} className="flex min-w-0 flex-col gap-2 rounded-mv border border-admin-border bg-admin-card p-4 shadow-(--mv-sombra) hover:border-borda-forte">
-      <span className="flex items-center gap-2">
-        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-acao-suave text-navy">
-          <Icone className="size-4" aria-hidden />
-        </span>
-        <span className="text-xs font-bold text-admin-muted-foreground sm:text-sm">{rotulo}</span>
-      </span>
-      <span className="break-words text-2xl font-extrabold leading-none tabular-nums text-titulo sm:text-[2rem]">{valor}</span>
-      {children}
+    <Link href={href} className="flex min-w-0 flex-col gap-0.5 bg-grafite p-4 text-white no-underline hover:bg-navy focus-visible:-outline-offset-2">
+      <span className="text-xs font-extrabold uppercase tracking-wider text-white/70">{rotulo}</span>
+      <span className={cn("break-words font-(family-name:--font-marca) text-2xl font-bold tabular-nums sm:text-[1.75rem]", alerta && "text-mostarda")}>{valor}</span>
+      <span className="text-xs text-white/70">{detalhe}</span>
     </Link>
-  );
-}
-
-function Titulo({ texto, href, link, icone: Icone }: { texto: string; href?: string; link?: string; icone: LucideIcon }) {
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <h2 className="flex items-center gap-2 text-base font-extrabold text-titulo">
-        <Icone className="size-5 shrink-0" aria-hidden />
-        {texto}
-      </h2>
-      {href && (
-        <Link href={href} className="inline-flex min-h-9 items-center gap-1 text-xs font-bold text-navy underline-offset-2 hover:underline">
-          {link} <ChevronRight className="size-3.5" aria-hidden />
-        </Link>
-      )}
-    </div>
   );
 }
 
@@ -93,176 +61,201 @@ export function ResumoDoDia({
   alertas?: React.ReactNode;
 }) {
   const r = resumoDoDia(pedidos, agora);
-  const etapas: Record<Etapa, number> = { novos: 0, preparo: 0, pronto: 0, entrega: 0 };
+  const etapas: Record<Etapa, PedidoAdmin[]> = { novos: [], preparo: [], pronto: [], entrega: [] };
   for (const p of pedidos) {
     const e = etapaDoPedido(p);
-    if (e) etapas[e]++;
+    if (e) etapas[e].push(p);
   }
+  const atrasado = (p: PedidoAdmin) => {
+    const prazo = prazoDoPedido(p);
+    return prazo !== null && prazo < agora;
+  };
+  const minutosDesde = (p: PedidoAdmin) => Math.max(0, Math.floor((agora - Date.parse(p.criado_em)) / 60_000));
+  const maisAntigo = (lista: PedidoAdmin[]) => (lista.length ? Math.max(...lista.map(minutosDesde)) : null);
+  // novos primeiro, depois os atrasados e os mais antigos em preparo
+  const porIdade = (a: PedidoAdmin, b: PedidoAdmin) => Date.parse(a.criado_em) - Date.parse(b.criado_em);
+  const emPreparo = [...etapas.preparo].sort((a, b) => Number(atrasado(b)) - Number(atrasado(a)) || porIdade(a, b));
+  const filaAgora = [...[...etapas.novos].sort(porIdade), ...emPreparo].slice(0, 4);
   const atencao = new Set(itensDeAtencao(pedidos, disputas, {}, agora).map((a) => a.pedidoId)).size;
   const coleta = pedidos.filter(aguardandoColeta).length;
   const emFalta = produtos.filter((p) => !p.disponivel_hoje);
-  const noBalcao = pedidos.filter((p) => etapaDoPedido(p) === "pronto" && !aguardandoColeta(p)).length;
-  const emAndamento = pedidos.filter((p) => etapaDoPedido(p) === "novos" || etapaDoPedido(p) === "preparo");
-  const esperaMin = emAndamento.length ? Math.floor((agora - Math.min(...emAndamento.map((p) => Date.parse(p.criado_em)))) / 60_000) : null;
-  const totalCanais = r.canais.reduce((s, c) => s + c.total, 0);
-  const foto = new Map(produtos.map((p) => [p.id, p.imagem_url]));
+  const noBalcao = etapas.pronto.filter((p) => !aguardandoColeta(p)).length;
+  const variacao = r.ontem.faturamento ? Math.round(((r.hoje.faturamento - r.ontem.faturamento) / r.ontem.faturamento) * 100) : null;
+  const totalPedidos = r.canais.reduce((s, c) => s + c.pedidos, 0);
+  // fatias do círculo, em graus acumulados
+  const fatias = r.canais.map((c, i) => {
+    const antes = r.canais.slice(0, i).reduce((s, x) => s + x.pedidos, 0);
+    return `${FATIAS[i % FATIAS.length]} ${(antes / totalPedidos) * 360}deg ${((antes + c.pedidos) / totalPedidos) * 360}deg`;
+  });
   const fila = `${base}/pedidos`;
+  const esperaNovos = maisAntigo(etapas.novos);
+  const esperaPreparo = maisAntigo(etapas.preparo);
+  const atrasados = etapas.preparo.filter(atrasado).length;
 
   const alertas = [
-    atencao > 0 && { icone: AlertTriangle, n: atencao, texto: atencao === 1 ? "pedido precisa de atenção" : "pedidos precisam de atenção", detalhe: "Atraso, prazo perto ou cancelamento", acao: "Ver pedidos", href: `${fila}?foco=atencao`, erro: true },
-    coleta > 0 && { icone: Clock3, n: coleta, texto: coleta === 1 ? "entrega pronta esperando coleta" : "entregas prontas esperando coleta", detalhe: noBalcao ? `Mais ${noBalcao} esperando o cliente` : "Saída ainda não registrada", acao: "Ver entregas", href: `${fila}?filtro=coleta` },
-    itensEmRisco > 0 && { icone: PackageX, n: itensEmRisco, texto: itensEmRisco === 1 ? "item em risco antes do pico" : "itens em risco antes do pico", detalhe: "Confira o saldo", acao: "Ver itens", href: "#antes-do-pico", aoClicar: onVerRisco },
-    emFalta.length > 0 && { icone: PackageX, n: emFalta.length, texto: emFalta.length === 1 ? "produto em falta" : "produtos em falta", detalhe: emFalta.map((p) => p.nome).join(", "), acao: "Ver cardápio", href: `${base}/cardapio/disponibilidade` },
+    atencao > 0 && { icone: AlertTriangle, texto: atencao === 1 ? "1 pedido precisa de atenção" : `${atencao} pedidos precisam de atenção`, detalhe: "Atraso, prazo perto ou cancelamento", acao: "Ver pedidos", href: `${fila}?foco=atencao`, erro: true },
+    coleta > 0 && { icone: Clock3, texto: coleta === 1 ? "1 entrega pronta esperando coleta" : `${coleta} entregas prontas esperando coleta`, detalhe: noBalcao ? `Mais ${noBalcao} esperando o cliente` : "Saída ainda não registrada", acao: "Ver entregas", href: `${fila}?filtro=coleta` },
+    itensEmRisco > 0 && { icone: PackageX, texto: itensEmRisco === 1 ? "1 item em risco antes do pico" : `${itensEmRisco} itens em risco antes do pico`, detalhe: "Confira o saldo", acao: "Ver itens", href: "#antes-do-pico", aoClicar: onVerRisco },
+    emFalta.length > 0 && { icone: PackageX, texto: emFalta.length === 1 ? "1 produto em falta" : `${emFalta.length} produtos em falta`, detalhe: emFalta.map((p) => p.nome).join(", "), acao: "Ver cardápio", href: `${base}/cardapio/disponibilidade` },
   ].filter((a) => !!a);
 
   return (
     <div className="flex flex-col gap-4">
       {cabecalho}
+
+      {/* os 1px de vão sobre o fundo claro fazem as divisórias em qualquer número de colunas */}
+      <div aria-label="Operação agora" role="group" className="grid grid-cols-2 gap-px overflow-hidden rounded-3xl bg-white/15 shadow-(--mv-sombra) md:grid-cols-3 xl:grid-cols-[repeat(4,1fr)_1.4fr] [&>a:last-child]:max-xl:col-span-2 md:[&>a:last-child]:max-xl:col-span-2 [&>a]:bg-grafite">
+        <Numero rotulo="Novos" valor={String(etapas.novos.length)} alerta={etapas.novos.length > 0} detalhe={esperaNovos === null ? "nada esperando" : `o mais antigo há ${duracao(esperaNovos)}`} href={fila} />
+        <Numero rotulo="Em preparo" valor={String(etapas.preparo.length)} detalhe={atrasados ? `${atrasados} atrasado${atrasados > 1 ? "s" : ""}` : esperaPreparo === null ? "cozinha livre" : `o mais antigo há ${duracao(esperaPreparo)}`} alerta={atrasados > 0} href={fila} />
+        <Numero rotulo="Prontos" valor={String(etapas.pronto.length)} detalhe={coleta ? `${coleta} esperando coleta` : etapas.pronto.length ? "esperando o cliente" : "nada no balcão"} href={fila} />
+        <Numero rotulo="Em entrega" valor={String(etapas.entrega.length)} detalhe={etapas.entrega.length ? "na rua" : "nenhuma na rua"} href={`${fila}?filtro=expedicao`} />
+        <Numero
+          rotulo="Vendas de hoje"
+          valor={formatMoney(r.hoje.faturamento)}
+          detalhe={
+            r.hoje.pedidos === 0 ? (
+              "nenhum pedido ainda"
+            ) : (
+              <>
+                {r.hoje.pedidos} pedido{r.hoje.pedidos > 1 ? "s" : ""} · ticket {formatMoney(r.hoje.ticket ?? 0)}
+                {variacao !== null && ` · ${variacao > 0 ? "+" : ""}${variacao}% vs. ontem`}
+              </>
+            )
+          }
+          href={`${base}/relatorios`}
+        />
+      </div>
+
       {doServidor}
-      {/* o que pede ação vem antes dos números; sem pendência não ocupa espaço */}
       {alertas.length > 0 && (
-        <ul aria-label="Pendências" className="grid gap-2 max-md:order-2 lg:grid-cols-2">
+        <ul aria-label="Pendências" className="grid gap-2 lg:grid-cols-2">
           {alertas.map((a) => (
             <li key={a.href}>
-              <Link href={a.href} onClick={"aoClicar" in a ? a.aoClicar : undefined} className="flex min-h-12 items-center gap-3 rounded-lg border border-admin-border bg-admin-card px-3 py-2 text-sm hover:border-borda-forte">
-                <a.icone className={cn("size-4 shrink-0", a.erro ? "text-sit-erro" : "text-navy")} aria-hidden />
+              <Link
+                href={a.href}
+                onClick={"aoClicar" in a ? a.aoClicar : undefined}
+                className={cn("flex min-h-14 items-center gap-3 rounded-2xl border px-4 py-2.5 text-sm no-underline", a.erro ? "border-sit-erro/30 bg-sit-erro-suave" : "border-destaque/40 bg-destaque-suave")}
+              >
+                <a.icone className={cn("size-5 shrink-0", a.erro ? "text-sit-erro" : "text-navy")} aria-hidden />
                 <span className="min-w-0 flex-1">
-                  <span className="block font-bold">
-                    <span className="text-sit-erro">{a.n}</span> {a.texto}
-                  </span>
+                  <span className="block font-bold text-titulo">{a.texto}</span>
                   <span className="block truncate text-xs text-admin-muted-foreground">{a.detalhe}</span>
                 </span>
-                <span className="shrink-0 text-xs font-bold underline underline-offset-2">{a.acao}</span>
+                <span className="shrink-0 rounded-full border border-admin-border bg-admin-card px-3 py-1.5 text-xs font-bold text-titulo">{a.acao}</span>
               </Link>
             </li>
           ))}
         </ul>
       )}
 
-      {/* no celular os números do dia vêm antes das pendências, para aparecerem sem rolar */}
-      <div className="grid grid-cols-2 gap-2 max-md:order-1 sm:gap-4 xl:grid-cols-4">
-        <Kpi rotulo="Faturamento" valor={formatMoney(r.hoje.faturamento)} icone={Wallet} href={`${base}/relatorios`}>
-          <Variacao atual={r.hoje.faturamento} antes={r.ontem.faturamento} />
-        </Kpi>
-        <Kpi rotulo="Pedidos" valor={String(r.hoje.pedidos)} icone={ShoppingBag} href={`${base}/pedidos/historico`}>
-          <Variacao atual={r.hoje.pedidos} antes={r.ontem.pedidos} />
-        </Kpi>
-        <Kpi rotulo="Ticket médio" valor={r.hoje.ticket === null ? "–" : formatMoney(r.hoje.ticket)} icone={Receipt} href={`${base}/relatorios`}>
-          <Variacao atual={r.hoje.ticket} antes={r.ontem.ticket} />
-        </Kpi>
-        <Kpi rotulo="Preparo (mediana)" valor={r.hoje.preparo === null ? "–" : `${r.hoje.preparo} min`} icone={Clock3} href={`${base}/relatorios/operacao`}>
-          <Variacao atual={r.hoje.preparo} antes={r.ontem.preparo} menorEMelhor />
-        </Kpi>
-      </div>
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(18rem,1fr)]">
+        <div className="flex min-w-0 flex-col gap-4">
+          <Panel className="min-w-0 rounded-3xl p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-xl font-bold text-titulo">Fila agora</h2>
+              <Button asChild variant="outline" className="rounded-full">
+                <Link href={fila}>Abrir fila</Link>
+              </Button>
+            </div>
+            {filaAgora.length === 0 ? (
+              <p className="mt-3 rounded-2xl border border-dashed border-admin-border px-4 py-6 text-center text-sm text-admin-muted-foreground">
+                Fila livre. Avisamos com som quando chegar pedido.
+              </p>
+            ) : (
+              <ul className="mt-3 grid gap-3 md:grid-cols-2">
+                {filaAgora.map((p) => {
+                  const tarde = atrasado(p);
+                  const novo = etapaDoPedido(p) === "novos";
+                  return (
+                    <li key={p.id} className={cn("flex min-w-0 flex-col gap-2 rounded-2xl border p-3.5", tarde ? "border-sit-erro bg-sit-erro-suave/50" : "border-admin-border")}>
+                      <div className="flex items-center justify-between gap-2">
+                        <b className="text-titulo">#{numeroCurto(p)}</b>
+                        <span className="flex items-center gap-1.5 text-xs font-bold">
+                          <ChannelLogo origem={origemExibida(p)} altura={20} /> {nomeOrigem(origemExibida(p))}
+                        </span>
+                      </div>
+                      <p className="break-words text-xs text-admin-muted-foreground">
+                        {[p.cliente_nome, novo ? "esperando aceite" : "em preparo"].filter(Boolean).join(" · ")}
+                      </p>
+                      <ul className="grow border-y border-dashed border-admin-border py-2 text-sm">
+                        {p.itens.slice(0, 3).map((i, n) => (
+                          <li key={n} className="break-words">
+                            {i.quantidade}× {i.nome_produto_no_momento}
+                          </li>
+                        ))}
+                        {p.itens.length > 3 && <li className="text-admin-muted-foreground">e mais {p.itens.length - 3}</li>}
+                      </ul>
+                      <div className="flex items-center justify-between gap-2 text-sm font-bold tabular-nums">
+                        <span className={cn(tarde && "text-sit-erro")}>
+                          {tarde && "Atrasado · "}há {duracao(minutosDesde(p))}
+                        </span>
+                        <span>{formatMoney(p.valor_total)}</span>
+                      </div>
+                      <Button asChild variant={tarde ? "default" : "aceitar"} className="h-11 rounded-full">
+                        <Link href={`${fila}?pedido=${p.id}`}>{novo ? "Abrir para aceitar" : "Abrir pedido"}</Link>
+                      </Button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </Panel>
 
-      <div className="grid gap-4 max-md:order-3 xl:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)]">
-        <Panel className="min-w-0 p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <Titulo texto="Vendas por horário" icone={BarChart3} />
-            <p className="flex items-center gap-3 text-xs font-bold text-admin-muted-foreground">
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-0.5 w-4 bg-navy" aria-hidden /> Hoje ({formatMoney(r.hoje.faturamento)})
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-0.5 w-4 bg-destaque" aria-hidden /> Ontem, dia todo ({formatMoney(r.porHora.reduce((s, h) => s + h.ontem, 0))})
-              </span>
-            </p>
-          </div>
-          <div className="mt-2 h-60">
-            <ResponsiveContainer width="100%" height="100%" debounce={120}>
-              <AreaChart data={r.porHora} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-                <CartesianGrid vertical={false} stroke="var(--mv-borda)" />
-                <XAxis dataKey="hora" tickLine={false} axisLine={false} fontSize={11} />
-                <YAxis tickLine={false} axisLine={false} fontSize={11} width={64} tickFormatter={(v) => `R$ ${Number(v).toLocaleString("pt-BR")}`} />
-                <Tooltip formatter={(v, n) => [formatMoney(Number(v)), n === "hoje" ? "Hoje" : "Ontem"]} itemStyle={{ color: "var(--mv-titulo)" }} contentStyle={{ borderRadius: 10, border: "1px solid var(--mv-borda)", boxShadow: "none" }} />
-                <Area type="monotone" dataKey="ontem" stroke="var(--mv-destaque)" strokeWidth={2} fill="none" isAnimationActive={false} />
-                <Area type="monotone" dataKey="hoje" stroke="var(--mv-navy)" strokeWidth={2.5} fill="var(--mv-navy)" fillOpacity={0.08} isAnimationActive={false} />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-        </Panel>
+          <Panel className="min-w-0 rounded-3xl p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-xl font-bold text-titulo">Vendas por hora</h2>
+              <p className="flex items-center gap-3 text-xs font-bold text-admin-muted-foreground">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="size-2.5 rounded-sm bg-destaque" aria-hidden /> Hoje
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="size-2.5 rounded-sm bg-borda-forte" aria-hidden /> Ontem
+                </span>
+              </p>
+            </div>
+            <div className="mt-3 h-52 max-w-[920px]">
+              <ResponsiveContainer width="100%" height="100%" debounce={120}>
+                <BarChart data={r.porHora} margin={{ top: 8, right: 0, left: 0, bottom: 0 }} barGap={2}>
+                  <CartesianGrid vertical={false} stroke="var(--mv-borda)" />
+                  <XAxis dataKey="hora" tickLine={false} axisLine={false} fontSize={12} />
+                  <YAxis tickLine={false} axisLine={false} fontSize={12} width={64} tickFormatter={(v) => `R$ ${Number(v).toLocaleString("pt-BR")}`} />
+                  <Tooltip cursor={{ fill: "var(--mv-acao-suave)" }} formatter={(v, n) => [formatMoney(Number(v)), n === "hoje" ? "Hoje" : "Ontem"]} itemStyle={{ color: "var(--mv-titulo)" }} contentStyle={{ borderRadius: 12, border: "1px solid var(--mv-borda)", boxShadow: "none" }} />
+                  <Bar dataKey="ontem" fill="var(--mv-borda-forte)" radius={[6, 6, 0, 0]} isAnimationActive={false} />
+                  <Bar dataKey="hoje" fill="var(--mv-destaque)" radius={[6, 6, 0, 0]} isAnimationActive={false} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </Panel>
+        </div>
 
-        <Panel className="min-w-0 p-4">
-          <Titulo texto="Vendas por canal" icone={Store} href={`${base}/relatorios`} link="Relatórios" />
-          {r.canais.length === 0 ? (
-            <p className="mt-6 text-sm text-admin-muted-foreground">Nenhuma venda hoje ainda.</p>
+        <Panel className="min-w-0 rounded-3xl p-4 sm:p-5">
+          <h2 className="text-xl font-bold text-titulo">De onde vem o pedido</h2>
+          {totalPedidos === 0 ? (
+            <p className="mt-3 text-sm text-admin-muted-foreground">Nenhum pedido hoje ainda.</p>
           ) : (
-            <ul className="mt-3 space-y-3">
-              {r.canais.map((c) => {
-                const pct = totalCanais ? Math.round((c.total / totalCanais) * 100) : 0;
-                return (
-                  <li key={c.origem}>
-                    <div className="flex items-center gap-2 text-sm font-bold">
-                      <ChannelLogo origem={c.origem} altura={20} />
-                      <span className="min-w-0 flex-1 truncate">{nomeOrigem(c.origem)}</span>
-                      <span className="tabular-nums">{formatMoney(c.total)}</span>
-                      <span className="w-10 text-right tabular-nums text-admin-muted-foreground">{pct}%</span>
-                    </div>
-                    <div className="mt-1 h-2 overflow-hidden rounded-full bg-acao-suave">
-                      <div className={"h-full rounded-full bg-navy"} style={{ width: `${pct}%` }} />
-                    </div>
+            <>
+              <div className="mx-auto mt-4 grid size-36 place-items-center rounded-full" style={{ background: `conic-gradient(${fatias.join(", ")})` }} aria-hidden>
+                <span className="grid size-24 place-items-center rounded-full bg-admin-card text-center leading-tight">
+                  <span>
+                    <b className="block text-2xl tabular-nums">{totalPedidos}</b>
+                    <span className="text-xs text-admin-muted-foreground">{totalPedidos === 1 ? "pedido" : "pedidos"}</span>
+                  </span>
+                </span>
+              </div>
+              <ul className="mt-4 space-y-2.5">
+                {r.canais.map((c, i) => (
+                  <li key={c.origem} className="flex items-center gap-2 text-sm font-bold">
+                    <span className="size-2.5 shrink-0 rounded-sm" style={{ background: FATIAS[i % FATIAS.length] }} aria-hidden />
+                    <ChannelLogo origem={c.origem} altura={20} />
+                    <span className="min-w-0 flex-1 truncate">{nomeOrigem(c.origem)}</span>
+                    <span className="tabular-nums text-admin-muted-foreground">{c.pedidos}</span>
+                    <span className="min-w-20 text-right tabular-nums">{formatMoney(c.total)}</span>
                   </li>
-                );
-              })}
-            </ul>
+                ))}
+              </ul>
+            </>
           )}
         </Panel>
-      </div>
-
-      <div className="grid gap-4 max-md:order-3 lg:grid-cols-2">
-        <Panel className="min-w-0 p-4">
-          <Titulo texto="Pedidos em andamento" icone={ShoppingBag} href={fila} link="Abrir fila" />
-          <ul className="mt-2 divide-y divide-admin-border">
-            {(
-              [
-                ["Novos", etapas.novos, ShoppingBag, fila],
-                ["Em preparo", etapas.preparo, ChefHat, fila],
-                ["Prontos", etapas.pronto, CircleCheck, fila],
-                ["Em entrega", etapas.entrega, Truck, `${fila}?filtro=expedicao`],
-              ] as const
-            ).map(([rotulo, n, Icone, href]) => (
-              <li key={rotulo}>
-                <Link href={href} className={cn("flex min-h-11 items-center gap-3 rounded-lg px-2 text-sm font-bold hover:bg-admin-muted", n > 0 && rotulo === "Novos" && "bg-destaque-suave")}>
-                  <Icone className="size-4 shrink-0" aria-hidden />
-                  <span className="flex-1">{rotulo}</span>
-                  <span className={cn("min-w-7 rounded-full px-2 text-center leading-6 tabular-nums", n > 0 && rotulo === "Novos" && "bg-mostarda text-titulo")}>{n}</span>
-                  <ChevronRight className="size-4 shrink-0" aria-hidden />
-                </Link>
-              </li>
-            ))}
-          </ul>
-          {esperaMin !== null && (
-            <p className="mt-2 text-xs text-admin-muted-foreground">O mais antigo ainda não pronto foi feito há {duracao(esperaMin)}.</p>
-          )}
-        </Panel>
-
-        <Panel className="min-w-0 p-4">
-          <Titulo texto="Produtos mais vendidos" icone={Crown} href={`${base}/relatorios/produtos`} link="Ver todos" />
-          {r.produtos.length === 0 ? (
-            <p className="mt-6 text-sm text-admin-muted-foreground">Nenhuma venda hoje ainda.</p>
-          ) : (
-            <ul className="mt-2 divide-y divide-admin-border">
-              {r.produtos.map((p) => {
-                const url = p.produtoId ? foto.get(p.produtoId) : null;
-                return (
-                  <li key={p.nome} className="flex min-h-12 items-center gap-3 py-1.5 text-sm">
-                    {url ? (
-                      // eslint-disable-next-line @next/next/no-img-element -- foto do produto (endereço externo variável)
-                      <img src={url} alt="" className="size-9 shrink-0 rounded-lg object-cover" />
-                    ) : (
-                      <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-creme text-navy">
-                        <Utensils className="size-4" aria-hidden />
-                      </span>
-                    )}
-                    <span className="min-w-0 flex-1 truncate font-bold">{p.nome}</span>
-                    <span className="whitespace-nowrap tabular-nums text-admin-muted-foreground">{p.quantidade} un.</span>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </Panel>
-
       </div>
     </div>
   );

@@ -23,6 +23,6 @@ describe("resumoDoDia", () => {
   });
   it("hora futura fica sem ponto hoje, e canais vêm do maior pro menor", () => {
     expect(r.porHora.find((h) => h.hora === "20h")).toEqual({ hora: "20h", hoje: null, ontem: 70 });
-    expect(r.canais).toEqual([{ origem: "ifood", total: 50 }, { origem: "proprio", total: 30 }]);
+    expect(r.canais).toEqual([{ origem: "ifood", total: 50, pedidos: 1 }, { origem: "proprio", total: 30, pedidos: 1 }]);
   });
 });

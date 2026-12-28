@@ -263,7 +263,9 @@ export function AdminPedidosView({
   }
   const soColeta = filtro === "coleta";
   const expedicao = filtro === "expedicao" || soColeta;
-  const [abaEscolhida, setAbaMobile] = useState<Coluna>(atalho === "coleta" || atalho === "expedicao" ? "pronto" : "preparo");
+  // sem escolha do operador, a fila abre em Novos quando há algo lá, senão em Em preparo
+  const [abaTocada, setAbaMobile] = useState<Coluna | null>(atalho === "coleta" || atalho === "expedicao" ? "pronto" : null);
+  const abaEscolhida: Coluna = abaTocada ?? (pedidos.some((p) => etapaDoPedido(p) === "novos") ? "novos" : "preparo");
   const colunasVisiveis = COLUNAS.filter((c) => !expedicao || c.id === "pronto" || c.id === "entrega");
   // o Modo Balcão é só a fila ativa
   const colunasDoBalcao = colunasVisiveis.filter((c) => c.id !== "concluidos");

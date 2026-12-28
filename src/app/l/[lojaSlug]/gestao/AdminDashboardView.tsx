@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { useGestao } from "@/components/admin/mesaviva/gestao-context";
 import { cn } from "@/lib/cn";
-import { ArrowRight, Check, Copy, ExternalLink, Lightbulb } from "lucide-react";
+import { ArrowRight, Check, Copy, ExternalLink, Lightbulb, Plus } from "lucide-react";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { CartaoAppPainel } from "@/components/app/CartaoAppPainel";
 import { PageHeader, Panel, PanelHeader } from "@/components/admin/mesaviva/shared";
@@ -28,6 +28,11 @@ const nomeDia: Record<string, string> = {
   sex: "Sexta",
   sáb: "Sábado",
 };
+
+function saudacao(): string {
+  const hora = Number(new Intl.DateTimeFormat("en-GB", { timeZone: FUSO, hour: "2-digit", hourCycle: "h23" }).format(new Date()));
+  return hora < 12 ? "Bom dia." : hora < 18 ? "Boa tarde." : "Boa noite.";
+}
 
 function dataPorExtenso(): string {
   return new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long", timeZone: FUSO }).format(new Date());
@@ -142,20 +147,26 @@ export function AdminDashboardView({
           cabecalho: (
             <div className="min-w-0 flex-1">
               <PageHeader
-                title="Início"
-                description={<span suppressHydrationWarning>{dataPorExtenso()}</span>}
-                action={<LinkDoCardapio lojaSlug={lojaSlug} />}
+                title={saudacao()}
+                description={<span suppressHydrationWarning className="inline-block first-letter:uppercase">{dataPorExtenso()}</span>}
+                action={
+                  <div className="flex flex-wrap items-center gap-2">
+                    <LinkDoCardapio lojaSlug={lojaSlug} />
+                    <Button asChild variant="aceitar" className="h-11 rounded-full px-5">
+                      <Link href={`${base}/caixa`}>
+                        <Plus /> Novo pedido no balcão
+                      </Link>
+                    </Button>
+                  </div>
+                }
               />
             </div>
           ),
           substituto: lojaNova ? primeirosPassos : undefined,
-          alertas: (
-            <>
-              <CartaoAppPainel />
-              {alertas}
-            </>
-          ),
+          alertas,
         })}
+
+        <CartaoAppPainel />
 
         {/* loja que já vende mas ficou com passo pendente */}
         {!lojaNova && incompleta && primeirosPassos}

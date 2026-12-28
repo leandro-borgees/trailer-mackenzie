@@ -53,11 +53,12 @@ export function resumoDoDia(pedidos: PedidoAdmin[], agora: number) {
     ontem: soma(ontem, h),
   }));
 
-  const canais = new Map<string, number>();
+  const canais = new Map<string, { total: number; pedidos: number }>();
   const produtos = new Map<string, { nome: string; produtoId: string | null; quantidade: number; total: number }>();
   for (const p of hoje) {
     const c = origemExibida(p);
-    canais.set(c, (canais.get(c) ?? 0) + p.valor_total);
+    const soDoCanal = canais.get(c) ?? { total: 0, pedidos: 0 };
+    canais.set(c, { total: soDoCanal.total + p.valor_total, pedidos: soDoCanal.pedidos + 1 });
     for (const i of p.itens) {
       const nome = i.nome_produto_no_momento;
       const atual = produtos.get(nome) ?? { nome, produtoId: i.produto_id ?? null, quantidade: 0, total: 0 };
@@ -69,7 +70,7 @@ export function resumoDoDia(pedidos: PedidoAdmin[], agora: number) {
     hoje: numeros(hoje),
     ontem: numeros(ontemAteAgora),
     porHora,
-    canais: [...canais].map(([origem, total]) => ({ origem, total })).sort((a, b) => b.total - a.total),
+    canais: [...canais].map(([origem, v]) => ({ origem, ...v })).sort((a, b) => b.total - a.total),
     produtos: [...produtos.values()].sort((a, b) => b.quantidade - a.quantidade || b.total - a.total).slice(0, 5),
   };
 }
