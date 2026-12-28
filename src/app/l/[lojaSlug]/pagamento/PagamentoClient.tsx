@@ -50,6 +50,9 @@ function mensagemDeFalha(e: unknown, padrao: string) {
 }
 
 const botaoPagar = cn(botaoPrincipal, "w-full rounded-(--mv-raio) bg-mv-primario hover:brightness-110 disabled:bg-none disabled:hover:brightness-100");
+/** Botão mostarda dentro da barra escura do total. */
+const botaoBarra =
+  "flex min-h-12 min-w-0 flex-1 items-center justify-center rounded-full bg-mostarda px-4 text-center text-[0.95rem] leading-tight font-extrabold text-navy active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-bege disabled:text-ink-soft aria-busy:opacity-80";
 const painel = cn(cartao, "shadow-(--mv-sombra)");
 
 interface PixEmAndamento {
@@ -631,20 +634,18 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
           </ul>
         </>
       )}
+      <p className="flex justify-between border-b border-line py-2.5 text-[0.95rem]">
+        <span className="font-extrabold">Subtotal</span>
+        <span className="tabular-nums">{formatMoney(total)}</span>
+      </p>
       {selecao.modo === "entrega" && (
-        <>
-          <p className="flex justify-between pb-1.5 text-[0.9rem] text-ink-soft">
-            <span>Subtotal</span>
-            <span>{formatMoney(total)}</span>
-          </p>
-          <p className="flex justify-between pb-2 text-[0.9rem] text-ink-soft">
-            <span>Entrega{selecao.distanciaKm != null ? ` (${selecao.distanciaKm.toFixed(1).replace(".", ",")} km)` : ""}</span>
-            <span>{selecao.pronta || selecao.distanciaKm != null ? formatMoney(selecao.taxa) : "a calcular"}</span>
-          </p>
-        </>
+        <p className="flex justify-between border-b border-line py-2.5 text-[0.95rem]">
+          <span className="font-extrabold">Entrega{selecao.distanciaKm != null ? ` (${selecao.distanciaKm.toFixed(1).replace(".", ",")} km)` : ""}</span>
+          <span className="tabular-nums">{selecao.pronta || selecao.distanciaKm != null ? formatMoney(selecao.taxa) : "a calcular"}</span>
+        </p>
       )}
       {desconto > 0 && (
-        <p className="flex justify-between pb-2 text-[0.9rem] font-extrabold text-sit-pronto">
+        <p className="flex justify-between py-2.5 text-[0.95rem] font-extrabold text-sit-pronto">
           <span>{cupom?.tipo === "cashback" ? "Seu cashback" : cupom?.codigo ? `Cupom ${cupom.codigo}` : "Seu cupom"}</span>
           <span>-{formatMoney(desconto)}</span>
         </p>
@@ -678,7 +679,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
         </label>
       )}
       {resumo && !usarSaldo && <CampoCupom lojaId={lojaId} aplicado={cupomCodigo} onChange={setCupomCodigo} />}
-      <p className="flex justify-between text-[1.15rem] font-extrabold">
+      <p className="flex items-center justify-between pt-3 text-[1.3rem] font-extrabold">
         <span>Total</span>
         <span key={totalFinal} className="mv-troca">{formatMoney(totalFinal)}</span>
       </p>
@@ -888,13 +889,14 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
             <div className={cn("flex flex-col gap-3 lg:sticky lg:top-20 lg:col-start-2", resumo ? "lg:row-start-2" : "lg:row-start-1")}>
               {totais}
               {(resumo || metodo !== "cartao") && (
-                <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-card px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))] lg:static lg:border-0 lg:bg-transparent lg:p-0">
+                <div className="fixed inset-x-3 bottom-[calc(12px+env(safe-area-inset-bottom))] z-20 flex items-center gap-3 rounded-full bg-(--mv-grafite) p-2 pl-5 text-white shadow-lg lg:static">
+                  <span className="flex-none text-[1.05rem] font-extrabold tabular-nums">{formatMoney(totalFinal)}</span>
                   {resumo ? (
                     <button
                       type="button"
                       onClick={irParaPagamento}
                       disabled={verificandoLogin || !selecao.pronta || !podePedir}
-                      className={botaoPagar}
+                      className={botaoBarra}
                     >
                       {!podePedir
                         ? agenda ? "Escolha o horário" : "Loja fechada agora"
@@ -902,15 +904,15 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
                           ? "Verificando..."
                           : !selecao.pronta
                             ? (selecao.motivo ?? "Complete o endereço de entrega")
-                            : `Continuar · ${formatMoney(totalFinal)}`}
+                            : "Continuar"}
                     </button>
                   ) : formaNaEntrega ? (
-                    <button type="button" onClick={pedirNaEntrega} aria-busy={enviando} disabled={enviando || !selecao.pronta || !podePedir || trocoInvalido || acimaDoMaximo} className={botaoPagar}>
-                      {enviando ? "Enviando..." : `Fazer pedido · ${formatMoney(totalFinal)}`}
+                    <button type="button" onClick={pedirNaEntrega} aria-busy={enviando} disabled={enviando || !selecao.pronta || !podePedir || trocoInvalido || acimaDoMaximo} className={botaoBarra}>
+                      {enviando ? "Enviando..." : "Fazer pedido"}
                     </button>
                   ) : (
-                    <button type="button" onClick={pagarPixMercadoPago} aria-busy={enviando} disabled={enviando || !selecao.pronta || !podePedir} className={botaoPagar}>
-                      {enviando ? "Gerando Pix..." : `Gerar Pix · ${formatMoney(totalFinal)}`}
+                    <button type="button" onClick={pagarPixMercadoPago} aria-busy={enviando} disabled={enviando || !selecao.pronta || !podePedir} className={botaoBarra}>
+                      {enviando ? "Gerando Pix..." : "Gerar Pix"}
                     </button>
                   )}
                 </div>
