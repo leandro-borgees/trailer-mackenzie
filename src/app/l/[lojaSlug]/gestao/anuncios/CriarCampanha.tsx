@@ -1,7 +1,7 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element */
-import { Camera, Check, Eye, Loader2, MapPin, MessageCircle, Percent, ShoppingBag, Sparkles, Store, Ticket, TriangleAlert, Upload, Utensils, Video, X } from "lucide-react";
+import { Camera, Check, Eye, Loader2, MapPin, MessageCircle, Percent, ShoppingBag, PenLine, Store, Ticket, TriangleAlert, Upload, Utensils, Video, X } from "lucide-react";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/shadcn/button";
@@ -260,7 +260,7 @@ export function CriarCampanha({ lojaId, lojaSlug, nomeLoja, loja, onFechar, onCr
               </section>
 
               <section className={cartao}>
-                <h3 className="flex items-center gap-2 font-bold"><Sparkles className="size-4" /> Ou conte para a IA montar</h3>
+                <h3 className="flex items-center gap-2 font-bold"><PenLine className="size-4" /> Ou conte para a IA montar</h3>
                 <Textarea aria-label="O que você quer anunciar" placeholder="Ex.: primeira compra com frete grátis neste fim de semana" maxLength={600} value={pedido} onChange={(e) => setPedido(e.target.value)} />
                 <div className="flex flex-wrap gap-2">
                   {EXEMPLOS.map((e) => <button key={e} type="button" onClick={() => setPedido(e)} className="min-h-11 rounded-full border border-admin-border px-4 text-left text-xs">{e}</button>)}
@@ -272,7 +272,7 @@ export function CriarCampanha({ lojaId, lojaSlug, nomeLoja, loja, onFechar, onCr
                     <input type="file" accept="image/*" className="sr-only" disabled={ocupado} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void escolherFoto(f); }} />
                   </label>
                   <Button className="h-11" disabled={ocupado || !pedido.trim()} aria-busy={fazendo === "ia"} onClick={() => void montarComIa()}>
-                    {fazendo === "ia" ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />} Montar campanha
+                    {fazendo === "ia" ? <Loader2 className="size-4 animate-spin" /> : <PenLine className="size-4" />} Montar campanha
                   </Button>
                 </div>
               </section>
@@ -381,7 +381,7 @@ export function CriarCampanha({ lojaId, lojaSlug, nomeLoja, loja, onFechar, onCr
                 <Textarea maxLength={500} rows={4} value={r.texto} onChange={(e) => mudar({ texto: e.target.value })} />
               </Label>
               <Button className="h-11" variant="outline" disabled={ocupado} aria-busy={fazendo === "ia"} onClick={() => void escreverTexto()}>
-                {fazendo === "ia" ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />} Escrever com IA
+                {fazendo === "ia" ? <Loader2 className="size-4 animate-spin" /> : <PenLine className="size-4" />} Escrever com IA
               </Button>
             </section>
           )}

@@ -142,11 +142,11 @@ export function CardapioClient({
 
   return (
     <LojaShell>
-      <span aria-hidden className="block h-1.5 bg-loja" />
+      <span aria-hidden className="block h-1 bg-loja" />
       <div className="mx-auto max-w-[720px] px-4 pt-4 lg:max-w-[1120px] lg:px-6 lg:pt-6">
-        {midia?.capa && (
+        {midia?.capa && !capaQuebrou && (
           <div className="relative mb-2 aspect-[16/6] w-full overflow-hidden rounded-[14px] bg-bege max-md:hidden md:aspect-[16/5]">
-            <Image src={midia.capa} alt="" fill priority sizes="(min-width: 1024px) 1072px, 100vw" className="object-cover" />
+            <Image src={midia.capa} alt="" fill priority sizes="(min-width: 1024px) 1072px, 100vw" className="object-cover" onError={() => setCapaQuebrou(true)} />
           </div>
         )}
         {/* no celular a primeira coisa que se vê é comida; nome e situação vão por cima, sem empurrar o cardápio */}
@@ -162,8 +162,8 @@ export function CardapioClient({
             </div>
           </div>
         )}
-        <header className={cn("mv-cascata flex items-center gap-4 rounded-[14px] border border-line bg-card p-4 text-navy max-md:p-3 md:p-8", comCapa && "max-md:rounded-t-none max-md:border-t-0")}>
-          <div className="min-w-0 flex-1">
+        <header className={cn("mv-cascata flex items-center gap-4 rounded-[14px] border border-line bg-card p-4 text-navy max-md:p-3 md:p-8", comCapa && "max-md:rounded-t-none max-md:border-t-0", fotoLateral && !capaQuebrou && "md:items-stretch md:gap-0 md:overflow-hidden md:p-0")}>
+          <div className={cn("min-w-0 flex-1", fotoLateral && !capaQuebrou && "md:p-8")}>
             {midia?.logo && (
               <div className="relative mb-3 size-16 overflow-hidden rounded-full border border-line bg-card max-md:float-right max-md:mb-1 max-md:ml-2 max-md:size-11 md:size-20">
                 <Image src={midia.logo} alt="" fill sizes="80px" className="object-cover" />
@@ -203,9 +203,9 @@ export function CardapioClient({
               {entrega && <TaxaPorCep lojaSlug={loja.slug} acrescimoMin={entrega.acrescimoMin} preparoMin={tempoPreparo} />}
             </div>
           </div>
-          {fotoLateral && (
-            <div className="relative hidden h-[200px] w-[200px] flex-none overflow-hidden rounded-lg md:block">
-              <Image src={fotoLateral} alt="" fill sizes="200px" className="object-cover" />
+          {fotoLateral && !capaQuebrou && (
+            <div className="relative hidden min-h-[260px] w-[46%] flex-none overflow-hidden md:block">
+              <Image src={fotoLateral} alt="" fill sizes="(min-width: 1024px) 500px, 46vw" className="object-cover" onError={() => setCapaQuebrou(true)} />
             </div>
           )}
         </header>

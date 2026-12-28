@@ -195,24 +195,24 @@ export function RelatoriosView({
 
         <div>
           <div className="grid grid-cols-2 gap-3 lg:gap-4 xl:grid-cols-4 max-sm:[&_section>p]:text-xl [&_section>p]:whitespace-nowrap">
-            <KpiCard label="Pedidos" value={String(atual.pedidos)} change={delta(atual.pedidos, anterior?.pedidos)} caption={legenda(delta(atual.pedidos, anterior?.pedidos))} />
+            <KpiCard label="Pedidos" value={String(atual.pedidos)} change={delta(atual.pedidos, anterior?.pedidos)} caption={atual.pedidos ? legenda(delta(atual.pedidos, anterior?.pedidos)) : "Sem pedido pago no período"} />
             <KpiCard
               label="Ticket médio"
               value={formatMoney(atual.ticketMedio)}
               change={delta(atual.ticketMedio, anterior?.ticketMedio)}
-              caption={legenda(delta(atual.ticketMedio, anterior?.ticketMedio))}
+              caption={atual.ticketMedio ? legenda(delta(atual.ticketMedio, anterior?.ticketMedio)) : "Sem pedido pago no período"}
             />
             <KpiCard
               label="Faturamento"
               value={formatMoney(atual.faturamento)}
               situacao="pronto"
               change={delta(atual.faturamento, anterior?.faturamento)}
-              caption={legenda(delta(atual.faturamento, anterior?.faturamento))}
+              caption={atual.faturamento ? legenda(delta(atual.faturamento, anterior?.faturamento)) : "Sem pedido pago no período"}
             />
             <KpiCard
               label="Novos clientes"
               value={novosClientes === undefined ? "—" : String(novosClientes)}
-              caption={novosClientes === undefined ? "Indisponível agora" : "No período"}
+              caption={novosClientes === undefined ? "Indisponível agora" : novosClientes ? "No período" : "Ninguém comprou pela primeira vez"}
             />
           </div>
           <p className="mt-2 text-xs text-admin-muted-foreground">{complementos.join(" · ")}.</p>
@@ -240,7 +240,15 @@ export function RelatoriosView({
         {atual.pedidos === 0 ? (
           <>
             <Panel>
-              <EmptyState title="Sem vendas no período" />
+              <EmptyState
+                title="Sem vendas no período"
+                description="Divulgue o link do cardápio ou crie um post de um produto."
+                action={
+                  <Button asChild variant="outline" className="mt-3 h-11">
+                    <Link href={`/l/${lojaSlug}/gestao/marketing/conteudo`}>Criar post</Link>
+                  </Button>
+                }
+              />
             </Panel>
             {crescimento}
           </>
@@ -369,7 +377,7 @@ function Barras({
   const max = Math.max(...itens.map((i) => i.valor), 1);
   const muitas = itens.length > 12;
   return (
-    <ul aria-label={rotulo} className={cn("flex h-60 items-stretch px-4 pb-3 pt-4", muitas ? "gap-0.5 sm:gap-1" : "gap-2 sm:gap-3")}>
+    <ul aria-label={rotulo} className={cn("flex h-60 max-w-[920px] items-stretch px-4 pb-3 pt-4", muitas ? "gap-0.5 sm:gap-1" : "gap-2 sm:gap-3")}>
       {itens.map((i, n) => (
         <li key={i.rotulo} title={`${i.rotulo}: ${plural(i.valor, ...unidade)}`} className="flex min-w-0 flex-1 flex-col items-center gap-1">
           <span className="sr-only">

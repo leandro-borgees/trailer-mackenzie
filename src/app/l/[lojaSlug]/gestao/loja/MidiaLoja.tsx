@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { ImagePlus } from "lucide-react";
+import { cn } from "@/lib/cn";
 import { Panel, PanelHeader } from "@/components/admin/mesaviva/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { uploadImagemProdutoSupabase } from "@/lib/data/produtos-admin";
@@ -53,11 +55,19 @@ export function MidiaLoja({ lojaId, inicial, aoMudar }: { lojaId: string; inicia
           CAMPOS.map((c) => (
             <div key={c.chave} className="space-y-2">
               <p className="text-sm font-semibold">{c.rotulo}</p>
-              {midia[c.chave] && (
-                // eslint-disable-next-line @next/next/no-img-element -- prévia no painel
-                <img src={midia[c.chave]!} alt={`${c.rotulo} atual`} className={`${c.quadro} rounded-md border border-admin-border object-cover`} />
-              )}
-              <div className="flex flex-wrap items-center gap-2">
+              <label
+                className={cn(
+                  "flex min-h-24 cursor-pointer flex-wrap items-center gap-3 rounded-xl border-2 border-dashed border-admin-input p-3 hover:bg-admin-muted has-focus-visible:outline-2 has-focus-visible:outline-botao",
+                  enviando && "cursor-wait opacity-60",
+                )}
+              >
+                {midia[c.chave] ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- prévia no painel
+                  <img src={midia[c.chave]!} alt={`${c.rotulo} atual`} className={`${c.quadro} rounded-md border border-admin-border object-cover`} />
+                ) : (
+                  <ImagePlus className="size-6 flex-none text-admin-muted-foreground" aria-hidden />
+                )}
+                <span className="text-sm font-bold">{midia[c.chave] ? "Trocar imagem" : "Escolher imagem"}</span>
                 <input
                   type="file"
                   accept={TIPOS.join(",")}
@@ -68,14 +78,14 @@ export function MidiaLoja({ lojaId, inicial, aoMudar }: { lojaId: string; inicia
                     if (f) void gravar(c, f);
                     e.target.value = "";
                   }}
-                  className="min-h-11 max-w-full text-sm text-admin-muted-foreground file:mr-3 file:h-11 file:cursor-pointer file:rounded-lg file:border file:border-solid file:border-admin-input file:bg-admin-card file:px-4 file:font-(family-name:--font-marca) file:font-semibold file:text-admin-foreground hover:file:bg-admin-muted"
+                  className="sr-only"
                 />
-                {midia[c.chave] && (
-                  <Button variant="outline" className="min-h-11" disabled={!!enviando} onClick={() => gravar(c, null)}>
-                    Remover
-                  </Button>
-                )}
-              </div>
+              </label>
+              {midia[c.chave] && (
+                <Button variant="outline" className="min-h-11" disabled={!!enviando} onClick={() => gravar(c, null)}>
+                  Remover
+                </Button>
+              )}
               <p className="text-xs text-admin-muted-foreground">{enviando === c.chave ? "Enviando..." : c.dica}</p>
             </div>
           ))

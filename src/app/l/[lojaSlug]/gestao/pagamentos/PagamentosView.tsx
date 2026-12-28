@@ -212,7 +212,7 @@ export function PagamentosView({
                 </Linha>
               </>
             ) : (
-              podeConectar && <Linha rotulo="Conta vinculada" />
+              podeConectar && <Linha rotulo="Conta vinculada" detalhe={gestao?.recebePagamento ? "Recebendo pelas credenciais salvas" : undefined} />
             )}
             {comissaoCentavos > 0 && (
               <Linha
@@ -235,7 +235,7 @@ export function PagamentosView({
                   </Button>
                 </>
               ) : (
-                <Button className="h-11 w-full sm:w-auto" onClick={() => chamarConexao("conectar")} disabled={conectando}>
+                <Button variant={gestao?.recebePagamento ? "outline" : "default"} className="h-11 w-full sm:w-auto" onClick={() => chamarConexao("conectar")} disabled={conectando}>
                   Conectar Mercado Pago
                 </Button>
               )}

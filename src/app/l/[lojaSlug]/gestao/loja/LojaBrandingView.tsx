@@ -437,7 +437,7 @@ function PreviaCardapio({ nome, tema, midia, produto }: { nome: string; tema: Re
   return (
     <Panel className="p-4 lg:sticky lg:top-24">
       <p className="mb-3 text-sm font-bold">Prévia no cardápio</p>
-      <div className="mx-auto max-w-[280px] overflow-hidden rounded-[28px] border-8 border-navy bg-bege">
+      <div className="mx-auto max-w-[280px] overflow-hidden rounded-[28px] border border-admin-border bg-bege shadow-(--mv-sombra)">
         <span aria-hidden className="block h-1.5" style={{ backgroundColor: tema.loja }} />
         {capa && (
           // eslint-disable-next-line @next/next/no-img-element -- prévia no painel

@@ -3,7 +3,7 @@
 // Chat do Assistente de IA da Gestão (texto + áudio). "Feito" e os cartões de Confirmar vêm
 // prontos do servidor; o texto do modelo é só conversa.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Check, Loader2, Mic, Send, Sparkles, Square, Trash2, X } from "lucide-react";
+import { Check, Loader2, Mic, Send, MessageSquare, Square, Trash2, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { EVENTO_ABRIR_ASSISTENTE } from "@/components/admin/mesaviva/gestao-context";
 
@@ -25,7 +25,7 @@ interface Item {
 
 const MAX_GRAVACAO_MS = 120_000;
 // exemplos do que ele faz de verdade
-const SUGESTOES = ["Pausa a coxinha", "Sobe o X-bacon pra 28", "Fecha a loja", "Na sexta a gente abre até meia-noite"];
+const SUGESTOES = ["Pausa a coxinha", "Sobe o X-bacon pra 28", "Preparo agora leva 30 minutos", "Na sexta a gente abre até meia-noite"];
 
 /** O que o modelo precisa lembrar de cada fala antiga, incluindo o que houve com os cartões. */
 function paraHistorico(item: Item) {
@@ -210,7 +210,7 @@ export function Assistente({ lojaSlug, comAudio }: { lojaSlug: string; comAudio:
       className="admin-theme fixed inset-0 z-50 flex h-dvh min-h-0 flex-col bg-admin-background text-admin-foreground md:left-auto md:w-[400px] md:border-l md:border-admin-border md:shadow-2xl"
     >
       <header className="flex h-14 shrink-0 items-center gap-2 border-b border-admin-border px-4">
-        <Sparkles className="size-5 text-admin-primary" />
+        <MessageSquare className="size-5 text-admin-primary" />
         <h2 className="flex-1 text-base font-extrabold">Assistente</h2>
         {itens.length > 0 && !ocupado && (
           <button type="button" onClick={() => setItens([])} aria-label="Apagar conversa" className="grid size-10 place-items-center rounded-lg hover:bg-admin-muted">

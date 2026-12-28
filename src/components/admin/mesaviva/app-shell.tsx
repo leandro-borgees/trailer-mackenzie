@@ -23,7 +23,7 @@ import {
   Radio,
   Search,
   ShoppingBag,
-  Sparkles,
+  MessageSquare,
   Store,
   Users,
   UtensilsCrossed,
@@ -524,7 +524,7 @@ export function AppShell({
               aria-label="Assistente"
               onClick={() => window.dispatchEvent(new Event(EVENTO_ABRIR_ASSISTENTE))}
             >
-              <Sparkles className="size-5" />
+              <MessageSquare className="size-5" />
               <span className="hidden lg:inline">Assistente</span>
             </button>
           )}

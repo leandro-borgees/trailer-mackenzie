@@ -3,7 +3,7 @@
 import { numeroCurto } from "@/lib/pedidos/codigo";
 import Link from "next/link";
 import { LojaShell } from "@/components/ui/LojaShell";
-import { botaoPrincipal, cartao } from "@/components/cliente/botoes";
+import { botaoPrincipal, botaoSecundario, cartao } from "@/components/cliente/botoes";
 import { COR_SITUACAO, situacaoDoPedido } from "@/components/cliente/situacao";
 import { IconCart } from "@/components/icons";
 import { useLoja } from "@/lib/loja/loja-context";
@@ -28,6 +28,8 @@ export function MeusPedidosView({ pedidos }: { pedidos: PedidoComItens[] }) {
     { titulo: "Aguardando pagamento", lista: pedidos.filter(semPagar) },
     { titulo: "Anteriores", lista: pedidos.filter(encerrado) },
   ].filter((g) => g.lista.length > 0);
+  // um botão cheio por tela: os outros pedidos ficam com o contorno
+  const destaqueId = grupos.flatMap((g) => g.lista).find((p) => semPagar(p) || !encerrado(p))?.id;
 
   return (
     <LojaShell>
@@ -52,7 +54,7 @@ export function MeusPedidosView({ pedidos }: { pedidos: PedidoComItens[] }) {
               <h2 className="mb-2.5 font-display text-[1.1rem]">{g.titulo}</h2>
               <div className="mv-cascata flex flex-col gap-3">
                 {g.lista.map((p) => (
-                  <Pedido key={p.id} pedido={p} />
+                  <Pedido key={p.id} pedido={p} destaque={p.id === destaqueId} />
                 ))}
               </div>
             </section>
@@ -63,7 +65,7 @@ export function MeusPedidosView({ pedidos }: { pedidos: PedidoComItens[] }) {
   );
 }
 
-function Pedido({ pedido: p }: { pedido: PedidoComItens }) {
+function Pedido({ pedido: p, destaque }: { pedido: PedidoComItens; destaque: boolean }) {
   const { href } = useLoja();
   const entrega = ehEntregaPropria(p);
   const { rotulo, situacao } = situacaoDoPedido({
@@ -90,7 +92,7 @@ function Pedido({ pedido: p }: { pedido: PedidoComItens }) {
         <span>{formatDataHora(p.criado_em)}</span>
         <span className="font-extrabold">{formatMoney(p.valor_total)}</span>
       </span>
-      {acao && <span className={cn(botaoPrincipal, "mt-3 min-h-11 w-full text-[0.85rem] lg:w-auto")}>{acao}</span>}
+      {acao && <span className={cn(destaque ? botaoPrincipal : botaoSecundario, "mt-3 min-h-11 w-full text-[0.85rem] lg:w-auto")}>{acao}</span>}
     </Link>
       {encerrado(p) && p.itens.some((i) => i.produto_id) && (
         <div className="border-t border-line px-4 py-3 lg:px-5">

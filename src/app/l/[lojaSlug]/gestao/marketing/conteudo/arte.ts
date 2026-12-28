@@ -1,3 +1,5 @@
+import { derivarTema } from "@/lib/loja/cores";
+
 // Desenha a arte do post no canvas do navegador, com a foto e o preço reais do produto.
 export interface Arte {
   formato: "feed" | "story";
@@ -44,10 +46,13 @@ export function desenhar(canvas: HTMLCanvasElement, a: Arte) {
   const marca = familiaDaArte(canvas);
   const fonte = (peso: number, px: number) => `${peso} ${px}px ${marca}`;
 
-  ctx.fillStyle = a.cor;
+  // fundo claro e texto escuro; a cor da loja fica na chamada e no rodapé
+  const texto = "#2b1a11";
+  const sobreCor = derivarTema(a.cor).lojaOn;
+  ctx.fillStyle = "#fffaf1";
   ctx.fillRect(0, 0, w, h);
 
-  const alturaFoto = Math.round(h * 0.64);
+  const alturaFoto = Math.round(h * 0.58);
   if (a.foto) {
     // corta a foto para preencher o espaço, sem esticar
     const escala = Math.max(w / a.foto.width, alturaFoto / a.foto.height);
@@ -59,7 +64,7 @@ export function desenhar(canvas: HTMLCanvasElement, a: Arte) {
     ctx.drawImage(a.foto, (w - lw) / 2, (alturaFoto - lh) / 2, lw, lh);
     ctx.restore();
   } else {
-    ctx.fillStyle = "rgba(255,255,255,.12)";
+    ctx.fillStyle = "#f1e8d8";
     ctx.fillRect(0, 0, w, alturaFoto);
   }
 
@@ -69,16 +74,16 @@ export function desenhar(canvas: HTMLCanvasElement, a: Arte) {
   if (a.chamada) {
     ctx.font = fonte(800, 46);
     const largura = Math.min(ctx.measureText(a.chamada.toUpperCase()).width + 80, w - 80);
-    ctx.fillStyle = "#ffffff";
+    ctx.fillStyle = a.cor;
     ctx.beginPath();
     ctx.roundRect((w - largura) / 2, alturaFoto - 46, largura, 92, 46);
     ctx.fill();
-    ctx.fillStyle = "#2b1a11";
+    ctx.fillStyle = sobreCor;
     ctx.fillText(a.chamada.toUpperCase(), w / 2, alturaFoto + 16, w - 160);
   }
 
   const resto = h - alturaFoto;
-  ctx.fillStyle = "#ffffff";
+  ctx.fillStyle = texto;
   ctx.font = fonte(800, 72);
   let y = alturaFoto + resto * 0.27;
   for (const l of linhas(ctx, a.nome, w - 120, 2)) {
@@ -97,6 +102,9 @@ export function desenhar(canvas: HTMLCanvasElement, a: Arte) {
     ctx.font = fonte(800, 110);
     ctx.fillText(a.preco, w / 2, y + 62);
   }
+  ctx.fillStyle = a.cor;
+  ctx.fillRect(0, h - 100, w, 100);
+  ctx.fillStyle = sobreCor;
   ctx.font = fonte(700, 36);
-  ctx.fillText(`Peça online · ${a.loja}`, w / 2, h - 50, w - 100);
+  ctx.fillText(`Peça online · ${a.loja}`, w / 2, h - 37, w - 100);
 }

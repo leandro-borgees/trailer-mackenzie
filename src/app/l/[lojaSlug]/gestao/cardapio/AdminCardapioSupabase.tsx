@@ -4,7 +4,6 @@ import { useState } from "react";
 import {
   inserirProdutoSupabase,
   uploadImagemProdutoSupabase,
-  atualizarDisponibilidadeSupabase,
   removerProdutoSupabase,
   atualizarProdutoSupabase,
   publicarProdutoSupabase,
@@ -12,11 +11,12 @@ import {
   atualizarTamanhosSupabase,
 } from "@/lib/data/produtos-admin";
 import { useToast } from "@/components/ui/toast/toast-context";
-import { sincronizarDisponibilidadeIfood, sincronizarPrecoIfood, sincronizarComplementosIfood } from "@/lib/data/integracoes-actions";
+import { sincronizarPrecoIfood, sincronizarComplementosIfood } from "@/lib/data/integracoes-actions";
 import { AdminCardapioView, type EdicaoProdutoInput, type NovoProdutoInput } from "./AdminCardapioView";
 import type { InfoIfoodCardapio } from "@/lib/data/ifood-cardapio";
 import type { Produto } from "@/lib/types";
 import type { DadosEstoque } from "@/lib/estoque/tipos";
+import { useDisponibilidade } from "./useDisponibilidade";
 import type { DadosInsumos } from "@/lib/insumos/tipos";
 
 export function AdminCardapioSupabase({
@@ -40,6 +40,7 @@ export function AdminCardapioSupabase({
   const [enviando, setEnviando] = useState(false);
   const [vinculados, setVinculados] = useState(ifood?.vinculados ?? []);
   const { mostrarToast } = useToast();
+  const onToggleDisponivel = useDisponibilidade(produtos, setProdutos);
 
   async function onAdicionar(input: NovoProdutoInput) {
     setEnviando(true);
@@ -84,35 +85,6 @@ export function AdminCardapioSupabase({
       return "Não deu pra cadastrar o produto. Tente de novo.";
     } finally {
       setEnviando(false);
-    }
-  }
-
-  function onToggleDisponivel(id: string) {
-    const alvo = produtos.find((p) => p.id === id);
-    if (alvo) mudarDisponivel(alvo, !alvo.disponivel_hoje, true);
-  }
-
-  // o "Desfazer" do aviso passa por aqui de novo: avisa os marketplaces antes de gravar
-  async function mudarDisponivel(alvo: (typeof produtos)[number], novoValor: boolean, comDesfazer: boolean) {
-    const id = alvo.id;
-    setProdutos((atual) => atual.map((p) => (p.id === id ? { ...p, disponivel_hoje: novoValor } : p)));
-    try {
-      // marketplaces: resultado POR CONTA (uma falha não bloqueia as outras nem a mudança aqui)
-      let semAviso = false;
-      const contas = await sincronizarDisponibilidadeIfood(id, novoValor).catch((e) => {
-        console.error(e);
-        semAviso = true;
-        return [];
-      });
-      await atualizarDisponibilidadeSupabase(id, novoValor);
-      const ruins = contas.filter((c) => c.estado !== "confirmado");
-      if (semAviso) mostrarToast(`${novoValor ? "Voltou a vender" : "Pausado"} aqui, mas não consegui avisar o iFood. Confira no iFood.`, "erro");
-      else if (ruins.length > 0) mostrarToast(ruins.map((c) => `${c.conta}: ${c.estado === "manual" ? "ação manual necessária" : "falhou"}`).join(" · "), "erro");
-      else mostrarToast(novoValor ? "Item à venda de novo" : "Item pausado", "sucesso", comDesfazer ? { rotulo: "Desfazer", aoClicar: () => mudarDisponivel(alvo, !novoValor, false) } : undefined);
-    } catch (e) {
-      setProdutos((atual) => atual.map((p) => (p.id === id ? { ...p, disponivel_hoje: !novoValor } : p)));
-      console.error(e);
-      mostrarToast(e instanceof Error && alvo.ifood_item_id ? e.message : "Não deu pra atualizar a disponibilidade. Tente de novo.", "erro");
     }
   }
 

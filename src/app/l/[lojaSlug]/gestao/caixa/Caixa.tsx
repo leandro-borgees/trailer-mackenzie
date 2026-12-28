@@ -231,10 +231,7 @@ function Vender({ lojaId, lojaSlug, nomeLoja, d, produtos, ocupado, executar, se
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
           {visiveis.map((p) => (
             <button key={p.id} type="button" onClick={() => tocar(p)} className="min-h-20 rounded-lg border border-admin-border bg-card p-3 text-left shadow-(--mv-sombra) hover:border-borda-forte hover:bg-acao-suave">
-              {p.imagem_url && (
-                // eslint-disable-next-line @next/next/no-img-element -- foto do produto (endereço externo variável)
-                <img src={p.imagem_url} alt="" loading="lazy" className="mb-2 aspect-[4/3] w-full rounded-md object-cover" />
-              )}
+              <FotoDoProduto url={p.imagem_url} nome={p.nome} />
               <span className="block text-sm font-bold">{p.nome}</span>
               <span className="text-sm tabular-nums text-admin-muted-foreground">{p.tamanhos.length ? "Escolher tamanho" : formatMoney(p.preco)}</span>
             </button>
@@ -727,5 +724,17 @@ function Fiado({ lojaId, d, ocupado, executar, setAviso, setDemo }: Comum & { se
         ))}
       </Panel>
     </div>
+  );
+}
+
+function FotoDoProduto({ url, nome }: { url: string | null; nome: string }) {
+  const [quebrou, setQuebrou] = useState(false);
+  return url && !quebrou ? (
+    // eslint-disable-next-line @next/next/no-img-element -- foto do produto (endereço externo variável)
+    <img src={url} alt="" loading="lazy" onError={() => setQuebrou(true)} className="mb-2 aspect-[4/3] w-full rounded-md object-cover" />
+  ) : (
+    <span aria-hidden className="mb-2 grid aspect-[4/3] w-full place-items-center rounded-md bg-admin-muted font-display text-3xl text-admin-muted-foreground">
+      {nome.trim().charAt(0).toUpperCase()}
+    </span>
   );
 }

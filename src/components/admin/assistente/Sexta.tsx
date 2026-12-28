@@ -5,7 +5,7 @@
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { CircleAlert, Sparkles, Volume2, VolumeX, X } from "lucide-react";
+import { CircleAlert, MessageSquare, Volume2, VolumeX, X } from "lucide-react";
 import { EVENTO_ABRIR_ASSISTENTE, useGestao } from "@/components/admin/mesaviva/gestao-context";
 import { formatMoney } from "@/lib/format";
 import type { Aviso } from "@/lib/assistente/avisos";
@@ -155,7 +155,7 @@ export function Sexta({ lojaSlug }: { lojaSlug: string }) {
     {aberto && (
     <aside role="status" aria-label="Aviso do assistente" className="fixed inset-x-3 top-16 z-40 max-h-[75dvh] overflow-y-auto rounded-2xl border border-admin-border bg-admin-card p-4 text-admin-foreground shadow-xl md:left-auto md:right-4 md:w-[360px]">
       <div className="flex items-center gap-2">
-        <Sparkles className="size-5 text-admin-primary" />
+        <MessageSquare className="size-5 text-admin-primary" />
         <p className="flex-1 text-sm font-extrabold">Assistente</p>
         <button type="button" onClick={falar} aria-pressed={voz} aria-label={voz ? "Desligar a voz" : "Ler os avisos em voz alta"} className="grid size-11 place-items-center rounded-lg hover:bg-admin-muted">
           {voz ? <Volume2 className="size-[18px]" /> : <VolumeX className="size-[18px]" />}

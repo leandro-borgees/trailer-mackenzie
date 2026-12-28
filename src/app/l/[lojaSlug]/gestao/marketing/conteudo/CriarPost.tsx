@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Copy, Download, Loader2, Share2, Sparkles } from "lucide-react";
+import { Copy, Download, Loader2, PenLine, Share2 } from "lucide-react";
 import { EmptyState, Panel, Segmented } from "@/components/admin/mesaviva/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { Input } from "@/components/ui/shadcn/input";
@@ -158,7 +158,7 @@ export function CriarPost({ lojaSlug, nomeLoja, cor, produtos, comIa }: { lojaSl
           <div className="flex flex-wrap gap-2">
             {comIa && (
               <Button type="button" variant="outline" className="h-11" onClick={escrever} disabled={escrevendo}>
-                {escrevendo ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />} Escrever com IA
+                {escrevendo ? <Loader2 className="size-4 animate-spin" /> : <PenLine className="size-4" />} Sugerir legenda
               </Button>
             )}
             <Button type="button" variant="outline" className="h-11" onClick={() => copiar(legenda, "Legenda")}>

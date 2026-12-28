@@ -34,7 +34,7 @@ export function CuponsVitrine({ lojaId }: { lojaId: string }) {
 
   if (cupons.length === 0 && !cashback) return null;
   return (
-    <ul aria-label="Cupons" className="flex gap-2 overflow-x-auto px-4 pt-3">
+    <ul aria-label="Cupons" className="mx-auto flex w-full max-w-[720px] gap-2 overflow-x-auto px-4 pt-3 lg:max-w-[1120px] lg:px-6">
       {cashback && (
         <li className="flex min-h-14 flex-none items-center rounded-mv border-2 border-mostarda bg-mostarda/15 px-3 text-[0.9rem] font-extrabold">
           {String(cashback).replace(".", ",")}% de volta em cashback
