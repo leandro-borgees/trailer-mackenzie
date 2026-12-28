@@ -81,6 +81,7 @@ export function CentralEntregas({
   const [escolhido, setEscolhido] = useState<string | null>(null);
   const [aba, setAba] = useState<"lista" | "mapa">("lista");
   const router = useRouter();
+  const [maisFiltros, setMaisFiltros] = useState(false);
   const base = `/l/${lojaSlug}/gestao/pedidos`;
 
   const termo = busca.trim().toLowerCase();
@@ -111,6 +112,11 @@ export function CentralEntregas({
   const atrasadas = contar((e) => e.atrasadaMin > 0);
   const dif = entreguesOntem === null ? null : entregues - entreguesOntem;
   const nomePeriodo = periodo === 1 ? "hoje" : `em ${periodo} dias`;
+  const filtros = [canal, situacao, periodo !== 1].filter(Boolean).length;
+  const entregadores = [...new Set(itens.flatMap((e) => (e.responsavel ? [e.responsavel] : [])))].map((nome) => {
+    const dele = itens.filter((e) => e.responsavel === nome);
+    return { nome, total: dele.length, emRota: dele.filter((e) => e.situacao === "rota").length };
+  });
 
   return (
     <div className="space-y-4">
@@ -128,8 +134,13 @@ export function CentralEntregas({
           </div>
         }
       />
-      <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-[1fr_12rem_12rem_11rem]">
-        <input type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar pedido, cliente ou entregador" aria-label="Buscar entrega" className={`${campo} lg:max-w-[560px]`} />
+      <div className="flex flex-wrap gap-2">
+        <input type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar pedido, cliente ou entregador" aria-label="Buscar entrega" className={`${campo} flex-1 sm:max-w-[560px]`} />
+        <Button type="button" variant="outline" className="h-11" aria-expanded={maisFiltros} onClick={() => setMaisFiltros((v) => !v)}>
+          Mais filtros{filtros ? ` (${filtros})` : ""}
+        </Button>
+      </div>
+      <div hidden={!maisFiltros} className="grid gap-2 sm:grid-cols-3">
         <select value={canal} onChange={(e) => setCanal(e.target.value)} aria-label="Canal" className={campo}>
           <option value="">Todos os canais</option>
           {canais.map((c) => (
@@ -158,6 +169,7 @@ export function CentralEntregas({
           { rotulo: "Em rota", valor: contar((e) => e.situacao === "rota"), ativo: situacao === "rota", onClick: filtrar("rota") },
           { rotulo: "Atrasadas", valor: atrasadas, detalhe: "já contadas nas outras", situacao: atrasadas ? "erro" : undefined, ativo: situacao === "atrasada", onClick: filtrar("atrasada") },
           { rotulo: `Entregues ${nomePeriodo}`, valor: entregues, detalhe: dif === null ? undefined : dif === 0 ? "igual a ontem, mesma hora" : `${dif > 0 ? "+" : ""}${dif} que ontem, mesma hora` },
+          { rotulo: "Tempo mediano", valor: mediana === null ? "—" : `${mediana} min`, detalhe: amostra },
         ]}
       />
 
@@ -170,8 +182,9 @@ export function CentralEntregas({
       </div>
 
       <div className="grid gap-4 lg:h-[max(30rem,calc(100dvh-27rem))] lg:grid-cols-[minmax(18rem,1fr)_2.1fr]">
-        <section aria-label="Entregas ativas" className={cn("min-h-0 flex-col rounded-mv border border-admin-border bg-admin-card lg:flex", aba === "lista" ? "flex" : "hidden")}>
-          <h2 className="border-b border-admin-border px-4 py-3 font-extrabold">Entregas ativas ({visiveis.length})</h2>
+        <div className={cn("min-h-0 flex-col gap-4 lg:flex", aba === "lista" ? "flex" : "hidden")}>
+        <section aria-label="Entregas ativas" className="flex min-h-0 flex-1 flex-col rounded-mv border border-admin-border bg-admin-card shadow-(--mv-sombra)">
+          <h2 className="px-4 pt-4 pb-2 text-lg font-bold text-titulo">Entregas de agora ({visiveis.length})</h2>
           {visiveis.length === 0 ? (
             <div className="p-4 text-sm text-admin-muted-foreground">
               {itens.length === 0 ? "Nenhuma entrega agora." : "Nada com esses filtros."}{" "}
@@ -182,25 +195,36 @@ export function CentralEntregas({
               )}
             </div>
           ) : (
-            <ul className="space-y-2 p-2 lg:overflow-y-auto">
+            <ul className="divide-y divide-admin-border px-2 pb-2 lg:overflow-y-auto">
               {visiveis.map((e) => (
                 <li key={e.id}>
                   <button
                     type="button"
                     aria-pressed={sel?.id === e.id}
                     onClick={() => (escolher(e.id), sel?.id !== e.id && setAba("mapa"))}
-                    className={cn("w-full rounded-lg border p-3 text-left transition-colors", sel?.id === e.id ? "border-navy bg-admin-muted ring-1 ring-navy" : "border-admin-border hover:bg-admin-muted")}
+                    className={cn("w-full rounded-lg px-2 py-3 text-left transition-colors", sel?.id === e.id ? "bg-admin-muted ring-1 ring-navy" : "hover:bg-admin-muted")}
                   >
-                    <span className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="flex min-w-0 items-center gap-2 font-extrabold">
-                        <OrigemBadge origem={e.origem} altura={16} limpo />
-                        {e.numero}
+                    <span className="flex items-start justify-between gap-2">
+                      <span className="min-w-0">
+                        <span className="flex items-center gap-2 text-sm font-extrabold">
+                          <OrigemBadge origem={e.origem} altura={16} limpo />
+                          {e.numero} · {e.cliente}
+                        </span>
+                        <span className="block text-xs text-admin-muted-foreground">
+                          {[e.responsavel ?? "Sem entregador", gps(e, agora), e.semPonto ? "sem ponto no mapa" : null].filter(Boolean).join(" · ")}
+                        </span>
                       </span>
-                      <span className={cn("text-xs font-extrabold", e.atrasadaMin ? "text-sit-erro" : "text-admin-muted-foreground")}>{quando(e)}</span>
-                    </span>
-                    <span className="mt-1 block text-sm font-bold">{e.cliente}</span>
-                    <span className="block text-xs text-admin-muted-foreground">
-                      {[e.rotuloSituacao, e.responsavel, gps(e, agora), e.semPonto ? "sem ponto no mapa" : null].filter(Boolean).join(" · ")}
+                      <span className="shrink-0 text-right">
+                        <span
+                          className={cn(
+                            "inline-block rounded-full px-2.5 py-1 text-xs font-bold",
+                            e.atrasadaMin ? "bg-sit-erro-suave text-sit-erro" : e.situacao === "rota" ? "bg-admin-muted text-titulo" : "bg-destaque-suave text-titulo",
+                          )}
+                        >
+                          {e.atrasadaMin ? "Atrasada" : e.situacao === "rota" ? "Em rota" : e.rotuloSituacao}
+                        </span>
+                        <span className={cn("mt-1 block text-xs", e.atrasadaMin ? "font-bold text-sit-erro" : "text-admin-muted-foreground")}>{quando(e)}</span>
+                      </span>
                     </span>
                     {e.ocorrencias.length > 0 && (
                       <span className="mt-1 flex items-center gap-1 text-xs font-extrabold text-sit-erro">
@@ -213,6 +237,23 @@ export function CentralEntregas({
             </ul>
           )}
         </section>
+        {entregadores.length > 0 && (
+          <section aria-label="Entregadores" className="shrink-0 rounded-mv border border-admin-border bg-admin-card px-4 py-3 shadow-(--mv-sombra)">
+            <h2 className="text-lg font-bold text-titulo">Entregadores</h2>
+            <ul className="divide-y divide-admin-border">
+              {entregadores.map((m) => (
+                <li key={m.nome} className="flex items-center justify-between gap-2 py-2 text-sm">
+                  <span className="min-w-0">
+                    <b className="block truncate">{m.nome}</b>
+                    <span className="block text-xs text-admin-muted-foreground">{m.total === 1 ? "1 entrega agora" : `${m.total} entregas agora`}</span>
+                  </span>
+                  <span className={cn("shrink-0 rounded-full px-2.5 py-1 text-xs font-bold", m.emRota ? "bg-sit-pronto-suave text-sit-pronto" : "bg-admin-muted")}>{m.emRota ? "Em rota" : "Na loja"}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        </div>
 
         <section aria-label="Mapa" className={cn("relative min-h-0 overflow-hidden rounded-mv border border-admin-border lg:block", aba === "mapa" ? "block" : "hidden")}>
           {pontos.length === 0 ? (
@@ -282,11 +323,6 @@ export function CentralEntregas({
         </section>
       </div>
 
-      <p className="flex flex-wrap items-center gap-x-6 gap-y-1 rounded-mv border border-admin-border bg-admin-card px-4 py-3 text-sm">
-        <span>
-          Tempo mediano de entrega {nomePeriodo}: <b>{mediana === null ? "sem dados" : `${mediana} min`}</b> <span className="text-admin-muted-foreground">({amostra})</span>
-        </span>
-      </p>
       {retiradas.length > 0 && (
         <details className="rounded-mv border border-admin-border bg-admin-card px-4 text-sm">
           <summary className="min-h-11 cursor-pointer py-3 font-bold">Retiradas aguardando: {retiradas.length}</summary>
