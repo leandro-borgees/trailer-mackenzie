@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MODELOS_PADRAO, aplicarSugestao, avisos, dicas, erroNoPasso, posicionamentos, publico, RASCUNHO, situacao, totalDaCampanha, validarRascunho } from "./campanha";
+import { MODELOS_PADRAO, aplicarSugestao, avisos, dicas, erroNoPasso, posicionamentos, publico, RASCUNHO, situacao, totalDaCampanha, validarRascunho, produtosParaIa } from "./campanha";
 
 const bom = { ...RASCUNHO, nome: "Sexta", texto: "Peça agora", imagem: "https://x.co/a.jpg" };
 
@@ -152,5 +152,23 @@ describe("total e dias da IA", () => {
   });
   it("aceita cupom da loja", () => {
     expect(aplicarSugestao({ cupomId: "c1" }, { produtos: [], promocoes: [], cupons: ["c1"], temPixel: false }).rascunho).toEqual({ cupomId: "c1", divulga: "cupom" });
+  });
+});
+
+describe("produtosParaIa", () => {
+  const p = (id: string, imagem_url: string | null) => ({ id, nome: id, imagem_url });
+
+  it("põe quem tem foto na frente e não manda o endereço da foto", () => {
+    expect(produtosParaIa([p("a", null), p("b", "x.jpg")])).toEqual([
+      { id: "b", nome: "b", temFoto: true },
+      { id: "a", nome: "a", temFoto: false },
+    ]);
+  });
+
+  it("corta em 60 sem perder quem tem foto", () => {
+    const lista = [...Array.from({ length: 70 }, (_, i) => p(`s${i}`, null)), p("foto", "x.jpg")];
+    const r = produtosParaIa(lista);
+    expect(r).toHaveLength(60);
+    expect(r[0].id).toBe("foto");
   });
 });

@@ -198,3 +198,11 @@ export function aplicarSugestao(bruto: unknown, loja: { produtos: string[]; prom
   const interesses = Array.isArray(s.interesses) ? s.interesses.filter((v): v is string => typeof v === "string").slice(0, 3) : [];
   return { rascunho, interesses };
 }
+
+// lista que a IA recebe: quem tem foto primeiro (e marcado), porque anúncio de produto precisa dela
+export function produtosParaIa<T extends { imagem_url: string | null }>(produtos: T[]) {
+  return [...produtos]
+    .sort((a, b) => Number(Boolean(b.imagem_url)) - Number(Boolean(a.imagem_url)))
+    .slice(0, 60)
+    .map(({ imagem_url, ...p }) => ({ ...p, temFoto: Boolean(imagem_url) }));
+}

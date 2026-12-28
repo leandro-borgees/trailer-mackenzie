@@ -234,8 +234,6 @@ export function CriarCampanha({ lojaId, lojaSlug, nomeLoja, loja, onFechar, onCr
         ))}
       </ol>
 
-      {erro && <p role="alert" className="text-sm font-semibold text-admin-destructive">{erro}</p>}
-
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="space-y-4">
           {passo === 0 && (
@@ -430,6 +428,9 @@ export function CriarCampanha({ lojaId, lojaSlug, nomeLoja, loja, onFechar, onCr
           )}
 
           <div className="lg:hidden">{listaDeAlertas}</div>
+
+          {/* junto dos botões: no topo o aviso ficava fora da vista */}
+          {erro && <p role="alert" className="text-sm font-semibold text-admin-destructive">{erro}</p>}
 
           <div className={passo === 0 ? "hidden" : "flex justify-between gap-3"}>
             <Button className="h-11" variant="outline" onClick={() => void irPara(passo - 1)}>Voltar</Button>
