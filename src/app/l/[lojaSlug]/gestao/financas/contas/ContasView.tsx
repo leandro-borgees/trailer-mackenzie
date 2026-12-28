@@ -19,6 +19,7 @@ export function ContasView({ lojaId, demo, lancamentos, hoje }: { lojaId: string
   const inicial = { tipo: "despesa", categoria: CATEGORIAS[0], descricao: "", valor: "", vencimento: hoje, pago: false };
   const [f, setF] = useState(inicial);
   const [erro, setErro] = useState("");
+  const [novo, setNovo] = useState(false);
   const [filtro, setFiltro] = useState<"abertos" | "pagos" | "todos">("abertos");
   const comSituacao = lancamentos.map((l) => ({ ...l, situacao: situacaoDoLancamento(l, hoje) }));
   const soma = (cond: (l: (typeof comSituacao)[number]) => boolean) => comSituacao.filter(cond).reduce((s, l) => s + l.valor, 0);
@@ -31,7 +32,10 @@ export function ContasView({ lojaId, demo, lancamentos, hoje }: { lojaId: string
     const valor = f.valor.includes("-") ? 0 : numeroDigitado(f.valor);
     if (!(valor > 0)) return setErro("O valor precisa ser um número maior que zero.");
     setErro("");
-    if (await gravar(() => criarLancamento(lojaId, { tipo: f.tipo, categoria: f.categoria, descricao: f.descricao.trim(), valor, vencimento: f.vencimento, pago_em: f.pago ? f.vencimento : null }), "Lançamento salvo.")) setF(inicial);
+    if (await gravar(() => criarLancamento(lojaId, { tipo: f.tipo, categoria: f.categoria, descricao: f.descricao.trim(), valor, vencimento: f.vencimento, pago_em: f.pago ? f.vencimento : null }), "Lançamento salvo.")) {
+      setF(inicial);
+      setNovo(false);
+    }
   }
 
   return (
@@ -44,7 +48,12 @@ export function ContasView({ lojaId, demo, lancamentos, hoje }: { lojaId: string
           { rotulo: "A receber (manual)", valor: formatMoney(soma((l) => l.tipo === "receita" && (l.situacao === "aberto" || l.situacao === "vencido"))) },
         ]}
       />
-      <Bloco titulo="Novo lançamento" detalhe="Registro para o seu controle: não move dinheiro. Vendas do sistema já entram sozinhas, não lance de novo.">
+      {!novo ? (
+        <Button variant="aceitar" className="h-11" onClick={() => setNovo(true)}>
+          + Nova conta
+        </Button>
+      ) : (
+      <Bloco titulo="Nova conta" acao={<Button variant="ghost" className="h-11" onClick={() => setNovo(false)}>Fechar</Button>} detalhe="Registro para o seu controle: não move dinheiro. Vendas do sistema já entram sozinhas, não lance de novo.">
         <form onSubmit={salvar} className="grid items-end gap-4 md:grid-cols-3 xl:grid-cols-6">
           <Campo rotulo="Tipo">
             <select className={campo} value={f.tipo} onChange={(e) => setF({ ...f, tipo: e.target.value, categoria: e.target.value === "receita" ? "Outras receitas" : CATEGORIAS[0] })}>
@@ -69,6 +78,7 @@ export function ContasView({ lojaId, demo, lancamentos, hoje }: { lojaId: string
           {erro && <p role="alert" className="text-sm font-bold text-sit-erro md:col-span-3 xl:col-span-6">{erro}</p>}
         </form>
       </Bloco>
+      )}
       <Bloco
         titulo="Lançamentos"
         acao={

@@ -11,7 +11,7 @@ import { etapaDoPedido, prazoDoPedido } from "@/lib/pedidos/quadro";
 import { origemExibida } from "@/lib/integracoes/origens";
 import { quemCancelou } from "@/lib/operacao/analise";
 import { numeroDoPedido } from "@/lib/operacao/visoes";
-import { Indicadores, PageHeader } from "@/components/admin/mesaviva/shared";
+import { PageHeader } from "@/components/admin/mesaviva/shared";
 import { AtualizaSozinho } from "@/components/admin/visoes/AtualizaSozinho";
 import { Bloco, Linha, Vazio, listaCls } from "@/components/admin/visoes/blocos";
 import { addDias, dataSP, inicioDoDiaSPemUTC } from "@/lib/fuso";
@@ -57,31 +57,24 @@ export default async function Ocorrencias({ params }: { params: Promise<{ lojaSl
     <div className="space-y-6">
       <AtualizaSozinho />
       <PageHeader title="Ocorrências" action={<BaixarCsv nome="ocorrencias" linhas={[["Ocorrência", "Pedido", "Cliente", "Criado", "Valor"], ...([["Pediu cancelar", emDisputa], ["Atrasado", atrasados], ["Estoque", estoque], ["Recusado pela loja", daLoja], ["Cancelado", deFora]] as const).flatMap(([tipo, l]) => l.map((p) => [tipo, numeroDoPedido(p), p.cliente_nome, p.criado_em, Number(p.valor_total)]))]} />} />
-      <Indicadores
-        itens={[
-          { rotulo: "Cliente pediu cancelar", valor: emDisputa.length, situacao: emDisputa.length ? "erro" : undefined },
-          { rotulo: "Atrasados agora", valor: atrasados.length, situacao: atrasados.length ? "erro" : undefined },
-          { rotulo: "Estoque a resolver", valor: estoque.length, situacao: estoque.length ? "preparo" : undefined },
-          { rotulo: "Cancelados em 30 dias", valor: cancelados.length, detalhe: formatMoney(cancelados.reduce((s, p) => s + Number(p.valor_total), 0)) },
-        ]}
-      />
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Bloco titulo="Precisa de resposta">{lista(emDisputa, "Nenhum pedido de cancelamento pendente.", () => "Cancelamento pedido pelo cliente", (p) => formatMoney(Number(p.valor_total)))}</Bloco>
-        <Bloco titulo="Atrasados">{lista(atrasados, "Nenhum atraso agora.", () => "Passou do prazo de preparo", (p) => duracao(Math.round((agora.getTime() - (prazoDoPedido(p) ?? 0)) / 60_000)))}</Bloco>
-        <Bloco titulo="Estoque">{lista(estoque, "Nenhuma pendência de estoque nos pedidos.", (p) => [...(p.estoque_pendente ?? []).map((n) => `sem vínculo: ${n}`), ...(p.sem_cobertura ?? []).map((n) => `saldo negativo: ${n}`)].join(" · "), (p) => formatDataHora(p.criado_em))}</Bloco>
-        <Bloco titulo="Falhas de integração" detalhe="Estado atual das contas conectadas.">
-          {falhas.length === 0 ? (
-            <Vazio>Nenhuma falha nas integrações.</Vazio>
-          ) : (
-            <ul className={listaCls}>
-              {falhas.map(({ c, erro }) => (
-                <Linha key={c.id} href={`/l/${lojaSlug}/gestao/integracoes`} titulo={<NomeCanal texto={`${c.provedor === "ifood" ? "iFood" : "99Food"} · ${c.nome_curto || c.merchant_nome || "conta"}`} />} detalhe={erro} fim="ver canal" erro />
-              ))}
-            </ul>
-          )}
+      {!emDisputa.length && !atrasados.length && !estoque.length && !falhas.length && !cancelados.length && (
+        <Bloco titulo="Tudo em ordem">
+          <Vazio>Nenhum pedido pede ação, e não houve cancelamento nos últimos 30 dias.</Vazio>
         </Bloco>
-        <Bloco titulo={`Recusados pela loja (${daLoja.length})`} detalhe="Cancelados pelo seu painel ou pela loja no canal, nos últimos 30 dias.">{lista(daLoja.slice(0, 40), "Nenhum nos últimos 30 dias.", motivo, (p) => formatDataHora(p.criado_em))}</Bloco>
-        <Bloco titulo={`Cancelados pelo cliente ou canal (${deFora.length})`} detalhe="Inclui os que o canal não disse quem cancelou.">{lista(deFora.slice(0, 40), "Nenhum nos últimos 30 dias.", motivo, (p) => formatDataHora(p.criado_em))}</Bloco>
+      )}
+      <div className="grid gap-6 lg:grid-cols-2">
+        {emDisputa.length > 0 && <Bloco titulo="Precisa de resposta">{lista(emDisputa, "", () => "Cancelamento pedido pelo cliente", (p) => formatMoney(Number(p.valor_total)))}</Bloco>}
+        {atrasados.length > 0 && <Bloco titulo={`Atrasados (${atrasados.length})`}>{lista(atrasados, "", () => "Passou do prazo de preparo", (p) => duracao(Math.round((agora.getTime() - (prazoDoPedido(p) ?? 0)) / 60_000)))}</Bloco>}
+        {estoque.length > 0 && <Bloco titulo="Estoque">{lista(estoque, "", (p) => [...(p.estoque_pendente ?? []).map((n) => `sem vínculo: ${n}`), ...(p.sem_cobertura ?? []).map((n) => `saldo negativo: ${n}`)].join(" · "), (p) => formatDataHora(p.criado_em))}</Bloco>}
+        {falhas.length > 0 && <Bloco titulo="Falhas de integração" detalhe="Estado atual das contas conectadas.">
+          <ul className={listaCls}>
+            {falhas.map(({ c, erro }) => (
+              <Linha key={c.id} href={`/l/${lojaSlug}/gestao/integracoes`} titulo={<NomeCanal texto={`${c.provedor === "ifood" ? "iFood" : "99Food"} · ${c.nome_curto || c.merchant_nome || "conta"}`} />} detalhe={erro} fim="ver canal" erro />
+            ))}
+          </ul>
+        </Bloco>}
+        {daLoja.length > 0 && <Bloco titulo={`Recusados pela loja (${daLoja.length})`} detalhe="Cancelados pelo seu painel ou pela loja no canal, nos últimos 30 dias.">{lista(daLoja.slice(0, 40), "", motivo, (p) => formatDataHora(p.criado_em))}</Bloco>}
+        {deFora.length > 0 && <Bloco titulo={`Cancelados pelo cliente ou canal (${deFora.length})`} detalhe="Inclui os que o canal não disse quem cancelou.">{lista(deFora.slice(0, 40), "", motivo, (p) => formatDataHora(p.criado_em))}</Bloco>}
       </div>
     </div>
     </AppShell>

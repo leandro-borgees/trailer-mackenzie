@@ -69,10 +69,6 @@ function baixarCsv(pedidos: PedidoAdmin[], contas: ContaParaNome[]) {
   URL.revokeObjectURL(url);
 }
 
-function mesSP(iso: string): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit" }).format(new Date(iso));
-}
-
 function labelDia(dia: string): string {
   if (dia === deslocarDias(0)) return "Hoje";
   if (dia === deslocarDias(-1)) return "Ontem";
@@ -169,23 +165,9 @@ export function HistoricoView({ nomeLoja, pedidos, contas = [] }: { nomeLoja: st
     return m;
   }, [pedidos]);
 
-  // visão geral: sempre olha pra todos os pedidos, independente do filtro
-  // acima — pra responder "quantos pedidos no total" sem precisar zerar filtro.
-  const geral = useMemo(() => {
-    const validos = pedidos.filter((p) => p.status !== "cancelado");
-    const hoje = deslocarDias(0);
-    const ontem = deslocarDias(-1);
-    const mesAtual = mesSP(new Date().toISOString());
-    return {
-      total: validos.length,
-      hoje: validos.filter((p) => diaSP(p.criado_em) === hoje).length,
-      ontem: validos.filter((p) => diaSP(p.criado_em) === ontem).length,
-      mes: validos.filter((p) => mesSP(p.criado_em) === mesAtual).length,
-    };
-  }, [pedidos]);
-
   const grupos = useMemo(() => agruparPorDia(filtrados), [filtrados]);
 
+  const filtrosExtras = [modalidadeF !== "todas", ocorrencia !== "todas", metodo !== "todos", origem !== "todas", conta !== ""].filter(Boolean).length;
   const atalhos: [string, string, string][] = [
     ["Hoje", deslocarDias(0), deslocarDias(0)],
     ["7 dias", deslocarDias(-6), deslocarDias(0)],
@@ -209,10 +191,6 @@ export function HistoricoView({ nomeLoja, pedidos, contas = [] }: { nomeLoja: st
         <div className="space-y-2">
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:flex lg:flex-wrap lg:items-center">
             <SearchBox placeholder="Buscar pedido ou cliente" value={busca} onChange={setBusca} className="col-span-full sm:w-full lg:w-auto lg:min-w-60 lg:flex-1" />
-            <Button variant="outline" className="col-span-full h-11 sm:hidden" aria-expanded={maisFiltros} onClick={() => setMaisFiltros(!maisFiltros)}>
-              <SlidersHorizontal className="size-4" /> {maisFiltros ? "Esconder filtros" : "Filtros"}
-            </Button>
-            <div className={cn("col-span-full grid grid-cols-2 gap-2 sm:contents", !maisFiltros && "max-sm:hidden")}>
             <select aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value as "todos" | StatusPedido)} className={seletor}>
               <option value="todos">Todos os status</option>
               <option value="em_preparo">Em preparo</option>
@@ -220,6 +198,33 @@ export function HistoricoView({ nomeLoja, pedidos, contas = [] }: { nomeLoja: st
               <option value="retirado">Retirado</option>
               <option value="cancelado">Cancelado</option>
             </select>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex w-full gap-1 rounded-lg bg-admin-muted p-1 sm:w-auto" role="group" aria-label="Período">
+              {atalhos.map(([rotulo, inicio, fim]) => (
+                <button
+                  key={rotulo}
+                  type="button"
+                  aria-pressed={de === inicio && ate === fim}
+                  onClick={() => {
+                    setDe(inicio);
+                    setAte(fim);
+                  }}
+                  className={cn(
+                    "min-h-9 flex-1 whitespace-nowrap rounded-md px-3 text-sm font-bold max-sm:min-h-11",
+                    de === inicio && ate === fim ? "bg-navy-2 text-white" : "text-admin-muted-foreground hover:text-admin-foreground",
+                  )}
+                >
+                  {rotulo}
+                </button>
+              ))}
+            </div>
+            <Button variant="outline" className="h-11 max-sm:w-full" aria-expanded={maisFiltros} onClick={() => setMaisFiltros(!maisFiltros)}>
+              <SlidersHorizontal className="size-4" /> Mais filtros{filtrosExtras > 0 && ` (${filtrosExtras})`}
+            </Button>
+          </div>
+          {maisFiltros && (
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:flex lg:flex-wrap lg:items-center">
             <select aria-label="Modalidade" value={modalidadeF} onChange={(e) => setModalidade(e.target.value)} className={seletor}>
               <option value="todas">Modalidade</option>
               <option value="retirada">Retirada</option>
@@ -253,54 +258,19 @@ export function HistoricoView({ nomeLoja, pedidos, contas = [] }: { nomeLoja: st
                 opcoes={opcoesConta.map((o) => ({ valor: o.valor, rotulo: o.rotulo, origem: o.grupo ? (o.grupo === "iFood" ? "ifood" : "99food") : undefined }))}
               />
             )}
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex w-full gap-1 rounded-lg bg-admin-muted p-1 sm:w-auto" role="group" aria-label="Período">
-              {atalhos.map(([rotulo, inicio, fim]) => (
-                <button
-                  key={rotulo}
-                  type="button"
-                  aria-pressed={de === inicio && ate === fim}
-                  onClick={() => {
-                    setDe(inicio);
-                    setAte(fim);
-                  }}
-                  className={cn(
-                    "min-h-9 flex-1 whitespace-nowrap rounded-md px-3 text-sm font-bold max-sm:min-h-11",
-                    de === inicio && ate === fim ? "bg-navy-2 text-white" : "text-admin-muted-foreground hover:text-admin-foreground",
-                  )}
-                >
-                  {rotulo}
-                </button>
-              ))}
-            </div>
-            <div className="grid w-full grid-cols-2 gap-2 sm:w-auto">
               <input type="date" aria-label="De" value={de} onChange={(e) => setDe(e.target.value)} className={seletor} />
               <input type="date" aria-label="Até" value={ate} onChange={(e) => setAte(e.target.value)} className={seletor} />
             </div>
-          </div>
+          )}
         </div>
 
-        <div className="space-y-2">
-          <dl className="grid grid-cols-2 gap-2 lg:grid-cols-4 lg:gap-4">
-            {[
-              { rotulo: "Pedidos", valor: resumo.pedidos, detalhe: "sem cancelados", cor: "" },
-              { rotulo: "Concluídos", valor: resumo.concluidos, detalhe: "no filtro", cor: COR_SITUACAO.pronto },
-              { rotulo: "Cancelados", valor: resumo.cancelados, detalhe: "no filtro", cor: resumo.cancelados ? COR_SITUACAO.erro : "" },
-              { rotulo: "Receita", valor: formatMoney(resumo.receita), detalhe: `ticket ${formatMoney(resumo.ticket)}`, cor: "" },
-            ].map((i) => (
-              <div key={i.rotulo} className="min-w-0 rounded-mv border border-admin-border bg-admin-card p-3 shadow-(--mv-sombra) lg:p-4">
-                <dt className="text-[13px] font-semibold text-admin-muted-foreground">{i.rotulo}</dt>
-                <dd className={cn("my-1 break-words text-2xl font-extrabold tabular-nums lg:text-[1.7rem]", i.cor)}>{i.valor}</dd>
-                <dd className="text-xs text-admin-muted-foreground">{i.detalhe}</dd>
-              </div>
-            ))}
-          </dl>
-          <p className="text-xs text-admin-muted-foreground">
-            Sem cancelados: {geral.total} desde sempre, {geral.hoje} hoje, {geral.ontem} ontem, {geral.mes} neste mês.
-          </p>
-        </div>
+        <p className="text-sm text-admin-muted-foreground tabular-nums">
+          <b className="text-admin-foreground">
+            {resumo.pedidos} {resumo.pedidos === 1 ? "pedido" : "pedidos"} · {formatMoney(resumo.receita)}
+          </b>{" "}
+          · ticket {formatMoney(resumo.ticket)} · {resumo.concluidos} concluídos
+          {resumo.cancelados > 0 && <span className={COR_SITUACAO.erro}> · {resumo.cancelados} cancelados (fora da soma)</span>}
+        </p>
 
         {filtrados.length === 0 ? (
           <Panel>

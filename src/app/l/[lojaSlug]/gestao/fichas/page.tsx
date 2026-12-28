@@ -100,28 +100,25 @@ export default async function Fichas({ params }: { params: Promise<{ lojaSlug: s
       {com.length === 0 ? (
         <Bloco titulo="Engenharia do cardápio">
           <Vazio>Ainda não há produto com custo completo. Cadastre os ingredientes em Estoque e a ficha técnica em Cardápio, ao editar o produto.</Vazio>
+          <Link href={`/l/${lojaSlug}/gestao/cardapio`} className="mt-3 flex min-h-11 w-fit items-center rounded-lg bg-(--mv-aceitar) px-4 text-sm font-extrabold text-navy no-underline">
+            Criar ficha no Cardápio
+          </Link>
         </Bloco>
       ) : (
         <div className="grid gap-6 lg:grid-cols-2">
-          {grupos.map((g) => (
+          {grupos.filter((g) => g.itens.length > 0).map((g) => (
             <Bloco key={g.titulo} titulo={`${g.titulo} (${g.itens.length})`}>
-              {g.itens.length === 0 ? (
-                <Vazio>Nenhum produto neste grupo.</Vazio>
-              ) : (
-                <ul className={listaCls}>
-                  {g.itens.map((l) => (
-                    <Linha key={l.chave} titulo={l.nome} detalhe={`preço ${formatMoney(l.preco)} · custo ${formatMoney(l.custo!)} (${l.origemCusto}) · ${l.vendas} vendidos em 30 dias`} fim={formatMoney(l.margem!)} erro={l.margem! < 0} />
-                  ))}
-                </ul>
-              )}
+              <ul className={listaCls}>
+                {g.itens.map((l) => (
+                  <Linha key={l.chave} titulo={l.nome} detalhe={`preço ${formatMoney(l.preco)} · custo ${formatMoney(l.custo!)} (${l.origemCusto}) · ${l.vendas} vendidos em 30 dias`} fim={formatMoney(l.margem!)} erro={l.margem! < 0} />
+                ))}
+              </ul>
             </Bloco>
           ))}
         </div>
       )}
+      {linhas.some((l) => l.rende) && (
       <Bloco titulo="Rendimento com o estoque atual" detalhe="Quantas unidades ainda dá para fazer, pelo ingrediente que acaba primeiro. Só produtos controlados pela ficha.">
-        {linhas.every((l) => !l.rende) ? (
-          <Vazio>Nenhum produto controlado pela ficha técnica.</Vazio>
-        ) : (
           <ul className={listaCls}>
             {linhas
               .filter((l) => l.rende)
@@ -130,19 +127,17 @@ export default async function Fichas({ params }: { params: Promise<{ lojaSlug: s
                 <Linha key={l.chave} titulo={l.nome} detalhe={`limitado por ${ingredientes.get(l.rende!.limitante)?.nome ?? "ingrediente removido"}`} fim={`${l.rende!.unidades} un`} erro={l.rende!.unidades === 0} />
               ))}
           </ul>
-        )}
       </Bloco>
+      )}
+      {semFicha.length > 0 && (
       <Bloco titulo={`Sem custo informado (${semFicha.length})`} detalhe="Ficam fora das contas até o custo estar completo.">
-        {semFicha.length === 0 ? (
-          <Vazio>Todos os produtos têm custo.</Vazio>
-        ) : (
           <ul className={listaCls}>
             {semFicha.slice(0, 60).map((l) => (
               <Linha key={l.chave} href={`/l/${lojaSlug}/gestao/cardapio`} titulo={l.nome} detalhe={l.temFicha ? `falta o custo de: ${l.semCusto.join(", ")}` : "sem ficha técnica"} fim="custo não informado" />
             ))}
           </ul>
-        )}
       </Bloco>
+      )}
     </div>
     </AppShell>
   );
