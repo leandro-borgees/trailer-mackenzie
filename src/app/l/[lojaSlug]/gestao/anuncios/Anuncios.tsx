@@ -142,7 +142,7 @@ export function Anuncios({ lojaId, lojaSlug, nomeLoja, appId, configId, conexao,
       ) : (
         <>
           {conexao && campanhas.length > 0 ? (
-            <Desempenho lojaId={lojaId} campanhas={campanhas} detalhe={detalhe} periodo={periodo} onPeriodo={setPeriodo} onAbrir={setAberta} acao={acao}
+            <Desempenho lojaId={lojaId} ligacao={`${conexao.conta_nome}|${conexao.pagina_nome}`} campanhas={campanhas} detalhe={detalhe} periodo={periodo} onPeriodo={setPeriodo} onAbrir={setAberta} acao={acao}
               topo={escolhida && <Button className="h-11" onClick={() => setCriando(true)}><Plus className="size-4" /> Nova campanha</Button>} />
           ) : (
             <section className={`${cartao} flex flex-col items-center py-12 text-center`}>
@@ -230,8 +230,9 @@ export function Anuncios({ lojaId, lojaSlug, nomeLoja, appId, configId, conexao,
 }
 
 // componente à parte: os números só são buscados quando há campanha para mostrar
-function Desempenho({ lojaId, campanhas, detalhe, periodo, onPeriodo, onAbrir, acao, topo }: {
+function Desempenho({ lojaId, ligacao, campanhas, detalhe, periodo, onPeriodo, onAbrir, acao, topo }: {
   lojaId: string;
+  ligacao: string;
   campanhas: Campanha[];
   detalhe?: Campanha;
   periodo: number;
@@ -240,7 +241,8 @@ function Desempenho({ lojaId, campanhas, detalhe, periodo, onPeriodo, onAbrir, a
   acao: (c: Campanha, s: Situacao) => React.ReactNode;
   topo: React.ReactNode;
 }) {
-  const consulta = useMetricas(lojaId, periodo, campanhas.map((c) => c.id + c.ativa).join(), detalhe?.id);
+  // a conta e a Página entram na chave: trocar qualquer uma busca os números de novo e tira o aviso antigo
+  const consulta = useMetricas(lojaId, periodo, ligacao + campanhas.map((c) => c.id + c.ativa).join(), detalhe?.id);
   if (detalhe) return <DetalheCampanha c={detalhe} consulta={consulta} periodo={periodo} onPeriodo={onPeriodo} onVoltar={() => onAbrir(null)} acao={acao} />;
   return (
     <>
