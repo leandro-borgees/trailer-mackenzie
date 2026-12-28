@@ -223,7 +223,7 @@ export function CentralEntregas({
                         >
                           {e.atrasadaMin ? "Atrasada" : e.situacao === "rota" ? "Em rota" : e.rotuloSituacao}
                         </span>
-                        <span className={cn("mt-1 block text-xs", e.atrasadaMin ? "font-bold text-sit-erro" : "text-admin-muted-foreground")}>{quando(e)}</span>
+                        <span className={cn("mt-1 block text-xs", e.atrasadaMin ? "font-bold text-sit-erro" : "text-admin-muted-foreground")}>{e.atrasadaMin ? `há ${duracao(e.atrasadaMin)}` : quando(e)}</span>
                       </span>
                     </span>
                     {e.ocorrencias.length > 0 && (
