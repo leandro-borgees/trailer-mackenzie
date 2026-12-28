@@ -175,7 +175,10 @@ export function PedidoTrackingView({
   return (
     <LojaShell>
       <div className="mx-auto max-w-[640px] pb-10 lg:max-w-[1120px]">
-        <TituloPagina titulo={`Pedido #${numero}`} apoio={nomeLoja} voltar={href("/pedido")} />
+        {/* o título é o andamento: muda ao vivo junto com o status */}
+        <div aria-live="polite">
+          <TituloPagina key={frase} titulo={frase} apoio={`Pedido #${numero} · ${nomeLoja}`} voltar={href("/pedido")} />
+        </div>
 
         {recemFeito && (pedido.status === "recebido" || pedido.status === "em_preparo") && (
           <p ref={confirmado} role="status" className="mv-feito mx-4 mb-3 flex items-center gap-3 rounded-mv bg-sit-pronto-suave px-4 py-3 text-[0.9rem] font-bold text-sit-pronto lg:mx-6">
@@ -196,11 +199,7 @@ export function PedidoTrackingView({
             <section className={painel}>
               {/* a chave faz a cena entrar de novo a cada etapa */}
               {cena && <CenaDoPedido key={cena} cena={cena} />}
-              <h2 aria-live="polite" className="font-display text-[1.2rem] leading-snug">
-                {/* a chave faz a frase entrar de novo quando o status muda ao vivo */}
-                <span key={frase} className="mv-troca block">{frase}</span>
-              </h2>
-              <p className={cn("mt-3 w-fit rounded-md px-2.5 py-1 text-[0.75rem] font-extrabold", cor.selo)}>{rotulo}</p>
+              <p className={cn("w-fit rounded-full px-3 py-1 text-[0.75rem] font-extrabold", cor.selo)}>{rotulo}</p>
               {pedido.origem_dados?.agendado_para && (
                 <p className="mt-2 text-[0.95rem] font-extrabold">Agendado para {formatDataHora(pedido.origem_dados.agendado_para)}</p>
               )}

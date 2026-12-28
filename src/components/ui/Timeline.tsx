@@ -61,32 +61,32 @@ export function Timeline({
   }
 
   return (
-    <ol aria-label="Andamento do pedido" className="grid grid-cols-4">
+    <ol aria-label="Andamento do pedido">
       {passos.map((passo, i) => {
         const feito = i < feitos;
         const agora = i === atual;
         const cor = COR_SITUACAO[passo.situacao];
         return (
-          <li key={passo.rotulo} aria-current={agora ? "step" : undefined} className="relative flex min-w-0 flex-col items-center px-0.5 text-center">
-            {i > 0 && (
-              <span aria-hidden className="absolute top-[13px] right-[calc(50%+18px)] left-[calc(-50%+18px)] h-0.5 rounded-full bg-line">
-                {(feito || agora) && <span className="mv-enche block h-full rounded-full bg-sit-pronto" style={{ animationDelay: `${i * 220}ms` }} />}
+          <li key={passo.rotulo} aria-current={agora ? "step" : undefined} className="relative flex min-w-0 gap-3 pb-4 last:pb-0">
+            {i < passos.length - 1 && (
+              <span aria-hidden className="absolute top-8 bottom-1 left-[13px] w-0.5 rounded-full bg-line">
+                {(i + 1 < feitos || i + 1 === atual) && <span className="mv-enche block h-full rounded-full bg-sit-pronto" style={{ animationDelay: `${i * 220}ms` }} />}
               </span>
             )}
             <span
               aria-hidden
               className={cn(
-                "flex h-7 w-7 items-center justify-center rounded-full text-[0.8rem] font-extrabold",
-                agora ? cn(cor.cheio, "mv-pulsa text-white") : feito ? "bg-sit-pronto-suave text-sit-pronto" : "bg-bege text-ink-soft",
+                "flex h-7 w-7 flex-none items-center justify-center rounded-full text-[0.8rem] font-extrabold",
+                agora ? cn(cor.cheio, "mv-pulsa text-white") : feito ? "bg-sit-pronto text-white" : "bg-bege text-ink-soft",
               )}
             >
               {feito && !agora ? "✓" : i + 1}
             </span>
-            <span className={cn("mt-1.5 text-[0.75rem] leading-tight", agora ? cn("font-extrabold", cor.texto) : feito ? "font-bold" : "text-ink-soft")}>
+            <span className={cn("min-w-0 pt-0.5 text-[0.95rem] leading-tight", agora ? cn("font-extrabold", cor.texto) : feito ? "font-extrabold" : "text-ink-soft")}>
               {passo.rotulo}
               <span className="sr-only">{feito && !agora ? ", concluído" : agora ? ", agora" : ", aguardando"}</span>
+              {(agora || feito) && passo.quando && <span className="block text-[0.82rem] font-medium text-ink-soft tabular-nums">{hora(passo.quando)}</span>}
             </span>
-            {(agora || feito) && passo.quando && <span className="text-[0.75rem] text-ink-soft tabular-nums">{hora(passo.quando)}</span>}
           </li>
         );
       })}

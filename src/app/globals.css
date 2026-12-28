@@ -512,8 +512,8 @@ dialog.mv-janela[open] { animation: mv-entra var(--mv-dur-modal) var(--mv-ease-e
 @keyframes mv-vapor { 30% { opacity: 0.55; } to { opacity: 0; translate: 0 -10px; } }
 @keyframes mv-estrada { to { background-position: -40px 0; } }
 .mv-troca { animation: mv-surge 320ms var(--mv-ease-entra); }
-.mv-enche { animation: mv-enche 420ms var(--mv-ease-entra) backwards; transform-origin: left; }
-@keyframes mv-enche { from { transform: scaleX(0); } }
+.mv-enche { animation: mv-enche 420ms var(--mv-ease-entra) backwards; transform-origin: top; }
+@keyframes mv-enche { from { transform: scaleY(0); } }
 .mv-pulsa { animation: mv-pulsa 1.4s ease-out infinite; }
 @keyframes mv-pulsa { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-acao) 45%, transparent); } to { box-shadow: 0 0 0 10px transparent; } }
 

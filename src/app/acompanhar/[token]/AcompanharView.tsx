@@ -16,18 +16,9 @@ const CONSULTA_MS = 8_000;
 const FRASE: Record<Acompanhamento["estado"], string> = {
   preparando: "Seu pedido está sendo preparado",
   pronto: "Seu pedido está pronto e já vai sair",
-  rota: "Seu pedido saiu para entrega",
+  rota: "Seu pedido está a caminho",
   entregue: "Pedido entregue. Bom apetite!",
   cancelado: "Esse pedido foi cancelado",
-};
-
-// uma cor por situação, sempre junto da frase e do nome da etapa
-const COR: Record<Acompanhamento["estado"], { faixa: string; ponto: string }> = {
-  preparando: { faixa: "bg-sit-preparo-suave text-sit-preparo", ponto: "bg-sit-preparo" },
-  pronto: { faixa: "bg-sit-pronto-suave text-sit-pronto", ponto: "bg-sit-pronto" },
-  rota: { faixa: "bg-sit-entrega-suave text-sit-entrega", ponto: "bg-sit-entrega" },
-  entregue: { faixa: "bg-sit-pronto-suave text-sit-pronto", ponto: "bg-sit-pronto" },
-  cancelado: { faixa: "bg-sit-erro-suave text-sit-erro", ponto: "bg-sit-erro" },
 };
 
 const ETAPAS = ["Recebido", "Preparo", "Em rota", "Entregue"];
@@ -75,19 +66,19 @@ function useAcompanhamento(token: string) {
   return { dados, falha, agora };
 }
 
-function Etapas({ atual, cor }: { atual: number; cor: string }) {
+function Etapas({ atual }: { atual: number }) {
   return (
-    <ol className="mt-5 grid grid-cols-4">
+    <ol className="mt-5 rounded-2xl border border-admin-border p-4">
       {ETAPAS.map((nome, i) => {
         const feita = i < atual;
         const agora = i === atual;
         return (
-          <li key={nome} aria-current={agora ? "step" : undefined} className="relative flex flex-col items-center text-center">
-            {i > 0 && <span aria-hidden className={cn("absolute right-1/2 top-3.5 h-0.5 w-full", i <= atual ? "bg-navy" : "bg-borda-forte")} />}
-            <span className={cn("relative z-10 grid size-7 place-items-center rounded-full border-2", feita ? "border-navy bg-navy text-white" : agora ? cn("border-transparent", cor) : "border-borda-forte bg-white")}>
-              {feita ? <Check className="size-4" strokeWidth={3} /> : agora ? <span className="size-2 rounded-full bg-white" /> : null}
+          <li key={nome} aria-current={agora ? "step" : undefined} className="relative flex items-center gap-3 pb-4 last:pb-0">
+            {i < ETAPAS.length - 1 && <span aria-hidden className={cn("absolute top-7 bottom-0 left-[13px] w-0.5", i < atual ? "bg-sit-pronto" : "bg-borda-forte")} />}
+            <span className={cn("relative z-10 grid size-7 flex-none place-items-center rounded-full", feita ? "bg-sit-pronto text-white" : agora ? "bg-mostarda" : "border-2 border-borda-forte bg-white")}>
+              {feita ? <Check className="size-4" strokeWidth={3} /> : agora ? <span className="size-2 rounded-full bg-navy" /> : null}
             </span>
-            <span className={cn("mt-2 text-xs font-bold", feita || agora ? "text-navy" : "text-admin-muted-foreground")}>
+            <span className={cn("text-[0.95rem]", feita || agora ? "font-extrabold text-navy" : "text-admin-muted-foreground")}>
               {nome}
               <span className="sr-only">{feita ? " (concluída)" : agora ? " (agora)" : ""}</span>
             </span>
@@ -139,10 +130,9 @@ export function AcompanharView({ token }: { token: string }) {
         <span className="truncate font-bold">{d.loja}</span>
       </CabecalhoEntrega>
       <div className="px-4 py-3">
-        <h1 className="text-2xl font-extrabold tracking-tight">Pedido #{d.numero}</h1>
-        <p aria-live="polite" className={cn("mt-2 flex items-center gap-3 rounded-xl px-4 py-3 font-extrabold", COR[d.estado].faixa)}>
-          <span aria-hidden className={cn("size-3 shrink-0 rounded-full", COR[d.estado].ponto)} />
-          {FRASE[d.estado]}
+        <h1 aria-live="polite" className="font-(family-name:--font-marca) text-[1.7rem] font-bold leading-tight">{FRASE[d.estado]}</h1>
+        <p className="mt-1 text-sm text-admin-muted-foreground">
+          Pedido #{d.numero} · {d.loja}
         </p>
       </div>
       <div className={cn(temMapa && "lg:grid lg:grid-cols-[1.3fr_1fr] lg:items-stretch")}>
@@ -178,23 +168,23 @@ export function AcompanharView({ token }: { token: string }) {
             </>
           )}
           {d.estado === "entregue" && d.concluidoEm && <p className="font-bold">Entregue às {formatHora(d.concluidoEm)}.</p>}
-          {d.estado !== "cancelado" && <Etapas atual={ETAPA_ATUAL[d.estado]} cor={COR[d.estado].ponto} />}
+          {d.estado !== "cancelado" && <Etapas atual={ETAPA_ATUAL[d.estado]} />}
           {d.rastreioOficial && (
             <a href={d.rastreioOficial} target="_blank" rel="noopener noreferrer" className={cn(botao, "mt-5 w-full border border-navy bg-white text-navy")}>
               <ChannelLogo origem="ifood" altura={20} /> Acompanhar no mapa oficial
             </a>
           )}
-          <div className="mt-5 flex items-center justify-between gap-3 rounded-2xl border border-admin-border p-4">
-            <div className="min-w-0">
-              <p className="truncate font-extrabold">{d.responsavel ?? d.loja}</p>
-              <p className="text-sm text-admin-muted-foreground">{d.responsavel ? "Entregador" : "Fale com a loja se precisar"}</p>
-            </div>
-            {loja && (
-              <a href={`tel:${loja}`} className={cn(botao, "border border-navy text-navy")}>
-                <Headphones className="size-4" /> Ajuda
-              </a>
-            )}
-          </div>
+          {d.responsavel && (
+            <p className="mt-3 rounded-2xl border border-admin-border p-4 text-sm">
+              <span className="block font-extrabold">{d.responsavel}</span>
+              <span className="text-admin-muted-foreground">Entregador</span>
+            </p>
+          )}
+          {loja && (
+            <a href={`tel:${loja}`} className={cn(botao, "mt-3 min-h-12 w-full rounded-full bg-sit-pronto text-white")}>
+              <Headphones className="size-4" /> Falar com a loja
+            </a>
+          )}
           {d.itens.length > 0 && (
             <section className="mt-3 rounded-2xl border border-admin-border p-4">
               <h2 className="flex items-center gap-2 font-extrabold">

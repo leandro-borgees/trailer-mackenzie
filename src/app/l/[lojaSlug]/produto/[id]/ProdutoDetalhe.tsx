@@ -6,7 +6,7 @@ import { voarParaCarrinho } from "@/components/app/voarParaCarrinho";
 import { chaveDoItem, useCarrinho, type ItemCarrinho, type OpcaoEscolhida } from "@/lib/cart/cart-context";
 import { useToast } from "@/components/ui/toast/toast-context";
 import { Quantidade } from "@/components/cliente/Quantidade";
-import { botaoPrincipal, campoTexto } from "@/components/cliente/botoes";
+import { campoTexto } from "@/components/cliente/botoes";
 import { formatMoney } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import type { Produto, ProdutoGrupo } from "@/lib/types";
@@ -23,15 +23,14 @@ function regraDoGrupo(g: ProdutoGrupo): string {
   return `Escolha até ${g.maximo}`;
 }
 
-const marcador = (ativo: boolean, quadrado = false) =>
-  cn(
-    "flex h-6 w-6 flex-none items-center justify-center border text-xs text-white",
-    quadrado ? "rounded-md" : "rounded-full",
-    ativo ? "border-acao bg-acao" : "border-campo",
-  );
-
 const linhaOpcao = "flex min-h-14 w-full items-center justify-between gap-3 py-2.5 text-left";
-const listaOpcoes = "mt-2 divide-y divide-line border-b border-line";
+const listaOpcoes = "mt-2 divide-y divide-line";
+const pilulas = "mt-3 flex flex-wrap gap-2";
+const pilula = (ativo: boolean) =>
+  cn(
+    "flex min-h-11 items-center gap-2 rounded-full border px-4 py-1.5 text-left text-[0.92rem] font-bold disabled:opacity-50",
+    ativo ? "border-grafite bg-grafite text-white" : "border-campo bg-card text-dark",
+  );
 
 /** Escolhas do produto e o botão de adicionar. Usado na página do produto
  * (celular e links diretos) e na janela do cardápio (computador). */
@@ -140,20 +139,21 @@ export function ProdutoDetalhe({
   const barra = (
     <div
       className={cn(
-        "flex items-center gap-3 border-line bg-card",
+        "flex items-center gap-2.5 bg-(--mv-grafite) p-2 text-white shadow-lg",
         emJanela
-          ? "flex-none border-t px-4 py-3"
-          : "fixed inset-x-0 bottom-0 z-20 border-t px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))] lg:static lg:mt-5 lg:border-0 lg:p-0",
+          ? "mx-3 mb-3 flex-none rounded-full"
+          : "fixed inset-x-3 bottom-[calc(12px+env(safe-area-inset-bottom))] z-20 rounded-full lg:static lg:mt-4",
       )}
     >
-      <Quantidade valor={quantidade} nome={produto.nome} onMenos={() => setQuantidade((q) => Math.max(1, q - 1))} onMais={() => setQuantidade((q) => q + 1)} />
+      <Quantidade valor={quantidade} nome={produto.nome} onMenos={() => setQuantidade((q) => Math.max(1, q - 1))} onMais={() => setQuantidade((q) => q + 1)} className="rounded-full text-dark" />
+      <span className="min-w-0 flex-1 text-center text-[1rem] font-extrabold tabular-nums">{formatMoney(precoUnitario * quantidade)}</span>
       <button
         type="button"
         onClick={adicionar}
         disabled={!podeAdicionar}
-        className={cn(botaoPrincipal, "min-w-0 flex-1 rounded-lg", podeAdicionar && "bg-mv-primario")}
+        className="flex min-h-12 flex-none items-center justify-center rounded-full bg-mostarda px-5 text-[0.95rem] font-extrabold text-navy active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-bege disabled:text-ink-soft"
       >
-        {!produto.disponivel_hoje ? "Indisponível hoje" : !aberta ? "Loja fechada" : `${editar ? "Salvar" : "Adicionar"} · ${formatMoney(precoUnitario * quantidade)}`}
+        {!produto.disponivel_hoje ? "Indisponível" : !aberta ? "Loja fechada" : editar ? "Salvar" : "Adicionar"}
       </button>
     </div>
   );
@@ -169,6 +169,9 @@ export function ProdutoDetalhe({
     </p>
   );
   const descricao = produto.descricao && <p className="mt-3 text-[0.95rem] leading-relaxed text-ink-soft">{produto.descricao}</p>;
+
+  // na página, cada parte da escolha é um cartão; na janela, uma seção corrida
+  const bloco = emJanela ? "mt-5" : cn(painel, "mt-3 first:mt-0");
 
   const corpo = (
     <div className={emJanela ? "px-4 pt-5 pb-6 lg:px-6" : undefined}>
@@ -187,18 +190,15 @@ export function ProdutoDetalhe({
       )}
 
       {temTamanhos && (
-        <section className="mt-4">
+        <section className={bloco}>
           <h2 className={secao}>Tamanho</h2>
-          <div className={listaOpcoes}>
+          <div className={pilulas}>
             {produto.tamanhos.map((t) => {
               const ativo = tamanhoId === t.id;
               return (
-                <button key={t.id} type="button" onClick={() => setTamanhoId(t.id)} aria-pressed={ativo} className={linhaOpcao}>
-                  <span className="text-[0.95rem] font-bold">{t.nome}</span>
-                  <span className="flex items-center gap-3">
-                    <span className="text-[0.9rem] font-extrabold">{formatMoney(t.preco)}</span>
-                    <span className={marcador(ativo)}>{ativo && "✓"}</span>
-                  </span>
+                <button key={t.id} type="button" onClick={() => setTamanhoId(t.id)} aria-pressed={ativo} className={pilula(ativo)}>
+                  {t.nome}
+                  <span className="tabular-nums">{formatMoney(t.preco)}</span>
                 </button>
               );
             })}
@@ -214,7 +214,7 @@ export function ProdutoDetalhe({
           <section
             key={g.id}
             id={`grupo-${g.id}`}
-            className={cn("mt-5 scroll-mt-24", alerta && "rounded-mv px-3 py-3 ring-2 ring-red")}
+            className={cn(bloco, "scroll-mt-24", emJanela && alerta && "px-3 py-3", alerta && "rounded-mv ring-2 ring-red")}
           >
             <div className="flex items-start justify-between gap-3">
               <div>
@@ -232,7 +232,7 @@ export function ProdutoDetalhe({
                 {g.minimo === 0 ? "Opcional" : pendente ? "Obrigatório" : "✓ Escolhido"}
               </span>
             </div>
-            <div className={listaOpcoes}>
+            <div className={g.maximo === 1 ? pilulas : listaOpcoes}>
               {g.opcoes.map((o) => {
                 const qtd = escolhas[g.id]?.[o.id] ?? 0;
                 const ativo = qtd > 0;
@@ -246,16 +246,10 @@ export function ProdutoDetalhe({
 
                 if (g.maximo === 1) {
                   return (
-                    <button
-                      key={o.id}
-                      type="button"
-                      disabled={!o.disponivel}
-                      onClick={() => escolherUnica(g, o.id)}
-                      aria-pressed={ativo}
-                      className={cn(linhaOpcao, "disabled:opacity-50")}
-                    >
-                      {nome}
-                      <span className={marcador(ativo)}>{ativo && "✓"}</span>
+                    <button key={o.id} type="button" disabled={!o.disponivel} onClick={() => escolherUnica(g, o.id)} aria-pressed={ativo} className={pilula(ativo)}>
+                      {o.nome}
+                      {o.preco > 0 && <span className="tabular-nums">+ {formatMoney(o.preco)}</span>}
+                      {!o.disponivel && <span className="text-[0.75rem]">indisponível</span>}
                     </button>
                   );
                 }
@@ -290,7 +284,7 @@ export function ProdutoDetalhe({
         );
       })}
 
-      <div className="mt-5">
+      <div className={bloco}>
         <label htmlFor={`obs-${produto.id}`} className={cn(secao, "block")}>
           Observação
         </label>
@@ -325,13 +319,16 @@ export function ProdutoDetalhe({
   }
 
   return (
-    <div className="grid gap-4 pb-28 lg:grid-cols-2 lg:items-stretch lg:pb-10">
-      <section aria-label="Sobre o item" className={cn(painel, !foto && !descricao && "self-start")}>
-        {foto && <div className="relative aspect-[4/3] w-full overflow-hidden rounded-lg bg-bege lg:aspect-square">{foto}</div>}
+    <div className="grid gap-4 pb-28 lg:grid-cols-2 lg:items-start lg:pb-10">
+      <section aria-label="Sobre o item">
+        {foto && <div className="relative aspect-[4/3] w-full overflow-hidden rounded-mv bg-bege shadow-(--mv-sombra)">{foto}</div>}
+        <div className={cn("flex flex-wrap items-center justify-between gap-x-3", foto && "mt-4")}>
+          <h1 className="max-w-full font-display text-[1.6rem] leading-tight break-words lg:text-[1.75rem]">{produto.nome}</h1>
+          <div className="[&>p]:mt-1">{preco}</div>
+        </div>
         {descricao}
-        {preco}
       </section>
-      <section aria-label="Personalize seu pedido" className={painel}>
+      <section aria-label="Personalize seu pedido">
         {corpo}
         {barra}
       </section>
