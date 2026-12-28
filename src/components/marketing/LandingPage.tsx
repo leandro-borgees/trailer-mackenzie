@@ -16,6 +16,7 @@ import { Atendente } from "./Atendente";
 import { Recursos } from "./Recursos";
 import { cn } from "@/lib/cn";
 import balcao from "../../../public/vitrine/bastidor/balcao-noite.webp";
+import reino from "../../../public/vitrine/loja-reino.jpg";
 
 const wrap = "mx-auto max-w-[1120px]";
 // cada assunto é um painel arredondado sobre o fundo claro
@@ -33,7 +34,8 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
 
         {/* loja real, citada com autorização; sem número nem depoimento enquanto não houver */}
         <p className="mx-3 flex flex-wrap items-center justify-center gap-x-2 rounded-2xl bg-admin-card px-4 py-3 text-center text-sm shadow-site">
-          <b className="font-(family-name:--font-marca) text-base">Reino D’e Açaí escolheu o TeiFood</b>
+          <Image src={reino} alt="" width={44} height={44} className="size-11 rounded-full border border-admin-border" />
+          <b className="font-(family-name:--font-marca) text-base">Reino D’e Açaí, de Jandira (SP), escolheu o TeiFood</b>
           <span className="text-admin-muted-foreground">para juntar os pedidos do iFood, da 99Food e do balcão.</span>
         </p>
 
