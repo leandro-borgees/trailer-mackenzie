@@ -23,10 +23,10 @@ export const CORES_PRONTAS: Array<{ nome: string; hex: string }> = [
 import { useEffect, useState } from "react";
 import { Check, Utensils } from "lucide-react";
 import { formatMoney } from "@/lib/format";
-import { useParams } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { CartaoAppPainel } from "@/components/app/CartaoAppPainel";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
-import { Abas, PageHeader, Panel, PanelHeader } from "@/components/admin/mesaviva/shared";
+import { PageHeader, Panel, PanelHeader } from "@/components/admin/mesaviva/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { Input } from "@/components/ui/shadcn/input";
 import { useToast } from "@/components/ui/toast/toast-context";
@@ -49,11 +49,6 @@ import { celularValido } from "@/lib/validacao";
 import { derivarTema } from "@/lib/loja/cores";
 
 type Aba = "loja" | "entrega" | "aparencia";
-const ABAS: { valor: Aba; rotulo: string }[] = [
-  { valor: "loja", rotulo: "Loja" },
-  { valor: "entrega", rotulo: "Entrega" },
-  { valor: "aparencia", rotulo: "Aparência" },
-];
 // âncoras antigas (#marca, #contato...) continuam abrindo a seção certa
 const ABA_DA_ANCORA: Record<string, Aba> = { marca: "aparencia", contato: "loja", horario: "loja", preparo: "loja", aplicativo: "loja", entrega: "entrega" };
 
@@ -79,13 +74,16 @@ export function LojaBrandingView({
   produtoExemplo: ProdutoExemplo | null;
 }) {
   const { lojaSlug } = useParams<{ lojaSlug: string }>();
-  const [aba, setAba] = useState<Aba>("loja");
+  const secao = useSearchParams().get("secao");
+  const router = useRouter();
+  const [ancora, setAncora] = useState<Aba>("loja");
+  const aba: Aba = secao === "entrega" || secao === "aparencia" ? secao : secao ? "loja" : ancora;
   const { mostrarToast } = useToast();
   useEffect(() => {
-    const ancora = window.location.hash.slice(1);
+    const nome = window.location.hash.slice(1);
     // a âncora só existe no navegador
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (ABA_DA_ANCORA[ancora]) setAba(ABA_DA_ANCORA[ancora]);
+    if (ABA_DA_ANCORA[nome]) setAncora(ABA_DA_ANCORA[nome]);
   }, []);
   // o que já está no banco: a barra Salvar só grava os blocos que mudaram
   const [salvo, setSalvo] = useState(() => ({
@@ -275,8 +273,6 @@ export function LojaBrandingView({
             )
           }
         />
-        <Abas itens={ABAS} valor={aba} onChange={(v) => setAba(v as Aba)} />
-
         {/* as três abas ficam montadas: trocar de aba não perde o que foi digitado */}
         <div hidden={aba !== "loja"} className="space-y-4">
           <div className="grid items-start gap-4 xl:grid-cols-2">
@@ -368,7 +364,7 @@ export function LojaBrandingView({
                   {mensagemTempo && <Mensagem m={mensagemTempo} />}
                   <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-admin-border pt-3">
                     <span className="text-sm font-bold">Entrega</span>
-                    <Button type="button" variant="outline" size="sm" className="min-h-11 md:min-h-9" onClick={() => setAba("entrega")}>
+                    <Button type="button" variant="outline" size="sm" className="min-h-11 md:min-h-9" onClick={() => router.push("?secao=entrega")}>
                       Configurar entrega
                     </Button>
                   </div>

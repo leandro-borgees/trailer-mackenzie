@@ -56,7 +56,7 @@ export function Chips({ itens, ativo }: { itens: { id: string; rotulo: ReactNode
           key={i.id}
           href={i.href}
           aria-current={i.id === ativo ? "true" : undefined}
-          className={cn("flex min-h-11 items-center rounded-lg border border-admin-border px-4 text-sm font-bold no-underline md:min-h-10", i.id === ativo ? "border-navy bg-navy text-white" : "bg-admin-card hover:bg-admin-muted")}
+          className={cn("flex min-h-11 items-center rounded-full border-[1.5px] border-admin-border px-4 text-sm font-bold no-underline md:min-h-10", i.id === ativo ? "border-navy bg-navy text-white" : "bg-admin-card hover:bg-admin-muted")}
         >
           {i.rotulo}
         </Link>

@@ -10,7 +10,7 @@ import Link from "next/link";
 import { MenuBarra } from "@/components/app/MenuBarra";
 import { tipoDaTroca } from "@/lib/app/troca";
 import { vibrar } from "@/lib/app/vibrar";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   ChevronDown,
   ChevronsLeft,
@@ -49,7 +49,7 @@ import { removerAparelhoDoPainel } from "@/lib/push/push-painel";
 import { useAchados } from "@/lib/busca-painel";
 import { EVENTO_ABRIR_ASSISTENTE, useGestao } from "./gestao-context";
 import { abaAtiva, gruposNav, localizarRota, type AdminAba, type AdminNavGroup, type AdminNavItem } from "./nav";
-import { useMostrarAbaAtiva } from "./shared";
+import { PILULA, PILULAS, PILULA_ATIVA, PILULA_INATIVA, useMostrarAbaAtiva } from "./shared";
 
 export type { AdminNavItem } from "./nav";
 
@@ -154,28 +154,20 @@ function Menu({ grupos, atual, compacto }: { grupos: AdminNavGroup[]; atual?: st
   );
 }
 
-/** Abas da área atual: fileira rolável; em "Ajustes" vira sub-menu à esquerda no computador. */
-function AbasArea({ abas, pathname, lateral }: { abas: AdminAba[]; pathname: string; lateral?: boolean }) {
+/** Abas da área atual: fileira rolável de pílulas. */
+function AbasArea({ abas, pathname }: { abas: AdminAba[]; pathname: string }) {
   const fileira = useMostrarAbaAtiva<HTMLElement>(pathname);
   const router = useRouter();
+  const secao = useSearchParams().get("secao");
   useEffect(() => marcarRolagem(fileira.current), [fileira]);
   return (
-    <nav
-      ref={fileira}
-      aria-label="Seções desta área"
-      className={cn(
-        "mv-rolagem-x flex gap-1 overflow-x-auto border-b border-admin-border bg-admin-card px-3 [scrollbar-width:none] sm:px-5",
-        lateral && "lg:sticky lg:top-[88px] lg:flex-col lg:gap-0.5 lg:self-start lg:overflow-visible lg:rounded-xl lg:border lg:p-2",
-      )}
-    >
+    <div className="px-4 pt-4 md:px-6 xl:px-8">
+    <nav ref={fileira} aria-label="Seções desta área" className={cn("mv-rolagem-x", PILULAS)}>
       {abas.filter((a) => !a.oculta).map((aba) => {
-        const ativo = abaAtiva(aba, pathname);
-        const classe = cn(
-          "flex min-h-11 shrink-0 items-center whitespace-nowrap border-b-[3px] px-3 text-sm font-bold focus-visible:-outline-offset-2",
-          ativo ? "border-(--mv-despachar) text-acao" : "border-transparent text-admin-muted-foreground hover:text-admin-foreground",
-          lateral && "lg:min-h-10 lg:rounded-lg lg:border-b-0",
-          lateral && ativo && "lg:bg-acao-suave",
-        );
+        const [caminho, busca] = aba.href.split("?secao=");
+        // seções de uma mesma tela se distinguem pelo ?secao=
+        const ativo = busca ? pathname === caminho && secao === busca : abaAtiva(aba, pathname) && !(secao && pathname === aba.href);
+        const classe = cn(PILULA, ativo ? PILULA_ATIVA : PILULA_INATIVA);
         return aba.emBreve ? (
           <span key={aba.href} className={cn(classe, "opacity-50")} aria-disabled="true">
             {aba.label} (em breve)
@@ -199,6 +191,7 @@ function AbasArea({ abas, pathname, lateral }: { abas: AdminAba[]; pathname: str
         );
       })}
     </nav>
+    </div>
   );
 }
 
@@ -389,7 +382,6 @@ export function AppShell({
   const todos = useMemo(() => grupos.flatMap((g) => g.items), [grupos]);
   const rota = localizarRota(grupos, pathname);
   const abas = rota?.item.abas;
-  const lateral = rota?.item.lateral;
 
   // a folha "Mais" só existe no celular: se a janela crescer (tablet girado), fecha, senão fica um modal invisível travando a tela
   useEffect(() => {
@@ -476,7 +468,7 @@ export function AppShell({
     .filter((g) => g.destinos.length > 0);
 
   return (
-    <div className="admin-theme min-h-screen bg-admin-background text-admin-foreground">
+    <div className="admin-theme mv-painel min-h-screen bg-admin-background text-admin-foreground">
       <header
         className={cn(
           "mv-topo-loja mv-navy bg-mv-topo relative z-30 flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-navy md:sticky md:top-0 md:h-[72px] md:flex-nowrap md:gap-x-4 md:px-6 md:py-0",
@@ -573,17 +565,15 @@ export function AppShell({
           </div>
         )}
         {gestao && !gestao.recebePagamento && <AvisoPagamento lojaSlug={lojaSlug} />}
-        {abas && !lateral && <AbasArea abas={abas} pathname={pathname} />}
         <div
           className={cn(
             // leitura e formulário ficam estreitos; operação e tabelas usam a tela
             /\/gestao\/(compras|loja|pagamentos|fiscal|impressao|integracoes|whatsapp|marketing|anuncios|cardapio\/disponibilidade)(\/|$)/.test(pathname) ? "mx-auto max-w-[1180px]" : "mx-auto max-w-[1560px]",
-            lateral && "lg:grid lg:grid-cols-[180px_minmax(0,1fr)] lg:items-start lg:gap-2 lg:pl-6 lg:pt-6",
           )}
         >
-          {abas && lateral && <AbasArea abas={abas} pathname={pathname} lateral />}
+          {abas && <AbasArea abas={abas} pathname={pathname} />}
           {/* o espaço no fim deixa o botão de chat do iFood fora das últimas linhas */}
-          <main className={cn("mv-blocos min-w-0 p-4 pb-40 md:p-6 md:pb-24 xl:p-8 xl:pb-24", lateral && "lg:pt-0")}>{children}</main>
+          <main className={"mv-blocos min-w-0 p-4 pb-40 md:p-6 md:pb-24 xl:p-8 xl:pb-24"}>{children}</main>
         </div>
       </div>
 

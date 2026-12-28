@@ -213,6 +213,15 @@ html, body {
   0%, 100% { opacity: 1; transform: scale(1); }
   50% { opacity: 0.55; transform: scale(0.8); }
 }
+/* Painel: cartões, sombra e campos como nos modelos de tela */
+.mv-painel {
+  --radius-mv: 18px;
+  --mv-sombra: 0 10px 30px rgb(74 44 26 / 8%);
+}
+.mv-painel :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]), select, textarea):not(.rounded-full, .border-0) {
+  border-radius: 14px;
+}
+
 .admin-theme .animate-breathe {
   animation: admin-breathe 2.4s ease-in-out infinite;
 }

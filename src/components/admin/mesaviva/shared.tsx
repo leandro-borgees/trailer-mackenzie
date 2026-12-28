@@ -8,7 +8,8 @@ import { AlertTriangle, ArrowDownRight, ArrowUpRight, RotateCw, Search } from "l
 import { Button } from "@/components/ui/shadcn/button";
 import { Input } from "@/components/ui/shadcn/input";
 import { cn } from "@/lib/cn";
-import { useIndicador } from "@/components/app/useIndicador";
+import { usePathname } from "next/navigation";
+import { gruposNav, localizarRota } from "@/components/admin/mesaviva/nav";
 
 /** Cabeçalho de página compacto: título e ação principal na mesma linha. */
 export function PageHeader({
@@ -24,11 +25,16 @@ export function PageHeader({
   /** ignorado: o grupo já aparece no menu */
   eyebrow?: string;
 }) {
+  // o sobretítulo é o grupo do menu da tela atual
+  const caminho = usePathname() ?? "";
+  const loja = caminho.match(/^\/l\/([^/]+)\/gestao/)?.[1];
+  const grupo = loja ? localizarRota(gruposNav(loja), caminho)?.grupo.label : undefined;
   return (
-    <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+    <header className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
       <div className="min-w-0">
+        {grupo && <p className="mb-1 text-xs font-extrabold uppercase tracking-[0.12em] text-(--mv-foco)">{grupo}</p>}
         <div className="flex items-center gap-2">
-          <h1 className="text-2xl font-extrabold leading-tight tracking-tight md:text-[1.75rem]">{title}</h1>
+          <h1 className="text-[1.65rem] font-extrabold leading-tight tracking-tight md:text-[2.1rem]">{title}</h1>
           {titleIcon}
         </div>
         {description && <p className="mt-0.5 max-w-2xl text-sm text-admin-muted-foreground">{description}</p>}
@@ -67,7 +73,7 @@ export function Indicadores({
 }) {
   return (
     <div
-      className="grid grid-cols-2 gap-px overflow-hidden rounded-mv border border-admin-border bg-admin-border shadow-(--mv-sombra) lg:[grid-template-columns:var(--colunas)]"
+      className="grid grid-cols-2 gap-3 lg:[grid-template-columns:var(--colunas)]"
       style={{ "--colunas": `repeat(${itens.length}, minmax(0, 1fr))` } as CSSProperties}
     >
       {itens.map((i) => {
@@ -76,10 +82,10 @@ export function Indicadores({
           <Caixa
             key={i.rotulo}
             {...(i.onClick ? { type: "button" as const, onClick: i.onClick, "aria-pressed": !!i.ativo } : {})}
-            className={cn("min-w-0 bg-admin-card px-2.5 py-2.5 text-left max-lg:last:odd:col-span-2 sm:px-4", i.onClick && "hover:bg-admin-muted focus-visible:-outline-offset-2", i.ativo && "bg-admin-muted")}
+            className={cn("min-w-0 rounded-mv border border-admin-border bg-admin-card px-3 py-3 text-left shadow-(--mv-sombra) max-lg:last:odd:col-span-2 sm:px-4", i.onClick && "hover:bg-admin-muted focus-visible:-outline-offset-2", i.ativo && "bg-admin-muted")}
           >
-            <span className="block w-0 min-w-full truncate text-xs font-semibold text-admin-muted-foreground">{i.rotulo}</span>
-            <span className={cn("block whitespace-nowrap text-base font-extrabold tabular-nums sm:text-xl xl:text-2xl", i.situacao && COR_SITUACAO[i.situacao])}>{i.valor}</span>
+            <span className="block w-0 min-w-full truncate text-xs font-extrabold uppercase tracking-wide text-admin-muted-foreground">{i.rotulo}</span>
+            <span className={cn("block whitespace-nowrap font-(family-name:--font-marca) text-lg font-bold tabular-nums sm:text-2xl xl:text-[1.75rem]", i.situacao && COR_SITUACAO[i.situacao])}>{i.valor}</span>
             {i.detalhe && <span className="block w-0 min-w-full truncate text-xs text-admin-muted-foreground">{i.detalhe}</span>}
           </Caixa>
         );
@@ -102,6 +108,12 @@ export function useMostrarAbaAtiva<T extends HTMLElement>(chave: string) {
   return ref;
 }
 
+/** Fileira de abas em pílula (dentro da tela e entre as telas de uma área). */
+export const PILULAS = "relative flex w-max max-w-full gap-1 overflow-x-auto rounded-full border border-admin-border bg-admin-card p-1.5 [scrollbar-width:none]";
+export const PILULA = "flex min-h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-4 text-sm font-bold no-underline focus-visible:-outline-offset-2 max-sm:min-h-11";
+export const PILULA_ATIVA = "bg-navy text-white";
+export const PILULA_INATIVA = "text-admin-muted-foreground hover:bg-admin-muted hover:text-admin-foreground";
+
 /** Abas dentro de uma tela (as abas entre telas vêm do menu, pelo AppShell). */
 export function Abas({
   itens,
@@ -113,9 +125,8 @@ export function Abas({
   onChange: (v: string) => void;
 }) {
   const fileira = useMostrarAbaAtiva<HTMLDivElement>(valor);
-  useIndicador(fileira, valor);
   return (
-    <div ref={fileira} role="tablist" className="mv-ind mv-ind-linha relative flex max-w-full gap-1 overflow-x-auto [scrollbar-width:none] shadow-[inset_0_-1px_0_var(--admin-border)]">
+    <div ref={fileira} role="tablist" className={PILULAS}>
       {itens.map((i) => {
         const ativo = i.valor === valor;
         return (
@@ -126,8 +137,8 @@ export function Abas({
             aria-selected={ativo}
             onClick={() => onChange(i.valor)}
             className={cn(
-              "flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-[3px] px-3 text-sm font-bold focus-visible:-outline-offset-2",
-              ativo ? "border-(--mv-despachar) text-acao" : "border-transparent text-admin-muted-foreground hover:text-admin-foreground",
+              PILULA,
+              ativo ? PILULA_ATIVA : PILULA_INATIVA,
             )}
           >
             {i.rotulo}
@@ -161,10 +172,10 @@ export function PanelHeader({
   eyebrow?: string;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-admin-border px-4 py-3">
+    <div className="flex flex-wrap items-center justify-between gap-3 px-4 pt-4 pb-2 sm:px-5">
       <div className="min-w-0 flex-1">
         {eyebrow && <p className="text-xs font-semibold text-admin-muted-foreground">{eyebrow}</p>}
-        <h2 className="flex items-center gap-2 text-base font-extrabold text-admin-foreground">{icone}{title}</h2>
+        <h2 className="flex items-center gap-2 text-lg font-bold text-admin-foreground">{icone}{title}</h2>
         {description && <p className="mt-0.5 text-xs text-admin-muted-foreground">{description}</p>}
       </div>
       {action && <div className="max-w-full">{action}</div>}
@@ -258,13 +269,13 @@ export function SearchBox({
 
 export function Segmented({ items, value, onChange }: { items: string[]; value: string; onChange: (v: string) => void }) {
   return (
-    <div className="flex max-w-full flex-wrap gap-1 rounded-lg bg-admin-muted p-1">
+    <div className="flex max-w-full flex-wrap gap-1 rounded-3xl bg-admin-muted p-1">
       {items.map((item) => (
         <button
           key={item}
           onClick={() => onChange(item)}
           className={cn(
-            "min-h-9 flex-auto whitespace-nowrap rounded-md px-3 text-sm font-bold max-sm:min-h-11",
+            "min-h-9 flex-auto whitespace-nowrap rounded-full px-3.5 text-sm font-bold max-sm:min-h-11",
             item === value ? "bg-navy-2 text-white" : "text-admin-muted-foreground hover:text-admin-foreground",
           )}
         >

@@ -46,8 +46,6 @@ export interface AdminNavItem {
   /** atalho de teclado (G + tecla) */
   atalho?: string;
   abas?: AdminAba[];
-  /** no computador, as abas viram um sub-menu à esquerda do conteúdo */
-  lateral?: boolean;
 }
 
 export interface AdminNavGroup {
@@ -160,9 +158,10 @@ export function gruposNav(lojaSlug: string): AdminNavGroup[] {
           ],
         }),
         um("/loja", "Ajustes", Settings, {
-          lateral: true,
           abas: [
             { href: `${base}/loja`, label: "Loja", titulo: "Ajustes da loja", exact: true },
+            { href: `${base}/loja?secao=entrega`, label: "Entrega", titulo: "Entrega" },
+            { href: `${base}/loja?secao=aparencia`, label: "Aparência", titulo: "Aparência do cardápio" },
             { href: `${base}/loja/frete`, label: "Frete e margem", titulo: "Frete e margem por região" },
             { href: `${base}/pagamentos`, label: "Pagamentos", titulo: "Pagamentos" },
             // o WhatsApp só aparece onde já funciona
