@@ -126,6 +126,7 @@ export function DetalheCampanha({ c, consulta, periodo, onPeriodo, onVoltar, aca
         </div>
       </section>
 
+      {c.config?.objetivo === "whatsapp" && <p className="text-sm font-semibold">Pedidos feitos pelo WhatsApp ainda não entram na conta.</p>}
       {semMeta && <p className="text-sm font-semibold">Esta campanha não está nesta conta de anúncios.</p>}
       <PainelMetricas {...consulta} periodo={periodo} onPeriodo={onPeriodo} />
 
@@ -150,7 +151,7 @@ export function DetalheCampanha({ c, consulta, periodo, onPeriodo, onVoltar, aca
           <section className={cartao}>
             <h3 className="flex items-center gap-2 font-bold"><Lightbulb className="size-4" /> O que ajustar</h3>
             <ul className="space-y-3 text-sm">
-              {dicas(t).map((d) => <li key={d} className="rounded-xl bg-admin-secondary p-3">{d}</li>)}
+              {dicas(t, c.config?.objetivo).map((d) => <li key={d} className="rounded-xl bg-admin-secondary p-3">{d}</li>)}
             </ul>
           </section>
         </div>

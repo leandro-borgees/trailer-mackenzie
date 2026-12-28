@@ -5,7 +5,7 @@ import { RASCUNHO, situacao, totalDaCampanha, validarRascunho, type Rascunho } f
 import { ativar, buscarInteresses, criarPausado, enviarVideo, ErroAds, identidadeInstagram, listarAtivos, pausar, porDia, situacaoVideo, tokenLongo, tokenMorto, type Anuncio } from "@/lib/ads/meta";
 import { montarMetricas } from "@/lib/ads/metricas";
 import { arquivoDaLoja, BUCKET_ANUNCIOS } from "@/lib/ads/midia";
-import { appAds, lojaQueAnuncia } from "@/lib/ads/servidor";
+import { appAds, lojaQueAnuncia, whatsappLiberado } from "@/lib/ads/servidor";
 import { diaNoFuso, inicioDoDiaNoFuso, somarDias } from "@/lib/financas/periodo";
 import { fusoDaLoja } from "@/lib/loja/horario";
 import { pixelValido } from "@/lib/pixel";
@@ -97,6 +97,7 @@ export async function POST(request: Request) {
       if (r.objetivo === "pedidos" && !pixelValido(config.meta_pixel_id)) return erro("Cadastre o Pixel da loja em Integrações.", 409);
       const daLoja = arquivoDaLoja(r.imagem, loja.id, base, [BUCKET_ANUNCIOS, "produtos-imagens"]) || fotos?.some((f) => f.imagem_url === r.imagem);
       if (!daLoja) return erro("Escolha a foto do anúncio de novo.");
+      if (r.objetivo === "whatsapp" && !whatsappLiberado()) return erro("Anúncio para o WhatsApp ainda não foi liberado pela Meta.", 409);
       let instagramId: string | undefined;
       if (r.canais !== "facebook") {
         instagramId = await identidadeInstagram(token, conexao.pagina_id);
@@ -111,6 +112,7 @@ export async function POST(request: Request) {
         lng: config.loja_lng,
         link: `https://teifood.com.br/l/${loja.slug}/cardapio?${PARAMETRO}=${id}`,
         pixelId: r.objetivo === "pedidos" ? config.meta_pixel_id : undefined,
+        paginaId: conexao.pagina_id,
       };
       const c = await criarPausado(token, conexao.conta_id, conexao.pagina_id, anuncio, instagramId);
       const gravado = await db.from("meta_ads_campanhas").insert({

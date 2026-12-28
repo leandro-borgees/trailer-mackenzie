@@ -15,6 +15,7 @@ export interface Loja {
   produtos: { id: string; nome: string; preco: number; imagem_url: string | null; categoria: string | null }[];
   promocoes: { id: string; nome: string; percentual: number; produto_id: string | null; categoria: string | null; fim: string | null }[];
   temPixel: boolean;
+  whatsapp: boolean;
   fotosDaLoja: string[];
 }
 

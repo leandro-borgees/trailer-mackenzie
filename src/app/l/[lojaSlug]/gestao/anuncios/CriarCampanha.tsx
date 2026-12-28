@@ -1,7 +1,7 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element */
-import { Camera, Check, Eye, Loader2, MapPin, ShoppingBag, Sparkles, Upload, Video, X } from "lucide-react";
+import { Camera, Check, Eye, Loader2, MapPin, MessageCircle, ShoppingBag, Sparkles, Upload, Video, X } from "lucide-react";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/shadcn/button";
@@ -19,6 +19,7 @@ const SOBRE: Record<Objetivo, { icone: typeof Eye; texto: string }> = {
   pedidos: { icone: ShoppingBag, texto: "Mostra para quem tem mais chance de comprar." },
   visitas: { icone: MapPin, texto: "Leva gente para o seu cardápio." },
   conhecer: { icone: Eye, texto: "Mostra a loja para o maior número de pessoas perto." },
+  whatsapp: { icone: MessageCircle, texto: "O toque no anúncio abre a conversa com a loja." },
 };
 const VALORES = [30, 50, 100, 200];
 const EXEMPLOS = ["Divulgar meu hambúrguer na sexta à noite", "Ficar conhecido no bairro gastando R$ 50", "Anunciar minha promoção para famílias"];
@@ -129,15 +130,40 @@ export function CriarCampanha({ lojaId, lojaSlug, nomeLoja, loja, onFechar, onCr
       throw new Error("A Meta não conseguiu preparar o vídeo. Envie de novo ou use outro.");
     });
 
-  async function irPara(n: number) {
-    setErro(null);
-    setPasso(n);
-    if (n === 3 && instagram === null) {
+  async function conferirInstagram() {
+    if (instagram === null) {
       const sim = await api<{ instagram: boolean }>("/api/anuncios", { lojaId, acao: "identidade" }).then((x) => x.instagram).catch(() => false);
       setInstagram(sim);
       if (!sim) mudar({ canais: "facebook" });
     }
   }
+
+  async function irPara(n: number) {
+    setErro(null);
+    setPasso(n);
+    if (n === 3) await conferirInstagram();
+  }
+
+  const fotoRapida = (arquivo: File) =>
+    tentar("midia", async () => mudar({ midia: "foto", videoId: "", divulga: r.produtoId ? "produto" : "outro", imagem: await enviarFoto(lojaId, arquivo) }));
+
+  // foto (ou a do produto) e valor: o resto vem preenchido e o lojista só confere
+  const montarRapido = () =>
+    tentar("ia", async () => {
+      const produto = loja.produtos.find((p) => p.id === r.produtoId);
+      const s = await api<{ rascunho: Partial<Rascunho> }>("/api/anuncios/sugestao", { lojaId, pedido: `Anúncio para vender ${produto?.nome ?? "o que está na foto"}. Escreva o texto e o nome.` }).catch((e: Error) => {
+        setErro(`${e.message} Escreva o texto no passo Anúncio.`);
+        return null;
+      });
+      mudar({
+        nome: s?.rascunho.nome ?? produto?.nome ?? "Anúncio rápido",
+        texto: s?.rascunho.texto ?? r.texto,
+        divulga: produto ? "produto" : "outro",
+        imagem: r.imagem || (produto?.imagem_url ?? ""),
+      });
+      await conferirInstagram();
+      setPasso(s ? 4 : 2);
+    });
 
   const criar = () =>
     tentar("criar", async () => {
@@ -179,6 +205,27 @@ export function CriarCampanha({ lojaId, lojaSlug, nomeLoja, loja, onFechar, onCr
           {passo === 0 && (
             <>
               <section className={cartao}>
+                <h3 className="flex items-center gap-2 font-bold"><Camera className="size-4" /> Anúncio rápido</h3>
+                <div className="grid gap-3 sm:grid-cols-[9rem_minmax(0,1fr)]">
+                  <label className="relative flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 overflow-hidden rounded-2xl border border-dashed border-admin-border p-3 text-center text-sm font-bold">
+                    {r.imagem ? <img src={r.imagem} alt="Foto do anúncio" className="absolute inset-0 size-full object-cover" /> : fazendo === "midia" ? <Loader2 className="size-6 animate-spin" /> : <><Camera className="size-6" /> Foto do lanche</>}
+                    <input type="file" accept="image/*" aria-label="Foto do lanche" className="sr-only" disabled={ocupado} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void fotoRapida(f); }} />
+                  </label>
+                  <div className="space-y-3">
+                    <select aria-label="Qual produto é" className={seletor} value={r.produtoId} onChange={(e) => divulgar({ produtoId: e.target.value, divulga: "produto" })}>
+                      <option value="">Qual produto é? (opcional)</option>
+                      {loja.produtos.map((p) => <option key={p.id} value={p.id}>{p.nome} · {formatMoney(p.preco)}</option>)}
+                    </select>
+                    <div className="grid grid-cols-4 gap-2">
+                      {VALORES.map((v) => <Opcao key={v} marcada={r.total === v} onClick={() => mudar({ total: v })}><span className="font-bold tabular-nums">R$ {v}</span></Opcao>)}
+                    </div>
+                    <Button className="h-11 w-full" disabled={ocupado || (!r.imagem && !fotoDoProduto(r.produtoId))} aria-busy={fazendo === "ia"} onClick={() => void montarRapido()}>
+                      {fazendo === "ia" ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />} Montar anúncio
+                    </Button>
+                  </div>
+                </div>
+              </section>
+              <section className={cartao}>
                 <h3 className="flex items-center gap-2 font-bold"><Sparkles className="size-4" /> Montar com IA</h3>
                 <Textarea aria-label="O que você quer anunciar" placeholder="O que você quer anunciar?" maxLength={600} value={pedido} onChange={(e) => setPedido(e.target.value)} />
                 <div className="flex flex-wrap gap-2">
@@ -190,11 +237,11 @@ export function CriarCampanha({ lojaId, lojaSlug, nomeLoja, loja, onFechar, onCr
               </section>
               <section className={cartao}>
                 <h3 className="font-bold">Qual é o objetivo?</h3>
-                <div className="grid gap-3 sm:grid-cols-3">
+                <div className="grid gap-3 sm:grid-cols-2">
                   {(Object.keys(OBJETIVOS) as Objetivo[]).map((o) => {
                     const Icone = SOBRE[o].icone;
                     return (
-                      <Opcao key={o} marcada={r.objetivo === o} disabled={o === "pedidos" && !loja.temPixel} onClick={() => mudar({ objetivo: o })}>
+                      <Opcao key={o} marcada={r.objetivo === o} disabled={(o === "pedidos" && !loja.temPixel) || (o === "whatsapp" && !loja.whatsapp)} onClick={() => mudar({ objetivo: o })}>
                         <Icone className="mb-3 size-6" aria-hidden="true" />
                         <span className="block font-bold">{OBJETIVOS[o]}</span>
                         <span className="block text-xs">{SOBRE[o].texto}</span>
@@ -202,6 +249,7 @@ export function CriarCampanha({ lojaId, lojaSlug, nomeLoja, loja, onFechar, onCr
                     );
                   })}
                 </div>
+                {!loja.whatsapp && <p className="text-xs">Pedidos no WhatsApp aguarda a liberação da Meta.</p>}
                 {!loja.temPixel && <p className="text-xs">Mais pedidos precisa do Pixel da loja, em <Link className="underline" href={`/l/${lojaSlug}/gestao/integracoes`}>Integrações</Link>.</p>}
               </section>
             </>

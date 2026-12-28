@@ -7,6 +7,9 @@ export const appAds = () => ({
   configId: process.env.NEXT_PUBLIC_META_ADS_CONFIG_ID || "1174826935464978", // público: configuração "Anuncios"
 });
 
+/** Anúncio que abre o WhatsApp exige a permissão pages_manage_ads, ainda não pedida à Meta. */
+export const whatsappLiberado = () => process.env.ADS_WHATSAPP === "1";
+
 export function anunciosLigados(slug: string): boolean {
   const { appId, segredo, configId } = appAds();
   return Boolean(appId && segredo && configId) && (process.env.ADS_LOJAS || "loja-teste").split(",").map((s) => s.trim()).includes(slug);

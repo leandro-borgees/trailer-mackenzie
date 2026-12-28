@@ -147,6 +147,11 @@ export function Anuncios({ lojaId, lojaSlug, nomeLoja, appId, configId, conexao,
             <section className={`${cartao} flex flex-col items-center py-12 text-center`}>
               <span className="flex size-16 items-center justify-center rounded-full bg-admin-secondary"><Megaphone className="size-7" aria-hidden="true" /></span>
               <h2 className="text-lg font-bold">Anuncie no Instagram e no Facebook</h2>
+              <ol className="grid w-full max-w-lg gap-2 sm:grid-cols-3">
+                {["Tire a foto do lanche", "A IA monta o anúncio", "Confirme o valor e publique"].map((t, i) => (
+                  <li key={t} className="rounded-2xl bg-admin-secondary p-3 text-sm font-bold"><span className="block text-2xl tabular-nums">{i + 1}</span>{t}</li>
+                ))}
+              </ol>
               {!conexao ? (
                 <Button className="h-11" onClick={() => setPreparando(true)} disabled={conectando} aria-busy={conectando}>
                   {conectando ? "Conectando..." : "Conectar conta de anúncios"}

@@ -3,7 +3,7 @@ import type { Totais } from "./metricas";
 
 export const LIMITES = { diaMin: 6, diaMax: 500, diasMax: 30, raioMin: 1, raioMax: 80, idadeMin: 18, idadeMax: 65 };
 
-export const OBJETIVOS = { pedidos: "Mais pedidos", visitas: "Visitas no cardápio", conhecer: "Ficar conhecido" } as const;
+export const OBJETIVOS = { pedidos: "Mais pedidos", visitas: "Visitas no cardápio", conhecer: "Ficar conhecido", whatsapp: "Pedidos no WhatsApp" } as const;
 export const CANAIS = { ambos: "Instagram e Facebook", instagram: "Instagram", facebook: "Facebook" } as const;
 export const FORMATOS = { feed: "Feed", stories: "Stories", reels: "Reels" } as const;
 export const DIVULGA = { produto: "Um produto", promocao: "Uma promoção", loja: "A loja", outro: "Outra coisa" } as const;
@@ -104,18 +104,19 @@ export function situacao({ campanha, anuncio, fim }: { campanha: string; anuncio
 }
 
 /** Leitura simples dos números; abaixo de 1.000 exibições qualquer conclusão é chute. */
-export function dicas(t: Totais): string[] {
+export function dicas(t: Totais, objetivo?: Objetivo): string[] {
   if (t.exibicoes < 1000) return ["Ainda há poucos dados para avaliar."];
   const saida: string[] = [];
   if (t.cliques / t.exibicoes < 0.01) saida.push("Poucas pessoas clicam: teste outra foto ou outro texto.");
-  if (t.cliques >= 30 && t.pedidos === 0) saida.push("Teve cliques e nenhum pedido: confira preço, taxa de entrega e se a loja está aberta no horário.");
+  // quem pede pelo WhatsApp ainda não é ligado ao anúncio
+  if (objetivo !== "whatsapp" && t.cliques >= 30 && t.pedidos === 0) saida.push("Teve cliques e nenhum pedido: confira preço, taxa de entrega e se a loja está aberta no horário.");
   if (t.pedidos > 0 && t.vendas >= 3 * t.gasto) saida.push("Está vendendo bem: vale repetir com mais dias.");
   if (t.pedidos > 0 && t.vendas < t.gasto) saida.push("Vendeu menos do que gastou: teste outro produto ou uma distância menor.");
   return saida.length ? saida : ["Dentro do normal. Acompanhe por mais alguns dias."];
 }
 
 /** A resposta da IA é só um palpite: entra o que estiver nas opções, nos limites e for desta loja. */
-export function aplicarSugestao(bruto: unknown, loja: { produtos: string[]; promocoes: string[]; temPixel: boolean }) {
+export function aplicarSugestao(bruto: unknown, loja: { produtos: string[]; promocoes: string[]; temPixel: boolean; whatsapp?: boolean }) {
   const s = (bruto && typeof bruto === "object" ? bruto : {}) as Record<string, unknown>;
   const rascunho: Partial<Rascunho> = {};
   const texto = (v: unknown, max: number) => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : undefined);
@@ -126,7 +127,7 @@ export function aplicarSugestao(bruto: unknown, loja: { produtos: string[]; prom
   rascunho.nome = texto(s.nome, 80);
   rascunho.texto = texto(s.texto, 500);
   const objetivo = opcao(s.objetivo, OBJETIVOS);
-  rascunho.objetivo = objetivo === "pedidos" && !loja.temPixel ? undefined : objetivo;
+  rascunho.objetivo = (objetivo === "pedidos" && !loja.temPixel) || (objetivo === "whatsapp" && !loja.whatsapp) ? undefined : objetivo;
   rascunho.genero = opcao(s.genero, GENEROS);
   rascunho.idadeMin = limitar(s.idadeMin);
   rascunho.idadeMax = limitar(s.idadeMax);

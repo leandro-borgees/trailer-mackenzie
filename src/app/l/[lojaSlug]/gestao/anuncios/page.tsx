@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { PageHeader } from "@/components/admin/mesaviva/shared";
-import { anunciosLigados, appAds } from "@/lib/ads/servidor";
+import { anunciosLigados, appAds, whatsappLiberado } from "@/lib/ads/servidor";
 import { getLojaPorSlug } from "@/lib/data/lojas";
 import { requireAdminDaLoja } from "@/lib/data/perfil";
 import { pixelValido } from "@/lib/pixel";
@@ -31,6 +31,7 @@ export default async function GestaoAnuncios({ params }: { params: Promise<{ loj
         campanhas: campanhas.data ?? [],
         produtos: produtos.data ?? [],
         promocoes: promocoes.data ?? [],
+        whatsapp: whatsappLiberado(),
         temPixel: pixelValido(config.data?.meta_pixel_id),
         fotosDaLoja: [config.data?.capa_url, config.data?.logo_url].filter((u): u is string => Boolean(u)),
       };

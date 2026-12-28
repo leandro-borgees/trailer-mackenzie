@@ -11,6 +11,7 @@ export function Previa({ r, loja, videoLocal }: { r: Rascunho; loja: string; vid
   const podeVertical = r.formatos.some((f) => f !== "feed");
   const alto = (vertical && podeVertical) || !r.formatos.includes("feed");
 
+  const botao = r.objetivo === "whatsapp" ? "Enviar mensagem" : "Pedir agora";
   const midia =
     r.midia === "video" && videoLocal ? (
       <video src={videoLocal} poster={r.imagem} muted loop autoPlay playsInline className="h-full w-full object-cover" />
@@ -47,7 +48,7 @@ export function Previa({ r, loja, videoLocal }: { r: Rascunho; loja: string; vid
             <div className="absolute inset-x-0 top-0 bg-admin-card/90">{quem}</div>
             <div className="absolute inset-x-0 bottom-0 space-y-2 bg-admin-card/90 p-3">
               <p className="line-clamp-3 text-xs">{r.texto}</p>
-              <p className="rounded-full bg-admin-primary py-2 text-center text-xs font-bold text-admin-primary-foreground">Pedir agora</p>
+              <p className="rounded-full bg-admin-primary py-2 text-center text-xs font-bold text-admin-primary-foreground">{botao}</p>
             </div>
           </div>
         ) : (
@@ -55,7 +56,7 @@ export function Previa({ r, loja, videoLocal }: { r: Rascunho; loja: string; vid
             {quem}
             <div className="aspect-square bg-admin-muted">{midia}</div>
             <p className="flex items-center justify-between bg-admin-secondary px-3 py-2 text-xs font-bold">
-              teifood.com.br<span className="rounded-md bg-admin-primary px-3 py-1 text-admin-primary-foreground">Pedir agora</span>
+              teifood.com.br<span className="rounded-md bg-admin-primary px-3 py-1 text-admin-primary-foreground">{botao}</span>
             </p>
             <div className="flex gap-3 px-3 pt-3" aria-hidden="true">
               <Heart className="size-5" />

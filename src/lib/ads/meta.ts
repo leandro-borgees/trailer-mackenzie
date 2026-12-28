@@ -1,10 +1,10 @@
 // Anúncios na Meta (Marketing API). Tudo nasce PAUSADO; só o lojista ativa, confirmando o gasto. Só servidor.
 import { posicionamentos, publico, type Objetivo, type Rascunho } from "./campanha";
 const versao = () => process.env.WHATSAPP_GRAPH_VERSION || "v25.0";
-export type Anuncio = Rascunho & { lat: number; lng: number; link: string; pixelId?: string };
+export type Anuncio = Rascunho & { lat: number; lng: number; link: string; pixelId?: string; paginaId?: string };
 
-const OBJETIVO_META = { pedidos: "OUTCOME_SALES", visitas: "OUTCOME_TRAFFIC", conhecer: "OUTCOME_AWARENESS" } as const;
-const BUSCA = { pedidos: "OFFSITE_CONVERSIONS", visitas: "LINK_CLICKS", conhecer: "REACH" } as const;
+const OBJETIVO_META = { pedidos: "OUTCOME_SALES", visitas: "OUTCOME_TRAFFIC", conhecer: "OUTCOME_AWARENESS", whatsapp: "OUTCOME_ENGAGEMENT" } as const;
+const BUSCA = { pedidos: "OFFSITE_CONVERSIONS", visitas: "LINK_CLICKS", conhecer: "REACH", whatsapp: "CONVERSATIONS" } as const;
 
 export const campanha = (nome: string, objetivo: Objetivo) => ({
   name: nome,
@@ -28,7 +28,8 @@ export const conjunto = (a: Anuncio, campanhaId: string, agora = Date.now()) => 
   optimization_goal: BUSCA[a.objetivo],
   ...(a.objetivo === "pedidos" && { promoted_object: { pixel_id: a.pixelId, custom_event_type: "PURCHASE" } }),
   bid_strategy: "LOWEST_COST_WITHOUT_CAP",
-  ...(a.objetivo !== "conhecer" && { destination_type: "WEBSITE" }),
+  ...(a.objetivo === "whatsapp" && { promoted_object: { page_id: a.paginaId } }),
+  ...(a.objetivo !== "conhecer" && { destination_type: a.objetivo === "whatsapp" ? "WHATSAPP" : "WEBSITE" }),
   targeting: { ...publico(a, a), ...posicionamentos(a.canais, a.formatos) },
 });
 
@@ -38,7 +39,9 @@ interface Criativo {
 }
 
 export function criativo(a: Anuncio, paginaId: string, instagramId?: string): Criativo {
-  const call_to_action = { type: "ORDER_NOW", value: { link: a.link } };
+  const zap = a.objetivo === "whatsapp";
+  const link = zap ? "https://api.whatsapp.com/send" : a.link;
+  const call_to_action = zap ? { type: "WHATSAPP_MESSAGE", value: { app_destination: "WHATSAPP" } } : { type: "ORDER_NOW", value: { link } };
   return {
     name: a.nome,
     object_story_spec: {
@@ -46,7 +49,7 @@ export function criativo(a: Anuncio, paginaId: string, instagramId?: string): Cr
       ...(instagramId && { instagram_user_id: instagramId }),
       ...(a.midia === "video"
         ? { video_data: { video_id: a.videoId, image_url: a.imagem, message: a.texto, call_to_action } }
-        : { link_data: { link: a.link, message: a.texto, picture: a.imagem, call_to_action } }),
+        : { link_data: { link, message: a.texto, picture: a.imagem, call_to_action } }),
     },
   };
 }

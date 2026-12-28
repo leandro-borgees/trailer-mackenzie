@@ -83,3 +83,14 @@ describe("números por dia", () => {
     expect(f).not.toHaveBeenCalled();
   });
 });
+
+describe("anúncio para o WhatsApp", () => {
+  const a = { ...RASCUNHO, objetivo: "whatsapp" as const, nome: "x", texto: "Chama", imagem: "https://x.co/a.jpg", lat: 1, lng: 2, link: "https://teifood.com.br/l/a/cardapio", paginaId: "pg1" };
+  it("pede conversas na Página e abre o WhatsApp", () => {
+    expect(campanha("x", "whatsapp").objective).toBe("OUTCOME_ENGAGEMENT");
+    const c = conjunto(a, "1");
+    expect(c).toMatchObject({ destination_type: "WHATSAPP", optimization_goal: "CONVERSATIONS", promoted_object: { page_id: "pg1" } });
+    const link = criativo(a, "pg1").object_story_spec.link_data;
+    expect(link).toMatchObject({ link: "https://api.whatsapp.com/send", call_to_action: { type: "WHATSAPP_MESSAGE", value: { app_destination: "WHATSAPP" } } });
+  });
+});

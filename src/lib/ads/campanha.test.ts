@@ -83,3 +83,15 @@ describe("sugestão da IA", () => {
     expect(aplicarSugestao(null, contexto)).toEqual({ rascunho: {}, interesses: [] });
   });
 });
+
+describe("anúncio que abre o WhatsApp", () => {
+  it("não cobra pedido do anúncio, que o sistema ainda não enxerga", () => {
+    const d = dicas({ gasto: 50, exibicoes: 5000, cliques: 100, pedidos: 0, vendas: 0 }, "whatsapp");
+    expect(d.join()).not.toContain("nenhum pedido");
+  });
+  it("a IA só sugere WhatsApp quando está liberado", () => {
+    const base = { produtos: [], promocoes: [], temPixel: false };
+    expect(aplicarSugestao({ objetivo: "whatsapp" }, base).rascunho.objetivo).toBeUndefined();
+    expect(aplicarSugestao({ objetivo: "whatsapp" }, { ...base, whatsapp: true }).rascunho.objetivo).toBe("whatsapp");
+  });
+});

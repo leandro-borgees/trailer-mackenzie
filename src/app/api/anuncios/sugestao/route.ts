@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { aplicarSugestao, LIMITES } from "@/lib/ads/campanha";
-import { lojaQueAnuncia } from "@/lib/ads/servidor";
+import { lojaQueAnuncia, whatsappLiberado } from "@/lib/ads/servidor";
 import { acessoAssistente, registrarTokens, reservarUso } from "@/lib/assistente/acesso";
 import { createServiceRoleClient } from "@/lib/supabase/service-role";
 import { pixelValido } from "@/lib/pixel";
@@ -18,7 +18,7 @@ const opcional = (type: string, extra: object = {}) => ({ type: [type, "null"], 
 const PROPRIEDADES = {
   nome: opcional("string"),
   texto: opcional("string"),
-  objetivo: opcional("string", { enum: ["pedidos", "visitas", "conhecer", null] }),
+  objetivo: opcional("string", { enum: ["pedidos", "visitas", "conhecer", "whatsapp", null] }),
   genero: opcional("string", { enum: ["todos", "mulheres", "homens", null] }),
   idadeMin: opcional("integer"),
   idadeMax: opcional("integer"),
@@ -80,6 +80,7 @@ export async function POST(req: Request) {
         produtos: (produtos.data ?? []).map((p) => p.id),
         promocoes: (promocoes.data ?? []).map((p) => p.id),
         temPixel: pixelValido(config.data?.meta_pixel_id),
+        whatsapp: whatsappLiberado(),
       }),
     );
   } catch (e) {
