@@ -47,7 +47,9 @@ async function executar(request: Request) {
         await createServiceRoleClient()
           .from("loja_integracoes")
           .update({ ultimo_erro: "Falha ao consultar o iFood. Veja o painel de saúde.", atualizado_em: new Date().toISOString() })
-          .in("id", grupo.contas.map((c) => c.id));
+          .in("id", grupo.contas.map((c) => c.id))
+          // conta que já caiu em erro guarda o aviso de reconectar, que é o que resolve
+          .eq("status", "conectada");
         await registrarFalha({ tipo: "ifood_polling", lojaId: grupo.loja_id, mensagem });
       } else if (r.value.erros > 0) {
         await registrarFalha({
