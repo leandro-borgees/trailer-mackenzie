@@ -760,7 +760,7 @@ export function AdminPedidosView({
                 )}
               >
                 <header className={cn("mb-2 hidden items-center gap-2 rounded-lg border px-2.5 py-2 lg:flex", col.topo ?? "border-admin-border bg-admin-card text-titulo")}>
-                  <Icone className={cn("size-5 shrink-0 lg:max-xl:hidden", col.id === "concluidos" && !grande && "lg:max-[1599px]:hidden")} aria-hidden />
+                  <Icone className={cn("size-5 shrink-0 lg:max-[1439px]:hidden", col.id === "concluidos" && !grande && "lg:max-[1599px]:hidden")} aria-hidden />
                   <h2 className={cn("min-w-0 flex-1 truncate font-extrabold", grande ? "text-xl" : "text-base")}>{col.titulo}</h2>
                   <span className={cn("grid h-7 min-w-8 place-items-center rounded-md px-2 text-sm font-extrabold tabular-nums", col.selo)}>{lista.length}</span>
                 </header>
