@@ -56,14 +56,16 @@ Conta de teste do analista: só na `loja-teste`; a senha é você que digita no 
 - [x] (27/12) Descrições das 4 permissões salvas no rascunho (`ads_management` exige `pages_read_engagement`, que exige `pages_show_list`).
 - [x] (27/12) Vídeo gravado, legendado e salvo nas 4 permissões.
 - [x] (27/12) "Concordo" marcado nas 4 permissões (autorizado pelo dono).
-- [ ] `ads_read` e `ads_management` ainda mostram 0 de 1 chamada de teste (pode levar 24 h): conferir antes de enviar.
+- [x] (28/12) Chamadas de teste de `ads_read` e `ads_management` contadas como concluídas.
 - [x] (27/12) Aba Renovação: 3 "Certifico" marcados (autorizado pelo dono).
 - [x] (27/12) Tratamento de dados salvo, com Supabase e Vercel como operadores.
 - [x] (27/12) Instruções para o analista trocadas pelo roteiro do TeiFood no rascunho.
 - [x] (27/12) Login de teste preenchido nas instruções (conta que não é super admin, com acesso à `loja-teste`).
-- [ ] Os itens do WhatsApp aparecem como renovação: deixar.
-- [ ] Me pedir a lista final de permissões antes de clicar em enviar.
-- [ ] **Antes de enviar:** a tela mudou (publicada em 27/12, a pedido do dono). Regravar o vídeo e atualizar as instruções do analista.
+- [x] (28/12) Itens do WhatsApp enviados como renovação, sem mudança.
+- [x] (28/12) Lista final mostrada ao dono e envio autorizado.
+- [x] (28/12) Vídeo regravado na tela nova, trocado nas 4 permissões, e instruções do analista atualizadas.
 - [x] (27/12) Dono decidiu: `pages_manage_ads` (anúncio para o WhatsApp) fica para a 2ª rodada. Não incluir neste envio.
 - [ ] Conferir se o Instagram exige permissão além das 4 (não confirmado na documentação).
 - [ ] Depois de publicar, testar na `loja-teste` com anúncio pausado: botão de IA, um pedido vindo do anúncio até aparecer no painel, os números do painel contra o Gerenciador de Anúncios (inclusive se o dia da conta de anúncios bate com o da loja) e a criação com Pixel contra a Meta.
+
+**ENVIADO em 28/12/2026. Situação na Meta: análise em andamento (a Meta informa até 20 dias). Não dá para editar enquanto estiver em análise.**
