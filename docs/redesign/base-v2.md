@@ -2,6 +2,21 @@
 
 Identidade **TeiFood: creme, café e mostarda** (27/12/2026), aprovada na landing e aplicada ao sistema todo. Substitui "Azul meia-noite e vermelho pimenta". Sem modo escuro.
 
+## Paleta única, site e sistema (28/12/2026)
+
+Vale sobre os valores citados abaixo. Fonte: `:root` de `src/app/tokens.css`; `.tema-cafe` guarda só o que é da landing.
+
+| Uso | Valor |
+|---|---|
+| Fundo / card / coluna | `#FAF3E7` / `#FFFFFF` / `#F5EDDE` |
+| Título / corpo / secundário | `#2B1A12` / `#664C3D` / `#7E6757` |
+| Botão principal / hover | `#F2A007` / `#D98E06` |
+| Item selecionado | `#FBEFD0` com texto `#4A2C1D` |
+| Borda / rótulo | `#E7DAC6` / `#93600A` |
+
+- Bege `#EFE2CF` e `#E6D4B8`: só faixas de destaque da landing (a segunda, numa seção só).
+- Marrom é texto e detalhe, nunca fundo de área grande.
+
 ## Proporção
 
 Fundo creme bem claro e cartões brancos dominam; café estrutura (botão principal, item ativo, títulos quase pretos); mostarda é marca e destaque; preto e branco quando precisar de contraste.

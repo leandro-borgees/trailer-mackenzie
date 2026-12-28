@@ -40,7 +40,7 @@ export function AuthShell({ children, nav = false }: { children: ReactNode; nav?
           </nav>
         )}
       </header>
-      <main className={cn("flex flex-1 items-start justify-center bg-palco px-3.5 py-6 sm:px-5 sm:py-14", nav && "lg:items-center lg:gap-14 lg:py-10")}>
+      <main className={cn("flex flex-1 items-start justify-center bg-(--mv-fundo) px-3.5 py-6 sm:px-5 sm:py-14", nav && "lg:items-center lg:gap-14 lg:py-10")}>
         {nav && (
           <aside className="hidden w-full max-w-[560px] min-w-0 lg:block">
             <p className="font-(family-name:--font-marca) text-[34px] leading-[1.1] font-extrabold tracking-tight text-navy xl:text-[40px]">

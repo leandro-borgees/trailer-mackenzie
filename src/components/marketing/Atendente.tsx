@@ -15,13 +15,13 @@ export function Atendente() {
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,400px)] lg:items-center lg:gap-16">
       <div className="min-w-0">
         <h2 className="text-[31px] leading-[1.12] font-extrabold text-balance sm:text-[46px]">
-          <span className="block">Chegou mensagem?</span> <span className="block text-mostarda">Ele tira o pedido e cobra.</span>
+          <span className="block">Chegou mensagem?</span> <span className="block">Ele tira o pedido e cobra.</span>
         </h2>
-        <p className="mt-4 max-w-xl text-lg leading-8 text-pretty text-white/85">É o seu atendente virtual no WhatsApp. Atendimento 100% humanizado: conversa como gente e avisa cada passo, sozinho.</p>
+        <p className="mt-4 max-w-xl text-lg leading-8 text-pretty text-admin-muted-foreground">É o seu atendente virtual no WhatsApp. Atendimento 100% humanizado: conversa como gente e avisa cada passo, sozinho.</p>
         <ul className="mt-6 grid gap-3 font-semibold">
           {garantias.map((g) => (
             <li key={g} className="flex items-center gap-3">
-              <Check aria-hidden className="size-5 shrink-0 text-mostarda" />
+              <Check aria-hidden className="size-5 shrink-0 text-ganho" />
               {g}
             </li>
           ))}
@@ -64,7 +64,7 @@ export function Atendente() {
             </Fala>
           </Conversa>
         </AoAparecer>
-        <p className="mt-4 text-center text-sm text-white/70">Loja, conversa e pedido de exemplo.</p>
+        <p className="mt-4 text-center text-sm text-admin-muted-foreground">Loja, conversa e pedido de exemplo.</p>
       </div>
     </div>
   );

@@ -201,6 +201,12 @@ html, body {
     min-height: 100%;
   }
 }
+/* títulos em quase preto; dentro de bloco escuro herdam a cor clara do bloco */
+@layer base {
+  :where(.admin-theme, .tema-cliente) :where(h1, h2, h3):not(:where(.text-white, .text-white *, .text-loja-on, .text-loja-on *, .mv-navy.bg-navy *, .bg-grafite *)) {
+    color: var(--mv-titulo);
+  }
+}
 /* em @layer base para um outline-none do componente (que tem anel próprio) valer */
 @layer base {
   .admin-theme :focus-visible {

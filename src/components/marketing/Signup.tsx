@@ -36,7 +36,7 @@ function Stepper({ current }: { current: number }) {
             <span
               className={cn(
                 "grid size-8 place-items-center rounded-full text-sm font-extrabold",
-                i < current ? "bg-admin-success-soft text-admin-success" : i === current ? "bg-mv-primario text-white" : "bg-admin-muted text-admin-muted-foreground",
+                i < current ? "bg-admin-success-soft text-admin-success" : i === current ? "bg-mv-primario text-botao-texto" : "bg-admin-muted text-admin-muted-foreground",
               )}
             >
               {i < current ? <Check className="size-4" /> : i + 1}
@@ -333,7 +333,7 @@ export function PassoPagamento({ escolha }: { escolha: EscolhaAssinatura }) {
                   method === id ? "border-acao ring-1 ring-acao" : "border-admin-border hover:border-acao/50",
                 )}
               >
-                <span className={cn("grid size-10 shrink-0 place-items-center rounded-lg", method === id ? "bg-mv-primario text-white" : "bg-admin-muted")}>
+                <span className={cn("grid size-10 shrink-0 place-items-center rounded-lg", method === id ? "bg-mv-primario text-botao-texto" : "bg-admin-muted")}>
                   <Icon className="size-5" />
                 </span>
                 <span className="min-w-0">

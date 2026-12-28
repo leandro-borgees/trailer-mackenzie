@@ -12,7 +12,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
 
   return (
     <html lang="pt-BR">
-      <body className="flex min-h-dvh items-center justify-center bg-palco px-4 text-center font-sans text-[color:var(--mv-texto)]">
+      <body className="flex min-h-dvh items-center justify-center bg-(--mv-fundo) px-4 text-center font-sans text-[color:var(--mv-texto)]">
         <div className="w-full max-w-md rounded-2xl border border-[color:var(--mv-borda)] bg-white p-8">
           <LogoTeiFood className="mx-auto h-9" />
           <h1 className="mt-5 text-2xl font-extrabold">Algo deu errado</h1>

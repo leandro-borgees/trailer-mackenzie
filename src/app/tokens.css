@@ -3,29 +3,29 @@
    docs/redesign/base-v2.md. Cor é semântica: não usar como decoração. */
 
 :root {
-  --mv-fundo: #fdfaf4;
+  --mv-fundo: #faf3e7;
   --mv-palco: #efe2cf; /* fundo do site de venda: a mesma cor das ilustrações 3D */
   --mv-palco-2: #e6d4b8;
-  --mv-coluna: #f8f5ef; /* fundo de coluna do quadro e de blocos neutros */
+  --mv-coluna: #f5edde; /* fundo de coluna do quadro e de blocos neutros */
   --mv-superficie: #ffffff;
-  --mv-superficie-2: #f8f5ef;
-  --mv-borda: #ede5d8;
+  --mv-superficie-2: #f5edde;
+  --mv-borda: #e7dac6;
   --mv-borda-forte: #d8ccb8;
   --mv-borda-campo: #8c7565; /* 3:1 sobre branco */
-  --mv-texto: #2b1a12;
-  --mv-titulo: #1c100a;
-  --mv-texto-2: #6b5446;
+  --mv-texto: #664c3d;
+  --mv-titulo: #2b1a12;
+  --mv-texto-2: #7e6757;
   --mv-navy: #4a2c1d;
   --mv-navy-2: #5e3a28;
   --mv-acao: #4a2c1d;
   --mv-acao-hover: #5e3a28;
   --mv-acao-press: #35200f;
-  --mv-acao-suave: #fbf3e2; /* selecionado claro, hovers */
-  --mv-foco: #8a5e0a;
+  --mv-acao-suave: #fbefd0; /* selecionado claro, hovers */
+  --mv-foco: #93600a;
   --mv-grafite: #2b1a12;
   /* mostarda é a cor de ação: um botão principal por tela, sempre com texto café */
   --mv-botao: #f2a007;
-  --mv-botao-hover: #e39400;
+  --mv-botao-hover: #d98e06;
   --mv-botao-texto: #2b1a12;
   /* mostarda é marca: fundo, linha e detalhe, sempre com texto café (branco não passa
      em contraste); o sólido, para texto branco, é o café */
@@ -43,7 +43,7 @@
   --mv-pronto-hover: #f6ebd6;
   --mv-pronto-texto: #4a2c1d;
   --mv-despachar: #f2a007;
-  --mv-despachar-hover: #e39400;
+  --mv-despachar-hover: #d98e06;
   --mv-entregar-borda: #4a2c1d;
   --mv-entregar-texto: #4a2c1d;
 
@@ -52,7 +52,7 @@
   --mv-grad-lateral: linear-gradient(158deg, #ffffff, #ffffff);
   --mv-grad-ativo: linear-gradient(100deg, #4a2c1d, #4a2c1d);
   --mv-grad-primario: linear-gradient(120deg, #f2a007, #f2a007);
-  --mv-grad-aceitar: linear-gradient(180deg, #ffb92e, #f2a007);
+  --mv-grad-aceitar: linear-gradient(180deg, #f6a813, #f2a007);
 
   --mv-sucesso: #245b42;
   --mv-sucesso-suave: #e6f2e9;
@@ -199,8 +199,9 @@ body:has(.tema-cliente) [role="status"].fixed {
   outline-offset: 2px;
 }
 
-/* Landing: os mesmos tons do sistema com o fundo creme cheio. Os --color-* precisam ser
-   redeclarados aqui porque o @theme os resolve na raiz da página. */
+/* Landing: a paleta é a do sistema (:root). Aqui só o que é dela: faixas de destaque em bege,
+   títulos grandes em café e a conversa do WhatsApp. Os --color-* precisam ser redeclarados
+   porque o @theme os resolve na raiz da página. */
 @theme {
   --color-mostarda: #f2a007;
   /* landing: uma cor por função, sempre com nome ou ícone junto */
@@ -212,34 +213,12 @@ body:has(.tema-cliente) [role="status"].fixed {
   --color-ganho-suave: #e6f2e9;
 }
 .tema-cafe {
-  --mv-fundo: #efe2cf;
   --mv-palco: #efe2cf;
   --mv-palco-2: #e6d4b8;
-  --mv-coluna: #f7f0e4;
-  --mv-superficie: #ffffff;
-  --mv-superficie-2: #f7f0e4;
-  --mv-borda: #e3d5bf;
-  --mv-texto: #4a2c1d;
+  --mv-titulo: #4a2c1d;
+  /* sobre as faixas bege o texto secundário precisa ser o do corpo para continuar legível */
   --mv-texto-2: #664c3d;
-  --mv-titulo: #101a30;
-  --mv-borda-forte: #bfc9d8;
-  --mv-sucesso: #166534;
-  --mv-sucesso-suave: #dcfce7;
-  --mv-navy: #4a2c1d;
-  --mv-navy-2: #5e3a28;
-  --mv-acao: #4a2c1d;
-  --mv-acao-hover: #5e3a28;
-  --mv-acao-suave: #f4ead9;
-  --mv-botao: #4a2c1d;
-  --mv-botao-hover: #5e3a28;
-  --mv-botao-texto: #ffffff;
-  --mv-despachar: #4a2c1d;
-  --mv-grad-primario: linear-gradient(#4a2c1d, #4a2c1d);
   --mv-foco: #4a2c1d;
-  --mv-destaque: #f2a007;
-  --mv-destaque-solido: #4a2c1d;
-  --mv-aceitar: #f2a007;
-  --mv-grad-aceitar: linear-gradient(#f2a007, #f2a007);
   /* conversa de exemplo da landing: as cores do WhatsApp */
   --mv-zap-topo: #075e54;
   --mv-zap-fundo: #ece5dd;
@@ -248,14 +227,6 @@ body:has(.tema-cliente) [role="status"].fixed {
   --color-zap-topo: var(--mv-zap-topo);
   --color-zap-saida: var(--mv-zap-saida);
   --color-zap-check: var(--mv-zap-check);
-  --color-botao: var(--mv-botao);
-  --color-botao-hover: var(--mv-botao-hover);
-  --color-botao-texto: var(--mv-botao-texto);
-  --color-navy: var(--mv-navy);
-  --color-navy-2: var(--mv-navy-2);
-  --color-coluna: var(--mv-coluna);
   --color-palco: var(--mv-palco);
   --color-palco-2: var(--mv-palco-2);
-  --color-destaque: var(--mv-destaque);
-  --color-destaque-solido: var(--mv-destaque-solido);
 }

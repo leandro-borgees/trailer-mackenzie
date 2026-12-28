@@ -43,7 +43,7 @@ export function SiteHeader() {
 
   return (
     <>
-    <header className="mv-navy fixed inset-x-0 top-0 z-40 bg-palco px-3 pt-3 pb-2">
+    <header className="mv-navy fixed inset-x-0 top-0 z-40 bg-admin-background px-3 pt-3 pb-2">
       <div className="mx-auto flex h-[60px] max-w-[1120px] items-center justify-between gap-2 rounded-full border border-admin-border bg-admin-card pr-2 pl-4 shadow-site sm:pl-6">
         <Logo />
         <nav className="hidden items-center lg:flex" aria-label="Seções">
@@ -64,7 +64,7 @@ export function SiteHeader() {
     </header>
       {/* fora do <header>: o backdrop-blur dele viraria o bloco de referência do `fixed` */}
       {open && (
-        <div className="fixed inset-x-0 top-0 bottom-0 z-[35] flex flex-col overflow-y-auto bg-palco px-3 pt-[84px] pb-[max(1rem,env(safe-area-inset-bottom))] lg:hidden">
+        <div className="fixed inset-x-0 top-0 bottom-0 z-[35] flex flex-col overflow-y-auto bg-(--mv-fundo) px-3 pt-[84px] pb-[max(1rem,env(safe-area-inset-bottom))] lg:hidden">
           <nav className="shrink-0 overflow-hidden rounded-3xl border border-admin-border bg-admin-card" aria-label="Menu">
             {anchors.map(({ href, label, resumo, icone: Icone }) => (
               <a key={href} href={href} onClick={() => setOpen(false)} className="flex min-h-16 items-center gap-3 border-b border-admin-border px-3 py-2 text-navy no-underline last:border-b-0 active:bg-admin-muted">

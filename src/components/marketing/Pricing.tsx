@@ -19,7 +19,7 @@ export function BillingToggle({ value, onChange }: { value: PeriodId; onChange: 
           onClick={() => onChange(p.id)}
           className={cn(
             "flex min-h-11 items-center gap-1.5 rounded-[7px] px-3 text-sm font-bold transition-colors sm:px-4",
-            value === p.id ? "bg-mv-primario text-white" : "text-admin-muted-foreground hover:text-admin-foreground",
+            value === p.id ? "bg-mv-primario text-botao-texto" : "text-admin-muted-foreground hover:text-admin-foreground",
           )}
         >
           {p.label}
@@ -105,7 +105,7 @@ export function PlanCard({
     return (
       <button type="button" role="radio" aria-checked={selected} onClick={onSelect} className={cn(cls, "hover:border-acao focus-visible:ring-2 focus-visible:ring-admin-ring focus-visible:outline-none")}>
         {body}
-        <span className={cn("mt-6 flex h-11 items-center justify-center rounded-[7px] text-sm font-bold", selected ? "bg-mv-primario text-white" : "border border-(--mv-entregar-borda) text-(--mv-entregar-texto)")}>
+        <span className={cn("mt-6 flex h-11 items-center justify-center rounded-[7px] text-sm font-bold", selected ? "bg-mv-primario text-botao-texto" : "border border-(--mv-entregar-borda) text-(--mv-entregar-texto)")}>
           {selected ? "Selecionado" : "Escolher"}
         </span>
       </button>
@@ -178,7 +178,7 @@ export function PlanComparison() {
               role="tab"
               aria-selected={mobilePlan === p.id}
               onClick={() => setMobilePlan(p.id)}
-              className={cn("min-h-11 rounded-lg text-xs font-bold", mobilePlan === p.id ? "bg-mv-primario text-white" : "text-admin-muted-foreground")}
+              className={cn("min-h-11 rounded-lg text-xs font-bold", mobilePlan === p.id ? "bg-mv-primario text-botao-texto" : "text-admin-muted-foreground")}
             >
               {p.name}
             </button>

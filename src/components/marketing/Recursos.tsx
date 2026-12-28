@@ -32,12 +32,12 @@ function Origem({ canal }: { canal: Canal }) {
   );
 }
 
-function Itens({ itens, escuro }: { itens: string[]; escuro?: boolean }) {
+function Itens({ itens }: { itens: string[] }) {
   return (
     <ul className="mt-5 grid gap-2.5">
       {itens.map((i) => (
         <li key={i} className="flex gap-2.5 leading-6">
-          <Check aria-hidden className={cn("mt-1 size-4 shrink-0", escuro ? "text-mostarda" : "text-admin-muted-foreground")} />
+          <Check aria-hidden className={"mt-1 size-4 shrink-0 text-admin-muted-foreground"} />
           {i}
         </li>
       ))}
@@ -78,11 +78,11 @@ const corSituacao = { Novo: "bg-mostarda text-navy", "Em preparo": "bg-palco-2 t
 
 function Fila() {
   return (
-    <article className="mv-navy grid gap-8 rounded-3xl bg-navy p-4 text-white shadow-site sm:p-8 lg:grid-cols-[minmax(0,.75fr)_minmax(0,1.25fr)] lg:gap-10">
+    <article className="grid gap-8 rounded-3xl bg-admin-card p-4 shadow-site sm:p-8 lg:grid-cols-[minmax(0,.75fr)_minmax(0,1.25fr)] lg:gap-10">
       <div className="min-w-0 px-1">
         <h3 className="text-[30px] leading-[1.15] font-extrabold text-balance sm:text-[38px]">Veja qual pedido preparar agora</h3>
-        <p className="mt-3 text-lg leading-7 text-white/80">Tudo o que chega entra numa fila só.</p>
-        <Itens escuro itens={["Fila única: iFood, 99Food, cardápio, WhatsApp e balcão", "Alerta sonoro no pedido novo", "Comanda impressa sozinha (80 mm)"]} />
+        <p className="mt-3 text-lg leading-7 text-admin-muted-foreground">Tudo o que chega entra numa fila só.</p>
+        <Itens itens={["Fila única: iFood, 99Food, cardápio, WhatsApp e balcão", "Alerta sonoro no pedido novo", "Comanda impressa sozinha (80 mm)"]} />
         <Image src={impressora} alt="Impressora térmica soltando uma comanda na bancada da cozinha" sizes="(min-width: 1024px) 420px, 100vw" className="mt-6 hidden aspect-[16/9] w-full rounded-2xl object-cover lg:block" />
       </div>
       <Tela titulo="Fila de pedidos" quando="sexta · 19:47" className="self-center">
