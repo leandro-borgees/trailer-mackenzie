@@ -1,5 +1,6 @@
 "use client";
 
+import { usePassoNaUrl } from "@/components/admin/usePassoNaUrl";
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import { Resultados } from "./Resultados";
@@ -102,6 +103,7 @@ export function PromocoesView({
   const [filtro, setFiltro] = useState<Situacao | "Todas">("Todas");
   const [busca, setBusca] = useState("");
   const [passo, setPasso] = useState<1 | 2>(1);
+  const sairDoModal = usePassoNaUrl("nova", modal, passo, (n) => setPasso(n === 2 ? 2 : 1), () => setModal(false));
   // o que o simulador recebe quando é aberto a partir de uma promoção ou do formulário
   const [inicial, setInicial] = useState<InicialSimulacao | undefined>();
 
@@ -189,7 +191,7 @@ export function PromocoesView({
         setPromocoes((atual) => [nova, ...atual]);
         mostrarToast("Promoção criada!");
       }
-      setModal(false);
+      sairDoModal();
     } catch (e) {
       console.error(e);
       mostrarToast("Não deu pra salvar a promoção. Tente de novo.", "erro");
@@ -375,7 +377,7 @@ export function PromocoesView({
         )}
       </div>
 
-      <Dialog open={modal} onOpenChange={setModal}>
+      <Dialog open={modal} onOpenChange={(v) => (v ? setModal(true) : sairDoModal())}>
         <DialogContent className="max-w-xl">
           <DialogHeader className="text-left">
             <DialogTitle>{editandoId ? "Editar promoção" : "Nova promoção"}</DialogTitle>
@@ -463,7 +465,7 @@ export function PromocoesView({
             </p>
           )}
           <DialogFooter className="gap-2">
-            <Button variant="outline" className="h-11" onClick={() => (passo === 1 ? setModal(false) : setPasso(1))}>
+            <Button variant="outline" className="h-11" onClick={() => (passo === 1 ? sairDoModal() : window.history.back())}>
               {passo === 1 ? "Cancelar" : "Voltar"}
             </Button>
             {passo === 1 ? (

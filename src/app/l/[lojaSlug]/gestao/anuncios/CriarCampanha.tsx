@@ -1,9 +1,10 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element */
+import { usePassoNaUrl } from "@/components/admin/usePassoNaUrl";
 import { Camera, Check, Eye, Loader2, MapPin, MessageCircle, Percent, ShoppingBag, PenLine, Store, Ticket, TriangleAlert, Upload, Utensils, Video, X } from "lucide-react";
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/shadcn/button";
 import { Input } from "@/components/ui/shadcn/input";
 import { Label } from "@/components/ui/shadcn/label";
@@ -45,8 +46,28 @@ function Opcao({ marcada, onClick, disabled, children }: { marcada: boolean; onC
 }
 
 export function CriarCampanha({ lojaId, lojaSlug, nomeLoja, loja, onFechar, onCriada }: Props) {
-  const [r, setR] = useState<Rascunho>(RASCUNHO);
-  const [passo, setPasso] = useState(0);
+  // o rascunho fica guardado no aparelho: voltar ou recarregar não perde o que foi digitado.
+  // Esta tela só é montada no navegador (depois de um toque ou de ler a URL).
+  const chaveRascunho = `anuncio-rascunho:${lojaId}`;
+  const [r, setR] = useState<Rascunho>(() => {
+    try {
+      return { ...RASCUNHO, ...JSON.parse(sessionStorage.getItem(chaveRascunho) ?? "{}") };
+    } catch {
+      return RASCUNHO;
+    }
+  });
+  const [passo, setPasso] = useState(() => {
+    const pedido = Number(new URL(window.location.href).searchParams.get("criar")) || 0;
+    // link direto para um passo sem os dados: cai no primeiro que falta preencher
+    const falta = erroNoPasso(r);
+    return Math.min(Math.max(pedido, 0), falta ? falta.passo : 4);
+  });
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(chaveRascunho, JSON.stringify(r));
+    } catch {}
+  }, [chaveRascunho, r]);
+  const sair = usePassoNaUrl("criar", true, passo, setPasso, onFechar);
   const [erro, setErro] = useState<string | null>(null);
   const [fazendo, setFazendo] = useState<"ia" | "midia" | "criar" | "interesses" | null>(null);
   const [aviso, setAviso] = useState("");
@@ -171,6 +192,10 @@ export function CriarCampanha({ lojaId, lojaSlug, nomeLoja, loja, onFechar, onCr
       }
       const rascunho = { ...r, imagem: await fotoAceita(lojaId, r.imagem) };
       const c = await api<{ id: string; nome: string }>("/api/anuncios", { lojaId, acao: "criar", rascunho });
+      sessionStorage.removeItem(chaveRascunho);
+      const url = new URL(window.location.href);
+      url.searchParams.delete("criar");
+      window.history.replaceState(null, "", url);
       onCriada({ ...c, total: r.total, dias: r.dias });
     });
 
@@ -220,7 +245,10 @@ export function CriarCampanha({ lojaId, lojaSlug, nomeLoja, loja, onFechar, onCr
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-lg font-bold">Nova campanha</h2>
-        <Button className="h-11" variant="outline" onClick={onFechar}><X className="size-4" /> Fechar</Button>
+        <Button className="h-11" variant="outline" onClick={() => {
+          sair();
+          sessionStorage.removeItem(chaveRascunho);
+        }}><X className="size-4" /> Fechar</Button>
       </div>
 
       <ol className="grid grid-cols-5 gap-1" aria-label="Passos">

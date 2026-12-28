@@ -49,6 +49,11 @@ export function Anuncios({ lojaId, lojaSlug, nomeLoja, appId, configId, conexao,
   const detalhe = campanhas.find((c) => c.id === aberta);
 
   useEffect(() => carregarSdkMeta(appId), [appId]);
+  // recarregou no meio da criação: volta para o mesmo passo
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- só existe no navegador
+    if (escolhida && new URL(window.location.href).searchParams.has("criar")) setCriando(true);
+  }, [escolhida]);
 
   async function chamar<T>(acao: string, dados: Record<string, unknown> = {}): Promise<T | null> {
     setOcupado(true);

@@ -1,5 +1,6 @@
 "use client";
 
+import { podeAdiantar } from "@/lib/pedidos/otimista";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { avancarEntregaSupabase, avancarStatusSupabase, buscarPedidosAdminSupabase } from "@/lib/data/pedidos-actions";
 import { buscarDisputasPendentesSupabase, responderDisputaIfood } from "@/lib/data/disputas-client";
@@ -47,6 +48,8 @@ export function AdminPedidosSupabase({
   const [desconectado, setDesconectado] = useState(false);
   const { mostrarToast } = useToast();
   const emVoo = useRef(new Set<string>());
+  // mudança mostrada antes da resposta; fica por cima mesmo que uma recarga traga o status velho
+  const [adiantado, setAdiantado] = useState<Record<string, { status: StatusPedido }>>({});
   // como o pedido estava quando a ação falhou, pra descartar a falha se ele mudar
   const [falhouEm, setFalhouEm] = useState<Record<string, { status: string; entrega_status?: string | null }>>({});
   const obsoletas = new Set(falhasObsoletas(falhouEm, pedidos));
@@ -189,12 +192,18 @@ export function AdminPedidosSupabase({
   function onAvancar(pedidoId: string, novoStatus: StatusPedido, motivoCancelamento?: string) {
     const pedido = pedidos.find((p) => p.id === pedidoId);
     if (!pedido) return;
+    if (emVoo.current.has(pedidoId)) return;
+    const adiantar = podeAdiantar(pedido, novoStatus);
+    if (adiantar) setAdiantado((a) => ({ ...a, [pedidoId]: { status: novoStatus } }));
     void executar(
       pedido,
       () => avancarStatusSupabase(pedidoId, novoStatus, pedido.origem, motivoCancelamento),
       { status: novoStatus },
       mensagensStatus[novoStatus] ?? "Pedido atualizado",
-    );
+    ).finally(() => {
+      // deu certo: o patch já está na lista. Falhou: sai e o pedido volta para onde estava
+      if (adiantar) setAdiantado((a) => Object.fromEntries(Object.entries(a).filter(([id]) => id !== pedidoId)));
+    });
   }
 
   function onEntrega(pedidoId: string, novo: "a_caminho" | "entregue") {
@@ -244,7 +253,7 @@ export function AdminPedidosSupabase({
       entregaIfood={entregaIfood}
       nomeLoja={nomeLoja}
       atalho={atalho}
-      pedidos={pedidos}
+      pedidos={Object.keys(adiantado).length ? pedidos.map((p) => (adiantado[p.id] ? { ...p, ...adiantado[p.id] } : p)) : pedidos}
       onAvancar={onAvancar}
       onEntrega={onEntrega}
       onDefinirResponsavel={onDefinirResponsavel}
