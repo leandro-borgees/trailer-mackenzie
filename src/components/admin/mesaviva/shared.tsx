@@ -108,11 +108,11 @@ export function useMostrarAbaAtiva<T extends HTMLElement>(chave: string) {
   return ref;
 }
 
-/** Fileira de abas em pílula (dentro da tela e entre as telas de uma área). */
-export const PILULAS = "relative flex w-max max-w-full gap-1 overflow-x-auto rounded-full border border-admin-border bg-admin-card p-1.5 [scrollbar-width:none]";
-export const PILULA = "flex min-h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-4 text-sm font-bold no-underline focus-visible:-outline-offset-2 max-sm:min-h-11";
-export const PILULA_ATIVA = "bg-navy text-white";
-export const PILULA_INATIVA = "text-admin-muted-foreground hover:bg-admin-muted hover:text-admin-foreground";
+/** Fileira de abas com sublinhado (dentro da tela e entre as telas de uma área). */
+export const PILULAS = "relative flex w-max max-w-full gap-1 overflow-x-auto border-b border-admin-border [scrollbar-width:none]";
+export const PILULA = "flex min-h-10 shrink-0 items-center gap-2 whitespace-nowrap border-b-[3px] border-transparent px-3.5 text-sm font-bold no-underline focus-visible:-outline-offset-2 max-sm:min-h-11";
+export const PILULA_ATIVA = "!border-botao text-navy";
+export const PILULA_INATIVA = "text-admin-muted-foreground hover:text-admin-foreground";
 
 /** Abas dentro de uma tela (as abas entre telas vêm do menu, pelo AppShell). */
 export function Abas({
@@ -142,7 +142,7 @@ export function Abas({
             )}
           >
             {i.rotulo}
-            {!!i.contador && <span className="rounded-md bg-navy-2 px-1.5 text-xs text-white tabular-nums">{i.contador}</span>}
+            {!!i.contador && <span className="rounded-md bg-destaque-suave px-1.5 text-xs text-navy tabular-nums">{i.contador}</span>}
           </button>
         );
       })}
@@ -276,7 +276,7 @@ export function Segmented({ items, value, onChange }: { items: string[]; value: 
           onClick={() => onChange(item)}
           className={cn(
             "min-h-9 flex-auto whitespace-nowrap rounded-full px-3.5 text-sm font-bold max-sm:min-h-11",
-            item === value ? "bg-navy-2 text-white" : "text-admin-muted-foreground hover:text-admin-foreground",
+            item === value ? "bg-destaque-suave text-navy shadow-[inset_0_0_0_1px_var(--mv-botao)]" : "text-admin-muted-foreground hover:text-admin-foreground",
           )}
         >
           {item}

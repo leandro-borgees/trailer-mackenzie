@@ -26,13 +26,13 @@ export interface ProdutoDoResumo {
 // cores das fatias de "De onde vem o pedido", na ordem do maior para o menor canal
 const FATIAS = ["var(--mv-destaque)", "var(--mv-navy)", "var(--mv-sucesso)", "var(--mv-info)", "var(--mv-borda-forte)", "color-mix(in srgb, var(--mv-destaque) 45%, var(--mv-navy))"];
 
-/** Um número da faixa escura da operação. */
+/** Um número da faixa da operação. */
 function Numero({ rotulo, valor, detalhe, href, alerta }: { rotulo: string; valor: string; detalhe: React.ReactNode; href: string; alerta?: boolean }) {
   return (
-    <Link href={href} className="flex min-w-0 flex-col gap-0.5 bg-grafite p-4 text-white no-underline hover:bg-navy focus-visible:-outline-offset-2">
-      <span className="text-xs font-extrabold uppercase tracking-wider text-white/70">{rotulo}</span>
-      <span className={cn("break-words font-(family-name:--font-marca) text-2xl font-bold tabular-nums sm:text-[1.75rem]", alerta && "text-mostarda")}>{valor}</span>
-      <span className="text-xs text-white/70">{detalhe}</span>
+    <Link href={href} className="flex min-w-0 flex-col gap-0.5 bg-admin-card p-4 text-admin-foreground no-underline hover:bg-destaque-suave focus-visible:-outline-offset-2">
+      <span className="text-xs font-extrabold uppercase tracking-wider text-admin-muted-foreground">{rotulo}</span>
+      <span className={cn("break-words font-(family-name:--font-marca) text-2xl font-bold tabular-nums sm:text-[1.75rem]", alerta && "text-sit-preparo")}>{valor}</span>
+      <span className="text-xs text-admin-muted-foreground">{detalhe}</span>
     </Link>
   );
 }
@@ -104,7 +104,7 @@ export function ResumoDoDia({
       {cabecalho}
 
       {/* os 1px de vão sobre o fundo claro fazem as divisórias em qualquer número de colunas */}
-      <div aria-label="Operação agora" role="group" className="grid grid-cols-2 gap-px overflow-hidden rounded-3xl bg-white/15 shadow-(--mv-sombra) md:grid-cols-3 xl:grid-cols-[repeat(4,1fr)_1.4fr] [&>a:last-child]:max-xl:col-span-2 md:[&>a:last-child]:max-xl:col-span-2 [&>a]:bg-grafite">
+      <div aria-label="Operação agora" role="group" className="grid grid-cols-2 gap-px overflow-hidden rounded-3xl border border-admin-border bg-admin-border shadow-(--mv-sombra) md:grid-cols-3 xl:grid-cols-[repeat(4,1fr)_1.4fr] [&>a:last-child]:max-xl:col-span-2 md:[&>a:last-child]:max-xl:col-span-2 [&>a]:bg-admin-card">
         <Numero rotulo="Novos" valor={String(etapas.novos.length)} alerta={etapas.novos.length > 0} detalhe={esperaNovos === null ? "nada esperando" : `o mais antigo há ${duracao(esperaNovos)}`} href={fila} />
         <Numero rotulo="Em preparo" valor={String(etapas.preparo.length)} detalhe={atrasados ? `${atrasados} atrasado${atrasados > 1 ? "s" : ""}` : esperaPreparo === null ? "cozinha livre" : `o mais antigo há ${duracao(esperaPreparo)}`} alerta={atrasados > 0} href={fila} />
         <Numero rotulo="Prontos" valor={String(etapas.pronto.length)} detalhe={coleta ? `${coleta} esperando coleta` : etapas.pronto.length ? "esperando o cliente" : "nada no balcão"} href={fila} />
@@ -191,7 +191,7 @@ export function ResumoDoDia({
                         </span>
                         <span>{formatMoney(p.valor_total)}</span>
                       </div>
-                      <Button asChild variant={tarde ? "default" : "aceitar"} className="h-11 rounded-full">
+                      <Button asChild variant="outline" className="h-11 rounded-full">
                         <Link href={`${fila}?pedido=${p.id}`}>{novo ? "Abrir para aceitar" : "Abrir pedido"}</Link>
                       </Button>
                     </li>

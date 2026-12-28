@@ -22,7 +22,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
           <button
             type="button"
             onClick={reset}
-            className="mt-7 rounded-mv bg-acao px-7 py-3.5 text-[0.95rem] font-extrabold text-white"
+            className="mt-7 rounded-mv bg-botao px-7 py-3.5 text-[0.95rem] font-extrabold text-botao-texto"
           >
             Tentar de novo
           </button>

@@ -5,7 +5,7 @@
 //  - topo navy de 72px: marca, loja, chave aberta/fechada, "Ao vivo" (só com o
 //    tempo real conectado), busca, assistente e conta; abaixo, as abas da área
 //  - busca/atalhos Ctrl+K e G + tecla
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { MenuBarra } from "@/components/app/MenuBarra";
 import { tipoDaTroca } from "@/lib/app/troca";
@@ -108,8 +108,13 @@ function ContadorFila({ n, className }: { n: number; className?: string }) {
 function Menu({ grupos, atual, compacto }: { grupos: AdminNavGroup[]; atual?: string; compacto?: boolean }) {
   const gestao = useGestao();
   const fechados = gestao?.gruposFechados ?? [];
+  const lista = useRef<HTMLElement>(null);
+  // a tela atual nunca fica escondida abaixo da dobra (menu maior que a janela)
+  useEffect(() => {
+    lista.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest" });
+  }, [atual]);
   return (
-    <nav className="flex-1 overflow-y-auto px-3 pb-2 [scrollbar-width:thin]" aria-label="Navegação principal">
+    <nav ref={lista} className="flex-1 scroll-py-3 overflow-y-auto border-b border-admin-border px-3 pb-2 [scrollbar-width:thin]" aria-label="Navegação principal">
       {grupos.map((g) => {
         // o grupo da tela atual nunca fica escondido
         const aberto = compacto || !fechados.includes(g.label) || g.items.some((i) => i.href === atual);
@@ -134,10 +139,10 @@ function Menu({ grupos, atual, compacto }: { grupos: AdminNavGroup[]; atual?: st
                     aria-label={compacto ? (fila ? `${item.label}, ${fila} na fila` : item.label) : undefined}
                     aria-current={ativo ? "page" : undefined}
                     className={cn(
-                      "relative flex min-h-10 w-full items-center gap-3 rounded-lg px-3 text-[0.95rem] font-semibold transition-colors",
+                      "relative flex min-h-9 w-full items-center gap-3 rounded-lg px-3 text-[0.95rem] font-semibold transition-colors",
                       compacto && "justify-center px-0",
                       ativo
-                        ? "bg-mv-ativo text-white before:absolute before:inset-y-1.5 before:left-0 before:w-1 before:rounded-r before:bg-destaque"
+                        ? "bg-destaque-suave font-bold text-navy before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-r before:bg-destaque"
                         : "text-admin-sidebar-foreground hover:bg-acao-suave",
                     )}
                   >
@@ -539,7 +544,7 @@ export function AppShell({
           {recolhido ? <SimboloTeiFood className="size-8" /> : <LogoTeiFood className="h-8" />}
         </Link>
         <Menu grupos={grupos} atual={rota?.item.href} compacto={recolhido} />
-        <div className={cn("flex items-center gap-2 px-3 pb-3", recolhido ? "justify-center" : "justify-between")}>
+        <div className={cn("flex items-center gap-2 px-3 pt-2 pb-3", recolhido ? "justify-center" : "justify-between")}>
           {!recolhido && <span className="min-w-0 truncate pl-2 text-xs text-admin-sidebar-muted">{nomeLoja}</span>}
           <button
             type="button"

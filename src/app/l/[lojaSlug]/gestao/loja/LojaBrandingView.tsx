@@ -481,7 +481,7 @@ function PreviaCardapio({ nome, tema, midia, produto }: { nome: string; tema: Re
 /** Aparece só com alteração pendente; fica acima da barra inferior do celular. */
 function BarraSalvar({ salvando, onSalvar, erros }: { salvando: boolean; onSalvar: () => void; erros: string[] }) {
   return (
-    <div className="sticky bottom-20 z-10 flex flex-wrap items-center gap-2 rounded-full bg-(--mv-grafite) p-2 pl-5 text-white shadow-lg max-sm:rounded-mv md:bottom-4">
+    <div className="sticky bottom-20 z-10 flex flex-wrap items-center gap-2 rounded-full border border-admin-border bg-admin-card text-admin-foreground p-2 pl-5 shadow-lg max-sm:rounded-mv md:bottom-4">
       <span className="min-w-0 flex-1 text-sm font-bold">Alterações não salvas</span>
       {/* recarregar volta ao que está gravado */}
       <Button variant="outline" className="min-h-11 text-titulo" onClick={() => window.location.reload()} disabled={salvando}>

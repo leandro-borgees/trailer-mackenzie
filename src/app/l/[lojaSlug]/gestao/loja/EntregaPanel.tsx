@@ -169,7 +169,7 @@ export function EntregaPanel({ lojaId, inicial }: { lojaId: string; inicial: Con
       </Panel>
 
       {(pendente || msg) && (
-        <div className="sticky bottom-20 z-10 flex flex-wrap items-center gap-2 rounded-full bg-(--mv-grafite) p-2 pl-5 text-white shadow-lg max-sm:rounded-mv md:bottom-4">
+        <div className="sticky bottom-20 z-10 flex flex-wrap items-center gap-2 rounded-full border border-admin-border bg-admin-card text-admin-foreground p-2 pl-5 shadow-lg max-sm:rounded-mv md:bottom-4">
           <p role="status" className="min-w-0 flex-1 text-sm font-bold">
             {msg?.texto ?? (atual !== salvo ? "Alterações não salvas" : "Falta localizar a loja")}
           </p>

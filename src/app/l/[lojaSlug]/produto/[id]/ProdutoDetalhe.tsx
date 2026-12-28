@@ -29,7 +29,7 @@ const pilulas = "mt-3 flex flex-wrap gap-2";
 const pilula = (ativo: boolean) =>
   cn(
     "flex min-h-11 items-center gap-2 rounded-full border px-4 py-1.5 text-left text-[0.92rem] font-bold disabled:opacity-50",
-    ativo ? "border-grafite bg-grafite text-white" : "border-campo bg-card text-dark",
+    ativo ? "border-botao bg-destaque-suave text-navy" : "border-campo bg-card text-dark",
   );
 
 /** Escolhas do produto e o botão de adicionar. Usado na página do produto
@@ -139,7 +139,7 @@ export function ProdutoDetalhe({
   const barra = (
     <div
       className={cn(
-        "flex items-center gap-2.5 bg-(--mv-grafite) p-2 text-white shadow-lg",
+        "flex items-center gap-2.5 border border-line bg-card p-2 shadow-lg",
         emJanela
           ? "mx-3 mb-3 flex-none rounded-full"
           : "fixed inset-x-3 bottom-[calc(12px+env(safe-area-inset-bottom))] z-20 rounded-full lg:static lg:mt-4",
@@ -226,7 +226,7 @@ export function ProdutoDetalhe({
               <span
                 className={cn(
                   "flex-none rounded-md px-2 py-1 text-xs font-extrabold",
-                  g.minimo === 0 ? "bg-bege text-ink-soft" : pendente ? (alerta ? "bg-sit-erro text-white" : "bg-grafite text-white") : "bg-sit-pronto-suave text-sit-pronto",
+                  g.minimo === 0 ? "bg-bege text-ink-soft" : pendente ? (alerta ? "bg-sit-erro text-white" : "bg-destaque-suave text-navy") : "bg-sit-pronto-suave text-sit-pronto",
                 )}
               >
                 {g.minimo === 0 ? "Opcional" : pendente ? "Obrigatório" : "✓ Escolhido"}

@@ -145,7 +145,7 @@ export function ImpressaoView({ nomeLoja }: { nomeLoja: string }) {
   const opcao = (ativo: boolean) =>
     cn(
       "min-h-11 flex-1 rounded-md border px-2 text-sm font-bold transition-colors",
-      ativo ? "border-navy-2 bg-navy-2 text-white" : "border-admin-border hover:bg-admin-muted",
+      ativo ? "border-botao bg-destaque-suave text-navy" : "border-admin-border hover:bg-admin-muted",
     );
 
   return (

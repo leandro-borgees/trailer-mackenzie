@@ -62,8 +62,8 @@ export default async function Resultado({ params, searchParams }: { params: Prom
             </ul>
           </Bloco>
           <div className="min-w-0 space-y-4">
-          <div className="rounded-mv bg-(--mv-grafite) p-5 text-white shadow-(--mv-sombra)">
-            <p className="text-xs font-extrabold uppercase tracking-[0.12em] text-destaque">Sobra estimada</p>
+          <div className="rounded-mv border border-admin-border border-t-4 border-t-botao bg-admin-card p-5 shadow-(--mv-sombra)">
+            <p className="text-xs font-extrabold uppercase tracking-[0.12em] text-sit-pendente">Sobra estimada</p>
             <p className="mt-1 font-(family-name:--font-marca) text-4xl font-bold tabular-nums">{formatMoney(resultado)}</p>
             <p className="mt-2 text-sm">{cobertura < 0.95 ? "Parcial: falta custo em parte dos itens, o valor real é menor." : "Não inclui taxas de marketplace e de pagamento que não foram lançadas."}</p>
           </div>

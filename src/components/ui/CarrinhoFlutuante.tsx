@@ -21,7 +21,7 @@ export function CarrinhoFlutuante() {
         <Link
           href={href("/pagamento")}
           transitionTypes={["mv-frente"]}
-          className="bg-mv-primario flex min-h-11 flex-auto items-center justify-center rounded-lg sm:flex-none px-5 text-[0.9rem] font-extrabold text-white no-underline"
+          className="bg-mv-primario text-botao-texto flex min-h-11 flex-auto items-center justify-center rounded-lg sm:flex-none px-5 text-[0.9rem] font-extrabold no-underline"
         >
           Ver carrinho
         </Link>

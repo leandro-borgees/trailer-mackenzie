@@ -129,11 +129,11 @@ export function Calculadora({ lojaSlug, itens }: { lojaSlug: string; itens: Item
         </details>
       </Panel>
 
-      <div className="space-y-4 rounded-mv bg-navy p-4 text-white shadow-(--mv-sombra) max-lg:order-first md:p-5 lg:sticky lg:top-24">
+      <div className="space-y-4 rounded-mv border border-admin-border border-t-4 border-t-botao bg-admin-card p-4 text-admin-foreground shadow-(--mv-sombra) max-lg:order-first md:p-5 lg:sticky lg:top-24">
         <div>
-          <p className="text-sm font-bold text-white/70">Preço sugerido</p>
-          <p className="text-4xl font-extrabold text-(--mv-aceitar) tabular-nums">{!temCusto || r.precoSugerido === null ? "—" : reais(r.precoSugerido)}</p>
-          {negativo ? <p role="alert" className="text-sm font-bold">Não use valores negativos.</p> : !temCusto && <p className="text-sm text-white/70">Informe o custo dos ingredientes.</p>}
+          <p className="text-sm font-bold text-admin-muted-foreground">Preço sugerido</p>
+          <p className="text-4xl font-extrabold text-navy tabular-nums">{!temCusto || r.precoSugerido === null ? "—" : reais(r.precoSugerido)}</p>
+          {negativo ? <p role="alert" className="text-sm font-bold">Não use valores negativos.</p> : !temCusto && <p className="text-sm text-admin-muted-foreground">Informe o custo dos ingredientes.</p>}
           {temCusto && r.precoSugerido === null && <p role="alert" className="text-sm font-bold">Taxa mais lucro chegam a 100% ou mais. Reduza um dos dois.</p>}
         </div>
         <dl className="space-y-1.5 text-sm tabular-nums">
@@ -144,9 +144,9 @@ export function Calculadora({ lojaSlug, itens }: { lojaSlug: string; itens: Item
           )}
         </dl>
         {hoje && item && (
-          <div className="border-t border-white/20 pt-3 text-sm">
+          <div className="border-t border-admin-border pt-3 text-sm">
             <p className="font-bold">No preço de hoje ({reais(item.preco)})</p>
-            <p className={hoje.lucro < 0 ? "font-bold text-(--mv-aceitar)" : ""}>
+            <p className={hoje.lucro < 0 ? "font-bold text-sit-erro" : ""}>
               {hoje.lucro < 0 ? "Prejuízo" : "Sobra"} de {reais(Math.abs(hoje.lucro))} por unidade
               {hoje.margemPct !== null && ` (${Math.round(hoje.margemPct)}%)`}.
             </p>

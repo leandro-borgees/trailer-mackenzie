@@ -92,7 +92,7 @@ export async function PainelDesempenho({ lojaId, q }: { lojaId: string; q: Busca
             </Campo>
           )}
           <button type="submit" name="datas" value="1" className="min-h-11 rounded-lg border border-admin-border bg-admin-card px-4 text-sm font-bold">Aplicar datas</button>
-          <button type="submit" className="min-h-11 rounded-lg bg-navy px-4 text-sm font-bold text-white">Filtrar</button>
+          <button type="submit" className="min-h-11 rounded-lg bg-botao px-4 text-sm font-bold text-botao-texto">Filtrar</button>
         </form>
         <Indicadores
           itens={[

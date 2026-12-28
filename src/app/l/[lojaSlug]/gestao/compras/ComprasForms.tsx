@@ -162,7 +162,7 @@ export function Compras({ lojaId, demo, itens, fornecedores, compras, hoje }: { 
                 <span className="font-bold tabular-nums">{c.itens.some((i) => i.custo_total !== null) ? formatMoney(total(c)) : "valor não informado"}</span>
                 {c.status === "rascunho" ? (
                   <span className="flex gap-2">
-                    <Button className="h-11" disabled={ocupado} onClick={() => setEntrando(c)}>Dar entrada</Button>
+                    <Button variant="outline" className="h-11" disabled={ocupado} onClick={() => setEntrando(c)}>Dar entrada</Button>
                     <Button variant="outline" className="h-11" onClick={() => editar(c)}>Editar</Button>
                     <Button variant="ghost" className="h-11" disabled={ocupado} onClick={() => window.confirm("Cancelar este rascunho?") && gravar(() => cancelarCompra(c.id), "Rascunho cancelado.")}>Cancelar</Button>
                   </span>

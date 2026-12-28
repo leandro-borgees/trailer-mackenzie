@@ -215,7 +215,7 @@ export function AdminRealtimeAlerta({ lojaId }: { lojaId: string }) {
 
   return (
     <div className="fixed inset-x-0 top-0 z-50 flex justify-center px-4 pt-[calc(12px+env(safe-area-inset-top))]">
-      <div className="flex w-full max-w-[400px] items-center justify-between gap-3 rounded-2xl bg-navy px-4 py-3 text-white shadow-[0_10px_24px_color-mix(in_srgb,var(--mv-titulo)_35%,transparent)]">
+      <div className="flex w-full max-w-[400px] items-center justify-between gap-3 rounded-2xl border border-line border-l-4 border-l-mostarda bg-white px-4 py-3 text-titulo shadow-[0_10px_24px_color-mix(in_srgb,var(--mv-titulo)_35%,transparent)]">
         <span className="text-[0.86rem] font-bold">{mensagem}</span>
         <div className="flex items-center gap-3">
           <Link
@@ -235,7 +235,7 @@ export function AdminRealtimeAlerta({ lojaId }: { lojaId: string }) {
               atender();
             }}
             aria-label="Fechar aviso"
-            className="text-[0.9rem] text-white/70"
+            className="text-[0.9rem] text-titulo/60"
           >
             ✕
           </button>

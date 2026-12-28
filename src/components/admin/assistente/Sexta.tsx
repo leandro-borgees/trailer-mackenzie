@@ -167,7 +167,7 @@ export function Sexta({ lojaSlug }: { lojaSlug: string }) {
       <p className="mt-1 text-sm">{frase}</p>
       <div className="mt-3 flex flex-wrap gap-2">
         {aviso?.acao && (
-          <Link href={aviso.acao.href} onClick={() => adiar(1)} className="flex h-11 items-center rounded-lg bg-admin-primary px-4 font-(family-name:--font-marca) text-sm font-semibold text-admin-primary-foreground no-underline">
+          <Link href={aviso.acao.href} onClick={() => adiar(1)} className="flex h-11 items-center rounded-lg bg-botao px-4 font-(family-name:--font-marca) text-sm font-semibold text-botao-texto no-underline">
             {aviso.acao.rotulo}
           </Link>
         )}

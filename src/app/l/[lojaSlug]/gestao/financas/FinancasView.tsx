@@ -292,7 +292,7 @@ export function FinancasView({
                 <div key={m.nome} className="flex items-center gap-2 px-4 py-3 text-sm sm:gap-4 sm:px-5">
                   <span className="w-16 font-medium sm:w-24"><NomeMarca texto={m.nome} /></span>
                   <div className="h-2 flex-1 overflow-hidden rounded-full bg-admin-muted">
-                    <div className="h-full rounded-full bg-admin-primary" style={{ width: `${faturamento > 0 ? (m.valor / faturamento) * 100 : 0}%` }} />
+                    <div className="h-full rounded-full bg-botao" style={{ width: `${faturamento > 0 ? (m.valor / faturamento) * 100 : 0}%` }} />
                   </div>
                   <span className="w-12 text-right text-admin-muted-foreground">{faturamento > 0 ? Math.round((m.valor / faturamento) * 100) : 0}%</span>
                   <span className="w-24 text-right font-semibold tabular-nums sm:w-28">{formatMoney(m.valor)}</span>

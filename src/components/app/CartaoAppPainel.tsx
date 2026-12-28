@@ -90,7 +90,7 @@ export function CartaoAppPainel({ fixo = false }: { fixo?: boolean }) {
         <ConviteInstalar chave={chave} fixo />
 
         {estado === "desligado" && (
-          <Button type="button" className="h-11" disabled={ocupado} onClick={() => void alternar(true)}>
+          <Button type="button" variant="outline" className="h-11" disabled={ocupado} onClick={() => void alternar(true)}>
             Ativar avisos de pedido neste aparelho
           </Button>
         )}

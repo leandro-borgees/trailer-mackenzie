@@ -55,7 +55,7 @@ export function DadosConvidado({ onEnviar, onEntrar }: { onEnviar: (d: Convidado
             {erro}
           </p>
         )}
-        <button type="submit" disabled={enviando} className={cn(botaoPrincipal, "mt-4 w-full rounded-(--mv-raio) bg-mv-primario hover:brightness-110")}>
+        <button type="submit" disabled={enviando} className={cn(botaoPrincipal, "mt-4 w-full rounded-(--mv-raio) hover:brightness-105")}>
           {enviando ? "Um instante..." : "Continuar para o pagamento"}
         </button>
         <button type="button" onClick={onEntrar} className="mt-2 min-h-11 w-full text-[0.85rem] font-bold text-acao">

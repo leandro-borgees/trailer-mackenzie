@@ -49,8 +49,8 @@ function mensagemDeFalha(e: unknown, padrao: string) {
   return e instanceof Error ? e.message : padrao;
 }
 
-const botaoPagar = cn(botaoPrincipal, "w-full rounded-(--mv-raio) bg-mv-primario hover:brightness-110 disabled:bg-none disabled:hover:brightness-100");
-/** Botão mostarda dentro da barra escura do total. */
+const botaoPagar = cn(botaoPrincipal, "w-full rounded-(--mv-raio)");
+/** Botão mostarda dentro da barra do total. */
 const botaoBarra =
   "flex min-h-12 min-w-0 flex-1 items-center justify-center rounded-full bg-mostarda px-4 text-center text-[0.95rem] leading-tight font-extrabold text-navy active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-bege disabled:text-ink-soft aria-busy:opacity-80";
 const painel = cn(cartao, "shadow-(--mv-sombra)");
@@ -889,7 +889,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
             <div className={cn("flex flex-col gap-3 lg:sticky lg:top-20 lg:col-start-2", resumo ? "lg:row-start-2" : "lg:row-start-1")}>
               {totais}
               {(resumo || metodo !== "cartao") && (
-                <div className="fixed inset-x-3 bottom-[calc(12px+env(safe-area-inset-bottom))] z-20 flex items-center gap-3 rounded-full bg-(--mv-grafite) p-2 pl-5 text-white shadow-lg lg:static">
+                <div className="fixed inset-x-3 bottom-[calc(12px+env(safe-area-inset-bottom))] z-20 flex items-center gap-3 rounded-full border border-line bg-card p-2 pl-5 text-dark shadow-lg lg:static">
                   <span className="flex-none text-[1.05rem] font-extrabold tabular-nums">{formatMoney(totalFinal)}</span>
                   {resumo ? (
                     <button

@@ -3,14 +3,14 @@
    docs/redesign/base-v2.md. Cor é semântica: não usar como decoração. */
 
 :root {
-  --mv-fundo: #fff8ec;
+  --mv-fundo: #fdfaf4;
   --mv-palco: #efe2cf; /* fundo do site de venda: a mesma cor das ilustrações 3D */
   --mv-palco-2: #e6d4b8;
-  --mv-coluna: #f6efe3; /* fundo de coluna do quadro e de blocos neutros */
+  --mv-coluna: #f8f5ef; /* fundo de coluna do quadro e de blocos neutros */
   --mv-superficie: #ffffff;
-  --mv-superficie-2: #f6efe3;
-  --mv-borda: #f0dfc6;
-  --mv-borda-forte: #cdbb9e;
+  --mv-superficie-2: #f8f5ef;
+  --mv-borda: #ede5d8;
+  --mv-borda-forte: #d8ccb8;
   --mv-borda-campo: #8c7565; /* 3:1 sobre branco */
   --mv-texto: #2b1a12;
   --mv-titulo: #1c100a;
@@ -20,9 +20,13 @@
   --mv-acao: #4a2c1d;
   --mv-acao-hover: #5e3a28;
   --mv-acao-press: #35200f;
-  --mv-acao-suave: #f6ebd6; /* selecionado claro, hovers */
+  --mv-acao-suave: #fbf3e2; /* selecionado claro, hovers */
   --mv-foco: #8a5e0a;
   --mv-grafite: #2b1a12;
+  /* mostarda é a cor de ação: um botão principal por tela, sempre com texto café */
+  --mv-botao: #f2a007;
+  --mv-botao-hover: #e39400;
+  --mv-botao-texto: #2b1a12;
   /* mostarda é marca: fundo, linha e detalhe, sempre com texto café (branco não passa
      em contraste); o sólido, para texto branco, é o café */
   --mv-destaque: #f2a007;
@@ -38,8 +42,8 @@
   --mv-pronto: #ffffff;
   --mv-pronto-hover: #f6ebd6;
   --mv-pronto-texto: #4a2c1d;
-  --mv-despachar: #4a2c1d;
-  --mv-despachar-hover: #5e3a28;
+  --mv-despachar: #f2a007;
+  --mv-despachar-hover: #e39400;
   --mv-entregar-borda: #4a2c1d;
   --mv-entregar-texto: #4a2c1d;
 
@@ -47,7 +51,7 @@
   --mv-grad-topo: linear-gradient(110deg, #ffffff, #ffffff);
   --mv-grad-lateral: linear-gradient(158deg, #ffffff, #ffffff);
   --mv-grad-ativo: linear-gradient(100deg, #4a2c1d, #4a2c1d);
-  --mv-grad-primario: linear-gradient(120deg, #4a2c1d, #4a2c1d);
+  --mv-grad-primario: linear-gradient(120deg, #f2a007, #f2a007);
   --mv-grad-aceitar: linear-gradient(180deg, #ffb92e, #f2a007);
 
   --mv-sucesso: #245b42;
@@ -86,6 +90,9 @@
 
 /* utilitários novos (bg-acao, border-campo, bg-acao-suave, text-loja-texto...) */
 @theme {
+  --color-botao: var(--mv-botao);
+  --color-botao-hover: var(--mv-botao-hover);
+  --color-botao-texto: var(--mv-botao-texto);
   --color-acao: var(--mv-acao);
   --color-acao-hover: var(--mv-acao-hover);
   --color-acao-press: var(--mv-acao-press);
@@ -182,7 +189,7 @@ body:has(.tema-cliente) [role="status"].fixed {
   background-image: var(--mv-grad-ativo);
 }
 @utility bg-mv-primario {
-  background-color: var(--mv-acao);
+  background-color: var(--mv-botao);
   background-image: var(--mv-grad-primario);
 }
 
@@ -223,6 +230,11 @@ body:has(.tema-cliente) [role="status"].fixed {
   --mv-acao: #4a2c1d;
   --mv-acao-hover: #5e3a28;
   --mv-acao-suave: #f4ead9;
+  --mv-botao: #4a2c1d;
+  --mv-botao-hover: #5e3a28;
+  --mv-botao-texto: #ffffff;
+  --mv-despachar: #4a2c1d;
+  --mv-grad-primario: linear-gradient(#4a2c1d, #4a2c1d);
   --mv-foco: #4a2c1d;
   --mv-destaque: #f2a007;
   --mv-destaque-solido: #4a2c1d;
@@ -236,6 +248,9 @@ body:has(.tema-cliente) [role="status"].fixed {
   --color-zap-topo: var(--mv-zap-topo);
   --color-zap-saida: var(--mv-zap-saida);
   --color-zap-check: var(--mv-zap-check);
+  --color-botao: var(--mv-botao);
+  --color-botao-hover: var(--mv-botao-hover);
+  --color-botao-texto: var(--mv-botao-texto);
   --color-navy: var(--mv-navy);
   --color-navy-2: var(--mv-navy-2);
   --color-coluna: var(--mv-coluna);

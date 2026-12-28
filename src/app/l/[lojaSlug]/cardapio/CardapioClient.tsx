@@ -274,7 +274,7 @@ export function CardapioClient({
                       className={cn(
                         "flex h-11 flex-none items-center gap-2 rounded-full border border-line pr-4 text-[0.9rem] font-bold whitespace-nowrap -outline-offset-2!",
                         rosto ? "pl-1.5" : "pl-4",
-                        atual === i ? "bg-navy text-white" : "text-ink-soft hover:text-dark",
+                        atual === i ? "bg-destaque-suave text-navy" : "text-ink-soft hover:text-dark",
                       )}
                     >
                       {rosto && (
@@ -349,7 +349,7 @@ function CarrinhoLateral({ aberta }: { aberta: boolean }) {
               <span>{formatMoney(total)}</span>
             </p>
             {aberta ? (
-              <Link href={href("/pagamento")} transitionTypes={["mv-frente"]} className={cn(botaoPrincipal, "bg-mv-primario w-full rounded-lg")}>
+              <Link href={href("/pagamento")} transitionTypes={["mv-frente"]} className={cn(botaoPrincipal, "w-full rounded-lg")}>
                 Ir para pagamento
               </Link>
             ) : (

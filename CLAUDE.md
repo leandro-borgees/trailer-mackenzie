@@ -871,3 +871,9 @@ P2 (28/12, publicado em 3 lotes): entregador (avisos separados de GPS impreciso,
 
 ## Redesenho pelos modelos (28/12/2026) — publicado em 28/12
 Telas do painel, cliente e acesso refeitas sobre os 59 modelos do dono, sem mudar banco, API, pagamento ou fluxo de pedido. Novo: `/gestao/avisos` (lista o que `/api/avisos` já devolvia) e `components/ui/PainelAcesso.tsx` (entrar e recuperar senha). Desvios de propósito: barra do cliente só com ícones; sem textos de apoio; sem "marcar como lidos", "12 pedidos, cliente desde" nem interruptor de canal (não há dado); sugestões do assistente só preenchem o campo (algumas mudanças valem na hora). Conferido só em modo demonstração.
+
+## Proporção das cores (28/12/2026), vale sobre o que diz antes sobre botão e navegação em café
+
+Pedido do dono: menos marrom. Mostarda (`--mv-botao`, texto café) é a cor de AÇÃO, um botão principal por tela; os demais são `outline`.
+Café fica em texto, ícones, logo, avatar e liga/desliga, nunca em bloco grande. Item de menu ativo: mostarda claro com barra de 3px; aba: sublinhado mostarda;
+filtro selecionado: mostarda claro. Barras inferiores do celular são claras. `.tema-cafe` (landing) redefine `--mv-botao` para continuar como era.

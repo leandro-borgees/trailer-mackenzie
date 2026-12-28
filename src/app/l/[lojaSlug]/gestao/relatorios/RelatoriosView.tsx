@@ -379,7 +379,7 @@ function Barras({
             <span className={cn("mb-1 text-xs font-bold tabular-nums text-admin-muted-foreground", muitas && "text-xs max-sm:hidden")}>{i.valor}</span>
             <div className="w-full" style={{ height: `${(i.valor / max) * 85}%` }}>
               <div
-                className={cn("h-full rounded-t-[5px]", i.rotulo === destaque ? "bg-mostarda" : "bg-linear-to-b from-(--mv-despachar) to-navy-2")}
+                className={cn("h-full rounded-t-[5px]", i.rotulo === destaque ? "bg-mostarda" : "bg-mostarda/40")}
               />
             </div>
           </div>

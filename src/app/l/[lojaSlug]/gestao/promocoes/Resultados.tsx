@@ -124,7 +124,7 @@ export function Resultados({ lojaId, demonstracao }: { lojaId: string; demonstra
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex gap-1 rounded-lg bg-admin-muted p-1">
           {[7, 30, 90].map((n) => (
-            <button key={n} type="button" aria-pressed={dias === n} onClick={() => setDias(n)} className={cn("min-h-11 whitespace-nowrap rounded-md px-3 text-sm font-bold", dias === n ? "bg-navy-2 text-white" : "text-admin-muted-foreground hover:text-admin-foreground")}>
+            <button key={n} type="button" aria-pressed={dias === n} onClick={() => setDias(n)} className={cn("min-h-11 whitespace-nowrap rounded-md px-3 text-sm font-bold", dias === n ? "bg-destaque-suave text-navy" : "text-admin-muted-foreground hover:text-admin-foreground")}>
               {n} dias
             </button>
           ))}

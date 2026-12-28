@@ -479,7 +479,7 @@ export function MarketingView({
                       type="button"
                       aria-pressed={publico === p}
                       onClick={() => setPublico(p)}
-                      className={cn("min-h-16 rounded-lg border p-3 text-left", publico === p ? "border-acao bg-acao text-white" : "border-admin-border hover:bg-admin-muted")}
+                      className={cn("min-h-16 rounded-lg border p-3 text-left", publico === p ? "border-acao bg-destaque-suave text-navy" : "border-admin-border hover:bg-admin-muted")}
                     >
                       <span className="block text-sm font-bold">{publicoLabel[p]}</span>
                       <span className="block text-xs">
@@ -542,7 +542,7 @@ export function MarketingView({
                       onClick={() => setCanal(canal === id ? null : id)}
                       className={cn(
                         "flex min-h-11 flex-col items-center gap-1 rounded-md border p-2 text-xs font-bold",
-                        canal === id ? "border-acao bg-acao text-white" : "border-admin-border hover:bg-admin-muted",
+                        canal === id ? "border-acao bg-destaque-suave text-navy" : "border-admin-border hover:bg-admin-muted",
                       )}
                     >
                       <Icon className="size-5" />

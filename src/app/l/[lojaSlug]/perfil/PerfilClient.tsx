@@ -148,8 +148,8 @@ export function PerfilClient({
 function CartaoVantagens({ progresso: p, cashback }: { progresso?: Progresso | null; cashback: number }) {
   const feitos = !p || p.faltam == null ? 0 : Math.max(0, p.pedidos - p.faltam);
   return (
-    <section aria-label="Fidelidade e cashback" className="rounded-mv bg-(--mv-grafite) p-4 text-white shadow-(--mv-sombra) lg:col-span-2 lg:p-5">
-      <p className="text-xs font-extrabold uppercase tracking-[0.12em] text-mostarda">{p ? "Fidelidade" : "Cashback"}</p>
+    <section aria-label="Fidelidade e cashback" className="rounded-mv border border-line border-l-4 border-l-mostarda bg-card p-4 shadow-(--mv-sombra) lg:col-span-2 lg:p-5">
+      <p className="text-xs font-extrabold uppercase tracking-[0.12em] text-sit-pendente">{p ? "Fidelidade" : "Cashback"}</p>
       {p && (
         <>
           <p className="mt-1 font-display text-[1.3rem] leading-tight">
@@ -158,20 +158,20 @@ function CartaoVantagens({ progresso: p, cashback }: { progresso?: Progresso | n
           {p.pedidos <= 10 && (
             <div aria-hidden className="mt-3 flex flex-wrap gap-2">
               {Array.from({ length: p.pedidos }, (_, i) => (
-                <span key={i} className={cn("size-4 rounded-full border-2 border-white", i < feitos && "bg-white")} />
+                <span key={i} className={cn("size-4 rounded-full border-2 border-botao", i < feitos && "bg-botao")} />
               ))}
             </div>
           )}
           {p.faltam != null && (
             <p className="mt-3 text-[0.9rem]">
-              {p.faltam === 1 ? "Falta 1 pedido" : `Faltam ${p.faltam} pedidos`} para ganhar <b className="text-mostarda">{formatMoney(p.valor)}</b>. Vale pedido pelo site concluído em {p.dias} dias.
+              {p.faltam === 1 ? "Falta 1 pedido" : `Faltam ${p.faltam} pedidos`} para ganhar <b>{formatMoney(p.valor)}</b>. Vale pedido pelo site concluído em {p.dias} dias.
             </p>
           )}
         </>
       )}
       {cashback > 0 && (
         <p className={cn("text-[0.95rem]", p ? "mt-2" : "mt-1")}>
-          Cashback disponível: <b className="text-mostarda tabular-nums">{formatMoney(cashback)}</b>
+          Cashback disponível: <b className="tabular-nums">{formatMoney(cashback)}</b>
         </p>
       )}
     </section>

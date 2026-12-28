@@ -214,7 +214,7 @@ export function HistoricoView({ nomeLoja, pedidos, contas = [] }: { nomeLoja: st
                   }}
                   className={cn(
                     "min-h-9 flex-1 whitespace-nowrap rounded-md px-3 text-sm font-bold max-sm:min-h-11",
-                    de === inicio && ate === fim ? "bg-navy-2 text-white" : "text-admin-muted-foreground hover:text-admin-foreground",
+                    de === inicio && ate === fim ? "bg-destaque-suave text-navy" : "text-admin-muted-foreground hover:text-admin-foreground",
                   )}
                 >
                   {rotulo}

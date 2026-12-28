@@ -227,7 +227,7 @@ export function CriarCampanha({ lojaId, lojaSlug, nomeLoja, loja, onFechar, onCr
         {PASSOS.map((nome, i) => (
           <li key={nome}>
             <button type="button" aria-current={i === passo ? "step" : undefined} onClick={() => void irPara(i)} className="flex min-h-11 w-full min-w-0 flex-col items-start gap-1 text-left">
-              <span className={`h-1 w-full rounded-full ${i <= passo ? "bg-admin-primary" : "bg-admin-muted"}`} />
+              <span className={`h-1 w-full rounded-full ${i <= passo ? "bg-botao" : "bg-admin-muted"}`} />
               <span className={`w-full truncate text-xs ${i === passo ? "font-bold" : ""}`}><span className="hidden sm:inline">{i + 1}. </span>{i === 4 ? <><span className="sm:hidden">Valor</span><span className="hidden sm:inline">{nome}</span></> : nome}</span>
             </button>
           </li>

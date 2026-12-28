@@ -1005,7 +1005,7 @@ export function AdminCardapioView({
               )}
             </div>
             {(aba === "basico" || aba === "preco" || alterado) && (
-              <div className={cn(RODAPE, alterado && "border-0 bg-(--mv-grafite) text-white")}>
+              <div className={cn(RODAPE, alterado && "bg-destaque-suave")}>
                 <div className="mr-auto min-w-0">
                   {erroEdicao ? <Erro>{erroEdicao}</Erro> : alterado && <p className="text-sm font-extrabold">Alterações não salvas</p>}
                 </div>

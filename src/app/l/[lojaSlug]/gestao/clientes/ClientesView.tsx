@@ -308,7 +308,7 @@ export function ClientesView({
                 onClick={() => setFilter(s)}
                 className={cn(
                   "h-11 shrink-0 whitespace-nowrap rounded-lg border px-3 text-sm font-bold md:h-9",
-                  filter === s ? "border-navy-2 bg-navy-2 text-white" : "border-admin-border bg-admin-card hover:bg-admin-muted",
+                  filter === s ? "border-botao bg-destaque-suave text-navy" : "border-admin-border bg-admin-card hover:bg-admin-muted",
                 )}
               >
                 {s} <span className="tabular-nums">({s === "Todos" ? linhas.length : conta(s)})</span>

@@ -89,7 +89,7 @@ export default async function RelatorioProdutos({ params, searchParams }: { para
                   <>
                     {l.quantidade} {l.quantidade === 1 ? "unidade" : "unidades"} · {pct(l.participacao)} da receita · {pct(l.acumulado)} acumulado
                     <span className="mt-1.5 block h-1.5 rounded-full bg-admin-muted">
-                      <span className="block h-full rounded-full bg-(--mv-acao)" style={{ width: pct(l.receita / linhas[0].receita).replace(",", ".") }} />
+                      <span className="block h-full rounded-full bg-botao" style={{ width: pct(l.receita / linhas[0].receita).replace(",", ".") }} />
                     </span>
                   </>
                 }

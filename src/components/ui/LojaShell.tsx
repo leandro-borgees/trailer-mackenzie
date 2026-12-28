@@ -43,13 +43,13 @@ export function LojaShell({ children }: { children: ReactNode }) {
                   aria-current={ativo ? "page" : undefined}
                   className={cn(
                     "flex h-11 items-center gap-2 rounded-lg px-4 text-[0.9rem] font-bold text-navy no-underline",
-                    ativo ? "bg-mv-ativo !text-white" : "hover:bg-bege",
+                    ativo ? "bg-destaque-suave !text-navy" : "hover:bg-bege",
                   )}
                 >
                   <Icon className="h-[18px] w-[18px]" />
                   {label}
                   {path === "/pagamento" && quantidadeTotal > 0 && (
-                    <span className={cn("min-w-6 rounded-full px-1.5 text-center text-[0.75rem] leading-6 font-extrabold", ativo ? "bg-mostarda text-navy" : "bg-navy text-white")}>
+                    <span className={cn("min-w-6 rounded-full px-1.5 text-center text-[0.75rem] leading-6 font-extrabold", "bg-mostarda text-navy")}>
                       {quantidadeTotal}
                     </span>
                   )}

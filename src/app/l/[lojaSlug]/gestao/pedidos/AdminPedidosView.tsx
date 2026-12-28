@@ -52,10 +52,10 @@ const emPreparoStatus: StatusPedido[] = ["em_preparo", "recebido"];
 const podeCancelar = (p: PedidoAdmin) => emPreparoStatus.includes(p.status) || (p.status === "finalizado" && (p.origem === "99food" || !!p.recebimento_pendente));
 
 const COLUNAS: { id: Coluna; titulo: string; icone: LucideIcon; cor: string; selo: string; borda: string; vazio: string; topo?: string }[] = [
-  { id: "novos", titulo: "Novos", icone: ClipboardList, cor: "text-navy", selo: "bg-mostarda text-titulo", borda: "border-navy", topo: "border-navy bg-navy text-white", vazio: "Pedidos pagos já chegam confirmados, direto em Em preparo." },
+  { id: "novos", titulo: "Novos", icone: ClipboardList, cor: "text-navy", selo: "bg-mostarda text-titulo", borda: "border-botao", vazio: "Pedidos pagos já chegam confirmados, direto em Em preparo." },
   { id: "preparo", titulo: "Em preparo", icone: ChefHat, cor: "text-sit-preparo", selo: "bg-sit-preparo text-white", borda: "border-sit-preparo", vazio: "Fila livre. Avisamos com som quando chegar pedido." },
   { id: "pronto", titulo: "Prontos", icone: CircleCheck, cor: "text-sit-pronto", selo: "bg-sit-pronto text-white", borda: "border-sit-pronto", vazio: "Nada esperando no balcão." },
-  { id: "entrega", titulo: "Em entrega", icone: Truck, cor: "text-sit-entrega", selo: "bg-sit-entrega text-white", borda: "border-sit-entrega", topo: "border-sit-entrega bg-sit-entrega text-white [&>span]:bg-white [&>span]:text-sit-entrega", vazio: "Nenhuma entrega na rua." },
+  { id: "entrega", titulo: "Em entrega", icone: Truck, cor: "text-sit-entrega", selo: "bg-sit-entrega text-white", borda: "border-sit-entrega", vazio: "Nenhuma entrega na rua." },
   { id: "concluidos", titulo: "Concluídos", icone: CircleCheck, cor: "text-sit-concluido", selo: "bg-sit-concluido text-white", borda: "border-sit-concluido", vazio: "Nenhum pedido concluído hoje." },
 ];
 
@@ -839,7 +839,7 @@ export function AdminPedidosView({
                 onClick={() => setOrigemFiltro(o)}
                 className={cn(
                   "flex min-h-11 shrink-0 items-center gap-2 rounded-[10px] border px-3 text-sm font-bold",
-                  ativo ? "border-navy bg-navy text-white" : "border-admin-border bg-admin-card text-admin-foreground hover:bg-acao-suave",
+                  ativo ? "border-botao bg-destaque-suave text-navy" : "border-admin-border bg-admin-card text-admin-foreground hover:bg-acao-suave",
                 )}
               >
                 {o !== "todas" && (
@@ -871,7 +871,7 @@ export function AdminPedidosView({
           <Button
             variant="outline"
             aria-pressed={expedicao}
-            className={cn("h-11 border-admin-border", expedicao && "border-navy bg-navy text-white hover:bg-navy")}
+            className={cn("h-11 border-admin-border", expedicao && "border-botao bg-destaque-suave text-navy hover:bg-destaque-suave")}
             onClick={() => {
               naUrl({ filtro: expedicao ? null : "expedicao" });
               if (!expedicao) setAbaMobile("pronto");

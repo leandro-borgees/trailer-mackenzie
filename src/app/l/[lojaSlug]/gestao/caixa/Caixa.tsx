@@ -35,7 +35,7 @@ function detalhar(l: Escolhido, produtos: Produto[]) {
 
 const campo = "mt-1 h-11 w-full rounded-md border border-campo bg-card px-3 tabular-nums";
 const agora = () => new Date().toISOString();
-const escolha = "min-h-12 rounded-md border border-borda-forte bg-card px-2 text-sm font-bold aria-pressed:border-navy aria-pressed:bg-navy aria-pressed:text-white";
+const escolha = "min-h-12 rounded-md border border-borda-forte bg-card px-2 text-sm font-bold aria-pressed:border-botao aria-pressed:bg-destaque-suave aria-pressed:text-navy";
 
 export function Caixa({ lojaId, lojaSlug, nomeLoja, dados, produtos }: { lojaId: string; lojaSlug: string; nomeLoja: string; dados: DadosCaixa; produtos: Produto[] }) {
   const router = useRouter();
@@ -321,7 +321,7 @@ function Vender({ lojaId, lojaSlug, nomeLoja, d, produtos, ocupado, executar, se
           <p className="text-sm font-medium">Desconto</p>
           <div className="mt-1 flex gap-2">
             {(["valor", "percentual"] as const).map((t) => (
-              <button key={t} type="button" aria-pressed={tipoDesconto === t} onClick={() => setTipoDesconto(t)} className="h-11 w-12 flex-none rounded-md border border-borda-forte font-bold aria-pressed:border-navy aria-pressed:bg-navy aria-pressed:text-white">
+              <button key={t} type="button" aria-pressed={tipoDesconto === t} onClick={() => setTipoDesconto(t)} className="h-11 w-12 flex-none rounded-md border border-borda-forte font-bold aria-pressed:border-botao aria-pressed:bg-destaque-suave aria-pressed:text-navy">
                 {t === "valor" ? "R$" : "%"}
               </button>
             ))}

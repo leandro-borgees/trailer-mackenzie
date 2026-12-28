@@ -175,7 +175,7 @@ export function CentralEntregas({
 
       <div className="flex gap-2 lg:hidden" role="tablist" aria-label="Lista ou mapa">
         {(["lista", "mapa"] as const).map((a) => (
-          <button key={a} type="button" role="tab" aria-selected={aba === a} onClick={() => setAba(a)} className={cn("min-h-11 flex-1 rounded-lg border border-admin-border text-sm font-bold", aba === a ? "border-navy bg-navy text-white" : "bg-admin-card")}>
+          <button key={a} type="button" role="tab" aria-selected={aba === a} onClick={() => setAba(a)} className={cn("min-h-11 flex-1 rounded-lg border border-admin-border text-sm font-bold", aba === a ? "border-navy bg-destaque-suave text-navy" : "bg-admin-card")}>
             {a === "lista" ? `Lista (${visiveis.length})` : "Mapa"}
           </button>
         ))}

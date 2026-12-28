@@ -11,7 +11,7 @@ import { dinheiro, inteiro, PainelMetricas, porcento, type Consulta } from "./Me
 import { cartao, type Campanha } from "./tipos";
 
 const COR: Record<Situacao, string> = {
-  ativa: "bg-admin-primary text-admin-primary-foreground",
+  ativa: "bg-sit-pronto-suave text-sit-pronto",
   analise: "bg-admin-secondary",
   pausada: "bg-admin-muted",
   encerrada: "bg-admin-muted",
@@ -138,7 +138,7 @@ export function DetalheCampanha({ c, consulta, periodo, onPeriodo, onVoltar, aca
               {caminho.map(([nome, v]) => (
                 <li key={nome} className="space-y-1">
                   <p className="flex justify-between text-sm"><span>{nome}</span><span className="font-bold tabular-nums">{inteiro(v)}</span></p>
-                  <span className="block h-2 rounded-full bg-admin-muted"><span className="block h-2 rounded-full bg-admin-primary" style={{ width: `${(v / maior) * 100}%` }} /></span>
+                  <span className="block h-2 rounded-full bg-admin-muted"><span className="block h-2 rounded-full bg-botao" style={{ width: `${(v / maior) * 100}%` }} /></span>
                 </li>
               ))}
             </ul>

@@ -238,7 +238,7 @@ export function Assistente({ lojaSlug, comAudio }: { lojaSlug: string; comAudio:
         )}
         {itens.map((item, i) =>
           item.de === "lojista" ? (
-            <div key={i} className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-admin-primary px-3.5 py-2 text-sm text-admin-primary-foreground">
+            <div key={i} className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-destaque-suave px-3.5 py-2 text-sm text-admin-foreground">
               {item.audio && <span className="mb-0.5 flex items-center gap-1 text-xs font-bold opacity-80"><Mic className="size-3" /> Você disse</span>}
               <span className="whitespace-pre-wrap break-words">{item.texto}</span>
             </div>
@@ -310,15 +310,15 @@ export function Assistente({ lojaSlug, comAudio }: { lojaSlug: string; comAudio:
           />
         )}
         {gravando ? (
-          <button type="button" onClick={gravar} aria-label="Enviar áudio" className="grid size-11 shrink-0 place-items-center rounded-xl bg-admin-primary text-admin-primary-foreground">
+          <button type="button" onClick={gravar} aria-label="Enviar áudio" className="grid size-11 shrink-0 place-items-center rounded-xl bg-botao text-botao-texto">
             <Square className="size-[18px]" />
           </button>
         ) : comAudio && !rascunho.trim() ? (
-          <button type="button" onClick={gravar} disabled={!!ocupado} aria-label="Gravar áudio" className="grid size-11 shrink-0 place-items-center rounded-xl bg-admin-primary text-admin-primary-foreground disabled:opacity-50">
+          <button type="button" onClick={gravar} disabled={!!ocupado} aria-label="Gravar áudio" className="grid size-11 shrink-0 place-items-center rounded-xl bg-botao text-botao-texto disabled:opacity-50">
             <Mic className="size-5" />
           </button>
         ) : (
-          <button type="submit" disabled={!!ocupado || !rascunho.trim()} aria-label="Enviar" className="grid size-11 shrink-0 place-items-center rounded-xl bg-admin-primary text-admin-primary-foreground disabled:opacity-50">
+          <button type="submit" disabled={!!ocupado || !rascunho.trim()} aria-label="Enviar" className="grid size-11 shrink-0 place-items-center rounded-xl bg-botao text-botao-texto disabled:opacity-50">
             <Send className="size-[18px]" />
           </button>
         )}

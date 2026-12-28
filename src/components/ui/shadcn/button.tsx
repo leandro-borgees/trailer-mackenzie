@@ -8,8 +8,8 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        // primário café. Uma ação principal por área.
-        default: "bg-mv-primario text-white hover:bg-acao-hover hover:bg-none",
+        // primário mostarda com texto café. Um por tela.
+        default: "bg-mv-primario text-botao-texto hover:bg-botao-hover hover:bg-none",
         outline: "border border-admin-input/50 bg-admin-card text-admin-foreground hover:bg-admin-muted",
         ghost: "text-admin-foreground hover:bg-admin-muted",
         destructive: "bg-admin-destructive text-admin-destructive-foreground hover:brightness-90",
@@ -17,7 +17,7 @@ const buttonVariants = cva(
         aceitar: "bg-(--mv-aceitar) bg-(image:--mv-grad-aceitar) text-navy hover:brightness-90",
         recusar: "border border-(--mv-recusar-borda) bg-white text-(--mv-recusar) hover:bg-sit-erro-suave",
         pronto: "border border-(--mv-entregar-borda) bg-(--mv-pronto) text-(--mv-pronto-texto) hover:bg-(--mv-pronto-hover)",
-        despachar: "bg-(--mv-despachar) text-white hover:bg-(--mv-despachar-hover)",
+        despachar: "bg-(--mv-despachar) text-botao-texto hover:bg-(--mv-despachar-hover)",
         entregar: "border border-(--mv-entregar-borda) bg-white text-(--mv-entregar-texto) hover:bg-acao-suave",
         concluir: "border border-(--mv-entregar-borda) bg-white text-(--mv-entregar-texto) hover:bg-acao-suave",
       },
