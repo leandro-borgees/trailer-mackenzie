@@ -8,7 +8,7 @@ import { carregarMargem, type CustoCadastrado, type Rascunho } from "@/lib/data/
 import { Calculator, Copy, MoreHorizontal, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { ConfirmarExclusao } from "@/components/admin/mesaviva/confirmar-exclusao";
-import { Abas, EmptyState, KpiCard, PageHeader, Panel, StatusBadge } from "@/components/admin/mesaviva/shared";
+import { Abas, EmptyState, PageHeader, Panel, StatusBadge } from "@/components/admin/mesaviva/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/shadcn/dropdown-menu";
@@ -231,7 +231,7 @@ export function PromocoesView({
          
           action={
             aba === "lista" && (
-              <Button className="h-11" onClick={abrirNova}>
+              <Button variant="aceitar" className="h-11 rounded-full px-5" onClick={abrirNova}>
                 <Plus /> Nova promoção
               </Button>
             )
@@ -273,15 +273,6 @@ export function PromocoesView({
 
         {aba === "lista" && (
           <>
-            {linhas.length > 0 && (
-              <div className="grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-4">
-                <KpiCard label="Ativas" value={String(qtd("Ativa"))} caption="Em andamento" situacao="pronto" />
-                <KpiCard label="Agendadas" value={String(qtd("Agendada"))} caption="Próximas" />
-                <KpiCard label="Pausadas" value={String(qtd("Pausada"))} caption="Desligadas" />
-                <KpiCard label="Encerradas" value={String(qtd("Encerrada"))} caption="Fora da validade" />
-              </div>
-            )}
-
             {linhas.length > 0 && (
               <div className="flex flex-col gap-2 sm:flex-row">
                 <div className="relative flex-1">
@@ -342,9 +333,12 @@ export function PromocoesView({
                           <StatusBadge status={situacao} />
                         </div>
                         <div className="flex items-center justify-end">
-                          <label className="grid min-h-11 min-w-11 cursor-pointer place-items-center">
-                            <Switch aria-label={`Promoção ${p.nome} ligada`} checked={p.ativa} onCheckedChange={() => alternar(p)} />
-                          </label>
+                          {/* passou da validade: não há o que ligar ou desligar */}
+                          {situacao !== "Encerrada" && (
+                            <label className="grid min-h-11 min-w-11 cursor-pointer place-items-center">
+                              <Switch aria-label={`Promoção ${p.nome} ligada`} checked={p.ativa} onCheckedChange={() => alternar(p)} />
+                            </label>
+                          )}
                           <DropdownMenu modal={false}>
                             <DropdownMenuTrigger asChild>
                               <Button variant="ghost" size="icon" className="size-11 shrink-0" aria-label={`Mais ações de ${p.nome}`}>

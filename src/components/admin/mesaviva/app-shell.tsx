@@ -563,7 +563,8 @@ export function AppShell({
         {abas && !lateral && <AbasArea abas={abas} pathname={pathname} />}
         <div
           className={cn(
-            "mx-auto max-w-[1760px]",
+            // leitura e formulário ficam estreitos; operação e tabelas usam a tela
+            /\/gestao\/(compras|loja|pagamentos|fiscal|impressao|integracoes|whatsapp|marketing|anuncios|cardapio\/disponibilidade)(\/|$)/.test(pathname) ? "mx-auto max-w-[1180px]" : "mx-auto max-w-[1560px]",
             lateral && "lg:grid lg:grid-cols-[180px_minmax(0,1fr)] lg:items-start lg:gap-2 lg:pl-6 lg:pt-6",
           )}
         >

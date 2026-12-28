@@ -87,10 +87,14 @@ export function AdminCardapioSupabase({
     }
   }
 
-  async function onToggleDisponivel(id: string) {
+  function onToggleDisponivel(id: string) {
     const alvo = produtos.find((p) => p.id === id);
-    if (!alvo) return;
-    const novoValor = !alvo.disponivel_hoje;
+    if (alvo) mudarDisponivel(alvo, !alvo.disponivel_hoje, true);
+  }
+
+  // o "Desfazer" do aviso passa por aqui de novo: avisa os marketplaces antes de gravar
+  async function mudarDisponivel(alvo: (typeof produtos)[number], novoValor: boolean, comDesfazer: boolean) {
+    const id = alvo.id;
     setProdutos((atual) => atual.map((p) => (p.id === id ? { ...p, disponivel_hoje: novoValor } : p)));
     try {
       // marketplaces: resultado POR CONTA (uma falha não bloqueia as outras nem a mudança aqui)
@@ -98,6 +102,7 @@ export function AdminCardapioSupabase({
       await atualizarDisponibilidadeSupabase(id, novoValor);
       const ruins = contas.filter((c) => c.estado !== "confirmado");
       if (ruins.length > 0) mostrarToast(ruins.map((c) => `${c.conta}: ${c.estado === "manual" ? "ação manual necessária" : "falhou"}`).join(" · "), "erro");
+      else mostrarToast(novoValor ? "Item à venda de novo" : "Item pausado", "sucesso", comDesfazer ? { rotulo: "Desfazer", aoClicar: () => mudarDisponivel(alvo, !novoValor, false) } : undefined);
     } catch (e) {
       setProdutos((atual) => atual.map((p) => (p.id === id ? { ...p, disponivel_hoje: !novoValor } : p)));
       console.error(e);

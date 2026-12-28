@@ -11,15 +11,14 @@ import { Button } from "@/components/ui/shadcn/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
 import { useToast } from "@/components/ui/toast/toast-context";
 import { EstoqueProduto, type AcaoEstoque } from "@/components/admin/estoque/EstoqueProduto";
-import { ROTULO_SITUACAO, SeloSituacao } from "@/components/admin/estoque/SeloSituacao";
+import { SeloSituacao } from "@/components/admin/estoque/SeloSituacao";
 import { cancelarPedidoPago, confirmarEstorno, liberarPedidoPago, resolverCancelamentoEstoque, resolverSemVinculo } from "@/lib/data/estoque-actions";
 import { formatMoney } from "@/lib/format";
 import { EVENTO_PENDENCIA_ESTOQUE } from "@/lib/estoque/eventos";
-import { compararPorAcao, type Situacao } from "@/lib/estoque/previsao";
+import { compararPorAcao } from "@/lib/estoque/previsao";
 import { ROTULO_MOVIMENTO, type DadosEstoque, type ProdutoEstoque } from "@/lib/estoque/tipos";
 import { cn } from "@/lib/cn";
 import { CARTAO_MOVEL, LINHA_CABECA, PAINEL_LISTA } from "@/components/admin/estoque/tabela";
-import { disponivel as disponivelIngrediente, estoqueBaixo } from "@/lib/insumos/calculo";
 import { CancelamentosIngredientes, Ingredientes } from "@/components/admin/insumos/Ingredientes";
 import type { DadosInsumos } from "@/lib/insumos/tipos";
 
@@ -29,21 +28,9 @@ const precisaRepor = (p: ProdutoEstoque) => p.ativo && !["ok", "insuficiente"].i
 const unidades = (p: ProdutoEstoque) => (p.reservado > 0 ? `${p.saldo} em estoque, ${p.reservado} reservadas` : `${p.saldo} em estoque`);
 
 const fmtData = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });
-const campoSelect =
-  "h-11 w-full rounded-md border border-admin-input bg-admin-card px-3 text-sm text-admin-foreground outline-none focus-visible:ring-2 focus-visible:ring-admin-ring sm:w-56";
 
-const diaBrasilia = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" });
 const selo = "rounded-[5px]";
 
-function Metrica({ rotulo, valor, detalhe, cor }: { rotulo: string; valor: string | number; detalhe: string; cor?: string }) {
-  return (
-    <Panel className="p-3 md:p-4">
-      <p className="text-[13px] font-semibold text-admin-muted-foreground">{rotulo}</p>
-      <p className={cn("mt-1 text-2xl font-extrabold tabular-nums md:text-[27px]", cor)}>{valor}</p>
-      <p className="text-xs text-admin-muted-foreground">{detalhe}</p>
-    </Panel>
-  );
-}
 
 type Aberto = { id: string; acao: AcaoEstoque | null };
 
@@ -98,7 +85,6 @@ export function EstoqueView({ lojaId, nomeLoja, dados, insumos }: { lojaId: stri
   const [aba, setAba] = useState(abaUrl === "ingredientes" ? "Ingredientes" : ABAS[0]);
   const [busca, setBusca] = useState("");
   const [filtro, setFiltro] = useState<Filtro>("todos");
-  const [situacao, setSituacao] = useState<Situacao | "todas">("todas");
   const [expandido, setExpandido] = useState<string | null>(null);
   const [aberto, setAberto] = useState<Aberto | null>(null);
   const [resolvendo, setResolvendo] = useState(false);
@@ -116,10 +102,9 @@ export function EstoqueView({ lojaId, nomeLoja, dados, insumos }: { lojaId: stri
     () =>
       dados.produtos
         .filter((p) => !q || p.nome.toLowerCase().includes(q))
-        .filter((p) => situacao === "todas" || (p.ativo && p.previsao.situacao === situacao))
         .filter((p) => filtro === "todos" || (filtro === "repor" ? precisaRepor(p) : !p.ativo))
         .sort((a, b) => Number(b.ativo) - Number(a.ativo) || (a.ativo ? compararPorAcao(a.previsao, b.previsao) : a.nome.localeCompare(b.nome, "pt-BR"))),
-    [dados.produtos, situacao, filtro, q],
+    [dados.produtos, filtro, q],
   );
   const controlados = lista.filter((p) => p.ativo);
   const semControle = lista.filter((p) => !p.ativo);
@@ -127,16 +112,6 @@ export function EstoqueView({ lojaId, nomeLoja, dados, insumos }: { lojaId: stri
   const movimentos = dados.movimentos.filter((m) => !q || m.produto.toLowerCase().includes(q));
   const produtoAberto = aberto ? dados.produtos.find((p) => p.produtoId === aberto.id) : undefined;
 
-  const ingredientes = insumos.disponivel ? insumos.ingredientes : [];
-  const semEstoque =
-    dados.produtos.filter((p) => p.ativo && p.previsao.disponivel <= 0).length + ingredientes.filter((i) => disponivelIngrediente(i) <= 0).length;
-  const baixo =
-    dados.produtos.filter((p) => p.ativo && p.previsao.disponivel > 0 && precisaRepor(p)).length +
-    ingredientes.filter((i) => disponivelIngrediente(i) > 0 && estoqueBaixo(i)).length;
-  // o painel carrega só as últimas movimentações de produtos: se todas forem de hoje, o número é um piso
-  const hoje = diaBrasilia.format(new Date());
-  const movHoje = dados.movimentos.filter((m) => diaBrasilia.format(new Date(m.criadoEm)) === hoje).length;
-  const escopoItens = insumos.disponivel ? "Produtos e ingredientes" : "Só produtos";
 
   async function resolver(operacao: () => Promise<void>, sucesso: string) {
     setResolvendo(true);
@@ -300,30 +275,13 @@ export function EstoqueView({ lojaId, nomeLoja, dados, insumos }: { lojaId: stri
               </details>
             )}
 
-            <div className="grid grid-cols-2 gap-2 md:gap-4 lg:grid-cols-4">
-              <Metrica rotulo="Itens cadastrados" valor={dados.produtos.length + ingredientes.length} detalhe={escopoItens} />
-              <Metrica rotulo="Baixo estoque" valor={baixo} detalhe="Repor em breve" cor={baixo ? "text-sit-pendente" : undefined} />
-              <Metrica rotulo="Sem estoque" valor={semEstoque} detalhe="Itens com controle" cor={semEstoque ? "text-sit-erro" : undefined} />
-              <Metrica rotulo="Movimentações hoje" valor={movHoje > 0 && movHoje === dados.movimentos.length && movHoje >= 200 ? `${movHoje}+` : movHoje} detalhe="De produtos" />
-            </div>
-
             <div className="space-y-3">
               <div className="[&>[role=tablist]]:overflow-y-hidden [&>[role=tablist]]:[scrollbar-width:none]">
                 <Abas itens={ABAS.map((a) => ({ valor: a, rotulo: a }))} valor={aba} onChange={setAba} />
               </div>
               {aba !== "Ingredientes" && (
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                  <SearchBox placeholder="Buscar produto" value={busca} onChange={setBusca} className="sm:w-auto sm:flex-1" />
-                  {aba === "Produtos" && (
-                    <select aria-label="Filtrar por situação" value={situacao} onChange={(e) => setSituacao(e.target.value as Situacao | "todas")} className={campoSelect}>
-                      <option value="todas">Todas as situações</option>
-                      {(Object.keys(ROTULO_SITUACAO) as Situacao[]).map((s) => (
-                        <option key={s} value={s}>
-                          {ROTULO_SITUACAO[s]}
-                        </option>
-                      ))}
-                    </select>
-                  )}
+                  <SearchBox placeholder="Buscar produto" value={busca} onChange={setBusca} className="sm:w-full sm:max-w-[560px]" />
                 </div>
               )}
               {aba === "Produtos" && (

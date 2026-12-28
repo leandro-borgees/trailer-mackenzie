@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Gift, Loader2 } from "lucide-react";
+import { Gift, Loader2, Plus } from "lucide-react";
 import { ChannelLogo } from "@/components/admin/mesaviva/origem-badge";
 import { EmptyState, Panel } from "@/components/admin/mesaviva/shared";
 import { Button } from "@/components/ui/shadcn/button";
@@ -36,6 +36,7 @@ export function Sorteios({ lojaSlug, nomeLoja, iniciais, inicio: inicioPadrao, f
   const [chave, setChave] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
+  const [criando, setCriando] = useState(false);
 
   const chamar = async (corpo: object) => {
     const r = await fetch("/api/sorteios", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug: lojaSlug, ...corpo }) });
@@ -72,6 +73,7 @@ export function Sorteios({ lojaSlug, nomeLoja, iniciais, inicio: inicioPadrao, f
         setChave("");
         setPremio("");
         setCiente(false);
+        setCriando(false);
       } finally {
         setConfirmando(false);
       }
@@ -86,6 +88,12 @@ export function Sorteios({ lojaSlug, nomeLoja, iniciais, inicio: inicioPadrao, f
     <div className="space-y-6">
       {iniciais === null && <p className="rounded-lg bg-sit-preparo-suave p-4 text-sm font-bold text-sit-preparo">O histórico de sorteios ainda não está ligado no banco. Dá para conferir os participantes, mas não sortear.</p>}
 
+      {!criando && (
+        <Button type="button" variant="aceitar" className="h-11 rounded-full px-5" onClick={() => setCriando(true)}>
+          <Plus className="size-4" /> Novo sorteio
+        </Button>
+      )}
+      {criando && (
       <Panel className="space-y-5 p-4 md:p-5">
         <div className="grid gap-4 sm:grid-cols-[1fr_auto_auto]">
           <div className="space-y-1.5">
@@ -166,8 +174,10 @@ export function Sorteios({ lojaSlug, nomeLoja, iniciais, inicio: inicioPadrao, f
             </p>
           )}
         </div>
-        {aviso && <p role="alert" className="text-sm font-bold text-sit-erro">{aviso}</p>}
+        <Button type="button" variant="ghost" className="h-11" onClick={() => setCriando(false)}>Fechar</Button>
       </Panel>
+      )}
+      {aviso && <p role="alert" className="text-sm font-bold text-sit-erro">{aviso}</p>}
 
       {lista.length === 0 ? (
         <EmptyState illustration="receipt" title="Nenhum sorteio ainda" />

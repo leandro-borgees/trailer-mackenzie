@@ -16,6 +16,7 @@ import { semIngredienteParaVender } from "@/lib/insumos/disponibilidade";
 import type { DadosEstoque, ProdutoEstoque } from "@/lib/estoque/tipos";
 import { AppShell } from "@/components/admin/mesaviva/app-shell";
 import { ConfirmarExclusao } from "@/components/admin/mesaviva/confirmar-exclusao";
+import { Chips } from "@/components/admin/estoque/Chips";
 import { Abas, EmptyState, FUNDO_SITUACAO, PageHeader, Panel, SearchBox, Segmented } from "@/components/admin/mesaviva/shared";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/shadcn/dropdown-menu";
 import { Textarea } from "@/components/ui/shadcn/textarea";
@@ -75,8 +76,6 @@ const precisaRepor = (e: ProdutoEstoque | undefined) => !!e?.ativo && !["ok", "i
 
 type FiltroSituacao = "todos" | "disponiveis" | "pausados" | "estoque" | "rascunhos" | "semfoto";
 
-const campoSelect =
-  "h-11 w-full rounded-md border border-admin-input bg-admin-card px-3 text-sm text-admin-foreground outline-none focus-visible:ring-2 focus-visible:ring-admin-ring";
 const rotuloCampo = "mb-1.5 block text-xs font-bold text-admin-muted-foreground";
 // editor de produto: painel lateral largo no computador, tela cheia no celular
 const PAINEL =
@@ -99,7 +98,7 @@ function Selo({ cor, children }: { cor: string; children: ReactNode }) {
 }
 
 // tabela no computador (lg); abaixo disso cada produto vira um cartão com o rótulo de cada campo
-const COLUNAS = "lg:grid lg:grid-cols-[minmax(0,1fr)_6.5rem_10rem_5.5rem_2.75rem] xl:grid-cols-[minmax(0,1fr)_7.5rem_6.5rem_10rem_6rem_2.75rem] lg:items-center lg:gap-3 lg:px-4";
+const COLUNAS = "lg:grid lg:grid-cols-[minmax(0,1fr)_6.5rem_10rem_5.5rem_2.75rem] xl:grid-cols-[minmax(0,1fr)_8rem_12rem_6rem_2.75rem] lg:items-center lg:gap-3 lg:px-4";
 const CELULA = "flex min-w-0 items-center justify-between gap-3 py-1.5 lg:block lg:py-0";
 
 function Rotulo({ children }: { children: string }) {
@@ -516,11 +515,6 @@ export function AdminCardapioView({
             )}
           </span>
         </Principal>
-        {/* entre 1024 e 1279 a coluna some (a lista já é agrupada por categoria) pra sobrar lugar pro nome */}
-        <div className={cn(CELULA, "lg:hidden xl:block")}>
-          <Rotulo>Categoria</Rotulo>
-          <span className="block min-w-0 truncate text-sm text-admin-foreground">{p.categoria?.trim() || "Sem categoria"}</span>
-        </div>
         <div className={CELULA}>
           <Rotulo>Preço</Rotulo>
           <span className="block text-right text-sm font-bold tabular-nums text-admin-foreground lg:text-left">
@@ -531,10 +525,10 @@ export function AdminCardapioView({
               : formatMoney(precoBase(p))}
           </span>
         </div>
-        <div className={CELULA}>
-          <Rotulo>Status</Rotulo>
+        <div className={cn(CELULA, "max-lg:has-[>div:empty]:hidden")}>
+          <span className="lg:hidden"><Rotulo>Status</Rotulo></span>
           <div className="flex min-w-0 flex-wrap items-center justify-end gap-1 lg:justify-start">
-            {p.rascunho ? <Selo cor={FUNDO_SITUACAO.pendente}><ChannelLogo origem="ifood" altura={14} />Rascunho do iFood</Selo> : semIngrediente ? <Selo cor={FUNDO_SITUACAO.erro}>Sem ingrediente</Selo> : <Selo cor={FUNDO_SITUACAO.pronto}>Ativo</Selo>}
+            {p.rascunho ? <Selo cor={FUNDO_SITUACAO.pendente}><ChannelLogo origem="ifood" altura={14} />Rascunho do iFood</Selo> : semIngrediente ? <Selo cor={FUNDO_SITUACAO.erro}>Sem ingrediente</Selo> : null}
             {emPromocao(p) && <Selo cor="bg-destaque-suave text-navy">Em promoção</Selo>}
             {ifood?.vinculados.includes(p.id) && <Selo cor="bg-admin-muted text-admin-muted-foreground"><ChannelLogo origem="ifood" altura={14} />No iFood</Selo>}
             {e?.ativo && (
@@ -621,7 +615,7 @@ export function AdminCardapioView({
                   </DropdownMenuContent>
                 </DropdownMenu>
               )}
-              <Button className="h-11" onClick={abrirCadastro}>
+              <Button variant="aceitar" className="h-11 rounded-full px-5" onClick={abrirCadastro}>
                 <Plus /> Cadastrar produto
               </Button>
             </div>
@@ -654,33 +648,31 @@ export function AdminCardapioView({
           </Panel>
         ) : (
           <>
-            <div ref={filtrosRef} className="flex scroll-mt-24 flex-wrap items-center gap-2.5">
-              <SearchBox placeholder="Buscar produto" value={busca} onChange={setBusca} className="sm:w-full lg:w-auto lg:min-w-56 lg:flex-1" />
-              <select aria-label="Filtrar por categoria" value={filtroCategoria} onChange={(e) => setFiltroCategoria(e.target.value)} className={cn(campoSelect, "w-auto min-w-0 flex-1 font-bold max-sm:px-2 max-sm:text-xs lg:w-56 lg:flex-none")}>
-                <option value="Todas">Todas as categorias</option>
-                {todasCategorias.map((c) => (
-                  <option key={c}>{c}</option>
-                ))}
-                {contagemCategorias.has("Sem categoria") && <option>Sem categoria</option>}
-              </select>
-              <select aria-label="Filtrar por situação" value={situacao} onChange={(e) => setSituacao(e.target.value as FiltroSituacao)} className={cn(campoSelect, "w-auto min-w-0 flex-1 font-bold max-sm:px-2 max-sm:text-xs lg:w-48 lg:flex-none")}>
-                {(
-                  [
-                    { valor: "todos", rotulo: "Todos os status" },
-                    { valor: "disponiveis", rotulo: "Disponíveis" },
-                    { valor: "pausados", rotulo: "Pausados" },
-                    { valor: "estoque", rotulo: "Repor" },
-                    { valor: "rascunhos", rotulo: "Rascunhos" },
-                    { valor: "semfoto", rotulo: "Sem foto" },
-                  ] as { valor: FiltroSituacao; rotulo: string }[]
-                )
-                  .filter((i) => i.valor === "todos" || i.valor === "disponiveis" || i.valor === situacao || contagemSituacao[i.valor] > 0)
-                  .map((i) => (
-                    <option key={i.valor} value={i.valor}>
-                      {i.rotulo} ({contagemSituacao[i.valor]})
-                    </option>
-                  ))}
-              </select>
+            <div ref={filtrosRef} className="flex scroll-mt-24 flex-col gap-2.5">
+              <SearchBox placeholder="Buscar produto" value={busca} onChange={setBusca} className="sm:max-w-[560px]" />
+              <Chips
+                rotulo="Filtrar o cardápio"
+                valor={situacao !== "todos" ? `s:${situacao}` : `c:${filtroCategoria}`}
+                onChange={(v) => {
+                  const resto = v.slice(2);
+                  setFiltroCategoria(v.startsWith("c:") ? resto : "Todas");
+                  setSituacao(v.startsWith("s:") ? (resto as FiltroSituacao) : "todos");
+                }}
+                itens={[
+                  { valor: "c:Todas", rotulo: "Todos" },
+                  ...[...todasCategorias, ...(contagemCategorias.has("Sem categoria") ? ["Sem categoria"] : [])].map((c) => ({ valor: `c:${c}`, rotulo: c })),
+                  ...(
+                    [
+                      { valor: "pausados", rotulo: "Pausados" },
+                      { valor: "estoque", rotulo: "Repor" },
+                      { valor: "rascunhos", rotulo: "Rascunhos" },
+                      { valor: "semfoto", rotulo: "Sem foto" },
+                    ] as { valor: FiltroSituacao; rotulo: string }[]
+                  )
+                    .filter((i) => i.valor === situacao || contagemSituacao[i.valor] > 0)
+                    .map((i) => ({ valor: `s:${i.valor}`, rotulo: i.rotulo, contador: contagemSituacao[i.valor] })),
+                ]}
+              />
             </div>
 
             <Panel className="max-lg:border-0 max-lg:bg-transparent max-lg:shadow-none lg:p-4">
@@ -691,7 +683,6 @@ export function AdminCardapioView({
                 <>
                   <div aria-hidden className={cn("hidden rounded-t-lg bg-admin-muted py-3 text-xs font-bold uppercase tracking-wide text-admin-muted-foreground", COLUNAS)}>
                     <span>Produto</span>
-                    <span className="lg:hidden xl:inline">Categoria</span>
                     <span>Preço</span>
                     <span>Status</span>
                     <span>Disponível</span>

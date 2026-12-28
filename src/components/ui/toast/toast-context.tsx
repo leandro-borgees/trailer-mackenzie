@@ -9,10 +9,16 @@ interface ToastAtivo {
   texto: string;
   tipo: "sucesso" | "erro";
   saindo?: boolean;
+  acao?: AcaoDoAviso;
+}
+
+interface AcaoDoAviso {
+  rotulo: string;
+  aoClicar: () => void;
 }
 
 interface ToastContextValue {
-  mostrarToast: (texto: string, tipo?: "sucesso" | "erro") => void;
+  mostrarToast: (texto: string, tipo?: "sucesso" | "erro", acao?: AcaoDoAviso) => void;
 }
 
 const ToastContext = createContext<ToastContextValue | null>(null);
@@ -23,13 +29,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const [toast, setToast] = useState<ToastAtivo | null>(null);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
-  const mostrarToast = useCallback((texto: string, tipo: "sucesso" | "erro" = "sucesso") => {
+  const mostrarToast = useCallback((texto: string, tipo: "sucesso" | "erro" = "sucesso", acao?: AcaoDoAviso) => {
     clearTimeout(timeoutRef.current);
-    setToast({ id: Date.now(), texto, tipo });
+    setToast({ id: Date.now(), texto, tipo, acao });
     timeoutRef.current = setTimeout(() => {
       setToast((t) => t && { ...t, saindo: true });
       timeoutRef.current = setTimeout(() => setToast(null), 220);
-    }, DURACAO_MS);
+    }, acao ? DURACAO_MS * 2.5 : DURACAO_MS);
   }, []);
 
   return (
@@ -55,6 +61,19 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               </span>
             )}
             {toast.texto}
+            {toast.acao && (
+              <button
+                type="button"
+                className="-my-2 ml-1 min-h-11 px-2 font-extrabold text-mostarda underline underline-offset-2"
+                onClick={() => {
+                  toast.acao!.aoClicar();
+                  clearTimeout(timeoutRef.current);
+                  setToast(null);
+                }}
+              >
+                {toast.acao.rotulo}
+              </button>
+            )}
           </div>
         </div>
       )}

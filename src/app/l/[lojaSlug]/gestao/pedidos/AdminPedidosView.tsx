@@ -377,7 +377,8 @@ export function AdminPedidosView({
     const meio = preparos.length >> 1;
     return {
       pedidos: doDia.length,
-      vendas: doDia.reduce((s, p) => s + p.valor_total, 0),
+      // o que ainda vai ser pago na entrega só vira venda no recebimento
+      vendas: doDia.filter((p) => !p.recebimento_pendente).reduce((s, p) => s + p.valor_total, 0),
       preparo: preparos.length ? Math.round(preparos.length % 2 ? preparos[meio] : (preparos[meio - 1] + preparos[meio]) / 2) : null,
     };
   }, [pedidos, agora]);

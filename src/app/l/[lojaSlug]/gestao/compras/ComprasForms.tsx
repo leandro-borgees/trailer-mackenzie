@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { Plus } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
 import { Button } from "@/components/ui/shadcn/button";
 import { Bloco, Linha, Vazio, listaCls } from "@/components/admin/visoes/blocos";
 import { Campo, campo, useGravar } from "@/components/admin/visoes/forms";
@@ -33,6 +35,8 @@ export function Compras({ lojaId, demo, itens, fornecedores, compras, hoje }: { 
   const [atualizarCusto, setAtualizarCusto] = useState(true);
   const [lancar, setLancar] = useState<"nao" | "pagar" | "pago">("pagar");
   const [vencimento, setVencimento] = useState(hoje);
+  const [aberto, setAberto] = useState(false);
+  const [entrando, setEntrando] = useState<Compra | null>(null);
   const porId = new Map(itens.map((i) => [i.id, i]));
   const nomeFornecedor = (f: string | null) => fornecedores.find((x) => x.id === f)?.nome ?? "Sem fornecedor";
   const mudar = (n: number, parte: Partial<typeof vazio>) => setLinhas((v) => v.map((l, i) => (i === n ? { ...l, ...parte } : l)));
@@ -42,6 +46,11 @@ export function Compras({ lojaId, demo, itens, fornecedores, compras, hoje }: { 
     setFornecedor("");
     setReferencia("");
     setLinhas([vazio]);
+  }
+
+  function fechar() {
+    limpar();
+    setAberto(false);
   }
 
   async function salvar(e: React.FormEvent) {
@@ -65,7 +74,7 @@ export function Compras({ lojaId, demo, itens, fornecedores, compras, hoje }: { 
         });
       await salvarCompra(lojaId, id, { fornecedor_id: fornecedor || null, data, referencia, itens: corpo });
     };
-    if (await gravar(enviar, "Rascunho salvo. Confira e dê a entrada na lista abaixo.")) limpar();
+    if (await gravar(enviar, "Rascunho salvo. Confira e dê a entrada na lista abaixo.")) fechar();
   }
 
   function editar(c: Compra) {
@@ -74,12 +83,19 @@ export function Compras({ lojaId, demo, itens, fornecedores, compras, hoje }: { 
     setData(c.data);
     setReferencia(c.referencia ?? "");
     setLinhas(c.itens.map((i) => ({ item: i.ingrediente_id ?? i.produto_id ?? "", quantidade: String(i.quantidade).replace(".", ","), unidade: i.unidade, custo: i.custo_total === null ? "" : String(i.custo_total).replace(".", ",") })));
+    setAberto(true);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   return (
     <div className="space-y-6">
       {mensagem}
+      {!aberto && (
+        <Button variant="aceitar" className="h-11 rounded-full px-5" onClick={() => setAberto(true)}>
+          <Plus /> Nova compra
+        </Button>
+      )}
+      {aberto && (
       <Bloco titulo="Registrar compra" detalhe="Salvar cria um rascunho. O estoque só muda quando você der a entrada.">
         {itens.length === 0 ? (
           <Vazio>Cadastre ingredientes (ou ligue o controle de estoque de um produto) antes de registrar compras.</Vazio>
@@ -122,28 +138,13 @@ export function Compras({ lojaId, demo, itens, fornecedores, compras, hoje }: { 
             <div className="flex flex-wrap gap-3">
               <Button type="button" variant="outline" className="h-11" onClick={() => setLinhas((v) => [...v, vazio])}>Adicionar item</Button>
               <Button type="submit" className="h-11" disabled={ocupado}>Salvar rascunho</Button>
-              <Button type="button" variant="ghost" className="h-11" onClick={limpar}>Limpar</Button>
+              <Button type="button" variant="ghost" className="h-11" onClick={fechar}>Cancelar</Button>
             </div>
           </form>
         )}
       </Bloco>
+      )}
       <Bloco titulo="Compras" detalhe="As 100 mais recentes.">
-        <div className="mb-3 grid gap-3 rounded-lg border border-admin-border p-3 md:grid-cols-3">
-          <label className="flex min-h-11 items-center gap-2 text-sm font-bold">
-            <input type="checkbox" className="size-5 accent-(--mv-acao)" checked={atualizarCusto} onChange={(e) => setAtualizarCusto(e.target.checked)} />
-            Atualizar o custo do ingrediente na entrada
-          </label>
-          <Campo rotulo="No financeiro">
-            <select className={campo} value={lancar} onChange={(e) => setLancar(e.target.value as typeof lancar)}>
-              <option value="pagar">Lançar como conta a pagar</option>
-              <option value="pago">Lançar como já paga</option>
-              <option value="nao">Não lançar</option>
-            </select>
-          </Campo>
-          {lancar !== "nao" && (
-            <Campo rotulo={lancar === "pago" ? "Data do pagamento" : "Vencimento"}><input type="date" className={campo} value={vencimento} onChange={(e) => setVencimento(e.target.value)} /></Campo>
-          )}
-        </div>
         {compras.length === 0 ? (
           <Vazio>Nenhuma compra registrada.</Vazio>
         ) : (
@@ -159,7 +160,7 @@ export function Compras({ lojaId, demo, itens, fornecedores, compras, hoje }: { 
                 <span className="font-bold tabular-nums">{c.itens.some((i) => i.custo_total !== null) ? formatMoney(total(c)) : "valor não informado"}</span>
                 {c.status === "rascunho" ? (
                   <span className="flex gap-2">
-                    <Button className="h-11" disabled={ocupado} onClick={() => gravar(() => receberCompra(c.id, atualizarCusto, lancar === "nao" ? null : vencimento, lancar === "pago"), "Entrada feita: saldo atualizado.")}>Dar entrada</Button>
+                    <Button className="h-11" disabled={ocupado} onClick={() => setEntrando(c)}>Dar entrada</Button>
                     <Button variant="outline" className="h-11" onClick={() => editar(c)}>Editar</Button>
                     <Button variant="ghost" className="h-11" disabled={ocupado} onClick={() => window.confirm("Cancelar este rascunho?") && gravar(() => cancelarCompra(c.id), "Rascunho cancelado.")}>Cancelar</Button>
                   </span>
@@ -171,6 +172,44 @@ export function Compras({ lojaId, demo, itens, fornecedores, compras, hoje }: { 
           </ul>
         )}
       </Bloco>
+      <Dialog open={!!entrando} onOpenChange={(v) => !v && setEntrando(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Dar entrada</DialogTitle>
+            <DialogDescription>{entrando && `${nomeFornecedor(entrando.fornecedor_id)} · ${dataBr(entrando.data)}`}</DialogDescription>
+          </DialogHeader>
+        <div className="grid gap-3">
+            <label className="flex min-h-11 items-center gap-2 text-sm font-bold">
+              <input type="checkbox" className="size-5 accent-(--mv-acao)" checked={atualizarCusto} onChange={(e) => setAtualizarCusto(e.target.checked)} />
+              Atualizar o custo do ingrediente na entrada
+            </label>
+            <Campo rotulo="No financeiro">
+              <select className={campo} value={lancar} onChange={(e) => setLancar(e.target.value as typeof lancar)}>
+                <option value="pagar">Lançar como conta a pagar</option>
+                <option value="pago">Lançar como já paga</option>
+                <option value="nao">Não lançar</option>
+              </select>
+            </Campo>
+            {lancar !== "nao" && (
+              <Campo rotulo={lancar === "pago" ? "Data do pagamento" : "Vencimento"}><input type="date" className={campo} value={vencimento} onChange={(e) => setVencimento(e.target.value)} /></Campo>
+            )}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" className="h-11" onClick={() => setEntrando(null)}>Voltar</Button>
+            <Button
+              variant="aceitar"
+              className="h-11"
+              disabled={ocupado}
+              onClick={async () => {
+                await gravar(() => receberCompra(entrando!.id, atualizarCusto, lancar === "nao" ? null : vencimento, lancar === "pago"), "Entrada feita: saldo atualizado.");
+                setEntrando(null);
+              }}
+            >
+              Dar entrada
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
@@ -179,22 +218,35 @@ export function Fornecedores({ lojaId, demo, fornecedores }: { lojaId: string; d
   const { gravar, ocupado, mensagem } = useGravar(demo);
   const vazio = { id: undefined as string | undefined, nome: "", contato: "", prazo: "", ativo: true };
   const [f, setF] = useState(vazio);
+  const [aberto, setAberto] = useState(false);
+  const fechar = () => {
+    setF(vazio);
+    setAberto(false);
+  };
   async function salvar(e: React.FormEvent) {
     e.preventDefault();
     const prazo = f.prazo.trim() ? Math.round(numero(f.prazo)) : null;
-    if (await gravar(() => salvarFornecedor(lojaId, { id: f.id, nome: f.nome.trim(), contato: f.contato.trim() || null, prazo_dias: prazo, ativo: f.ativo }), "Fornecedor salvo.")) setF(vazio);
+    if (await gravar(() => salvarFornecedor(lojaId, { id: f.id, nome: f.nome.trim(), contato: f.contato.trim() || null, prazo_dias: prazo, ativo: f.ativo }), "Fornecedor salvo.")) fechar();
   }
   return (
     <div className="space-y-6">
       {mensagem}
+      {!aberto && (
+        <Button variant="aceitar" className="h-11 rounded-full px-5" onClick={() => setAberto(true)}>
+          <Plus /> Novo fornecedor
+        </Button>
+      )}
+      {aberto && (
       <Bloco titulo={f.id ? "Editar fornecedor" : "Novo fornecedor"}>
-        <form onSubmit={salvar} className="grid items-end gap-4 md:grid-cols-[2fr_2fr_1fr_auto]">
+        <form onSubmit={salvar} className="grid items-end gap-4 md:grid-cols-[2fr_2fr_1fr_auto_auto]">
           <Campo rotulo="Nome"><input required maxLength={120} className={campo} value={f.nome} onChange={(e) => setF({ ...f, nome: e.target.value })} /></Campo>
           <Campo rotulo="Contato"><input maxLength={120} className={campo} value={f.contato} onChange={(e) => setF({ ...f, contato: e.target.value })} /></Campo>
           <Campo rotulo="Prazo de entrega (dias)"><input type="number" min={0} max={365} className={campo} value={f.prazo} onChange={(e) => setF({ ...f, prazo: e.target.value })} /></Campo>
           <Button type="submit" className="h-11" disabled={ocupado}>Salvar</Button>
+          <Button type="button" variant="ghost" className="h-11" onClick={fechar}>Cancelar</Button>
         </form>
       </Bloco>
+      )}
       <Bloco titulo="Fornecedores">
         {fornecedores.length === 0 ? (
           <Vazio>Nenhum fornecedor cadastrado.</Vazio>
@@ -207,7 +259,7 @@ export function Fornecedores({ lojaId, demo, fornecedores }: { lojaId: string; d
                 detalhe={[x.contato, x.prazo_dias === null ? "prazo não informado" : `entrega em ${x.prazo_dias} dias`].filter(Boolean).join(" · ")}
                 fim={
                   <span className="flex gap-2">
-                    <Button variant="outline" className="h-11" onClick={() => setF({ id: x.id, nome: x.nome, contato: x.contato ?? "", prazo: x.prazo_dias?.toString() ?? "", ativo: x.ativo })}>Editar</Button>
+                    <Button variant="outline" className="h-11" onClick={() => { setF({ id: x.id, nome: x.nome, contato: x.contato ?? "", prazo: x.prazo_dias?.toString() ?? "", ativo: x.ativo }); setAberto(true); }}>Editar</Button>
                     <Button variant="ghost" className="h-11" disabled={ocupado} onClick={() => gravar(() => salvarFornecedor(lojaId, { ...x, ativo: !x.ativo }), x.ativo ? "Fornecedor desativado." : "Fornecedor reativado.")}>{x.ativo ? "Desativar" : "Reativar"}</Button>
                   </span>
                 }
