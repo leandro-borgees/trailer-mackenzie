@@ -8,6 +8,7 @@ import {
   Calculator,
   ChefHat,
   Coins,
+  Heart,
   House,
   ShoppingCart,
   Wallet,
@@ -15,7 +16,9 @@ import {
   Plug,
   ReceiptText,
   Settings,
+  Star,
   Tag,
+  Target,
   Users,
   Utensils,
   type LucideIcon,
@@ -59,7 +62,7 @@ export function gruposNav(lojaSlug: string): AdminNavGroup[] {
     {
       label: "Operação",
       items: [
-        um("", "Visão geral", House, { exact: true, atalho: "i" }),
+        um("", "Início", House, { exact: true, atalho: "i" }),
         um("/pedidos", "Pedidos", ReceiptText, {
           atalho: "p",
           abas: [
@@ -94,9 +97,37 @@ export function gruposNav(lojaSlug: string): AdminNavGroup[] {
       ],
     },
     {
-      label: "Gestão",
+      label: "Clientes",
       items: [
-        um("/financas", "Financeiro", Coins, {
+        um("/clientes", "Clientes", Users, {
+          abas: [
+            { href: `${base}/clientes`, label: "Lista", titulo: "Clientes", exact: true },
+            { href: `${base}/clientes/segmentos`, label: "Segmentos e perfil", titulo: "Segmentos de clientes" },
+          ],
+        }),
+        um("/marketing/fidelidade", "Fidelidade", Heart),
+      ],
+    },
+    {
+      label: "Marketing",
+      items: [
+        um("/promocoes", "Promoções", Tag),
+        um("/marketing", "Campanhas", Megaphone, {
+          abas: [
+            { href: `${base}/marketing`, label: "Campanhas", titulo: "Campanhas", exact: true },
+            { href: `${base}/marketing/conteudo`, label: "Criar post", titulo: "Criar post para redes sociais" },
+            { href: `${base}/marketing/sorteios`, label: "Sorteios", titulo: "Sorteios" },
+          ],
+        }),
+        // ponytail: só a loja de teste até a Meta aprovar (mesmo padrão de ADS_LOJAS)
+        ...(lojaSlug === "loja-teste" ? [um("/anuncios", "Anúncios", Target)] : []),
+        um("/marketing/avaliacoes", "Avaliações", Star),
+      ],
+    },
+    {
+      label: "Financeiro",
+      items: [
+        um("/financas", "Finanças", Coins, {
           abas: [
             { href: `${base}/financas`, label: "Vendas e repasses", titulo: "Financeiro por canal", exact: true },
             { href: `${base}/financas/contas`, label: "Contas e despesas", titulo: "Contas a pagar e receber" },
@@ -116,25 +147,12 @@ export function gruposNav(lojaSlug: string): AdminNavGroup[] {
             { href: `${base}/relatorios/margem`, label: "Margem", titulo: "Margem por canal, produto e região" },
           ],
         }),
-        um("/clientes", "Clientes", Users, {
-          abas: [
-            { href: `${base}/clientes`, label: "Lista", titulo: "Clientes", exact: true },
-            { href: `${base}/clientes/segmentos`, label: "Segmentos e perfil", titulo: "Segmentos de clientes" },
-          ],
-        }),
-        um("/promocoes", "Promoções", Tag),
-        um("/marketing", "Marketing", Megaphone, {
-          abas: [
-            { href: `${base}/marketing`, label: "Campanhas", titulo: "Campanhas", exact: true },
-            { href: `${base}/marketing/conteudo`, label: "Criar post", titulo: "Criar post para redes sociais" },
-            { href: `${base}/marketing/sorteios`, label: "Sorteios", titulo: "Sorteios" },
-            { href: `${base}/marketing/avaliacoes`, label: "Avaliações", titulo: "Avaliações dos clientes" },
-            { href: `${base}/marketing/fidelidade`, label: "Fidelidade", titulo: "Fidelidade e cupons" },
-            // ponytail: só a loja de teste até a Meta aprovar (mesmo padrão de ADS_LOJAS)
-            ...(lojaSlug === "loja-teste" ? [{ href: `${base}/anuncios`, label: "Anúncios", titulo: "Anúncios no Facebook e Instagram" }] : []),
-          ],
-        }),
-        um("/integracoes", "Integrações", Plug, {
+      ],
+    },
+    {
+      label: "Configurações",
+      items: [
+        um("/integracoes", "Canais de venda", Plug, {
           abas: [
             { href: `${base}/integracoes`, label: "Conexões", titulo: "Canais de venda", exact: true },
             { href: `${base}/integracoes/saude`, label: "Saúde dos canais", titulo: "Saúde dos canais" },

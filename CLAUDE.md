@@ -862,3 +862,4 @@ Supabase: "Anonymous sign-ins" (pedido sem conta ativo) e bloqueio de senha vaza
 
 ## Redesenho pelos mockups de 28/12/2026
 Mapa das 59 telas, tokens, lotes e conflitos abertos: `docs/redesign/2026-12-28-mapa-telas.md`. O login do lojista é `/entrar` (vale sobre `/mesaviva/entrar`, que só redireciona). Lote P0-A feito: vínculos sem conta dentro do painel, 404 no painel, busca sem "fechar a loja", credenciais do pagamento fechadas.
+Lote P0-B (parte 1): cores dos mockups (creme #FFF8EC, tinta #2B1A12, mostarda #F2A007, linha #F0DFC6); menu do painel em 6 grupos; barra do celular DO PAINEL com nomes (Início, Pedidos, Cardápio, Marketing, Mais) a pedido do dono, o cardápio do cliente segue só com ícones; "Mais" com busca.

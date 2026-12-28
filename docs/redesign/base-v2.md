@@ -67,3 +67,7 @@ Atualização no mesmo dia: o dono autorizou o download; `99logos.zip` (5 KB, ba
 - Folhas do cliente: usar `components/app/Folha.tsx` (entra e sai animada). Abas: `useIndicador` + classes `mv-ind`.
 - Carregando: `Esqueleto` / `mv-brilho`. Botão enviando: `aria-busy`. Não repetir nome de `@keyframes`.
 - Menu do celular (vale sobre o descrito antes): barra escura flutuante e reta, só ícones, bolinha mostarda que desliza por dentro dela. O dono recusou recorte na barra e aba levantada.
+
+## 28/12/2026 (vale sobre o que está acima)
+
+Creme #FFF8EC, tinta #2B1A12, mostarda #F2A007, linha #F0DFC6. No painel, a barra inferior do celular tem ícone e nome; o cardápio do cliente segue só com ícones.

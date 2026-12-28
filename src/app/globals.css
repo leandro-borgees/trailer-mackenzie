@@ -28,11 +28,11 @@ html, body {
    variável CSS num elemento pai, sem precisar tocar em nenhum componente. */
 @theme {
   /* Base TeiFood (creme e café). A cor de cada loja chega em --color-loja (lib/loja/cores.ts). */
-  --color-dark: #2b1a11;
+  --color-dark: #2b1a12;
   --color-ink-soft: #6b5446;
-  --color-bg: #faf6ef;
+  --color-bg: #fff8ec;
   --color-card: #ffffff;
-  --color-line: #e8dcc8;
+  --color-line: #f0dfc6;
   --color-bege: #f6efe3;
 
   /* Cores de status (badges de pedido, mensagens) — fixas, não fazem parte
@@ -343,7 +343,7 @@ dialog.mv-janela[open] { animation: mv-entra var(--mv-dur-modal) var(--mv-ease-e
 /* Landing na paleta café: a letra do logo (Poppins) e texto escuro sobre mostarda. */
 .admin-theme.tema-cafe { font-family: var(--font-marca), sans-serif; }
 .tema-cafe :is(h1, h2) { letter-spacing: -0.025em; }
-.tema-cafe .mv-navy [data-cta], .tema-cafe .mv-navy :focus-visible { outline-color: #e0a526 !important; }
+.tema-cafe .mv-navy [data-cta], .tema-cafe .mv-navy :focus-visible { outline-color: #f2a007 !important; }
 .tema-cafe :is([data-cta], .vt-carimbo) { color: var(--mv-texto); }
 
 /* Mapa de exemplo da landing: tons puxados para a paleta café e os três pinos. */
@@ -397,6 +397,10 @@ dialog.mv-janela[open] { animation: mv-entra var(--mv-dur-modal) var(--mv-ease-e
 .mv-menu-item[data-ativo] .mv-menu-selo { background: var(--mv-barra); color: #fff; border-color: var(--color-mostarda); }
 .mv-menu-selo { border-color: var(--mv-barra); background: var(--color-mostarda); color: #2a1a10; }
 @keyframes mv-pula { 0% { transform: scale(0.7); } 60% { transform: scale(1.18); } 100% { transform: scale(1); } }
+/* painel: ícone com nome; a marca vira um retângulo arredondado atrás dos dois */
+.mv-menu-rotulos .mv-barra-bola > span { width: calc(100% - 6px); height: 3.25rem; border-radius: 1rem; }
+.mv-menu-rotulos .mv-menu-item::after { display: none; }
+.mv-menu-rotulos .mv-menu-item:not([data-ativo]) { color: rgba(255, 255, 255, 0.78); }
 .mv-pula { animation: mv-pula 360ms var(--mv-ease-entra); }
 
 @keyframes mv-cartao { from { opacity: 0; transform: translateY(16px) scale(0.97); } }

@@ -361,6 +361,7 @@ export function AppShell({
   children: React.ReactNode;
 }) {
   const [mais, setMais] = useState(false);
+  const [filtroMais, setFiltroMais] = useState("");
   const [busca, setBusca] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
@@ -443,9 +444,23 @@ export function AppShell({
     return lista;
   }, [grupos, aberto, onToggleAberto, sair, router]);
 
-  // Início, Pedidos, Caixa, Cardápio
-  const barra = ["Visão geral", "Pedidos", "Caixa", "Cardápio"].map((l) => todos.find((i) => i.label === l)!);
-  const naBarra = barra.some((a) => a.href === rota?.item.href);
+  // Início, Pedidos, Cardápio, Marketing: a aba de Marketing fica acesa em qualquer tela do grupo
+  const barra = [["Início", "Início"], ["Pedidos", "Pedidos"], ["Cardápio", "Cardápio"], ["Campanhas", "Marketing"]].map(([label, rotulo]) => ({ ...todos.find((i) => i.label === label)!, rotulo }));
+  const ativaNaBarra = rota?.grupo.label === "Marketing" ? 3 : barra.findIndex((a) => a.href === rota?.item.href);
+  const naBarra = ativaNaBarra >= 0;
+
+  // "Mais": as áreas agrupadas; digitando, acha também as telas de dentro de cada área
+  const termo = normalizar(filtroMais.trim());
+  const gruposMais = grupos
+    .map((g) => ({
+      label: g.label,
+      destinos: g.items.flatMap((item) =>
+        (termo ? (item.abas?.filter((a) => !a.emBreve) ?? [{ href: item.href, titulo: item.label, exact: item.exact }]) : [{ href: item.href, titulo: item.label, exact: item.exact }])
+          .filter((d) => !termo || normalizar(`${d.titulo} ${item.label} ${g.label}`).includes(termo))
+          .map((d) => ({ ...d, icon: item.icon, ativo: termo ? abaAtiva(d, pathname) : item.href === rota?.item.href })),
+      ),
+    }))
+    .filter((g) => g.destinos.length > 0);
 
   return (
     <div className="admin-theme min-h-screen bg-admin-background text-admin-foreground">
@@ -560,12 +575,12 @@ export function AppShell({
 
       <nav
         aria-label="Navegação rápida"
-        className="mv-menu-inferior pointer-events-none fixed inset-x-0 bottom-0 z-30 px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:hidden"
+        className="mv-menu-inferior mv-menu-rotulos pointer-events-none fixed inset-x-0 bottom-0 z-30 px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:hidden"
       >
         <div className="pointer-events-auto relative mx-auto grid max-w-[520px] grid-cols-5">
-        <MenuBarra menu="painel" total={5} ativa={naBarra ? barra.findIndex((a) => a.href === rota?.item.href) : 4} />
+        <MenuBarra menu="painel" total={5} ativa={naBarra ? ativaNaBarra : 4} />
         {barra.map((item, i) => {
-          const ativo = item.href === rota?.item.href;
+          const ativo = i === ativaNaBarra;
           const Icon = item.icon;
           return (
             <Link
@@ -573,12 +588,12 @@ export function AppShell({
               href={item.href}
               aria-current={ativo ? "page" : undefined}
               onClick={() => !ativo && vibrar(8)}
-              transitionTypes={tipoDaTroca(barra.findIndex((a) => a.href === rota?.item.href), i)}
-              aria-label={item.label === "Visão geral" ? "Início" : item.label}
+              transitionTypes={tipoDaTroca(ativaNaBarra, i)}
               data-ativo={ativo || undefined}
-              className="mv-menu-item relative flex h-16 items-center justify-center"
+              className="mv-menu-item relative flex h-16 flex-col items-center justify-center gap-0.5 text-xs font-bold no-underline"
             >
               <Icon className="size-6" strokeWidth={ativo ? 2.3 : 1.8} />
+              {item.rotulo}
               {item.label === "Pedidos" && <ContadorFila n={gestao?.naFila ?? 0} className="absolute top-2 left-[calc(50%+8px)]" />}
             </Link>
           );
@@ -586,40 +601,40 @@ export function AppShell({
         <button
           type="button"
           onClick={() => setMais(true)}
-          aria-label="Mais"
           data-ativo={!naBarra || undefined}
-          className="mv-menu-item relative flex h-16 items-center justify-center"
+          className="mv-menu-item relative flex h-16 flex-col items-center justify-center gap-0.5 text-xs font-bold"
         >
           <LayoutGrid className="size-6" strokeWidth={!naBarra ? 2.3 : 1.8} />
+          Mais
         </button>
         </div>
       </nav>
 
-      <Dialog open={mais} onOpenChange={setMais}>
+      <Dialog open={mais} onOpenChange={(v) => { setMais(v); if (!v) setFiltroMais(""); }}>
         <DialogContent className="max-h-[88dvh] gap-4 overflow-y-auto p-4 md:hidden">
-          <DialogTitle>Todas as áreas</DialogTitle>
-          {grupos.map((g) => (
+          <DialogTitle>Menu</DialogTitle>
+          <input
+            type="search"
+            value={filtroMais}
+            onChange={(e) => setFiltroMais(e.target.value)}
+            placeholder="Buscar no menu: cupom, impressora, frete…"
+            aria-label="Buscar no menu"
+            className="h-12 shrink-0 rounded-full border border-admin-border bg-admin-card px-4 text-base outline-none focus-visible:ring-2 focus-visible:ring-admin-ring"
+          />
+          {gruposMais.length === 0 && <p className="py-4 text-center text-sm text-admin-muted-foreground">Nada com esse nome.</p>}
+          {gruposMais.map((g) => (
             <div key={g.label}>
               <p className="mb-1 text-xs font-semibold text-admin-muted-foreground">{g.label}</p>
-              <div className="divide-y divide-admin-border rounded-xl border border-admin-border">
-                {g.items.flatMap((item) =>
-                  (item.abas?.filter((a) => !a.oculta) ?? [{ href: item.href, titulo: item.label, exact: item.exact, emBreve: false }]).map((destino) => {
-                    const Icon = item.icon;
-                    const ativo = abaAtiva(destino, pathname);
-                    const classe = cn("flex min-h-12 items-center gap-3 px-3 text-sm font-bold", ativo && "bg-acao-suave");
-                    return destino.emBreve ? (
-                      <div key={destino.href} className={cn(classe, "opacity-50")} aria-disabled="true">
-                        <Icon className="size-5" />
-                        {destino.titulo} (em breve)
-                      </div>
-                    ) : (
-                      <Link key={destino.href} href={destino.href} onClick={() => setMais(false)} className={classe}>
-                        <Icon className="size-5" />
-                        {destino.titulo}
-                      </Link>
-                    );
-                  }),
-                )}
+              <div className="divide-y divide-admin-border rounded-2xl border border-admin-border">
+                {g.destinos.map((d) => {
+                  const Icon = d.icon;
+                  return (
+                    <Link key={d.href} href={d.href} aria-current={d.ativo ? "page" : undefined} onClick={() => setMais(false)} className={cn("flex min-h-12 items-center gap-3 px-3 text-sm font-bold", d.ativo && "bg-acao-suave")}>
+                      <Icon className="size-5" />
+                      {d.titulo}
+                    </Link>
+                  );
+                })}
               </div>
             </div>
           ))}

@@ -142,7 +142,7 @@ export function AdminDashboardView({
           cabecalho: (
             <div className="min-w-0 flex-1">
               <PageHeader
-                title="Visão geral"
+                title="Início"
                 description={<span suppressHydrationWarning>{dataPorExtenso()}</span>}
                 action={<LinkDoCardapio lojaSlug={lojaSlug} />}
               />

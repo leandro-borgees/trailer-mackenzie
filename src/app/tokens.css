@@ -3,16 +3,16 @@
    docs/redesign/base-v2.md. Cor é semântica: não usar como decoração. */
 
 :root {
-  --mv-fundo: #faf6ef;
+  --mv-fundo: #fff8ec;
   --mv-palco: #efe2cf; /* fundo do site de venda: a mesma cor das ilustrações 3D */
   --mv-palco-2: #e6d4b8;
   --mv-coluna: #f6efe3; /* fundo de coluna do quadro e de blocos neutros */
   --mv-superficie: #ffffff;
   --mv-superficie-2: #f6efe3;
-  --mv-borda: #e8dcc8;
+  --mv-borda: #f0dfc6;
   --mv-borda-forte: #cdbb9e;
   --mv-borda-campo: #8c7565; /* 3:1 sobre branco */
-  --mv-texto: #2b1a11;
+  --mv-texto: #2b1a12;
   --mv-titulo: #1c100a;
   --mv-texto-2: #6b5446;
   --mv-navy: #4a2c1d;
@@ -22,17 +22,17 @@
   --mv-acao-press: #35200f;
   --mv-acao-suave: #f6ebd6; /* selecionado claro, hovers */
   --mv-foco: #8a5e0a;
-  --mv-grafite: #2b1a11;
+  --mv-grafite: #2b1a12;
   /* mostarda é marca: fundo, linha e detalhe, sempre com texto café (branco não passa
      em contraste); o sólido, para texto branco, é o café */
-  --mv-destaque: #e0a526;
+  --mv-destaque: #f2a007;
   --mv-destaque-solido: #4a2c1d;
   --mv-destaque-suave: #fbefd0;
   --mv-creme: #efe2cf; /* apoio raro */
 
   /* ações por função */
-  --mv-aceitar: #e0a526;
-  --mv-aceitar-2: #e0a526;
+  --mv-aceitar: #f2a007;
+  --mv-aceitar-2: #f2a007;
   --mv-recusar: #b42318;
   --mv-recusar-borda: #cdbb9e;
   --mv-pronto: #ffffff;
@@ -48,7 +48,7 @@
   --mv-grad-lateral: linear-gradient(158deg, #ffffff, #ffffff);
   --mv-grad-ativo: linear-gradient(100deg, #4a2c1d, #4a2c1d);
   --mv-grad-primario: linear-gradient(120deg, #4a2c1d, #4a2c1d);
-  --mv-grad-aceitar: linear-gradient(120deg, #e0a526, #e0a526);
+  --mv-grad-aceitar: linear-gradient(180deg, #ffb92e, #f2a007);
 
   --mv-sucesso: #245b42;
   --mv-sucesso-suave: #e6f2e9;
@@ -195,7 +195,7 @@ body:has(.tema-cliente) [role="status"].fixed {
 /* Landing: os mesmos tons do sistema com o fundo creme cheio. Os --color-* precisam ser
    redeclarados aqui porque o @theme os resolve na raiz da página. */
 @theme {
-  --color-mostarda: #e0a526;
+  --color-mostarda: #f2a007;
   /* landing: uma cor por função, sempre com nome ou ícone junto */
 
   --color-salvia: #e4f1e7;
@@ -224,10 +224,10 @@ body:has(.tema-cliente) [role="status"].fixed {
   --mv-acao-hover: #5e3a28;
   --mv-acao-suave: #f4ead9;
   --mv-foco: #4a2c1d;
-  --mv-destaque: #e0a526;
+  --mv-destaque: #f2a007;
   --mv-destaque-solido: #4a2c1d;
-  --mv-aceitar: #e0a526;
-  --mv-grad-aceitar: linear-gradient(#e0a526, #e0a526);
+  --mv-aceitar: #f2a007;
+  --mv-grad-aceitar: linear-gradient(#f2a007, #f2a007);
   /* conversa de exemplo da landing: as cores do WhatsApp */
   --mv-zap-topo: #075e54;
   --mv-zap-fundo: #ece5dd;
