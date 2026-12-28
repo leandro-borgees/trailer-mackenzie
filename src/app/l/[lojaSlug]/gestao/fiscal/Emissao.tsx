@@ -225,8 +225,12 @@ export function DadosDosProdutos({ lojaId, produtos, padrao }: { lojaId: string;
 
   return (
     <Panel>
-      <PanelHeader title="Impostos dos produtos" />
-      <div className="space-y-4 p-4">
+      <details>
+      <summary className="flex min-h-14 cursor-pointer flex-wrap items-center gap-x-3 px-4 text-base font-extrabold text-titulo">
+        Impostos dos produtos
+        {semNcm > 0 && <span className="text-xs font-bold text-sit-preparo">{semNcm} sem NCM</span>}
+      </summary>
+      <div className="space-y-4 border-t border-admin-border p-4">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           {CAMPOS_PADRAO.map(([chave, rotulo, max]) => (
             <div key={chave}>
@@ -275,6 +279,7 @@ export function DadosDosProdutos({ lojaId, produtos, padrao }: { lojaId: string;
           ))}
         </ul>
       </div>
+      </details>
     </Panel>
   );
 }
@@ -290,6 +295,7 @@ const rotuloNota: Record<NotaFiscal["status"], string> = {
 export function NotasDosPedidos({ pedidos, emissor }: { pedidos: PedidoAdmin[]; emissor: Emissor }) {
   const [cpf, setCpf] = useState<Record<string, string>>({});
   const [cancelando, setCancelando] = useState<string | null>(null);
+  const [emitindo, setEmitindo] = useState<string | null>(null);
   const [motivo, setMotivo] = useState("");
   const [agora] = useState(() => new Date());
   const { estado, ocupado, acao, imprimirCupom } = emissor;
@@ -322,14 +328,23 @@ export function NotasDosPedidos({ pedidos, emissor }: { pedidos: PedidoAdmin[]; 
               {cancelado && nota?.status === "autorizada" && <p className="text-xs font-bold">Pedido cancelado com nota válida: cancele a nota.</p>}
               {nota?.motivo_rejeicao && nota.status === "rejeitada" && <p className="text-xs">{nota.motivo_rejeicao}</p>}
               <div className="flex flex-wrap items-center gap-2">
-                {!viva && !cancelado && (
-                  <>
-                    <Input aria-label="CPF na nota (opcional)" placeholder="CPF na nota (opcional)" inputMode="numeric" className="h-11 w-52" value={cpf[p.id] ?? ""} onChange={(e) => setCpf({ ...cpf, [p.id]: e.target.value })} />
-                    <Button variant="outline" className="h-11" disabled={ocupado || !estado?.ativo} onClick={() => acao({ acao: "emitir", pedidoId: p.id, documento: cpf[p.id] ?? "" })}>
+                {!viva &&
+                  !cancelado &&
+                  (emitindo === p.id ? (
+                    <>
+                      <Input autoFocus aria-label="CPF na nota (opcional)" placeholder="CPF na nota (opcional)" inputMode="numeric" className="h-11 w-52" value={cpf[p.id] ?? ""} onChange={(e) => setCpf({ ...cpf, [p.id]: e.target.value })} />
+                      <Button className="h-11" disabled={ocupado} onClick={() => acao({ acao: "emitir", pedidoId: p.id, documento: cpf[p.id] ?? "" })}>
+                        Emitir
+                      </Button>
+                      <Button variant="ghost" className="h-11" onClick={() => setEmitindo(null)}>
+                        Voltar
+                      </Button>
+                    </>
+                  ) : (
+                    <Button variant="outline" className="h-11" disabled={!estado?.ativo} onClick={() => setEmitindo(p.id)}>
                       Emitir NFC-e
                     </Button>
-                  </>
-                )}
+                  ))}
                 {nota && viva && (
                   <Button variant="outline" className="h-11" disabled={ocupado} onClick={() => acao({ acao: "atualizar", notaId: nota.id })}>
                     Atualizar
