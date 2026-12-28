@@ -115,18 +115,21 @@ export const comparacao: { group: string; rows: { label: string; values: Record<
   },
 ];
 
+/** PROVISÓRIO: o dono ainda vai definir o preço dos planos. Trocar só aqui. */
+export const MENSALIDADE = "R$ 1";
+
 export const faq: [string, string][] = [
   // TODO(dono): confirmar esta promessa comercial sobre comissão antes de divulgar o site.
   [
     "A TeiFood cobra comissão por pedido?",
     "A TeiFood não fica com percentual dos pedidos do seu cardápio próprio. Nos pedidos que vêm do iFood, o iFood continua cobrando a taxa dele normalmente.",
   ],
-  ["Quanto custa?", "Os valores são passados no WhatsApp, de acordo com o que sua loja precisa."],
+  ["Quanto custa?", `Os planos começam em ${MENSALIDADE} por mês. Quando o cliente paga online no seu cardápio, são R$ 0,85 por pedido, mais a taxa do Mercado Pago.`],
   ["Como os pedidos do iFood chegam?", "A gente conecta sua loja do iFood junto com você. Depois eles aparecem sozinhos na mesma fila."],
   ["E a 99Food e o WhatsApp?", "Os pedidos dos dois entram na mesma fila, junto com os do iFood e os do seu cardápio."],
   ["Os canais já vêm ligados?", "Cada canal é ativado na sua loja, junto com você: iFood, 99Food, WhatsApp e o cardápio digital. Você usa os que fizerem sentido."],
-  ["Como eu começo?", "Chame no WhatsApp. A gente monta seu cardápio, liga os canais e mostra o painel para a sua equipe."],
-  ["Onde cai o dinheiro do Pix e do cartão?", "Direto na sua conta de recebimento, que cobra a taxa dela. A TeiFood não segura o seu dinheiro."],
+  ["Como eu começo?", "Chame no WhatsApp. A gente te manda o link, você cria a conta e segue os vídeos, com suporte no WhatsApp quando precisar."],
+  ["Onde cai o dinheiro do Pix e do cartão?", "Direto na sua conta do Mercado Pago. A TeiFood não segura o seu dinheiro."],
   ["Posso aceitar vale-refeição?", "Sim, na entrega ou na retirada, na sua própria maquininha: Alelo, Pluxee, Ticket e VR."],
   ["Que aparelho eu preciso?", "Celular, tablet ou computador com internet. Não precisa instalar nada para usar."],
   ["Funciona com impressora?", "Sim, com impressora térmica de cozinha, de 80 mm."],

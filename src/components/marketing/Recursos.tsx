@@ -1,36 +1,12 @@
-// Os recursos: a fila em destaque e três cartões curtos embaixo.
+// Os recursos: três cartões curtos (a fila aparece no antes e depois).
 // Loja, pedidos e valores são de exemplo.
 import Image from "next/image";
-import { BellRing, Check, Store } from "lucide-react";
+import { Check } from "lucide-react";
 import type { ReactNode } from "react";
 import { Logo } from "./Vitrine";
-import { loja, pedido } from "./exemplo";
+import { loja } from "./exemplo";
 import { cn } from "@/lib/cn";
-import impressora from "../../../public/vitrine/bastidor/impressora.webp";
 import qr from "../../../public/vitrine/bastidor/qr-balcao.webp";
-
-const SIMBOLO = "/marca/marca.webp";
-
-type Canal = "whatsapp" | "ifood" | "food99" | "cardapio" | "balcao";
-const nomes: Record<Canal, string> = { whatsapp: "WhatsApp", ifood: "iFood", food99: "99Food", cardapio: "Cardápio digital", balcao: "Balcão" };
-
-function Origem({ canal }: { canal: Canal }) {
-  return (
-    <span className="inline-flex items-center gap-1 text-xs font-bold">
-      {canal === "balcao" ? (
-        <Store aria-hidden className="size-4" />
-      ) : canal === "cardapio" ? (
-        // eslint-disable-next-line @next/next/no-img-element -- símbolo da marca, 16px
-        <img src={SIMBOLO} alt="" width={16} height={17} />
-      ) : (
-        <span aria-hidden className="flex">
-          <Logo marca={canal} escala={0.53} />
-        </span>
-      )}
-      {nomes[canal]}
-    </span>
-  );
-}
 
 function Itens({ itens }: { itens: string[] }) {
   return (
@@ -68,65 +44,12 @@ function Cartao({ id, titulo, itens, children }: { id?: string; titulo: string; 
   );
 }
 
-const fila: { num: string; nome: string; canal: Canal; itens: string; total: string; tempo: string; situacao: "Novo" | "Em preparo" | "Pronto"; obs?: string; acao?: string }[] = [
-  { num: pedido.numero, nome: pedido.cliente, canal: "whatsapp", itens: `${pedido.qtd}× ${pedido.item} · entrega`, obs: pedido.obs, total: pedido.total, tempo: "2 min", situacao: "Novo" },
-  { num: "#1042", nome: "Carlos E.", canal: "ifood", itens: "1× Smash Duplo + fritas · entrega", total: "R$ 51,80", tempo: "8 min", situacao: "Em preparo", acao: "Marcar pronto" },
-  { num: "#1040", nome: "Pedro H.", canal: "food99", itens: "1× Burger Bacon + milkshake · entrega", total: "R$ 48,80", tempo: "18 min", situacao: "Pronto", acao: "Despachar" },
-];
-
-const corSituacao = { Novo: "bg-mostarda text-navy", "Em preparo": "bg-palco-2 text-navy", Pronto: "bg-ganho-suave text-ganho" };
-
-function Fila() {
-  return (
-    <article className="grid gap-8 rounded-3xl bg-admin-card p-4 shadow-site sm:p-8 lg:grid-cols-[minmax(0,.75fr)_minmax(0,1.25fr)] lg:gap-10">
-      <div className="min-w-0 px-1">
-        <h3 className="text-[30px] leading-[1.15] font-extrabold text-balance sm:text-[38px]">Veja qual pedido preparar agora</h3>
-        <p className="mt-3 text-lg leading-7 text-admin-muted-foreground">Tudo o que chega entra numa fila só.</p>
-        <Itens itens={["Fila única: iFood, 99Food, cardápio, WhatsApp e balcão", "Alerta sonoro no pedido novo", "Comanda impressa sozinha (80 mm)"]} />
-        <Image src={impressora} alt="Impressora térmica soltando uma comanda na bancada da cozinha" sizes="(min-width: 1024px) 420px, 100vw" className="mt-6 hidden aspect-[16/9] w-full rounded-2xl object-cover lg:block" />
-      </div>
-      <Tela titulo="Fila de pedidos" quando="sexta · 19:47" className="self-center">
-        <p className="flex items-center gap-2 px-4 pt-3 text-sm font-bold">
-          <BellRing aria-hidden className="size-4 text-destaque" /> 1 pedido novo
-        </p>
-        <ul className="grid gap-2 p-3">
-          {fila.map((p) => (
-            <li key={p.num} className={cn("rounded-xl border p-3", p.situacao === "Novo" ? "border-mostarda bg-mostarda/10" : "border-admin-border")}>
-              <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <b className="tabular-nums">{p.num}</b>
-                <span className="font-semibold">{p.nome}</span>
-                <Origem canal={p.canal} />
-                <span className={cn("ml-auto rounded-full px-2 py-0.5 text-xs font-bold whitespace-nowrap", corSituacao[p.situacao])}>{p.situacao}</span>
-              </p>
-              <p className="mt-1 text-sm">
-                {p.itens}
-                {p.obs && <b className="ml-1.5 rounded bg-mostarda/30 px-1">{p.obs}</b>}
-              </p>
-              <p className="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm">
-                <span className="tabular-nums">
-                  <b>{p.total}</b> <span className="text-admin-muted-foreground">· há {p.tempo}</span>
-                </span>
-                {p.acao && (
-                  <span aria-hidden className="rounded-lg border border-navy/30 px-3 py-1 text-xs font-bold whitespace-nowrap">
-                    {p.acao}
-                  </span>
-                )}
-              </p>
-            </li>
-          ))}
-        </ul>
-      </Tela>
-    </article>
-  );
-}
-
 const bandeiras = ["pix", "cartao", "vr", "pluxee", "ticket", "alelo"] as const;
 const barras = [22, 30, 38, 55, 100, 88, 46];
 
 export function Recursos() {
   return (
     <div className="mt-6 grid gap-4">
-      <Fila />
       <div className="grid gap-4 lg:grid-cols-3">
         <Cartao titulo="Cardápio com o seu nome" itens={["Link e QR Code da sua loja", "Fotos, adicionais e complementos", "Abre e fecha no seu horário"]}>
           <Image src={qr} alt="Cliente apontando o celular para o QR Code do cardápio no balcão" sizes="(min-width: 1024px) 340px, 100vw" className="aspect-[16/9] w-full rounded-2xl object-cover" />

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Bike, ChevronRight, CircleHelp, CreditCard, Gift, LayoutGrid, Menu, MessagesSquare, X } from "lucide-react";
 import { Button } from "@/components/ui/shadcn/button";
 import { BotaoWhatsapp } from "./Pecas";
+import { EMPRESA } from "@/app/empresa/_conteudo";
 
 /** Logo da plataforma. `semLink` nas telas que o cliente final ou o entregador
  * também veem (não leva ao site de vendas). */
@@ -111,7 +112,21 @@ export function SiteFooter() {
         </nav>
       </div>
       <div className="border-t border-admin-border">
-        <p className="mx-auto max-w-[1120px] px-4 py-5 text-xs text-admin-muted-foreground sm:px-6">© 2026 TeiFood.</p>
+        <div className="mx-auto flex max-w-[1120px] flex-col gap-2 px-4 py-5 text-xs text-admin-muted-foreground sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-6">
+          <p>© 2026 TeiFood · {EMPRESA.nome} · CNPJ {EMPRESA.cnpj}</p>
+          <p className="flex flex-wrap gap-x-4">
+            {[
+              ["Privacidade", "/empresa/privacidade"],
+              ["Termos de uso", "/empresa/termos"],
+              [EMPRESA.whatsapp, EMPRESA.whatsappLink],
+              [EMPRESA.email, `mailto:${EMPRESA.email}`],
+            ].map(([rotulo, href]) => (
+              <a key={href} href={href} className="flex min-h-11 items-center text-admin-muted-foreground underline underline-offset-4">
+                {rotulo}
+              </a>
+            ))}
+          </p>
+        </div>
       </div>
     </footer>
   );

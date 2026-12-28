@@ -3,11 +3,12 @@
 // Home do site de venda da TeiFood (/mesaviva).
 import Image from "next/image";
 import Link from "next/link";
-import { MapPin, PhoneOff, Smartphone } from "lucide-react";
-import { Hero } from "./Hero";
+import { Check, MapPin, PhoneOff, Smartphone } from "lucide-react";
+import { CHAMADA, Hero } from "./Hero";
+import { AntesDepois } from "./AntesDepois";
 import { Analytics } from "./Analytics";
 import { Fidelidade } from "./Fidelidade";
-import { BarraWhatsapp, BotaoWhatsapp } from "./Pecas";
+import { BarraWhatsapp, BotaoWhatsapp, Vantagens } from "./Pecas";
 import { FaqAccordion } from "./Pricing";
 import { SiteFooter, SiteHeader } from "./SiteHeader";
 import { Rastreio } from "./Rastreio";
@@ -29,6 +30,34 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
       <SiteHeader />
       <main className="grid grid-cols-1 gap-3 pb-3">
         <Hero />
+
+        {/* loja real, citada com autorização; sem número nem depoimento enquanto não houver */}
+        <p className="mx-3 flex flex-wrap items-center justify-center gap-x-2 rounded-2xl bg-admin-card px-4 py-3 text-center text-sm shadow-site">
+          <b className="font-(family-name:--font-marca) text-base">Reino D’e Açaí escolheu o TeiFood</b>
+          <span className="text-admin-muted-foreground">para juntar os pedidos do iFood, da 99Food e do balcão.</span>
+        </p>
+
+        <section id="antes-depois" className={cn(painel, "bg-coluna px-3 sm:px-10")}>
+          <div className={cn(wrap, "grid items-center gap-7 lg:grid-cols-[minmax(0,.8fr)_minmax(0,1.2fr)] lg:gap-12")}>
+            <div className="px-2">
+              <h2 className={cn(h2, "tf-acende")}>
+                {"Sexta, 19h. Tudo apita junto. Aqui vira uma fila.".split(" ").map((palavra, i) => (
+                  <span key={i} style={{ ["--i" as string]: i }}>{palavra} </span>
+                ))}
+              </h2>
+              <ul className="mt-6 grid gap-3 font-semibold max-sm:hidden">
+                {["iFood, 99Food, cardápio, WhatsApp e balcão juntos", "Alerta sonoro no pedido novo", "Comanda impressa sozinha (80 mm)"].map((item) => (
+                  <li key={item} className="flex items-center gap-3">
+                    <Check aria-hidden className="size-5 shrink-0 text-ganho" />
+                    {item}
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-4 text-sm text-admin-muted-foreground">Arraste a imagem para comparar. Pedidos de exemplo.</p>
+            </div>
+            <AntesDepois />
+          </div>
+        </section>
 
         <section id="atendente" className={cn(painel, "bg-palco")}>
           <div className={wrap}>
@@ -60,7 +89,7 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
                   </li>
                 ))}
               </ul>
-              <BotaoWhatsapp onde="meio" className="mt-8 w-full sm:w-auto" />
+              <BotaoWhatsapp onde="meio" className="mt-8 w-full max-md:hidden sm:w-auto" />
             </div>
             <Rastreio />
           </div>
@@ -73,9 +102,6 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
               <p className={apoio}>Um lugar só para vender, preparar, entregar e cuidar da loja.</p>
             </div>
             <Recursos />
-            <div className="mt-8 flex justify-center">
-              <BotaoWhatsapp onde="meio" className="w-full sm:w-auto" />
-            </div>
           </div>
         </section>
 
@@ -88,7 +114,7 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
           </div>
         </section>
 
-        <section id="fim" className="relative isolate mx-3 overflow-hidden rounded-[32px] bg-palco">
+        <section id="fim" className="relative isolate mx-3 scroll-mt-24 overflow-hidden rounded-[32px] bg-palco">
           {/* no celular a foto vem inteira em cima; no computador fica atrás, escurecida do lado do texto */}
           <Image src={balcao} alt="Atendente entregando a sacola do pedido no balcão à noite" sizes="(min-width: 1024px) 1400px, 100vw" className="aspect-[16/10] w-full object-cover object-[55%_50%] lg:absolute lg:inset-0 lg:-z-20 lg:aspect-auto lg:h-full" />
           <div aria-hidden className="absolute inset-0 -z-10 hidden bg-linear-to-r from-palco from-30% via-palco/80 via-48% to-transparent to-75% lg:block" />
@@ -96,7 +122,8 @@ export function LandingPage({ perguntas }: { perguntas?: [string, string][] }) {
             <h2 className={cn(h2, "mx-auto max-w-md lg:mx-0")}>Quer ver na sua loja?</h2>
             <p className="mx-auto mt-4 max-w-md text-admin-muted-foreground lg:mx-0">Para lanchonete, hamburgueria, pizzaria, food truck e restaurante.</p>
             <div className="mt-8 flex flex-col items-center gap-3 lg:items-start">
-              <BotaoWhatsapp onde="fim" className="w-full sm:w-auto" />
+              <BotaoWhatsapp onde="fim" texto={CHAMADA} className="w-full sm:w-auto" />
+              <Vantagens className="max-w-md" />
               <Link href="/entrar" className="flex min-h-11 items-center font-bold text-navy underline underline-offset-4">Já sou cliente</Link>
             </div>
           </div>

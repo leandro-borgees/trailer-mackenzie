@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Check } from "lucide-react";
 import { Button } from "@/components/ui/shadcn/button";
 import { cn } from "@/lib/cn";
+import { MENSALIDADE } from "@/lib/marketing/planos";
 import { Logo } from "./Vitrine";
 
 // número do atendimento (com DDI); a variável de ambiente, se existir, tem preferência
@@ -14,11 +15,11 @@ const mensagem = "Olá! Quero conhecer o TeiFood para a minha loja.";
 export const linkWhatsapp = `https://wa.me/${numero}?text=${encodeURIComponent(mensagem)}`;
 
 /** `onde` identifica o clique (topo, meio, fim) para quando houver medição de acessos. */
-export function BotaoWhatsapp({ onde, className }: { onde: "topo" | "menu" | "meio" | "fim" | "barra"; className?: string }) {
+export function BotaoWhatsapp({ onde, className, texto = "Falar no WhatsApp" }: { onde: "topo" | "menu" | "meio" | "fim" | "barra"; className?: string; texto?: string }) {
   return (
     <Button asChild variant="aceitar" className={cn("h-13 rounded-xl px-6 text-base font-extrabold", className)}>
       <a href={linkWhatsapp} target="_blank" rel="noreferrer" data-cta={onde} className="no-underline">
-        <Logo marca="whatsapp" className="!size-6 rounded-full bg-white p-0.5" /> Falar no WhatsApp
+        <Logo marca="whatsapp" className="!size-6 rounded-full bg-white p-0.5" /> {texto}
       </a>
     </Button>
   );
@@ -48,6 +49,26 @@ export function AoAparecer({ children, className }: { children: ReactNode; class
     <div ref={ref} data-estado={estado} className={cn("vt-ver", className)}>
       {children}
     </div>
+  );
+}
+
+/** Os três receios de quem vai contratar, respondidos junto do botão. */
+export function Vantagens({ className }: { className?: string }) {
+  return (
+    <ul className={cn("grid gap-2 text-left text-sm leading-5", className)}>
+      {[
+        [`Planos a partir de ${MENSALIDADE} por mês.`, "Pagamento online: R$ 0,85 por pedido, mais a taxa do Mercado Pago."],
+        ["Começo acompanhado.", "Vídeos curtos e suporte no WhatsApp."],
+        ["No seu número comercial.", "O atendente responde pelo WhatsApp da loja."],
+      ].map(([titulo, texto]) => (
+        <li key={titulo} className="flex gap-2">
+          <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-ganho" strokeWidth={3} />
+          <span>
+            <b>{titulo}</b> <span className="text-admin-muted-foreground">{texto}</span>
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }
 

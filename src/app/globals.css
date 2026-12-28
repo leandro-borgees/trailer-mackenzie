@@ -636,3 +636,16 @@ span.mv-troca { display: inline-block; }
   *, *::before, *::after { animation-delay: 0s !important; }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
+
+/* landing: as palavras da frase acendem com a rolagem */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .tf-acende { view-timeline: --frase block; }
+    .tf-acende > span {
+      animation: tf-acender linear both;
+      animation-timeline: --frase;
+      animation-range: cover calc(8% + var(--i) * 2.5%) cover calc(20% + var(--i) * 2.5%);
+    }
+  }
+}
+@keyframes tf-acender { from { color: color-mix(in srgb, var(--mv-titulo) 60%, var(--mv-coluna)); } to { color: var(--mv-titulo); } }
