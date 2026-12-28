@@ -857,7 +857,7 @@ export function AdminCardapioView({
         {editando && atual && (
           <DialogContent className={PAINEL}>
             <DialogHeader className="px-4 pt-4 text-left sm:px-6">
-              <DialogTitle className="truncate">{atual.nome}</DialogTitle>
+              <DialogTitle className="line-clamp-2 break-words">{atual.nome}</DialogTitle>
               <DialogDescription>
                 {emPromocao(editando) ? "Em promoção: aqui você altera o preço normal, e o desconto continua sendo aplicado." : "Editar produto"}
               </DialogDescription>

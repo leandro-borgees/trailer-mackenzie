@@ -193,6 +193,16 @@ export async function preparar(ctx: Ctx, tipo: string, p: Dados): Promise<Prepar
       return prepararHorario(ctx, p);
     case "alterar_entrega":
       return prepararEntrega(ctx, p);
+    case "definir_loja_aberta": {
+      const { aberto } = await configDaLoja(ctx);
+      if (!aberto) throw new ErroAcao("A loja já está fechada.");
+      return {
+        titulo: "Fechar a loja",
+        linhas: ["O cardápio para de aceitar pedidos até você abrir de novo."],
+        antes: JSON.stringify([aberto]),
+        aplicar: () => executarDireta(ctx, tipo, { aberto: false }),
+      };
+    }
   }
   throw new ErroAcao("Ação desconhecida.");
 }

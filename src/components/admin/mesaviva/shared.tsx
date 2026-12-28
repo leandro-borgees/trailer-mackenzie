@@ -293,7 +293,7 @@ export function AvatarName({ initials, name, detail }: { initials: string; name:
         {initials}
       </span>
       <div className="min-w-0">
-        <p className="truncate text-sm font-semibold text-admin-foreground">{name}</p>
+        <p className="line-clamp-2 text-sm font-semibold break-words text-admin-foreground">{name}</p>
         {detail && <p className="truncate text-xs text-admin-muted-foreground">{detail}</p>}
       </div>
     </div>

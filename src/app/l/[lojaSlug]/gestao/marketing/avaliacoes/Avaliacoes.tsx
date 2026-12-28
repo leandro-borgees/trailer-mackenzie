@@ -1,5 +1,6 @@
 "use client";
 
+import { quando } from "@/lib/quando";
 import { useState } from "react";
 import { EmptyState, Panel } from "@/components/admin/mesaviva/shared";
 import { Button } from "@/components/ui/shadcn/button";
@@ -40,7 +41,7 @@ export function Avaliacoes({ iniciais }: { iniciais: AvaliacaoAdmin[] | null }) 
           <li key={a.id} className="flex flex-wrap items-center gap-3 p-4">
             <div className="min-w-0 flex-1 text-sm">
               <p className="font-semibold">
-                <span aria-label={`${a.nota} de 5`}>{estrelas(a.nota)}</span> · {new Date(a.criado_em).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })} · pedido #{a.pedido_id.slice(0, 4)}
+                <span aria-label={`${a.nota} de 5`}>{estrelas(a.nota)}</span> · {quando(a.criado_em)} · pedido #{a.pedido_id.slice(0, 4)}
               </p>
               {a.comentario && <p className="break-words">{a.comentario}{a.comentario_oculto && " (texto escondido do cardápio)"}</p>}
             </div>

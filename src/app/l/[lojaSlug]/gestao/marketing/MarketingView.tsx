@@ -1,5 +1,6 @@
 "use client";
 
+import { quando } from "@/lib/quando";
 import { useMemo, useState, type ComponentType } from "react";
 import { useParams } from "next/navigation";
 import { BellRing, ChevronRight, Download, MoreHorizontal, Pencil, Plus, Send, Trash2 } from "lucide-react";
@@ -172,7 +173,7 @@ export function MarketingView({
         c.canal ? canais.find((x) => x.id === c.canal)!.label : "",
         statusLabel[c.status],
         String(enviadosDe(c.id)),
-        new Date(c.criado_em).toLocaleDateString("pt-BR"),
+        new Date(c.criado_em).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }),
       ]),
     ]);
   }
@@ -274,7 +275,7 @@ export function MarketingView({
   const publicoOriginal = campanhas.find((c) => c.id === editandoId)?.publico_alvo;
   const publicos = (Object.keys(publicoLabel) as PublicoCampanha[]).filter((p) => p !== "aniversariantes" || publicoOriginal === p);
   const clientesDe = (n: number) => `${n} cliente${n === 1 ? "" : "s"}`;
-  const dataDe = (c: Campanha) => new Date(c.criado_em).toLocaleDateString("pt-BR");
+  const dataDe = (c: Campanha) => quando(c.criado_em);
 
   return (
     <AppShell lojaSlug={lojaSlug} nomeLoja={nomeLoja}>

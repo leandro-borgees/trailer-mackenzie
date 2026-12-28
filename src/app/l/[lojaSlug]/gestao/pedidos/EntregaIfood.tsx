@@ -4,7 +4,7 @@
 // revalida pedido, loja e conta, e o valor do frete (nada daqui é confiado). Mostra o custo ANTES de chamar.
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Bike, Copy, ExternalLink, MapPin, RefreshCw } from "lucide-react";
+import { Bike, Check, Copy, ExternalLink, MapPin, RefreshCw } from "lucide-react";
 import { ChannelLogo } from "@/components/admin/mesaviva/origem-badge";
 import { Button } from "@/components/ui/shadcn/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
@@ -33,6 +33,7 @@ export function EntregaIfood({ pedido }: { pedido: PedidoAdmin }) {
   const aviso = avisoBruto && avisoBruto.estado === dados?.estado ? avisoBruto : null;
   const [ocupado, setOcupado] = useState(false);
   const [cotando, setCotando] = useState(false);
+  const [copiado, setCopiado] = useState(false);
   const [cotacao, setCotacao] = useState<{ c: CotacaoEntregaIfood; conexaoId: string } | null>(null);
   const [motivos, setMotivos] = useState<{ codigo: string; descricao: string }[] | null>(null);
 
@@ -128,8 +129,11 @@ export function EntregaIfood({ pedido }: { pedido: PedidoAdmin }) {
               <Button variant="outline" size="sm" asChild>
                 <a href={link} target="_blank" rel="noreferrer"><ExternalLink /> Abrir rastreio</a>
               </Button>
-              <Button variant="outline" size="sm" onClick={() => void navigator.clipboard?.writeText(link)}>
-                <Copy /> Copiar link
+              <Button variant="outline" size="sm" onClick={() => void navigator.clipboard?.writeText(link).then(() => {
+                setCopiado(true);
+                setTimeout(() => setCopiado(false), 2000);
+              })}>
+                {copiado ? <><Check /> Copiado</> : <><Copy /> Copiar link</>}
               </Button>
             </div>
           )}

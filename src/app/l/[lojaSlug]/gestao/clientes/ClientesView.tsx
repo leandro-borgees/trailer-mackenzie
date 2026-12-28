@@ -1,5 +1,6 @@
 "use client";
 
+import { quando } from "@/lib/quando";
 import { SeletorCanal } from "@/components/admin/mesaviva/seletor-canal";
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { baixarCSV } from "@/lib/csv";
@@ -52,7 +53,7 @@ function formatarTelefone(celular: string): string {
   return celular;
 }
 
-const dataBR = (iso: string) => new Date(iso).toLocaleDateString("pt-BR");
+const dataBR = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
 
 // Celular é opcional; preenchido, precisa de DDD + número (fixo com 10 dígitos ou celular com 9), com ou sem +55.
 function celularValido(celular: string): boolean {
@@ -339,7 +340,7 @@ export function ClientesView({
                     </Campo>
                     <Campo rotulo="Pedidos">{pedidosDe(l)}</Campo>
                     <Campo rotulo="Total gasto">{formatMoney(totalGastoDe(l))}</Campo>
-                    <Campo rotulo="Último pedido">{ultimaCompraDe(l) ? dataBR(ultimaCompraDe(l)!) : "-"}</Campo>
+                    <Campo rotulo="Último pedido">{ultimaCompraDe(l) ? quando(ultimaCompraDe(l)!) : "-"}</Campo>
                   </button>
                 </li>
               ))}
@@ -381,7 +382,7 @@ export function ClientesView({
                       </TableCell>
                       <TableCell>{pedidosDe(l)}</TableCell>
                       <TableCell className="whitespace-nowrap font-semibold">{formatMoney(totalGastoDe(l))}</TableCell>
-                      <TableCell>{ultimaCompraDe(l) ? dataBR(ultimaCompraDe(l)!) : "-"}</TableCell>
+                      <TableCell>{ultimaCompraDe(l) ? quando(ultimaCompraDe(l)!) : "-"}</TableCell>
                       <TableCell className="pr-5">
                         <StatusBadge status={l.status} />
                       </TableCell>
@@ -441,7 +442,7 @@ export function ClientesView({
                       />
                       <Metric label="Ticket médio" value={formatMoney(r.total_gasto / r.pedidos)} />
                       <Metric label="Primeiro pedido" value={dataBR(r.primeiro_pedido_em)} />
-                      <Metric label="Último pedido" value={dataBR(r.ultimo_pedido_em)} />
+                      <Metric label="Último pedido" value={quando(r.ultimo_pedido_em)} />
                       {selecionado.tipo === "externo" && (
                         <p className="text-xs text-admin-muted-foreground">
                           O contato com este cliente é só pela plataforma: ela não repassa telefone nem e-mail de verdade.

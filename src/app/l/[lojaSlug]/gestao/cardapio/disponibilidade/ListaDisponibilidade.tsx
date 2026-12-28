@@ -21,7 +21,7 @@ export function ListaDisponibilidade({ iniciais, semEstoque }: { iniciais: Produ
           <li key={p.id} className="flex min-h-14 items-center gap-3 border-t border-admin-border py-2">
             <Switch aria-label={`${p.nome}: disponível hoje`} checked={p.disponivel_hoje} onCheckedChange={() => alternar(p.id)} />
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-bold">{p.nome}</span>
+              <span className="line-clamp-2 text-sm font-bold break-words">{p.nome}</span>
               <span className="block truncate text-xs text-admin-muted-foreground">
                 {[p.categoria, !p.disponivel_hoje && "pausado à mão", faltando.has(p.id) && "sem estoque"].filter(Boolean).join(" · ")}
               </span>

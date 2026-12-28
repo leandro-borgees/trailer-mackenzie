@@ -11,12 +11,16 @@ export function ConfirmarExclusao({
   descricao,
   onConfirmar,
   onCancelar,
+  rotulo = "Excluir",
+  icone: Icone = Trash2,
 }: {
   aberto: boolean;
   titulo: string;
   descricao: string;
   onConfirmar: () => void;
   onCancelar: () => void;
+  rotulo?: string;
+  icone?: typeof Trash2;
 }) {
   return (
     <Dialog open={aberto} onOpenChange={(v) => !v && onCancelar()}>
@@ -30,7 +34,7 @@ export function ConfirmarExclusao({
             Cancelar
           </Button>
           <Button variant="destructive" className="h-11" onClick={onConfirmar}>
-            <Trash2 /> Excluir
+            <Icone /> {rotulo}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -947,7 +947,7 @@ export function AdminPedidosView({
                     <button type="button" onClick={() => abrir(p.id)} className="flex min-h-11 w-full flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 text-left text-sm hover:bg-admin-muted">
                       <OrigemBadge origem={origemExibida(p)} conta={nomeDaConta(p)} />
                       <b className="tabular-nums">{codigoPedido(p)}</b>
-                      <span className="min-w-0 flex-1 truncate">{p.cliente_nome}</span>
+                      <span className="min-w-0 flex-1 break-words">{p.cliente_nome}</span>
                       <span className={cn("text-xs font-extrabold", etapa === "novos" ? "text-titulo" : COR_SITUACAO[situacaoDoPedido(p)])}>
                         {etapa ? COLUNAS.find((c) => c.id === etapa)!.titulo : `${rotuloStatusPedido(p)} · histórico`}
                       </span>

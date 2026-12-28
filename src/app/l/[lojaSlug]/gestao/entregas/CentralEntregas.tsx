@@ -244,7 +244,7 @@ export function CentralEntregas({
               {entregadores.map((m) => (
                 <li key={m.nome} className="flex items-center justify-between gap-2 py-2 text-sm">
                   <span className="min-w-0">
-                    <b className="block truncate">{m.nome}</b>
+                    <b className="line-clamp-2 break-words">{m.nome}</b>
                     <span className="block text-xs text-admin-muted-foreground">{m.total === 1 ? "1 entrega agora" : `${m.total} entregas agora`}</span>
                   </span>
                   <span className={cn("shrink-0 rounded-full px-2.5 py-1 text-xs font-bold", m.emRota ? "bg-sit-pronto-suave text-sit-pronto" : "bg-admin-muted")}>{m.emRota ? "Em rota" : "Na loja"}</span>

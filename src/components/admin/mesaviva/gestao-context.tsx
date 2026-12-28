@@ -4,6 +4,8 @@
 // fechar a loja, se falta pagamento e se o assistente está ligado.
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import { Power } from "lucide-react";
+import { ConfirmarExclusao } from "./confirmar-exclusao";
 import { useToast } from "@/components/ui/toast/toast-context";
 import { atualizarLojaAbertaSupabase } from "@/lib/data/loja-config-actions";
 import { lojaEstaAberta, type ConfigAbertura } from "@/lib/loja/horario";
@@ -118,8 +120,8 @@ export function GestaoProvider({
     });
   }, []);
 
-  const alternarAberto = useCallback(async () => {
-    const novo = !aberto;
+  const [confirmarFechar, setConfirmarFechar] = useState(false);
+  const gravarAberto = useCallback(async (novo: boolean) => {
     setAberto(novo);
     try {
       if (lojaId) await atualizarLojaAbertaSupabase(lojaId, novo);
@@ -129,11 +131,28 @@ export function GestaoProvider({
       console.error(e);
       mostrarToast("Não deu pra atualizar o status da loja. Tente de novo.", "erro");
     }
-  }, [aberto, lojaId, mostrarToast]);
+  }, [lojaId, mostrarToast]);
+  // fechar para os pedidos sem querer custa venda: pede confirmação. Abrir é direto.
+  const alternarAberto = useCallback(() => {
+    if (aberto) setConfirmarFechar(true);
+    else void gravarAberto(true);
+  }, [aberto, gravarAberto]);
 
   return (
     <Contexto.Provider value={{ lojaId, aberto, foraDoHorario: aberto && !lojaEstaAberta({ ...abertura, aberto }, agora), alternarAberto, recebePagamento, temAssistente, aoVivo, setAoVivo, naFila, setNaFila, lojaSlug, nomeLoja, menuRecolhido, menuAnimado, alternarMenu, gruposFechados, alternarGrupo }}>
       {children}
+      <ConfirmarExclusao
+        aberto={confirmarFechar}
+        titulo="Fechar a loja agora?"
+        descricao="O cardápio para de aceitar pedidos até você abrir de novo."
+        rotulo="Fechar a loja"
+        icone={Power}
+        onCancelar={() => setConfirmarFechar(false)}
+        onConfirmar={() => {
+          setConfirmarFechar(false);
+          void gravarAberto(false);
+        }}
+      />
     </Contexto.Provider>
   );
 }

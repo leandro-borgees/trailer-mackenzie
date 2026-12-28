@@ -127,7 +127,7 @@ export function EnviarCampanha({
               return (
                 <li key={c.id} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
                   <div className="min-w-0">
-                    <p className="truncate font-medium">{c.nome}</p>
+                    <p className="line-clamp-2 font-medium break-words">{c.nome}</p>
                     <p className="text-xs text-admin-muted-foreground">{c.celular || "Sem celular"}</p>
                   </div>
                   {!link ? (

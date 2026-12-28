@@ -28,7 +28,7 @@ export const ferramentas: { name: string; description: string; parameters: objec
   },
   {
     name: "definir_loja_aberta",
-    description: "Abre ou fecha a loja pra pedidos (a chave manual). Executa na hora.",
+    description: "Abre ou fecha a loja pra pedidos (a chave manual). Abrir executa na hora; fechar mostra um cartão pra confirmar.",
     parameters: obj({ aberto: bool }, ["aberto"]),
   },
   {
@@ -128,7 +128,8 @@ export async function rodarFerramenta(
   const params = (input && typeof input === "object" ? input : {}) as Record<string, unknown>;
   try {
     if (nome === "consultar_loja") return { conteudo: JSON.stringify(await consultarLoja(ctx)), erro: false };
-    if (DIRETAS.has(nome)) {
+    // fechar a loja para os pedidos: passa pelo cartão de confirmação
+    if (DIRETAS.has(nome) && !(nome === "definir_loja_aberta" && params.aberto === false)) {
       const feito = await executarDireta(ctx, nome, params);
       saida.feitos.push(feito);
       return { conteudo: feito, erro: false };

@@ -609,7 +609,7 @@ Testado na `loja-teste` com GPS simulado; NÃO testado com celular real na rua n
 
 Chat (texto + áudio) na Gestão que executa ações na loja da tela. Desenho em `docs/superpowers/specs/2026-12-15-assistente-lojista-design.md`.
 Código: `src/lib/assistente/*`, `/api/assistente` (+ `/confirmar`, `/transcrever`), `src/components/admin/assistente/Assistente.tsx`.
-- Na hora: pausar/reativar produto, abrir/fechar loja, tempo de preparo, campanha em rascunho. Com cartão "Confirmar" (token HMAC, 10 min, uso único): produto
+- Na hora: pausar/reativar produto, abrir a loja, tempo de preparo, campanha em rascunho. Fechar a loja pede "Confirmar" (no painel também). Com cartão "Confirmar" (token HMAC, 10 min, uso único): produto
   novo/editar/preço, promoção, horário, entrega. Fora: pagamentos, pedidos, fiscal, apagar, enviar campanha.
 - A loja vem do servidor (slug + `is_admin_da_loja`) e todo id do modelo é conferido contra ela: a RLS não basta (super admin, admin de 2 lojas). Manter isso em ferramenta nova.
 - Só OpenAI (decisão do dono em 16/12): Responses API + transcrição. Ligado pra TODAS as lojas (decisão do dono em 16/12); só some sem `OPENAI_API_KEY`. Opcionais:
