@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Abas, Panel } from "@/components/admin/mesaviva/shared";
+import { Abas, Indicadores, Panel } from "@/components/admin/mesaviva/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
 import { IconePagamento } from "@/components/cliente/IconePagamento";
@@ -15,6 +15,7 @@ import { imprimirComanda } from "@/lib/impressao/comanda";
 import { NotaDaVenda } from "../fiscal/Emissao";
 import { numeroDigitado } from "@/lib/numero";
 import { clienteRepetido } from "@/lib/duplicados";
+import { linkWhatsapp as linkWhatsappLoja } from "@/lib/loja/whatsapp-link";
 import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 import type { Produto, ProdutoTamanho } from "@/lib/types";
@@ -521,43 +522,17 @@ function Gaveta({ lojaId, d, gaveta, ocupado, executar }: Comum & { gaveta: numb
   const receber = (id: string) =>
     executar("balcao_receber", { p_pedido_id: id }, (x) => ({ ...x, vendas: x.vendas.map((v) => (v.id === id ? { ...v, receber: false } : v)) }));
 
-  return (
-    <div className="grid items-start gap-4 lg:grid-cols-2">
-      <Panel className="space-y-3 p-4">
-        {!d.sessao ? (
-          <>
-            <h2 className="text-base font-extrabold text-titulo">Abrir o caixa</h2>
-            <label className="block text-sm font-medium">Dinheiro na gaveta agora (R$)<input inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} className={campo} /></label>
-            <Button className="min-h-11" disabled={ocupado || !valor.trim()} onClick={abrir}>Abrir caixa</Button>
-          </>
-        ) : (
-          <>
-            <p className="text-sm text-admin-muted-foreground">Aberto em {formatDataHora(d.sessao.aberto_em)} com {formatMoney(d.sessao.valor_inicial)}</p>
-            <p className="text-sm font-extrabold">Dinheiro que deve estar na gaveta</p>
-            <p className="text-3xl font-extrabold tabular-nums">{formatMoney(gaveta)}</p>
-            <div className="grid grid-cols-2 gap-2 text-sm">
-              {porForma(d.movimentos).map((f) => (
-                <p key={f.forma} className="rounded-md bg-admin-muted p-2">{FORMAS[f.forma]}<br /><b className="tabular-nums">{formatMoney(f.valor)}</b></p>
-              ))}
-            </div>
-            <div className="grid gap-2 border-t border-admin-border pt-3 sm:grid-cols-2">
-              <label className="text-sm font-medium">Movimento<select value={tipo} onChange={(e) => setTipo(e.target.value)} className={campo}><option value="sangria">Sangria (tirar)</option><option value="suprimento">Suprimento (colocar)</option></select></label>
-              <label className="text-sm font-medium">Valor (R$)<input inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} className={campo} /></label>
-              <label className="text-sm font-medium sm:col-span-2">Motivo<input value={motivo} onChange={(e) => setMotivo(e.target.value)} maxLength={200} className={campo} /></label>
-              <Button variant="outline" className="min-h-11 sm:col-span-2" disabled={ocupado || !valor.trim() || !motivo.trim()} onClick={movimentar}>Lançar</Button>
-            </div>
-            <div className="space-y-2 border-t border-admin-border pt-3">
-              <label className="block text-sm font-medium">Fechar: quanto você contou em dinheiro? (R$)<input inputMode="decimal" value={contado} onChange={(e) => { setContado(e.target.value); setConfirmarFechar(false); }} className={campo} /></label>
-              {contado.trim() && !contadoValido && <p className="text-sm font-semibold">Digite só o valor, como 155,80.</p>}
-              {contadoValido && <p className="text-sm font-bold">Diferença: {formatMoney(somar([numeroDigitado(contado), -gaveta]))}</p>}
-              <Button className="min-h-11" disabled={ocupado || !contadoValido} onClick={() => (confirmarFechar ? fechar() : setConfirmarFechar(true))}>
-                {confirmarFechar ? "Confirmar fechamento (não dá para desfazer)" : "Fechar caixa"}
-              </Button>
-            </div>
-          </>
-        )}
-        {d.fechamentos.length > 0 && (
-          <div className="border-t border-admin-border pt-3 text-sm">
+  const formas = porForma(d.movimentos);
+  const dinheiro = formas.find((f) => f.forma === "dinheiro")?.valor ?? 0;
+  const linha = (rotulo: string, v: number, forte?: boolean) => (
+    <p key={rotulo} className={`flex justify-between gap-3 py-3 ${forte ? "text-base font-extrabold" : "text-sm"}`}>
+      <span className="font-bold">{rotulo}</span>
+      <span className="font-bold tabular-nums">{formatMoney(v)}</span>
+    </p>
+  );
+  const historico = d.fechamentos.length > 0 && (
+    <Panel className="p-4 sm:p-5">
+      <div className="text-sm">
             <p className="font-extrabold">Últimos fechamentos</p>
             {d.fechamentos.map((f) => (
               <p key={f.id} className="flex justify-between gap-2 py-1 tabular-nums">
@@ -566,9 +541,51 @@ function Gaveta({ lojaId, d, gaveta, ocupado, executar }: Comum & { gaveta: numb
               </p>
             ))}
           </div>
-        )}
-      </Panel>
+    </Panel>
+  );
 
+  return (
+    <div className="space-y-4">
+      {d.sessao && (
+        <>
+          <p className="text-sm text-admin-muted-foreground">Aberto em {formatDataHora(d.sessao.aberto_em)}</p>
+          <Indicadores
+            itens={[
+              { rotulo: "Recebido no caixa", valor: formatMoney(somar(formas.map((f) => f.valor))) },
+              { rotulo: "Em dinheiro", valor: formatMoney(dinheiro) },
+              { rotulo: "Pix e cartão", valor: formatMoney(somar(formas.filter((f) => f.forma !== "dinheiro").map((f) => f.valor))) },
+              { rotulo: "Na gaveta", valor: formatMoney(gaveta), detalhe: contadoValido ? `diferença ${formatMoney(somar([numeroDigitado(contado), -gaveta]))}` : "para conferir" },
+            ]}
+          />
+        </>
+      )}
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.7fr)_minmax(300px,1fr)]">
+        <div className="min-w-0 space-y-4">
+          {!d.sessao ? (
+            <Panel className="space-y-3 p-4 sm:p-5">
+              <h2 className="text-lg font-bold text-titulo">Abrir o caixa</h2>
+              <label className="block text-sm font-bold">Dinheiro na gaveta agora (R$)<input inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} className={`${campo} lg:max-w-[560px]`} /></label>
+              <Button className="min-h-11" disabled={ocupado || !valor.trim()} onClick={abrir}>Abrir caixa</Button>
+            </Panel>
+          ) : (
+            <Panel className="p-4 sm:p-5">
+              <h2 className="text-lg font-bold text-titulo">Conferência</h2>
+              <div className="divide-y divide-admin-border">
+                {linha("Fundo de troco", d.sessao.valor_inicial)}
+                {linha("Recebido em dinheiro", dinheiro)}
+                {linha("Sangrias e suprimentos", somar(d.movimentos.filter((m) => m.tipo === "sangria" || m.tipo === "suprimento").map((m) => m.valor)))}
+                {linha("Esperado na gaveta", gaveta, true)}
+              </div>
+              <div className="mt-2 space-y-2">
+                <label className="block text-sm font-bold">Quanto tem na gaveta? (R$)<input inputMode="decimal" value={contado} onChange={(e) => { setContado(e.target.value); setConfirmarFechar(false); }} className={campo} /></label>
+                {contado.trim() && !contadoValido && <p className="text-sm font-semibold">Digite só o valor, como 155,80.</p>}
+                {contadoValido && <p className="text-sm font-bold">Diferença: {formatMoney(somar([numeroDigitado(contado), -gaveta]))}</p>}
+                <Button className="min-h-12 w-full" disabled={ocupado || !contadoValido} onClick={() => (confirmarFechar ? fechar() : setConfirmarFechar(true))}>
+                  {confirmarFechar ? "Confirmar fechamento (não dá para desfazer)" : "Fechar caixa"}
+                </Button>
+              </div>
+            </Panel>
+          )}
       <Panel className="space-y-2 p-4">
         <h2 className="text-base font-extrabold text-titulo">Últimas vendas do balcão</h2>
         <p className="text-xs text-admin-muted-foreground">Estas vendas aparecem em Relatórios e Resultado, mas não em Financeiro &gt; Receita.</p>
@@ -605,6 +622,26 @@ function Gaveta({ lojaId, d, gaveta, ocupado, executar }: Comum & { gaveta: numb
           <p key={m.id} className="flex justify-between gap-2 border-t border-admin-border py-2 text-sm"><span>{m.tipo === "sangria" ? "Sangria" : "Suprimento"}: {m.motivo}</span><span className="tabular-nums">{formatMoney(m.valor)}</span></p>
         ))}
       </Panel>
+        </div>
+        <div className="min-w-0 space-y-4">
+          {d.sessao && (
+            <>
+              <Panel className="p-4 sm:p-5">
+                <h2 className="text-lg font-bold text-titulo">Por forma de pagamento</h2>
+                <div className="divide-y divide-admin-border">{formas.map((f) => linha(FORMAS[f.forma], f.valor))}</div>
+              </Panel>
+              <Panel className="grid gap-2 p-4 sm:p-5">
+                <h2 className="text-lg font-bold text-titulo">Sangria ou suprimento</h2>
+                <label className="text-sm font-bold">Movimento<select value={tipo} onChange={(e) => setTipo(e.target.value)} className={campo}><option value="sangria">Sangria (tirar)</option><option value="suprimento">Suprimento (colocar)</option></select></label>
+                <label className="text-sm font-bold">Valor (R$)<input inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} className={campo} /></label>
+                <label className="text-sm font-bold">Motivo<input value={motivo} onChange={(e) => setMotivo(e.target.value)} maxLength={200} className={campo} /></label>
+                <Button variant="outline" className="min-h-11" disabled={ocupado || !valor.trim() || !motivo.trim()} onClick={movimentar}>Lançar</Button>
+              </Panel>
+            </>
+          )}
+          {historico}
+        </div>
+      </div>
     </div>
   );
 }
@@ -616,6 +653,7 @@ function Fiado({ lojaId, d, ocupado, executar, setAviso, setDemo }: Comum & { se
   const [recebendo, setRecebendo] = useState<string | null>(null);
   const [valor, setValor] = useState("");
   const [forma, setForma] = useState<Forma>("dinheiro");
+  const [novo, setNovo] = useState(false);
 
   async function cadastrar() {
     const repetido = clienteRepetido(d.clientes, nome, celular);
@@ -628,6 +666,7 @@ function Fiado({ lojaId, d, ocupado, executar, setAviso, setDemo }: Comum & { se
     }
     setNome("");
     setCelular("");
+    setNovo(false);
   }
   async function receber(id: string) {
     const v = numeroDigitado(valor);
@@ -640,21 +679,41 @@ function Fiado({ lojaId, d, ocupado, executar, setAviso, setDemo }: Comum & { se
   }
 
   const ordenados = [...d.clientes].sort((a, b) => b.deve - a.deve);
+  const devendo = d.clientes.filter((c) => c.deve > 0);
   return (
-    <div className="max-w-2xl space-y-4">
-      <p className="text-sm font-bold">A receber: <span className="tabular-nums">{formatMoney(somar(d.clientes.map((c) => Math.max(0, c.deve))))}</span></p>
-      <Panel className="grid gap-2 p-4 sm:grid-cols-[1fr_180px_auto] sm:items-end">
-        <label className="text-sm font-medium">Novo cliente<input value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Nome" className={campo} /></label>
-        <label className="text-sm font-medium">Celular<input inputMode="tel" value={celular} onChange={(e) => setCelular(e.target.value)} className={campo} /></label>
-        <Button variant="outline" className="min-h-11" disabled={!nome.trim()} onClick={cadastrar}>Cadastrar</Button>
-      </Panel>
-      <Panel className="p-4">
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="w-full sm:max-w-md">
+          <Indicadores itens={[{ rotulo: "A receber", valor: formatMoney(somar(devendo.map((c) => c.deve))) }, { rotulo: "Devendo", valor: devendo.length }]} />
+        </div>
+        {!novo && <Button variant="aceitar" className="h-11 px-5" onClick={() => setNovo(true)}>+ Novo cliente</Button>}
+      </div>
+      {novo && (
+        <Panel className="grid gap-2 p-4 sm:grid-cols-[1fr_180px_auto_auto] sm:items-end">
+          <label className="text-sm font-bold">Nome<input autoFocus value={nome} onChange={(e) => setNome(e.target.value)} className={campo} /></label>
+          <label className="text-sm font-bold">Celular<input inputMode="tel" value={celular} onChange={(e) => setCelular(e.target.value)} className={campo} /></label>
+          <Button className="min-h-11" disabled={!nome.trim()} onClick={cadastrar}>Cadastrar</Button>
+          <Button variant="ghost" className="min-h-11" onClick={() => setNovo(false)}>Cancelar</Button>
+        </Panel>
+      )}
+      <Panel className="p-4 sm:p-5">
+        <h2 className="text-lg font-bold text-titulo">Quem está devendo</h2>
         {ordenados.length === 0 && <p className="text-sm text-admin-muted-foreground">Nenhum cliente cadastrado.</p>}
         {ordenados.map((c) => (
-          <div key={c.id} className="border-t border-admin-border py-2 text-sm first:border-t-0">
-            <div className="flex items-center gap-2">
-              <span className="min-w-0 flex-1"><b>{c.nome}</b>{c.celular && <span className="block text-xs text-admin-muted-foreground">{c.celular}</span>}</span>
+          <div key={c.id} className="border-t border-admin-border py-3 text-sm first-of-type:border-t-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="min-w-32 flex-1"><b>{c.nome}</b>{c.celular && <span className="block text-xs text-admin-muted-foreground">{c.celular}</span>}</span>
               <span className="font-bold tabular-nums">{c.deve < 0 ? `crédito ${formatMoney(-c.deve)}` : formatMoney(c.deve)}</span>
+              {c.deve > 0 && c.celular && (
+                <a
+                  href={linkWhatsappLoja(c.celular, `Oi ${c.nome.split(" ")[0]}! Passando pra lembrar do fiado de ${formatMoney(c.deve)}.`) ?? undefined}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex min-h-11 items-center rounded-full bg-sit-pronto px-4 text-sm font-bold text-white no-underline"
+                >
+                  Cobrar no WhatsApp
+                </a>
+              )}
               {c.deve > 0 && <Button variant="outline" className="min-h-11" onClick={() => { setRecebendo(c.id); setValor(String(c.deve).replace(".", ",")); }}>Receber</Button>}
             </div>
             {recebendo === c.id && (

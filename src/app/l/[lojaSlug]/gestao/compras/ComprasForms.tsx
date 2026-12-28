@@ -4,6 +4,8 @@ import { useState } from "react";
 import { Plus } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
 import { Button } from "@/components/ui/shadcn/button";
+import { SearchBox } from "@/components/admin/mesaviva/shared";
+import { linkWhatsapp } from "@/lib/loja/whatsapp-link";
 import { Bloco, Linha, Vazio, listaCls } from "@/components/admin/visoes/blocos";
 import { Campo, campo, useGravar } from "@/components/admin/visoes/forms";
 import { cancelarCompra, receberCompra, salvarCompra, salvarFornecedor } from "@/lib/data/operacao-client";
@@ -219,6 +221,8 @@ export function Fornecedores({ lojaId, demo, fornecedores }: { lojaId: string; d
   const vazio = { id: undefined as string | undefined, nome: "", contato: "", prazo: "", ativo: true };
   const [f, setF] = useState(vazio);
   const [aberto, setAberto] = useState(false);
+  const [busca, setBusca] = useState("");
+  const achados = fornecedores.filter((x) => x.nome.toLocaleLowerCase("pt-BR").includes(busca.trim().toLocaleLowerCase("pt-BR")));
   const fechar = () => {
     setF(vazio);
     setAberto(false);
@@ -231,11 +235,14 @@ export function Fornecedores({ lojaId, demo, fornecedores }: { lojaId: string; d
   return (
     <div className="space-y-6">
       {mensagem}
-      {!aberto && (
-        <Button variant="aceitar" className="h-11 rounded-full px-5" onClick={() => setAberto(true)}>
-          <Plus /> Novo fornecedor
-        </Button>
-      )}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {fornecedores.length > 0 ? <SearchBox placeholder="Buscar fornecedor" value={busca} onChange={setBusca} className="sm:w-80" /> : <span />}
+        {!aberto && (
+          <Button variant="aceitar" className="h-11 px-5" onClick={() => setAberto(true)}>
+            <Plus /> Novo fornecedor
+          </Button>
+        )}
+      </div>
       {aberto && (
       <Bloco titulo={f.id ? "Editar fornecedor" : "Novo fornecedor"}>
         <form onSubmit={salvar} className="grid items-end gap-4 md:grid-cols-[2fr_2fr_1fr_auto_auto]">
@@ -248,23 +255,31 @@ export function Fornecedores({ lojaId, demo, fornecedores }: { lojaId: string; d
       </Bloco>
       )}
       <Bloco titulo="Fornecedores">
-        {fornecedores.length === 0 ? (
-          <Vazio>Nenhum fornecedor cadastrado.</Vazio>
+        {achados.length === 0 ? (
+          <Vazio>{busca ? "Nenhum fornecedor com esse nome." : "Nenhum fornecedor cadastrado."}</Vazio>
         ) : (
           <ul className={listaCls}>
-            {fornecedores.map((x) => (
-              <Linha
-                key={x.id}
-                titulo={x.nome + (x.ativo ? "" : " (inativo)")}
-                detalhe={[x.contato, x.prazo_dias === null ? "prazo não informado" : `entrega em ${x.prazo_dias} dias`].filter(Boolean).join(" · ")}
-                fim={
-                  <span className="flex gap-2">
-                    <Button variant="outline" className="h-11" onClick={() => { setF({ id: x.id, nome: x.nome, contato: x.contato ?? "", prazo: x.prazo_dias?.toString() ?? "", ativo: x.ativo }); setAberto(true); }}>Editar</Button>
-                    <Button variant="ghost" className="h-11" disabled={ocupado} onClick={() => gravar(() => salvarFornecedor(lojaId, { ...x, ativo: !x.ativo }), x.ativo ? "Fornecedor desativado." : "Fornecedor reativado.")}>{x.ativo ? "Desativar" : "Reativar"}</Button>
-                  </span>
-                }
-              />
-            ))}
+            {achados.map((x) => {
+              const zap = linkWhatsapp(x.contato, `Olá! Aqui é da loja, gostaria de fazer um pedido.`);
+              return (
+                <Linha
+                  key={x.id}
+                  titulo={x.nome + (x.ativo ? "" : " (inativo)")}
+                  detalhe={[x.contato, x.prazo_dias === null ? "prazo não informado" : `entrega em ${x.prazo_dias} dias`].filter(Boolean).join(" · ")}
+                  fim={
+                    <span className="flex flex-wrap justify-end gap-2">
+                      {zap && (
+                        <a href={zap} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center rounded-full bg-sit-pronto px-4 text-sm font-bold text-white no-underline">
+                          WhatsApp
+                        </a>
+                      )}
+                      <Button variant="outline" className="h-11" onClick={() => { setF({ id: x.id, nome: x.nome, contato: x.contato ?? "", prazo: x.prazo_dias?.toString() ?? "", ativo: x.ativo }); setAberto(true); }}>Editar</Button>
+                      <Button variant="ghost" className="h-11" disabled={ocupado} onClick={() => gravar(() => salvarFornecedor(lojaId, { ...x, ativo: !x.ativo }), x.ativo ? "Fornecedor desativado." : "Fornecedor reativado.")}>{x.ativo ? "Desativar" : "Reativar"}</Button>
+                    </span>
+                  }
+                />
+              );
+            })}
           </ul>
         )}
       </Bloco>

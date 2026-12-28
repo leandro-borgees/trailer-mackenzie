@@ -52,11 +52,11 @@ export default async function PaginaCompras({ params, searchParams }: { params: 
         {aba === "reposicao" ? (
           <>
             <Bloco
-              titulo={`Comprar (${comprar.length})`}
-              detalhe={`Consumo médio dos últimos 15 dias. A sugestão cobre o prazo do fornecedor mais ${FOLGA_DIAS} dias, além do estoque mínimo. É só uma sugestão: nada é pedido automaticamente.`}
+              titulo={`Reposição sugerida (${comprar.length})`}
+              detalhe={`Pelo consumo dos últimos 15 dias, mais ${FOLGA_DIAS} dias de folga. Nada é pedido sozinho.`}
             >
               {comprar.length === 0 ? (
-                <Vazio>Nada para repor pelos critérios acima.</Vazio>
+                <Vazio>Nada para repor agora.</Vazio>
               ) : (
                 <ul className={listaCls}>
                   {comprar.map((r) => (
@@ -64,8 +64,7 @@ export default async function PaginaCompras({ params, searchParams }: { params: 
                       key={r.id}
                       titulo={r.nome}
                       detalhe={`saldo ${r.qtd(r.saldo)} · usa ${r.qtd(r.porDia)} por dia · ${r.diasRestantes === null ? "sem consumo registrado" : `dura ${Math.floor(r.diasRestantes)} dias`} · ${r.prazo === null ? "prazo não informado" : `prazo ${r.prazo} dias`}${r.fornecedor ? ` · ${r.fornecedor}` : ""}`}
-                      fim={`comprar ${r.qtd(r.quantidade)}`}
-                      erro={r.saldo <= 0}
+                      fim={<span className={`rounded-full px-3 py-1.5 ${r.saldo <= 0 ? "bg-sit-erro-suave text-sit-erro" : "bg-destaque-suave text-titulo"}`}>comprar {r.qtd(r.quantidade)}</span>}
                     />
                   ))}
                 </ul>

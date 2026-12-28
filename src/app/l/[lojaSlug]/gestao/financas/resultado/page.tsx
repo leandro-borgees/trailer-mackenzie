@@ -50,7 +50,7 @@ export default async function Resultado({ params, searchParams }: { params: Prom
       <div className="space-y-6">
         <PageHeader title="Resultado" description="Estimativa gerencial com o que está registrado no sistema. Não substitui a contabilidade." action={<BaixarCsv nome="resultado" linhas={[["Linha", "Valor"], ["Vendas pagas", vendas], ["Outras receitas", outras], ["Custo das mercadorias", -custo.total], ...despesas.map((d) => [d.categoria, -d.valor]), ["Resultado estimado", resultado], ["Entradas lançadas", entradas], ["Saídas pagas", -saidas]]} />} />
         <Chips ativo={mes} itens={[retrasado, anterior, atual].map((x) => ({ id: x, rotulo: nomeMes(x), href: `?mes=${x}` }))} />
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.7fr)_minmax(300px,1fr)]">
           <Bloco titulo="Resultado do mês (competência)" detalhe="Vendas pela data do pedido; despesas pela data de vencimento.">
             <ul className={listaCls}>
               <Linha titulo="Vendas pagas" detalhe={`${plural(doMes.length, "pedido", "pedidos")}, com ${formatMoney(frete)} de frete cobrado; antes das taxas de pagamento`} fim={formatMoney(vendas)} />
@@ -59,9 +59,14 @@ export default async function Resultado({ params, searchParams }: { params: Prom
               {despesas.map((d) => (
                 <Linha key={d.categoria} titulo={d.categoria} fim={formatMoney(-d.valor)} />
               ))}
-              <Linha titulo="Resultado estimado" detalhe={cobertura < 0.95 ? "Parcial: falta custo em parte dos itens, o valor real é menor." : "Não inclui taxas de marketplace e de pagamento que não foram lançadas."} fim={<span className="text-xl font-extrabold">{formatMoney(resultado)}</span>} erro={resultado < 0} />
             </ul>
           </Bloco>
+          <div className="min-w-0 space-y-4">
+          <div className="rounded-mv bg-(--mv-grafite) p-5 text-white shadow-(--mv-sombra)">
+            <p className="text-xs font-extrabold uppercase tracking-[0.12em] text-destaque">Sobra estimada</p>
+            <p className="mt-1 font-(family-name:--font-marca) text-4xl font-bold tabular-nums">{formatMoney(resultado)}</p>
+            <p className="mt-2 text-sm">{cobertura < 0.95 ? "Parcial: falta custo em parte dos itens, o valor real é menor." : "Não inclui taxas de marketplace e de pagamento que não foram lançadas."}</p>
+          </div>
           <Bloco titulo="Caixa lançado (realizado)" detalhe="Só o que foi marcado como pago nos lançamentos. Os repasses das vendas estão em Conciliação.">
             {!disponivel ? (
               <Vazio>Os lançamentos ainda não estão ligados neste banco.</Vazio>
@@ -73,6 +78,7 @@ export default async function Resultado({ params, searchParams }: { params: Prom
               </ul>
             )}
           </Bloco>
+          </div>
         </div>
       </div>
     </AppShell>
