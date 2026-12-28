@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MODELOS_PADRAO, aplicarSugestao, avisos, dicas, erroNoPasso, posicionamentos, publico, RASCUNHO, situacao, totalDaCampanha, validarRascunho, produtosParaIa } from "./campanha";
+import { MODELOS_PADRAO, aplicarSugestao, avisos, dicas, erroNoPasso, posicionamentos, publico, RASCUNHO, situacao, totalDaCampanha, validarRascunho, produtosParaIa, emDias } from "./campanha";
 
 const bom = { ...RASCUNHO, nome: "Sexta", texto: "Peça agora", imagem: "https://x.co/a.jpg" };
 
@@ -170,5 +170,12 @@ describe("produtosParaIa", () => {
     const r = produtosParaIa(lista);
     expect(r).toHaveLength(60);
     expect(r[0].id).toBe("foto");
+  });
+});
+
+describe("emDias", () => {
+  it("usa o singular só para um dia", () => {
+    expect(emDias(1)).toBe("1 dia");
+    expect(emDias(7)).toBe("7 dias");
   });
 });

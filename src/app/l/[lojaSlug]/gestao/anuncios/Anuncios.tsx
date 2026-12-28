@@ -7,7 +7,7 @@ import { carregarSdkMeta, sdkMeta } from "@/components/app/sdkMeta";
 import { Button } from "@/components/ui/shadcn/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
 import { Label } from "@/components/ui/shadcn/label";
-import { totalDaCampanha, type Situacao } from "@/lib/ads/campanha";
+import { emDias, totalDaCampanha, type Situacao } from "@/lib/ads/campanha";
 import { formatMoney } from "@/lib/format";
 import { DetalheCampanha, ListaCampanhas } from "./Campanhas";
 import { CriarCampanha } from "./CriarCampanha";
@@ -110,7 +110,7 @@ export function Anuncios({ lojaId, lojaSlug, nomeLoja, appId, configId, conexao,
   function ativar(c: { id: string; nome: string; total: number; dias: number }) {
     setPergunta({
       titulo: `Publicar "${c.nome}"?`,
-      texto: `Gasta no máximo ${formatMoney(c.total)}, em até ${c.dias} dias, cobrados pela Meta na sua conta de anúncios.`,
+      texto: `Gasta no máximo ${formatMoney(c.total)}, em até ${emDias(c.dias)}, cobrados pela Meta na sua conta de anúncios.`,
       botao: "Publicar",
       sim: () => void fazer("ativar", { campanhaId: c.id, totalConfirmado: c.total }),
     });

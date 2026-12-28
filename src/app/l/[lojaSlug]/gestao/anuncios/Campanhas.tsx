@@ -4,7 +4,7 @@
 import { ArrowLeft, Lightbulb, Megaphone } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/shadcn/button";
-import { CANAIS, dicas, FORMATOS, OBJETIVOS, SITUACOES, totalDaCampanha, type Situacao } from "@/lib/ads/campanha";
+import { CANAIS, dicas, emDias, FORMATOS, OBJETIVOS, SITUACOES, totalDaCampanha, type Situacao } from "@/lib/ads/campanha";
 import { indices } from "@/lib/ads/metricas";
 import { formatMoney } from "@/lib/format";
 import { dinheiro, inteiro, PainelMetricas, porcento, type Consulta } from "./Metricas";
@@ -34,7 +34,7 @@ function Capa({ c, className }: { c: Campanha; className: string }) {
   );
 }
 
-const resumo = (c: Campanha) => `${c.config ? `${OBJETIVOS[c.config.objetivo]} · ${CANAIS[c.config.canais]}` : "Campanha antiga"} · até ${formatMoney(totalDaCampanha(c))} em ${c.dias} dias`;
+const resumo = (c: Campanha) => `${c.config ? `${OBJETIVOS[c.config.objetivo]} · ${CANAIS[c.config.canais]}` : "Campanha antiga"} · até ${formatMoney(totalDaCampanha(c))} em ${emDias(c.dias)}`;
 
 interface ListaProps {
   campanhas: Campanha[];

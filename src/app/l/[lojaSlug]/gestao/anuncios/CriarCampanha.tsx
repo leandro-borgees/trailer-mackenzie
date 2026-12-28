@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/shadcn/button";
 import { Input } from "@/components/ui/shadcn/input";
 import { Label } from "@/components/ui/shadcn/label";
 import { Textarea } from "@/components/ui/shadcn/textarea";
-import { avisos, CANAIS, DIVULGA, erroNoPasso, FORMATOS, GENEROS, LIMITES, MODELOS_PADRAO, OBJETIVOS, RASCUNHO, type Canal, type Formato, type Interesse, type Objetivo, type Rascunho } from "@/lib/ads/campanha";
+import { avisos, CANAIS, DIVULGA, emDias, erroNoPasso, FORMATOS, GENEROS, LIMITES, MODELOS_PADRAO, OBJETIVOS, RASCUNHO, type Canal, type Formato, type Interesse, type Objetivo, type Rascunho } from "@/lib/ads/campanha";
 import { textoDoCupom } from "@/lib/fidelidade/calculo";
 import { formatMoney } from "@/lib/format";
 import { capaDoVideo, enviarArquivo, enviarFoto, fotoAceita, MB_MAXIMO } from "./arquivos";
@@ -423,7 +423,7 @@ export function CriarCampanha({ lojaId, lojaSlug, nomeLoja, loja, onFechar, onCr
                   <div key={a}><dt className="text-xs">{a}</dt><dd className="font-bold">{b}</dd></div>
                 ))}
               </dl>
-              {r.total > 0 && r.dias > 0 && <p className="text-sm font-bold tabular-nums">Gasta no máximo {formatMoney(r.total)} em {r.dias} dias, cerca de {formatMoney(r.total / r.dias)} por dia.</p>}
+              {r.total > 0 && r.dias > 0 && <p className="text-sm font-bold tabular-nums">Gasta no máximo {formatMoney(r.total)} em {emDias(r.dias)}, cerca de {formatMoney(r.total / r.dias)} por dia.</p>}
             </section>
           )}
 

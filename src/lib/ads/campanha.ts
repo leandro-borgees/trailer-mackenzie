@@ -206,3 +206,5 @@ export function produtosParaIa<T extends { imagem_url: string | null }>(produtos
     .slice(0, 60)
     .map(({ imagem_url, ...p }) => ({ ...p, temFoto: Boolean(imagem_url) }));
 }
+
+export const emDias = (n: number) => `${n} ${n === 1 ? "dia" : "dias"}`;
