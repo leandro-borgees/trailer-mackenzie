@@ -1,4 +1,4 @@
--- NÃO APLICADA e não testada (precisa de pg_cron/pg_net). Rodar só depois do deploy com as envs.
+-- APLICADA em 27/12/2026; a rota respondeu 200.
 -- O segredo do Vault 'cron_secret_ifood' é o mesmo CRON_SECRET da Vercel.
 select cron.schedule('whatsapp-fila', '30 seconds', $$
   select net.http_post(

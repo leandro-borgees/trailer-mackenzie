@@ -63,3 +63,5 @@ Conta de teste do analista: só na `loja-teste`; a senha é você que digita no 
 - [x] (27/12) Login de teste preenchido nas instruções (conta que não é super admin, com acesso à `loja-teste`).
 - [ ] Os itens do WhatsApp aparecem como renovação: deixar.
 - [ ] Me pedir a lista final de permissões antes de clicar em enviar.
+- [ ] Depois da aprovação: publicar o ramo local `anuncios-conectar` (tela de conectar, anúncio mais fácil, texto com IA, pedidos e vendas do anúncio, painel de métricas, busca de quem compra com Pixel).
+- [ ] Depois de publicar, testar na `loja-teste` com anúncio pausado: botão de IA, um pedido vindo do anúncio até aparecer no painel, os números do painel contra o Gerenciador de Anúncios (inclusive se o dia da conta de anúncios bate com o da loja) e a criação com Pixel contra a Meta.
