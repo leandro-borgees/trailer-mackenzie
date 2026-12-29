@@ -135,6 +135,28 @@ export async function atualizarDisponibilidadeSupabase(id: string, disponivelHoj
   if (error) throw error;
 }
 
+// Grava a posição manual (0..n-1) de cada produto dentro de uma categoria, depois de
+// mover um pra cima/baixo (ver src/lib/cardapio/ordenar.ts). Daí em diante a categoria
+// inteira passa a ordenar pela posição salva, em vez de "mais vendido primeiro".
+export async function salvarOrdemProdutosSupabase(itens: { id: string; ordem: number }[]): Promise<void> {
+  const { createClient } = await import("@/lib/supabase/client");
+  const supabase = createClient();
+  await Promise.all(
+    itens.map(async ({ id, ordem }) => {
+      const { error } = await supabase.from("produtos").update({ ordem }).eq("id", id);
+      if (error) throw error;
+    }),
+  );
+}
+
+// Grava a ordem das categorias escolhida pelo lojista (Cardápio > mover categoria).
+export async function salvarOrdemCategoriasSupabase(lojaId: string, ordem: string[]): Promise<void> {
+  const { createClient } = await import("@/lib/supabase/client");
+  const supabase = createClient();
+  const { error } = await supabase.from("loja_config").update({ ordem_categorias: ordem }).eq("loja_id", lojaId);
+  if (error) throw error;
+}
+
 // Desativa em vez de apagar de verdade — um produto já pedido tem
 // pedido_itens.produto_id apontando pra ele (sem cascade), então um delete
 // físico quebraria pedidos antigos. `ativo = false` já é filtrado pelo

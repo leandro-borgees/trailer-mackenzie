@@ -9,7 +9,7 @@ import { useToast } from "@/components/ui/toast/toast-context";
 import { useGestao } from "@/components/admin/teifood/gestao-context";
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useParams, useSearchParams } from "next/navigation";
-import { Boxes, Camera, ChevronDown, Copy, Eye, Layers, MoreHorizontal, Pencil, Plus, Send, Sparkles, Trash2, Upload, UploadCloud } from "lucide-react";
+import { ArrowDown, ArrowUp, Boxes, Camera, ChevronDown, Copy, Eye, Layers, MoreHorizontal, Pencil, Plus, Send, Sparkles, Trash2, Upload, UploadCloud } from "lucide-react";
 import { EstoqueProduto } from "@/components/admin/estoque/EstoqueProduto";
 import { SeloSituacao } from "@/components/admin/estoque/SeloSituacao";
 import { FichaTecnica } from "@/components/admin/insumos/FichaTecnica";
@@ -35,6 +35,7 @@ import { paraRascunho, validarGrupos, type GrupoRascunho } from "@/lib/complemen
 import { custoDaFicha, linhasDoTamanho } from "@/lib/insumos/calculo";
 import { ComplementosEditor } from "./ComplementosEditor";
 import { nomeRepetido } from "@/lib/duplicados";
+import { moverNaLista, ordenarCategorias, ordenarProdutosDaCategoria, reindexarOrdem } from "@/lib/cardapio/ordenar";
 import { DialogoCardapioIfood, DialogoEnviarIfood, DialogoEnviarTodos, DialogoLoteIfood } from "./IfoodCardapio";
 
 const categorias = ["Lanches", "Pratos", "Espetinhos", "Porções", "Bebidas", "Sobremesas", "Promoções"];
@@ -265,6 +266,9 @@ export function AdminCardapioView({
   estoque,
   insumos,
   ifood,
+  onMoverProduto,
+  onMoverCategoria,
+  ordemCategorias = null,
 }: {
   // presente só quando o módulo Catalog está ligado e há conta do iFood conectada
   ifood?: { lojaId: string; vinculados: string[]; aoConcluir: (produtoId: string, mensagem: string) => void; aoVincular: (produtoId: string) => void };
@@ -287,6 +291,10 @@ export function AdminCardapioView({
   // liga o editor de complementos no diálogo de edição
   comComplementos?: boolean;
   enviando?: boolean;
+  // opcionais: sem eles (modo mock) os botões de mover pra cima/baixo não aparecem
+  onMoverProduto?: (itens: { id: string; ordem: number }[]) => void;
+  onMoverCategoria?: (ordem: string[]) => void;
+  ordemCategorias?: string[] | null;
 }) {
   const { lojaSlug } = useParams<{ lojaSlug: string }>();
   const [modalAberto, setModalAberto] = useState(false);
@@ -496,20 +504,38 @@ export function AdminCardapioView({
         if (situacao === "rascunhos") return !!p.rascunho;
         if (situacao === "semfoto") return !p.imagem_url && !p.rascunho;
         return true;
-      })
-      .sort((a, b) => (vendasPorProduto[b.id] ?? 0) - (vendasPorProduto[a.id] ?? 0));
-  }, [produtos, busca, filtroCategoria, situacao, vendasPorProduto, estoquePorId]);
+      });
+  }, [produtos, busca, filtroCategoria, situacao, estoquePorId]);
 
-  // agrupa por categoria (ordem: as padrão, depois as que o lojista criou); dentro de cada uma, mais vendidos primeiro
+  // agrupa por categoria (ordem: a que o lojista escolheu, senão padrão + criação); dentro de
+  // cada uma, ordem manual do lojista primeiro, depois os demais por mais vendido (ver ordenar.ts)
   const porCategoria = useMemo(() => {
     const mapa = new Map<string, Produto[]>();
     for (const p of visiveis) {
       const c = p.categoria?.trim() || "Sem categoria";
       mapa.set(c, [...(mapa.get(c) ?? []), p]);
     }
-    const ordem = [...todasCategorias, "Sem categoria"];
-    return [...mapa.entries()].sort((a, b) => ordem.indexOf(a[0]) - ordem.indexOf(b[0]));
-  }, [visiveis, todasCategorias]);
+    const nomesPadrao = [...todasCategorias, "Sem categoria"].filter((c) => mapa.has(c));
+    const nomesOrdenados = ordenarCategorias(nomesPadrao, ordemCategorias);
+    return nomesOrdenados.map(
+      (nome) => [nome, ordenarProdutosDaCategoria(mapa.get(nome)!, vendasPorProduto)] as [string, Produto[]],
+    );
+  }, [visiveis, todasCategorias, ordemCategorias, vendasPorProduto]);
+
+  function moverProdutoNaCategoria(categoria: string, indice: number, direcao: "cima" | "baixo") {
+    const lista = porCategoria.find(([c]) => c === categoria)?.[1];
+    if (!lista) return;
+    onMoverProduto?.(reindexarOrdem(moverNaLista(lista, indice, direcao)));
+  }
+
+  function moverCategoria(indice: number, direcao: "cima" | "baixo") {
+    const nomes = porCategoria.map(([c]) => c);
+    onMoverCategoria?.(moverNaLista(nomes, indice, direcao));
+  }
+
+  // mover categoria/produto reindexa a lista inteira daquele grupo: só faz sentido
+  // (e só aparece) na visão sem filtro, senão a reindexação ignoraria o que está escondido
+  const podeReordenar = !busca.trim() && filtroCategoria === "Todas" && situacao === "todos";
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -691,7 +717,7 @@ export function AdminCardapioView({
   );
   const colunas = temStatus ? COLUNAS : COLUNAS_SEM_STATUS;
 
-  function linha(p: Produto) {
+  function linha(p: Produto, indice: number, total: number, categoria: string) {
     const e = estoque?.disponivel ? estoquePorId.get(p.id) : undefined;
     const pausado = !p.disponivel_hoje && !p.rascunho;
     const Principal = onEditar ? "button" : "div";
@@ -786,6 +812,16 @@ export function AdminCardapioView({
                 <DropdownMenuItem onSelect={() => onDuplicar(p.id)}>
                   <Copy /> Duplicar
                 </DropdownMenuItem>
+              )}
+              {podeReordenar && onMoverProduto && (
+                <>
+                  <DropdownMenuItem disabled={indice === 0} onSelect={() => moverProdutoNaCategoria(categoria, indice, "cima")}>
+                    <ArrowUp /> Mover pra cima
+                  </DropdownMenuItem>
+                  <DropdownMenuItem disabled={indice === total - 1} onSelect={() => moverProdutoNaCategoria(categoria, indice, "baixo")}>
+                    <ArrowDown /> Mover pra baixo
+                  </DropdownMenuItem>
+                </>
               )}
               <DropdownMenuSeparator />
               <DropdownMenuItem className="text-admin-destructive" onSelect={() => setRemovendo(p)}>
@@ -914,20 +950,34 @@ export function AdminCardapioView({
                     {temStatus && <span>Status</span>}
                     <span>Disponível</span>
                   </div>
-                  {porCategoria.map(([nomeCategoria, lista]) => {
+                  {porCategoria.map(([nomeCategoria, lista], indiceCategoria) => {
                     const fechada = recolhidas.has(nomeCategoria);
                     return (
                       <section key={nomeCategoria} className="max-lg:mb-3 lg:border-t lg:border-admin-border">
-                        <h3>
-                          <button type="button" aria-expanded={!fechada} onClick={() => alternarCategoria(nomeCategoria)} className="flex min-h-11 w-full items-center gap-2 text-left hover:bg-admin-muted/60 max-lg:px-0.5 lg:px-4">
+                        <h3 className="flex min-h-11 items-center gap-1 max-lg:px-0.5 lg:px-4">
+                          <button type="button" aria-expanded={!fechada} onClick={() => alternarCategoria(nomeCategoria)} className="flex min-h-11 min-w-0 flex-1 items-center gap-2 text-left hover:bg-admin-muted/60">
                             <ChevronDown className={cn("size-4 flex-none transition-transform motion-reduce:transition-none", fechada && "-rotate-90")} />
                             <span className="min-w-0 flex-1 truncate text-sm font-extrabold text-admin-foreground">{nomeCategoria}</span>
                             <span className="text-xs font-bold text-admin-muted-foreground">
                               {lista.filter((x) => x.disponivel_hoje).length}/{lista.length} disponíveis
                             </span>
                           </button>
+                          {podeReordenar && onMoverCategoria && (
+                            <>
+                              <Button variant="ghost" size="icon" className="size-9 flex-none" disabled={indiceCategoria === 0} onClick={() => moverCategoria(indiceCategoria, "cima")} aria-label={`Mover categoria ${nomeCategoria} pra cima`}>
+                                <ArrowUp className="size-4" />
+                              </Button>
+                              <Button variant="ghost" size="icon" className="size-9 flex-none" disabled={indiceCategoria === porCategoria.length - 1} onClick={() => moverCategoria(indiceCategoria, "baixo")} aria-label={`Mover categoria ${nomeCategoria} pra baixo`}>
+                                <ArrowDown className="size-4" />
+                              </Button>
+                            </>
+                          )}
                         </h3>
-                        {!fechada && <ul className="max-lg:space-y-2">{lista.map(linha)}</ul>}
+                        {!fechada && (
+                          <ul className="max-lg:space-y-2">
+                            {lista.map((p, i) => linha(p, i, lista.length, nomeCategoria))}
+                          </ul>
+                        )}
                       </section>
                     );
                   })}

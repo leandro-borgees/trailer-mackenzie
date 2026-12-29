@@ -76,6 +76,8 @@ export interface Produto {
   disponivel_hoje: boolean;
   ativo: boolean;
   criado_em: string;
+  // ordem manual do lojista dentro da categoria (null = padrão, mais vendido primeiro)
+  ordem?: number | null;
   gerenciar_estoque: boolean;
   // presente só quando gerenciar_estoque = true
   estoque_quantidade: number | null;

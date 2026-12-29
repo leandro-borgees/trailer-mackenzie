@@ -98,6 +98,17 @@ export async function getTempoPreparoMinutos(lojaId: string): Promise<number> {
   return data?.tempo_preparo_minutos ?? 20;
 }
 
+/** Ordem de categorias escolhida pelo lojista (Cardápio > mover categoria pra cima/baixo);
+ * null = ainda não mexeu, usa o padrão (categorias fixas + criação). */
+export async function getOrdemCategorias(lojaId: string): Promise<string[] | null> {
+  if (modoDemo) return null;
+  const { createClient } = await import("@/lib/supabase/server");
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("loja_config").select("ordem_categorias").eq("loja_id", lojaId).maybeSingle();
+  if (error) throw error;
+  return Array.isArray(data?.ordem_categorias) ? data.ordem_categorias : null;
+}
+
 export interface ConfigEntregaAdmin {
   ativa: boolean;
   raioMaxKm: number | null;

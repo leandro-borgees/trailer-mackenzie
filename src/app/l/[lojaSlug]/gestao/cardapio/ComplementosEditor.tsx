@@ -4,11 +4,12 @@
 // o molho"), usado dentro do diálogo de edição do cardápio. Controlado: quem
 // usa guarda o rascunho e só grava ao salvar o produto.
 import { useState } from "react";
-import { ChevronDown, ImagePlus, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, ImagePlus, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/shadcn/button";
 import { Input } from "@/components/ui/shadcn/input";
 import { Switch } from "@/components/ui/shadcn/switch";
 import { grupoVazio, type GrupoRascunho, type OpcaoRascunho } from "@/lib/complementos";
+import { moverNaLista } from "@/lib/cardapio/ordenar";
 import { cn } from "@/lib/cn";
 
 export function ComplementosEditor({
@@ -50,6 +51,8 @@ export function ComplementosEditor({
   const atualizarGrupo = (i: number, campos: Partial<GrupoRascunho>) =>
     onChange(grupos.map((g, idx) => (idx === i ? { ...g, ...campos } : g)));
 
+  const moverGrupo = (i: number, direcao: "cima" | "baixo") => onChange(moverNaLista(grupos, i, direcao));
+
   const atualizarOpcao = (gi: number, oi: number, campos: Partial<OpcaoRascunho>) =>
     atualizarGrupo(gi, { opcoes: grupos[gi].opcoes.map((o, idx) => (idx === oi ? { ...o, ...campos } : o)) });
 
@@ -69,15 +72,23 @@ export function ComplementosEditor({
         const obrigatorio = Number(g.minimo) > 0;
         return (
           <div key={g.id ?? `novo-${gi}`} className="rounded-lg border border-admin-border">
-            <button type="button" aria-expanded={!fechado} onClick={() => alternar(gi)} className="flex min-h-12 w-full items-center gap-2 rounded-lg px-3 py-2 text-left hover:bg-admin-muted">
-              <ChevronDown className={cn("size-4 flex-none transition-transform", fechado && "-rotate-90")} />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-extrabold text-admin-foreground">{g.nome || "Grupo sem nome"}</span>
-                <span className="block text-xs text-admin-muted-foreground">
-                  <b className={obrigatorio ? "text-sit-pendente" : undefined}>{obrigatorio ? "Obrigatório" : "Opcional"}</b> · escolhe até {g.maximo || "?"} · {g.opcoes.length} {g.opcoes.length === 1 ? "opção" : "opções"}
+            <div className="flex items-center gap-1 pr-1">
+              <button type="button" aria-expanded={!fechado} onClick={() => alternar(gi)} className="flex min-h-12 min-w-0 flex-1 items-center gap-2 rounded-lg px-3 py-2 text-left hover:bg-admin-muted">
+                <ChevronDown className={cn("size-4 flex-none transition-transform", fechado && "-rotate-90")} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-extrabold text-admin-foreground">{g.nome || "Grupo sem nome"}</span>
+                  <span className="block text-xs text-admin-muted-foreground">
+                    <b className={obrigatorio ? "text-sit-pendente" : undefined}>{obrigatorio ? "Obrigatório" : "Opcional"}</b> · escolhe até {g.maximo || "?"} · {g.opcoes.length} {g.opcoes.length === 1 ? "opção" : "opções"}
+                  </span>
                 </span>
-              </span>
-            </button>
+              </button>
+              <Button type="button" variant="ghost" size="icon" className="size-9 flex-none" disabled={gi === 0} onClick={() => moverGrupo(gi, "cima")} aria-label={`Mover grupo ${g.nome || gi + 1} pra cima`}>
+                <ArrowUp className="size-4" />
+              </Button>
+              <Button type="button" variant="ghost" size="icon" className="size-9 flex-none" disabled={gi === grupos.length - 1} onClick={() => moverGrupo(gi, "baixo")} aria-label={`Mover grupo ${g.nome || gi + 1} pra baixo`}>
+                <ArrowDown className="size-4" />
+              </Button>
+            </div>
             {!fechado && (
               <div className="space-y-3 border-t border-admin-border p-3">
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-[minmax(0,1fr)_6rem_6rem]">

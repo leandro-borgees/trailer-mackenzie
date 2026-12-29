@@ -10,6 +10,8 @@ import {
   salvarComplementosSupabase,
   atualizarTamanhosSupabase,
   duplicarProdutoSupabase,
+  salvarOrdemProdutosSupabase,
+  salvarOrdemCategoriasSupabase,
 } from "@/lib/data/produtos-admin";
 import { useToast } from "@/components/ui/toast/toast-context";
 import { sincronizarPrecoIfood, sincronizarComplementosIfood } from "@/lib/data/integracoes-actions";
@@ -28,6 +30,7 @@ export function AdminCardapioSupabase({
   estoque,
   insumos,
   ifood,
+  ordemCategoriasInicial,
 }: {
   ifood?: InfoIfoodCardapio;
   estoque: DadosEstoque;
@@ -36,8 +39,10 @@ export function AdminCardapioSupabase({
   nomeLoja: string;
   produtosIniciais: Produto[];
   vendasPorProduto: Record<string, number>;
+  ordemCategoriasInicial: string[] | null;
 }) {
   const [produtos, setProdutos] = useState(produtosIniciais);
+  const [ordemCategorias, setOrdemCategorias] = useState(ordemCategoriasInicial);
   const [enviando, setEnviando] = useState(false);
   const [vinculados, setVinculados] = useState(ifood?.vinculados ?? []);
   const { mostrarToast } = useToast();
@@ -208,6 +213,31 @@ export function AdminCardapioSupabase({
     }
   }
 
+  async function onMoverProduto(itens: { id: string; ordem: number }[]) {
+    const anterior = produtos;
+    const ordemPorId = new Map(itens.map((i) => [i.id, i.ordem]));
+    setProdutos((atual) => atual.map((p) => (ordemPorId.has(p.id) ? { ...p, ordem: ordemPorId.get(p.id)! } : p)));
+    try {
+      await salvarOrdemProdutosSupabase(itens);
+    } catch (e) {
+      setProdutos(anterior);
+      console.error(e);
+      mostrarToast("Não deu pra mudar a ordem. Tente de novo.", "erro");
+    }
+  }
+
+  async function onMoverCategoria(nova: string[]) {
+    const anterior = ordemCategorias;
+    setOrdemCategorias(nova);
+    try {
+      await salvarOrdemCategoriasSupabase(lojaId, nova);
+    } catch (e) {
+      setOrdemCategorias(anterior);
+      console.error(e);
+      mostrarToast("Não deu pra mudar a ordem da categoria. Tente de novo.", "erro");
+    }
+  }
+
   return (
     <AdminCardapioView
       nomeLoja={nomeLoja}
@@ -219,6 +249,9 @@ export function AdminCardapioSupabase({
       onRemover={onRemover}
       onEditar={onEditar}
       onPublicar={onPublicar}
+      onMoverProduto={onMoverProduto}
+      onMoverCategoria={onMoverCategoria}
+      ordemCategorias={ordemCategorias}
       comComplementos
       estoque={estoque}
       insumos={insumos}

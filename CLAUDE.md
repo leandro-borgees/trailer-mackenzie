@@ -947,3 +947,11 @@ aplicada. Preço 0 em complemento/opção já era permitido antes (sem mudança 
 A importação em lote por CSV (item 4) continua exigindo preço > 0 (preço ausente num CSV normalmente é erro de digitação, não item grátis de propósito); se quiser CSV com item grátis, pedir
 separado. iFood Catalog (`catalogo-escrita.ts`/`preco-status.ts`) também segue exigindo preço > 0 pra exportar: produto grátis fica só local, não é enviado ao iFood (o iFood provavelmente
 recusaria um preço 0 de qualquer forma; não testado). Nada testado com pedido real de item grátis.
+
+## Reordenar categoria, produto e grupo de complementos (29/12/2026) — publicado e migration aplicada em 29/12
+Relatório TeiFood x BigDim (29/12/2026, item 4): botões "mover pra cima/baixo" (sem drag-and-drop, funciona igual no celular) em vez de arrastar.
+Lógica pura em `src/lib/cardapio/ordenar.ts` (testada): `moverNaLista` troca com o vizinho; `ordenarCategorias` aplica a ordem salva e manda categoria nova pro fim; `ordenarProdutosDaCategoria`
+põe os produtos com `ordem` manual primeiro (na ordem salva), os demais depois por mais vendido; `reindexarOrdem` grava `ordem` 0..n-1 em todos os produtos da categoria ao mover um deles (a categoria
+inteira vira manual a partir daí). `produtos.ordem` (nullable) e `loja_config.ordem_categorias` (jsonb) — migration `2027-01-29_ordenar_cardapio.sql` (`produto_grupos.ordem` já existia e já era
+respeitado no carregamento/salvamento; só faltava o botão no editor). Os botões de mover só aparecem na visão sem filtro/busca em Cardápio (senão a reindexação ignoraria o que está escondido).
+Grupo de complementos: botões no `ComplementosEditor.tsx`, reordenam o rascunho local (persistem no próximo salvar, igual já funcionava pro array de opções). Nada testado logado no navegador.
