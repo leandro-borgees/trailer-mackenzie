@@ -29,11 +29,14 @@ interface LinhaPedidoImportado {
   pedido_itens_importados: { produto_nome: string; quantidade: number | string; preco_unitario: number | string }[] | null;
 }
 
-// Histórico importado (Gestão > Clientes > Importação, migration 2027-01-30) dentro da mesma
-// janela de 90 dias. Entra em Relatórios/Produtos/Margem/Resultado/Fichas como a origem
-// "importado" — NUNCA em Caixa, e nunca na reconciliação de gateway (getResumoCanais), porque não
-// houve pagamento de verdade: aqui é só dado de outro sistema, trazido pra não perder o histórico.
-async function getHistoricoImportadoParaRelatorio(lojaId: string, inicio: Date): Promise<PedidoRelatorio[]> {
+// Histórico importado (Gestão > Clientes > Importação, migration 2027-01-30). Entra em
+// Relatórios/Produtos/Margem/Resultado/Fichas como a origem "importado" — NUNCA em Caixa, e nunca
+// na reconciliação de gateway (getResumoCanais), porque não houve pagamento de verdade: aqui é só
+// dado de outro sistema, trazido pra não perder o histórico. SEM o corte de 90 dias dos pedidos
+// reais: é exatamente pra ver vendas antigas de outro sistema que o lojista importa isso, então
+// cortar pelos últimos 90 dias esconderia quase tudo (migração normalmente traz meses/anos). O
+// volume é limitado ao que foi importado (não cresce sozinho como `pedidos`), então não pesa igual.
+async function getHistoricoImportadoParaRelatorio(lojaId: string): Promise<PedidoRelatorio[]> {
   const { createClient } = await import("@/lib/supabase/server");
   const supabase = await createClient();
   // cancelado nunca conta como venda (igual aos pedidos reais, que só entram pagos): fica fora
@@ -42,8 +45,7 @@ async function getHistoricoImportadoParaRelatorio(lojaId: string, inicio: Date):
     .from("pedidos_importados")
     .select("id, feito_em, valor_total, forma_pagamento, pedido_itens_importados(produto_nome, quantidade, preco_unitario)")
     .eq("loja_id", lojaId)
-    .eq("cancelado", false)
-    .gte("feito_em", inicio.toISOString());
+    .eq("cancelado", false);
   if (error) {
     console.error("pedidos_importados (relatório):", error.message);
     return [];
@@ -117,6 +119,6 @@ export async function getPedidosParaRelatorio(lojaId: string): Promise<PedidoRel
     })),
   }));
 
-  const importados = await getHistoricoImportadoParaRelatorio(lojaId, inicio);
+  const importados = await getHistoricoImportadoParaRelatorio(lojaId);
   return [...reais, ...importados].sort((a, b) => new Date(b.criado_em).getTime() - new Date(a.criado_em).getTime());
 }

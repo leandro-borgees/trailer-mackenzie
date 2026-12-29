@@ -16,9 +16,11 @@ import { cn } from "@/lib/cn";
 import { mapaDeCalor, montarRelatorio, NOMES_DIAS, type PedidoRelatorio } from "@/lib/relatorios";
 import { NomeMarca } from "@/components/admin/visoes/NomeMarca";
 
-type Periodo = "Hoje" | "7 dias" | "30 dias" | "90 dias";
-const periodos: Periodo[] = ["Hoje", "7 dias", "30 dias", "90 dias"];
-const DIAS_DO_PERIODO: Record<Periodo, number> = { Hoje: 1, "7 dias": 7, "30 dias": 30, "90 dias": 90 };
+type Periodo = "Hoje" | "7 dias" | "30 dias" | "90 dias" | "Tudo";
+const periodos: Periodo[] = ["Hoje", "7 dias", "30 dias", "90 dias", "Tudo"];
+// "Tudo" é só pro histórico importado de outro sistema (Gestão > Clientes > Importação), que não
+// tem o corte de 90 dias dos pedidos reais — sem essa opção, migração antiga não aparecia aqui.
+const DIAS_DO_PERIODO: Record<Periodo, number> = { Hoje: 1, "7 dias": 7, "30 dias": 30, "90 dias": 90, Tudo: 36500 };
 
 const variacao = (atual: number, anterior: number) => {
   if (anterior === 0) return atual > 0 ? "+100%" : undefined;
@@ -73,8 +75,8 @@ export function RelatoriosView({
       fim,
       lista: doPeriodo,
       atual: montarRelatorio(doPeriodo),
-      // 90 dias não tem período anterior carregado (só guardamos 90 dias)
-      anterior: periodo === "90 dias" ? null : montarRelatorio(entre(inicioAnterior, inicio)),
+      // 90 dias e Tudo não têm período anterior pra comparar (os pedidos reais só vêm dos últimos 90 dias)
+      anterior: periodo === "90 dias" || periodo === "Tudo" ? null : montarRelatorio(entre(inicioAnterior, inicio)),
     };
   }, [pedidos, periodo, agora]);
 

@@ -11,18 +11,20 @@ import { addDias, dataSP, inicioDoDiaSPemUTC } from "@/lib/fuso";
 import { formatMoney, plural } from "@/lib/format";
 import { cn } from "@/lib/cn";
 
-const PERIODOS = { "1": "Hoje", "7": "7 dias", "30": "30 dias", "90": "90 dias" } as const;
+// "tudo" é só pro histórico importado de outro sistema (Gestão > Clientes > Importação), que não
+// tem o corte de 90 dias dos pedidos reais — sem essa opção, migração antiga não aparecia aqui.
+const PERIODOS = { "1": "Hoje", "7": "7 dias", "30": "30 dias", "90": "90 dias", tudo: "Tudo" } as const;
 const pct = (v: number) => `${(v * 100).toFixed(1).replace(".", ",")}%`;
 
 export default async function RelatorioProdutos({ params, searchParams }: { params: Promise<{ lojaSlug: string }>; searchParams: Promise<{ dias?: string }> }) {
   const { lojaSlug } = await params;
   const { dias: q } = await searchParams;
-  const dias = q === "1" || q === "7" || q === "90" ? q : "30";
+  const dias = q === "1" || q === "7" || q === "90" || q === "tudo" ? q : "30";
   const loja = await getLojaPorSlug(lojaSlug);
   if (!loja) notFound();
 
   const [pedidos, produtos] = await Promise.all([getPedidosParaRelatorio(loja.id), getProdutos(loja.id)]);
-  const inicio = addDias(inicioDoDiaSPemUTC(dataSP(new Date())), -(Number(dias) - 1)).getTime();
+  const inicio = dias === "tudo" ? 0 : addDias(inicioDoDiaSPemUTC(dataSP(new Date())), -(Number(dias) - 1)).getTime();
   const soma = new Map<string, { nome: string; quantidade: number; receita: number }>();
   const porId = new Map(produtos.map((p) => [p.id, p.nome]));
   let semVinculo = 0;

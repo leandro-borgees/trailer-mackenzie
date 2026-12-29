@@ -928,6 +928,13 @@ historico-importado-client.test.ts`).
     produto). Não é uma galeria reutilizável (cada foto é 1 upload ligado a 1 produto, sem reaproveitar entre produtos
     diferentes) — ficou de fora por ser bem maior; pedir separado se precisar. Teste: `src/lib/cardapio/fotos.test.ts`.
     Verificado o `update` contra o Supabase real (transação revertida); upload em si (Storage) não exercitado aqui.
+  - **Correção (29/12, achada ao revisar):** o histórico importado só entrava em Relatórios/Produtos/Margem/Resultado/
+    Fichas dentro dos mesmos 90 dias dos pedidos reais — migração de outro sistema costuma ser bem mais antiga que isso,
+    então quase nada aparecia. `getHistoricoImportadoParaRelatorio` perdeu o corte de 90 dias (o volume é só o que foi
+    importado, não cresce sozinho); Relatórios, Produtos e Margem ganharam o período "Tudo" no seletor (`?dias=tudo`)
+    pra realmente ver essa venda antiga. Resultado (Financeiro) e Fichas continuam só até 90 dias — não são o foco
+    principal de "ver venda antiga" e mexer neles tem mais risco (Resultado já tem seletor de mês próprio). Verificado
+    com pedido importado de 400 dias atrás, em transação revertida na `loja-teste`.
 
 ## Redesenho pelos modelos (28/12/2026) — publicado em 28/12
 Telas do painel, cliente e acesso refeitas sobre os 59 modelos do dono, sem mudar banco, API, pagamento ou fluxo de pedido. Novo: `/gestao/avisos` (lista o que `/api/avisos` já devolvia) e `components/ui/PainelAcesso.tsx` (entrar e recuperar senha). Desvios de propósito: barra do cliente só com ícones; sem textos de apoio; sem "marcar como lidos", "12 pedidos, cliente desde" nem interruptor de canal (não há dado); sugestões do assistente só preenchem o campo (algumas mudanças valem na hora). Conferido só em modo demonstração.

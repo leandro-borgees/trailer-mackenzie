@@ -15,11 +15,13 @@ import { formatMoney, plural } from "@/lib/format";
 export default async function RelatorioMargem({ params, searchParams }: { params: Promise<{ lojaSlug: string }>; searchParams: Promise<{ dias?: string }> }) {
   const { lojaSlug } = await params;
   const q = (await searchParams).dias;
-  const dias = q === "1" || q === "7" || q === "90" ? Number(q) : 30;
+  // "tudo" é só pro histórico importado de outro sistema (Gestão > Clientes > Importação), que não
+  // tem o corte de 90 dias dos pedidos reais — sem essa opção, migração antiga não aparecia aqui.
+  const dias = q === "1" || q === "7" || q === "90" ? Number(q) : q === "tudo" ? "tudo" : 30;
   const loja = await getLojaPorSlug(lojaSlug);
   if (!loja) notFound();
 
-  const inicio = addDias(inicioDoDiaSPemUTC(dataSP(new Date())), -(dias - 1));
+  const inicio = dias === "tudo" ? new Date(0) : addDias(inicioDoDiaSPemUTC(dataSP(new Date())), -(dias - 1));
   const [todos, custos, doPedido] = await Promise.all([getPedidosParaRelatorio(loja.id), getCustosPorItem(loja.id, inicio.toISOString()), getCustosDoPedido(loja.id, inicio.toISOString())]);
   const pedidos = todos
     .filter((p) => Date.parse(p.criado_em) >= inicio.getTime())
@@ -39,7 +41,13 @@ export default async function RelatorioMargem({ params, searchParams }: { params
           description="Receita dos itens menos o custo gravado na venda, as taxas informadas e o que a entrega custou além do frete cobrado. Não desconta mão de obra."
           action={<BaixarCsv nome={`margem-${dias}-dias`} linhas={csv} />}
         />
-        <Chips ativo={String(dias)} itens={[1, 7, 30, 90].map((d) => ({ id: String(d), rotulo: d === 1 ? "Hoje" : `${d} dias`, href: `?dias=${d}` }))} />
+        <Chips
+          ativo={String(dias)}
+          itens={[
+            ...[1, 7, 30, 90].map((d) => ({ id: String(d), rotulo: d === 1 ? "Hoje" : `${d} dias`, href: `?dias=${d}` })),
+            { id: "tudo", rotulo: "Tudo", href: "?dias=tudo" },
+          ]}
+        />
         <div className="grid gap-6 2xl:grid-cols-3">
           {grupos.map((g) => (
             <Bloco key={g.titulo} titulo={g.titulo}>
