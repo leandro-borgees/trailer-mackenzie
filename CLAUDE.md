@@ -939,3 +939,11 @@ o cliente quer cancelar (nome + quantidade + motivo), em vez de só "cliente ped
   numa chamada separada, sem transação única; quando um passo do meio falhava, o código de volta jogava a TELA inteira pro estado antigo, mesmo que os passos anteriores já tivessem gravado no banco — parecia que nada
   salvou, mas em parte tinha salvo. `onEditar` (`AdminCardapioSupabase.tsx`) agora aplica cada passo que deu certo e avisa exatamente qual não salvou, sem fingir que desfez o que já está no banco. `duplicarProdutoSupabase`
   agora apaga o produto novo se tamanhos/complementos falharem no meio, pra nunca sobrar uma cópia pela metade. `tsc`/`eslint` passam limpos; não testado contra o Supabase real (sem reprodução ao vivo do erro original).
+
+## Preço zero em produto/tamanho (29/12/2026) — publicado e migration aplicada em 29/12
+Pedido do dono: liberar R$ 0,00 no preço do produto (sem tamanho) e de cada tamanho (ex.: item cortesia/brinde do cardápio). `produtos.preco` já aceitava `>= 0` no banco; só faltava
+no client (`AdminCardapioView.tsx`, cadastro e edição, trocado de `> 0` pra `>= 0`) e em `produto_tamanhos.preco`, que exigia `> 0` no banco — migration `2027-01-28_preco_zero_produto.sql`
+aplicada. Preço 0 em complemento/opção já era permitido antes (sem mudança ali). Cálculos de margem/promoção já tratavam preço 0 sem dividir por zero (retornam `null`/recusam promoção).
+A importação em lote por CSV (item 4) continua exigindo preço > 0 (preço ausente num CSV normalmente é erro de digitação, não item grátis de propósito); se quiser CSV com item grátis, pedir
+separado. iFood Catalog (`catalogo-escrita.ts`/`preco-status.ts`) também segue exigindo preço > 0 pra exportar: produto grátis fica só local, não é enviado ao iFood (o iFood provavelmente
+recusaria um preço 0 de qualquer forma; não testado). Nada testado com pedido real de item grátis.

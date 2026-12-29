@@ -384,7 +384,7 @@ export function AdminCardapioView({
 
   const tamanhosValidos = tamanhos
     .map((t) => ({ nome: t.nome.trim(), preco: numeroDigitado(t.preco) }))
-    .filter((t) => t.nome && t.preco > 0);
+    .filter((t) => t.nome && t.preco >= 0);
 
   function atualizarTamanho(indice: number, campo: keyof TamanhoRascunho, valor: string) {
     setTamanhos((atual) => atual.map((t, i) => (i === indice ? { ...t, [campo]: valor } : t)));
@@ -427,7 +427,7 @@ export function AdminCardapioView({
     const nomeLimpo = editNome.trim();
     const precoNum = numeroDigitado(editPreco);
     const semTamanhos = editando.tamanhos.length === 0;
-    const problemaDados = !nomeLimpo ? "Informe o nome do produto." : semTamanhos && !(precoNum > 0) ? "O preço precisa ser maior que zero." : null;
+    const problemaDados = !nomeLimpo ? "Informe o nome do produto." : semTamanhos && !(precoNum >= 0) ? "Informe um preço válido." : null;
     setErroEdicao(problemaDados);
     if (problemaDados) {
       setAba("basico");
@@ -440,9 +440,9 @@ export function AdminCardapioView({
       setAba("preco");
       return;
     }
-    if (!semTamanhos && tamanhosEditados.some((t) => !t.nome || !(t.preco > 0))) {
+    if (!semTamanhos && tamanhosEditados.some((t) => !t.nome || !(t.preco >= 0))) {
       setErroComplementos(null);
-      setErroTamanhos("Cada tamanho precisa de nome e preço maior que zero.");
+      setErroTamanhos("Cada tamanho precisa de nome e preço válido.");
       setAba("preco");
       return;
     }
@@ -515,18 +515,18 @@ export function AdminCardapioView({
     e.preventDefault();
     // os "P"/"G" sugeridos sem preço são ignorados; preço errado ou tamanho com nome próprio sem preço, não
     const tamanhoRuim = tamanhos.some((t) =>
-      t.preco.trim() ? !t.nome.trim() || !(numeroDigitado(t.preco) > 0) : !["", "P", "G"].includes(t.nome.trim()),
+      t.preco.trim() ? !t.nome.trim() || !(numeroDigitado(t.preco) >= 0) : !["", "P", "G"].includes(t.nome.trim()),
     );
     const problemaDados = !nome.trim()
       ? "Informe o nome do produto."
       : temTamanhos
         ? tamanhoRuim || tamanhosValidos.length === 0
-          ? "Cada tamanho precisa de nome e preço maior que zero."
+          ? "Cada tamanho precisa de nome e preço válido."
           : nomeRepetido(tamanhosValidos.map((t) => t.nome))
             ? "Há dois tamanhos com o mesmo nome."
             : null
-        : !(numeroDigitado(preco) > 0)
-          ? "O preço precisa ser maior que zero."
+        : !(numeroDigitado(preco) >= 0)
+          ? "Informe um preço válido."
           : null;
     setErroCadastro(problemaDados);
     if (problemaDados) {
