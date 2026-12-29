@@ -40,9 +40,16 @@ export interface PedidoAgrupado {
 // vazio) é tratado como concluído, pra não perder linha por falta dessa coluna no arquivo.
 const ehCancelado = (status: string) => /cancel/i.test(status.trim());
 
+// Igual a numeroDigitado (src/lib/numero.ts), mas devolvendo NaN pra entrada inválida em vez de 0
+// (aqui precisa distinguir "não veio número" de "veio zero" pra cair no fallback de valor_total).
+// Com vírgula, ponto é milhar (2.590,00 -> 2590). Sem vírgula, ponto com 1-2 casas é decimal
+// (25.90 -> 25,90); o bug corrigido aqui tratava QUALQUER ponto como milhar, então um arquivo com
+// preço em formato "25.90" (ponto decimal, comum em exportação de outro sistema) virava R$ 2.590,00.
 function numeroDigitadoLocal(texto: string): number {
-  const limpo = texto.trim().replace(/\./g, "").replace(",", ".");
-  const n = Number(limpo);
+  let s = texto.trim();
+  if (s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");
+  else if (!/^\d+\.\d{1,2}$/.test(s)) s = s.replace(/\./g, "");
+  const n = Number(s);
   return Number.isFinite(n) ? n : NaN;
 }
 

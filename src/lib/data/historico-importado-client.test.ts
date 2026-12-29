@@ -102,4 +102,36 @@ describe("agruparHistoricoCsv", () => {
     expect(pedidos[0].desconto).toBe(0);
     expect(pedidos[0].valor_total).toBeCloseTo(10);
   });
+
+  // Bug relatado: "25.90" (ponto decimal, formato comum de exportação de outro sistema) estava
+  // sendo lido como 2590 (ponto tratado sempre como milhar), inflando o faturamento 100x.
+  test("preço com ponto decimal (25.90) é lido como 25,90, não como 2590", () => {
+    const { pedidos } = agruparHistoricoCsv([
+      linha({ numero_pedido: "14", data: "15/11/2026", cliente_nome: "Ana", produto: "X", quantidade: "1", preco_unitario: "25.90" }),
+    ]);
+    expect(pedidos[0].valor_total).toBeCloseTo(25.9);
+  });
+
+  test("preço com vírgula decimal (25,90) continua certo", () => {
+    const { pedidos } = agruparHistoricoCsv([
+      linha({ numero_pedido: "15", data: "15/11/2026", cliente_nome: "Ana", produto: "X", quantidade: "1", preco_unitario: "25,90" }),
+    ]);
+    expect(pedidos[0].valor_total).toBeCloseTo(25.9);
+  });
+
+  test("valor com milhar e vírgula decimal (2.590,00) continua certo", () => {
+    const { pedidos } = agruparHistoricoCsv([
+      linha({ numero_pedido: "16", data: "15/11/2026", cliente_nome: "Ana", produto: "X", quantidade: "1", preco_unitario: "2.590,00" }),
+    ]);
+    expect(pedidos[0].valor_total).toBeCloseTo(2590);
+  });
+
+  test("frete/desconto também respeitam o ponto decimal (bug valia pra eles também)", () => {
+    const { pedidos } = agruparHistoricoCsv([
+      linha({ numero_pedido: "17", data: "15/11/2026", cliente_nome: "Ana", produto: "X", quantidade: "1", preco_unitario: "50", frete: "8.50", desconto: "5.25" }),
+    ]);
+    expect(pedidos[0].frete).toBeCloseTo(8.5);
+    expect(pedidos[0].desconto).toBeCloseTo(5.25);
+    expect(pedidos[0].valor_total).toBeCloseTo(53.25);
+  });
 });

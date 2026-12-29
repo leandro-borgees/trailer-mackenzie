@@ -940,6 +940,12 @@ historico-importado-client.test.ts`).
     `valor_total` do pedido = itens + frete − desconto, igual ao checkout real. Em Relatórios/Margem entram como
     `taxa_entrega`/`cupom_desconto` do pedido (mesmos cartões "taxa de entrega" e "desconto dado" dos pedidos reais).
     Teste: `src/lib/data/historico-importado-client.test.ts`. Verificado gravando de verdade (rollback) na `loja-teste`.
+  - **Correção (29/12, bug real achado antes de importar em massa o BigDim): preço com ponto decimal (ex. "25.90") era lido
+    como R$ 2.590,00, inflando o valor 100x.** `numeroDigitadoLocal` (`historico-importado-client.ts`, usado em preço, valor
+    total, frete e desconto) tratava QUALQUER ponto como separador de milhar; corrigido pra seguir a mesma regra de
+    `numeroDigitado` (`src/lib/numero.ts`): com vírgula, ponto é milhar; sem vírgula, ponto com 1-2 casas é decimal. Testado
+    com os dois formatos (25.90 e 25,90) e com milhar+vírgula (2.590,00). Conferido no banco: nenhum histórico real foi
+    importado ainda (`pedidos_importados` vazia na produção) — o bug não chegou a distorcer faturamento de ninguém.
   - **Ranking de clientes (29/12, publicado):** não virou tela nova — a tabela de Gestão > Clientes já junta site +
     integrações + cadastro manual numa lista só, e já tinha "Ordenar por: Maior gasto" (renomeado pra "Ranking: maior
     gasto"). O que faltava: cliente manual com histórico importado vinculado sempre aparecia com total gasto e pedidos
