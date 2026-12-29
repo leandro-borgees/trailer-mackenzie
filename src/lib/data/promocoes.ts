@@ -10,7 +10,7 @@ export async function getPromocoesVigentes(lojaId: string): Promise<PromocaoVige
 
   const { data, error } = await supabase
     .from("promocoes")
-    .select("percentual, escopo, produto_id, categoria")
+    .select("percentual, escopo, produto_id, categoria, frete_gratis")
     .eq("loja_id", lojaId)
     // o admin da loja enxerga todas pela RLS: sem estes filtros ele veria promoção pausada ou encerrada no preço
     .eq("ativa", true)

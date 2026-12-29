@@ -101,6 +101,8 @@ export function PromocoesView({
   const [categoria, setCategoria] = useState("");
   const [inicio, setInicio] = useState("");
   const [fim, setFim] = useState("");
+  const [permiteCupom, setPermiteCupom] = useState(true);
+  const [freteGratis, setFreteGratis] = useState(false);
 
   const [filtro, setFiltro] = useState<Situacao | "Todas">("Todas");
   const [busca, setBusca] = useState("");
@@ -148,6 +150,8 @@ export function PromocoesView({
     setCategoria(p.categoria ?? categorias[0] ?? "");
     setInicio(paraLocalSP(p.inicio));
     setFim(paraLocalSP(p.fim));
+    setPermiteCupom(p.permite_cupom);
+    setFreteGratis(p.frete_gratis);
     setPasso(1);
     setModal(true);
   }
@@ -167,6 +171,8 @@ export function PromocoesView({
     setCategoria(categorias[0] ?? "");
     setInicio("");
     setFim("");
+    setPermiteCupom(true);
+    setFreteGratis(false);
     setPasso(1);
     setModal(true);
   }
@@ -183,6 +189,8 @@ export function PromocoesView({
         categoria: escopo === "categoria" ? categoria : null,
         inicio: paraIsoSP(inicio),
         fim: paraIsoSP(fim),
+        permiteCupom,
+        freteGratis,
       };
       if (editandoId) {
         const atualizada = await atualizarPromocaoSupabase(editandoId, dados);
@@ -332,6 +340,12 @@ export function PromocoesView({
                           <p className="break-words text-xs text-admin-muted-foreground">
                             {alvoDe(p)} · {alcance(p).length} {alcance(p).length === 1 ? "produto" : "produtos"}
                           </p>
+                          {(p.frete_gratis || !p.permite_cupom) && (
+                            <p className="mt-0.5 flex flex-wrap gap-1 text-[0.7rem] font-bold text-admin-muted-foreground">
+                              {p.frete_gratis && <span className="rounded bg-admin-muted px-1.5 py-0.5">Entrega grátis</span>}
+                              {!p.permite_cupom && <span className="rounded bg-admin-muted px-1.5 py-0.5">Sem cupom</span>}
+                            </p>
+                          )}
                         </div>
                         <p className="col-span-2 text-sm tabular-nums lg:col-span-1">
                           <span className="mr-2 text-xs text-admin-muted-foreground lg:hidden">Tipo</span>
@@ -473,6 +487,20 @@ export function PromocoesView({
                 <input id="promo-fim" type="datetime-local" className={cn(fieldClass, "mt-2 h-11")} value={fim} onChange={(e) => setFim(e.target.value)} />
               </div>
               <p className="text-xs text-admin-muted-foreground sm:col-span-2">Horário de Brasília. Sem datas, a promoção vale até você desligar.</p>
+              <label className="flex items-start gap-3 sm:col-span-2">
+                <Switch checked={permiteCupom} onCheckedChange={setPermiteCupom} />
+                <span className="text-sm">
+                  <b>Aceita cupom</b>
+                  <span className="block text-admin-muted-foreground">{permiteCupom ? "O cliente pode usar cupom ou cashback além desta promoção." : "Pedido com este item não aceita cupom nem cashback."}</span>
+                </span>
+              </label>
+              <label className="flex items-start gap-3 sm:col-span-2">
+                <Switch checked={freteGratis} onCheckedChange={setFreteGratis} />
+                <span className="text-sm">
+                  <b>Entrega grátis</b>
+                  <span className="block text-admin-muted-foreground">{freteGratis ? "Pedido com este item sai sem taxa de entrega." : "A taxa de entrega continua normal."}</span>
+                </span>
+              </label>
             </div>
           )}
           {passo === 2 && fimAntesDoInicio && (

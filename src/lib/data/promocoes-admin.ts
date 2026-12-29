@@ -12,9 +12,13 @@ export interface PromocaoAdmin {
   fim: string | null;
   ativa: boolean;
   criado_em: string;
+  /** false: pedido com item desta promoção não aceita cupom/código/cashback */
+  permite_cupom: boolean;
+  /** true: pedido com item desta promoção sai com a entrega grátis */
+  frete_gratis: boolean;
 }
 
-const COLUNAS = "id, nome, percentual, escopo, produto_id, categoria, inicio, fim, ativa, criado_em";
+const COLUNAS = "id, nome, percentual, escopo, produto_id, categoria, inicio, fim, ativa, criado_em, permite_cupom, frete_gratis";
 
 // Leitura server-side, todas as promoções da loja (admin). Sem a tabela
 // (migration ainda não aplicada) devolve lista vazia.

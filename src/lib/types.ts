@@ -72,6 +72,8 @@ export interface Produto {
   // preenchidos só quando há promoção vigente: `preco` já vem com o desconto
   preco_original?: number;
   desconto_percentual?: number;
+  // true: a promoção vigente deste produto sai com entrega grátis (checado de novo no servidor)
+  frete_gratis_promocao?: boolean;
   imagem_url: string | null;
   disponivel_hoje: boolean;
   ativo: boolean;
