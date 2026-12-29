@@ -5,8 +5,9 @@ const reais = (v: number) => `R$${v.toFixed(2)}`;
 
 describe("pagar na entrega", () => {
   it("reconhece só as formas da lista", () => {
-    expect(FORMAS_NA_ENTREGA).toHaveLength(8);
+    expect(FORMAS_NA_ENTREGA).toHaveLength(9);
     expect(ehFormaNaEntrega("vr_alelo")).toBe(true);
+    expect(ehFormaNaEntrega("pix_entrega")).toBe(true);
     expect(ehFormaNaEntrega("pix")).toBe(false);
   });
   it("diz quanto cobrar e quanto levar de troco", () => {

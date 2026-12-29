@@ -1,6 +1,7 @@
 // Puro: formas recebidas pela própria loja na entrega ou na retirada. Os ids são os mesmos do banco (2027-01-10).
 export const FORMAS_NA_ENTREGA = [
   { id: "dinheiro", titulo: "Dinheiro", sub: "com troco, se precisar", rotulo: "Dinheiro" },
+  { id: "pix_entrega", titulo: "Pix", sub: "na hora da entrega/retirada", rotulo: "Pix na entrega" },
   { id: "debito_entrega", titulo: "Débito", sub: "na maquininha", rotulo: "Débito na entrega" },
   { id: "credito_entrega", titulo: "Crédito", sub: "na maquininha", rotulo: "Crédito na entrega" },
   { id: "vr_alelo", titulo: "VR Alelo", sub: "refeição", rotulo: "VR Alelo" },

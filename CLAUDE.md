@@ -920,8 +920,22 @@ o cliente quer cancelar (nome + quantidade + motivo), em vez de só "cliente ped
   5. Frete por região/tempo por faixa: feito — cada faixa de `loja_config.faixas_entrega` ganhou `nome` (ex.: "Condomínio Vale Verde", só exibição) e `tempo_estimado_min` (opcionais, em
   `src/lib/entrega/faixas.ts`); Configurações > Entrega tem os dois campos por faixa; a cotação (`cotarEntrega`) devolve `nome_faixa`/`tempo_estimado_min` e o resumo do pedido mostra os dois
   quando preenchidos (senão continua no "tempo extra" geral da loja). Sem migration (campo dentro do jsonb que já existia).
-  6 (Pix na entrega), 8 (limite de repetição por opção), 9 (performance/rascunho) e 11 (reordenar): ainda NÃO feitos — 6 e 8 mexem em
-  pagamento/checkout (`_criar_pedido_core`) e pedem mais cuidado/teste antes de publicar. Nada testado contra o Supabase real.
+  6. Pix na entrega: feito e migration aplicada em produção — nova forma `pix_entrega` em `FORMAS_NA_ENTREGA` (`src/lib/pagamento/na-entrega.ts`, ícone do Pix reaproveitado em
+  `IconePagamento.tsx`); `supabase/migrations-aplicadas/2027-01-26_pix_na_entrega.sql` (`loja_config.na_entrega_formas` e `pedidos.pagamento_metodo_check` aceitam o valor novo;
+  `pedido_registrar_recebimento` atualizada). Sem integração com o gateway: é só mais uma forma marcável, igual dinheiro/vale, sem desconto automático.
+  8. Limite de repetição por opção: feito — `produto_opcoes.limite_repeticao` (opcional, por opção, além do máximo do grupo), campo no editor de complementos, checagem no carrinho do
+  cliente (`ProdutoDetalhe.tsx`) e no servidor (`_criar_pedido_core`, dentro do loop de opções escolhidas). Migration `supabase/migrations-pendentes/2027-01-27_limite_repeticao_opcao.sql`
+  **AINDA NÃO APLICADA** — sem ela, QUALQUER gravação de complemento (não só quem usa limite) falha, porque `salvarComplementosSupabase` já manda a coluna nova; aplicar antes de publicar.
+  Atenção: muda a definição de `_criar_pedido_core` (acrescenta a checagem), então o teste `supabase/tests/insumos/rodar.mjs` (que compara o md5 da função contra `DEFINICAO_PRODUCAO_MD5`)
+  vai precisar de um `DEFINICAO_PRODUCAO_MD5` novo depois que a migration for aplicada.
+  9. Performance ao salvar produto grande: feito — `salvarComplementosSupabase` gravava grupo por grupo e opção por opção, um de cada vez (`await` sequencial); agora cada grupo, e dentro
+  dele cada opção, grava em paralelo (`Promise.all`), bem mais rápido com 50-100+ opções. Rascunho recuperável: "Cadastrar produto" salva o que foi digitado no localStorage do aparelho a
+  cada meio segundo (nome/categoria/preço/descrição/tamanhos/grupos; a FOTO não sobrevive, não dá pra guardar um `File` ali) e oferece de volta se a aba fechar/travar no meio do
+  preenchimento; some depois de cadastrar com sucesso. Nada testado com 100+ opções reais nem com uma queda de sessão de verdade.
+  11. Reordenar categorias/produtos/grupos: CONFIRMADO que não existe (item do relatório original só suspeitava) — categoria segue uma ordem fixa (categorias padrão, depois as que o
+  lojista criou, nessa ordem de criação) e produto dentro da categoria ordena por mais vendido, sem arrastar nem campo de ordem manual pelo lojista. NÃO feito: implementar isso é uma
+  feature de arrastar-e-soltar própria (ordem manual por categoria/produto/grupo), maior que as outras e sem pedido explícito do dono ainda — fica pro próximo item de verdade do plano, não
+  deste relatório.
 - **Correção (29/12, relato real de uso):** editar um produto (nome/preço) às vezes "não salvava" e duplicar às vezes saía cortado (poucos grupos). Causa: cada passo da edição (dados básicos, tamanhos, complementos) grava
   numa chamada separada, sem transação única; quando um passo do meio falhava, o código de volta jogava a TELA inteira pro estado antigo, mesmo que os passos anteriores já tivessem gravado no banco — parecia que nada
   salvou, mas em parte tinha salvo. `onEditar` (`AdminCardapioSupabase.tsx`) agora aplica cada passo que deu certo e avisa exatamente qual não salvou, sem fingir que desfez o que já está no banco. `duplicarProdutoSupabase`

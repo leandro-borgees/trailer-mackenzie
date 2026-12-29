@@ -6,6 +6,7 @@ type Forma = FormaNaEntrega | "pix" | "cartao" | "debito" | "credito";
 
 const LOGOS: Partial<Record<Forma, string>> = {
   pix: "/pagamentos/pix.svg",
+  pix_entrega: "/pagamentos/pix.svg",
   vr_alelo: "/pagamentos/alelo.svg",
   va_alelo: "/pagamentos/alelo.svg",
   vr_pluxee: "/pagamentos/pluxee.svg",
@@ -16,7 +17,7 @@ const LOGOS: Partial<Record<Forma, string>> = {
 export function IconePagamento({ forma, className, soSimbolo }: { forma: Forma; className?: string; soSimbolo?: boolean }) {
   const logo = LOGOS[forma];
   // só o losango do Pix, para ícone pequeno: as letras finas do logo somem, e o botão já escreve "Pix"
-  if (soSimbolo && forma === "pix")
+  if (soSimbolo && (forma === "pix" || forma === "pix_entrega"))
     return (
       <span aria-hidden className={cn("block h-4 w-[15px] flex-none overflow-hidden", className)}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
