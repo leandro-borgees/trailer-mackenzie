@@ -45,7 +45,7 @@ export function SiteHeader() {
   return (
     <>
     <header className="mv-navy fixed inset-x-0 top-0 z-40 bg-admin-background px-3 pt-3 pb-2">
-      <div className="mx-auto flex h-[60px] max-w-[1120px] items-center justify-between gap-2 rounded-full border border-admin-border bg-admin-card pr-2 pl-4 shadow-site sm:pl-6">
+      <div className="mx-auto flex h-[60px] max-w-[1200px] items-center justify-between gap-4 rounded-full border border-admin-border bg-admin-card pr-2 pl-4 shadow-site sm:pl-6 lg:gap-8">
         <Logo />
         <nav className="hidden min-w-0 items-center lg:flex" aria-label="Seções">
           {anchors.map((a) => (
@@ -54,7 +54,7 @@ export function SiteHeader() {
             </a>
           ))}
         </nav>
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+        <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
           <Link href="/entrar" className="hidden h-11 shrink-0 items-center px-2 text-sm font-bold whitespace-nowrap text-navy no-underline underline-offset-4 hover:underline sm:flex">
             Entrar
           </Link>
