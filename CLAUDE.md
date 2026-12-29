@@ -1006,6 +1006,15 @@ trigger `_promocao_vincular_item` (não mexe em `_criar_pedido_core`: menor risc
 cardápio (`Produto.frete_gratis_promocao`, só exibição; o servidor decide de verdade). Testado em transação revertida na `loja-teste`
 (pedido com entrega saiu com taxa zerada e promoção vinculada; cupom tentado depois voltou `cupom_desconto = 0`, bloqueado).
 
+## Impressão: complemento destacado na comanda (29/12/2026) — publicado em 29/12
+
+Relatório TeiFood x BigDim, item 12. "Imprimir automático ao aceitar" e "duas vias" JÁ existiam (impressão automática já espera o
+aceite do pedido a receber na entrega; "Cópias" em Gestão > Impressão já vai até 3) — não eram bugs, só não foram achados. O que
+faltava: complemento ("+ bacon") saía bem menor que o resto da comanda, fácil de passar batido na cozinha. Novo toggle "Destacar
+complementos" em Gestão > Impressão (`ConfigImpressao.complementosDestacados`, padrão ligado, por aparelho/localStorage, sem
+migration): liga negrito e tamanho igual ao item, tanto na comanda HTML (`.obs-grande` em `comanda.ts`) quanto na térmica ESC/POS
+(`escpos.ts`). Testado com vitest (comanda com e sem a flag); não testado numa impressora física.
+
 ## Reordenar categoria, produto e grupo de complementos (29/12/2026) — publicado e migration aplicada em 29/12
 Relatório TeiFood x BigDim (29/12/2026, item 4): botões "mover pra cima/baixo" (sem drag-and-drop, funciona igual no celular) em vez de arrastar.
 Lógica pura em `src/lib/cardapio/ordenar.ts` (testada): `moverNaLista` troca com o vizinho; `ordenarCategorias` aplica a ordem salva e manda categoria nova pro fim; `ordenarProdutosDaCategoria`

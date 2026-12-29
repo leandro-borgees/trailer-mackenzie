@@ -91,7 +91,11 @@ function montarUmaVia(pedido: PedidoAdmin, nomeLoja: string, config: ConfigImpre
       if (i < linhas.length - 1) e.line(l);
       else e.bold(true).line(doisLados(l, formatMoney(item.preco_no_momento * item.quantidade), colunas)).bold(false);
     });
-    for (const o of item.opcoes ?? []) for (const l of quebrar(`+ ${o.quantidade > 1 ? `${o.quantidade}x ` : ""}${o.nome}`, colunas - 2)) e.line(`  ${l}`);
+    for (const o of item.opcoes ?? []) {
+      if (config.complementosDestacados) e.bold(true);
+      for (const l of quebrar(`+ ${o.quantidade > 1 ? `${o.quantidade}x ` : ""}${o.nome}`, colunas - 2)) e.line(`  ${l}`);
+      if (config.complementosDestacados) e.bold(false);
+    }
     if (item.observacoes) for (const l of quebrar(`OBS: ${item.observacoes}`, colunas - 2)) e.line(`  ${l}`);
   }
   if (propria && (pedido.taxa_entrega ?? 0) > 0) e.line(doisLados("Taxa de entrega", formatMoney(pedido.taxa_entrega ?? 0), colunas));

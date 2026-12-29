@@ -41,7 +41,7 @@ const pedidoExemplo: PedidoAdmin = {
   pronto_estimado_em: new Date(Date.now() + 20 * 60_000).toISOString(),
   itens: [
     { id: "1", pedido_id: "0", produto_id: "0", nome_produto_no_momento: "Espetinho de Carne", tamanho_nome: null, quantidade: 2, preco_no_momento: 12, observacoes: "bem passado" },
-    { id: "2", pedido_id: "0", produto_id: "0", nome_produto_no_momento: "Batata com Cheddar", tamanho_nome: "Grande", quantidade: 1, preco_no_momento: 13.9, observacoes: null },
+    { id: "2", pedido_id: "0", produto_id: "0", nome_produto_no_momento: "Batata com Cheddar", tamanho_nome: "Grande", quantidade: 1, preco_no_momento: 13.9, observacoes: null, opcoes: [{ nome: "Bacon extra", quantidade: 1, preco: 4 }] },
   ],
 };
 
@@ -269,6 +269,10 @@ export function ImpressaoView({ nomeLoja }: { nomeLoja: string }) {
                 <label className="flex min-h-11 cursor-pointer items-center gap-3">
                   <span className="flex-1 text-sm font-semibold">Mostrar telefone do cliente</span>
                   <Switch checked={config.mostrarTelefone} onCheckedChange={(v) => mudar({ mostrarTelefone: v })} aria-label="Mostrar telefone do cliente" />
+                </label>
+                <label className="flex min-h-11 cursor-pointer items-center gap-3">
+                  <span className="flex-1 text-sm font-semibold">Destacar complementos (&quot;+ bacon&quot;) na comanda</span>
+                  <Switch checked={config.complementosDestacados} onCheckedChange={(v) => mudar({ complementosDestacados: v })} aria-label="Destacar complementos na comanda" />
                 </label>
           </div>
         </Panel>
