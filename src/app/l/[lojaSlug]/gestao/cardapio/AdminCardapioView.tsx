@@ -269,6 +269,7 @@ export function AdminCardapioView({
   onMoverProduto,
   onMoverCategoria,
   ordemCategorias = null,
+  onImportarFotos,
 }: {
   // presente só quando o módulo Catalog está ligado e há conta do iFood conectada
   ifood?: { lojaId: string; vinculados: string[]; aoConcluir: (produtoId: string, mensagem: string) => void; aoVincular: (produtoId: string) => void };
@@ -295,10 +296,15 @@ export function AdminCardapioView({
   onMoverProduto?: (itens: { id: string; ordem: number }[]) => void;
   onMoverCategoria?: (ordem: string[]) => void;
   ordemCategorias?: string[] | null;
+  // opcional: sem ele (modo mock) o botão "Importar fotos" não aparece
+  onImportarFotos?: (arquivos: File[]) => Promise<{ casados: { arquivo: string; produto: string }[]; naoCasados: string[] }>;
 }) {
   const { lojaSlug } = useParams<{ lojaSlug: string }>();
   const [modalAberto, setModalAberto] = useState(false);
   const [importandoCsv, setImportandoCsv] = useState(false);
+  const [importandoFotos, setImportandoFotos] = useState(false);
+  const [relatorioFotos, setRelatorioFotos] = useState<{ casados: { arquivo: string; produto: string }[]; naoCasados: string[] } | null>(null);
+  const inputFotosLoteRef = useRef<HTMLInputElement>(null);
   const inputCsvProdutosRef = useRef<HTMLInputElement>(null);
   const [ifoodEnviar, setIfoodEnviar] = useState<Produto | null>(null);
   const [ifoodLote, setIfoodLote] = useState(false);
@@ -653,6 +659,21 @@ export function AdminCardapioView({
     }
   }
 
+  // Importação de fotos em lote (item "Fotos dos produtos" do relatório BigDim->TeiFood,
+  // 29/12/2026): casa cada arquivo com um produto pelo nome (sem extensão, acento ou caixa) em vez
+  // de subir foto um a um. Produto sem foto correspondente, ou nome repetido entre produtos, fica
+  // fora e aparece no relatório pra o lojista completar à mão.
+  async function importarFotos(arquivos: File[]) {
+    if (!onImportarFotos || arquivos.length === 0) return;
+    setImportandoFotos(true);
+    try {
+      const resultado = await onImportarFotos(arquivos);
+      setRelatorioFotos(resultado);
+    } finally {
+      setImportandoFotos(false);
+    }
+  }
+
   // Rascunho do cadastro (item 9 do relatório de limitações da migração BigDim->TeiFood,
   // 29/12/2026): se a aba fechar/travar no meio do preenchimento de um produto grande, reabrir
   // "Cadastrar produto" recupera o que já tinha sido digitado. Fica só no aparelho (localStorage),
@@ -878,12 +899,57 @@ export function AdminCardapioView({
                   if (arquivo) void importarCsv(arquivo);
                 }}
               />
+              {onImportarFotos && (
+                <>
+                  <Button variant="outline" className="h-11" disabled={importandoFotos} onClick={() => inputFotosLoteRef.current?.click()}>
+                    <Camera /> {importandoFotos ? "Importando..." : "Importar fotos"}
+                  </Button>
+                  <input
+                    ref={inputFotosLoteRef}
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    className="hidden"
+                    onChange={(e) => {
+                      const arquivos = [...(e.target.files ?? [])];
+                      e.target.value = "";
+                      if (arquivos.length) void importarFotos(arquivos);
+                    }}
+                  />
+                </>
+              )}
               <Button variant="aceitar" className="h-11 rounded-full px-5" onClick={abrirCadastro}>
                 <Plus /> Cadastrar produto
               </Button>
             </div>
           }
         />
+
+        {relatorioFotos && (
+          <Panel className="space-y-3 p-4">
+            <div className="flex items-start justify-between gap-3">
+              <p className="text-sm font-semibold">
+                {relatorioFotos.casados.length} foto(s) importada(s)
+                {relatorioFotos.naoCasados.length ? ` · ${relatorioFotos.naoCasados.length} sem produto correspondente` : ""}
+              </p>
+              <Button variant="outline" size="sm" onClick={() => setRelatorioFotos(null)}>
+                Fechar
+              </Button>
+            </div>
+            {relatorioFotos.naoCasados.length > 0 && (
+              <div className="text-sm text-admin-muted-foreground">
+                <p className="font-medium text-admin-foreground">Não casaram (nome do arquivo precisa ser igual ao do produto):</p>
+                <ul className="mt-1 list-inside list-disc">
+                  {relatorioFotos.naoCasados.map((a, i) => (
+                    <li key={i} className="truncate">
+                      {a}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </Panel>
+        )}
 
         {onPublicar && contagemSituacao.rascunhos > 0 && (
           <p className={cn("rounded-lg px-4 py-2.5 text-sm font-semibold", FUNDO_SITUACAO.pendente)}>

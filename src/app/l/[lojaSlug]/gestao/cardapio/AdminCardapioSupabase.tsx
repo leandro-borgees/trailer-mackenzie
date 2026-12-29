@@ -4,6 +4,7 @@ import { useState } from "react";
 import {
   inserirProdutoSupabase,
   uploadImagemProdutoSupabase,
+  atualizarImagemProdutoSupabase,
   removerProdutoSupabase,
   atualizarProdutoSupabase,
   publicarProdutoSupabase,
@@ -13,6 +14,7 @@ import {
   salvarOrdemProdutosSupabase,
   salvarOrdemCategoriasSupabase,
 } from "@/lib/data/produtos-admin";
+import { casarFotosComProdutos } from "@/lib/cardapio/fotos";
 import { useToast } from "@/components/ui/toast/toast-context";
 import { sincronizarPrecoIfood, sincronizarComplementosIfood } from "@/lib/data/integracoes-actions";
 import { AdminCardapioView, type EdicaoProdutoInput, type NovoProdutoInput } from "./AdminCardapioView";
@@ -226,6 +228,35 @@ export function AdminCardapioSupabase({
     }
   }
 
+  // Importação de fotos em lote (item "Fotos dos produtos" do relatório BigDim->TeiFood,
+  // 29/12/2026): casa cada arquivo pelo nome com um produto já cadastrado e sobe a foto, sem
+  // precisar fazer upload um a um. Nome repetido entre produtos fica ambíguo e não casa sozinho.
+  async function onImportarFotos(arquivos: File[]): Promise<{ casados: { arquivo: string; produto: string }[]; naoCasados: string[] }> {
+    const casamentos = casarFotosComProdutos(
+      arquivos.map((a) => a.name),
+      produtos.map((p) => ({ id: p.id, nome: p.nome })),
+    );
+    const casados: { arquivo: string; produto: string }[] = [];
+    const naoCasados: string[] = [];
+    for (let i = 0; i < arquivos.length; i++) {
+      const c = casamentos[i];
+      if (!c.produtoId) {
+        naoCasados.push(c.arquivo);
+        continue;
+      }
+      try {
+        const url = await uploadImagemProdutoSupabase(lojaId, arquivos[i]);
+        await atualizarImagemProdutoSupabase(c.produtoId, url);
+        setProdutos((atual) => atual.map((p) => (p.id === c.produtoId ? { ...p, imagem_url: url } : p)));
+        casados.push({ arquivo: c.arquivo, produto: c.produtoNome! });
+      } catch (e) {
+        console.error(e);
+        naoCasados.push(`${c.arquivo} (não subiu — tente de novo)`);
+      }
+    }
+    return { casados, naoCasados };
+  }
+
   async function onMoverCategoria(nova: string[]) {
     const anterior = ordemCategorias;
     setOrdemCategorias(nova);
@@ -251,6 +282,7 @@ export function AdminCardapioSupabase({
       onPublicar={onPublicar}
       onMoverProduto={onMoverProduto}
       onMoverCategoria={onMoverCategoria}
+      onImportarFotos={onImportarFotos}
       ordemCategorias={ordemCategorias}
       comComplementos
       estoque={estoque}

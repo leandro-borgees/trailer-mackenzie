@@ -128,6 +128,15 @@ export async function uploadImagemProdutoSupabase(lojaId: string, arquivo: File)
   return publicUrl;
 }
 
+// Só a foto, sem mexer em mais nada do produto — usado na importação de fotos em lote
+// (item "Fotos dos produtos" do relatório BigDim->TeiFood, 29/12/2026).
+export async function atualizarImagemProdutoSupabase(id: string, imagemUrl: string): Promise<void> {
+  const { createClient } = await import("@/lib/supabase/client");
+  const supabase = createClient();
+  const { error } = await supabase.from("produtos").update({ imagem_url: imagemUrl }).eq("id", id);
+  if (error) throw error;
+}
+
 export async function atualizarDisponibilidadeSupabase(id: string, disponivelHoje: boolean): Promise<void> {
   const { createClient } = await import("@/lib/supabase/client");
   const supabase = createClient();

@@ -919,6 +919,15 @@ historico-importado-client.test.ts`).
     o cadastro manual agora tenta por celular antes do nome (mais confiável que nome exato). Teste:
     `src/lib/data/historico-importado-client.test.ts`.
   - Verificado em transação revertida contra o Supabase real (`loja-teste`); não testado com arquivo real de terceiro.
+  - **Fotos dos produtos:** Gestão > Cardápio ganhou o botão "Importar fotos" — escolhe várias fotos de uma vez e casa
+    cada arquivo com um produto pelo nome (ignora extensão, acento, maiúscula/minúscula; underscore vira espaço, hífen
+    fica), sem precisar subir uma por uma (pensado pros 83 produtos citados no relatório). Lógica pura em
+    `src/lib/cardapio/fotos.ts` (`casarFotosComProdutos`); produto sem arquivo correspondente, ou nome repetido entre
+    produtos (ambíguo), fica fora e aparece no relatório depois de importar, pra completar à mão. Usa o upload que já
+    existia (`uploadImagemProdutoSupabase`) + `atualizarImagemProdutoSupabase` (só a foto, sem mexer em mais nada do
+    produto). Não é uma galeria reutilizável (cada foto é 1 upload ligado a 1 produto, sem reaproveitar entre produtos
+    diferentes) — ficou de fora por ser bem maior; pedir separado se precisar. Teste: `src/lib/cardapio/fotos.test.ts`.
+    Verificado o `update` contra o Supabase real (transação revertida); upload em si (Storage) não exercitado aqui.
 
 ## Redesenho pelos modelos (28/12/2026) — publicado em 28/12
 Telas do painel, cliente e acesso refeitas sobre os 59 modelos do dono, sem mudar banco, API, pagamento ou fluxo de pedido. Novo: `/gestao/avisos` (lista o que `/api/avisos` já devolvia) e `components/ui/PainelAcesso.tsx` (entrar e recuperar senha). Desvios de propósito: barra do cliente só com ícones; sem textos de apoio; sem "marcar como lidos", "12 pedidos, cliente desde" nem interruptor de canal (não há dado); sugestões do assistente só preenchem o campo (algumas mudanças valem na hora). Conferido só em modo demonstração.
