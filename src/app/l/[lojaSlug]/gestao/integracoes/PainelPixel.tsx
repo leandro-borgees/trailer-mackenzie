@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Panel, PanelHeader } from "@/components/admin/mesaviva/shared";
+import { Panel, PanelHeader } from "@/components/admin/teifood/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { pixelValido } from "@/lib/pixel";
 import { createClient } from "@/lib/supabase/client";

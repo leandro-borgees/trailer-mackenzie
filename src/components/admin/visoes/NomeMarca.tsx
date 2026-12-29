@@ -1,6 +1,6 @@
 // Rótulo que cita uma marca no meio do texto ("Entrega 99Food", "iFood (repasse direto)", "Pix"): acrescenta a logo.
-// Para o nome puro de um canal, use NomeCanal (mesaviva/origem-badge).
-import { ChannelLogo } from "@/components/admin/mesaviva/origem-badge";
+// Para o nome puro de um canal, use NomeCanal (teifood/origem-badge).
+import { ChannelLogo } from "@/components/admin/teifood/origem-badge";
 
 export function NomeMarca({ texto }: { texto: string }) {
   const canal = /ifood/i.test(texto) ? "ifood" : /99food/i.test(texto) ? "99food" : null;

@@ -2,12 +2,12 @@
 
 // Contas do iFood da loja. Cada loja do iFood é uma CONTA (conexão) própria: tem nome curto, estado, última
 // consulta e é conectada/desconectada sozinha. Vários logins e várias lojas por login são aceitos.
-import { ChannelLogo } from "@/components/admin/mesaviva/origem-badge";
+import { ChannelLogo } from "@/components/admin/teifood/origem-badge";
 import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { ExternalLink, MoreHorizontal } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/shadcn/dropdown-menu";
-import { Abas, Panel, PanelHeader, StatusBadge } from "@/components/admin/mesaviva/shared";
+import { Abas, Panel, PanelHeader, StatusBadge } from "@/components/admin/teifood/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { Switch } from "@/components/ui/shadcn/switch";
 import { Input } from "@/components/ui/shadcn/input";

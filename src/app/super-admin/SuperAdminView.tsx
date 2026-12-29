@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Plus } from "lucide-react";
-import { Indicadores, PageHeader, Panel, SearchBox } from "@/components/admin/mesaviva/shared";
+import { Indicadores, PageHeader, Panel, SearchBox } from "@/components/admin/teifood/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { Switch } from "@/components/ui/shadcn/switch";
 import { cn } from "@/lib/cn";

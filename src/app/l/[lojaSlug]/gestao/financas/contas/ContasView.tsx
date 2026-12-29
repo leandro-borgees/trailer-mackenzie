@@ -3,7 +3,7 @@
 import { cn } from "@/lib/cn";
 import { useState } from "react";
 import { Button } from "@/components/ui/shadcn/button";
-import { Indicadores } from "@/components/admin/mesaviva/shared";
+import { Indicadores } from "@/components/admin/teifood/shared";
 import { Bloco, Vazio, listaCls } from "@/components/admin/visoes/blocos";
 import { Campo, campo, useGravar } from "@/components/admin/visoes/forms";
 import { atualizarLancamento, criarLancamento } from "@/lib/data/operacao-client";

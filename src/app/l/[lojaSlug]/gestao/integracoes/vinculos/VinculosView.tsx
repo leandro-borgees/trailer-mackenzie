@@ -2,11 +2,11 @@
 
 // "Vincular produtos" de UMA conta: liga itens do marketplace a produtos locais SEM importar outro cardápio.
 // Vale para pedidos novos; pedidos já recebidos mantêm a origem e a composição que tinham. Nome igual é só sugestão.
-import { ChannelLogo } from "@/components/admin/mesaviva/origem-badge";
+import { ChannelLogo } from "@/components/admin/teifood/origem-badge";
 import { useState, type ReactNode } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { AppShell } from "@/components/admin/mesaviva/app-shell";
-import { FUNDO_SITUACAO, PageHeader, Panel, type Situacao } from "@/components/admin/mesaviva/shared";
+import { AppShell } from "@/components/admin/teifood/app-shell";
+import { FUNDO_SITUACAO, PageHeader, Panel, type Situacao } from "@/components/admin/teifood/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { Input } from "@/components/ui/shadcn/input";
 import { cn } from "@/lib/cn";

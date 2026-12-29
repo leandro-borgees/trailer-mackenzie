@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { Gift, Loader2, Plus } from "lucide-react";
-import { ChannelLogo } from "@/components/admin/mesaviva/origem-badge";
-import { EmptyState, Panel } from "@/components/admin/mesaviva/shared";
+import { ChannelLogo } from "@/components/admin/teifood/origem-badge";
+import { EmptyState, Panel } from "@/components/admin/teifood/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
 import { Input } from "@/components/ui/shadcn/input";

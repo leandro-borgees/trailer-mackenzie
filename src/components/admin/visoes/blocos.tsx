@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Panel } from "@/components/admin/mesaviva/shared";
+import { Panel } from "@/components/admin/teifood/shared";
 import { cn } from "@/lib/cn";
 
 export function Bloco({ titulo, detalhe, acao, children, className }: { titulo: string; detalhe?: ReactNode; acao?: ReactNode; children: ReactNode; className?: string }) {

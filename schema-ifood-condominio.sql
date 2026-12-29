@@ -668,7 +668,7 @@ create policy "produtos-imagens: admin da loja remove" on storage.objects
   for delete using (bucket_id = 'produtos-imagens' and is_admin_da_loja((split_part(name, '/', 1))::uuid));
 
 -- ================================================================
--- CRM / FINANÇAS / MARKETING (painel administrativo "MesaViva")
+-- CRM / FINANÇAS / MARKETING (painel administrativo)
 -- ================================================================
 
 -- CLIENTES_LOJA: resumo por (loja, cliente) — mantido por trigger em

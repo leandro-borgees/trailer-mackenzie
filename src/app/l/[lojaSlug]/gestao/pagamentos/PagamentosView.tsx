@@ -3,9 +3,9 @@
 // Visual novo (portado do protótipo Lovable "TeiFood", ver CLAUDE.md).
 import { useEffect, useState, type ReactNode } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { AppShell } from "@/components/admin/mesaviva/app-shell";
-import { useGestao } from "@/components/admin/mesaviva/gestao-context";
-import { FUNDO_SITUACAO, PageHeader, Panel, PanelHeader, type Situacao } from "@/components/admin/mesaviva/shared";
+import { AppShell } from "@/components/admin/teifood/app-shell";
+import { useGestao } from "@/components/admin/teifood/gestao-context";
+import { FUNDO_SITUACAO, PageHeader, Panel, PanelHeader, type Situacao } from "@/components/admin/teifood/shared";
 import { Check, Copy } from "lucide-react";
 import { Button } from "@/components/ui/shadcn/button";
 import { Input } from "@/components/ui/shadcn/input";

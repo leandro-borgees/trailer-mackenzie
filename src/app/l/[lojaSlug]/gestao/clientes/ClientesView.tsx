@@ -1,15 +1,15 @@
 "use client";
 
 import { quando } from "@/lib/quando";
-import { SeletorCanal } from "@/components/admin/mesaviva/seletor-canal";
+import { SeletorCanal } from "@/components/admin/teifood/seletor-canal";
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { baixarCSV } from "@/lib/csv";
 import { Download, MoreHorizontal, Pencil, SlidersHorizontal, Trash2, UserPlus } from "lucide-react";
 import { useParams, useSearchParams } from "next/navigation";
-import { ChannelLogo, OrigemBadge } from "@/components/admin/mesaviva/origem-badge";
-import { AppShell } from "@/components/admin/mesaviva/app-shell";
-import { ConfirmarExclusao } from "@/components/admin/mesaviva/confirmar-exclusao";
-import { AvatarName, COR_SITUACAO, EmptyState, Indicadores, PageHeader, Panel, SearchBox, StatusBadge, type Situacao } from "@/components/admin/mesaviva/shared";
+import { ChannelLogo, OrigemBadge } from "@/components/admin/teifood/origem-badge";
+import { AppShell } from "@/components/admin/teifood/app-shell";
+import { ConfirmarExclusao } from "@/components/admin/teifood/confirmar-exclusao";
+import { AvatarName, COR_SITUACAO, EmptyState, Indicadores, PageHeader, Panel, SearchBox, StatusBadge, type Situacao } from "@/components/admin/teifood/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/shadcn/dropdown-menu";

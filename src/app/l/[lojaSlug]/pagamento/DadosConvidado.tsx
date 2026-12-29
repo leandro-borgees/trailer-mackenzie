@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { botaoPrincipal, campoTexto } from "@/components/cliente/botoes";
-import { ChannelLogo } from "@/components/admin/mesaviva/origem-badge";
+import { ChannelLogo } from "@/components/admin/teifood/origem-badge";
 import { separarNome } from "@/lib/auth/convidado";
 import { celularValido, emailValido, formatarCelular } from "@/lib/validacao";
 import { cn } from "@/lib/cn";

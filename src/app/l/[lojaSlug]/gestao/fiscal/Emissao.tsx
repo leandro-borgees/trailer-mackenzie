@@ -3,7 +3,7 @@
 // Partes da tela Fiscal que falam com o emissor: certificado/CSC, padrão dos produtos e notas dos pedidos.
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Panel, PanelHeader } from "@/components/admin/mesaviva/shared";
+import { Panel, PanelHeader } from "@/components/admin/teifood/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { Input } from "@/components/ui/shadcn/input";
 import { Label } from "@/components/ui/shadcn/label";

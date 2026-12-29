@@ -12,7 +12,7 @@
       "autoPort": true
     },
     {
-      "name": "mesaviva-demo",
+      "name": "teifood-demo",
       "runtimeExecutable": "C:\\Program Files\\nodejs\\node.exe",
       "runtimeArgs": [
         "scripts/demo.mjs"

@@ -5,8 +5,8 @@
 import { useState, type ReactNode } from "react";
 import { useParams } from "next/navigation";
 import { Building2, Check, ChevronDown, FileCheck2, Landmark, ShieldCheck } from "lucide-react";
-import { AppShell } from "@/components/admin/mesaviva/app-shell";
-import { FUNDO_SITUACAO, PageHeader, Panel, PanelHeader, type Situacao } from "@/components/admin/mesaviva/shared";
+import { AppShell } from "@/components/admin/teifood/app-shell";
+import { FUNDO_SITUACAO, PageHeader, Panel, PanelHeader, type Situacao } from "@/components/admin/teifood/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
 import { Input } from "@/components/ui/shadcn/input";

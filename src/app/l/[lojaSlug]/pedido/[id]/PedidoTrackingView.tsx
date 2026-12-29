@@ -13,7 +13,7 @@ import { botaoPrincipal, botaoSecundario, cartao } from "@/components/cliente/bo
 import { useCarrinhoPago } from "@/components/cliente/useCarrinhoPago";
 import { FeitoComTeiFood } from "@/components/cliente/Marca";
 import { IconePagamento } from "@/components/cliente/IconePagamento";
-import { ChannelLogo } from "@/components/admin/mesaviva/origem-badge";
+import { ChannelLogo } from "@/components/admin/teifood/origem-badge";
 import { COR_SITUACAO, situacaoDoPedido } from "@/components/cliente/situacao";
 import { Timeline, formatarJanelaHorario } from "@/components/ui/Timeline";
 import { formatDataHora, formatMoney, formatNomeItemPedido } from "@/lib/format";

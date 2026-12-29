@@ -21,6 +21,6 @@ export async function POST(request: Request) {
   if (!loja) return NextResponse.json({ error: "Loja não encontrada." }, { status: 404 });
 
   // o token vai no fragmento (#): não chega a log de servidor nem a prévia de link do WhatsApp
-  const link = `${new URL(request.url).origin}/mesaviva/convite#${criarTokenConvite(loja.id, email)}`;
+  const link = `${new URL(request.url).origin}/teifood/convite#${criarTokenConvite(loja.id, email)}`;
   return NextResponse.json({ link });
 }

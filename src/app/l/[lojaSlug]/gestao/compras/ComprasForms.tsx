@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Plus } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
 import { Button } from "@/components/ui/shadcn/button";
-import { SearchBox } from "@/components/admin/mesaviva/shared";
+import { SearchBox } from "@/components/admin/teifood/shared";
 import { linkWhatsapp } from "@/lib/loja/whatsapp-link";
 import { Bloco, Linha, Vazio, listaCls } from "@/components/admin/visoes/blocos";
 import { Campo, campo, useGravar } from "@/components/admin/visoes/forms";

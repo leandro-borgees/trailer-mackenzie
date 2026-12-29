@@ -25,7 +25,7 @@ código em `src/lib/pagamento`) · produção: Vercel, `https://teifood.com.br` 
   `is_admin_da_loja(loja_id)` ou `is_super_admin()`.
 - RPCs revalidam `loja_id` no servidor; não confiar em `loja_id` vindo do client.
 - Convite de lojista (2026-12-15): botão "Convidar lojista" no `/super-admin` gera link assinado (HMAC, 7 dias, preso ao e-mail, sem tabela;
-  `src/lib/loja/convite.ts`); o lojista cria a conta (ou entra na que já tem) em `/mesaviva/convite` e vira `loja_admins`. Exercitado em 15/12 por script na `loja-teste` (conta descartável, apagada); falta só o clique do super admin no botão.
+  `src/lib/loja/convite.ts`); o lojista cria a conta (ou entra na que já tem) em `/teifood/convite` e vira `loja_admins`. Exercitado em 15/12 por script na `loja-teste` (conta descartável, apagada); falta só o clique do super admin no botão.
 - Loja sem pagamento configurado (`lojaRecebePagamento` em `src/lib/pagamento/configuracao.ts`; MP exige token + public key + webhook secret,
   PagBank exige token) não cria pedido: `/api/pagamento/criar` devolve 409; cardápio, tela de pagamento e painel avisam.
 - Branding por loja: `lojas.cor_primaria` (`src/lib/loja/cores.ts`). Padrão das lojas
@@ -148,7 +148,7 @@ Canal (iFood, 99Food, WhatsApp, Site) aparece sempre com logo. As cores e fontes
   neste aparelho (localStorage). Regras puras em `src/lib/pedidos/quadro.ts`. Conferido só em modo mock; realtime, 2 operadores e iFood não exercitados.
 - Admin (`/l/[slug]/gestao/*`): REDESIGN "Balcão Vivo" CONCLUÍDO e no `master` (2026-10-01; desenho do Lovable, projeto
   "Restaurant Hub", plano em `.lovable/plan.md` de lá). Bordô `#7c1c1c` (saiu do laranja), menu agrupado em 4 grupos
-  (`mesaviva/nav.ts`), busca Ctrl+K, atalhos G+tecla, barra inferior + "Mais" no celular, `PageHeader` com sobretítulo,
+  (`teifood/nav.ts`), busca Ctrl+K, atalhos G+tecla, barra inferior + "Mais" no celular, `PageHeader` com sobretítulo,
   estados vazio/erro com ilustração. Por tela: Pedidos (cronômetro de preparo vs `pronto_estimado_em`, atrasados em destaque,
   Modo Balcão tecla F, abas no celular, N avança), Início (hoje vs ontem/média, "Precisa de você" com dado real; SEM meta
   do dia/projeção porque não existem no banco), Cardápio (banner de rascunhos iFood, caixas que filtram), Promoções em
@@ -157,8 +157,8 @@ Canal (iFood, 99Food, WhatsApp, Site) aparece sempre com logo. As cores e fontes
   impressão/realtime intacta. O painel usa bordô FIXO (não a cor da loja, pois a da loja `trailer-do-erivan` é laranja).
   Conferido logado (leitura) em 2026-10-01: as 15 telas abrem com dado real, sem erro de console nem rolagem lateral.
   NÃO exercitado: ações que gravam (pausar, salvar, publicar, imprimir), cartão do iFood com cancelamento, "Sair".
-  `overflow-x: hidden` no body quebrava o cabeçalho sticky (agora `clip`). Visual "MesaViva" (do Lovable), escopado em
-  `.admin-theme` no `globals.css`, componentes em `src/components/admin/mesaviva`
+  `overflow-x: hidden` no body quebrava o cabeçalho sticky (agora `clip`). Visual "TeiFood" (do Lovable), escopado em
+  `.admin-theme` no `globals.css`, componentes em `src/components/admin/teifood`
   e `src/components/ui/shadcn`. 14 telas, todas com dado real. Fonte própria
   (Manrope, `--font-manrope`) separada do Nunito lúdico do site do cliente —
   pente fino pedido pelo dono pra deixar o painel com cara mais premium
@@ -171,15 +171,15 @@ Canal (iFood, 99Food, WhatsApp, Site) aparece sempre com logo. As cores e fontes
   misturar os dois no mesmo módulo (quebra o build por `next/headers`).
 - Protótipos HTML estáticos na raiz (1-capa … 10-admin-cardapio) são só referência.
 
-## Site de venda (MesaViva) — redesenhado em 2026-10-01 (Lovable + port)
+## Site de venda (TeiFood) — redesenhado em 2026-10-01 (Lovable + port)
 
 Conceito "Todos os seus pedidos. Uma fila só." (diferencial = centralizar cardápio próprio + iFood + balcão).
 Ordem da home: hero, provas, ANTES×DEPOIS (a pedido do dono, logo no começo), centralização, painel ao vivo, 4 passos,
 recursos, "O que muda" (antes "Soa familiar?": reescrita em tom positivo e descida, pra não parecer que o sistema é
 bagunçado), painel no celular, planos, FAQ, CTA. Referência de estrutura: www.depox.com.br (projeto irmão do dono).
-`/mesaviva` = home (noindex; `/` continua redirecionando pro trailer da loja `trailer-do-erivan` por causa de QR codes
-físicos), `/mesaviva/entrar` = login do lojista (real, Supabase), `/mesaviva/esqueci-senha` (real),
-fluxo de assinatura `/mesaviva/assinar` (plano, `?plano=&periodo=`) → `/assinar/conta` → `/assinar/pagamento`.
+`/teifood` = home (noindex; `/` continua redirecionando pro trailer da loja `trailer-do-erivan` por causa de QR codes
+físicos), `/teifood/entrar` = login do lojista (real, Supabase), `/teifood/esqueci-senha` (real),
+fluxo de assinatura `/teifood/assinar` (plano, `?plano=&periodo=`) → `/assinar/conta` → `/assinar/pagamento`.
 Código em `src/components/marketing/*` (LandingPage, SiteHeader, Visuals, Pricing, Signup, AuthLayout) e dados em
 `src/lib/marketing/planos.ts`. Usa os tokens `admin-*` (`.admin-theme`), mesma identidade do painel.
 - **O fluxo de assinatura é SÓ INTERFACE**: nenhuma conta é criada e nada é cobrado (botão final desabilitado, aviso
@@ -188,7 +188,7 @@ Código em `src/components/marketing/*` (LandingPage, SiteHeader, Visuals, Prici
   e a FAQ promete "sem percentual sobre pedidos do cardápio próprio" — o dono precisa confirmar os dois antes de divulgar
   (TODOs em `planos.ts`). Só prometer o que existe: nada de nota fiscal, WhatsApp automático, 99Food/Rappi.
 - **Bug do "visual de celular" (corrigido):** `PhoneShell` (cartão de 430 px) é só do site do cliente final
-  (`/l/[slug]/*` e `/login?loja=`). Sair do painel / sessão expirada de lojista agora vai pra `/mesaviva/entrar`
+  (`/l/[slug]/*` e `/login?loja=`). Sair do painel / sessão expirada de lojista agora vai pra `/teifood/entrar`
   (`requireAdminDaLoja`, `requireSuperAdmin`, botões de sair); `/login` e `/cadastro` sem `?loja=`/`next=/l/…`
   redirecionam pra login/assinar do lojista; `/esqueci-senha`, `/redefinir-senha`, 404 e erro usam `AuthShell` (responsivo).
   Também: `overflow-x: hidden` no body quebrava `position: sticky` (agora `clip`).
@@ -446,7 +446,7 @@ painel com o Chrome conectado (item 3).
 - [ ] 14. **Teste real da entrega** (PRECISA DO DONO: um lojista que ligue a entrega e um pedido de verdade): é o único jeito de
   validar entrega + pagamento juntos (a `loja-teste` não tem gateway).
 
-### Fase 4 — Monetização do MesaViva
+### Fase 4 — Monetização do TeiFood
 - [ ] 15. **Definir planos, preços e a promessa "sem percentual sobre pedidos"** (PRECISA DO DONO): os preços de `planos.ts` são
   ilustrativos. Só divulgar depois disto.
 - [ ] 16. **Cobrança recorrente + criar conta e loja automaticamente** (AUTÔNOMO depois do 15; gateway de assinatura a definir):
@@ -483,7 +483,7 @@ snapshot `schema-ifood-condominio.sql` se houve migration. Reavaliar a ordem se 
 Redesign Lovable (projeto "Restaurant Hub", id `53cc8ce0-dd49-4420-9e26-6ef29d36fded`;
 preview exige login do dono; `send_message` deve dizer "não mostre plano, implemente
 direto" senão o agente para esperando aprovação). Portado p/ Next e no `master`: telas do
-cliente, landing/login/planos em `/mesaviva`, admin: Pedidos. Portado na branch
+cliente, landing/login/planos em `/teifood`, admin: Pedidos. Portado na branch
 `admin-dashboard-nav` (falta merge): Dashboard + navegação.
 
 1. Portar do Lovable: (Cardápio: edição rápida de nome/preço feita, só falta conferir no navegador) Loja/Config
@@ -495,7 +495,7 @@ cliente, landing/login/planos em `/mesaviva`, admin: Pedidos. Portado na branch
    cobrança (assinatura recorrente MP? checar doc atual) e quando criar a loja
    (webhook). Exige tabelas novas + migration.
 3. Trocar QR codes físicos do Trailer p/ `/l/trailer-do-erivan`; só então a landing
-   pode ocupar `/`. Revisar promessa "sem comissão" antes de divulgar `/mesaviva`.
+   pode ocupar `/`. Revisar promessa "sem comissão" antes de divulgar `/teifood`.
 4. Testar de ponta a ponta no 1º pedido real: pedido entra em preparo, alerta sonoro,
    previsão pro cliente, impressão Epson 80 mm (driver + Chrome `--kiosk-printing`).
 5. (Feito 2026-09-30) Dados da loja: Gestão > Configurações tem telefone, endereço de retirada
@@ -536,7 +536,7 @@ cliente, landing/login/planos em `/mesaviva`, admin: Pedidos. Portado na branch
     `em_preparo`/`recebido`, então não há o que decidir. A correção de exibição
     do tempo (dias em vez de "Nh Nmin") continua valendo.
 12. Pente fino de UI de 2026-09-30 (autônomo, madrugada) revisou as 14 telas de
-    gestão, o site MesaViva (landing/entrar/assinar), o `/super-admin` e as
+    gestão, o site TeiFood (landing/entrar/assinar), o `/super-admin` e as
     telas do cliente final. Resumo do que foi corrigido: `loading.tsx` da
     Gestão e o `/super-admin` paravam de usar por engano o `PhoneShell`
     (layout de celular) fora do site do cliente; fonte Manrope + sombra/hover
@@ -697,7 +697,7 @@ Cálculo puro em `src/lib/insumos/calculo.ts` (testado); `disponibilidade.ts` (c
 
 `/gestao/financas` ganhou abas (`?aba=`): "Resumo por canal" (default, em cima da Receita que já existia, com CSV/"Buscar taxas"/gráfico intactos) e "Conciliação".
 - Resumo: bruto, desconto da loja, taxas, frete e líquido esperado por canal+gateway, pela data da venda no fuso da loja (`getResumoCanais`). Taxa só é "conhecida" se existe linha em `gateway_taxas` (0 informado vale; ausente = pendente, inclusive PagBank). iFood nunca tem líquido estimado: sem extrato = "Dados insuficientes". Desconto sem `preco_original` = desconhecido, não 0.
-- Extrato: CSV padrão MesaViva (colunas, sinais e limites documentados no topo de `src/lib/financas/extrato.ts`; modelo baixável na tela). Nenhum formato real de provedor foi implementado (falta amostra de cada um). Prévia e confirmação reanalisam o arquivo no servidor (`/api/financas/extrato`) e a RPC `extrato_importar` revalida tudo.
+- Extrato: CSV padrão TeiFood (colunas, sinais e limites documentados no topo de `src/lib/financas/extrato.ts`; modelo baixável na tela). Nenhum formato real de provedor foi implementado (falta amostra de cada um). Prévia e confirmação reanalisam o arquivo no servidor (`/api/financas/extrato`) e a RPC `extrato_importar` revalida tudo.
 - Duplicidade: com `id_externo`, o id decide; sem id, conta ocorrências (arquivo tem k iguais, banco tem m → entram k−m, marcadas "possível duplicidade"). Lock `pg_advisory_xact_lock` por loja+origem. Desfazer um lote só marca `desfeito_em` (original preservado).
 - Conciliação pura em `src/lib/financas/conciliacao.ts` (centavos, status Conciliado/A receber/Repasse vencido/Diferença/Sem vínculo/Dados insuficientes). Pedido aprovado sem lançamento de repasse nunca vira "confirmado"; anotação de revisão nunca confirma; "vencido" só com extrato cobrindo a data prevista.
 - Migration `supabase/migrations-aplicadas/2026-12-23_extratos_conciliacao.sql` (+ `_rollback_`): `extrato_lotes`, `extrato_lancamentos`, `extrato_vinculos`, `extrato_revisoes`, RPCs `extrato_importar|desfazer|vincular|desvincular|revisar`. Sem a migration a aba mostra "Conciliação indisponível" e o Resumo funciona.
@@ -718,7 +718,7 @@ Plano, ordem e o que foi/não foi validado: `docs/plano-multiplas-contas.md`. Te
 - Ordem cumprida: banco primeiro, depois publicação.
 - O pedido do iFood passa a guardar `id_externo` de cada opção. Na conta fonte, o código tenta casar o adicional importado por `ifood_opcao_id`: NÃO confirmado (nos pedidos de teste, 0 de 16 opções casaram; são de outra conta que não a do cardápio importado, então não prova nem desmente).
 - 99Food: o pedido não traz id das opções, então adicional da 99 não se vincula; vira pendência e se regulariza escolhendo à mão.
-- Extrato 99Food usa o CSV padrão MesaViva (não há leitor do formato próprio da 99). Nada testado com pedido ou extrato real; telas não abertas logado.
+- Extrato 99Food usa o CSV padrão TeiFood (não há leitor do formato próprio da 99). Nada testado com pedido ou extrato real; telas não abertas logado.
 
 ## iFood Catalog — escrita (21/12) — publicado até o horário agendado; erros/volume em commit local
 Cardápio > "Enviar ao iFood" (produto, canais, horário `shifts`), "Atualizar em lote" e "Ver no iFood" (`IfoodCardapio.tsx`; só com `catalog` em `IFOOD_MODULOS_ATIVOS` e conta conectada). Código em `src/lib/ifood/` (`catalogo-escrita`, `publicar-item`, `preco-item`, `lote-catalogo`, `erros-catalogo`, `repetir`); formatos CONFIRMADOS na `loja-teste` em `docs/plano-catalogo-escrita.md`; roteiro dos vídeos em `docs/roteiro-videos-catalog-ifood.md`.
@@ -743,7 +743,7 @@ Pra testar: chaves do app de teste na Vercel + `merchant` nos módulos + reconec
 
 ## Pagamento: só Mercado Pago + "Conectar Mercado Pago" (2026-12-22)
 Vale sobre o que este arquivo diz antes sobre PagBank: o PagBank saiu do código (colunas continuam no banco; remover só numa migration posterior).
-Cada loja pode conectar a conta por OAuth (app "MesaViva", envs `MERCADOPAGO_CLIENT_ID/SECRET/WEBHOOK_SECRET` na Vercel; webhook `/api/webhooks/mercadopago`; tabelas `mercadopago_conexoes` e `mercadopago_oauth_estados`, só service_role; migration `2026-12-22_mercadopago_oauth.sql`, aplicada). Quem não conectou segue com o token colado.
+Cada loja pode conectar a conta por OAuth (app "TeiFood", envs `MERCADOPAGO_CLIENT_ID/SECRET/WEBHOOK_SECRET` na Vercel; webhook `/api/webhooks/mercadopago`; tabelas `mercadopago_conexoes` e `mercadopago_oauth_estados`, só service_role; migration `2026-12-22_mercadopago_oauth.sql`, aplicada). Quem não conectou segue com o token colado.
 TESTADO em 22/12 na `loja-teste`, com dinheiro real (R$ 1): conectar, Pix (taxa 0,01) e crédito (taxa 0,03) entraram sozinhos em preparo. NÃO testado: renovação do token, desconectar e revogação. Mercado Pago não aceita vale online; Pagar.me/Stone em avaliação.
 
 ## Chatbot de pedidos por WhatsApp (22/12/2026)
@@ -861,7 +861,7 @@ Vale sobre o parágrafo acima. Tela em passos: "O que você quer fazer?" (produt
 Supabase: "Anonymous sign-ins" (pedido sem conta ativo) e bloqueio de senha vazada LIGADOS. Vercel: envs do WhatsApp (`WHATSAPP_APP_SECRET|VERIFY_TOKEN|URL_BASE|EMAIL_DOMINIO`, `NEXT_PUBLIC_META_APP_ID|WHATSAPP_CONFIG_ID`) e `FOCUS_NFE_TOKEN_PRINCIPAL` cadastradas; cron `whatsapp-fila` aplicado e respondendo 200. Não testado: conexão real de número, mensagem real e emissão no Focus. Falta certificado A1 e CSC na `loja-teste`.
 
 ## Redesenho pelos mockups de 28/12/2026
-Mapa das 59 telas, tokens, lotes e conflitos abertos: `docs/redesign/2026-12-28-mapa-telas.md`. O login do lojista é `/entrar` (vale sobre `/mesaviva/entrar`, que só redireciona). Lote P0-A feito: vínculos sem conta dentro do painel, 404 no painel, busca sem "fechar a loja", credenciais do pagamento fechadas.
+Mapa das 59 telas, tokens, lotes e conflitos abertos: `docs/redesign/2026-12-28-mapa-telas.md`. O login do lojista é `/entrar` (vale sobre `/teifood/entrar`, que só redireciona). Lote P0-A feito: vínculos sem conta dentro do painel, 404 no painel, busca sem "fechar a loja", credenciais do pagamento fechadas.
 Lote P0-B (parte 1): cores dos mockups (creme #FFF8EC, tinta #2B1A12, mostarda #F2A007, linha #F0DFC6); menu do painel em 6 grupos; barra do celular DO PAINEL com nomes (Início, Pedidos, Cardápio, Marketing, Mais) a pedido do dono, o cardápio do cliente segue só com ícones; "Mais" com busca.
 Lote P0-B (parte 2): o Início é o painel do dia (faixa da operação, pendências, fila de agora, vendas por hora, canais; "mais vendidos" ficou só em Relatórios). A fila no celular abre em Novos se houver pedido lá, senão em Em preparo. P0 concluído; o P1 é o próximo.
 P1, lote 1 (28/12): largura máxima 1180 (leitura/formulário) ou 1560 (operação); Cardápio com um filtro só e "Desfazer" na pausa; Estoque sem os cartões repetidos; Compras, Fornecedores e Sorteios abrem na lista (formulário no botão "Novo"); opções de entrada da compra numa janela. A demonstração NÃO funciona com `next build` (desliga sozinha em produção).

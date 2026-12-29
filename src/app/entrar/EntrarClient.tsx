@@ -104,7 +104,7 @@ export function EntrarClient() {
                 </p>
               )}
               <div className="flex justify-end">
-                <Link href="/mesaviva/esqueci-senha" className={linkConta}>
+                <Link href="/teifood/esqueci-senha" className={linkConta}>
                   Esqueci minha senha
                 </Link>
               </div>

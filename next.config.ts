@@ -12,13 +12,16 @@ const nextConfig: NextConfig = {
       { source: "/:caminho((?!api/|_next/|sw\\.js).*)", has: antigo, destination: "https://teifood.com.br/:caminho", permanent: false },
       // login único em /entrar; o endereço antigo continua valendo pra link salvo
       { source: "/mesaviva/entrar", destination: "/entrar", permanent: true },
-      { source: "/mesaviva/assinar/:caminho*", destination: "/mesaviva", permanent: false },
+      { source: "/mesaviva/assinar/:caminho*", destination: "/teifood", permanent: false },
+      // pasta renomeada de /mesaviva pra /teifood (28/12/2026); link antigo continua valendo
+      { source: "/mesaviva", destination: "/teifood", permanent: true },
+      { source: "/mesaviva/:caminho*", destination: "/teifood/:caminho*", permanent: true },
     ];
   },
   // no domínio novo a raiz mostra o site de venda sem mudar o endereço; no antigo, "/" leva à loja (QR codes impressos)
   async rewrites() {
     return {
-      beforeFiles: [{ source: "/", has: [{ type: "host" as const, value: "(www\\.)?teifood\\.com\\.br" }], destination: "/mesaviva" }],
+      beforeFiles: [{ source: "/", has: [{ type: "host" as const, value: "(www\\.)?teifood\\.com\\.br" }], destination: "/teifood" }],
       afterFiles: [],
       fallback: [],
     };

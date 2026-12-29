@@ -1,7 +1,7 @@
 import { modoDemo } from "@/lib/mock/demo/modo";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { ChannelLogo } from "@/components/admin/mesaviva/origem-badge";
+import { ChannelLogo } from "@/components/admin/teifood/origem-badge";
 import { formatMoney } from "@/lib/format";
 import { chavePublica, pedidoDoLink } from "@/lib/whatsapp/pagina-pagamento";
 import { FeitoComTeiFood } from "@/components/cliente/Marca";

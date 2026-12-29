@@ -1,10 +1,10 @@
 "use client";
 
-import { SeletorCanal } from "@/components/admin/mesaviva/seletor-canal";
+import { SeletorCanal } from "@/components/admin/teifood/seletor-canal";
 import { useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { OrigemBadge } from "@/components/admin/mesaviva/origem-badge";
-import { Panel, PanelHeader } from "@/components/admin/mesaviva/shared";
+import { OrigemBadge } from "@/components/admin/teifood/origem-badge";
+import { Panel, PanelHeader } from "@/components/admin/teifood/shared";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
 import type { GrupoResumo, ResumoCanais } from "@/lib/data/conciliacao";
 import { formatMoney, plural } from "@/lib/format";

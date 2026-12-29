@@ -94,7 +94,7 @@ html, body {
 }
 
 /* ------------------------------------------------------------------ */
-/* Design tokens do admin novo (portado do protótipo Lovable/MesaViva) */
+/* Design tokens do admin novo (portado do protótipo Lovable) */
 /* Escopados em .admin-theme (não em :root) pra não afetar as telas do */
 /* cliente final (/cardapio, /produto, /pedido...), que mantêm a       */
 /* identidade laranja→vermelho do Trailler definida acima.            */
@@ -236,7 +236,7 @@ html, body {
 }
 
 /* ------------------------------------------------------------------ */
-/* Site de vendas MesaViva (/mesaviva) — desenhado no Lovable.         */
+/* Site de vendas (/teifood) — desenhado no Lovable.         */
 /* Reaproveita os tokens do .admin-theme.                              */
 /* ------------------------------------------------------------------ */
 @theme inline {
@@ -340,7 +340,7 @@ dialog.mv-janela[open] { animation: mv-entra var(--mv-dur-modal) var(--mv-ease-e
 .mv-mapa .mv-rota { animation: mv-aparece 0.3s ease-out; }
 .mv-mapa .leaflet-control-zoom a { width: 44px; height: 44px; line-height: 44px; }
 
-/* Site de venda (/mesaviva): o estado final é o padrão; só anima quem aceita movimento. */
+/* Site de venda (/teifood): o estado final é o padrão; só anima quem aceita movimento. */
 @keyframes vt-chega { from { opacity: 0; transform: translateY(-14px) scale(0.97); } }
 @keyframes vt-fala { from { opacity: 0; transform: translateY(10px); } }
 @keyframes vt-carimbo { from { opacity: 0; transform: scale(1.5) rotate(-14deg); } }

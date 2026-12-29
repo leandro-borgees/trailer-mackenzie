@@ -5,8 +5,8 @@
 import Link from "next/link";
 import { AlertTriangle, Clock3, PackageX } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { Panel } from "@/components/admin/mesaviva/shared";
-import { ChannelLogo } from "@/components/admin/mesaviva/origem-badge";
+import { Panel } from "@/components/admin/teifood/shared";
+import { ChannelLogo } from "@/components/admin/teifood/origem-badge";
 import { Button } from "@/components/ui/shadcn/button";
 import { cn } from "@/lib/cn";
 import { resumoDoDia } from "@/lib/dashboard/resumo-dia";

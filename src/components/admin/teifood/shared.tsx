@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/shadcn/button";
 import { Input } from "@/components/ui/shadcn/input";
 import { cn } from "@/lib/cn";
 import { usePathname } from "next/navigation";
-import { gruposNav, localizarRota } from "@/components/admin/mesaviva/nav";
+import { gruposNav, localizarRota } from "@/components/admin/teifood/nav";
 
 /** Cabeçalho de página compacto: título e ação principal na mesma linha. */
 export function PageHeader({

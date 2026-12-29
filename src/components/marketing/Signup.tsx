@@ -58,7 +58,7 @@ function SignupShell({ step, children }: { step: number; children: ReactNode }) 
           <Logo />
           <nav aria-label="Site" className="flex items-center gap-1">
             {[["Recursos", "recursos"], ["Planos", "planos"], ["Dúvidas", "duvidas"]].map(([l, a]) => (
-              <Link key={a} href={`/mesaviva#${a}`} className="hidden min-h-11 items-center rounded-lg px-3 text-sm font-semibold text-admin-muted-foreground no-underline hover:bg-admin-muted hover:text-navy md:flex">
+              <Link key={a} href={`/teifood#${a}`} className="hidden min-h-11 items-center rounded-lg px-3 text-sm font-semibold text-admin-muted-foreground no-underline hover:bg-admin-muted hover:text-navy md:flex">
                 {l}
               </Link>
             ))}
@@ -151,10 +151,10 @@ function PlanSummary({ escolha, collapsible }: { escolha: EscolhaAssinatura; col
 export function PassoPlano({ escolha }: { escolha: EscolhaAssinatura }) {
   const router = useRouter();
   const mudar = (parcial: Partial<EscolhaAssinatura>) =>
-    router.replace(`/mesaviva/assinar?${queryEscolha({ ...escolha, ...parcial })}`, { scroll: false });
+    router.replace(`/teifood/assinar?${queryEscolha({ ...escolha, ...parcial })}`, { scroll: false });
   const plan = planos.find((p) => p.id === escolha.plano)!;
   const price = precoDoPlano(plan, escolha.periodo);
-  const continuar = `/mesaviva/assinar/conta?${queryEscolha(escolha)}`;
+  const continuar = `/teifood/assinar/conta?${queryEscolha(escolha)}`;
   return (
     <SignupShell step={0}>
       <div className="pb-28 lg:pb-0">
@@ -217,7 +217,7 @@ export function PassoConta({ escolha }: { escolha: EscolhaAssinatura }) {
   const router = useRouter();
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    router.push(`/mesaviva/assinar/pagamento?${queryEscolha(escolha)}`);
+    router.push(`/teifood/assinar/pagamento?${queryEscolha(escolha)}`);
   };
   return (
     <SignupShell step={1}>
@@ -278,7 +278,7 @@ export function PassoConta({ escolha }: { escolha: EscolhaAssinatura }) {
           </label>
           <div className="mt-8 flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">
             <Button asChild variant="ghost" className="h-12 rounded-lg font-bold">
-              <Link href={`/mesaviva/assinar?${queryEscolha(escolha)}`} className="no-underline">
+              <Link href={`/teifood/assinar?${queryEscolha(escolha)}`} className="no-underline">
                 <ArrowLeft />
                 Trocar plano
               </Link>
@@ -391,7 +391,7 @@ export function PassoPagamento({ escolha }: { escolha: EscolhaAssinatura }) {
           </ul>
           <div className="mt-8 flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">
             <Button asChild variant="ghost" className="h-12 rounded-lg font-bold">
-              <Link href={`/mesaviva/assinar/conta?${queryEscolha(escolha)}`} className="no-underline">
+              <Link href={`/teifood/assinar/conta?${queryEscolha(escolha)}`} className="no-underline">
                 <ArrowLeft />
                 Voltar
               </Link>

@@ -4,7 +4,7 @@
 // Cada ação só roda por clique do lojista; o servidor revalida loja e produto (nada aqui é confiado).
 import { useState } from "react";
 import { Clock } from "lucide-react";
-import { ChannelLogo } from "@/components/admin/mesaviva/origem-badge";
+import { ChannelLogo } from "@/components/admin/teifood/origem-badge";
 import { Button } from "@/components/ui/shadcn/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
 import { Input } from "@/components/ui/shadcn/input";

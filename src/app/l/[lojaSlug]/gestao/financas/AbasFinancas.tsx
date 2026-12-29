@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { Abas } from "@/components/admin/mesaviva/shared";
+import { Abas } from "@/components/admin/teifood/shared";
 
 export type AbaFinancas = "resumo" | "transacoes" | "conciliacao";
 

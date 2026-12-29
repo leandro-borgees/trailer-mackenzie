@@ -6,9 +6,9 @@
 import { useState } from "react";
 import { useParams } from "next/navigation";
 import { AlertTriangle } from "lucide-react";
-import { AppShell } from "@/components/admin/mesaviva/app-shell";
-import { ChannelLogo } from "@/components/admin/mesaviva/origem-badge";
-import { Abas, FUNDO_SITUACAO, PageHeader, Panel, PanelHeader } from "@/components/admin/mesaviva/shared";
+import { AppShell } from "@/components/admin/teifood/app-shell";
+import { ChannelLogo } from "@/components/admin/teifood/origem-badge";
+import { Abas, FUNDO_SITUACAO, PageHeader, Panel, PanelHeader } from "@/components/admin/teifood/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { Input } from "@/components/ui/shadcn/input";
 import { Label } from "@/components/ui/shadcn/label";

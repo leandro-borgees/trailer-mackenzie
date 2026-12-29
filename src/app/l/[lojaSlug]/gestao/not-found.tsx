@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { AppShell } from "@/components/admin/mesaviva/app-shell";
-import { useGestao } from "@/components/admin/mesaviva/gestao-context";
-import { EmptyState, PageHeader, Panel } from "@/components/admin/mesaviva/shared";
+import { AppShell } from "@/components/admin/teifood/app-shell";
+import { useGestao } from "@/components/admin/teifood/gestao-context";
+import { EmptyState, PageHeader, Panel } from "@/components/admin/teifood/shared";
 import { Button } from "@/components/ui/shadcn/button";
 
 export default function NaoEncontradaNoPainel() {

@@ -2,7 +2,7 @@
 
 // A loja no iFood (módulo Merchant): status, pausas e horários. Nada é gravado sem um clique.
 import { useState } from "react";
-import { ChannelLogo } from "@/components/admin/mesaviva/origem-badge";
+import { ChannelLogo } from "@/components/admin/teifood/origem-badge";
 import { Button } from "@/components/ui/shadcn/button";
 import { Input } from "@/components/ui/shadcn/input";
 import { useToast } from "@/components/ui/toast/toast-context";

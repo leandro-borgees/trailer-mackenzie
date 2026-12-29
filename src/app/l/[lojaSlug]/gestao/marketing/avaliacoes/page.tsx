@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
-import { AppShell } from "@/components/admin/mesaviva/app-shell";
-import { PageHeader } from "@/components/admin/mesaviva/shared";
+import { AppShell } from "@/components/admin/teifood/app-shell";
+import { PageHeader } from "@/components/admin/teifood/shared";
 import { getLojaPorSlug } from "@/lib/data/lojas";
 import { getAvaliacoesAdmin } from "@/lib/avaliacoes/dados";
 import { Avaliacoes } from "./Avaliacoes";

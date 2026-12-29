@@ -16,7 +16,7 @@ describe("endereço antigo", () => {
   });
 
   it("leva as páginas para o mesmo caminho no domínio novo", async () => {
-    for (const caminho of ["/l/trailer-do-erivan/cardapio", "/mesaviva", "/entregar/abc.def", "/l/loja-teste/gestao/pedidos?filtro=coleta"]) {
+    for (const caminho of ["/l/trailer-do-erivan/cardapio", "/teifood", "/entregar/abc.def", "/l/loja-teste/gestao/pedidos?filtro=coleta"]) {
       expect(await redireciona(antigo + caminho)).toBe(`https://teifood.com.br${caminho}`);
     }
   });
@@ -34,8 +34,8 @@ describe("endereço antigo", () => {
 
 describe("raiz por domínio", () => {
   it("mostra o site de venda no domínio novo", async () => {
-    expect(await destino("https://teifood.com.br/")).toBe("https://teifood.com.br/mesaviva");
-    expect(await destino("https://www.teifood.com.br/")).toBe("https://www.teifood.com.br/mesaviva");
+    expect(await destino("https://teifood.com.br/")).toBe("https://teifood.com.br/teifood");
+    expect(await destino("https://www.teifood.com.br/")).toBe("https://www.teifood.com.br/teifood");
   });
 
   it("não mexe nas outras páginas do domínio novo", async () => {

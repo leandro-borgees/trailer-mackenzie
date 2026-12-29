@@ -1,6 +1,6 @@
 import { BaixarCsv } from "@/components/admin/visoes/BaixarCsv";
-import { NomeCanal, OrigemBadge } from "@/components/admin/mesaviva/origem-badge";
-import { AppShell } from "@/components/admin/mesaviva/app-shell";
+import { NomeCanal, OrigemBadge } from "@/components/admin/teifood/origem-badge";
+import { AppShell } from "@/components/admin/teifood/app-shell";
 import { notFound } from "next/navigation";
 import { getLojaPorSlug } from "@/lib/data/lojas";
 import { getIntegracoesDaLoja } from "@/lib/data/integracoes";
@@ -11,7 +11,7 @@ import { etapaDoPedido, prazoDoPedido } from "@/lib/pedidos/quadro";
 import { origemExibida } from "@/lib/integracoes/origens";
 import { quemCancelou } from "@/lib/operacao/analise";
 import { numeroDoPedido } from "@/lib/operacao/visoes";
-import { PageHeader } from "@/components/admin/mesaviva/shared";
+import { PageHeader } from "@/components/admin/teifood/shared";
 import { AtualizaSozinho } from "@/components/admin/visoes/AtualizaSozinho";
 import { Bloco, Linha, Vazio, listaCls } from "@/components/admin/visoes/blocos";
 import { addDias, dataSP, inicioDoDiaSPemUTC } from "@/lib/fuso";

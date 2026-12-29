@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import { ChannelLogo } from "@/components/admin/mesaviva/origem-badge";
-import { Indicadores, PageHeader, Panel, PanelHeader } from "@/components/admin/mesaviva/shared";
+import { ChannelLogo } from "@/components/admin/teifood/origem-badge";
+import { Indicadores, PageHeader, Panel, PanelHeader } from "@/components/admin/teifood/shared";
 import { SuperAdminShell } from "../SuperAdminShell";
 import { Atualizar } from "./Atualizar";
 import { getMetricasShipping, getSaude } from "@/lib/data/saude-admin";

@@ -9,7 +9,7 @@ import { comFotoCompartilhada } from "@/components/app/comFotoCompartilhada";
 import { LojaShell } from "@/components/ui/LojaShell";
 import { CarrinhoFlutuante } from "@/components/ui/CarrinhoFlutuante";
 import { FeitoComTeiFood } from "@/components/cliente/Marca";
-import { ChannelLogo } from "@/components/admin/mesaviva/origem-badge";
+import { ChannelLogo } from "@/components/admin/teifood/origem-badge";
 import { LinhaItem, chaveDaLinha } from "@/components/cliente/LinhaItem";
 import { Quantidade } from "@/components/cliente/Quantidade";
 import { botaoPrincipal, botaoSecundario, cartao } from "@/components/cliente/botoes";

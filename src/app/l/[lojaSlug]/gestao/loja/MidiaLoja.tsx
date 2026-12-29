@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ImagePlus } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { Panel, PanelHeader } from "@/components/admin/mesaviva/shared";
+import { Panel, PanelHeader } from "@/components/admin/teifood/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { uploadImagemProdutoSupabase } from "@/lib/data/produtos-admin";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";

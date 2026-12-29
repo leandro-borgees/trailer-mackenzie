@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Copy, Download, Loader2, PenLine, Share2 } from "lucide-react";
-import { EmptyState, Panel, Segmented } from "@/components/admin/mesaviva/shared";
+import { EmptyState, Panel, Segmented } from "@/components/admin/teifood/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { Input } from "@/components/ui/shadcn/input";
 import { Label } from "@/components/ui/shadcn/label";

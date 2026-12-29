@@ -1,14 +1,14 @@
 import { BaixarCsv } from "@/components/admin/visoes/BaixarCsv";
 import { origemExibida } from "@/lib/integracoes/origens";
-import { OrigemBadge } from "@/components/admin/mesaviva/origem-badge";
+import { OrigemBadge } from "@/components/admin/teifood/origem-badge";
 import Link from "next/link";
-import { AppShell } from "@/components/admin/mesaviva/app-shell";
+import { AppShell } from "@/components/admin/teifood/app-shell";
 import { notFound } from "next/navigation";
 import { getLojaPorSlug } from "@/lib/data/lojas";
 import { getPedidosOperacao } from "@/lib/data/pedidos";
 import { etapaDoPedido, prazoDoPedido } from "@/lib/pedidos/quadro";
 import { itensAPreparar, numeroDoPedido, tempos } from "@/lib/operacao/visoes";
-import { PageHeader } from "@/components/admin/mesaviva/shared";
+import { PageHeader } from "@/components/admin/teifood/shared";
 import { AtualizaSozinho } from "@/components/admin/visoes/AtualizaSozinho";
 import { Estacoes } from "@/components/admin/visoes/Estacoes";
 import { getEstacoes } from "@/lib/data/operacao";

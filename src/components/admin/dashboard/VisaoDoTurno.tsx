@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, CheckCircle2, CircleHelp, Clock3, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/shadcn/button";
-import { Panel } from "@/components/admin/mesaviva/shared";
+import { Panel } from "@/components/admin/teifood/shared";
 import { useToast } from "@/components/ui/toast/toast-context";
 import { cn } from "@/lib/cn";
 import { avaliar, emRisco, faixasDisponiveis, minutoLocal, picoSugerido, rotuloFaixa, MIN_TURNOS, SEMANAS, type Estado, type ItemPico } from "@/lib/estoque/pico";

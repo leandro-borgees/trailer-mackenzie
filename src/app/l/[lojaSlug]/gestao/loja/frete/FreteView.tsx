@@ -5,8 +5,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { AlertTriangle, ArrowRight, Info } from "lucide-react";
-import { AppShell } from "@/components/admin/mesaviva/app-shell";
-import { EmptyState, Indicadores, PageHeader, Panel, Segmented } from "@/components/admin/mesaviva/shared";
+import { AppShell } from "@/components/admin/teifood/app-shell";
+import { EmptyState, Indicadores, PageHeader, Panel, Segmented } from "@/components/admin/teifood/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
 import { useToast } from "@/components/ui/toast/toast-context";

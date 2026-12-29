@@ -1,6 +1,6 @@
-import { Indicadores } from "@/components/admin/mesaviva/shared";
-import { SeletorCanal } from "@/components/admin/mesaviva/seletor-canal";
-import { NomeCanal } from "@/components/admin/mesaviva/origem-badge";
+import { Indicadores } from "@/components/admin/teifood/shared";
+import { SeletorCanal } from "@/components/admin/teifood/seletor-canal";
+import { NomeCanal } from "@/components/admin/teifood/origem-badge";
 import { Bloco, Chips, Linha, Vazio, listaCls } from "@/components/admin/visoes/blocos";
 import { Campo, campo } from "@/components/admin/visoes/forms";
 import { Barras } from "@/components/admin/visoes/Barras";

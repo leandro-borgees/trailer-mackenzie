@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ChannelLogo } from "@/components/admin/mesaviva/origem-badge";
+import { ChannelLogo } from "@/components/admin/teifood/origem-badge";
 import { CANAIS } from "@/components/ui/AuthShell";
 import cozinha from "../../../public/vitrine/bastidor/cozinha.webp";
 
@@ -10,7 +10,7 @@ export function PainelAcesso() {
     <div className="relative flex min-h-56 flex-col justify-between gap-6 overflow-hidden bg-grafite p-6 text-white lg:p-16">
       <Image src={cozinha} alt="" fill priority sizes="(min-width: 1024px) 55vw, 100vw" className="object-cover" />
       <div className="absolute inset-0 bg-grafite/70" />
-      <Link href="/mesaviva" className="relative self-start" aria-label="TeiFood, ir para o site">
+      <Link href="/teifood" className="relative self-start" aria-label="TeiFood, ir para o site">
         {/* eslint-disable-next-line @next/next/no-img-element -- logo local pequena */}
         <img src="/marca/logo-claro.webp" alt="TeiFood" className="h-9 w-auto" />
       </Link>

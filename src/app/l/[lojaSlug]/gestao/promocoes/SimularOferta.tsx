@@ -4,8 +4,8 @@
 // só o botão Publicar, que grava em `promocoes` pelo mesmo caminho do cadastro.
 import { useRef, useState } from "react";
 import { AlertTriangle, ArrowRight, ArrowUp, ChevronDown, Info } from "lucide-react";
-import { Panel, StatusBadge } from "@/components/admin/mesaviva/shared";
-import { ChannelLogo } from "@/components/admin/mesaviva/origem-badge";
+import { Panel, StatusBadge } from "@/components/admin/teifood/shared";
+import { ChannelLogo } from "@/components/admin/teifood/origem-badge";
 import { Button } from "@/components/ui/shadcn/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
 import { useToast } from "@/components/ui/toast/toast-context";

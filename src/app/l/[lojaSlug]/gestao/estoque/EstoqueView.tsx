@@ -4,8 +4,8 @@ import { PublicadosSemEstoque } from "@/components/admin/estoque/PublicadosSemEs
 import { useEffect, Fragment, useMemo, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { ChevronDown } from "lucide-react";
-import { AppShell } from "@/components/admin/mesaviva/app-shell";
-import { Abas, EmptyState, FUNDO_SITUACAO, PageHeader, Panel, SearchBox } from "@/components/admin/mesaviva/shared";
+import { AppShell } from "@/components/admin/teifood/app-shell";
+import { Abas, EmptyState, FUNDO_SITUACAO, PageHeader, Panel, SearchBox } from "@/components/admin/teifood/shared";
 import { Chips } from "@/components/admin/estoque/Chips";
 import { Button } from "@/components/ui/shadcn/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";

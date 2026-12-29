@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { ChannelLogo } from "@/components/admin/mesaviva/origem-badge";
-import { Panel, PanelHeader } from "@/components/admin/mesaviva/shared";
+import { ChannelLogo } from "@/components/admin/teifood/origem-badge";
+import { Panel, PanelHeader } from "@/components/admin/teifood/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import type { PublicadoSemEstoque } from "@/lib/integracoes/pausas";
 

@@ -1,12 +1,12 @@
 "use client";
 
-import { NomeCanal } from "@/components/admin/mesaviva/origem-badge";
-import { SeletorCanal } from "@/components/admin/mesaviva/seletor-canal";
+import { NomeCanal } from "@/components/admin/teifood/origem-badge";
+import { SeletorCanal } from "@/components/admin/teifood/seletor-canal";
 import { useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { FileUp } from "lucide-react";
-import { OrigemBadge } from "@/components/admin/mesaviva/origem-badge";
-import { Abas, EmptyState, FUNDO_SITUACAO, KpiCard, Panel, PanelHeader } from "@/components/admin/mesaviva/shared";
+import { OrigemBadge } from "@/components/admin/teifood/origem-badge";
+import { Abas, EmptyState, FUNDO_SITUACAO, KpiCard, Panel, PanelHeader } from "@/components/admin/teifood/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
 import { Input } from "@/components/ui/shadcn/input";
@@ -368,7 +368,7 @@ function ImportarExtrato({ lojaSlug, contas, aberto, fechar }: { lojaSlug: strin
             <details className="rounded-md bg-admin-muted p-2 text-xs">
               <summary className="cursor-pointer font-semibold">Como preencher</summary>
               <p className="mt-1">Obrigatórias: <b>data</b> (dd/mm/aaaa ou aaaa-mm-dd), <b>tipo</b> (previsto, repasse, taxa, estorno, ajuste), <b>valor</b> (reais, vírgula ou ponto, até 2 casas). Opcionais: sentido (credito/debito), descricao, id_externo (id estável do provedor, evita duplicidade), repasse (agrupa linhas), pedido, previsto_para. Sem “sentido”: repasse e previsto são crédito; taxa e estorno são débito; ajuste precisa de sentido ou sinal no valor.</p>
-              <Button variant="outline" size="sm" className="mt-2" onClick={() => baixarCSV("modelo-extrato-mesaviva.csv", MODELO_CSV.split("\r\n").map((l) => l.split(";")))}>Baixar modelo</Button>
+              <Button variant="outline" size="sm" className="mt-2" onClick={() => baixarCSV("modelo-extrato-teifood.csv", MODELO_CSV.split("\r\n").map((l) => l.split(";")))}>Baixar modelo</Button>
             </details>
             <Button disabled={ocupado || !origem || !arquivo} onClick={() => void enviar(false)}>3. Ver prévia</Button>
             {erro && <p className="text-sit-erro">{erro}</p>}

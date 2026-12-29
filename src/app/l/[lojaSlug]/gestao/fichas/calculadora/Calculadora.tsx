@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Panel } from "@/components/admin/mesaviva/shared";
+import { Panel } from "@/components/admin/teifood/shared";
 import { Input } from "@/components/ui/shadcn/input";
 import { Label } from "@/components/ui/shadcn/label";
 import { formatMoney } from "@/lib/format";

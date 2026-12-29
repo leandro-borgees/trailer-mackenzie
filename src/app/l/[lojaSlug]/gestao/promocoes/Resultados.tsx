@@ -2,7 +2,7 @@
 
 // Vendas feitas com promoção no site próprio, por campanha e produto, a partir do vínculo gravado na hora da venda.
 import { useEffect, useState } from "react";
-import { EmptyState, Panel } from "@/components/admin/mesaviva/shared";
+import { EmptyState, Panel } from "@/components/admin/teifood/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { cn } from "@/lib/cn";
 import { buscarComparativo, buscarResultados, type GrupoResultado, type Resultados as Dados } from "@/lib/data/promocoes-margem-client";

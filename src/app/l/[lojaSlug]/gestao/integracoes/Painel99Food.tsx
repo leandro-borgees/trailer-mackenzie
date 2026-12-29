@@ -2,12 +2,12 @@
 
 // Contas da 99Food da loja. Cada loja na 99Food é uma CONTA com o seu identificador de vínculo (`app_shop_id`),
 // que o lojista cadastra no portal da 99Food. A conta antiga usa o id da loja; as novas, o id da própria conta.
-import { ChannelLogo } from "@/components/admin/mesaviva/origem-badge";
+import { ChannelLogo } from "@/components/admin/teifood/origem-badge";
 import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { MoreHorizontal } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/shadcn/dropdown-menu";
-import { Abas, Panel, PanelHeader, FUNDO_SITUACAO } from "@/components/admin/mesaviva/shared";
+import { Abas, Panel, PanelHeader, FUNDO_SITUACAO } from "@/components/admin/teifood/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { Input } from "@/components/ui/shadcn/input";
 import { useToast } from "@/components/ui/toast/toast-context";

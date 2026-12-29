@@ -7,7 +7,7 @@ import { tocarAlertaPedido } from "@/lib/som-alerta";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 import { createClient } from "@/lib/supabase/client";
 import { useLoja } from "@/lib/loja/loja-context";
-import { useGestao } from "@/components/admin/mesaviva/gestao-context";
+import { useGestao } from "@/components/admin/teifood/gestao-context";
 import { EVENTO_PENDENCIA_ESTOQUE } from "@/lib/estoque/eventos";
 import { EVENTO_FILA_MUDOU, EVENTO_PEDIDO_ABERTO } from "@/lib/pedidos/eventos";
 

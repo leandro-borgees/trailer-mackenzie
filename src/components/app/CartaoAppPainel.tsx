@@ -3,8 +3,8 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useParams } from "next/navigation";
 import { ConviteInstalar } from "@/components/app/ConviteInstalar";
-import { useGestao } from "@/components/admin/mesaviva/gestao-context";
-import { Panel, PanelHeader } from "@/components/admin/mesaviva/shared";
+import { useGestao } from "@/components/admin/teifood/gestao-context";
+import { Panel, PanelHeader } from "@/components/admin/teifood/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { conviteSilenciado } from "@/lib/app/instalacao";
 import { useInstalacao } from "@/lib/app/instalacao-client";

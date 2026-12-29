@@ -1,13 +1,13 @@
 "use client";
 
-import { NomeCanal } from "@/components/admin/mesaviva/origem-badge";
+import { NomeCanal } from "@/components/admin/teifood/origem-badge";
 import { useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { Download, Lightbulb } from "lucide-react";
-import { AppShell } from "@/components/admin/mesaviva/app-shell";
-import { EmptyState, KpiCard, PageHeader, Panel, PanelHeader, Segmented } from "@/components/admin/mesaviva/shared";
+import { AppShell } from "@/components/admin/teifood/app-shell";
+import { EmptyState, KpiCard, PageHeader, Panel, PanelHeader, Segmented } from "@/components/admin/teifood/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { baixarCSV } from "@/lib/csv";
 import { addDias, dataSP, inicioDoDiaSPemUTC } from "@/lib/fuso";

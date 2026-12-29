@@ -4,8 +4,8 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, ChevronRight, Info, Plus } from "lucide-react";
-import { Abas, COR_SITUACAO, EmptyState, FUNDO_SITUACAO, Panel, SearchBox } from "@/components/admin/mesaviva/shared";
-import { NomeCanal } from "@/components/admin/mesaviva/origem-badge";
+import { Abas, COR_SITUACAO, EmptyState, FUNDO_SITUACAO, Panel, SearchBox } from "@/components/admin/teifood/shared";
+import { NomeCanal } from "@/components/admin/teifood/origem-badge";
 import { Button } from "@/components/ui/shadcn/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
 import { Input } from "@/components/ui/shadcn/input";

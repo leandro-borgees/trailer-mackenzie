@@ -1,5 +1,5 @@
 import { Bloco, Linha, listaCls } from "@/components/admin/visoes/blocos";
-import { NomeCanal } from "@/components/admin/mesaviva/origem-badge";
+import { NomeCanal } from "@/components/admin/teifood/origem-badge";
 import { getIntegracoesDaLoja } from "@/lib/data/integracoes";
 import { getDadosConciliacao } from "@/lib/data/conciliacao";
 import { problemaDaConta } from "@/lib/operacao/canais";

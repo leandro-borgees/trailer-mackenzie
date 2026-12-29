@@ -8,7 +8,7 @@ import { AdminRealtimeAlerta } from "@/components/admin/AdminRealtimeAlerta";
 import { AutoImpressao } from "@/components/admin/AutoImpressao";
 import { IfoodWidget } from "@/components/admin/IfoodWidget";
 import { getIntegracoesDaLoja } from "@/lib/data/integracoes";
-import { GestaoProvider } from "@/components/admin/mesaviva/gestao-context";
+import { GestaoProvider } from "@/components/admin/teifood/gestao-context";
 import { getConfigAbertura } from "@/lib/data/loja-config";
 import { lojaRecebePagamento } from "@/lib/pagamento/configuracao";
 import { lerNaEntrega } from "@/lib/pagamento/na-entrega-config";

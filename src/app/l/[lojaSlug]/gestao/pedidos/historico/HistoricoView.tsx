@@ -2,14 +2,14 @@
 
 // "Pedidos Históricos": visão analítica de todos os pedidos pagos (inclui
 // cancelados), com filtros e detalhe de cada pedido.
-import { SeletorCanal } from "@/components/admin/mesaviva/seletor-canal";
+import { SeletorCanal } from "@/components/admin/teifood/seletor-canal";
 import { codigoPedido } from "@/lib/pedidos/codigo";
 import { Fragment, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import { Download, Printer, SlidersHorizontal } from "lucide-react";
-import { AppShell } from "@/components/admin/mesaviva/app-shell";
-import { COR_SITUACAO, EmptyState, PageHeader, Panel, SearchBox } from "@/components/admin/mesaviva/shared";
-import { OrigemBadge } from "@/components/admin/mesaviva/origem-badge";
+import { AppShell } from "@/components/admin/teifood/app-shell";
+import { COR_SITUACAO, EmptyState, PageHeader, Panel, SearchBox } from "@/components/admin/teifood/shared";
+import { OrigemBadge } from "@/components/admin/teifood/origem-badge";
 import { Button } from "@/components/ui/shadcn/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/shadcn/table";

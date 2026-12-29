@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { CircleAlert, MessageSquare, Volume2, VolumeX, X } from "lucide-react";
-import { EVENTO_ABRIR_ASSISTENTE, useGestao } from "@/components/admin/mesaviva/gestao-context";
+import { EVENTO_ABRIR_ASSISTENTE, useGestao } from "@/components/admin/teifood/gestao-context";
 import { formatMoney } from "@/lib/format";
 import type { Aviso } from "@/lib/assistente/avisos";
 

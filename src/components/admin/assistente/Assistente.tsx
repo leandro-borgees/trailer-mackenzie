@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, Loader2, Mic, Send, MessageSquare, Square, Trash2, X } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { EVENTO_ABRIR_ASSISTENTE } from "@/components/admin/mesaviva/gestao-context";
+import { EVENTO_ABRIR_ASSISTENTE } from "@/components/admin/teifood/gestao-context";
 
 interface Cartao {
   token: string;

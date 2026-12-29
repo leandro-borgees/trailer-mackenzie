@@ -115,7 +115,7 @@ export function PlanCard({
       {body}
       <div className="mt-auto pt-6">
         <Button asChild variant={plano.featured ? "default" : "entregar"} className="h-11 w-full rounded-[7px] font-bold">
-          <Link href={`/mesaviva/assinar?${queryEscolha({ plano: plano.id, periodo })}`} className="no-underline">
+          <Link href={`/teifood/assinar?${queryEscolha({ plano: plano.id, periodo })}`} className="no-underline">
             Assinar {plano.name}
           </Link>
         </Button>

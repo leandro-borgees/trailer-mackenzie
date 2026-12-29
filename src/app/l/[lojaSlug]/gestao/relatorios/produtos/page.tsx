@@ -1,11 +1,11 @@
 import { BaixarCsv } from "@/components/admin/visoes/BaixarCsv";
-import { AppShell } from "@/components/admin/mesaviva/app-shell";
+import { AppShell } from "@/components/admin/teifood/app-shell";
 import { notFound } from "next/navigation";
 import { getLojaPorSlug } from "@/lib/data/lojas";
 import { getPedidosParaRelatorio } from "@/lib/data/relatorios-admin";
 import { getProdutos } from "@/lib/data/produtos";
 import { curvaAbc } from "@/lib/operacao/visoes";
-import { Indicadores, PageHeader } from "@/components/admin/mesaviva/shared";
+import { Indicadores, PageHeader } from "@/components/admin/teifood/shared";
 import { Bloco, Chips, Linha, Vazio, listaCls } from "@/components/admin/visoes/blocos";
 import { addDias, dataSP, inicioDoDiaSPemUTC } from "@/lib/fuso";
 import { formatMoney, plural } from "@/lib/format";

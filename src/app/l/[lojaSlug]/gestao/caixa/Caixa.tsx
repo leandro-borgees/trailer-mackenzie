@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { UtensilsCrossed } from "lucide-react";
-import { Abas, Indicadores, Panel } from "@/components/admin/mesaviva/shared";
+import { Abas, Indicadores, Panel } from "@/components/admin/teifood/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
 import { IconePagamento } from "@/components/cliente/IconePagamento";

@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { AppShell } from "@/components/admin/mesaviva/app-shell";
+import { AppShell } from "@/components/admin/teifood/app-shell";
 import { PainelDesempenho, type BuscaDesempenho } from "@/components/admin/visoes/PainelDesempenho";
 import { getLojaPorSlug } from "@/lib/data/lojas";
 

@@ -1,14 +1,14 @@
 import type { ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ChannelLogo } from "@/components/admin/mesaviva/origem-badge";
+import { ChannelLogo } from "@/components/admin/teifood/origem-badge";
 import { Logo } from "@/components/marketing/SiteHeader";
 import { cn } from "@/lib/cn";
 import cena from "../../../public/vitrine/3d/esteira.webp";
 
 const NAV = [
-  { href: "/mesaviva#recursos", label: "Recursos" },
-  { href: "/mesaviva#duvidas", label: "Dúvidas" },
+  { href: "/teifood#recursos", label: "Recursos" },
+  { href: "/teifood#duvidas", label: "Dúvidas" },
   { href: "/entrar", label: "Entrar" },
 ];
 

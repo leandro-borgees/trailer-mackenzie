@@ -5,8 +5,8 @@
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { Printer, Search } from "lucide-react";
-import { AppShell } from "@/components/admin/mesaviva/app-shell";
-import { PageHeader, Panel, PanelHeader } from "@/components/admin/mesaviva/shared";
+import { AppShell } from "@/components/admin/teifood/app-shell";
+import { PageHeader, Panel, PanelHeader } from "@/components/admin/teifood/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { Label } from "@/components/ui/shadcn/label";
 import { Switch } from "@/components/ui/shadcn/switch";

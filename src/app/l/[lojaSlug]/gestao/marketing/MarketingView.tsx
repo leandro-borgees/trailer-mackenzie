@@ -4,9 +4,9 @@ import { quando } from "@/lib/quando";
 import { useMemo, useState, type ComponentType } from "react";
 import { useParams } from "next/navigation";
 import { BellRing, ChevronRight, Download, MoreHorizontal, Pencil, Plus, Send, Trash2 } from "lucide-react";
-import { AppShell } from "@/components/admin/mesaviva/app-shell";
-import { ConfirmarExclusao } from "@/components/admin/mesaviva/confirmar-exclusao";
-import { EmptyState, FUNDO_SITUACAO, PageHeader, Panel, SearchBox, type Situacao } from "@/components/admin/mesaviva/shared";
+import { AppShell } from "@/components/admin/teifood/app-shell";
+import { ConfirmarExclusao } from "@/components/admin/teifood/confirmar-exclusao";
+import { EmptyState, FUNDO_SITUACAO, PageHeader, Panel, SearchBox, type Situacao } from "@/components/admin/teifood/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/shadcn/dropdown-menu";
@@ -21,7 +21,7 @@ import type { CanalCampanha, Campanha, EnvioCampanha, PublicoCampanha, StatusCam
 import { baixarCSV } from "@/lib/csv";
 import { aplicarVariaveis, pertenceAoPublico, type ClienteCampanha } from "@/lib/marketing/campanha";
 import { EnviarCampanha } from "./EnviarCampanha";
-import { ChannelLogo } from "@/components/admin/mesaviva/origem-badge";
+import { ChannelLogo } from "@/components/admin/teifood/origem-badge";
 
 // o canal aparece com a logo da marca
 const IconeWhatsapp = () => <ChannelLogo origem="whatsapp" altura={20} />;

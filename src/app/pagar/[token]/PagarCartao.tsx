@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ComponentProps } from "react";
 import { initMercadoPago, type Payment } from "@mercadopago/sdk-react";
-import { ChannelLogo } from "@/components/admin/mesaviva/origem-badge";
+import { ChannelLogo } from "@/components/admin/teifood/origem-badge";
 import { BrickPagamento } from "@/app/l/[lojaSlug]/pagamento/BrickPagamento";
 
 export function PagarCartao({ token, chave, total }: { token: string; chave: string; total: number }) {

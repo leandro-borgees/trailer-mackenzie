@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
-import { NomeCanal } from "@/components/admin/mesaviva/origem-badge";
-import { AppShell } from "@/components/admin/mesaviva/app-shell";
-import { PageHeader } from "@/components/admin/mesaviva/shared";
+import { NomeCanal } from "@/components/admin/teifood/origem-badge";
+import { AppShell } from "@/components/admin/teifood/app-shell";
+import { PageHeader } from "@/components/admin/teifood/shared";
 import { BaixarCsv } from "@/components/admin/visoes/BaixarCsv";
 import { Bloco, Chips, Linha, Vazio, listaCls } from "@/components/admin/visoes/blocos";
 import { getLojaPorSlug } from "@/lib/data/lojas";

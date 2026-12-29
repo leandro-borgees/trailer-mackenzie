@@ -6,12 +6,12 @@
 import { useParams } from "next/navigation";
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { useGestao } from "@/components/admin/mesaviva/gestao-context";
+import { useGestao } from "@/components/admin/teifood/gestao-context";
 import { cn } from "@/lib/cn";
 import { ArrowRight, Check, Copy, ExternalLink, Lightbulb, Plus } from "lucide-react";
-import { AppShell } from "@/components/admin/mesaviva/app-shell";
+import { AppShell } from "@/components/admin/teifood/app-shell";
 import { CartaoAppPainel } from "@/components/app/CartaoAppPainel";
-import { PageHeader, Panel, PanelHeader } from "@/components/admin/mesaviva/shared";
+import { PageHeader, Panel, PanelHeader } from "@/components/admin/teifood/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { useToast } from "@/components/ui/toast/toast-context";
 import { formatMoney } from "@/lib/format";

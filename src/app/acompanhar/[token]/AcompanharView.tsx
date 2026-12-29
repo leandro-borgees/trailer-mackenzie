@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Check, Clock, Headphones, ShoppingBag } from "lucide-react";
-import { ChannelLogo } from "@/components/admin/mesaviva/origem-badge";
+import { ChannelLogo } from "@/components/admin/teifood/origem-badge";
 import { MapaCliente, type PontoMapa } from "@/components/mapa/MapaCliente";
 import { CabecalhoEntrega, Folha } from "@/components/entrega/Cabecalho";
 import { estimarChegada } from "@/lib/entrega/rastreio";

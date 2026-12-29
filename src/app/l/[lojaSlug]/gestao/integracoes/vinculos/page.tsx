@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AppShell } from "@/components/admin/mesaviva/app-shell";
-import { EmptyState, PageHeader, Panel } from "@/components/admin/mesaviva/shared";
+import { AppShell } from "@/components/admin/teifood/app-shell";
+import { EmptyState, PageHeader, Panel } from "@/components/admin/teifood/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { getLojaPorSlug } from "@/lib/data/lojas";
 import { getIntegracoesDaLoja } from "@/lib/data/integracoes";

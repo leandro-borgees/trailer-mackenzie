@@ -1,6 +1,6 @@
 "use client";
 
-// Home do site de venda da TeiFood (/mesaviva).
+// Home do site de venda da TeiFood (/teifood).
 import Image from "next/image";
 import Link from "next/link";
 import { Check, MapPin, PhoneOff, Smartphone } from "lucide-react";

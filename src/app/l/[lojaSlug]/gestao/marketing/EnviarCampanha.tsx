@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { BellRing, Check } from "lucide-react";
-import { ChannelLogo } from "@/components/admin/mesaviva/origem-badge";
+import { ChannelLogo } from "@/components/admin/teifood/origem-badge";
 import { Button } from "@/components/ui/shadcn/button";
 import { useToast } from "@/components/ui/toast/toast-context";
 import { aplicarVariaveis, linkWhatsappMensagem, pertenceAoPublico, type ClienteCampanha } from "@/lib/marketing/campanha";

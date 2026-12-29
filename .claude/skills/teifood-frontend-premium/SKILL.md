@@ -1,9 +1,9 @@
 ---
-name: mesaviva-frontend-premium
-description: Use ao criar ou mudar tela, componente ou animação do MesaViva (painel, site de venda, cardápio do cliente).
+name: teifood-frontend-premium
+description: Use ao criar ou mudar tela, componente ou animação do TeiFood (painel, site de venda, cardápio do cliente).
 ---
 
-# Front-end do MesaViva
+# Front-end do TeiFood
 
 Fontes da verdade: `docs/redesign/base-v2.md` (cores, botões, movimento) e `docs/redesign/base-painel.md` (casca e componentes).
 Cores antigas (bordô, laranja, oliva) são histórico.
@@ -19,7 +19,7 @@ Cores antigas (bordô, laranja, oliva) são histórico.
 - Nada de relógio de 1 s redesenhando tela inteira: isole num componente (ex.: `Contagem`).
 - Gráfico com dado ao vivo não anima; `ResponsiveContainer` com `debounce`.
 - Testar em 1440, 1280, 1024 e 390, sem rolagem lateral da página.
-- Demonstração: preview `mesaviva-demo` (porta 3100). Se o CSS parecer velho, parar o preview e apagar `.next-demo`.
+- Demonstração: preview `teifood-demo` (porta 3100). Se o CSS parecer velho, parar o preview e apagar `.next-demo`.
 
 ## Nunca sem o dono pedir
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Panel } from "@/components/admin/mesaviva/shared";
+import { Panel } from "@/components/admin/teifood/shared";
 import { Switch } from "@/components/ui/shadcn/switch";
 import { useDisponibilidade } from "../useDisponibilidade";
 import type { Produto } from "@/lib/types";

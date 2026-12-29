@@ -1,5 +1,5 @@
 // Marca do iFood nos blocos do site, no lugar de um ícone genérico. Logo oficial quando registrada.
-import { ChannelLogo } from "@/components/admin/mesaviva/origem-badge";
+import { ChannelLogo } from "@/components/admin/teifood/origem-badge";
 import { cn } from "@/lib/cn";
 
 export function MarcaIfood({ className }: { className?: string }) {

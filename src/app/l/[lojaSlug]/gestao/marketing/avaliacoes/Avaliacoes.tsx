@@ -2,7 +2,7 @@
 
 import { quando } from "@/lib/quando";
 import { useState } from "react";
-import { EmptyState, Panel } from "@/components/admin/mesaviva/shared";
+import { EmptyState, Panel } from "@/components/admin/teifood/shared";
 import { Button } from "@/components/ui/shadcn/button";
 import { estrelas, type AvaliacaoAdmin } from "@/lib/avaliacoes/tipos";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";

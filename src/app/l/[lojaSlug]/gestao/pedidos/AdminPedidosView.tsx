@@ -4,7 +4,7 @@
 // AdminPedidosSupabase (realtime) ou mock via AdminPedidosMock. Regras de etapa, ordem, busca e
 // "Precisa de atenção" ficam em src/lib/pedidos/quadro.ts. Concluídos e cancelados saem da fila,
 // aparecem na busca e na aba "Histórico". O detalhe abre em painel lateral.
-import { SeletorCanal } from "@/components/admin/mesaviva/seletor-canal";
+import { SeletorCanal } from "@/components/admin/teifood/seletor-canal";
 import { codigoPedido, numeroCurto } from "@/lib/pedidos/codigo";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -14,11 +14,11 @@ import { Button, type ButtonProps } from "@/components/ui/shadcn/button";
 import { Switch } from "@/components/ui/shadcn/switch";
 import { imprimirComanda } from "@/lib/impressao/comanda";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
-import { AppShell } from "@/components/admin/mesaviva/app-shell";
+import { AppShell } from "@/components/admin/teifood/app-shell";
 import { AvisoEstoquePedidos } from "@/components/admin/estoque/AvisoEstoquePedidos";
-import { ChannelLogo, OrigemBadge } from "@/components/admin/mesaviva/origem-badge";
-import { COR_SITUACAO, FUNDO_SITUACAO, SearchBox } from "@/components/admin/mesaviva/shared";
-import { useGestao } from "@/components/admin/mesaviva/gestao-context";
+import { ChannelLogo, OrigemBadge } from "@/components/admin/teifood/origem-badge";
+import { COR_SITUACAO, FUNDO_SITUACAO, SearchBox } from "@/components/admin/teifood/shared";
+import { useGestao } from "@/components/admin/teifood/gestao-context";
 import { duracao, formatDataHora, formatHora, formatMoney, formatNomeItemPedido } from "@/lib/format";
 import { dataSP } from "@/lib/fuso";
 import { cn } from "@/lib/cn";

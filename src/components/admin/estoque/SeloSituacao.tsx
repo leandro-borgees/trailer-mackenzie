@@ -1,4 +1,4 @@
-import { FUNDO_SITUACAO } from "@/components/admin/mesaviva/shared";
+import { FUNDO_SITUACAO } from "@/components/admin/teifood/shared";
 import { cn } from "@/lib/cn";
 import type { Situacao } from "@/lib/estoque/previsao";
 

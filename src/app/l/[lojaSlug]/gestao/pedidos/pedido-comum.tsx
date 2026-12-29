@@ -3,8 +3,8 @@
 // Peças compartilhadas entre "Pedidos Novos" e "Pedidos Históricos".
 import type { ReactNode } from "react";
 import { AlertTriangle, CalendarClock, ChevronDown, MapPin, Wallet } from "lucide-react";
-import { ChannelLogo } from "@/components/admin/mesaviva/origem-badge";
-import { COR_SITUACAO, FUNDO_SITUACAO, type Situacao } from "@/components/admin/mesaviva/shared";
+import { ChannelLogo } from "@/components/admin/teifood/origem-badge";
+import { COR_SITUACAO, FUNDO_SITUACAO, type Situacao } from "@/components/admin/teifood/shared";
 import { etapaDoPedido } from "@/lib/pedidos/quadro";
 import { formatDataHora, formatHora, formatMoney, formatNomeItemPedido } from "@/lib/format";
 import { cn } from "@/lib/cn";

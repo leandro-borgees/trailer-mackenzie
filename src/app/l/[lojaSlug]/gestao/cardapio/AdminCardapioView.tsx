@@ -4,7 +4,7 @@
 // Props inalteradas em relação à versão antiga (PhoneShell): continua
 // recebendo dado real via AdminCardapioSupabase, ou mock via
 // AdminCardapioMock, sem precisar mexer nesses dois wrappers.
-import { ChannelLogo } from "@/components/admin/mesaviva/origem-badge";
+import { ChannelLogo } from "@/components/admin/teifood/origem-badge";
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import { Boxes, Camera, ChevronDown, Eye, Layers, MoreHorizontal, Pencil, Plus, Send, Trash2, UploadCloud } from "lucide-react";
@@ -14,10 +14,10 @@ import { FichaTecnica } from "@/components/admin/insumos/FichaTecnica";
 import type { DadosInsumos } from "@/lib/insumos/tipos";
 import { semIngredienteParaVender } from "@/lib/insumos/disponibilidade";
 import type { DadosEstoque, ProdutoEstoque } from "@/lib/estoque/tipos";
-import { AppShell } from "@/components/admin/mesaviva/app-shell";
-import { ConfirmarExclusao } from "@/components/admin/mesaviva/confirmar-exclusao";
+import { AppShell } from "@/components/admin/teifood/app-shell";
+import { ConfirmarExclusao } from "@/components/admin/teifood/confirmar-exclusao";
 import { Chips } from "@/components/admin/estoque/Chips";
-import { Abas, EmptyState, FUNDO_SITUACAO, PageHeader, Panel, SearchBox, Segmented } from "@/components/admin/mesaviva/shared";
+import { Abas, EmptyState, FUNDO_SITUACAO, PageHeader, Panel, SearchBox, Segmented } from "@/components/admin/teifood/shared";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/shadcn/dropdown-menu";
 import { Textarea } from "@/components/ui/shadcn/textarea";
 import { Button } from "@/components/ui/shadcn/button";
