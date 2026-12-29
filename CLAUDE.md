@@ -967,6 +967,21 @@ do Assistente (`agente_uso`, tipo "mensagem"); sem `OPENAI_API_KEY` cai no compo
 `src/lib/csv.ts` ganhou `indicesDeCabecalho`/`linhasPorIndice` (usados tanto pelo caminho normal quanto pelo da IA) — não quebra
 quem já usava `lerCsvComCabecalho`. Nada testado com arquivo real do BigDim ainda (só `tsc`/`eslint`/vitest, 112/711 passando).
 
+## Causa real achada: "botão não reage" na importação (29/12/2026) — publicado em 29/12
+
+Investigando os relatos da migração BigDim (cadastro manual de cliente com nome repetido "não faz nada, sem erro"; botão
+"Importar clientes (CSV)" "anexa o arquivo e nada acontece, sem prévia, sem confirmação, sem erro"), achei a causa real: os
+dois fluxos terminavam num `window.confirm(...)` nativo antes de gravar. `window.confirm`/`alert` ficam MUDOS (o navegador
+cancela sozinho, sem lançar erro) dentro de um navegador automatizado/de teste — por isso "nada acontecia, sem erro
+nenhum": o fluxo parava exatamente no confirm. Troquei os 4 `window.confirm` dos fluxos de Clientes pelo diálogo já existente
+`ConfirmarExclusao` (`src/components/admin/teifood/confirmar-exclusao.tsx`, componente genérico apesar do nome, já usado pra
+excluir promoção/campanha/cliente): `ClientesView.tsx` (cliente manual duplicado ao salvar; CSV "Importar clientes" na própria
+tela) e `ImportacaoView.tsx` (`/gestao/clientes/importacao`: "Importar clientes" e "Desfazer" lote). **Ainda sobram outros
+`window.confirm` no resto do app** (Cardápio, Compras, Contas, Integrações iFood/99Food, Pagamentos, WhatsApp) com o mesmo
+risco em teste automatizado — não trocados agora por não serem os relatados; trocar se aparecer o mesmo sintoma neles.
+Nada testado logado no navegador (só `tsc`/`eslint`/vitest, 715 passando) — o diálogo próprio deve também funcionar normal
+pra gente real, exatamente como o de excluir cliente já funciona.
+
 ## Redesenho pelos modelos (28/12/2026) — publicado em 28/12
 Telas do painel, cliente e acesso refeitas sobre os 59 modelos do dono, sem mudar banco, API, pagamento ou fluxo de pedido. Novo: `/gestao/avisos` (lista o que `/api/avisos` já devolvia) e `components/ui/PainelAcesso.tsx` (entrar e recuperar senha). Desvios de propósito: barra do cliente só com ícones; sem textos de apoio; sem "marcar como lidos", "12 pedidos, cliente desde" nem interruptor de canal (não há dado); sugestões do assistente só preenchem o campo (algumas mudanças valem na hora). Conferido só em modo demonstração.
 

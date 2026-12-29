@@ -28,6 +28,8 @@ import { atualizarClienteManualSupabase, inserirClienteManualSupabase, inserirCl
 import type { PedidoImportado } from "@/lib/data/historico-importado";
 import { formatDataHora } from "@/lib/format";
 
+type DadosClienteForm = { nome: string; celular: string; email: string; endereco: string; observacoes: string; cpf: string; data_nascimento: string };
+
 type Cliente = ClienteAdmin & { nome: string; celular: string; email: string | null };
 type Status = "Ativo" | "Novo" | "Inativo" | "Cadastrado";
 
@@ -155,6 +157,10 @@ export function ClientesView({
   const [filtrosAbertos, setFiltrosAbertos] = useState(false);
   const [importando, setImportando] = useState(false);
   const [relatorioImportacao, setRelatorioImportacao] = useState<{ entraram: number; pulados: { nome: string; motivo: string }[] } | null>(null);
+  // window.confirm() nativo fica mudo (sempre cancela, sem erro) em navegador automatizado de
+  // teste — por isso usa diálogo próprio (ConfirmarExclusao) em vez de confirm() nesses dois casos.
+  const [confirmarDuplicado, setConfirmarDuplicado] = useState<{ dados: DadosClienteForm; editandoId: string | null; nomeRepetido: string } | null>(null);
+  const [confirmarImportacao, setConfirmarImportacao] = useState<{ novos: DadosClienteForm[]; pulados: { nome: string; motivo: string }[] } | null>(null);
   const inputCsvRef = useRef<HTMLInputElement>(null);
 
   const linhas = useMemo<Linha[]>(
@@ -246,13 +252,20 @@ export function ClientesView({
         : null;
     setErroForm(problema);
     if (problema) return;
+    const dados: DadosClienteForm = { nome, celular, email, endereco, observacoes, cpf, data_nascimento: nascimento };
     const repetido = clienteRepetido(editandoId ? manuais.filter((x) => x.id !== editandoId) : [...clientes, ...manuais], nome, celular);
-    if (repetido && !window.confirm(`Já existe o cliente "${repetido.nome}" com esse nome ou celular. Salvar mesmo assim?`)) return;
+    if (repetido) {
+      setConfirmarDuplicado({ dados, editandoId, nomeRepetido: repetido.nome });
+      return;
+    }
+    await salvarClienteDeFato(dados, editandoId);
+  }
+
+  async function salvarClienteDeFato(dados: DadosClienteForm, idAlvo: string | null) {
     setSalvando(true);
     try {
-      const dados = { nome, celular, email, endereco, observacoes, cpf, data_nascimento: nascimento };
-      if (editandoId) {
-        const salvo = await atualizarClienteManualSupabase(editandoId, dados);
+      if (idAlvo) {
+        const salvo = await atualizarClienteManualSupabase(idAlvo, dados);
         setManuais((atual) => atual.map((x) => (x.id === salvo.id ? salvo : x)));
         mostrarToast("Cliente atualizado");
       } else {
@@ -303,8 +316,13 @@ export function ClientesView({
       else novos.push(l);
     }
     if (novos.length === 0) return mostrarToast(`Todas as ${linhas.length} linhas já existem como cliente (${pulados.length} duplicada(s)).`, "erro");
-    if (!window.confirm(`Importar ${novos.length} cliente(s) novo(s)${pulados.length ? ` (${pulados.length} duplicado(s), serão ignorados)` : ""}?`)) return;
+    setConfirmarImportacao({ novos, pulados });
+  }
 
+  async function confirmarImportacaoCsvDeFato() {
+    if (!confirmarImportacao) return;
+    const { novos, pulados } = confirmarImportacao;
+    setConfirmarImportacao(null);
     setImportando(true);
     try {
       const inseridos = await inserirClientesManuaisEmLoteSupabase(lojaId, novos);
@@ -711,6 +729,27 @@ export function ClientesView({
           if (removendo) remover(removendo);
           setRemovendo(null);
         }}
+      />
+      <ConfirmarExclusao
+        aberto={!!confirmarDuplicado}
+        titulo="Cliente parecido já existe"
+        descricao={`Já existe o cliente "${confirmarDuplicado?.nomeRepetido}" com esse nome ou celular. Salvar mesmo assim?`}
+        rotulo="Salvar mesmo assim"
+        icone={UserPlus}
+        onCancelar={() => setConfirmarDuplicado(null)}
+        onConfirmar={() => {
+          if (confirmarDuplicado) void salvarClienteDeFato(confirmarDuplicado.dados, confirmarDuplicado.editandoId);
+          setConfirmarDuplicado(null);
+        }}
+      />
+      <ConfirmarExclusao
+        aberto={!!confirmarImportacao}
+        titulo="Importar clientes?"
+        descricao={`Importar ${confirmarImportacao?.novos.length ?? 0} cliente(s) novo(s)${confirmarImportacao?.pulados.length ? ` (${confirmarImportacao.pulados.length} duplicado(s), serão ignorados)` : ""}?`}
+        rotulo="Importar"
+        icone={Upload}
+        onCancelar={() => setConfirmarImportacao(null)}
+        onConfirmar={confirmarImportacaoCsvDeFato}
       />
     </AppShell>
   );

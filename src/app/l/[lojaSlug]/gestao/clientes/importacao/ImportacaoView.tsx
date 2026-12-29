@@ -2,8 +2,9 @@
 
 import { useMemo, useRef, useState } from "react";
 import { useParams } from "next/navigation";
-import { History, Upload, Users } from "lucide-react";
+import { History, Trash2, Upload, Users } from "lucide-react";
 import { AppShell } from "@/components/admin/teifood/app-shell";
+import { ConfirmarExclusao } from "@/components/admin/teifood/confirmar-exclusao";
 import { PageHeader, Panel, Indicadores, EmptyState } from "@/components/admin/teifood/shared";
 import { Bloco, Linha, listaCls } from "@/components/admin/visoes/blocos";
 import { BaixarCsv } from "@/components/admin/visoes/BaixarCsv";
@@ -43,6 +44,10 @@ export function ImportacaoView({
   const [desfazendo, setDesfazendo] = useState<string | null>(null);
   const [previa, setPrevia] = useState<{ pedidos: PedidoAgrupado[]; problemas: string[] } | null>(null);
   const [relatorioClientes, setRelatorioClientes] = useState<{ entraram: number; pulados: { nome: string; motivo: string }[] } | null>(null);
+  // window.confirm() nativo fica mudo (sempre cancela, sem erro) em navegador automatizado de
+  // teste — por isso usa diálogo próprio em vez de confirm() nesses dois casos.
+  const [confirmarImportacaoClientes, setConfirmarImportacaoClientes] = useState<{ novos: { nome: string; celular: string; email: string; endereco: string; observacoes: string; cpf: string; data_nascimento: string }[]; pulados: { nome: string; motivo: string }[] } | null>(null);
+  const [confirmarDesfazer, setConfirmarDesfazer] = useState<{ lote: string; pedidos: PedidoImportado[] } | null>(null);
   const inputClientesRef = useRef<HTMLInputElement>(null);
   const inputHistoricoRef = useRef<HTMLInputElement>(null);
 
@@ -93,8 +98,13 @@ export function ImportacaoView({
       else novos.push(l);
     }
     if (novos.length === 0) return mostrarToast(`Todas as ${linhas.length} linhas já existem como cliente (${pulados.length} duplicada(s)).`, "erro");
-    if (!window.confirm(`Importar ${novos.length} cliente(s) novo(s)${pulados.length ? ` (${pulados.length} duplicado(s), serão ignorados)` : ""}?`)) return;
+    setConfirmarImportacaoClientes({ novos, pulados });
+  }
 
+  async function confirmarImportacaoClientesDeFato() {
+    if (!confirmarImportacaoClientes) return;
+    const { novos, pulados } = confirmarImportacaoClientes;
+    setConfirmarImportacaoClientes(null);
     setImportandoClientes(true);
     try {
       const inseridos = await inserirClientesManuaisEmLoteSupabase(lojaId, novos);
@@ -176,8 +186,8 @@ export function ImportacaoView({
     }
   }
 
-  async function desfazerLote(lote: string, pedidos: PedidoImportado[]) {
-    if (!window.confirm(`Desfazer essa importação? ${plural(pedidos.length, "pedido será", "pedidos serão")} removido(s). Isso não afeta pedidos reais da loja.`)) return;
+  async function desfazerLoteDeFato(lote: string) {
+    setConfirmarDesfazer(null);
     setDesfazendo(lote);
     try {
       await desfazerLoteImportadoSupabase(lote);
@@ -354,7 +364,7 @@ export function ImportacaoView({
                   detalhe={`Importado em ${formatDataHora(importado_em)}`}
                   fim={formatMoney(pedidos.reduce((s, p) => s + p.valor_total, 0))}
                   acao={
-                    <Button variant="outline" size="sm" disabled={desfazendo === lote} onClick={() => desfazerLote(lote, pedidos)}>
+                    <Button variant="outline" size="sm" disabled={desfazendo === lote} onClick={() => setConfirmarDesfazer({ lote, pedidos })}>
                       {desfazendo === lote ? "Desfazendo..." : "Desfazer"}
                     </Button>
                   }
@@ -375,6 +385,24 @@ export function ImportacaoView({
           </Panel>
         )}
       </div>
+      <ConfirmarExclusao
+        aberto={!!confirmarImportacaoClientes}
+        titulo="Importar clientes?"
+        descricao={`Importar ${confirmarImportacaoClientes?.novos.length ?? 0} cliente(s) novo(s)${confirmarImportacaoClientes?.pulados.length ? ` (${confirmarImportacaoClientes.pulados.length} duplicado(s), serão ignorados)` : ""}?`}
+        rotulo="Importar"
+        icone={Upload}
+        onCancelar={() => setConfirmarImportacaoClientes(null)}
+        onConfirmar={confirmarImportacaoClientesDeFato}
+      />
+      <ConfirmarExclusao
+        aberto={!!confirmarDesfazer}
+        titulo="Desfazer importação?"
+        descricao={`${plural(confirmarDesfazer?.pedidos.length ?? 0, "pedido será", "pedidos serão")} removido(s). Isso não afeta pedidos reais da loja.`}
+        rotulo="Desfazer"
+        icone={Trash2}
+        onCancelar={() => setConfirmarDesfazer(null)}
+        onConfirmar={() => confirmarDesfazer && void desfazerLoteDeFato(confirmarDesfazer.lote)}
+      />
     </AppShell>
   );
 }
