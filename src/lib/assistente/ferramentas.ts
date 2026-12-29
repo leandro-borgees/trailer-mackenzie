@@ -13,7 +13,7 @@ const str = (description?: string) => ({ type: "string", ...(description ? { des
 const num = (description?: string) => ({ type: "number", ...(description ? { description } : {}) });
 const bool = { type: "boolean" };
 
-const DIRETAS = new Set(["definir_disponibilidade", "definir_loja_aberta", "definir_tempo_preparo", "criar_rascunho_campanha"]);
+const DIRETAS = new Set(["definir_disponibilidade", "definir_loja_aberta", "definir_tempo_preparo", "criar_rascunho_campanha", "registrar_entrada_estoque"]);
 
 export const ferramentas: { name: string; description: string; parameters: object }[] = [
   {
@@ -68,6 +68,16 @@ export const ferramentas: { name: string; description: string; parameters: objec
       },
       ["produto_id"],
     ),
+  },
+  {
+    name: "registrar_entrada_estoque",
+    description: "Registra que chegou mercadoria de um produto com estoque ligado (soma ao saldo). Se o produto não tem estoque ligado, diga pro lojista ligar em Estoque antes. Executa na hora.",
+    parameters: obj({ produto_id: str(), quantidade: num(), motivo: str("Opcional, ex.: nota fiscal ou fornecedor.") }, ["produto_id", "quantidade"]),
+  },
+  {
+    name: "duplicar_produto",
+    description: "Duplica um produto já existente (preço/tamanhos, descrição e complementos) como um novo produto \"<nome> (cópia)\", pra reaproveitar o que já foi cadastrado. Não copia o vínculo com o iFood. NÃO grava: mostra um cartão pro lojista tocar em Confirmar.",
+    parameters: obj({ produto_id: str() }, ["produto_id"]),
   },
   {
     name: "salvar_promocao",

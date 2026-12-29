@@ -28,7 +28,7 @@ export async function acessoAssistente(slug: unknown) {
 }
 
 /** Reserva uma mensagem no teto diário da loja. null = estourou o teto. Devolve o id da linha de uso. */
-export async function reservarUso(lojaId: string, userId: string, tipo: "mensagem" | "audio"): Promise<number | null> {
+export async function reservarUso(lojaId: string, userId: string, tipo: "mensagem" | "audio" | "foto"): Promise<number | null> {
   const admin = createServiceRoleClient();
   const limite = Number(process.env.ASSISTENTE_LIMITE_DIA) || 150;
   const desde = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();

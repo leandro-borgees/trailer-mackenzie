@@ -5,9 +5,11 @@
 // recebendo dado real via AdminCardapioSupabase, ou mock via
 // AdminCardapioMock, sem precisar mexer nesses dois wrappers.
 import { ChannelLogo } from "@/components/admin/teifood/origem-badge";
+import { useToast } from "@/components/ui/toast/toast-context";
+import { useGestao } from "@/components/admin/teifood/gestao-context";
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useParams, useSearchParams } from "next/navigation";
-import { Boxes, Camera, ChevronDown, Eye, Layers, MoreHorizontal, Pencil, Plus, Send, Trash2, UploadCloud } from "lucide-react";
+import { Boxes, Camera, ChevronDown, Copy, Eye, Layers, MoreHorizontal, Pencil, Plus, Send, Sparkles, Trash2, UploadCloud } from "lucide-react";
 import { EstoqueProduto } from "@/components/admin/estoque/EstoqueProduto";
 import { SeloSituacao } from "@/components/admin/estoque/SeloSituacao";
 import { FichaTecnica } from "@/components/admin/insumos/FichaTecnica";
@@ -239,6 +241,7 @@ export function AdminCardapioView({
   vendasPorProduto = {},
   onAdicionar,
   onToggleDisponivel,
+  onDuplicar,
   onRemover,
   onEditar,
   onPublicar,
@@ -259,6 +262,8 @@ export function AdminCardapioView({
   // devolve a mensagem de erro quando não gravou: o formulário fica aberto e preenchido
   onAdicionar: (input: NovoProdutoInput) => void | Promise<string | null>;
   onToggleDisponivel: (id: string) => void;
+  // opcional: sem ele (modo mock) o item "Duplicar" não aparece
+  onDuplicar?: (id: string) => void;
   onRemover: (id: string) => void;
   // opcional: sem ele (modo mock) o lápis de edição não aparece
   onEditar?: (id: string, input: EdicaoProdutoInput) => void;
@@ -318,6 +323,32 @@ export function AdminCardapioView({
   const [situacao, setSituacao] = useState<FiltroSituacao>("todos");
   const inputArquivoRef = useRef<HTMLInputElement>(null);
   const [avisarClientes, setAvisarClientes] = useState(false);
+  const temAssistente = useGestao()?.temAssistente;
+  const { mostrarToast } = useToast();
+  const inputFotoIaRef = useRef<HTMLInputElement>(null);
+  const [analisandoFoto, setAnalisandoFoto] = useState(false);
+
+  async function analisarFotoProduto(arquivo: File) {
+    setAnalisandoFoto(true);
+    try {
+      const form = new FormData();
+      form.append("slug", lojaSlug);
+      form.append("foto", arquivo);
+      const r = await fetch("/api/assistente/foto-produto", { method: "POST", body: form });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error ?? "Não consegui olhar a foto agora.");
+      setNome(d.nome);
+      if (d.categoria) setCategoria(d.categoria);
+      setDescricao(d.descricao ?? "");
+      if (d.preco_sugerido && !temTamanhos) setPreco(String(d.preco_sugerido));
+      setImagemArquivo(arquivo);
+      mostrarToast("Preenchi com o que vi na foto. Confira antes de cadastrar.");
+    } catch (e) {
+      mostrarToast(e instanceof Error ? e.message : "Não consegui olhar a foto agora.", "erro");
+    } finally {
+      setAnalisandoFoto(false);
+    }
+  }
 
   const preview = useMemo(() => (imagemArquivo ? URL.createObjectURL(imagemArquivo) : null), [imagemArquivo]);
   useEffect(() => {
@@ -636,6 +667,11 @@ export function AdminCardapioView({
                   <ChannelLogo origem="ifood" altura={16} /> {ifood.vinculados.includes(p.id) ? "Atualizar no iFood" : "Enviar ao iFood"}
                 </DropdownMenuItem>
               )}
+              {onDuplicar && (
+                <DropdownMenuItem onSelect={() => onDuplicar(p.id)}>
+                  <Copy /> Duplicar
+                </DropdownMenuItem>
+              )}
               <DropdownMenuSeparator />
               <DropdownMenuItem className="text-admin-destructive" onSelect={() => setRemovendo(p)}>
                 <Trash2 /> Remover
@@ -793,7 +829,35 @@ export function AdminCardapioView({
               <Abas itens={[{ valor: "basico", rotulo: "Básico" }, { valor: "preco", rotulo: "Preço e opções" }]} valor={abaNovo} onChange={(v) => setAbaNovo(v as "basico" | "preco")} />
             </div>
             <div className={CORPO}>
-              <div className={cn(abaNovo !== "basico" && "hidden")}>
+              <div className={cn("space-y-3", abaNovo !== "basico" && "hidden")}>
+                {temAssistente && (
+                  <div className="flex items-start gap-2.5 rounded-xl border border-admin-border bg-admin-muted/60 p-3 text-sm">
+                    <Sparkles className="mt-0.5 size-4 shrink-0 text-admin-primary" />
+                    <div className="min-w-0 flex-1">
+                      <p className="font-semibold">Tem uma foto do prato? Eu preencho nome, categoria e descrição pra você.</p>
+                      <button
+                        type="button"
+                        disabled={analisandoFoto}
+                        onClick={() => inputFotoIaRef.current?.click()}
+                        className="mt-2 flex h-9 items-center gap-2 rounded-full bg-mostarda px-4 font-(family-name:--font-marca) text-sm font-semibold text-navy disabled:opacity-60"
+                      >
+                        {analisandoFoto ? "Olhando a foto…" : "Usar foto do prato"}
+                      </button>
+                      <input
+                        ref={inputFotoIaRef}
+                        type="file"
+                        accept="image/*"
+                        capture="environment"
+                        className="hidden"
+                        onChange={(e) => {
+                          const arquivo = e.target.files?.[0];
+                          e.target.value = "";
+                          if (arquivo) void analisarFotoProduto(arquivo);
+                        }}
+                      />
+                    </div>
+                  </div>
+                )}
                 <CamposBasicos foto={preview} onFoto={setImagemArquivo} nome={nome} onNome={setNome} categoria={categoria} onCategoria={setCategoria} categoriasSugeridas={todasCategorias} descricao={descricao} onDescricao={setDescricao} inputRef={inputArquivoRef} />
               </div>
               <div className={cn("space-y-4", abaNovo !== "preco" && "hidden")}>
@@ -904,7 +968,20 @@ export function AdminCardapioView({
                       }}
                     />
                   )}
-                  <div className="border-t border-admin-border pt-4">
+                  <div className="flex flex-wrap items-center gap-2 border-t border-admin-border pt-4">
+                    {onDuplicar && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        className="h-11"
+                        onClick={() => {
+                          setEditando(null);
+                          onDuplicar(atual.id);
+                        }}
+                      >
+                        <Copy /> Duplicar produto
+                      </Button>
+                    )}
                     <Button
                       type="button"
                       variant="ghost"

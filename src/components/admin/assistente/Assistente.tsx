@@ -46,6 +46,7 @@ export function Assistente({ lojaSlug, comAudio }: { lojaSlug: string; comAudio:
   const [ocupado, setOcupado] = useState<null | "pensando" | "ouvindo">(null);
   const [gravando, setGravando] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
+  const [mensagemPendente, setMensagemPendente] = useState<string | null>(null);
   const gravador = useRef<MediaRecorder | null>(null);
   const descartar = useRef(false);
   const mudou = useRef(false);
@@ -81,7 +82,12 @@ export function Assistente({ lojaSlug, comAudio }: { lojaSlug: string; comAudio:
   }, [aberto]);
 
   useEffect(() => {
-    const abrir = () => setAberto(true);
+    // outras telas podem abrir o chat já com uma mensagem de contexto (ver SugestaoAssistente)
+    const abrir = (e: Event) => {
+      setAberto(true);
+      const mensagem = (e as CustomEvent<{ mensagem?: string }>).detail?.mensagem;
+      if (mensagem) setMensagemPendente(mensagem);
+    };
     window.addEventListener(EVENTO_ABRIR_ASSISTENTE, abrir);
     return () => window.removeEventListener(EVENTO_ABRIR_ASSISTENTE, abrir);
   }, []);
@@ -129,6 +135,13 @@ export function Assistente({ lojaSlug, comAudio }: { lojaSlug: string; comAudio:
   useEffect(() => {
     enviarRef.current = enviar;
   }, [enviar]);
+
+  useEffect(() => {
+    if (!mensagemPendente) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- consome a mensagem de contexto assim que ela chega
+    setMensagemPendente(null);
+    void enviar(mensagemPendente);
+  }, [mensagemPendente, enviar]);
 
   const atualizarCartao = (token: string, patch: Partial<Cartao>) =>
     setItens((atual) => atual.map((i) => (i.cartoes ? { ...i, cartoes: i.cartoes.map((c) => (c.token === token ? { ...c, ...patch } : c)) } : i)));

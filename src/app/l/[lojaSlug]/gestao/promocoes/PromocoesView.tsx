@@ -8,6 +8,7 @@ import { SimularOferta, type InicialSimulacao, type ProdutoSimulavel } from "./S
 import { carregarMargem, type CustoCadastrado, type Rascunho } from "@/lib/data/promocoes-margem-client";
 import { Calculator, Copy, MoreHorizontal, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { AppShell } from "@/components/admin/teifood/app-shell";
+import { SugestaoAssistente } from "@/components/admin/assistente/SugestaoAssistente";
 import { ConfirmarExclusao } from "@/components/admin/teifood/confirmar-exclusao";
 import { Abas, EmptyState, PageHeader, Panel, StatusBadge } from "@/components/admin/teifood/shared";
 import { Button } from "@/components/ui/shadcn/button";
@@ -385,6 +386,12 @@ export function PromocoesView({
               Passo {passo} de 2: {passo === 1 ? "o que entra e quanto de desconto. O desconto é cobrado no pedido." : "quando vale."}
             </DialogDescription>
           </DialogHeader>
+          {!editandoId && passo === 1 && (
+            <SugestaoAssistente
+              texto="Quer que eu monte essa promoção? Me diga o produto ou categoria, o desconto e até quando vale."
+              mensagem="Quero criar uma promoção. Me ajuda a montar?"
+            />
+          )}
           {passo === 1 ? (
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="sm:col-span-2">

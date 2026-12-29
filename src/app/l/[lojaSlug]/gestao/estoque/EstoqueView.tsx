@@ -5,6 +5,7 @@ import { useEffect, Fragment, useMemo, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { ChevronDown } from "lucide-react";
 import { AppShell } from "@/components/admin/teifood/app-shell";
+import { SugestaoAssistente } from "@/components/admin/assistente/SugestaoAssistente";
 import { Abas, EmptyState, FUNDO_SITUACAO, PageHeader, Panel, SearchBox } from "@/components/admin/teifood/shared";
 import { Chips } from "@/components/admin/estoque/Chips";
 import { Button } from "@/components/ui/shadcn/button";
@@ -469,6 +470,12 @@ export function EstoqueView({ lojaId, nomeLoja, dados, insumos }: { lojaId: stri
               <DialogTitle>{produtoAberto.nome}</DialogTitle>
               <DialogDescription>Estoque do produto</DialogDescription>
             </DialogHeader>
+            {aberto.acao === "entrada" && (
+              <SugestaoAssistente
+                texto={`Quer que eu registre a entrada de ${produtoAberto.nome}? É só me dizer a quantidade.`}
+                mensagem={`Chegou mercadoria de ${produtoAberto.nome}. Registra a entrada do estoque pra mim?`}
+              />
+            )}
             <EstoqueProduto key={`${aberto.id}|${aberto.acao}`} produto={produtoAberto} acaoInicial={aberto.acao} />
           </DialogContent>
         )}

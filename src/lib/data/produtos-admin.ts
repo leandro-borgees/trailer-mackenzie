@@ -50,6 +50,49 @@ export async function inserirProdutoSupabase(
   return { ...data, tamanhos: tamanhos ?? [] };
 }
 
+// Duplica um produto já cadastrado (nome, preço/tamanhos, descrição, foto e
+// complementos) como um novo produto ativo "<nome> (cópia)" — pra reaproveitar
+// um cadastro pronto em vez de montar tudo de novo. Nunca copia vínculo com o
+// iFood (ifood_item_id da linha, ifood_grupo_id/ifood_opcao_id dos complementos):
+// a cópia é só do Trailler até o lojista decidir enviar ela também.
+export async function duplicarProdutoSupabase(lojaId: string, produto: Produto): Promise<Produto> {
+  const { createClient } = await import("@/lib/supabase/client");
+  const supabase = createClient();
+
+  const { data: novo, error } = await supabase
+    .from("produtos")
+    .insert({
+      loja_id: lojaId,
+      nome: `${produto.nome} (cópia)`,
+      categoria: produto.categoria,
+      preco: produto.preco,
+      descricao: produto.descricao,
+      imagem_url: produto.imagem_url,
+    })
+    .select()
+    .single();
+  if (error) throw error;
+
+  const tamanhos = produto.tamanhos && produto.tamanhos.length > 0
+    ? await atualizarTamanhosSupabase(novo.id, produto.tamanhos.map((t) => ({ nome: t.nome, preco: t.preco })))
+    : [];
+
+  const grupos = produto.grupos && produto.grupos.length > 0
+    ? await salvarComplementosSupabase(
+        lojaId,
+        novo.id,
+        produto.grupos.map((g) => ({
+          nome: g.nome,
+          minimo: String(g.minimo),
+          maximo: String(g.maximo),
+          opcoes: g.opcoes.map((o) => ({ nome: o.nome, preco: String(o.preco), disponivel: o.disponivel, imagem_url: o.imagem_url ?? null })),
+        })),
+      )
+    : [];
+
+  return { ...novo, tamanhos, grupos };
+}
+
 // Sobe a foto pro bucket público `produtos-imagens` e devolve a URL pública
 // (RLS do bucket exige o prefixo <loja_id>/ no path e só deixa o admin
 // daquela loja subir arquivo — ver migration storage_produtos_imagens_por_loja).

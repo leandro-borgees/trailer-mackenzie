@@ -148,6 +148,25 @@ export async function executarDireta(ctx: Ctx, tipo: string, p: Dados): Promise<
       if (error) throw error;
       return `Tempo de preparo: ${cfg.tempo_preparo_minutos} min → ${minutos} min.`;
     }
+    case "registrar_entrada_estoque": {
+      const produto = await produtoDaLoja(ctx, p.produto_id);
+      const quantidade = numero(p.quantidade, "quantidade", 0.001, 100000);
+      const motivo = p.motivo == null ? "Reposição (assistente)" : texto(p.motivo, "motivo", 200);
+      const { error } = await ctx.supabase.rpc("estoque_movimentar", {
+        p_produto_id: produto.id,
+        p_tipo: "entrada",
+        p_quantidade: quantidade,
+        p_motivo: motivo,
+        p_chave: crypto.randomUUID(),
+      });
+      if (error) {
+        if (error.message.toLowerCase().includes("não tem estoque") || error.message.toLowerCase().includes("nao tem estoque")) {
+          throw new ErroAcao(`${produto.nome} ainda não tem o estoque ligado. Ligue em Estoque antes.`);
+        }
+        throw error;
+      }
+      return `${produto.nome}: entrada de ${quantidade} registrada.`;
+    }
     case "criar_rascunho_campanha": {
       const nome = texto(p.nome, "nome");
       const tipoCampanha = texto(p.tipo, "tipo");
@@ -187,6 +206,8 @@ export async function preparar(ctx: Ctx, tipo: string, p: Dados): Promise<Prepar
       return prepararProdutoNovo(ctx, p);
     case "editar_produto":
       return prepararEdicaoProduto(ctx, p);
+    case "duplicar_produto":
+      return prepararDuplicarProduto(ctx, p);
     case "salvar_promocao":
       return prepararPromocao(ctx, p);
     case "alterar_horario":
@@ -287,6 +308,63 @@ async function prepararEdicaoProduto(ctx: Ctx, p: Dados): Promise<Preparada> {
       const { error } = await ctx.supabase.from("produtos").update(campos).eq("loja_id", ctx.lojaId).eq("id", produto.id);
       if (error) throw error;
       return `${produto.nome}: ${linhas.join(" · ")}`;
+    },
+  };
+}
+
+async function prepararDuplicarProduto(ctx: Ctx, p: Dados): Promise<Preparada> {
+  const produto = await produtoDaLoja(ctx, p.produto_id);
+  const { data: grupos, error } = await ctx.supabase
+    .from("produto_grupos")
+    .select("nome, minimo, maximo, ordem, produto_opcoes(nome, preco, disponivel, ordem)")
+    .eq("produto_id", produto.id)
+    .order("ordem");
+  if (error) throw error;
+
+  const nomeCopia = `${produto.nome} (cópia)`;
+  return {
+    titulo: `Duplicar produto: ${produto.nome}`,
+    linhas: [
+      `Cria "${nomeCopia}"`,
+      produto.tamanhos.length > 0
+        ? `Tamanhos: ${produto.tamanhos.map((t) => `${t.nome} ${reais(t.preco)}`).join(", ")}`
+        : `Preço: ${reais(produto.preco)}`,
+      ...(grupos && grupos.length > 0 ? [`${grupos.length} grupo(s) de complementos copiado(s)`] : []),
+      "Entra ativo no cardápio; não leva o vínculo com o iFood.",
+    ],
+    antes: "novo",
+    aplicar: async () => {
+      const { data: novo, error } = await ctx.supabase
+        .from("produtos")
+        .insert({ loja_id: ctx.lojaId, nome: nomeCopia, categoria: produto.categoria, preco: produto.preco, descricao: produto.descricao })
+        .select("id")
+        .single();
+      if (error) throw error;
+
+      if (produto.tamanhos.length > 0) {
+        const { error: erroTamanhos } = await ctx.supabase
+          .from("produto_tamanhos")
+          .insert(produto.tamanhos.map((t, ordem) => ({ produto_id: novo.id, nome: t.nome, preco: t.preco, ordem })));
+        if (erroTamanhos) throw erroTamanhos;
+      }
+
+      for (const [ordem, g] of (grupos ?? []).entries()) {
+        const { data: novoGrupo, error: erroGrupo } = await ctx.supabase
+          .from("produto_grupos")
+          .insert({ produto_id: novo.id, nome: g.nome, minimo: g.minimo, maximo: g.maximo, ordem })
+          .select("id")
+          .single();
+        if (erroGrupo) throw erroGrupo;
+        const opcoes = (g.produto_opcoes ?? []) as { nome: string; preco: number; disponivel: boolean; ordem: number }[];
+        if (opcoes.length > 0) {
+          const { error: erroOpcoes } = await ctx.supabase
+            .from("produto_opcoes")
+            .insert(opcoes.map((o, i) => ({ grupo_id: novoGrupo.id, nome: o.nome, preco: o.preco, disponivel: o.disponivel, ordem: i })));
+          if (erroOpcoes) throw erroOpcoes;
+        }
+      }
+
+      return `Produto duplicado: ${nomeCopia}.`;
     },
   };
 }

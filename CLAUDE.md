@@ -888,3 +888,19 @@ o cliente quer cancelar (nome + quantidade + motivo), em vez de só "cliente ped
 (busca os itens do pedido e resolve, serve server e client). Migration `migrations-aplicadas/2027-01-23_disputa_itens_cancelamento_parcial.sql`
 (`ifood_disputas.itens` jsonb + `ifood_registrar_disputa` grava). Teste: `src/lib/ifood/disputa-itens.test.ts` + `disputa-mapper.test.ts`
 (ambos passando). Nunca testado com negociação real.
+
+## Duplicar produto e IA mais presente (29/12/2026) — publicado e migration aplicada em 29/12/2026
+
+- **Duplicar produto:** item "Duplicar" no menu do produto e no editor do Cardápio. Copia nome (`"<nome> (cópia)"`), preço/tamanhos,
+  descrição, foto e complementos; nunca copia vínculo com o iFood. `duplicarProdutoSupabase` em `src/lib/data/produtos-admin.ts`. A
+  mesma ação virou ferramenta do Assistente (`duplicar_produto`, com cartão de confirmação, em `src/lib/assistente/acoes.ts`).
+- **Assistente mais presente:** banner "Conversar com a IA" (`SugestaoAssistente.tsx`) aparece sozinho ao abrir "Nova promoção"
+  (Promoções) e "Repor" estoque (Estoque), já com uma mensagem de contexto; tocar abre o chat (`Assistente.tsx`) e manda essa
+  mensagem na hora, sem o lojista repetir o que quer. Cadastrar produto ganhou ferramenta nova pro Assistente agir de verdade:
+  `registrar_entrada_estoque` (soma ao saldo de um produto com estoque ligado; executa na hora, como pausar produto).
+- **Foto do prato preenche o cadastro:** no diálogo "Cadastrar produto", botão "Usar foto do prato" manda a foto pra
+  `/api/assistente/foto-produto` (visão da OpenAI, mesmo modelo `ASSISTENTE_MODELO`) e preenche nome, categoria, descrição e
+  preço sugerido (só sugestão: nada é salvo até o lojista tocar em "Cadastrar produto"); a própria foto vira a foto do produto.
+  Migration `supabase/migrations-aplicadas/2027-01-24_assistente_uso_foto.sql` (deixa `agente_uso.tipo` aceitar `'foto'`, pro teto
+  diário contar).
+- Nada testado contra a OpenAI real (nem a visão, nem a ferramenta de estoque). `tsc` e `eslint` passam limpos.

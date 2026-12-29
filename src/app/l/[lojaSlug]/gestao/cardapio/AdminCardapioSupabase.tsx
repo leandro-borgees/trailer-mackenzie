@@ -9,6 +9,7 @@ import {
   publicarProdutoSupabase,
   salvarComplementosSupabase,
   atualizarTamanhosSupabase,
+  duplicarProdutoSupabase,
 } from "@/lib/data/produtos-admin";
 import { useToast } from "@/components/ui/toast/toast-context";
 import { sincronizarPrecoIfood, sincronizarComplementosIfood } from "@/lib/data/integracoes-actions";
@@ -155,6 +156,19 @@ export function AdminCardapioSupabase({
     }
   }
 
+  async function onDuplicar(id: string) {
+    const produto = produtos.find((p) => p.id === id);
+    if (!produto) return;
+    try {
+      const copia = await duplicarProdutoSupabase(lojaId, produto);
+      setProdutos((atual) => [...atual, copia]);
+      mostrarToast(`Produto duplicado: ${copia.nome}`);
+    } catch (e) {
+      console.error(e);
+      mostrarToast("Não deu pra duplicar o produto. Tente de novo.", "erro");
+    }
+  }
+
   async function onRemover(id: string) {
     const anterior = produtos;
     setProdutos((atual) => atual.filter((p) => p.id !== id));
@@ -175,6 +189,7 @@ export function AdminCardapioSupabase({
       vendasPorProduto={vendasPorProduto}
       onAdicionar={onAdicionar}
       onToggleDisponivel={onToggleDisponivel}
+      onDuplicar={onDuplicar}
       onRemover={onRemover}
       onEditar={onEditar}
       onPublicar={onPublicar}
