@@ -982,6 +982,13 @@ risco em teste automatizado — não trocados agora por não serem os relatados;
 Nada testado logado no navegador (só `tsc`/`eslint`/vitest, 715 passando) — o diálogo próprio deve também funcionar normal
 pra gente real, exatamente como o de excluir cliente já funciona.
 
+**Colunas do CSV documentadas na tela (29/12, mesmo dia):** relatório da migração BigDim também apontava "sem modelo/colunas
+documentadas na tela" como falha grave. `/gestao/clientes/importacao` ganhou, em cada bloco (Clientes e Histórico), um
+"Ver colunas aceitas (qualquer ordem)" que lista toda coluna aceita, a(s) obrigatória(s) marcada(s) e os nomes alternativos
+(aliases), além do CSV-modelo baixável que já existia. `COLUNAS_CLIENTES`/`COLUNAS_HISTORICO` (em `ImportacaoView.tsx`) são a
+única fonte: tanto o texto da tela quanto a chamada a `lerCsvInteligente` usam a mesma lista, então a tela nunca promete uma
+coluna que o código não aceita de verdade.
+
 ## Redesenho pelos modelos (28/12/2026) — publicado em 28/12
 Telas do painel, cliente e acesso refeitas sobre os 59 modelos do dono, sem mudar banco, API, pagamento ou fluxo de pedido. Novo: `/gestao/avisos` (lista o que `/api/avisos` já devolvia) e `components/ui/PainelAcesso.tsx` (entrar e recuperar senha). Desvios de propósito: barra do cliente só com ícones; sem textos de apoio; sem "marcar como lidos", "12 pedidos, cliente desde" nem interruptor de canal (não há dado); sugestões do assistente só preenchem o campo (algumas mudanças valem na hora). Conferido só em modo demonstração.
 

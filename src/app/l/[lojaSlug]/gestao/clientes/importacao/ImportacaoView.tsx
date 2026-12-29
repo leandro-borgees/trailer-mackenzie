@@ -16,13 +16,88 @@ import { motivoDuplicado } from "@/lib/duplicados";
 import type { ClienteManual } from "@/lib/data/clientes-manuais";
 import { inserirClientesManuaisEmLoteSupabase } from "@/lib/data/clientes-manuais-client";
 import type { PedidoImportado } from "@/lib/data/historico-importado";
-import { agruparHistoricoCsv, desfazerLoteImportadoSupabase, importarHistoricoPedidosSupabase, type PedidoAgrupado } from "@/lib/data/historico-importado-client";
+import { agruparHistoricoCsv, desfazerLoteImportadoSupabase, importarHistoricoPedidosSupabase, type LinhaHistoricoCsv, type PedidoAgrupado } from "@/lib/data/historico-importado-client";
 
 // Importação em lote de clientes e do histórico de pedidos de um sistema anterior (ex.: BigDim),
 // pra quem está migrando pro TeiFood não perder a base. Pedido importado é SÓ histórico (nunca
 // vira `pedidos`: não houve pagamento/estoque/nota aqui — ver migration
 // 2027-01-30_importacao_historico_pedidos). Cada arquivo importado vira um "lote" que dá pra desfazer
 // inteiro se algo sair errado.
+
+// Lista única de colunas: fonte pra lerCsvInteligente (por `chave`, o campo interno que o resto
+// do código usa) E pra <ColunasAceitas> (mostra `nome`, o cabeçalho esperado — igual ao do
+// CSV-modelo baixável). Assim a tela nunca mostra uma coluna diferente da que o código de fato
+// aceita. A ordem do arquivo não importa — a coluna é achada pelo NOME (com os aliases), e só se
+// nem isso bater é que a IA tenta pelos dados.
+type ColunaRef = { chave: string; nome: string; aliases: string[]; descricao: string; obrigatoria?: boolean };
+
+const COLUNAS_CLIENTES: ColunaRef[] = [
+  { chave: "nome", nome: "nome", aliases: ["nome", "cliente"], descricao: "Nome do cliente", obrigatoria: true },
+  { chave: "celular", nome: "celular", aliases: ["celular", "telefone", "whatsapp"], descricao: "Celular/WhatsApp com DDD" },
+  { chave: "email", nome: "email", aliases: ["email", "e-mail"], descricao: "E-mail do cliente" },
+  { chave: "endereco", nome: "endereco", aliases: ["endereco", "endereço"], descricao: "Endereço completo (rua e número)" },
+  { chave: "bairro", nome: "bairro", aliases: ["bairro"], descricao: "Bairro (se vier separado do endereço)" },
+  { chave: "cidade", nome: "cidade", aliases: ["cidade"], descricao: "Cidade (se vier separada do endereço)" },
+  { chave: "cep", nome: "cep", aliases: ["cep"], descricao: "CEP (se vier separado do endereço)" },
+  { chave: "cpf", nome: "cpf", aliases: ["cpf"], descricao: "CPF do cliente" },
+  { chave: "data_nascimento", nome: "nascimento", aliases: ["nascimento", "data_nascimento", "data de nascimento"], descricao: "Data de nascimento (dd/mm/aaaa)" },
+  { chave: "observacoes", nome: "observacoes", aliases: ["observacoes", "observações", "obs"], descricao: "Observações livres sobre o cliente" },
+];
+
+const COLUNAS_HISTORICO: ColunaRef[] = [
+  { chave: "numero_pedido", nome: "numero_pedido", aliases: ["numero_pedido", "número do pedido", "pedido", "numero"], descricao: "Código do pedido no sistema antigo (repete em cada item do mesmo pedido)" },
+  { chave: "data", nome: "data", aliases: ["data", "data do pedido", "data_pedido"], descricao: "Data em que o pedido foi feito", obrigatoria: true },
+  { chave: "cliente_nome", nome: "cliente", aliases: ["cliente", "cliente_nome", "nome do cliente", "nome"], descricao: "Nome do cliente que fez o pedido", obrigatoria: true },
+  { chave: "cliente_celular", nome: "cliente_celular", aliases: ["celular", "telefone", "whatsapp", "cliente_celular"], descricao: "Celular do cliente (pra vincular ao cadastro)" },
+  { chave: "produto", nome: "produto", aliases: ["produto", "item", "descricao", "descrição"], descricao: "Nome do item vendido nessa linha (pode faltar se o arquivo só tem o total do pedido)" },
+  { chave: "quantidade", nome: "quantidade", aliases: ["quantidade", "qtd", "qtde"], descricao: "Quantidade do item nessa linha (padrão 1)" },
+  { chave: "preco_unitario", nome: "preco_unitario", aliases: ["preco_unitario", "preço unitário", "valor_unitario", "valor unitário"], descricao: "Preço unitário do item" },
+  { chave: "valor_total", nome: "valor_total", aliases: ["valor_total", "valor total", "total"], descricao: "Valor total do pedido/linha, se não tiver preço unitário" },
+  { chave: "forma_pagamento", nome: "forma_pagamento", aliases: ["forma_pagamento", "forma de pagamento", "pagamento"], descricao: "Forma de pagamento (pix, dinheiro, cartão...)" },
+  { chave: "canal", nome: "canal", aliases: ["canal", "origem"], descricao: "Canal de venda (balcão, ifood, whatsapp...)" },
+  { chave: "status", nome: "status", aliases: ["status", "situacao", "situação"], descricao: "Status do pedido (concluído, cancelado...)" },
+  { chave: "endereco_entrega", nome: "endereco_entrega", aliases: ["endereco_entrega", "endereço de entrega", "endereco", "endereço"], descricao: "Endereço de entrega, se foi entrega" },
+  { chave: "frete", nome: "frete", aliases: ["frete", "taxa_entrega", "taxa de entrega"], descricao: "Valor do frete, uma vez por pedido" },
+  { chave: "desconto", nome: "desconto", aliases: ["desconto", "cupom_desconto"], descricao: "Valor de desconto, uma vez por pedido" },
+  { chave: "observacoes", nome: "observacoes", aliases: ["observacoes", "observações", "obs"], descricao: "Observações do pedido" },
+];
+
+// O retorno é assertado pro tipo que lerCsvInteligente pede: as duas listas acima são a fonte real
+// das chaves, então fica sob o chamador garantir que o <K> passado bate com os `chave` da lista.
+function paraColunasDef<K extends string>(lista: ColunaRef[]) {
+  return Object.fromEntries(lista.map((c) => [c.chave, { aliases: c.aliases, descricao: c.descricao, obrigatoria: c.obrigatoria }])) as Record<
+    K,
+    { aliases: string[]; descricao: string; obrigatoria?: boolean }
+  >;
+}
+
+/** Documentação visível na própria tela (não só no CSV-modelo baixável): quais colunas o arquivo
+ * pode ter, em qualquer ordem, e o que cada uma espera. Faltou isso antes (relatório da migração
+ * BigDim, 29/12/2026: "sem modelo/colunas documentadas na tela"). */
+function ColunasAceitas({ colunas }: { colunas: ColunaRef[] }) {
+  return (
+    <details className="group text-sm">
+      <summary className="cursor-pointer font-semibold text-admin-foreground marker:content-none">
+        <span className="inline-flex items-center gap-1">Ver colunas aceitas (qualquer ordem) <span className="text-xs text-admin-muted-foreground group-open:hidden">▸ mostrar</span></span>
+      </summary>
+      <ul className={listaCls + " mt-2"}>
+        {colunas.map((c) => (
+          <Linha
+            key={c.nome}
+            titulo={<code className="font-mono text-xs">{c.nome}</code>}
+            detalhe={`${c.descricao}${c.aliases.length > 1 ? ` · também aceita: ${c.aliases.filter((a) => a !== c.nome).join(", ")}` : ""}`}
+            fim={c.obrigatoria ? "obrigatória" : ""}
+            erro={c.obrigatoria}
+          />
+        ))}
+      </ul>
+      <p className="mt-2 text-xs text-admin-muted-foreground">
+        A ordem das colunas não importa — cada uma é achada pelo nome. Se o nome não bater com nenhum desses, a IA tenta reconhecer pelos dados
+        de dentro da coluna antes de recusar o arquivo.
+      </p>
+    </details>
+  );
+}
 
 export function ImportacaoView({
   lojaId,
@@ -67,18 +142,8 @@ export function ImportacaoView({
   // cabeçalho do arquivo não bater com nenhum desses nomes, a IA tenta reconhecer a coluna
   // certa pelos dados (ver lerCsvInteligente).
   async function importarClientes(arquivo: File) {
-    const { linhas: lidas, erro } = await lerCsvInteligente(lojaSlug, await arquivo.text(), {
-      nome: { aliases: ["nome", "cliente"], descricao: "Nome do cliente", obrigatoria: true },
-      celular: { aliases: ["celular", "telefone", "whatsapp"], descricao: "Celular/WhatsApp do cliente, com DDD" },
-      email: { aliases: ["email", "e-mail"], descricao: "E-mail do cliente" },
-      endereco: { aliases: ["endereco", "endereço"], descricao: "Endereço completo (rua e número)" },
-      bairro: { aliases: ["bairro"], descricao: "Bairro" },
-      cidade: { aliases: ["cidade"], descricao: "Cidade" },
-      cep: { aliases: ["cep"], descricao: "CEP" },
-      observacoes: { aliases: ["observacoes", "observações", "obs"], descricao: "Observações livres sobre o cliente" },
-      cpf: { aliases: ["cpf"], descricao: "CPF do cliente" },
-      data_nascimento: { aliases: ["nascimento", "data_nascimento", "data de nascimento"], descricao: "Data de nascimento (dd/mm/aaaa)" },
-    });
+    type Chave = "nome" | "celular" | "email" | "endereco" | "bairro" | "cidade" | "cep" | "cpf" | "data_nascimento" | "observacoes";
+    const { linhas: lidas, erro } = await lerCsvInteligente<Chave>(lojaSlug, await arquivo.text(), paraColunasDef<Chave>(COLUNAS_CLIENTES));
     if (erro) return mostrarToast(erro, "erro");
     const brutas = lidas.filter((l) => l.nome.trim());
     if (brutas.length === 0) return mostrarToast("Nenhuma linha com nome encontrada no arquivo.", "erro");
@@ -121,23 +186,7 @@ export function ImportacaoView({
   async function lerHistorico(arquivo: File) {
     // se o cabeçalho do arquivo (ex.: exportação do BigDim) não bater com nenhum nome
     // conhecido, a IA tenta achar a coluna certa pelo que tem dentro dela (ver lerCsvInteligente).
-    const { linhas, erro } = await lerCsvInteligente(lojaSlug, await arquivo.text(), {
-      numero_pedido: { aliases: ["numero_pedido", "número do pedido", "pedido", "numero"], descricao: "Número/código do pedido no sistema antigo (repete em cada item do mesmo pedido)" },
-      data: { aliases: ["data", "data do pedido", "data_pedido"], descricao: "Data em que o pedido foi feito", obrigatoria: true },
-      cliente_nome: { aliases: ["cliente", "cliente_nome", "nome do cliente", "nome"], descricao: "Nome do cliente que fez o pedido", obrigatoria: true },
-      cliente_celular: { aliases: ["celular", "telefone", "whatsapp", "cliente_celular"], descricao: "Celular do cliente" },
-      produto: { aliases: ["produto", "item", "descricao", "descrição"], descricao: "Nome do produto/item vendido nessa linha (pode faltar se o arquivo só tem o total do pedido)" },
-      quantidade: { aliases: ["quantidade", "qtd", "qtde"], descricao: "Quantidade do item nessa linha" },
-      preco_unitario: { aliases: ["preco_unitario", "preço unitário", "valor_unitario", "valor unitário"], descricao: "Preço unitário do item" },
-      valor_total: { aliases: ["valor_total", "valor total", "total"], descricao: "Valor total do pedido ou da linha, em reais" },
-      forma_pagamento: { aliases: ["forma_pagamento", "forma de pagamento", "pagamento"], descricao: "Forma de pagamento (pix, dinheiro, cartão...)" },
-      canal: { aliases: ["canal", "origem"], descricao: "Canal de venda (balcão, ifood, whatsapp...)" },
-      status: { aliases: ["status", "situacao", "situação"], descricao: "Status do pedido (concluído, cancelado...)" },
-      endereco_entrega: { aliases: ["endereco_entrega", "endereço de entrega", "endereco", "endereço"], descricao: "Endereço de entrega, se foi entrega" },
-      frete: { aliases: ["frete", "taxa_entrega", "taxa de entrega"], descricao: "Valor do frete cobrado, uma vez por pedido" },
-      desconto: { aliases: ["desconto", "cupom_desconto"], descricao: "Valor de desconto dado, uma vez por pedido" },
-      observacoes: { aliases: ["observacoes", "observações", "obs"], descricao: "Observações do pedido" },
-    });
+    const { linhas, erro } = await lerCsvInteligente<keyof LinhaHistoricoCsv>(lojaSlug, await arquivo.text(), paraColunasDef<keyof LinhaHistoricoCsv>(COLUNAS_HISTORICO));
     if (erro) return mostrarToast(erro, "erro");
     const resultado = agruparHistoricoCsv(linhas);
     if (resultado.pedidos.length === 0) return mostrarToast("Nenhum pedido válido encontrado no arquivo.", "erro");
@@ -247,6 +296,7 @@ export function ImportacaoView({
                   if (arquivo) void importarClientes(arquivo);
                 }}
               />
+              <ColunasAceitas colunas={COLUNAS_CLIENTES} />
             </div>
           </Bloco>
 
@@ -283,6 +333,7 @@ export function ImportacaoView({
                   if (arquivo) void lerHistorico(arquivo);
                 }}
               />
+              <ColunasAceitas colunas={COLUNAS_HISTORICO} />
             </div>
           </Bloco>
         </div>
