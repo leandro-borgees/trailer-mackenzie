@@ -957,7 +957,9 @@ o cliente quer cancelar (nome + quantidade + motivo), em vez de só "cliente ped
 - **Correção (29/12, relato real de uso):** editar um produto (nome/preço) às vezes "não salvava" e duplicar às vezes saía cortado (poucos grupos). Causa: cada passo da edição (dados básicos, tamanhos, complementos) grava
   numa chamada separada, sem transação única; quando um passo do meio falhava, o código de volta jogava a TELA inteira pro estado antigo, mesmo que os passos anteriores já tivessem gravado no banco — parecia que nada
   salvou, mas em parte tinha salvo. `onEditar` (`AdminCardapioSupabase.tsx`) agora aplica cada passo que deu certo e avisa exatamente qual não salvou, sem fingir que desfez o que já está no banco. `duplicarProdutoSupabase`
-  agora apaga o produto novo se tamanhos/complementos falharem no meio, pra nunca sobrar uma cópia pela metade. `tsc`/`eslint` passam limpos; não testado contra o Supabase real (sem reprodução ao vivo do erro original).
+  agora apaga o produto novo se tamanhos/complementos falharem no meio, pra nunca sobrar uma cópia pela metade. `tsc`/`eslint` passam limpos. Verificado em 29/12 contra o Supabase real (`loja-teste`, transação revertida): 15 grupos ×
+  8 opções (120 linhas) gravam de uma vez, sem truncar nem esbarrar em limite do banco — a causa do "poucos grupos" do relatório era mesmo a sequência/rollback de tela já corrigida, não um limite de banco. Ainda sem reprodução ao vivo do
+  erro original pelo navegador (produto com 100+ opções, sessão caindo no meio).
 
 ## Preço zero em produto/tamanho (29/12/2026) — publicado e migration aplicada em 29/12
 Pedido do dono: liberar R$ 0,00 no preço do produto (sem tamanho) e de cada tamanho (ex.: item cortesia/brinde do cardápio). `produtos.preco` já aceitava `>= 0` no banco; só faltava
