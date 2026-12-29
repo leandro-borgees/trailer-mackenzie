@@ -11,9 +11,35 @@ import { Switch } from "@/components/ui/shadcn/switch";
 import { grupoVazio, type GrupoRascunho, type OpcaoRascunho } from "@/lib/complementos";
 import { cn } from "@/lib/cn";
 
-export function ComplementosEditor({ grupos, onChange }: { grupos: GrupoRascunho[]; onChange: (grupos: GrupoRascunho[]) => void }) {
+export function ComplementosEditor({
+  grupos,
+  onChange,
+  outrosProdutos,
+}: {
+  grupos: GrupoRascunho[];
+  onChange: (grupos: GrupoRascunho[]) => void;
+  /** produtos (menos este) com complementos, pra reaproveitar um grupo já pronto em vez de redigitar. */
+  outrosProdutos?: { id: string; nome: string; grupos: GrupoRascunho[] }[];
+}) {
   // grupos recolhidos (por posição); começam abertos
   const [fechados, setFechados] = useState<Set<number>>(new Set());
+  const [copiarDe, setCopiarDe] = useState("");
+  const comOutros = (outrosProdutos ?? []).filter((p) => p.grupos.length > 0);
+
+  function copiarGrupo(produtoId: string, grupoIndex: number) {
+    const grupo = comOutros.find((p) => p.id === produtoId)?.grupos[grupoIndex];
+    if (!grupo) return;
+    onChange([
+      ...grupos,
+      {
+        nome: grupo.nome,
+        minimo: grupo.minimo,
+        maximo: grupo.maximo,
+        opcoes: grupo.opcoes.map((o) => ({ nome: o.nome, preco: o.preco, disponivel: o.disponivel, imagem_url: o.imagem_url ?? null })),
+      },
+    ]);
+    setCopiarDe("");
+  }
   const alternar = (i: number) =>
     setFechados((atual) => {
       const n = new Set(atual);
@@ -74,7 +100,7 @@ export function ComplementosEditor({ grupos, onChange }: { grupos: GrupoRascunho
                     <li key={o.id ?? `nova-${oi}`} className="space-y-2 rounded-lg bg-admin-muted p-2">
                       <div className="flex gap-2">
                         <Input aria-label="Nome da opção" value={o.nome} onChange={(e) => atualizarOpcao(gi, oi, { nome: e.target.value })} placeholder="Ex: Bacon" className="min-w-0 flex-1 bg-admin-card" />
-                        <Input aria-label="Preço da opção" type="number" min={0} step="0.01" value={o.preco} onChange={(e) => atualizarOpcao(gi, oi, { preco: e.target.value })} placeholder="R$" className="w-24 flex-none bg-admin-card" />
+                        <Input aria-label="Preço da opção" type="text" inputMode="decimal" value={o.preco} onChange={(e) => atualizarOpcao(gi, oi, { preco: e.target.value })} placeholder="R$" className="w-24 flex-none bg-admin-card" />
                       </div>
                       <div className="flex items-center gap-3">
                         <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-admin-border bg-admin-card px-3 text-xs font-bold text-admin-muted-foreground focus-within:ring-2 focus-within:ring-admin-ring" title={o.imagemArquivo ? o.imagemArquivo.name : "Foto do complemento (JPG ou PNG)"}>
@@ -117,9 +143,31 @@ export function ComplementosEditor({ grupos, onChange }: { grupos: GrupoRascunho
         );
       })}
 
-      <Button type="button" variant="outline" className="h-11" onClick={() => onChange([...grupos, grupoVazio()])}>
-        <Plus /> Adicionar grupo de complementos
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button type="button" variant="outline" className="h-11" onClick={() => onChange([...grupos, grupoVazio()])}>
+          <Plus /> Adicionar grupo de complementos
+        </Button>
+        {comOutros.length > 0 && (
+          <select
+            aria-label="Copiar grupo de outro produto"
+            value={copiarDe}
+            onChange={(e) => {
+              const [produtoId, indice] = e.target.value.split("::");
+              if (produtoId && indice !== undefined) copiarGrupo(produtoId, Number(indice));
+            }}
+            className="h-11 min-w-0 flex-1 rounded-lg border border-admin-border bg-admin-card px-3 text-sm sm:flex-none"
+          >
+            <option value="">Copiar grupo de outro produto…</option>
+            {comOutros.map((p) =>
+              p.grupos.map((g, gi) => (
+                <option key={`${p.id}::${gi}`} value={`${p.id}::${gi}`}>
+                  {p.nome} · {g.nome || "Grupo sem nome"}
+                </option>
+              )),
+            )}
+          </select>
+        )}
+      </div>
     </div>
   );
 }

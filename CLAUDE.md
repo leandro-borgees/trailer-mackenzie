@@ -904,6 +904,19 @@ o cliente quer cancelar (nome + quantidade + motivo), em vez de só "cliente ped
   Migration `supabase/migrations-aplicadas/2027-01-24_assistente_uso_foto.sql` (deixa `agente_uso.tipo` aceitar `'foto'`, pro teto
   diário contar).
 - Nada testado contra a OpenAI real (nem a visão, nem a ferramenta de estoque). `tsc` e `eslint` passam limpos.
+- **Relatório de limitações (29/12, migração real da loja AÇAÍ do BigDim):** `docs/relatorio-limitacoes-bigdim-29-12.md`. Em andamento, item por item:
+  1. Duplicar: corrigido (ver abaixo). 2. Cupom com código em R$ fixo até R$500 e com código JÁ EXISTE (`CuponsCodigo.tsx`), só não estava em Promoções — Promoções agora linka pra Marketing > Fidelidade.
+  3. Copiar grupo de complementos de outro produto: feito (`ComplementosEditor.tsx` ganhou um seletor "Copiar grupo de outro produto…", nos dois diálogos de Cardápio).
+  7. Endereço no cadastro manual de cliente: feito (`clientes_manuais.endereco`, migration `supabase/migrations-pendentes/2027-01-25_clientes_manuais_endereco.sql` **AINDA NÃO APLICADA** no banco — aplicar antes
+  de usar, senão o insert/update falha).
+  10. Aviso falso de preço: causa real encontrada — os campos de preço do Cardápio (produto, tamanho, opção de complemento) eram `<input type="number">` com `Number(...)`; em celular/teclado que digita vírgula
+  (padrão BR, ex. "29,99"), isso vira `NaN`/vazio e acusa erro mesmo com o campo parecendo preenchido. Trocado pra texto + `inputMode="decimal"` com o parser `numeroDigitado` (`src/lib/numero.ts`, já usado em Cupons) em
+  `AdminCardapioView.tsx`, `ComplementosEditor.tsx` e `produtos-admin.ts`; `validarGrupos` (`complementos.ts`) ganhou um parser próprio que aceita vírgula mas continua recusando texto inválido. `tsc`/`eslint`/vitest (675
+  testes) passam limpos; não testado digitando de verdade num celular.
+  12. Foto por URL: feito — "Cadastrar produto" e "Editar produto" ganharam "Ou cole o link da foto (opcional)" ao lado do upload (campo novo `imagemUrl` em `NovoProdutoInput`/`EdicaoProdutoInput`; se vier
+  preenchido e nenhum arquivo for escolhido, usa o link direto como `imagem_url`, sem subir nada pro bucket). Só produto; complemento continua só upload.
+  4 (importação em lote), 5 (frete por região/tempo por faixa), 6 (Pix na entrega), 8 (limite de repetição por opção), 9 (performance/rascunho) e 11 (reordenar): ainda NÃO feitos — 6 e 8 mexem em
+  pagamento/checkout (`_criar_pedido_core`) e pedem mais cuidado/teste antes de publicar. Nada testado contra o Supabase real.
 - **Correção (29/12, relato real de uso):** editar um produto (nome/preço) às vezes "não salvava" e duplicar às vezes saía cortado (poucos grupos). Causa: cada passo da edição (dados básicos, tamanhos, complementos) grava
   numa chamada separada, sem transação única; quando um passo do meio falhava, o código de volta jogava a TELA inteira pro estado antigo, mesmo que os passos anteriores já tivessem gravado no banco — parecia que nada
   salvou, mas em parte tinha salvo. `onEditar` (`AdminCardapioSupabase.tsx`) agora aplica cada passo que deu certo e avisa exatamente qual não salvou, sem fingir que desfez o que já está no banco. `duplicarProdutoSupabase`

@@ -48,7 +48,7 @@ export function AdminCardapioSupabase({
     try {
       const imagem_url = input.imagemArquivo
         ? await uploadImagemProdutoSupabase(lojaId, input.imagemArquivo)
-        : null;
+        : (input.imagemUrl ?? null);
       const novo = await inserirProdutoSupabase(lojaId, {
         nome: input.nome,
         categoria: input.categoria,
@@ -98,7 +98,9 @@ export function AdminCardapioSupabase({
     // em parte, e um "desfazer" só local mentiria sobre o que está no banco).
     let imagem_url: string | undefined;
     try {
-      imagem_url = input.imagemArquivo ? await uploadImagemProdutoSupabase(lojaId, input.imagemArquivo) : undefined;
+      imagem_url = input.imagemArquivo
+        ? await uploadImagemProdutoSupabase(lojaId, input.imagemArquivo)
+        : (input.imagemUrl ?? undefined);
     } catch (e) {
       console.error(e);
       mostrarToast("Não deu pra enviar a foto nova. Tente de novo.", "erro");

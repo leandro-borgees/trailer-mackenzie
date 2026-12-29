@@ -128,6 +128,7 @@ export function ClientesView({
   const [nome, setNome] = useState("");
   const [celular, setCelular] = useState("");
   const [email, setEmail] = useState("");
+  const [endereco, setEndereco] = useState("");
   const [observacoes, setObservacoes] = useState("");
   const [filtrosAbertos, setFiltrosAbertos] = useState(false);
 
@@ -193,6 +194,7 @@ export function ClientesView({
     setNome(m?.nome ?? "");
     setCelular(m?.celular ?? "");
     setEmail(m?.email ?? "");
+    setEndereco(m?.endereco ?? "");
     setObservacoes(m?.observacoes ?? "");
     setErroForm(null);
     setCadastrando(true);
@@ -211,7 +213,7 @@ export function ClientesView({
     if (repetido && !window.confirm(`Já existe o cliente "${repetido.nome}" com esse nome ou celular. Salvar mesmo assim?`)) return;
     setSalvando(true);
     try {
-      const dados = { nome, celular, email, observacoes };
+      const dados = { nome, celular, email, endereco, observacoes };
       if (editandoId) {
         const salvo = await atualizarClienteManualSupabase(editandoId, dados);
         setManuais((atual) => atual.map((x) => (x.id === salvo.id ? salvo : x)));
@@ -424,6 +426,12 @@ export function ClientesView({
               {selecionado.tipo === "manual" ? (
                 <>
                   <Metric label="Cadastrado em" value={dataBR(selecionado.manual.criado_em)} />
+                  {selecionado.manual.endereco && (
+                    <div>
+                      <p className="text-admin-muted-foreground">Endereço</p>
+                      <p className="mt-1 whitespace-pre-wrap break-words font-semibold">{selecionado.manual.endereco}</p>
+                    </div>
+                  )}
                   <div>
                     <p className="text-admin-muted-foreground">Observações</p>
                     <p className="mt-1 whitespace-pre-wrap break-words font-semibold">{selecionado.manual.observacoes ?? "-"}</p>
@@ -506,6 +514,12 @@ export function ClientesView({
                 </label>
                 <Input id="cli-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="opcional" />
               </div>
+            </div>
+            <div>
+              <label htmlFor="cli-endereco" className="mb-1.5 block text-xs font-bold text-admin-muted-foreground">
+                Endereço
+              </label>
+              <Input id="cli-endereco" value={endereco} onChange={(e) => setEndereco(e.target.value)} placeholder="Rua, número, bairro — opcional" />
             </div>
             <div>
               <label htmlFor="cli-obs" className="mb-1.5 block text-xs font-bold text-admin-muted-foreground">

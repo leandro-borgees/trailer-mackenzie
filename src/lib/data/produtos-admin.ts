@@ -2,6 +2,7 @@
 
 import type { Produto, ProdutoGrupo, ProdutoTamanho } from "@/lib/types";
 import { limparRascunho, type GrupoRascunho } from "@/lib/complementos";
+import { numeroDigitado } from "@/lib/numero";
 
 const BUCKET_IMAGENS = "produtos-imagens";
 
@@ -194,7 +195,7 @@ export async function salvarComplementosSupabase(lojaId: string, produtoId: stri
     for (const [i, o] of g.opcoes.entries()) {
       // `imagem_url` só entra quando há foto nova: sem foto a gravação fica como antes
       const foto = o.imagemArquivo ? { imagem_url: await uploadImagemProdutoSupabase(lojaId, o.imagemArquivo) } : {};
-      const camposOpcao = { nome: o.nome, preco: Number(o.preco), disponivel: o.disponivel, ordem: i, ...foto };
+      const camposOpcao = { nome: o.nome, preco: numeroDigitado(o.preco), disponivel: o.disponivel, ordem: i, ...foto };
       const { error } = o.id
         ? await supabase.from("produto_opcoes").update(camposOpcao).eq("id", o.id)
         : await supabase.from("produto_opcoes").insert({ ...camposOpcao, grupo_id: grupoId });

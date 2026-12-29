@@ -27,6 +27,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from "@/components/ui/shadcn/input";
 import { Switch } from "@/components/ui/shadcn/switch";
 import { formatMoney } from "@/lib/format";
+import { numeroDigitado } from "@/lib/numero";
 import { cn } from "@/lib/cn";
 import type { Produto } from "@/lib/types";
 import { paraRascunho, validarGrupos, type GrupoRascunho } from "@/lib/complementos";
@@ -43,6 +44,8 @@ export interface NovoProdutoInput {
   preco: number;
   descricao: string;
   imagemArquivo: File | null;
+  /** foto por link em vez de upload; ignorado se imagemArquivo também vier preenchido */
+  imagemUrl?: string | null;
   tamanhos: { nome: string; preco: number }[];
   /** push "Novidade no cardápio" pros clientes; desligado por padrão */
   avisarClientes: boolean;
@@ -59,6 +62,8 @@ export interface EdicaoProdutoInput {
   // só produtos com tamanhos: nome/preço de cada um (sem `id` = tamanho novo)
   tamanhos?: { id?: string; nome: string; preco: number }[];
   imagemArquivo: File | null;
+  /** foto por link em vez de upload; ignorado se imagemArquivo também vier preenchido */
+  imagemUrl?: string | null;
   // presente só quando o editor de complementos está disponível
   grupos?: GrupoRascunho[];
 }
@@ -112,10 +117,13 @@ function Rotulo({ children }: { children: string }) {
 
 /** Aba "Básico": mesma no cadastro e na edição. */
 function CamposBasicos({
-  foto, onFoto, nome, onNome, categoria, onCategoria, categoriasSugeridas, descricao, onDescricao, inputRef, preco,
+  foto, onFoto, urlFoto, onUrlFoto, nome, onNome, categoria, onCategoria, categoriasSugeridas, descricao, onDescricao, inputRef, preco,
 }: {
   foto: string | null;
   onFoto: (f: File | null) => void;
+  /** link externo da foto, alternativa ao upload (ex.: foto que já está noutro sistema) */
+  urlFoto?: string;
+  onUrlFoto?: (v: string) => void;
   nome: string;
   onNome: (v: string) => void;
   categoria: string;
@@ -142,6 +150,12 @@ function CamposBasicos({
         </span>
         <input ref={inputRef} type="file" accept="image/*" className="sr-only" onChange={(e) => onFoto(e.target.files?.[0] ?? null)} />
       </label>
+      {onUrlFoto && (
+        <div>
+          <label htmlFor={`${id}-foto-url`} className={rotuloCampo}>Ou cole o link da foto (opcional)</label>
+          <Input id={`${id}-foto-url`} type="url" value={urlFoto ?? ""} onChange={(e) => onUrlFoto(e.target.value)} placeholder="https://..." />
+        </div>
+      )}
       <div>
         <label htmlFor={`${id}-nome`} className={rotuloCampo}>Nome do produto</label>
         <Input id={`${id}-nome`} value={nome} onChange={(e) => onNome(e.target.value)} placeholder="Ex: Burger Vegano" />
@@ -223,7 +237,7 @@ function LinhaTamanho({ nome, preco, onNome, onPreco, onRemover }: { nome: strin
   return (
     <div className="flex items-center gap-2">
       <Input aria-label="Nome do tamanho" value={nome} onChange={(e) => onNome(e.target.value)} placeholder="Nome (P, M, G...)" className="w-28 flex-none" />
-      <Input aria-label="Preço do tamanho" type="number" step="0.01" value={preco} onChange={(e) => onPreco(e.target.value)} placeholder="Preço (R$)" className="min-w-0 flex-1" />
+      <Input aria-label="Preço do tamanho" type="text" inputMode="decimal" value={preco} onChange={(e) => onPreco(e.target.value)} placeholder="Preço (R$)" className="min-w-0 flex-1" />
       {onRemover ? (
         <Button type="button" variant="ghost" size="icon" aria-label="Remover tamanho" className="size-11 flex-none text-admin-destructive" onClick={onRemover}>
           <Trash2 className="size-4" />
@@ -284,6 +298,7 @@ export function AdminCardapioView({
   const [preco, setPreco] = useState("");
   const [descricao, setDescricao] = useState("");
   const [imagemArquivo, setImagemArquivo] = useState<File | null>(null);
+  const [imagemUrl, setImagemUrl] = useState("");
   const [temTamanhos, setTemTamanhos] = useState(false);
   const [tamanhos, setTamanhos] = useState<TamanhoRascunho[]>([
     { nome: "P", preco: "" },
@@ -297,6 +312,7 @@ export function AdminCardapioView({
   const [editCategoria, setEditCategoria] = useState("");
   const [editDescricao, setEditDescricao] = useState("");
   const [editImagem, setEditImagem] = useState<File | null>(null);
+  const [editImagemUrlLink, setEditImagemUrlLink] = useState("");
   const [aba, setAba] = useState<AbaEditor>("basico");
   const [abaNovo, setAbaNovo] = useState<"basico" | "preco">("basico");
   const [subEstoque, setSubEstoque] = useState<"Unidades prontas" | "Ficha técnica">("Unidades prontas");
@@ -350,7 +366,7 @@ export function AdminCardapioView({
     }
   }
 
-  const preview = useMemo(() => (imagemArquivo ? URL.createObjectURL(imagemArquivo) : null), [imagemArquivo]);
+  const preview = useMemo(() => (imagemArquivo ? URL.createObjectURL(imagemArquivo) : imagemUrl.trim() || null), [imagemArquivo, imagemUrl]);
   useEffect(() => {
     return () => {
       if (preview) URL.revokeObjectURL(preview);
@@ -364,7 +380,7 @@ export function AdminCardapioView({
   }, [editImagemUrl]);
 
   const tamanhosValidos = tamanhos
-    .map((t) => ({ nome: t.nome.trim(), preco: Number(t.preco) }))
+    .map((t) => ({ nome: t.nome.trim(), preco: numeroDigitado(t.preco) }))
     .filter((t) => t.nome && t.preco > 0);
 
   function atualizarTamanho(indice: number, campo: keyof TamanhoRascunho, valor: string) {
@@ -396,6 +412,7 @@ export function AdminCardapioView({
     setEditCategoria(p.categoria ?? categorias[0]);
     setEditDescricao(p.descricao ?? "");
     setEditImagem(null);
+    setEditImagemUrlLink("");
     setEditGrupos(paraRascunho(p.grupos ?? []));
     setErroComplementos(null);
     setErroTamanhos(null);
@@ -405,7 +422,7 @@ export function AdminCardapioView({
   function salvarEdicao() {
     if (!editando) return;
     const nomeLimpo = editNome.trim();
-    const precoNum = Number(editPreco);
+    const precoNum = numeroDigitado(editPreco);
     const semTamanhos = editando.tamanhos.length === 0;
     const problemaDados = !nomeLimpo ? "Informe o nome do produto." : semTamanhos && !(precoNum > 0) ? "O preço precisa ser maior que zero." : null;
     setErroEdicao(problemaDados);
@@ -413,7 +430,7 @@ export function AdminCardapioView({
       setAba("basico");
       return;
     }
-    const tamanhosEditados = editTamanhos.map((t) => ({ ...(t.id ? { id: t.id } : {}), nome: t.nome.trim(), preco: Number(t.preco) }));
+    const tamanhosEditados = editTamanhos.map((t) => ({ ...(t.id ? { id: t.id } : {}), nome: t.nome.trim(), preco: numeroDigitado(t.preco) }));
     if (!semTamanhos && nomeRepetido(tamanhosEditados.map((t) => t.nome))) {
       setErroComplementos(null);
       setErroTamanhos("Há dois tamanhos com o mesmo nome.");
@@ -442,6 +459,7 @@ export function AdminCardapioView({
       descricao: editDescricao,
       ...(semTamanhos ? { preco: precoNum } : { tamanhos: tamanhosEditados }),
       imagemArquivo: editImagem,
+      imagemUrl: editImagemUrlLink.trim() || null,
       ...(comComplementos ? { grupos: editGrupos } : {}),
     });
     setEditando(null);
@@ -494,7 +512,7 @@ export function AdminCardapioView({
     e.preventDefault();
     // os "P"/"G" sugeridos sem preço são ignorados; preço errado ou tamanho com nome próprio sem preço, não
     const tamanhoRuim = tamanhos.some((t) =>
-      t.preco.trim() ? !t.nome.trim() || !(Number(t.preco) > 0) : !["", "P", "G"].includes(t.nome.trim()),
+      t.preco.trim() ? !t.nome.trim() || !(numeroDigitado(t.preco) > 0) : !["", "P", "G"].includes(t.nome.trim()),
     );
     const problemaDados = !nome.trim()
       ? "Informe o nome do produto."
@@ -504,7 +522,7 @@ export function AdminCardapioView({
           : nomeRepetido(tamanhosValidos.map((t) => t.nome))
             ? "Há dois tamanhos com o mesmo nome."
             : null
-        : !(Number(preco) > 0)
+        : !(numeroDigitado(preco) > 0)
           ? "O preço precisa ser maior que zero."
           : null;
     setErroCadastro(problemaDados);
@@ -527,9 +545,10 @@ export function AdminCardapioView({
     const erro = await onAdicionar({
       nome: nome.trim(),
       categoria,
-      preco: Number(preco) || 0,
+      preco: numeroDigitado(preco),
       descricao,
       imagemArquivo,
+      imagemUrl: imagemUrl.trim() || null,
       tamanhos: temTamanhos ? tamanhosValidos : [],
       avisarClientes,
       ...(comComplementos ? { grupos: novosGrupos } : {}),
@@ -544,6 +563,7 @@ export function AdminCardapioView({
     setPreco("");
     setDescricao("");
     setImagemArquivo(null);
+    setImagemUrl("");
     setTemTamanhos(false);
     setTamanhos([{ nome: "P", preco: "" }, { nome: "G", preco: "" }]);
     if (inputArquivoRef.current) inputArquivoRef.current.value = "";
@@ -569,6 +589,11 @@ export function AdminCardapioView({
     contagemCategorias.set(c, (contagemCategorias.get(c) ?? 0) + 1);
   }
   const atual = editando ? (produtos.find((p) => p.id === editando.id) ?? editando) : null;
+  // pra "copiar grupo de outro produto": só quem já tem complemento cadastrado, nunca o próprio produto em edição.
+  const produtosComComplementos = useMemo(
+    () => produtos.filter((p) => p.id !== editando?.id && (p.grupos?.length ?? 0) > 0).map((p) => ({ id: p.id, nome: p.nome, grupos: paraRascunho(p.grupos ?? []) })),
+    [produtos, editando?.id],
+  );
   const usaFicha = !!editando && !!insumos?.produtos.some((p) => p.id === editando.id && p.modo === "ficha");
 
   const temStatus = visiveis.some(
@@ -858,13 +883,32 @@ export function AdminCardapioView({
                     </div>
                   </div>
                 )}
-                <CamposBasicos foto={preview} onFoto={setImagemArquivo} nome={nome} onNome={setNome} categoria={categoria} onCategoria={setCategoria} categoriasSugeridas={todasCategorias} descricao={descricao} onDescricao={setDescricao} inputRef={inputArquivoRef} />
+                <CamposBasicos
+                  foto={preview}
+                  onFoto={(f) => {
+                    setImagemArquivo(f);
+                    if (f) setImagemUrl("");
+                  }}
+                  urlFoto={imagemUrl}
+                  onUrlFoto={(v) => {
+                    setImagemUrl(v);
+                    if (v.trim()) setImagemArquivo(null);
+                  }}
+                  nome={nome}
+                  onNome={setNome}
+                  categoria={categoria}
+                  onCategoria={setCategoria}
+                  categoriasSugeridas={todasCategorias}
+                  descricao={descricao}
+                  onDescricao={setDescricao}
+                  inputRef={inputArquivoRef}
+                />
               </div>
               <div className={cn("space-y-4", abaNovo !== "preco" && "hidden")}>
                 {!temTamanhos && (
                   <div>
                     <label htmlFor="preco" className={rotuloCampo}>Preço (R$)</label>
-                    <Input id="preco" type="number" step="0.01" value={preco} onChange={(e) => setPreco(e.target.value)} placeholder="24.90" />
+                    <Input id="preco" type="text" inputMode="decimal" value={preco} onChange={(e) => setPreco(e.target.value)} placeholder="24,90" />
                   </div>
                 )}
                 <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-lg bg-admin-muted px-3 py-2.5">
@@ -891,6 +935,7 @@ export function AdminCardapioView({
                         setNovosGrupos(g);
                         setErroNovosComplementos(null);
                       }}
+                      outrosProdutos={produtosComComplementos}
                     />
                     <Erro>{erroNovosComplementos}</Erro>
                   </div>
@@ -947,11 +992,22 @@ export function AdminCardapioView({
             <div className={CORPO}>
               {aba === "basico" && (
                 <div className="space-y-6">
-                  <CamposBasicos foto={editImagemUrl ?? editando.imagem_url ?? null} onFoto={setEditImagem} nome={editNome} onNome={setEditNome} categoria={editCategoria} onCategoria={setEditCategoria} categoriasSugeridas={todasCategorias} descricao={editDescricao} onDescricao={setEditDescricao}
+                  <CamposBasicos
+                    foto={editImagemUrl ?? (editImagemUrlLink.trim() || editando.imagem_url) ?? null}
+                    onFoto={(f) => {
+                      setEditImagem(f);
+                      if (f) setEditImagemUrlLink("");
+                    }}
+                    urlFoto={editImagemUrlLink}
+                    onUrlFoto={(v) => {
+                      setEditImagemUrlLink(v);
+                      if (v.trim()) setEditImagem(null);
+                    }}
+                    nome={editNome} onNome={setEditNome} categoria={editCategoria} onCategoria={setEditCategoria} categoriasSugeridas={todasCategorias} descricao={editDescricao} onDescricao={setEditDescricao}
                     preco={editando.tamanhos.length === 0 ? (
                       <div>
                         <label htmlFor="edit-preco" className={rotuloCampo}>Preço (R$)</label>
-                        <Input id="edit-preco" type="number" step="0.01" value={editPreco} onChange={(e) => setEditPreco(e.target.value)} />
+                        <Input id="edit-preco" type="text" inputMode="decimal" value={editPreco} onChange={(e) => setEditPreco(e.target.value)} />
                       </div>
                     ) : undefined}
                   />
@@ -960,7 +1016,7 @@ export function AdminCardapioView({
                     <CustoMargem
                       dados={insumos}
                       produtoId={atual.id}
-                      preco={editando.tamanhos.length === 0 ? Number(editPreco) : null}
+                      preco={editando.tamanhos.length === 0 ? numeroDigitado(editPreco) : null}
                       emOferta={emPromocao(editando)}
                       onVerFicha={() => {
                         setAba("estoque");
@@ -1027,6 +1083,7 @@ export function AdminCardapioView({
                           setEditGrupos(g);
                           setErroComplementos(null);
                         }}
+                        outrosProdutos={produtosComComplementos}
                       />
                       <Erro>{erroComplementos}</Erro>
                     </div>

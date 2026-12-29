@@ -1,5 +1,12 @@
 import type { ProdutoGrupo } from "@/lib/types";
 
+// Aceita vírgula ou ponto como decimal (digitação à brasileira), mas sem o perdão de
+// numeroDigitado (que vira 0 pra texto inválido): aqui um preço digitado errado precisa
+// continuar acusando erro, não virar silenciosamente grátis.
+function precoDigitado(texto: string): number {
+  return Number(texto.trim().replace(",", "."));
+}
+
 // Rascunho de complementos no editor do admin: números ficam como texto pra
 // digitação livre nos inputs; `id` presente = já existe no banco.
 
@@ -61,7 +68,7 @@ export function validarGrupos(grupos: GrupoRascunho[]): string | null {
     const opcoes = g.opcoes.filter((o) => o.nome.trim());
     if (opcoes.length === 0) return `"${nome}": adicione pelo menos uma opção.`;
     for (const o of opcoes) {
-      const preco = Number(o.preco);
+      const preco = precoDigitado(o.preco);
       if (o.preco.trim() === "" || !Number.isFinite(preco) || preco < 0) return `"${nome}" / "${o.nome.trim()}": preço inválido.`;
     }
     // grupo obrigatório precisa de opções disponíveis pra ser possível de cumprir

@@ -3,6 +3,7 @@
 import { usePassoNaUrl } from "@/components/admin/usePassoNaUrl";
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
+import Link from "next/link";
 import { Resultados } from "./Resultados";
 import { SimularOferta, type InicialSimulacao, type ProdutoSimulavel } from "./SimularOferta";
 import { carregarMargem, type CustoCadastrado, type Rascunho } from "@/lib/data/promocoes-margem-client";
@@ -231,7 +232,15 @@ export function PromocoesView({
       <div className="space-y-4">
         <PageHeader
           title="Promoções"
-         
+          description={
+            <>
+              Desconto por produto ou categoria. Cupom com código (R$ fixo, frete grátis ou brinde) fica em{" "}
+              <Link href={`/l/${lojaSlug}/gestao/marketing/fidelidade`} className="font-semibold underline underline-offset-2">
+                Marketing &gt; Fidelidade
+              </Link>
+              .
+            </>
+          }
           action={
             aba === "lista" && (
               <Button variant="aceitar" className="h-11 rounded-full px-5" onClick={abrirNova}>

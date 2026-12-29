@@ -4,7 +4,7 @@ import type { ClienteManual } from "./clientes-manuais";
 
 export async function inserirClienteManualSupabase(
   lojaId: string,
-  input: { nome: string; celular: string; email: string; observacoes: string },
+  input: { nome: string; celular: string; email: string; endereco: string; observacoes: string },
 ): Promise<ClienteManual> {
   const { createClient } = await import("@/lib/supabase/client");
   const supabase = createClient();
@@ -16,9 +16,10 @@ export async function inserirClienteManualSupabase(
       nome: input.nome.trim(),
       celular: input.celular.trim() || null,
       email: input.email.trim() || null,
+      endereco: input.endereco.trim() || null,
       observacoes: input.observacoes.trim() || null,
     })
-    .select("id, nome, celular, email, observacoes, criado_em")
+    .select("id, nome, celular, email, endereco, observacoes, criado_em")
     .single();
   if (error) throw error;
   return data;
@@ -26,7 +27,7 @@ export async function inserirClienteManualSupabase(
 
 export async function atualizarClienteManualSupabase(
   id: string,
-  input: { nome: string; celular: string; email: string; observacoes: string },
+  input: { nome: string; celular: string; email: string; endereco: string; observacoes: string },
 ): Promise<ClienteManual> {
   const { createClient } = await import("@/lib/supabase/client");
   const supabase = createClient();
@@ -37,10 +38,11 @@ export async function atualizarClienteManualSupabase(
       nome: input.nome.trim(),
       celular: input.celular.trim() || null,
       email: input.email.trim() || null,
+      endereco: input.endereco.trim() || null,
       observacoes: input.observacoes.trim() || null,
     })
     .eq("id", id)
-    .select("id, nome, celular, email, observacoes, criado_em")
+    .select("id, nome, celular, email, endereco, observacoes, criado_em")
     .single();
   if (error) throw error;
   return data;
