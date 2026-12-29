@@ -36,7 +36,7 @@ import { CampoCupom } from "./CampoCupom";
 import { Folha } from "@/components/app/Folha";
 import { DadosConvidado, type Convidado } from "./DadosConvidado";
 import { IconePagamento } from "@/components/cliente/IconePagamento";
-import { ehFormaNaEntrega, FORMAS_NA_ENTREGA, type ConfigNaEntrega, type FormaNaEntrega } from "@/lib/pagamento/na-entrega";
+import { ehFormaNaEntrega, FORMAS_NA_ENTREGA, totalComDescontoNaEntrega, type ConfigNaEntrega, type FormaNaEntrega } from "@/lib/pagamento/na-entrega";
 import { aceitaPedidoSemConta } from "@/lib/auth/convidado";
 
 // ação principal no padrão v2 (degradê, cantos de 11px); os botões compartilhados do cliente seguem intactos
@@ -542,7 +542,8 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
   const formaNaEntrega = ehFormaNaEntrega(metodo) ? metodo : null;
   const quando = selecao.modo === "entrega" ? "na entrega" : "na retirada";
   const troco = trocoPara.trim() ? Number(trocoPara.replace(",", ".")) : null;
-  const trocoInvalido = formaNaEntrega === "dinheiro" && troco !== null && !(troco >= totalFinal);
+  const totalComDesconto = totalComDescontoNaEntrega(totalFinal, formaNaEntrega, naEntrega.descontos);
+  const trocoInvalido = formaNaEntrega === "dinheiro" && troco !== null && !(troco >= totalComDesconto);
   const acimaDoMaximo = naEntrega.valorMax !== null && totalFinal > naEntrega.valorMax;
 
   async function pedirNaEntrega() {
@@ -812,6 +813,9 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
                               <IconePagamento forma={o.id} />
                               <span className="min-w-0">
                                 <span className="block text-[0.95rem] font-extrabold">{o.titulo}</span>
+                                {ehFormaNaEntrega(o.id) && !!naEntrega.descontos[o.id] && (
+                                  <span className="block text-[0.78rem] font-bold text-sit-pronto">{naEntrega.descontos[o.id]}% de desconto</span>
+                                )}
                               </span>
                             </button>
                           ))}
@@ -836,6 +840,9 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
                       </label>
                     )}
                     {trocoInvalido && <p className="mb-2 text-[0.82rem] font-bold text-sit-erro">O valor precisa ser maior que o total.</p>}
+                    {totalComDesconto < totalFinal && (
+                      <p className="mb-2 text-[0.85rem] font-extrabold text-sit-pronto">Você paga {formatMoney(totalComDesconto)} (em vez de {formatMoney(totalFinal)}).</p>
+                    )}
                     <p className="text-[0.82rem] text-ink-soft">
                       {acimaDoMaximo
                         ? `Pagamento ${quando} só até ${formatMoney(naEntrega.valorMax!)}. Pague agora pelo TeiFood.`
@@ -890,7 +897,7 @@ export function PagamentoClient({ lojaId, lojaSlug, mercadoPagoPublicKey, entreg
               {totais}
               {(resumo || metodo !== "cartao") && (
                 <div className="fixed inset-x-3 bottom-[calc(12px+env(safe-area-inset-bottom))] z-20 flex items-center gap-3 rounded-full border border-line bg-card p-2 pl-5 text-dark shadow-lg lg:static">
-                  <span className="flex-none text-[1.05rem] font-extrabold tabular-nums">{formatMoney(totalFinal)}</span>
+                  <span className="flex-none text-[1.05rem] font-extrabold tabular-nums">{formatMoney(!resumo && formaNaEntrega ? totalComDesconto : totalFinal)}</span>
                   {resumo ? (
                     <button
                       type="button"

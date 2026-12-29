@@ -15,6 +15,8 @@ export function PagarNaEntregaPanel({ lojaId }: { lojaId: string }) {
   const [formas, setFormas] = useState<FormaNaEntrega[]>([]);
   const [aceite, setAceite] = useState(true);
   const [maximo, setMaximo] = useState("");
+  // texto livre por forma (vazio = sem desconto); só grava percentual > 0
+  const [descontos, setDescontos] = useState<Partial<Record<FormaNaEntrega, string>>>({});
   const [carga, setCarga] = useState<"lendo" | "ok" | "indisponivel">(modoDemo ? "ok" : "lendo");
   const [salvando, setSalvando] = useState(false);
   const [msg, setMsg] = useState<{ erro: boolean; texto: string } | null>(null);
@@ -23,7 +25,7 @@ export function PagarNaEntregaPanel({ lojaId }: { lojaId: string }) {
     if (modoDemo) return;
     createClient()
       .from("loja_config")
-      .select("na_entrega_formas, na_entrega_aceite, na_entrega_valor_max")
+      .select("na_entrega_formas, na_entrega_aceite, na_entrega_valor_max, na_entrega_descontos")
       .eq("loja_id", lojaId)
       .maybeSingle()
       .then(({ data, error }) => {
@@ -31,6 +33,14 @@ export function PagarNaEntregaPanel({ lojaId }: { lojaId: string }) {
         setFormas(((data?.na_entrega_formas ?? []) as unknown[]).filter(ehFormaNaEntrega));
         setAceite(data?.na_entrega_aceite ?? true);
         setMaximo(data?.na_entrega_valor_max != null ? String(data.na_entrega_valor_max).replace(".", ",") : "");
+        const brutos = data?.na_entrega_descontos;
+        const iniciais: Partial<Record<FormaNaEntrega, string>> = {};
+        if (brutos && typeof brutos === "object") {
+          for (const [forma, pct] of Object.entries(brutos as Record<string, unknown>)) {
+            if (ehFormaNaEntrega(forma) && typeof pct === "number") iniciais[forma] = String(pct).replace(".", ",");
+          }
+        }
+        setDescontos(iniciais);
         setCarga("ok");
       });
   }, [lojaId]);
@@ -38,11 +48,19 @@ export function PagarNaEntregaPanel({ lojaId }: { lojaId: string }) {
   async function salvar() {
     const valor = maximo.trim() ? Number(maximo.replace(",", ".")) : null;
     if (valor !== null && !(valor > 0)) return setMsg({ erro: true, texto: "O valor máximo precisa ser um número maior que zero." });
+    const descontosGravar: Partial<Record<FormaNaEntrega, number>> = {};
+    for (const f of formas) {
+      const texto = descontos[f]?.trim();
+      if (!texto) continue;
+      const pct = Number(texto.replace(",", "."));
+      if (!Number.isFinite(pct) || pct <= 0 || pct > 100) return setMsg({ erro: true, texto: `O desconto de ${f} precisa ser entre 0 e 100%.` });
+      descontosGravar[f] = pct;
+    }
     setSalvando(true);
     setMsg(null);
     const { error } = modoDemo
       ? { error: null }
-      : await createClient().from("loja_config").update({ na_entrega_formas: formas, na_entrega_aceite: aceite, na_entrega_valor_max: valor }).eq("loja_id", lojaId);
+      : await createClient().from("loja_config").update({ na_entrega_formas: formas, na_entrega_aceite: aceite, na_entrega_valor_max: valor, na_entrega_descontos: descontosGravar }).eq("loja_id", lojaId);
     setSalvando(false);
     setMsg(error ? { erro: true, texto: "Não deu pra salvar agora. Tente de novo." } : { erro: false, texto: "Salvo." });
   }
@@ -58,18 +76,33 @@ export function PagarNaEntregaPanel({ lojaId }: { lojaId: string }) {
             <p className="text-sm text-admin-muted-foreground">
               Marque o que a sua loja recebe (na sua maquininha ou em dinheiro). Sem nada marcado, o cliente só paga pelo TeiFood.
             </p>
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-2">
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-2">
               {FORMAS_NA_ENTREGA.map((f) => (
-                <label key={f.id} className="flex min-h-14 cursor-pointer items-center gap-2.5 rounded-lg border border-admin-border px-3 py-2">
-                  <input
-                    type="checkbox"
-                    className="size-5 flex-none accent-admin-primary"
-                    checked={formas.includes(f.id)}
-                    onChange={(e) => setFormas((a) => (e.target.checked ? [...a, f.id] : a.filter((x) => x !== f.id)))}
-                  />
-                  <IconePagamento forma={f.id} />
-                  <span className="text-sm font-bold">{f.titulo}</span>
-                </label>
+                <div key={f.id} className="flex min-h-14 items-center gap-2 rounded-lg border border-admin-border px-3 py-2">
+                  <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5">
+                    <input
+                      type="checkbox"
+                      className="size-5 flex-none accent-admin-primary"
+                      checked={formas.includes(f.id)}
+                      onChange={(e) => setFormas((a) => (e.target.checked ? [...a, f.id] : a.filter((x) => x !== f.id)))}
+                    />
+                    <IconePagamento forma={f.id} />
+                    <span className="truncate text-sm font-bold">{f.titulo}</span>
+                  </label>
+                  {formas.includes(f.id) && (
+                    <label className="flex flex-none items-center gap-1" title={`Desconto no total pra quem paga em ${f.titulo} (opcional)`}>
+                      <Input
+                        aria-label={`Desconto para ${f.titulo}`}
+                        value={descontos[f.id] ?? ""}
+                        onChange={(e) => setDescontos((a) => ({ ...a, [f.id]: e.target.value }))}
+                        inputMode="decimal"
+                        placeholder="0"
+                        className="h-9 w-14 px-2 text-right"
+                      />
+                      <span className="text-xs font-bold text-admin-muted-foreground">%</span>
+                    </label>
+                  )}
+                </div>
               ))}
             </div>
             <label className="flex items-start gap-3">
