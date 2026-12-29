@@ -451,6 +451,7 @@ function ProdutoCard({
         {p.desconto_percentual && !(foto && oferta) && (
           <span className="rounded-md bg-mostarda px-1.5 py-0.5 text-xs text-navy">-{Math.round(p.desconto_percentual)}%</span>
         )}
+        {oferta && p.frete_gratis_promocao && <span className="rounded-md bg-mostarda px-1.5 py-0.5 text-xs text-navy">Entrega grátis</span>}
         {!p.disponivel_hoje && <span className="text-[0.75rem] text-red">Indisponível hoje</span>}
       </p>
       {controle && <div className={cn("flex flex-col", !comFotos && "col-span-2 md:col-auto")}>{controle}</div>}

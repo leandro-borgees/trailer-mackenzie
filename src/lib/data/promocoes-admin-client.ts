@@ -2,7 +2,7 @@
 
 import type { EscopoPromocao, PromocaoAdmin } from "./promocoes-admin";
 
-const COLUNAS = "id, nome, percentual, escopo, produto_id, categoria, inicio, fim, ativa, criado_em";
+const COLUNAS = "id, nome, percentual, escopo, produto_id, categoria, inicio, fim, ativa, criado_em, permite_cupom, frete_gratis";
 
 export async function criarPromocaoSupabase(
   lojaId: string,
@@ -14,6 +14,8 @@ export async function criarPromocaoSupabase(
     categoria: string | null;
     inicio: string | null;
     fim: string | null;
+    permiteCupom: boolean;
+    freteGratis: boolean;
   },
 ): Promise<PromocaoAdmin> {
   const { createClient } = await import("@/lib/supabase/client");
@@ -30,6 +32,8 @@ export async function criarPromocaoSupabase(
       categoria: input.escopo === "categoria" ? input.categoria : null,
       inicio: input.inicio,
       fim: input.fim,
+      permite_cupom: input.permiteCupom,
+      frete_gratis: input.freteGratis,
     })
     .select(COLUNAS)
     .single();
@@ -61,6 +65,8 @@ export async function atualizarPromocaoSupabase(
     categoria: string | null;
     inicio: string | null;
     fim: string | null;
+    permiteCupom: boolean;
+    freteGratis: boolean;
   },
 ): Promise<PromocaoAdmin> {
   const { createClient } = await import("@/lib/supabase/client");
@@ -76,6 +82,8 @@ export async function atualizarPromocaoSupabase(
       categoria: input.escopo === "categoria" ? input.categoria : null,
       inicio: input.inicio,
       fim: input.fim,
+      permite_cupom: input.permiteCupom,
+      frete_gratis: input.freteGratis,
     })
     .eq("id", id)
     .select(COLUNAS)

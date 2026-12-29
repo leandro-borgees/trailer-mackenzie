@@ -278,8 +278,8 @@ export function SimularOferta({
       if (percentual === null) return;
       const comum = { percentual, escopo: "produto" as const, produtoId: produto.id, categoria: null };
       const salva = editavel
-        ? await atualizarPromocaoSupabase(editavel.id, { ...comum, nome: editavel.nome, inicio: editavel.inicio, fim: editavel.fim })
-        : await criarPromocaoSupabase(lojaId, { ...comum, nome: nome.trim(), inicio: paraIso(inicio), fim: paraIso(fim) });
+        ? await atualizarPromocaoSupabase(editavel.id, { ...comum, nome: editavel.nome, inicio: editavel.inicio, fim: editavel.fim, permiteCupom: editavel.permite_cupom, freteGratis: editavel.frete_gratis })
+        : await criarPromocaoSupabase(lojaId, { ...comum, nome: nome.trim(), inicio: paraIso(inicio), fim: paraIso(fim), permiteCupom: true, freteGratis: false });
       onPromocao(salva);
       setOrigem(`p:${salva.id}`);
       setPublicando(false);

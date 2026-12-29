@@ -50,9 +50,9 @@ export const demoEnvios: EnvioCampanha[] = [
 export const demoComPush = ["demo-cliente-1", "demo-cliente-2", "demo-cliente-3"];
 
 export const demoPromocoes: PromocaoAdmin[] = [
-  { id: "pr1", nome: "Semana do burger", percentual: 15, escopo: "categoria", produto_id: null, categoria: "Lanches", inicio: ha(3), fim: ha(-4), ativa: true, criado_em: ha(3) },
-  { id: "pr2", nome: "Brownie pela metade", percentual: 50, escopo: "produto", produto_id: "brownie", categoria: null, inicio: null, fim: null, ativa: false, criado_em: ha(20) },
-  { id: "pr3", nome: "Verão passado", percentual: 10, escopo: "categoria", produto_id: null, categoria: "Bebidas", inicio: ha(60), fim: ha(30), ativa: true, criado_em: ha(60) },
+  { id: "pr1", nome: "Semana do burger", percentual: 15, escopo: "categoria", produto_id: null, categoria: "Lanches", inicio: ha(3), fim: ha(-4), ativa: true, criado_em: ha(3), permite_cupom: true, frete_gratis: false },
+  { id: "pr2", nome: "Brownie pela metade", percentual: 50, escopo: "produto", produto_id: "brownie", categoria: null, inicio: null, fim: null, ativa: false, criado_em: ha(20), permite_cupom: false, frete_gratis: false },
+  { id: "pr3", nome: "Verão passado", percentual: 10, escopo: "categoria", produto_id: null, categoria: "Bebidas", inicio: ha(60), fim: ha(30), ativa: true, criado_em: ha(60), permite_cupom: true, frete_gratis: true },
 ];
 
 export function demoTransacoes(): Transacao[] {

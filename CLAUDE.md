@@ -978,6 +978,17 @@ Cliente vê o % no botão da forma e o total com desconto na confirmação e na 
 em `src/lib/pagamento/na-entrega.ts`. Testado em transação revertida na `loja-teste` (Pix 2% e dinheiro com troco). Itens 5 e 7 do mesmo
 relatório (formas de pagamento configuráveis e vale-refeição por marca) JÁ existiam antes deste relatório — não eram bug.
 
+## Flags por promoção: aceita cupom e entrega grátis (29/12/2026) — publicado e migration aplicada em 29/12
+
+Relatório TeiFood x BigDim, item 9. Gestão > Promoções: cada promoção ganhou dois toggles, "Aceita cupom" (`promocoes.permite_cupom`,
+padrão ligado) e "Entrega grátis" (`promocoes.frete_gratis`, padrão desligado). O preço riscado direto no produto já existia (desde a
+Fase 6); isso só acrescenta as duas flags. "Aceita cupom" desligado bloqueia cupom, código e cashback em QUALQUER pedido que tenha um
+item dessa promoção (`_promocao_bloqueia_cupom`, checado em `cupom_aplicar`/`cupom_codigo_aplicar`/`cashback_aplicar`, usa
+`pedido_item_promocoes.promocao_id` pra saber qual promoção valeu em cada item). "Entrega grátis" zera a taxa de entrega direto no
+trigger `_promocao_vincular_item` (não mexe em `_criar_pedido_core`: menor risco). Cliente vê o selo "Entrega grátis" junto do -X% no
+cardápio (`Produto.frete_gratis_promocao`, só exibição; o servidor decide de verdade). Testado em transação revertida na `loja-teste`
+(pedido com entrega saiu com taxa zerada e promoção vinculada; cupom tentado depois voltou `cupom_desconto = 0`, bloqueado).
+
 ## Reordenar categoria, produto e grupo de complementos (29/12/2026) — publicado e migration aplicada em 29/12
 Relatório TeiFood x BigDim (29/12/2026, item 4): botões "mover pra cima/baixo" (sem drag-and-drop, funciona igual no celular) em vez de arrastar.
 Lógica pura em `src/lib/cardapio/ordenar.ts` (testada): `moverNaLista` troca com o vizinho; `ordenarCategorias` aplica a ordem salva e manda categoria nova pro fim; `ordenarProdutosDaCategoria`
