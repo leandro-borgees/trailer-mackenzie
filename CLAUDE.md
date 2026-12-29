@@ -1058,8 +1058,10 @@ continuam abertos pro atendente — pausar/abrir a loja usa `loja_config`, por i
 atendente; pausar/reativar (`ativo`, `disponivel_hoje`) continua liberado, porque não mexe em preço. No app: `papelDaLoja`/
 `bloquearAtendente` (`src/lib/data/perfil.ts`), papel entra no `GestaoProvider` e esconde o grupo Financeiro + "Pagamentos" do
 menu (`nav.ts`); páginas de Finanças/Relatórios/Desempenho/Pagamentos têm guarda no servidor (redireciona pro Início), não só
-o menu escondido. Preço no Cardápio/assistente **não foi desabilitado na UI** ainda (só o banco barra, com erro visível se
-tentar) — ficaria pra uma 2ª passada se o dono notar atendente tentando mudar preço. Equipe: RPCs `loja_equipe`/
+o menu escondido. No Cardápio (`AdminCardapioView.tsx`), além do banco: pro atendente o botão "Cadastrar produto" some (cadastro é bloqueado por
+inteiro), e no diálogo de editar o campo de preço e o preço de cada tamanho ficam desabilitados, com "Adicionar tamanho"
+escondido (adicionar tamanho novo também é um insert, bloqueado). Preço de complemento/opção (`produto_opcoes`) e o assistente
+de IA (que usa a sessão real do lojista, então já esbarra no mesmo gatilho do banco) continuam fora dessa 1ª passada de UI. Equipe: RPCs `loja_equipe`/
 `loja_equipe_mudar_papel`/`loja_equipe_remover` (só dono chama; nunca deixa a loja sem nenhum dono). Testado em transações
 revertidas na `loja-teste` com usuário real (não como `postgres`, que ignora RLS): atendente bloqueado em preço/insert/
 financeiro, dono intacto, ninguém se auto-promove. Migration em 3 passos porque a 1ª tentativa de `revoke ... from anon` não
