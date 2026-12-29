@@ -47,23 +47,21 @@ export function SiteHeader() {
     <header className="mv-navy fixed inset-x-0 top-0 z-40 bg-admin-background px-3 pt-3 pb-2">
       <div className="mx-auto flex h-[60px] max-w-[1120px] items-center justify-between gap-2 rounded-full border border-admin-border bg-admin-card pr-2 pl-4 shadow-site sm:pl-6">
         <Logo />
-        <nav className="hidden items-center lg:flex" aria-label="Seções">
+        <nav className="hidden min-w-0 items-center lg:flex" aria-label="Seções">
           {anchors.map((a) => (
-            <a key={a.href} href={a.href} className="rounded-lg px-2.5 py-3 text-sm font-semibold text-admin-muted-foreground no-underline transition-colors hover:bg-admin-muted hover:text-navy">
+            <a key={a.href} href={a.href} className="shrink-0 rounded-lg px-2.5 py-3 text-sm font-semibold whitespace-nowrap text-admin-muted-foreground no-underline transition-colors hover:bg-admin-muted hover:text-navy">
               {a.label}
             </a>
           ))}
         </nav>
-        <div className="flex items-center gap-1.5 sm:gap-2">
-          <div className="flex h-11 items-center overflow-hidden rounded-full bg-mv-primario text-botao-texto">
-            <Link href="/entrar" className="hidden h-full items-center px-4 text-sm font-semibold no-underline hover:bg-botao-hover sm:flex">
-              Entrar
-            </Link>
-            <Link href="/teifood/criar-conta" className="flex h-full items-center rounded-full px-4 text-sm font-bold no-underline hover:bg-botao-hover sm:px-5">
-              Criar conta
-            </Link>
-          </div>
-          <BotaoWhatsapp onde="topo" className="hidden h-11 text-sm xl:inline-flex" />
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <Link href="/entrar" className="hidden h-11 shrink-0 items-center px-2 text-sm font-bold whitespace-nowrap text-navy no-underline underline-offset-4 hover:underline sm:flex">
+            Entrar
+          </Link>
+          <Button asChild className="h-11 shrink-0 rounded-full px-4 text-sm font-bold whitespace-nowrap sm:px-5">
+            <Link href="/teifood/criar-conta" className="no-underline">Criar conta</Link>
+          </Button>
+          <BotaoWhatsapp onde="topo" className="hidden h-11 shrink-0 text-sm whitespace-nowrap xl:inline-flex" />
           <Button variant="ghost" size="icon" className="size-11 text-navy hover:bg-admin-muted lg:hidden" aria-label={open ? "Fechar menu" : "Abrir menu"} aria-expanded={open} onClick={() => setOpen((v) => !v)}>
             {open ? <X className="size-5" /> : <Menu className="size-5" />}
           </Button>
