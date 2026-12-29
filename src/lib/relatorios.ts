@@ -7,8 +7,13 @@ export interface PedidoRelatorio {
   id: string;
   valor_total: number;
   criado_em: string;
-  origem: "proprio" | "ifood" | "99food" | "keeta" | "balcao";
+  // "importado" = histórico de pedidos trazido de outro sistema (Gestão > Clientes > Importação):
+  // entra em Relatórios/Margem/Resultado/Fichas, mas NUNCA em Caixa nem em Finanças > Resumo por
+  // canal/Conciliação (não houve pagamento de verdade, não dá pra reconciliar com gateway nenhum).
+  origem: "proprio" | "ifood" | "99food" | "keeta" | "balcao" | "importado";
   pagamento_metodo: "pix" | "debito" | "credito" | "dinheiro" | "fiado" | "misto" | import("@/lib/pagamento/na-entrega").FormaNaEntrega | null;
+  /** só em pedido importado: forma de pagamento como veio no CSV (texto livre, fora do enum acima) */
+  metodoLivre?: string | null;
   cliente_id: string | null;
   integracao_id?: string | null;
   tipo_entrega?: string | null;
@@ -90,8 +95,16 @@ export function montarRelatorio(pedidos: PedidoRelatorio[]): Relatorio {
     const o = origens.get(origem) ?? { pedidos: 0, receita: 0 };
     origens.set(origem, { pedidos: o.pedidos + 1, receita: o.receita + p.valor_total });
 
-    // iFood não informa o método por aqui: agrupa à parte em vez de chutar
-    const metodo = p.origem === "ifood" ? "iFood (repasse direto)" : p.pagamento_metodo ? METODOS[p.pagamento_metodo] : "Não informado";
+    // iFood não informa o método por aqui: agrupa à parte em vez de chutar. Importado traz a forma
+    // como texto livre do CSV (ou nenhuma).
+    const metodo =
+      p.origem === "ifood"
+        ? "iFood (repasse direto)"
+        : p.origem === "importado"
+          ? p.metodoLivre?.trim() || "Histórico importado"
+          : p.pagamento_metodo
+            ? METODOS[p.pagamento_metodo]
+            : "Não informado";
     const m = metodos.get(metodo) ?? { pedidos: 0, receita: 0 };
     metodos.set(metodo, { pedidos: m.pedidos + 1, receita: m.receita + p.valor_total });
 

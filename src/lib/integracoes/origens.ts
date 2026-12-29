@@ -7,6 +7,9 @@ const NOMES: Record<string, string> = {
   keeta: "Keeta",
   whatsapp: "WhatsApp",
   balcao: "Balcão",
+  // histórico importado de outro sistema (Gestão > Clientes > Importação): entra nos relatórios
+  // de vendas como uma origem própria, pra nunca se misturar com venda real de um canal de verdade.
+  importado: "Histórico importado",
 };
 
 export function nomeOrigem(origem: string): string {

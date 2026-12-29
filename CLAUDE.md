@@ -887,6 +887,14 @@ historico-importado-client.test.ts`).
 - O histórico importado aparece no perfil do cliente manual, em Gestão > Clientes (não entra nos indicadores/segmentos de
   cliente, que continuam só com pedido real do site/marketplace).
 - Nada testado com arquivo real de outro sistema (só dado sintético, em `tsc`/`eslint`/vitest).
+- **Pedido importado entra em Relatórios/Produtos/Margem/Resultado/Fichas (29/12/2026):** `getPedidosParaRelatorio`
+  (`src/lib/data/relatorios-admin.ts`), fonte única dessas 5 telas, agora também lê `pedidos_importados` dos últimos 90
+  dias e devolve junto, como a origem nova `"importado"` (`src/lib/relatorios.ts`; rótulo "Histórico importado" em
+  `src/lib/integracoes/origens.ts`). Conta em pedidos/faturamento/ticket médio/mais vendidos/por dia/por hora/por origem;
+  a forma de pagamento do CSV aparece como texto livre em "Formas de pagamento" (campo `metodoLivre`, já que não é um
+  gateway de verdade). **Continua FORA do Caixa e de Finanças > Resumo por canal/Conciliação** (`getResumoCanais`,
+  `src/lib/data/conciliacao.ts`): essa tela reconcilia com extrato real de gateway, e pedido importado não tem gateway
+  nem taxa — colocar lá inventaria uma reconciliação que nunca existiu. Teste: `src/lib/relatorios.test.ts`.
 
 ## Redesenho pelos modelos (28/12/2026) — publicado em 28/12
 Telas do painel, cliente e acesso refeitas sobre os 59 modelos do dono, sem mudar banco, API, pagamento ou fluxo de pedido. Novo: `/gestao/avisos` (lista o que `/api/avisos` já devolvia) e `components/ui/PainelAcesso.tsx` (entrar e recuperar senha). Desvios de propósito: barra do cliente só com ícones; sem textos de apoio; sem "marcar como lidos", "12 pedidos, cliente desde" nem interruptor de canal (não há dado); sugestões do assistente só preenchem o campo (algumas mudanças valem na hora). Conferido só em modo demonstração.

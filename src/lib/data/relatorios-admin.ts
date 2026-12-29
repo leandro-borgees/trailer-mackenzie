@@ -21,7 +21,50 @@ interface LinhaPedido {
   pedido_itens: { id: string; opcoes: { nome: string; quantidade?: number }[] | null; produto_id: string | null; tamanho_nome: string | null; nome_produto_no_momento: string; quantidade: number; preco_no_momento: number | string; preco_original: number | string | null }[] | null;
 }
 
-/** Pedidos pagos dos últimos 90 dias (com itens), pro filtro de período ser feito na tela. */
+interface LinhaPedidoImportado {
+  id: string;
+  feito_em: string;
+  valor_total: number | string;
+  forma_pagamento: string | null;
+  pedido_itens_importados: { produto_nome: string; quantidade: number | string; preco_unitario: number | string }[] | null;
+}
+
+// Histórico importado (Gestão > Clientes > Importação, migration 2027-01-30) dentro da mesma
+// janela de 90 dias. Entra em Relatórios/Produtos/Margem/Resultado/Fichas como a origem
+// "importado" — NUNCA em Caixa, e nunca na reconciliação de gateway (getResumoCanais), porque não
+// houve pagamento de verdade: aqui é só dado de outro sistema, trazido pra não perder o histórico.
+async function getHistoricoImportadoParaRelatorio(lojaId: string, inicio: Date): Promise<PedidoRelatorio[]> {
+  const { createClient } = await import("@/lib/supabase/server");
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("pedidos_importados")
+    .select("id, feito_em, valor_total, forma_pagamento, pedido_itens_importados(produto_nome, quantidade, preco_unitario)")
+    .eq("loja_id", lojaId)
+    .gte("feito_em", inicio.toISOString());
+  if (error) {
+    console.error("pedidos_importados (relatório):", error.message);
+    return [];
+  }
+  return ((data ?? []) as unknown as LinhaPedidoImportado[]).map((p) => ({
+    id: p.id,
+    valor_total: Number(p.valor_total),
+    criado_em: p.feito_em,
+    origem: "importado",
+    pagamento_metodo: null,
+    metodoLivre: p.forma_pagamento,
+    cliente_id: null,
+    taxa_entrega: 0,
+    cupom_desconto: 0,
+    itens: (p.pedido_itens_importados ?? []).map((i) => ({
+      nome: i.produto_nome,
+      quantidade: Number(i.quantidade),
+      preco: Number(i.preco_unitario),
+    })),
+  }));
+}
+
+/** Pedidos pagos dos últimos 90 dias (com itens), pro filtro de período ser feito na tela. Inclui
+ * o histórico importado de outro sistema (ver `getHistoricoImportadoParaRelatorio` acima). */
 export async function getPedidosParaRelatorio(lojaId: string): Promise<PedidoRelatorio[]> {
   if (modoDemo) return vazia(lojaId) ? [] : (await import("@/lib/mock/demo/gestao")).demoRelatorio();
   const { createClient } = await import("@/lib/supabase/server");
@@ -47,7 +90,7 @@ export async function getPedidosParaRelatorio(lojaId: string): Promise<PedidoRel
     if (lote.length < PAGINA) break;
   }
 
-  return linhas.map((p) => ({
+  const reais: PedidoRelatorio[] = linhas.map((p) => ({
     id: p.id,
     valor_total: Number(p.valor_total),
     criado_em: p.criado_em,
@@ -70,4 +113,7 @@ export async function getPedidosParaRelatorio(lojaId: string): Promise<PedidoRel
       preco_original: i.preco_original === null ? undefined : Number(i.preco_original),
     })),
   }));
+
+  const importados = await getHistoricoImportadoParaRelatorio(lojaId, inicio);
+  return [...reais, ...importados].sort((a, b) => new Date(b.criado_em).getTime() - new Date(a.criado_em).getTime());
 }
