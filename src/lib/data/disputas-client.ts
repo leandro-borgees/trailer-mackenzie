@@ -1,8 +1,9 @@
 "use client";
 
 import type { Disputa } from "@/lib/types";
+import { resolverItensDaDisputa } from "./disputas-resolver";
 
-const COLUNAS = "id, pedido_id, pedido_origem_id, acao, mensagem, expira_em, acao_timeout, status";
+const COLUNAS = "id, pedido_id, pedido_origem_id, acao, mensagem, expira_em, acao_timeout, status, itens";
 
 export async function buscarDisputasPendentesSupabase(lojaId: string): Promise<Disputa[]> {
   const { createClient } = await import("@/lib/supabase/client");
@@ -14,7 +15,7 @@ export async function buscarDisputasPendentesSupabase(lojaId: string): Promise<D
     .eq("status", "pendente")
     .order("expira_em", { ascending: true });
   if (error) throw error;
-  return (data ?? []) as Disputa[];
+  return resolverItensDaDisputa(supabase, (data ?? []) as Disputa[]);
 }
 
 /** Responde a negociação: o servidor avisa o iFood e só então fecha a disputa aqui. */

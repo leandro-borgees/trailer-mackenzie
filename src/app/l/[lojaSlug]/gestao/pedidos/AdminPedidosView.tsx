@@ -1022,8 +1022,19 @@ export function AdminPedidosView({
             {disputaDoPedido(aberto) && (
               <div className="space-y-3 rounded-lg border border-sit-erro bg-sit-erro-suave p-4">
                 <p className="flex items-center gap-2 text-sm font-extrabold text-sit-erro">
-                  <AlertTriangle className="size-4" /> <ChannelLogo origem={aberto.origem} altura={16} /> O cliente pediu para cancelar este pedido
+                  <AlertTriangle className="size-4" /> <ChannelLogo origem={aberto.origem} altura={16} />
+                  {disputaDoPedido(aberto)!.itens?.length ? "O cliente pediu para cancelar parte deste pedido" : "O cliente pediu para cancelar este pedido"}
                 </p>
+                {!!disputaDoPedido(aberto)!.itens?.length && (
+                  <ul className="list-disc space-y-0.5 pl-5 text-sm">
+                    {disputaDoPedido(aberto)!.itens!.map((item, i) => (
+                      <li key={i}>
+                        {item.quantidade}× {item.nome}
+                        {item.motivo ? ` — ${item.motivo}` : ""}
+                      </li>
+                    ))}
+                  </ul>
+                )}
                 {disputaDoPedido(aberto)!.mensagem && <p className="text-sm">&ldquo;{disputaDoPedido(aberto)!.mensagem}&rdquo;</p>}
                 <p className="text-sm font-semibold">
                   Responda em <Contagem expiraEm={disputaDoPedido(aberto)!.expira_em} />

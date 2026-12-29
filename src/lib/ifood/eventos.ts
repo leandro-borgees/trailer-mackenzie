@@ -309,6 +309,7 @@ async function processarEvento(conta: ContaParaPolling, evento: EventoIfood) {
       p_expira_em: disputa.expira_em,
       p_acao_timeout: disputa.acao_timeout,
       p_alternativas: disputa.alternativas,
+      p_itens: disputa.itens,
     });
     if (error) throw error;
     return;

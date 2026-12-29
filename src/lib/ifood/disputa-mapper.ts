@@ -7,7 +7,9 @@
 type Json = Record<string, unknown>;
 
 const obj = (v: unknown): Json => (v && typeof v === "object" && !Array.isArray(v) ? (v as Json) : {});
+const arr = (v: unknown): Json[] => (Array.isArray(v) ? v.map(obj) : []);
 const txt = (v: unknown): string | null => (typeof v === "string" && v.trim() ? v.trim() : null);
+const num = (v: unknown): number => (typeof v === "number" && Number.isFinite(v) ? v : Number(v) || 0);
 
 /** expiresAt pode vir em ISO ou em epoch (s/ms): devolve ISO ou null. */
 function paraIso(v: unknown): string | null {
@@ -21,6 +23,14 @@ function paraIso(v: unknown): string | null {
   return Number.isNaN(d.getTime()) ? null : d.toISOString();
 }
 
+export interface ItemDisputa {
+  /** id do item (ou da opção) NO PEDIDO: bate com pedido_itens.origem_item_id (item) ou opcoes[].id_externo (complemento) */
+  id: string | null;
+  quantidade: number;
+  motivo: string | null;
+  nivel: "item" | "complemento";
+}
+
 export interface DisputaRegistro {
   disputa_id: string;
   pedido_origem_id: string;
@@ -30,6 +40,22 @@ export interface DisputaRegistro {
   expira_em: string | null;
   acao_timeout: string | null;
   alternativas: unknown[] | null;
+  /** só em cancelamento PARCIAL: quais itens/complementos o cliente quer cancelar (PARTIAL_CANCELLATION) */
+  itens: ItemDisputa[] | null;
+}
+
+/** metadata.metadata.item / metadata.metadata.garnishItems (doc do iFood, Plataforma de negociação):
+ * a chave "metadata" aparece duas vezes, uma vez por fora (dados gerais) e uma vez por dentro (cancelamento parcial). */
+function extrairItens(meta: Json): ItemDisputa[] | null {
+  const interno = obj(meta.metadata);
+  const doNivel = (nivel: ItemDisputa["nivel"]) => (bruto: Json) => ({
+    id: txt(bruto.id) ?? txt(bruto.uniqueId),
+    quantidade: Math.max(1, Math.round(num(bruto.quantity)) || 1),
+    motivo: txt(bruto.reason),
+    nivel,
+  });
+  const itens = [...arr(interno.item).map(doNivel("item")), ...arr(interno.garnishItems).map(doNivel("complemento"))];
+  return itens.length ? itens : null;
 }
 
 export function mapearDisputa(evento: unknown): DisputaRegistro | null {
@@ -48,6 +74,7 @@ export function mapearDisputa(evento: unknown): DisputaRegistro | null {
     expira_em: paraIso(meta.expiresAt),
     acao_timeout: txt(meta.timeoutAction),
     alternativas: Array.isArray(meta.alternatives) ? meta.alternatives : null,
+    itens: extrairItens(meta),
   };
 }
 

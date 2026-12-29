@@ -28,7 +28,26 @@ describe("mapearDisputa", () => {
       expira_em: "2026-09-30T17:00:00.000Z",
       acao_timeout: "ACCEPT_CASE",
       alternativas: [{ id: "a1", type: "REFUND" }],
+      itens: null,
     });
+  });
+
+  it("extrai os itens do cancelamento parcial (metadata.metadata.item/garnishItems)", () => {
+    const parcial = mapearDisputa({
+      ...hsd,
+      metadata: {
+        ...hsd.metadata,
+        action: "PARTIAL_CANCELLATION",
+        metadata: {
+          item: [{ id: "item-1", quantity: 2, reason: "Veio errado" }],
+          garnishItems: [{ id: "opt-1", quantity: 1 }],
+        },
+      },
+    });
+    expect(parcial?.itens).toEqual([
+      { id: "item-1", quantidade: 2, motivo: "Veio errado", nivel: "item" },
+      { id: "opt-1", quantidade: 1, motivo: null, nivel: "complemento" },
+    ]);
   });
 
   it("aceita expiresAt em epoch (segundos ou milissegundos)", () => {

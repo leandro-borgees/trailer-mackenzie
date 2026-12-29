@@ -205,6 +205,8 @@ export interface Disputa {
   expira_em: string | null;
   acao_timeout: string | null;
   status: "pendente" | "aceita" | "recusada" | "expirada" | "encerrada";
+  /** só em cancelamento parcial (PARTIAL_CANCELLATION): nome e quantidade já resolvidos contra o pedido */
+  itens?: { nome: string; quantidade: number; motivo: string | null }[] | null;
 }
 
 export interface PedidoComItens extends Pedido {
