@@ -7,6 +7,10 @@ export interface FaixaEntrega {
   taxa: number;
   /** pedido mínimo (itens, sem a taxa) só desta faixa; ausente = vale o mínimo geral da loja */
   pedido_minimo?: number;
+  /** nome da região/bairro/condomínio desta faixa (ex.: "Condomínio Vale Verde"), só exibição */
+  nome?: string;
+  /** tempo estimado de entrega (minutos) só desta faixa; ausente = vale só o tempo de preparo */
+  tempo_estimado_min?: number;
 }
 
 const arred2 = (n: number) => Math.round(n * 100) / 100;
@@ -15,12 +19,20 @@ const arred2 = (n: number) => Math.round(n * 100) / 100;
 export function normalizarFaixas(bruto: unknown): FaixaEntrega[] {
   if (!Array.isArray(bruto)) return [];
   return bruto
-    .map((f) => ({ ate_km: Number((f as FaixaEntrega)?.ate_km), taxa: Number((f as FaixaEntrega)?.taxa), min: (f as FaixaEntrega)?.pedido_minimo }))
+    .map((f) => ({
+      ate_km: Number((f as FaixaEntrega)?.ate_km),
+      taxa: Number((f as FaixaEntrega)?.taxa),
+      min: (f as FaixaEntrega)?.pedido_minimo,
+      nome: (f as FaixaEntrega)?.nome,
+      tempo: (f as FaixaEntrega)?.tempo_estimado_min,
+    }))
     .filter((f) => Number.isFinite(f.ate_km) && f.ate_km > 0 && Number.isFinite(f.taxa) && f.taxa >= 0)
     .map((f) => ({
       ate_km: arred2(f.ate_km),
       taxa: arred2(f.taxa),
       ...(typeof f.min === "number" && f.min >= 0 && f.min <= 10000 ? { pedido_minimo: arred2(f.min) } : {}),
+      ...(typeof f.nome === "string" && f.nome.trim() ? { nome: f.nome.trim().slice(0, 60) } : {}),
+      ...(typeof f.tempo === "number" && Number.isFinite(f.tempo) && f.tempo > 0 && f.tempo <= 999 ? { tempo_estimado_min: Math.round(f.tempo) } : {}),
     }))
     .sort((a, b) => a.ate_km - b.ate_km);
 }

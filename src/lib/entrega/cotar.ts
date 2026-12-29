@@ -23,6 +23,10 @@ export type ResultadoCotacao =
       aproximado: boolean;
       acrescimo_min: number;
       pedido_minimo: number;
+      /** nome da região da faixa (ex.: "Condomínio Vale Verde"), só exibição; null se a faixa não tem nome */
+      nome_faixa: string | null;
+      /** tempo estimado de entrega (min) próprio da faixa; null = usa só o tempo de preparo + acrescimo_min */
+      tempo_estimado_min: number | null;
     }
   | { ok: false; motivo: "desativada" | "loja_sem_localizacao" | "cep_nao_encontrado" | "fora_da_area"; mensagem: string };
 
@@ -61,5 +65,16 @@ export async function cotarEntrega(cfg: ConfigEntrega, entrada: EnderecoEntrada)
     if (await cepNaoExiste(entrada.cep)) return { ok: false, motivo: "cep_nao_encontrado", mensagem: "CEP não encontrado. Confira os números." };
     return { ok: false, motivo: "fora_da_area", mensagem: `Esse endereço fica a ${km.toFixed(1).replace(".", ",")} km e está fora da área de entrega.` };
   }
-  return { ok: true, distancia_km: km, taxa, endereco, aproximado: endereco.precisao === "cep", acrescimo_min: cfg.entrega_acrescimo_min, pedido_minimo: minimoDaFaixa(faixaPorDistancia(faixas, km), cfg.pedido_minimo_entrega) };
+  const faixa = faixaPorDistancia(faixas, km);
+  return {
+    ok: true,
+    distancia_km: km,
+    taxa,
+    endereco,
+    aproximado: endereco.precisao === "cep",
+    acrescimo_min: cfg.entrega_acrescimo_min,
+    pedido_minimo: minimoDaFaixa(faixa, cfg.pedido_minimo_entrega),
+    nome_faixa: faixa?.nome ?? null,
+    tempo_estimado_min: faixa?.tempo_estimado_min ?? null,
+  };
 }

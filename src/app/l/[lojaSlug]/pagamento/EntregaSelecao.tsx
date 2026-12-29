@@ -31,7 +31,7 @@ export const SELECAO_RETIRADA: SelecaoEntrega = { modo: "retirada", taxa: 0, dis
 type Cotacao =
   | { estado: "vazio" }
   | { estado: "carregando" }
-  | { estado: "ok"; taxa: number; minimo: number; km: number; aproximado: boolean; logradouro: string; bairro: string; cidade: string; uf: string }
+  | { estado: "ok"; taxa: number; minimo: number; km: number; aproximado: boolean; logradouro: string; bairro: string; cidade: string; uf: string; nomeFaixa: string | null; tempoEstimadoMin: number | null }
   | { estado: "erro"; mensagem: string };
 
 interface EnderecoSalvo {
@@ -215,6 +215,8 @@ export function EntregaSelecao({
                 bairro: j.endereco.bairro,
                 cidade: j.endereco.cidade,
                 uf: j.endereco.uf,
+                nomeFaixa: j.nome_faixa ?? null,
+                tempoEstimadoMin: j.tempo_estimado_min ?? null,
               }
             : { estado: "erro", mensagem: j.mensagem ?? j.error ?? "Não foi possível calcular a entrega." };
       } catch {
@@ -355,12 +357,17 @@ export function EntregaSelecao({
               <div className="rounded-mv bg-sit-pronto-suave px-3.5 py-3">
                 <p className="font-extrabold text-dark">
                   Entrega: {cotacao.taxa > 0 ? formatMoney(cotacao.taxa) : "grátis"} · {cotacao.km.toFixed(1).replace(".", ",")} km
+                  {cotacao.nomeFaixa ? ` · ${cotacao.nomeFaixa}` : ""}
                 </p>
                 <p className="text-ink-soft">
                   {cotacao.logradouro}
                   {cotacao.bairro ? `, ${cotacao.bairro}` : ""} · {cotacao.cidade}/{cotacao.uf}
                 </p>
-                {acrescimoMin > 0 && <p className="text-ink-soft">+ cerca de {acrescimoMin} min de entrega</p>}
+                {cotacao.tempoEstimadoMin ? (
+                  <p className="text-ink-soft">+ cerca de {cotacao.tempoEstimadoMin} min de entrega</p>
+                ) : (
+                  acrescimoMin > 0 && <p className="text-ink-soft">+ cerca de {acrescimoMin} min de entrega</p>
+                )}
                 {cotacao.aproximado && (
                   <p className="mt-1 text-[0.8rem] text-ink-soft">Não achamos a rua exata no mapa: o valor é uma estimativa pelo CEP.</p>
                 )}

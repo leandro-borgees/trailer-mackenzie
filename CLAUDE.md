@@ -917,7 +917,10 @@ o cliente quer cancelar (nome + quantidade + motivo), em vez de só "cliente ped
   4. Importação em lote: feito por CSV (`src/lib/csv.ts`, `lerCsv`/`lerCsvComCabecalho`, aceita vírgula ou ponto-e-vírgula) — "Importar CSV" em Clientes (nome/celular/email/endereco/observacoes,
   ignora duplicado pelo nome/celular) e em Cardápio (nome/categoria/preco/descricao; só campos básicos, tamanho/complemento/foto continuam à parte depois; nome repetido é ignorado). Cardápio completo
   (tamanhos, complementos, fotos) e histórico de pedidos/vendas continuam sem importação em lote — não há API do BigDim pra puxar de lá.
-  5 (frete por região/tempo por faixa), 6 (Pix na entrega), 8 (limite de repetição por opção), 9 (performance/rascunho) e 11 (reordenar): ainda NÃO feitos — 6 e 8 mexem em
+  5. Frete por região/tempo por faixa: feito — cada faixa de `loja_config.faixas_entrega` ganhou `nome` (ex.: "Condomínio Vale Verde", só exibição) e `tempo_estimado_min` (opcionais, em
+  `src/lib/entrega/faixas.ts`); Configurações > Entrega tem os dois campos por faixa; a cotação (`cotarEntrega`) devolve `nome_faixa`/`tempo_estimado_min` e o resumo do pedido mostra os dois
+  quando preenchidos (senão continua no "tempo extra" geral da loja). Sem migration (campo dentro do jsonb que já existia).
+  6 (Pix na entrega), 8 (limite de repetição por opção), 9 (performance/rascunho) e 11 (reordenar): ainda NÃO feitos — 6 e 8 mexem em
   pagamento/checkout (`_criar_pedido_core`) e pedem mais cuidado/teste antes de publicar. Nada testado contra o Supabase real.
 - **Correção (29/12, relato real de uso):** editar um produto (nome/preço) às vezes "não salvava" e duplicar às vezes saía cortado (poucos grupos). Causa: cada passo da edição (dados básicos, tamanhos, complementos) grava
   numa chamada separada, sem transação única; quando um passo do meio falhava, o código de volta jogava a TELA inteira pro estado antigo, mesmo que os passos anteriores já tivessem gravado no banco — parecia que nada

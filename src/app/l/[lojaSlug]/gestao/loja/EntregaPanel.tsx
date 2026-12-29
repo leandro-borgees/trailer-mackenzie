@@ -14,6 +14,10 @@ interface FaixaEdicao {
   taxa: string;
   /** pedido mínimo próprio da faixa (publicado em Frete e margem); só é carregado e devolvido */
   minimo?: number;
+  /** nome da região/bairro/condomínio (opcional, só exibição) */
+  nome?: string;
+  /** tempo estimado de entrega (min) só desta faixa (opcional) */
+  tempoMin?: string;
 }
 
 const paraTexto = (n: number) => String(n).replace(".", ",");
@@ -25,7 +29,7 @@ export function EntregaPanel({ lojaId, inicial }: { lojaId: string; inicial: Con
   const [raio, setRaio] = useState(inicial.raioMaxKm != null ? paraTexto(inicial.raioMaxKm) : "");
   const [faixas, setFaixas] = useState<FaixaEdicao[]>(
     inicial.faixas.length > 0
-      ? inicial.faixas.map((f) => ({ ate: paraTexto(f.ate_km), taxa: paraTexto(f.taxa), minimo: f.pedido_minimo }))
+      ? inicial.faixas.map((f) => ({ ate: paraTexto(f.ate_km), taxa: paraTexto(f.taxa), minimo: f.pedido_minimo, nome: f.nome, tempoMin: f.tempo_estimado_min != null ? String(f.tempo_estimado_min) : undefined }))
       : [
           { ate: "2", taxa: "5" },
           { ate: "5", taxa: "9" },
@@ -44,7 +48,13 @@ export function EntregaPanel({ lojaId, inicial }: { lojaId: string; inicial: Con
   const setFaixa = (i: number, parcial: Partial<FaixaEdicao>) => setFaixas((f) => f.map((x, j) => (j === i ? { ...x, ...parcial } : x)));
 
   async function salvar() {
-    const lista = faixas.map((f) => ({ ate_km: paraNumero(f.ate), taxa: paraNumero(f.taxa), ...(f.minimo !== undefined && { pedido_minimo: f.minimo }) }));
+    const lista = faixas.map((f) => ({
+      ate_km: paraNumero(f.ate),
+      taxa: paraNumero(f.taxa),
+      ...(f.minimo !== undefined && { pedido_minimo: f.minimo }),
+      ...(f.nome?.trim() && { nome: f.nome.trim() }),
+      ...(f.tempoMin?.trim() && { tempo_estimado_min: Number(f.tempoMin) }),
+    }));
     const geral = minimo.trim() ? paraNumero(minimo) : 0;
     if (ativa) {
       const erro = validarFaixas(lista);
@@ -134,6 +144,16 @@ export function EntregaPanel({ lojaId, inicial }: { lojaId: string; inicial: Con
                         >
                           <Trash2 className="size-4" />
                         </Button>
+                      </div>
+                      <div className="mt-2 grid grid-cols-2 gap-2">
+                        <label className="block space-y-1">
+                          <span className="text-xs font-semibold text-admin-muted-foreground">Nome da região (opcional)</span>
+                          <Input value={f.nome ?? ""} onChange={(e) => setFaixa(i, { nome: e.target.value })} placeholder="Ex.: Condomínio Vale Verde" aria-label={`Faixa ${i + 1}: nome da região`} />
+                        </label>
+                        <label className="block space-y-1">
+                          <span className="text-xs font-semibold text-admin-muted-foreground">Tempo estimado (min, opcional)</span>
+                          <Input inputMode="numeric" value={f.tempoMin ?? ""} onChange={(e) => setFaixa(i, { tempoMin: e.target.value })} placeholder="Ex.: 55" aria-label={`Faixa ${i + 1}: tempo estimado em minutos`} />
+                        </label>
                       </div>
                       {f.minimo !== undefined && <p className="mt-1 text-xs text-admin-muted-foreground">Mínimo desta faixa: R$ {paraTexto(f.minimo)}</p>}
                     </li>
