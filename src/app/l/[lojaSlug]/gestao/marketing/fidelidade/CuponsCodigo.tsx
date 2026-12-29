@@ -13,16 +13,47 @@ import { textoDoCupom } from "@/lib/fidelidade/calculo";
 const VAZIO = { codigo: "", tipo: "valor", valor: "", minimo: "0", validade: "", total: "", cliente: "1", produto: "", primeira: "", vitrine: "" };
 const campo = "mt-1 h-11 w-full rounded-md border border-admin-input bg-card px-3 tabular-nums";
 
+// AAAA-MM-DD do vencimento, no fuso de Brasília (inverso de "${validade}T23:59:59-03:00").
+function dataSPInput(iso: string): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date(iso));
+}
+
 export function CuponsCodigo({ lojaId, iniciais, produtos }: { lojaId: string; iniciais: CupomCodigo[] | null; produtos: { id: string; nome: string }[] }) {
   const [lista, setLista] = useState(iniciais);
   const [f, setF] = useState(VAZIO);
+  const [editandoId, setEditandoId] = useState<string | null>(null);
   const [aviso, setAviso] = useState("");
   const [salvando, setSalvando] = useState(false);
 
   if (!lista) return <p className="text-sm">Cupons com código indisponíveis por enquanto.</p>;
   const semBanco = !isSupabaseConfigured || modoDemo;
 
-  async function criar(e: React.FormEvent) {
+  // Cupom não tem tela de exclusão (mantém o histórico de uso) — só editar ou desativar. O código
+  // não muda na edição: já pode estar divulgado/impresso, trocar confundiria quem já tem ele.
+  function iniciarEdicao(c: CupomCodigo) {
+    setEditandoId(c.id);
+    setF({
+      codigo: c.codigo,
+      tipo: c.tipo,
+      valor: c.tipo === "frete" || c.tipo === "brinde" ? "" : String(c.valor),
+      minimo: String(c.minimo_produtos),
+      validade: dataSPInput(c.expira_em),
+      total: c.limite_total != null ? String(c.limite_total) : "",
+      cliente: String(c.limite_por_cliente),
+      produto: c.produto_id ?? "",
+      primeira: c.so_primeira_compra ? "1" : "",
+      vitrine: c.no_cardapio ? "1" : "",
+    });
+    setAviso("");
+  }
+
+  function cancelarEdicao() {
+    setEditandoId(null);
+    setF(VAZIO);
+    setAviso("");
+  }
+
+  async function salvar(e: React.FormEvent) {
     e.preventDefault();
     const codigo = f.codigo.trim().toUpperCase();
     const valor = numeroDigitado(f.valor);
@@ -41,8 +72,26 @@ export function CuponsCodigo({ lojaId, iniciais, produtos }: { lojaId: string; i
     if (limiteTotal != null && !(Number.isInteger(limiteTotal) && limiteTotal > 0)) return setAviso("Confira o limite total.");
     if (!(Number.isInteger(porCliente) && porCliente >= 1 && porCliente <= 100)) return setAviso("Usos por cliente: de 1 a 100.");
 
-    const novo = { codigo, tipo: f.tipo as CupomCodigo["tipo"], valor: semValor ? 0 : valor, produto_id: f.tipo === "brinde" ? f.produto : null, so_primeira_compra: !!f.primeira, no_cardapio: !!f.vitrine, minimo_produtos: minimo, expira_em: expira.toISOString(), limite_total: limiteTotal, limite_por_cliente: porCliente, ativo: true };
+    const campos = { tipo: f.tipo as CupomCodigo["tipo"], valor: semValor ? 0 : valor, produto_id: f.tipo === "brinde" ? f.produto : null, so_primeira_compra: !!f.primeira, no_cardapio: !!f.vitrine, minimo_produtos: minimo, expira_em: expira.toISOString(), limite_total: limiteTotal, limite_por_cliente: porCliente };
     setSalvando(true);
+
+    if (editandoId) {
+      if (!semBanco) {
+        const { error } = await createClient().from("cupom_codigos").update(campos).eq("id", editandoId);
+        if (error) {
+          setSalvando(false);
+          return setAviso("Não foi possível salvar. Tente de novo.");
+        }
+      }
+      setSalvando(false);
+      setLista((l) => (l ?? []).map((x) => (x.id === editandoId ? { ...x, ...campos } : x)));
+      setEditandoId(null);
+      setF(VAZIO);
+      setAviso(`Cupom ${codigo} atualizado.`);
+      return;
+    }
+
+    const novo = { codigo, ativo: true, ...campos };
     let id: string = crypto.randomUUID();
     if (!semBanco) {
       const { data, error } = await createClient().from("cupom_codigos").insert({ loja_id: lojaId, ...novo }).select("id").single();
@@ -76,8 +125,9 @@ export function CuponsCodigo({ lojaId, iniciais, produtos }: { lojaId: string; i
   return (
     <section className="max-w-xl space-y-4">
       <h2 className="text-lg font-extrabold">Cupons com código</h2>
-      <form onSubmit={criar} className="grid gap-3 sm:grid-cols-2">
-        {texto("codigo", "Código", { maxLength: 20, autoCapitalize: "characters", placeholder: "BEMVINDO10" })}
+      <form onSubmit={salvar} className="grid gap-3 sm:grid-cols-2">
+        {editandoId && <p className="sm:col-span-2 text-sm font-semibold">Editando o cupom {f.codigo}</p>}
+        {texto("codigo", "Código", { maxLength: 20, autoCapitalize: "characters", placeholder: "BEMVINDO10", disabled: !!editandoId, readOnly: !!editandoId })}
         <label className="text-sm font-medium">
           Tipo de desconto
           <select value={f.tipo} onChange={(e) => setF({ ...f, tipo: e.target.value })} className={campo}>
@@ -111,10 +161,15 @@ export function CuponsCodigo({ lojaId, iniciais, produtos }: { lojaId: string; i
             {rotulo}
           </label>
         ))}
-        <div className="flex items-end">
+        <div className="flex items-end gap-2">
           <Button type="submit" className="min-h-11" disabled={salvando}>
-            {salvando ? "Criando..." : "Criar cupom"}
+            {salvando ? "Salvando..." : editandoId ? "Salvar alterações" : "Criar cupom"}
           </Button>
+          {editandoId && (
+            <Button type="button" variant="outline" className="min-h-11" onClick={cancelarEdicao} disabled={salvando}>
+              Cancelar
+            </Button>
+          )}
         </div>
       </form>
       <p className="text-sm text-muted-foreground">Um cupom por pedido, só no TeiFood. Desconto e brinde não somam com promoção; o brinde precisa estar no carrinho.</p>
@@ -136,9 +191,14 @@ export function CuponsCodigo({ lojaId, iniciais, produtos }: { lojaId: string; i
                 {c.minimo_produtos > 0 ? ` · mínimo ${formatMoney(c.minimo_produtos)}` : ""}
               </p>
             </div>
-            <Button variant="outline" className="min-h-11" onClick={() => alternar(c)}>
-              {c.ativo ? "Desativar" : "Ativar"}
-            </Button>
+            <div className="flex gap-2">
+              <Button variant="outline" className="min-h-11" onClick={() => iniciarEdicao(c)}>
+                Editar
+              </Button>
+              <Button variant="outline" className="min-h-11" onClick={() => alternar(c)}>
+                {c.ativo ? "Desativar" : "Ativar"}
+              </Button>
+            </div>
           </li>
         ))}
       </ul>

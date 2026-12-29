@@ -831,6 +831,15 @@ Vale para cliente e painel. Sem biblioteca de animação: CSS em `globals.css` (
 - Cupom com código ganhou frete grátis, brinde (abate uma unidade do produto, que precisa estar no carrinho), "só na primeira compra" e "mostrar no cardápio". Migrations `2027-01-15_meta_pixel` e `2027-01-16_cupom_tipos` APLICADAS. Teste: `supabase/tests/cupom/rodar.mjs` (36 casos). Sem pagamento real.
 - Fila pedida pelo dono (comparação com a Brendi): agendamento, cashback/pontos e recuperação de cliente; WhatsApp e anúncios por último, só quando ele mandar.
 
+## Cupom com código: editar sem precisar desativar e recriar (29/12/2026) — publicado em 29/12
+Marketing > Fidelidade > Cupons com código ganhou botão "Editar" por cupom (`CuponsCodigo.tsx`): abre o mesmo formulário
+preenchido, muda pra "Salvar alterações" e grava um `update` em vez de `insert`. Só o **código não muda** na edição (campo
+travado) — já pode estar divulgado/impresso, e trocar confundiria quem já tem ele; todo o resto (tipo, valor, mínimo,
+validade, limite total de usos, usos por cliente, só primeira compra, mostrar no cardápio, produto do brinde) é editável.
+O banco já permitia isso (RLS/grant de `update` em `cupom_codigos` desde a migration original, 2027-01-06); faltava só a
+tela — motivo do pedido: baixar o limite total de um cupom já criado (ex. pra 1 uso) sem perder o histórico de uso
+desativando e recriando igual. Sem migration. `tsc`/`eslint` limpos; não testado contra o Supabase real.
+
 ## Cashback (27/12/2026) — publicado em 27/12
 Marketing > Fidelidade > Cashback (desligado; porcentagem dos produtos). Credita ao concluir o pedido (gatilho `pedidos_cashback`, só cliente com conta), saldo sem validade, usado no checkout no lugar do cupom (um desconto por pedido, reaproveita `pedidos.cupom_desconto` e `cupom_soltar`). Sem sistema de pontos à parte. Migration `2027-01-17_cashback` APLICADA; teste em `supabase/tests/cupom/rodar.mjs` (52 casos). Sem pagamento real.
 
