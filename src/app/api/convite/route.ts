@@ -58,7 +58,7 @@ export async function POST(request: Request) {
 
   const { error } = await admin
     .from("loja_admins")
-    .upsert({ loja_id: loja.id, perfil_id: perfilId }, { onConflict: "loja_id,perfil_id", ignoreDuplicates: true });
+    .upsert({ loja_id: loja.id, perfil_id: perfilId, papel: convite.papel ?? "dono" }, { onConflict: "loja_id,perfil_id", ignoreDuplicates: true });
   if (error) {
     console.error("convite: falha ao vincular lojista", error);
     return erro("A conta existe, mas não consegui ligar à loja. Use “Já tenho conta” pra tentar de novo.", 500);

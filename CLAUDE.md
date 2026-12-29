@@ -1039,6 +1039,25 @@ complementos" em Gestão > Impressão (`ConfigImpressao.complementosDestacados`,
 migration): liga negrito e tamanho igual ao item, tanto na comanda HTML (`.obs-grande` em `comanda.ts`) quanto na térmica ESC/POS
 (`escpos.ts`). Testado com vitest (comanda com e sem a flag); não testado numa impressora física.
 
+## Papéis da equipe: dono, gerente, atendente (29/12/2026) — publicado e migration aplicada em 29/12
+
+Relatório TeiFood x BigDim, item 13. Gestão > Configurações > Equipe: dono convida (link assinado, mesmo padrão do convite de
+lojista), vê a lista, troca papel e remove; gerente/atendente só se veem. `loja_admins.papel` (dono/gerente/atendente, padrão
+'dono' — ninguém que já existia mudou). **Escopo do que "atendente não vê" nesta 1ª versão: só transações (`transacoes`) e as
+credenciais do gateway (`configuracoes_pagamento_secretas`), via RLS (`is_admin_financeiro_da_loja`); e só preço de produto/
+tamanho (`produto_opcoes`, promoções, cupons, extratos, fichas/custos, contas a pagar, resultado do mês e `loja_config` INTEIRO
+continuam abertos pro atendente — pausar/abrir a loja usa `loja_config`, por isso essa tabela não foi tocada).** Preço: trigger
+`_bloquear_preco_atendente_produtos/tamanhos` BLOQUEIA (não só esconde) cadastrar produto novo ou mudar preço existente pro
+atendente; pausar/reativar (`ativo`, `disponivel_hoje`) continua liberado, porque não mexe em preço. No app: `papelDaLoja`/
+`bloquearAtendente` (`src/lib/data/perfil.ts`), papel entra no `GestaoProvider` e esconde o grupo Financeiro + "Pagamentos" do
+menu (`nav.ts`); páginas de Finanças/Relatórios/Desempenho/Pagamentos têm guarda no servidor (redireciona pro Início), não só
+o menu escondido. Preço no Cardápio/assistente **não foi desabilitado na UI** ainda (só o banco barra, com erro visível se
+tentar) — ficaria pra uma 2ª passada se o dono notar atendente tentando mudar preço. Equipe: RPCs `loja_equipe`/
+`loja_equipe_mudar_papel`/`loja_equipe_remover` (só dono chama; nunca deixa a loja sem nenhum dono). Testado em transações
+revertidas na `loja-teste` com usuário real (não como `postgres`, que ignora RLS): atendente bloqueado em preço/insert/
+financeiro, dono intacto, ninguém se auto-promove. Migration em 3 passos porque a 1ª tentativa de `revoke ... from anon` não
+bastou — função nova ganha `execute` pra `PUBLIC` (não só anon/authenticated): revogar precisa ser `from public`.
+
 ## Reordenar categoria, produto e grupo de complementos (29/12/2026) — publicado e migration aplicada em 29/12
 Relatório TeiFood x BigDim (29/12/2026, item 4): botões "mover pra cima/baixo" (sem drag-and-drop, funciona igual no celular) em vez de arrastar.
 Lógica pura em `src/lib/cardapio/ordenar.ts` (testada): `moverNaLista` troca com o vizinho; `ordenarCategorias` aplica a ordem salva e manda categoria nova pro fim; `ordenarProdutosDaCategoria`

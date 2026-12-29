@@ -8,6 +8,8 @@ export interface Convite {
   lojaId: string;
   email: string;
   exp: number;
+  /** quem convida a equipe (não o super admin) escolhe o papel; ausente = 'dono' (convite de lojista de sempre) */
+  papel?: "dono" | "gerente" | "atendente";
 }
 
 function assinar(corpo: string): string {
@@ -16,8 +18,8 @@ function assinar(corpo: string): string {
   return createHmac("sha256", `convite-lojista:v1:${chave}`).update(corpo).digest("base64url");
 }
 
-export function criarTokenConvite(lojaId: string, email: string): string {
-  const dados: Convite = { lojaId, email, exp: Date.now() + VALIDADE_MS };
+export function criarTokenConvite(lojaId: string, email: string, papel?: "dono" | "gerente" | "atendente"): string {
+  const dados: Convite = { lojaId, email, exp: Date.now() + VALIDADE_MS, ...(papel ? { papel } : {}) };
   const corpo = Buffer.from(JSON.stringify(dados)).toString("base64url");
   return `${corpo}.${assinar(corpo)}`;
 }

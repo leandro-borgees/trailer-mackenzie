@@ -395,7 +395,7 @@ export function AppShell({
   const aberto = abertoProp ?? gestao?.aberto;
   const foraDoHorario = foraProp ?? gestao?.foraDoHorario;
   const onToggleAberto = onToggleProp ?? gestao?.alternarAberto;
-  const grupos = useMemo(() => gruposNav(lojaSlug), [lojaSlug]);
+  const grupos = useMemo(() => gruposNav(lojaSlug, gestao?.papel), [lojaSlug, gestao?.papel]);
   const todos = useMemo(() => grupos.flatMap((g) => g.items), [grupos]);
   const rota = localizarRota(grupos, pathname);
   const abas = rota?.item.abas;
