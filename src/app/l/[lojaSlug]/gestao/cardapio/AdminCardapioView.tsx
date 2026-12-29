@@ -235,11 +235,11 @@ function CustoMargem({ dados, produtoId, preco, emOferta, onVerFicha }: { dados:
 }
 
 /** Nome e preço de cada tamanho, lado a lado. */
-function LinhaTamanho({ nome, preco, onNome, onPreco, onRemover }: { nome: string; preco: string; onNome: (v: string) => void; onPreco: (v: string) => void; onRemover?: () => void }) {
+function LinhaTamanho({ nome, preco, onNome, onPreco, onRemover, precoDesabilitado }: { nome: string; preco: string; onNome: (v: string) => void; onPreco: (v: string) => void; onRemover?: () => void; precoDesabilitado?: boolean }) {
   return (
     <div className="flex items-center gap-2">
       <Input aria-label="Nome do tamanho" value={nome} onChange={(e) => onNome(e.target.value)} placeholder="Nome (P, M, G...)" className="w-28 flex-none" />
-      <Input aria-label="Preço do tamanho" type="text" inputMode="decimal" value={preco} onChange={(e) => onPreco(e.target.value)} placeholder="Preço (R$)" className="min-w-0 flex-1" />
+      <Input aria-label="Preço do tamanho" type="text" inputMode="decimal" value={preco} onChange={(e) => onPreco(e.target.value)} placeholder="Preço (R$)" className="min-w-0 flex-1" disabled={precoDesabilitado} />
       {onRemover ? (
         <Button type="button" variant="ghost" size="icon" aria-label="Remover tamanho" className="size-11 flex-none text-admin-destructive" onClick={onRemover}>
           <Trash2 className="size-4" />
@@ -356,7 +356,10 @@ export function AdminCardapioView({
   const [situacao, setSituacao] = useState<FiltroSituacao>("todos");
   const inputArquivoRef = useRef<HTMLInputElement>(null);
   const [avisarClientes, setAvisarClientes] = useState(false);
-  const temAssistente = useGestao()?.temAssistente;
+  const gestao = useGestao();
+  const temAssistente = gestao?.temAssistente;
+  // atendente não cadastra produto nem muda preço (travado no banco também, ver CLAUDE.md)
+  const souAtendente = gestao?.papel === "atendente";
   const { mostrarToast } = useToast();
   const inputFotoIaRef = useRef<HTMLInputElement>(null);
   const [analisandoFoto, setAnalisandoFoto] = useState(false);
@@ -918,9 +921,11 @@ export function AdminCardapioView({
                   />
                 </>
               )}
-              <Button variant="aceitar" className="h-11 rounded-full px-5" onClick={abrirCadastro}>
-                <Plus /> Cadastrar produto
-              </Button>
+              {!souAtendente && (
+                <Button variant="aceitar" className="h-11 rounded-full px-5" onClick={abrirCadastro}>
+                  <Plus /> Cadastrar produto
+                </Button>
+              )}
             </div>
           }
         />
@@ -973,7 +978,7 @@ export function AdminCardapioView({
 
         {produtos.length === 0 ? (
           <Panel>
-            <EmptyState illustration="menu" title="Monte seu primeiro cardápio" description='Use "Cadastrar produto" pra adicionar o primeiro.' action={<Button variant="outline" className="h-11" onClick={abrirCadastro}><Plus /> Cadastrar produto</Button>} />
+            <EmptyState illustration="menu" title="Monte seu primeiro cardápio" description='Use "Cadastrar produto" pra adicionar o primeiro.' action={souAtendente ? undefined : <Button variant="outline" className="h-11" onClick={abrirCadastro}><Plus /> Cadastrar produto</Button>} />
           </Panel>
         ) : (
           <>
@@ -1227,7 +1232,8 @@ export function AdminCardapioView({
                     preco={editando.tamanhos.length === 0 ? (
                       <div>
                         <label htmlFor="edit-preco" className={rotuloCampo}>Preço (R$)</label>
-                        <Input id="edit-preco" type="text" inputMode="decimal" value={editPreco} onChange={(e) => setEditPreco(e.target.value)} />
+                        <Input id="edit-preco" type="text" inputMode="decimal" value={editPreco} onChange={(e) => setEditPreco(e.target.value)} disabled={souAtendente} />
+                        {souAtendente && <p className="mt-1 text-xs text-admin-muted-foreground">Atendente não muda preço.</p>}
                       </div>
                     ) : undefined}
                   />
@@ -1284,13 +1290,16 @@ export function AdminCardapioView({
                           preco={t.preco}
                           onNome={(v) => setEditTamanhos((a) => a.map((x, j) => (j === i ? { ...x, nome: v } : x)))}
                           onPreco={(v) => setEditTamanhos((a) => a.map((x, j) => (j === i ? { ...x, preco: v } : x)))}
+                          precoDesabilitado={souAtendente}
                           // tamanho já salvo não se apaga (pedidos antigos dependem dele); só o que acabou de ser adicionado
-                          onRemover={t.id ? undefined : () => setEditTamanhos((a) => a.filter((_, j) => j !== i))}
+                          onRemover={souAtendente || t.id ? undefined : () => setEditTamanhos((a) => a.filter((_, j) => j !== i))}
                         />
                       ))}
-                      <Button type="button" variant="outline" className="h-11" onClick={() => setEditTamanhos((a) => [...a, { nome: "", preco: "" }])}>
-                        <Plus /> Adicionar tamanho
-                      </Button>
+                      {!souAtendente && (
+                        <Button type="button" variant="outline" className="h-11" onClick={() => setEditTamanhos((a) => [...a, { nome: "", preco: "" }])}>
+                          <Plus /> Adicionar tamanho
+                        </Button>
+                      )}
                       <Erro>{erroTamanhos}</Erro>
                     </div>
                   )}
