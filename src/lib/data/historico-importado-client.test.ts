@@ -15,6 +15,8 @@ function linha(parcial: Partial<LinhaHistoricoCsv>): LinhaHistoricoCsv {
     canal: "",
     status: "",
     endereco_entrega: "",
+    frete: "",
+    desconto: "",
     observacoes: "",
     ...parcial,
   };
@@ -81,5 +83,23 @@ describe("agruparHistoricoCsv", () => {
     ]);
     expect(pedidos[0].cliente_celular).toBe("11999998888");
     expect(pedidos[0].endereco_entrega).toBe("Rua A, 10");
+  });
+
+  test("frete soma e desconto subtrai do valor_total do pedido, só 1 vez por pedido", () => {
+    const { pedidos } = agruparHistoricoCsv([
+      linha({ numero_pedido: "12", data: "15/11/2026", cliente_nome: "Ana", produto: "X", quantidade: "1", preco_unitario: "50", frete: "8,00", desconto: "5,00" }),
+      linha({ numero_pedido: "12", data: "15/11/2026", cliente_nome: "Ana", produto: "Y", quantidade: "1", preco_unitario: "10", frete: "8,00", desconto: "5,00" }),
+    ]);
+    expect(pedidos[0].frete).toBeCloseTo(8);
+    expect(pedidos[0].desconto).toBeCloseTo(5);
+    // itens: 50 + 10 = 60; + frete 8 - desconto 5 = 63 (frete/desconto não dobram por vir em cada linha)
+    expect(pedidos[0].valor_total).toBeCloseTo(63);
+  });
+
+  test("sem frete/desconto no arquivo, os dois ficam zero", () => {
+    const { pedidos } = agruparHistoricoCsv([linha({ numero_pedido: "13", data: "15/11/2026", cliente_nome: "Ana", produto: "X", quantidade: "1", preco_unitario: "10" })]);
+    expect(pedidos[0].frete).toBe(0);
+    expect(pedidos[0].desconto).toBe(0);
+    expect(pedidos[0].valor_total).toBeCloseTo(10);
   });
 });

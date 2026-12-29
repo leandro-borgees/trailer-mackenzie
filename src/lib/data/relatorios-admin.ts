@@ -26,6 +26,8 @@ interface LinhaPedidoImportado {
   feito_em: string;
   valor_total: number | string;
   forma_pagamento: string | null;
+  frete: number | string;
+  desconto: number | string;
   pedido_itens_importados: { produto_nome: string; quantidade: number | string; preco_unitario: number | string }[] | null;
 }
 
@@ -43,7 +45,7 @@ async function getHistoricoImportadoParaRelatorio(lojaId: string): Promise<Pedid
   // da agregação, mas segue visível no histórico do cliente (getHistoricoImportado).
   const { data, error } = await supabase
     .from("pedidos_importados")
-    .select("id, feito_em, valor_total, forma_pagamento, pedido_itens_importados(produto_nome, quantidade, preco_unitario)")
+    .select("id, feito_em, valor_total, forma_pagamento, frete, desconto, pedido_itens_importados(produto_nome, quantidade, preco_unitario)")
     .eq("loja_id", lojaId)
     .eq("cancelado", false);
   if (error) {
@@ -58,8 +60,8 @@ async function getHistoricoImportadoParaRelatorio(lojaId: string): Promise<Pedid
     pagamento_metodo: null,
     metodoLivre: p.forma_pagamento,
     cliente_id: null,
-    taxa_entrega: 0,
-    cupom_desconto: 0,
+    taxa_entrega: Number(p.frete ?? 0),
+    cupom_desconto: Number(p.desconto ?? 0),
     itens: (p.pedido_itens_importados ?? []).map((i) => ({
       nome: i.produto_nome,
       quantidade: Number(i.quantidade),

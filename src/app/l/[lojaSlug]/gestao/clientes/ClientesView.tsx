@@ -80,10 +80,26 @@ const dataEntradaDe = (l: Linha) =>
 const emailDe = (l: Linha) => (l.tipo === "pedido" ? l.cliente.email : l.tipo === "externo" ? null : l.manual.email);
 // "proprio" = site e cadastros manuais; o resto é o id da integração (ifood, 99food…)
 const origemDe = (l: Linha) => (l.tipo === "externo" ? l.externo.origem : "proprio");
-const totalGastoDe = (l: Linha) => (l.tipo === "pedido" ? l.cliente.total_gasto : l.tipo === "externo" ? l.externo.total_gasto : 0);
-const ultimaCompraDe = (l: Linha) => (l.tipo === "pedido" ? l.cliente.ultimo_pedido_em : l.tipo === "externo" ? l.externo.ultimo_pedido_em : null);
 
-const pedidosDe = (l: Linha) => (l.tipo === "pedido" ? l.cliente.pedidos : l.tipo === "externo" ? l.externo.pedidos : 0);
+// histórico importado (ver "Ranking") válido de um cliente manual: nunca cancelado, pra não
+// inflar o total gasto/pedidos com venda que não aconteceu de verdade.
+const historicoValidoDe = (l: Linha, historico: Map<string, PedidoImportado[]>) =>
+  l.tipo === "manual" ? (historico.get(l.manual.id) ?? []).filter((p) => !p.cancelado) : [];
+
+// Total gasto/pedidos/última compra entram na mesma coluna/ordenação pros 3 tipos de cliente —
+// é o que faz a tabela (ordenar por "Maior gasto") servir de ranking: site, integrações e cadastro
+// manual com histórico importado (Gestão > Clientes > Importação) juntos, sem tela separada.
+const totalGastoDe = (l: Linha, historico: Map<string, PedidoImportado[]>) =>
+  l.tipo === "pedido" ? l.cliente.total_gasto : l.tipo === "externo" ? l.externo.total_gasto : historicoValidoDe(l, historico).reduce((s, p) => s + p.valor_total, 0);
+const ultimaCompraDe = (l: Linha, historico: Map<string, PedidoImportado[]>) =>
+  l.tipo === "pedido"
+    ? l.cliente.ultimo_pedido_em
+    : l.tipo === "externo"
+      ? l.externo.ultimo_pedido_em
+      : historicoValidoDe(l, historico).reduce((maisRecente: string | null, p) => (!maisRecente || p.feito_em > maisRecente ? p.feito_em : maisRecente), null);
+
+const pedidosDe = (l: Linha, historico: Map<string, PedidoImportado[]>) =>
+  l.tipo === "pedido" ? l.cliente.pedidos : l.tipo === "externo" ? l.externo.pedidos : historicoValidoDe(l, historico).length;
 const contatoDe = (l: Linha) => (l.celular ? formatarTelefone(l.celular) : null);
 
 function Origem({ linha }: { linha: Linha }) {
@@ -180,12 +196,12 @@ export function ClientesView({
     );
     const tempo = (iso: string | null) => (iso ? new Date(iso).getTime() : 0);
     return filtradas.sort((a, b) => {
-      if (ordem === "gasto") return totalGastoDe(b) - totalGastoDe(a);
+      if (ordem === "gasto") return totalGastoDe(b, historicoPorClienteManual) - totalGastoDe(a, historicoPorClienteManual);
       if (ordem === "nome") return a.nome.localeCompare(b.nome, "pt-BR");
       if (ordem === "entrada") return tempo(dataEntradaDe(b)) - tempo(dataEntradaDe(a));
-      return tempo(ultimaCompraDe(b)) - tempo(ultimaCompraDe(a));
+      return tempo(ultimaCompraDe(b, historicoPorClienteManual)) - tempo(ultimaCompraDe(a, historicoPorClienteManual));
     });
-  }, [linhas, query, filter, origemFiltro, ordem]);
+  }, [linhas, query, filter, origemFiltro, ordem, historicoPorClienteManual]);
 
   function exportarCsv() {
     baixarCSV(`clientes-${new Date().toISOString().slice(0, 10)}.csv`, [
@@ -195,8 +211,8 @@ export function ClientesView({
         emailDe(l) ?? "",
         l.celular ? formatarTelefone(l.celular) : "",
         nomeOrigem(origemDe(l)),
-        totalGastoDe(l).toFixed(2).replace(".", ","),
-        ultimaCompraDe(l) ? dataBR(ultimaCompraDe(l)!) : "",
+        totalGastoDe(l, historicoPorClienteManual).toFixed(2).replace(".", ","),
+        ultimaCompraDe(l, historicoPorClienteManual) ? dataBR(ultimaCompraDe(l, historicoPorClienteManual)!) : "",
         dataBR(dataEntradaDe(l)),
         l.status,
       ]),
@@ -377,7 +393,7 @@ export function ClientesView({
               </select>
               <select aria-label="Ordenar clientes" className={cn(fieldClass, "h-11 sm:w-52")} value={ordem} onChange={(e) => setOrdem(e.target.value as typeof ordem)}>
                 <option value="recente">Compra mais recente</option>
-                <option value="gasto">Maior gasto</option>
+                <option value="gasto">Ranking: maior gasto</option>
                 <option value="nome">Nome (A–Z)</option>
                 <option value="entrada">Cliente mais novo</option>
               </select>
@@ -426,9 +442,9 @@ export function ClientesView({
                     <Campo rotulo="Origem">
                       <Origem linha={l} />
                     </Campo>
-                    <Campo rotulo="Pedidos">{pedidosDe(l)}</Campo>
-                    <Campo rotulo="Total gasto">{formatMoney(totalGastoDe(l))}</Campo>
-                    <Campo rotulo="Último pedido">{ultimaCompraDe(l) ? quando(ultimaCompraDe(l)!) : "-"}</Campo>
+                    <Campo rotulo="Pedidos">{pedidosDe(l, historicoPorClienteManual)}</Campo>
+                    <Campo rotulo="Total gasto">{formatMoney(totalGastoDe(l, historicoPorClienteManual))}</Campo>
+                    <Campo rotulo="Último pedido">{ultimaCompraDe(l, historicoPorClienteManual) ? quando(ultimaCompraDe(l, historicoPorClienteManual)!) : "-"}</Campo>
                   </button>
                 </li>
               ))}
@@ -468,9 +484,9 @@ export function ClientesView({
                       <TableCell>
                         <Origem linha={l} />
                       </TableCell>
-                      <TableCell>{pedidosDe(l)}</TableCell>
-                      <TableCell className="whitespace-nowrap font-semibold">{formatMoney(totalGastoDe(l))}</TableCell>
-                      <TableCell>{ultimaCompraDe(l) ? quando(ultimaCompraDe(l)!) : "-"}</TableCell>
+                      <TableCell>{pedidosDe(l, historicoPorClienteManual)}</TableCell>
+                      <TableCell className="whitespace-nowrap font-semibold">{formatMoney(totalGastoDe(l, historicoPorClienteManual))}</TableCell>
+                      <TableCell>{ultimaCompraDe(l, historicoPorClienteManual) ? quando(ultimaCompraDe(l, historicoPorClienteManual)!) : "-"}</TableCell>
                       <TableCell className="pr-5">
                         <StatusBadge status={l.status} />
                       </TableCell>

@@ -118,6 +118,8 @@ export function ImportacaoView({
       canal: ["canal", "origem"],
       status: ["status", "situacao", "situação"],
       endereco_entrega: ["endereco_entrega", "endereço de entrega", "endereco", "endereço"],
+      frete: ["frete", "taxa_entrega", "taxa de entrega"],
+      desconto: ["desconto", "cupom_desconto"],
       observacoes: ["observacoes", "observações", "obs"],
     });
     const resultado = agruparHistoricoCsv(linhas);
@@ -151,6 +153,8 @@ export function ImportacaoView({
           observacoes: p.observacoes,
           cancelado: p.cancelado,
           endereco_entrega: p.endereco_entrega,
+          frete: p.frete,
+          desconto: p.desconto,
           lote_importacao: loteId,
           importado_em: new Date().toISOString(),
           itens: p.itens,
@@ -231,14 +235,14 @@ export function ImportacaoView({
 
           <Bloco
             titulo="Histórico de pedidos"
-            detalhe="Uma linha por item vendido: número do pedido, data, cliente (nome e celular, pra vincular ao cadastro), produto, quantidade, preço, status e endereço de entrega. Linhas com o mesmo número de pedido viram um só pedido."
+            detalhe="Uma linha por item vendido: número do pedido, data, cliente (nome e celular, pra vincular ao cadastro), produto, quantidade, preço, status, endereço de entrega, frete e desconto (opcionais, 1 vez por pedido). Linhas com o mesmo número de pedido viram um só pedido."
             acao={
               <BaixarCsv
                 nome="modelo-historico-pedidos"
                 linhas={[
-                  ["numero_pedido", "data", "cliente", "cliente_celular", "produto", "quantidade", "preco_unitario", "forma_pagamento", "canal", "status", "endereco_entrega", "observacoes"],
-                  ["1001", "15/11/2026", "Maria Silva", "11999998888", "X-Burger", "2", "25,00", "Pix", "Balcão", "concluido", "", ""],
-                  ["1001", "15/11/2026", "Maria Silva", "11999998888", "Coca-Cola 350ml", "1", "6,00", "Pix", "Balcão", "concluido", "", ""],
+                  ["numero_pedido", "data", "cliente", "cliente_celular", "produto", "quantidade", "preco_unitario", "forma_pagamento", "canal", "status", "endereco_entrega", "frete", "desconto", "observacoes"],
+                  ["1001", "15/11/2026", "Maria Silva", "11999998888", "X-Burger", "2", "25,00", "Pix", "Balcão", "concluido", "", "", "", ""],
+                  ["1001", "15/11/2026", "Maria Silva", "11999998888", "Coca-Cola 350ml", "1", "6,00", "Pix", "Balcão", "concluido", "", "", "", ""],
                 ]}
               />
             }
@@ -309,7 +313,7 @@ export function ImportacaoView({
                     <Linha
                       key={i}
                       titulo={`${p.cliente_nome}${p.cancelado ? " · Cancelado" : ""}`}
-                      detalhe={`${formatDataHora(p.feito_em)} · ${p.itens.map((it) => `${it.quantidade}× ${it.produto_nome}`).join(", ")}`}
+                      detalhe={`${formatDataHora(p.feito_em)} · ${p.itens.map((it) => `${it.quantidade}× ${it.produto_nome}`).join(", ")}${p.frete ? ` · frete ${formatMoney(p.frete)}` : ""}${p.desconto ? ` · desconto ${formatMoney(p.desconto)}` : ""}`}
                       fim={formatMoney(p.valor_total)}
                       erro={p.cancelado}
                     />

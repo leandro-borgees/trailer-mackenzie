@@ -15,6 +15,8 @@ export interface LinhaHistoricoCsv {
   canal: string;
   status: string;
   endereco_entrega: string;
+  frete: string;
+  desconto: string;
   observacoes: string;
 }
 
@@ -28,6 +30,8 @@ export interface PedidoAgrupado {
   observacoes: string | null;
   cancelado: boolean;
   endereco_entrega: string | null;
+  frete: number;
+  desconto: number;
   itens: { produto_nome: string; quantidade: number; preco_unitario: number }[];
   valor_total: number;
 }
@@ -109,6 +113,10 @@ export function agruparHistoricoCsv(linhas: LinhaHistoricoCsv[]): { pedidos: Ped
           observacoes: l.observacoes.trim() || null,
           cancelado: ehCancelado(l.status),
           endereco_entrega: l.endereco_entrega.trim() || null,
+          // frete/desconto só fazem sentido 1 vez por pedido (não por linha de item); se vierem
+          // repetidos em cada linha do mesmo pedido, fica só o da 1ª linha.
+          frete: l.frete.trim() ? numeroDigitadoLocal(l.frete) || 0 : 0,
+          desconto: l.desconto.trim() ? numeroDigitadoLocal(l.desconto) || 0 : 0,
         },
         itens: [{ produto_nome: produto, quantidade, preco_unitario }],
         linha: numeroLinha,
@@ -119,7 +127,8 @@ export function agruparHistoricoCsv(linhas: LinhaHistoricoCsv[]): { pedidos: Ped
   const pedidos = [...porChave.values()].map(({ cabecalho, itens }) => ({
     ...cabecalho,
     itens,
-    valor_total: itens.reduce((soma, i) => soma + i.quantidade * i.preco_unitario, 0),
+    // valor_total do pedido = itens + frete - desconto, igual ao checkout real.
+    valor_total: itens.reduce((soma, i) => soma + i.quantidade * i.preco_unitario, 0) + cabecalho.frete - cabecalho.desconto,
   }));
   return { pedidos, problemas };
 }
@@ -154,6 +163,8 @@ export async function importarHistoricoPedidosSupabase(
         observacoes: p.observacoes,
         cancelado: p.cancelado,
         endereco_entrega: p.endereco_entrega,
+        frete: Math.round(p.frete * 100) / 100,
+        desconto: Math.round(p.desconto * 100) / 100,
         lote_importacao: loteId,
       })),
     )

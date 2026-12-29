@@ -12,6 +12,8 @@ export interface PedidoImportado {
   observacoes: string | null;
   cancelado: boolean;
   endereco_entrega: string | null;
+  frete: number;
+  desconto: number;
   lote_importacao: string;
   importado_em: string;
   itens: { produto_nome: string; quantidade: number; preco_unitario: number }[];
@@ -28,7 +30,7 @@ export async function getHistoricoImportado(lojaId: string): Promise<PedidoImpor
   const { data, error } = await supabase
     .from("pedidos_importados")
     .select(
-      "id, cliente_manual_id, cliente_nome, numero_externo, feito_em, valor_total, forma_pagamento, canal, observacoes, cancelado, endereco_entrega, lote_importacao, importado_em, pedido_itens_importados(produto_nome, quantidade, preco_unitario)",
+      "id, cliente_manual_id, cliente_nome, numero_externo, feito_em, valor_total, forma_pagamento, canal, observacoes, cancelado, endereco_entrega, frete, desconto, lote_importacao, importado_em, pedido_itens_importados(produto_nome, quantidade, preco_unitario)",
     )
     .eq("loja_id", lojaId)
     .order("feito_em", { ascending: false });
@@ -48,6 +50,8 @@ export async function getHistoricoImportado(lojaId: string): Promise<PedidoImpor
     observacoes: p.observacoes,
     cancelado: p.cancelado,
     endereco_entrega: p.endereco_entrega,
+    frete: Number(p.frete),
+    desconto: Number(p.desconto),
     lote_importacao: p.lote_importacao,
     importado_em: p.importado_em,
     itens: (p.pedido_itens_importados ?? []).map((i) => ({

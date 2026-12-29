@@ -935,6 +935,18 @@ historico-importado-client.test.ts`).
     pra realmente ver essa venda antiga. Resultado (Financeiro) e Fichas continuam só até 90 dias — não são o foco
     principal de "ver venda antiga" e mexer neles tem mais risco (Resultado já tem seletor de mês próprio). Verificado
     com pedido importado de 400 dias atrás, em transação revertida na `loja-teste`.
+  - **Frete e desconto separados no histórico (29/12, publicado):** CSV ganhou as colunas opcionais `frete`/`desconto`
+    (1 vez por pedido, não por item); `pedidos_importados.frete`/`desconto` (migration `2027-01-34`, aplicada);
+    `valor_total` do pedido = itens + frete − desconto, igual ao checkout real. Em Relatórios/Margem entram como
+    `taxa_entrega`/`cupom_desconto` do pedido (mesmos cartões "taxa de entrega" e "desconto dado" dos pedidos reais).
+    Teste: `src/lib/data/historico-importado-client.test.ts`. Verificado gravando de verdade (rollback) na `loja-teste`.
+  - **Ranking de clientes (29/12, publicado):** não virou tela nova — a tabela de Gestão > Clientes já junta site +
+    integrações + cadastro manual numa lista só, e já tinha "Ordenar por: Maior gasto" (renomeado pra "Ranking: maior
+    gasto"). O que faltava: cliente manual com histórico importado vinculado sempre aparecia com total gasto e pedidos
+    ZERADOS (só contava pedido real/iFood), então não entrava no ranking por gasto. Corrigido: `totalGastoDe`/
+    `pedidosDe`/`ultimaCompraDe` (`ClientesView.tsx`) agora somam o histórico importado não cancelado desse cliente
+    manual. Exportar CSV de Clientes também reflete. Verificado na `loja-teste` (rollback): cliente manual com 2
+    pedidos importados (R$ 83 no total) soma certo.
 
 ## Redesenho pelos modelos (28/12/2026) — publicado em 28/12
 Telas do painel, cliente e acesso refeitas sobre os 59 modelos do dono, sem mudar banco, API, pagamento ou fluxo de pedido. Novo: `/gestao/avisos` (lista o que `/api/avisos` já devolvia) e `components/ui/PainelAcesso.tsx` (entrar e recuperar senha). Desvios de propósito: barra do cliente só com ícones; sem textos de apoio; sem "marcar como lidos", "12 pedidos, cliente desde" nem interruptor de canal (não há dado); sugestões do assistente só preenchem o campo (algumas mudanças valem na hora). Conferido só em modo demonstração.
