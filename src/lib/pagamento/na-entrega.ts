@@ -22,9 +22,18 @@ export interface ConfigNaEntrega {
   /** true: o pedido espera a loja aceitar antes de ir para a cozinha */
   aceite: boolean;
   valorMax: number | null;
+  /** % de desconto por forma (ex.: Pix na entrega 2%), ausente/0 = sem desconto */
+  descontos: Partial<Record<FormaNaEntrega, number>>;
 }
 
-export const SEM_NA_ENTREGA: ConfigNaEntrega = { formas: [], aceite: true, valorMax: null };
+export const SEM_NA_ENTREGA: ConfigNaEntrega = { formas: [], aceite: true, valorMax: null, descontos: {} };
+
+/** Total já com o desconto da forma escolhida (0 se a forma não tem desconto configurado). */
+export function totalComDescontoNaEntrega(total: number, forma: FormaNaEntrega | null, descontos: Partial<Record<FormaNaEntrega, number>>): number {
+  const pct = forma ? (descontos[forma] ?? 0) : 0;
+  if (!(pct > 0) || pct > 100) return total;
+  return Math.round(total * (1 - pct / 100) * 100) / 100;
+}
 
 /** "COBRAR R$ 50,00 · Dinheiro · troco para R$ 100,00 (levar R$ 50,00)" no painel, na comanda e no link do entregador. */
 export function textoCobrar(total: number, forma: string | null | undefined, trocoPara: number | string | null | undefined, dinheiro: (v: number) => string): string {

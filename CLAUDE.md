@@ -948,6 +948,15 @@ A importação em lote por CSV (item 4) continua exigindo preço > 0 (preço aus
 separado. iFood Catalog (`catalogo-escrita.ts`/`preco-status.ts`) também segue exigindo preço > 0 pra exportar: produto grátis fica só local, não é enviado ao iFood (o iFood provavelmente
 recusaria um preço 0 de qualquer forma; não testado). Nada testado com pedido real de item grátis.
 
+## Desconto por forma de pagamento na entrega (29/12/2026) — publicado e migration aplicada em 29/12
+
+Relatório TeiFood x BigDim, item 6. Configurações > "Pagar na entrega ou retirada": campo de % opcional ao lado de cada forma marcada
+(`loja_config.na_entrega_descontos`, jsonb forma→percentual). `pedido_confirmar_na_entrega` desconta o total ANTES de conferir o troco
+(troco cobre o valor já com desconto, não o cheio); `pedidos.desconto_forma_pagamento` guarda quanto foi abatido, pra relatório/comanda.
+Cliente vê o % no botão da forma e o total com desconto na confirmação e na barra de pagar. `totalComDescontoNaEntrega` (puro, testado)
+em `src/lib/pagamento/na-entrega.ts`. Testado em transação revertida na `loja-teste` (Pix 2% e dinheiro com troco). Itens 5 e 7 do mesmo
+relatório (formas de pagamento configuráveis e vale-refeição por marca) JÁ existiam antes deste relatório — não eram bug.
+
 ## Reordenar categoria, produto e grupo de complementos (29/12/2026) — publicado e migration aplicada em 29/12
 Relatório TeiFood x BigDim (29/12/2026, item 4): botões "mover pra cima/baixo" (sem drag-and-drop, funciona igual no celular) em vez de arrastar.
 Lógica pura em `src/lib/cardapio/ordenar.ts` (testada): `moverNaLista` troca com o vizinho; `ordenarCategorias` aplica a ordem salva e manda categoria nova pro fim; `ordenarProdutosDaCategoria`
