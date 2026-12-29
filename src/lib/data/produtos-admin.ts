@@ -69,6 +69,10 @@ export async function duplicarProdutoSupabase(lojaId: string, produto: Produto):
       preco: produto.preco,
       descricao: produto.descricao,
       imagem_url: produto.imagem_url,
+      // a cópia nasce no mesmo estado do original (pausado continua pausado,
+      // desativado continua desativado) — reportado como bug 29/12/2026.
+      disponivel_hoje: produto.disponivel_hoje,
+      ativo: produto.ativo,
     })
     .select()
     .single();
