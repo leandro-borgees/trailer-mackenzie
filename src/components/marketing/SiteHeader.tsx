@@ -58,7 +58,7 @@ export function SiteHeader() {
           <Link href="/entrar" className="hidden h-11 shrink-0 items-center px-2 text-sm font-bold whitespace-nowrap text-navy no-underline underline-offset-4 hover:underline sm:flex">
             Entrar
           </Link>
-          <Button asChild className="h-11 shrink-0 rounded-full px-4 text-sm font-bold whitespace-nowrap sm:px-5">
+          <Button asChild variant="outline" className="h-11 shrink-0 rounded-full border-navy/70 px-4 text-sm font-bold whitespace-nowrap text-navy hover:bg-admin-muted sm:px-5">
             <Link href="/teifood/criar-conta" className="no-underline">Criar conta</Link>
           </Button>
           <BotaoWhatsapp onde="topo" className="hidden h-11 shrink-0 text-sm whitespace-nowrap xl:inline-flex" />
