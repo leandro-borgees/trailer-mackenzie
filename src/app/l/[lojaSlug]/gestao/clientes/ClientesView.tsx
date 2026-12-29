@@ -20,7 +20,7 @@ import { formatMoney } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import type { ClienteAdmin } from "@/lib/data/clientes-admin";
 import { statusCliente } from "@/lib/data/clientes-status";
-import { clienteRepetido } from "@/lib/duplicados";
+import { clienteRepetido, motivoDuplicado } from "@/lib/duplicados";
 import type { ClienteExterno } from "@/lib/data/clientes-externos";
 import { nomeOrigem } from "@/lib/integracoes/origens";
 import type { ClienteManual } from "@/lib/data/clientes-manuais";
@@ -134,8 +134,11 @@ export function ClientesView({
   const [email, setEmail] = useState("");
   const [endereco, setEndereco] = useState("");
   const [observacoes, setObservacoes] = useState("");
+  const [cpf, setCpf] = useState("");
+  const [nascimento, setNascimento] = useState("");
   const [filtrosAbertos, setFiltrosAbertos] = useState(false);
   const [importando, setImportando] = useState(false);
+  const [relatorioImportacao, setRelatorioImportacao] = useState<{ entraram: number; pulados: { nome: string; motivo: string }[] } | null>(null);
   const inputCsvRef = useRef<HTMLInputElement>(null);
 
   const linhas = useMemo<Linha[]>(
@@ -212,6 +215,8 @@ export function ClientesView({
     setEmail(m?.email ?? "");
     setEndereco(m?.endereco ?? "");
     setObservacoes(m?.observacoes ?? "");
+    setCpf(m?.cpf ?? "");
+    setNascimento(m?.data_nascimento ?? "");
     setErroForm(null);
     setCadastrando(true);
   }
@@ -229,7 +234,7 @@ export function ClientesView({
     if (repetido && !window.confirm(`Já existe o cliente "${repetido.nome}" com esse nome ou celular. Salvar mesmo assim?`)) return;
     setSalvando(true);
     try {
-      const dados = { nome, celular, email, endereco, observacoes };
+      const dados = { nome, celular, email, endereco, observacoes, cpf, data_nascimento: nascimento };
       if (editandoId) {
         const salvo = await atualizarClienteManualSupabase(editandoId, dados);
         setManuais((atual) => atual.map((x) => (x.id === salvo.id ? salvo : x)));
@@ -252,30 +257,43 @@ export function ClientesView({
   // 29/12/2026): CSV com cabeçalho nome/celular/email/endereco/observacoes. Duplicado (mesmo
   // nome ou celular de quem já existe, ou repetido dentro do próprio arquivo) é ignorado.
   async function importarCsv(arquivo: File) {
-    const linhas = lerCsvComCabecalho(await arquivo.text(), {
+    const brutas = lerCsvComCabecalho(await arquivo.text(), {
       nome: ["nome", "cliente"],
       celular: ["celular", "telefone", "whatsapp"],
       email: ["email", "e-mail"],
       endereco: ["endereco", "endereço"],
+      bairro: ["bairro"],
+      cidade: ["cidade"],
+      cep: ["cep"],
       observacoes: ["observacoes", "observações", "obs"],
+      cpf: ["cpf"],
+      data_nascimento: ["nascimento", "data_nascimento", "data de nascimento"],
     }).filter((l) => l.nome.trim());
-    if (linhas.length === 0) return mostrarToast("Nenhuma linha com nome encontrada no arquivo.", "erro");
+    if (brutas.length === 0) return mostrarToast("Nenhuma linha com nome encontrada no arquivo.", "erro");
+
+    // bairro/cidade/cep vêm de planilhas que separam o endereço em colunas (ex.: BigDim): junta
+    // tudo no mesmo campo de texto livre, já que clientes_manuais não guarda endereço estruturado.
+    const linhas = brutas.map(({ bairro, cidade, cep, ...l }) => ({
+      ...l,
+      endereco: [l.endereco, bairro, cidade, cep].filter((p) => p?.trim()).join(", "),
+    }));
 
     const existentes = [...clientes, ...manuais];
     const novos: typeof linhas = [];
-    let duplicados = 0;
+    const pulados: { nome: string; motivo: string }[] = [];
     for (const l of linhas) {
-      if (clienteRepetido([...existentes, ...novos], l.nome, l.celular)) duplicados++;
+      const motivo = motivoDuplicado([...existentes, ...novos], l.nome, l.celular, l.email);
+      if (motivo) pulados.push({ nome: l.nome, motivo });
       else novos.push(l);
     }
-    if (novos.length === 0) return mostrarToast(`Todas as ${linhas.length} linhas já existem como cliente.`, "erro");
-    if (!window.confirm(`Importar ${novos.length} cliente(s) novo(s)${duplicados ? ` (${duplicados} já existiam e serão ignorados)` : ""}?`)) return;
+    if (novos.length === 0) return mostrarToast(`Todas as ${linhas.length} linhas já existem como cliente (${pulados.length} duplicada(s)).`, "erro");
+    if (!window.confirm(`Importar ${novos.length} cliente(s) novo(s)${pulados.length ? ` (${pulados.length} duplicado(s), serão ignorados)` : ""}?`)) return;
 
     setImportando(true);
     try {
       const inseridos = await inserirClientesManuaisEmLoteSupabase(lojaId, novos);
       setManuais((atual) => [...inseridos, ...atual]);
-      mostrarToast(`${inseridos.length} cliente(s) importado(s)${duplicados ? `, ${duplicados} ignorado(s)` : ""}.`);
+      setRelatorioImportacao({ entraram: inseridos.length, pulados });
     } catch (err) {
       console.error(err);
       mostrarToast("Não deu pra importar o arquivo. Tente de novo.", "erro");
@@ -500,6 +518,22 @@ export function ClientesView({
                       <p className="mt-1 whitespace-pre-wrap break-words font-semibold">{selecionado.manual.endereco}</p>
                     </div>
                   )}
+                  {(selecionado.manual.cpf || selecionado.manual.data_nascimento) && (
+                    <div className="flex gap-6">
+                      {selecionado.manual.cpf && (
+                        <div>
+                          <p className="text-admin-muted-foreground">CPF</p>
+                          <p className="mt-1 font-semibold">{selecionado.manual.cpf}</p>
+                        </div>
+                      )}
+                      {selecionado.manual.data_nascimento && (
+                        <div>
+                          <p className="text-admin-muted-foreground">Nascimento</p>
+                          <p className="mt-1 font-semibold">{dataBR(selecionado.manual.data_nascimento)}</p>
+                        </div>
+                      )}
+                    </div>
+                  )}
                   <div>
                     <p className="text-admin-muted-foreground">Observações</p>
                     <p className="mt-1 whitespace-pre-wrap break-words font-semibold">{selecionado.manual.observacoes ?? "-"}</p>
@@ -590,6 +624,20 @@ export function ClientesView({
               </label>
               <Input id="cli-endereco" value={endereco} onChange={(e) => setEndereco(e.target.value)} placeholder="Rua, número, bairro — opcional" />
             </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label htmlFor="cli-cpf" className="mb-1.5 block text-xs font-bold text-admin-muted-foreground">
+                  CPF
+                </label>
+                <Input id="cli-cpf" value={cpf} onChange={(e) => setCpf(e.target.value)} placeholder="opcional" />
+              </div>
+              <div>
+                <label htmlFor="cli-nascimento" className="mb-1.5 block text-xs font-bold text-admin-muted-foreground">
+                  Data de nascimento
+                </label>
+                <Input id="cli-nascimento" type="date" value={nascimento} onChange={(e) => setNascimento(e.target.value)} />
+              </div>
+            </div>
             <div>
               <label htmlFor="cli-obs" className="mb-1.5 block text-xs font-bold text-admin-muted-foreground">
                 Observações
@@ -610,6 +658,32 @@ export function ClientesView({
               </Button>
             </DialogFooter>
           </form>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={!!relatorioImportacao} onOpenChange={(v) => !v && setRelatorioImportacao(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader className="text-left">
+            <DialogTitle>Importação concluída</DialogTitle>
+            <DialogDescription>
+              {relatorioImportacao?.entraram} cliente(s) importado(s)
+              {relatorioImportacao?.pulados.length ? `, ${relatorioImportacao.pulados.length} ignorado(s) por duplicidade` : ""}.
+            </DialogDescription>
+          </DialogHeader>
+          {!!relatorioImportacao?.pulados.length && (
+            <ul className="max-h-60 space-y-1 overflow-y-auto text-sm">
+              {relatorioImportacao.pulados.map((p, i) => (
+                <li key={i} className="flex justify-between gap-2">
+                  <span className="truncate font-medium">{p.nome}</span>
+                  <span className="shrink-0 text-admin-muted-foreground">{p.motivo}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <DialogFooter>
+            <Button className="h-11" onClick={() => setRelatorioImportacao(null)}>
+              Entendi
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
       <ConfirmarExclusao
@@ -667,10 +741,13 @@ function HistoricoImportadoDoCliente({ pedidos }: { pedidos: PedidoImportado[] }
         {ordenados.slice(0, 10).map((p) => (
           <li key={p.id} className="flex justify-between gap-3 border-b border-admin-border pb-1.5 last:border-0">
             <span className="min-w-0">
-              <span className="block text-xs text-admin-muted-foreground">{formatDataHora(p.feito_em)}</span>
+              <span className="block text-xs text-admin-muted-foreground">
+                {formatDataHora(p.feito_em)}
+                {p.cancelado ? " · Cancelado" : ""}
+              </span>
               <span className="block truncate text-xs">{p.itens.map((i) => `${i.quantidade}× ${i.produto_nome}`).join(", ") || "Pedido"}</span>
             </span>
-            <span className="shrink-0 font-semibold tabular-nums">{formatMoney(p.valor_total)}</span>
+            <span className={cn("shrink-0 font-semibold tabular-nums", p.cancelado && "text-admin-muted-foreground line-through")}>{formatMoney(p.valor_total)}</span>
           </li>
         ))}
       </ul>

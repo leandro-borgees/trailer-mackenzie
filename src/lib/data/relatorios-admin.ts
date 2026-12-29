@@ -36,10 +36,13 @@ interface LinhaPedidoImportado {
 async function getHistoricoImportadoParaRelatorio(lojaId: string, inicio: Date): Promise<PedidoRelatorio[]> {
   const { createClient } = await import("@/lib/supabase/server");
   const supabase = await createClient();
+  // cancelado nunca conta como venda (igual aos pedidos reais, que só entram pagos): fica fora
+  // da agregação, mas segue visível no histórico do cliente (getHistoricoImportado).
   const { data, error } = await supabase
     .from("pedidos_importados")
     .select("id, feito_em, valor_total, forma_pagamento, pedido_itens_importados(produto_nome, quantidade, preco_unitario)")
     .eq("loja_id", lojaId)
+    .eq("cancelado", false)
     .gte("feito_em", inicio.toISOString());
   if (error) {
     console.error("pedidos_importados (relatório):", error.message);

@@ -800,7 +800,10 @@ create table clientes_manuais (
   nome text not null check (length(trim(nome)) > 0),
   celular text,
   email text,
+  endereco text, -- migration 2027-01-25_clientes_manuais_endereco
   observacoes text,
+  cpf text, -- migration 2027-01-32_clientes_manuais_cpf_nascimento, sem validação de dígito
+  data_nascimento date, -- migration 2027-01-32_clientes_manuais_cpf_nascimento
   criado_em timestamptz not null default now()
 );
 
@@ -811,9 +814,11 @@ alter table clientes_manuais enable row level security;
 create policy "clientes_manuais: admin da loja gerencia" on clientes_manuais
   for all using (is_admin_da_loja(loja_id)) with check (is_admin_da_loja(loja_id));
 
--- PEDIDOS_IMPORTADOS / PEDIDO_ITENS_IMPORTADOS (migration 2027-01-30_importacao_historico_pedidos):
--- histórico de pedidos de um sistema anterior (ex.: BigDim), só informativo. NUNCA vira `pedidos`:
--- não passou por pagamento/estoque/nota, e forçar isso distorceria Receita/Relatórios/Caixa/Fiscal.
+-- PEDIDOS_IMPORTADOS / PEDIDO_ITENS_IMPORTADOS (migration 2027-01-30_importacao_historico_pedidos,
+-- + 2027-01-33_pedidos_importados_status_entrega): histórico de pedidos de um sistema anterior
+-- (ex.: BigDim), só informativo. NUNCA vira `pedidos`: não passou por pagamento/estoque/nota. Entra
+-- em Relatórios/Produtos/Margem/Resultado/Fichas (menos cancelado = true), mas nunca em Caixa nem na
+-- reconciliação de gateway.
 create table pedidos_importados (
   id uuid primary key default gen_random_uuid(),
   loja_id uuid not null references lojas(id),
@@ -825,6 +830,8 @@ create table pedidos_importados (
   forma_pagamento text,
   canal text,
   observacoes text,
+  cancelado boolean not null default false,
+  endereco_entrega text,
   lote_importacao uuid not null,
   importado_em timestamptz not null default now()
 );

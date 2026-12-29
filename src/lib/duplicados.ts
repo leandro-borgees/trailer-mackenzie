@@ -12,3 +12,20 @@ export function clienteRepetido<T extends { nome: string; celular?: string | nul
   const digitos = celular.replace(/\D/g, "");
   return lista.find((c) => chave(c.nome) === chave(nome) || (!!digitos && (c.celular ?? "").replace(/\D/g, "") === digitos));
 }
+
+/** Igual a `clienteRepetido`, mas também compara e-mail e devolve o motivo (pra relatório de importação). */
+export function motivoDuplicado<T extends { nome: string; celular?: string | null; email?: string | null }>(
+  lista: T[],
+  nome: string,
+  celular: string,
+  email: string,
+): string | null {
+  const digitos = celular.replace(/\D/g, "");
+  const e = email.trim().toLocaleLowerCase("pt-BR");
+  for (const c of lista) {
+    if (chave(c.nome) === chave(nome)) return "mesmo nome";
+    if (digitos && (c.celular ?? "").replace(/\D/g, "") === digitos) return "mesmo celular";
+    if (e && (c.email ?? "").trim().toLocaleLowerCase("pt-BR") === e) return "mesmo e-mail";
+  }
+  return null;
+}

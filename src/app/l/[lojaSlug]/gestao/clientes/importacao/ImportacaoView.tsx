@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/shadcn/button";
 import { useToast } from "@/components/ui/toast/toast-context";
 import { formatDataHora, formatMoney, plural } from "@/lib/format";
 import { lerCsvComCabecalho } from "@/lib/csv";
-import { clienteRepetido } from "@/lib/duplicados";
+import { motivoDuplicado } from "@/lib/duplicados";
 import type { ClienteManual } from "@/lib/data/clientes-manuais";
 import { inserirClientesManuaisEmLoteSupabase } from "@/lib/data/clientes-manuais-client";
 import type { PedidoImportado } from "@/lib/data/historico-importado";
@@ -42,6 +42,7 @@ export function ImportacaoView({
   const [importandoHistorico, setImportandoHistorico] = useState(false);
   const [desfazendo, setDesfazendo] = useState<string | null>(null);
   const [previa, setPrevia] = useState<{ pedidos: PedidoAgrupado[]; problemas: string[] } | null>(null);
+  const [relatorioClientes, setRelatorioClientes] = useState<{ entraram: number; pulados: { nome: string; motivo: string }[] } | null>(null);
   const inputClientesRef = useRef<HTMLInputElement>(null);
   const inputHistoricoRef = useRef<HTMLInputElement>(null);
 
@@ -59,29 +60,42 @@ export function ImportacaoView({
   // mesmo formato de "Importar CSV" já usado em Gestão > Clientes (item 4 do relatório
   // BigDim->TeiFood): nome/celular/email/endereco/observacoes, duplicado ignorado.
   async function importarClientes(arquivo: File) {
-    const linhas = lerCsvComCabecalho(await arquivo.text(), {
+    const brutas = lerCsvComCabecalho(await arquivo.text(), {
       nome: ["nome", "cliente"],
       celular: ["celular", "telefone", "whatsapp"],
       email: ["email", "e-mail"],
       endereco: ["endereco", "endereço"],
+      bairro: ["bairro"],
+      cidade: ["cidade"],
+      cep: ["cep"],
       observacoes: ["observacoes", "observações", "obs"],
+      cpf: ["cpf"],
+      data_nascimento: ["nascimento", "data_nascimento", "data de nascimento"],
     }).filter((l) => l.nome.trim());
-    if (linhas.length === 0) return mostrarToast("Nenhuma linha com nome encontrada no arquivo.", "erro");
+    if (brutas.length === 0) return mostrarToast("Nenhuma linha com nome encontrada no arquivo.", "erro");
+
+    // bairro/cidade/cep vêm de planilhas que separam o endereço em colunas (ex.: BigDim): junta
+    // tudo no mesmo campo de texto livre, já que clientes_manuais não guarda endereço estruturado.
+    const linhas = brutas.map(({ bairro, cidade, cep, ...l }) => ({
+      ...l,
+      endereco: [l.endereco, bairro, cidade, cep].filter((p) => p?.trim()).join(", "),
+    }));
 
     const novos: typeof linhas = [];
-    let duplicados = 0;
+    const pulados: { nome: string; motivo: string }[] = [];
     for (const l of linhas) {
-      if (clienteRepetido([...manuais, ...novos], l.nome, l.celular)) duplicados++;
+      const motivo = motivoDuplicado([...manuais, ...novos], l.nome, l.celular, l.email);
+      if (motivo) pulados.push({ nome: l.nome, motivo });
       else novos.push(l);
     }
-    if (novos.length === 0) return mostrarToast(`Todas as ${linhas.length} linhas já existem como cliente.`, "erro");
-    if (!window.confirm(`Importar ${novos.length} cliente(s) novo(s)${duplicados ? ` (${duplicados} já existiam e serão ignorados)` : ""}?`)) return;
+    if (novos.length === 0) return mostrarToast(`Todas as ${linhas.length} linhas já existem como cliente (${pulados.length} duplicada(s)).`, "erro");
+    if (!window.confirm(`Importar ${novos.length} cliente(s) novo(s)${pulados.length ? ` (${pulados.length} duplicado(s), serão ignorados)` : ""}?`)) return;
 
     setImportandoClientes(true);
     try {
       const inseridos = await inserirClientesManuaisEmLoteSupabase(lojaId, novos);
       setManuais((atual) => [...inseridos, ...atual]);
-      mostrarToast(`${inseridos.length} cliente(s) importado(s)${duplicados ? `, ${duplicados} ignorado(s)` : ""}.`);
+      setRelatorioClientes({ entraram: inseridos.length, pulados });
     } catch (err) {
       console.error(err);
       mostrarToast("Não deu pra importar o arquivo. Tente de novo.", "erro");
@@ -95,12 +109,15 @@ export function ImportacaoView({
       numero_pedido: ["numero_pedido", "número do pedido", "pedido", "numero"],
       data: ["data", "data do pedido", "data_pedido"],
       cliente_nome: ["cliente", "cliente_nome", "nome do cliente", "nome"],
+      cliente_celular: ["celular", "telefone", "whatsapp", "cliente_celular"],
       produto: ["produto", "item", "descricao", "descrição"],
       quantidade: ["quantidade", "qtd", "qtde"],
       preco_unitario: ["preco_unitario", "preço unitário", "valor_unitario", "valor unitário"],
       valor_total: ["valor_total", "valor total", "total"],
       forma_pagamento: ["forma_pagamento", "forma de pagamento", "pagamento"],
       canal: ["canal", "origem"],
+      status: ["status", "situacao", "situação"],
+      endereco_entrega: ["endereco_entrega", "endereço de entrega", "endereco", "endereço"],
       observacoes: ["observacoes", "observações", "obs"],
     });
     const resultado = agruparHistoricoCsv(linhas);
@@ -112,10 +129,11 @@ export function ImportacaoView({
     if (!previa) return;
     setImportandoHistorico(true);
     try {
-      // casa pelo nome exato (minúsculo) com um cliente já cadastrado (manual ou importado agora);
+      // casa pelo celular (prioridade) ou pelo nome exato (minúsculo) com um cliente já cadastrado;
       // quem não bater fica só com o nome em texto, sem vínculo — igual ao cliente externo do iFood.
       const porNome = new Map(manuais.map((m) => [m.nome.toLowerCase(), m.id]));
-      const { loteId, total } = await importarHistoricoPedidosSupabase(lojaId, previa.pedidos, porNome);
+      const porCelular = new Map(manuais.filter((m) => m.celular).map((m) => [m.celular!.replace(/\D/g, ""), m.id]));
+      const { loteId, total } = await importarHistoricoPedidosSupabase(lojaId, previa.pedidos, porNome, porCelular);
       mostrarToast(`${total} pedido(s) do histórico importado(s).`);
       setPrevia(null);
       // a leitura real (com o id de cada linha) é server-side; aqui só refletimos na hora, com
@@ -123,7 +141,7 @@ export function ImportacaoView({
       setHistorico((atual) => [
         ...previa.pedidos.map((p, i) => ({
           id: `${loteId}-${i}`,
-          cliente_manual_id: porNome.get(p.cliente_nome.toLowerCase()) ?? null,
+          cliente_manual_id: (p.cliente_celular && porCelular.get(p.cliente_celular.replace(/\D/g, ""))) || porNome.get(p.cliente_nome.toLowerCase()) || null,
           cliente_nome: p.cliente_nome,
           numero_externo: p.numero_externo,
           feito_em: p.feito_em,
@@ -131,6 +149,8 @@ export function ImportacaoView({
           forma_pagamento: p.forma_pagamento,
           canal: p.canal,
           observacoes: p.observacoes,
+          cancelado: p.cancelado,
+          endereco_entrega: p.endereco_entrega,
           lote_importacao: loteId,
           importado_em: new Date().toISOString(),
           itens: p.itens,
@@ -177,10 +197,16 @@ export function ImportacaoView({
         <div className="grid gap-4 lg:grid-cols-2">
           <Bloco
             titulo="Clientes"
-            detalhe="Um cliente por linha: nome, celular, e-mail, endereço e observações. Só o nome é obrigatório; quem já existe (mesmo nome ou celular) é ignorado."
+            detalhe="Um cliente por linha: nome, celular, e-mail, endereço (ou bairro/cidade/cep em colunas separadas), CPF, data de nascimento e observações. Só o nome é obrigatório; quem já existe (mesmo nome, celular ou e-mail) é ignorado."
             acao={
               <div className="flex gap-2">
-                <BaixarCsv nome="modelo-clientes" linhas={[["nome", "celular", "email", "endereco", "observacoes"], ["Maria Silva", "11999998888", "maria@email.com", "Rua das Flores, 10", ""]]} />
+                <BaixarCsv
+                  nome="modelo-clientes"
+                  linhas={[
+                    ["nome", "celular", "email", "endereco", "bairro", "cidade", "cep", "cpf", "nascimento", "observacoes"],
+                    ["Maria Silva", "11999998888", "maria@email.com", "Rua das Flores, 10", "Centro", "São Paulo", "01000-000", "", "", ""],
+                  ]}
+                />
               </div>
             }
           >
@@ -205,21 +231,22 @@ export function ImportacaoView({
 
           <Bloco
             titulo="Histórico de pedidos"
-            detalhe="Uma linha por item vendido: número do pedido, data, cliente, produto, quantidade e preço. Linhas com o mesmo número de pedido viram um só pedido."
+            detalhe="Uma linha por item vendido: número do pedido, data, cliente (nome e celular, pra vincular ao cadastro), produto, quantidade, preço, status e endereço de entrega. Linhas com o mesmo número de pedido viram um só pedido."
             acao={
               <BaixarCsv
                 nome="modelo-historico-pedidos"
                 linhas={[
-                  ["numero_pedido", "data", "cliente", "produto", "quantidade", "preco_unitario", "forma_pagamento", "canal", "observacoes"],
-                  ["1001", "15/11/2026", "Maria Silva", "X-Burger", "2", "25,00", "Pix", "Balcão", ""],
-                  ["1001", "15/11/2026", "Maria Silva", "Coca-Cola 350ml", "1", "6,00", "Pix", "Balcão", ""],
+                  ["numero_pedido", "data", "cliente", "cliente_celular", "produto", "quantidade", "preco_unitario", "forma_pagamento", "canal", "status", "endereco_entrega", "observacoes"],
+                  ["1001", "15/11/2026", "Maria Silva", "11999998888", "X-Burger", "2", "25,00", "Pix", "Balcão", "concluido", "", ""],
+                  ["1001", "15/11/2026", "Maria Silva", "11999998888", "Coca-Cola 350ml", "1", "6,00", "Pix", "Balcão", "concluido", "", ""],
                 ]}
               />
             }
           >
             <div className="flex flex-col gap-3">
               <p className="text-sm text-admin-muted-foreground">
-                Não vira pedido de verdade na loja (não entra em Receita, Relatórios nem Caixa) — é só pra ter o histórico do cliente à mão.
+                Não vira pedido de verdade na loja (nunca entra no Caixa). Entra em Relatórios, Produtos, Margem e Financeiro &gt; Resultado como
+                &quot;Histórico importado&quot; — menos o que estiver marcado como cancelado, que fica só no histórico do cliente.
               </p>
               <Button variant="outline" className="h-11 w-fit" disabled={importandoHistorico} onClick={() => inputHistoricoRef.current?.click()}>
                 <Upload /> Escolher arquivo (CSV)
@@ -238,6 +265,26 @@ export function ImportacaoView({
             </div>
           </Bloco>
         </div>
+
+        {relatorioClientes && (
+          <Bloco
+            titulo="Importação de clientes concluída"
+            detalhe={`${relatorioClientes.entraram} cliente(s) importado(s)${relatorioClientes.pulados.length ? ` · ${relatorioClientes.pulados.length} ignorado(s) por duplicidade` : ""}`}
+            acao={
+              <Button variant="outline" className="h-11" onClick={() => setRelatorioClientes(null)}>
+                Fechar
+              </Button>
+            }
+          >
+            {relatorioClientes.pulados.length > 0 && (
+              <ul className={listaCls}>
+                {relatorioClientes.pulados.slice(0, 20).map((p, i) => (
+                  <Linha key={i} titulo={p.nome} detalhe={p.motivo} erro />
+                ))}
+              </ul>
+            )}
+          </Bloco>
+        )}
 
         {previa && (
           <Bloco
@@ -261,9 +308,10 @@ export function ImportacaoView({
                   {previa.pedidos.slice(0, 10).map((p, i) => (
                     <Linha
                       key={i}
-                      titulo={p.cliente_nome}
+                      titulo={`${p.cliente_nome}${p.cancelado ? " · Cancelado" : ""}`}
                       detalhe={`${formatDataHora(p.feito_em)} · ${p.itens.map((it) => `${it.quantidade}× ${it.produto_nome}`).join(", ")}`}
                       fim={formatMoney(p.valor_total)}
+                      erro={p.cancelado}
                     />
                   ))}
                 </ul>

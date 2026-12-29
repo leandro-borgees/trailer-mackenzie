@@ -6,12 +6,15 @@ export interface LinhaHistoricoCsv {
   numero_pedido: string;
   data: string;
   cliente_nome: string;
+  cliente_celular: string;
   produto: string;
   quantidade: string;
   preco_unitario: string;
   valor_total: string;
   forma_pagamento: string;
   canal: string;
+  status: string;
+  endereco_entrega: string;
   observacoes: string;
 }
 
@@ -19,12 +22,19 @@ export interface PedidoAgrupado {
   numero_externo: string | null;
   feito_em: string; // ISO
   cliente_nome: string;
+  cliente_celular: string | null;
   forma_pagamento: string | null;
   canal: string | null;
   observacoes: string | null;
+  cancelado: boolean;
+  endereco_entrega: string | null;
   itens: { produto_nome: string; quantidade: number; preco_unitario: number }[];
   valor_total: number;
 }
+
+// "cancelado"/"cancelada" (em qualquer caixa) vira pedido cancelado; qualquer outro valor (ou
+// vazio) é tratado como concluído, pra não perder linha por falta dessa coluna no arquivo.
+const ehCancelado = (status: string) => /cancel/i.test(status.trim());
 
 function numeroDigitadoLocal(texto: string): number {
   const limpo = texto.trim().replace(/\./g, "").replace(",", ".");
@@ -84,15 +94,21 @@ export function agruparHistoricoCsv(linhas: LinhaHistoricoCsv[]): { pedidos: Ped
     const existente = porChave.get(chave);
     if (existente) {
       existente.itens.push({ produto_nome: produto, quantidade, preco_unitario });
+      // uma linha cancelada já marca o pedido inteiro como cancelado (status costuma vir igual
+      // em todas as linhas do mesmo pedido, mas não arrisca perder o cancelamento por 1 linha diferente).
+      if (ehCancelado(l.status)) existente.cabecalho.cancelado = true;
     } else {
       porChave.set(chave, {
         cabecalho: {
           numero_externo: l.numero_pedido.trim() || null,
           feito_em,
           cliente_nome: cliente,
+          cliente_celular: l.cliente_celular.trim() || null,
           forma_pagamento: l.forma_pagamento.trim() || null,
           canal: l.canal.trim() || null,
           observacoes: l.observacoes.trim() || null,
+          cancelado: ehCancelado(l.status),
+          endereco_entrega: l.endereco_entrega.trim() || null,
         },
         itens: [{ produto_nome: produto, quantidade, preco_unitario }],
         linha: numeroLinha,
@@ -112,17 +128,23 @@ export async function importarHistoricoPedidosSupabase(
   lojaId: string,
   pedidos: PedidoAgrupado[],
   clientesManuaisPorNome: Map<string, string>, // nome em minúsculo -> cliente_manual_id
+  clientesManuaisPorCelular: Map<string, string> = new Map(), // só dígitos -> cliente_manual_id (prioridade sobre o nome)
 ): Promise<{ loteId: string; total: number }> {
   const { createClient } = await import("@/lib/supabase/client");
   const supabase = createClient();
   const loteId = crypto.randomUUID();
+
+  const vincular = (p: PedidoAgrupado) => {
+    const digitos = p.cliente_celular?.replace(/\D/g, "");
+    return (digitos && clientesManuaisPorCelular.get(digitos)) || clientesManuaisPorNome.get(p.cliente_nome.toLowerCase()) || null;
+  };
 
   const { data: inseridos, error } = await supabase
     .from("pedidos_importados")
     .insert(
       pedidos.map((p) => ({
         loja_id: lojaId,
-        cliente_manual_id: clientesManuaisPorNome.get(p.cliente_nome.toLowerCase()) ?? null,
+        cliente_manual_id: vincular(p),
         cliente_nome: p.cliente_nome,
         numero_externo: p.numero_externo,
         feito_em: p.feito_em,
@@ -130,6 +152,8 @@ export async function importarHistoricoPedidosSupabase(
         forma_pagamento: p.forma_pagamento,
         canal: p.canal,
         observacoes: p.observacoes,
+        cancelado: p.cancelado,
+        endereco_entrega: p.endereco_entrega,
         lote_importacao: loteId,
       })),
     )

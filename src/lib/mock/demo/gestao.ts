@@ -35,7 +35,7 @@ export const demoClientesExternos: ClienteExterno[] = [
 ];
 
 export const demoClientesManuais: ClienteManual[] = [
-  { id: "m1", nome: "Cliente do balcão", celular: "(11) 98888-0000", email: null, endereco: null, observacoes: "Prefere sem maionese", criado_em: ha(12) },
+  { id: "m1", nome: "Cliente do balcão", celular: "(11) 98888-0000", email: null, endereco: null, observacoes: "Prefere sem maionese", cpf: null, data_nascimento: null, criado_em: ha(12) },
 ];
 
 export const demoCampanhas: Campanha[] = [

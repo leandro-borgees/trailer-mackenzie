@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clienteRepetido, nomeRepetido } from "./duplicados";
+import { clienteRepetido, motivoDuplicado, nomeRepetido } from "./duplicados";
 import { somarConsumo } from "./operacao/analise";
 
 describe("duplicados", () => {
@@ -14,6 +14,13 @@ describe("duplicados", () => {
     expect(clienteRepetido(lista, "ana lima", "")).toBe(lista[0]);
     expect(clienteRepetido(lista, "Outra", "11988887777")).toBe(lista[0]);
     expect(clienteRepetido(lista, "Outra", "")).toBeUndefined();
+  });
+  it("motivoDuplicado também compara e-mail e diz o motivo", () => {
+    const lista = [{ nome: "Ana Lima", celular: "(11) 98888-7777", email: "ana@x.com" }];
+    expect(motivoDuplicado(lista, "ana lima", "", "")).toBe("mesmo nome");
+    expect(motivoDuplicado(lista, "Outra", "11988887777", "")).toBe("mesmo celular");
+    expect(motivoDuplicado(lista, "Outra", "", "ANA@X.COM")).toBe("mesmo e-mail");
+    expect(motivoDuplicado(lista, "Outra", "", "")).toBeNull();
   });
 });
 

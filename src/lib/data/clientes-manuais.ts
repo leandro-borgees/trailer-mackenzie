@@ -6,6 +6,8 @@ export interface ClienteManual {
   email: string | null;
   endereco: string | null;
   observacoes: string | null;
+  cpf: string | null;
+  data_nascimento: string | null;
   criado_em: string;
 }
 
@@ -18,7 +20,7 @@ export async function getClientesManuais(lojaId: string): Promise<ClienteManual[
 
   const { data, error } = await supabase
     .from("clientes_manuais")
-    .select("id, nome, celular, email, endereco, observacoes, criado_em")
+    .select("id, nome, celular, email, endereco, observacoes, cpf, data_nascimento, criado_em")
     .eq("loja_id", lojaId)
     .order("criado_em", { ascending: false });
   if (error) {

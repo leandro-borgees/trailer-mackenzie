@@ -904,6 +904,21 @@ historico-importado-client.test.ts`).
   gateway de verdade). **Continua FORA do Caixa e de Finanças > Resumo por canal/Conciliação** (`getResumoCanais`,
   `src/lib/data/conciliacao.ts`): essa tela reconcilia com extrato real de gateway, e pedido importado não tem gateway
   nem taxa — colocar lá inventaria uma reconciliação que nunca existiu. Teste: `src/lib/relatorios.test.ts`.
+- **Relatório "o que falta pra migrar do BigDim" (29/12/2026) — publicado em 29/12:**
+  - **Clientes:** `clientes_manuais` ganhou `cpf` e `data_nascimento` (texto livre, sem validar dígito; migration
+    `2027-01-32_clientes_manuais_cpf_nascimento.sql`), campos no cadastro manual e no CSV (cabeçalho `cpf`/`nascimento`).
+    O CSV de clientes (cadastro e importação dedicada) também aceita `bairro`/`cidade`/`cep` em colunas separadas (junta
+    tudo no campo `endereco`, que continua texto livre). Duplicado passou a comparar e-mail também, não só nome/celular
+    (`motivoDuplicado` em `src/lib/duplicados.ts`), e a importação mostra um relatório com quem entrou e quem foi
+    ignorado, e por quê (mesmo nome/celular/e-mail). Teste: `src/lib/duplicados.test.ts`. Formato próprio do BigDim
+    (TXT) continua sem suporte — só CSV com cabeçalho reconhecido.
+  - **Histórico de pedidos:** ganhou `status` (coluna `cancelado` em `pedidos_importados`, migration
+    `2027-01-33_pedidos_importados_status_entrega.sql`) e `endereco_entrega`. Pedido cancelado fica fora da agregação de
+    Relatórios/Produtos/Margem/Resultado/Fichas (`getHistoricoImportadoParaRelatorio` filtra `cancelado = false`), mas
+    continua visível no histórico do cliente, marcado "Cancelado". O CSV ganhou a coluna `cliente_celular`: o vínculo com
+    o cadastro manual agora tenta por celular antes do nome (mais confiável que nome exato). Teste:
+    `src/lib/data/historico-importado-client.test.ts`.
+  - Verificado em transação revertida contra o Supabase real (`loja-teste`); não testado com arquivo real de terceiro.
 
 ## Redesenho pelos modelos (28/12/2026) — publicado em 28/12
 Telas do painel, cliente e acesso refeitas sobre os 59 modelos do dono, sem mudar banco, API, pagamento ou fluxo de pedido. Novo: `/gestao/avisos` (lista o que `/api/avisos` já devolvia) e `components/ui/PainelAcesso.tsx` (entrar e recuperar senha). Desvios de propósito: barra do cliente só com ícones; sem textos de apoio; sem "marcar como lidos", "12 pedidos, cliente desde" nem interruptor de canal (não há dado); sugestões do assistente só preenchem o campo (algumas mudanças valem na hora). Conferido só em modo demonstração.

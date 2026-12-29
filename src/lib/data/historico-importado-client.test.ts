@@ -6,12 +6,15 @@ function linha(parcial: Partial<LinhaHistoricoCsv>): LinhaHistoricoCsv {
     numero_pedido: "",
     data: "",
     cliente_nome: "",
+    cliente_celular: "",
     produto: "",
     quantidade: "",
     preco_unitario: "",
     valor_total: "",
     forma_pagamento: "",
     canal: "",
+    status: "",
+    endereco_entrega: "",
     observacoes: "",
     ...parcial,
   };
@@ -58,5 +61,25 @@ describe("agruparHistoricoCsv", () => {
     expect(problemas[0]).toMatch(/sem nome de cliente/);
     expect(problemas[1]).toMatch(/data/);
     expect(problemas[2]).toMatch(/preço/);
+  });
+
+  test("status cancelado marca o pedido como cancelado, mesmo vindo só numa das linhas", () => {
+    const { pedidos } = agruparHistoricoCsv([
+      linha({ numero_pedido: "9", data: "15/11/2026", cliente_nome: "Ana", produto: "X", quantidade: "1", preco_unitario: "10", status: "Cancelado" }),
+    ]);
+    expect(pedidos[0].cancelado).toBe(true);
+
+    const { pedidos: concluidos } = agruparHistoricoCsv([
+      linha({ numero_pedido: "10", data: "15/11/2026", cliente_nome: "Ana", produto: "X", quantidade: "1", preco_unitario: "10", status: "" }),
+    ]);
+    expect(concluidos[0].cancelado).toBe(false);
+  });
+
+  test("guarda celular e endereço de entrega do cliente, pra vincular e exibir", () => {
+    const { pedidos } = agruparHistoricoCsv([
+      linha({ numero_pedido: "11", data: "15/11/2026", cliente_nome: "Ana", cliente_celular: "11999998888", produto: "X", quantidade: "1", preco_unitario: "10", endereco_entrega: "Rua A, 10" }),
+    ]);
+    expect(pedidos[0].cliente_celular).toBe("11999998888");
+    expect(pedidos[0].endereco_entrega).toBe("Rua A, 10");
   });
 });
