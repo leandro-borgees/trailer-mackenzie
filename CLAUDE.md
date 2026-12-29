@@ -907,8 +907,7 @@ o cliente quer cancelar (nome + quantidade + motivo), em vez de só "cliente ped
 - **Relatório de limitações (29/12, migração real da loja AÇAÍ do BigDim):** `docs/relatorio-limitacoes-bigdim-29-12.md`. Em andamento, item por item:
   1. Duplicar: corrigido (ver abaixo). 2. Cupom com código em R$ fixo até R$500 e com código JÁ EXISTE (`CuponsCodigo.tsx`), só não estava em Promoções — Promoções agora linka pra Marketing > Fidelidade.
   3. Copiar grupo de complementos de outro produto: feito (`ComplementosEditor.tsx` ganhou um seletor "Copiar grupo de outro produto…", nos dois diálogos de Cardápio).
-  7. Endereço no cadastro manual de cliente: feito (`clientes_manuais.endereco`, migration `supabase/migrations-pendentes/2027-01-25_clientes_manuais_endereco.sql` **AINDA NÃO APLICADA** no banco — aplicar antes
-  de usar, senão o insert/update falha).
+  7. Endereço no cadastro manual de cliente: feito e migration aplicada em produção (`clientes_manuais.endereco`, `supabase/migrations-aplicadas/2027-01-25_clientes_manuais_endereco.sql`).
   10. Aviso falso de preço: causa real encontrada — os campos de preço do Cardápio (produto, tamanho, opção de complemento) eram `<input type="number">` com `Number(...)`; em celular/teclado que digita vírgula
   (padrão BR, ex. "29,99"), isso vira `NaN`/vazio e acusa erro mesmo com o campo parecendo preenchido. Trocado pra texto + `inputMode="decimal"` com o parser `numeroDigitado` (`src/lib/numero.ts`, já usado em Cupons) em
   `AdminCardapioView.tsx`, `ComplementosEditor.tsx` e `produtos-admin.ts`; `validarGrupos` (`complementos.ts`) ganhou um parser próprio que aceita vírgula mas continua recusando texto inválido. `tsc`/`eslint`/vitest (675
