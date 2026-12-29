@@ -811,6 +811,51 @@ alter table clientes_manuais enable row level security;
 create policy "clientes_manuais: admin da loja gerencia" on clientes_manuais
   for all using (is_admin_da_loja(loja_id)) with check (is_admin_da_loja(loja_id));
 
+-- PEDIDOS_IMPORTADOS / PEDIDO_ITENS_IMPORTADOS (migration 2027-01-30_importacao_historico_pedidos):
+-- histórico de pedidos de um sistema anterior (ex.: BigDim), só informativo. NUNCA vira `pedidos`:
+-- não passou por pagamento/estoque/nota, e forçar isso distorceria Receita/Relatórios/Caixa/Fiscal.
+create table pedidos_importados (
+  id uuid primary key default gen_random_uuid(),
+  loja_id uuid not null references lojas(id),
+  cliente_manual_id uuid references clientes_manuais(id) on delete set null,
+  cliente_nome text not null check (length(trim(cliente_nome)) > 0),
+  numero_externo text,
+  feito_em timestamptz not null,
+  valor_total numeric(10,2) not null check (valor_total >= 0),
+  forma_pagamento text,
+  canal text,
+  observacoes text,
+  lote_importacao uuid not null,
+  importado_em timestamptz not null default now()
+);
+
+create index idx_pedidos_importados_loja_id on pedidos_importados (loja_id, feito_em desc);
+create index idx_pedidos_importados_cliente_manual_id on pedidos_importados (cliente_manual_id);
+create index idx_pedidos_importados_lote on pedidos_importados (lote_importacao);
+
+create table pedido_itens_importados (
+  id uuid primary key default gen_random_uuid(),
+  pedido_importado_id uuid not null references pedidos_importados(id) on delete cascade,
+  produto_nome text not null check (length(trim(produto_nome)) > 0),
+  quantidade numeric(10,2) not null check (quantidade > 0),
+  preco_unitario numeric(10,2) not null check (preco_unitario >= 0)
+);
+
+create index idx_pedido_itens_importados_pedido_id on pedido_itens_importados (pedido_importado_id);
+
+alter table pedidos_importados enable row level security;
+alter table pedido_itens_importados enable row level security;
+
+create policy "pedidos_importados: admin da loja gerencia" on pedidos_importados
+  for all using (is_admin_da_loja(loja_id)) with check (is_admin_da_loja(loja_id));
+
+create policy "pedido_itens_importados: admin da loja gerencia" on pedido_itens_importados
+  for all using (
+    exists (select 1 from pedidos_importados p where p.id = pedido_importado_id and is_admin_da_loja(p.loja_id))
+  ) with check (
+    exists (select 1 from pedidos_importados p where p.id = pedido_importado_id and is_admin_da_loja(p.loja_id))
+  );
+
 -- PROMOCOES (migration 2026-09-26_promocoes): tabela, percentual_promocao() e
 -- criar_pedido atualizada; a versão vigente de criar_pedido é a abaixo.
 -- PROMOCOES: desconto percentual por produto ou por categoria, com vigência.

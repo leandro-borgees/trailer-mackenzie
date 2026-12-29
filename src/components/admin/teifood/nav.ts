@@ -103,6 +103,7 @@ export function gruposNav(lojaSlug: string): AdminNavGroup[] {
           abas: [
             { href: `${base}/clientes`, label: "Lista", titulo: "Clientes", exact: true },
             { href: `${base}/clientes/segmentos`, label: "Segmentos e perfil", titulo: "Segmentos de clientes" },
+            { href: `${base}/clientes/importacao`, label: "Importação", titulo: "Importar clientes e histórico de pedidos" },
           ],
         }),
         um("/marketing/fidelidade", "Fidelidade", Heart),

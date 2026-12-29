@@ -25,6 +25,8 @@ import type { ClienteExterno } from "@/lib/data/clientes-externos";
 import { nomeOrigem } from "@/lib/integracoes/origens";
 import type { ClienteManual } from "@/lib/data/clientes-manuais";
 import { atualizarClienteManualSupabase, inserirClienteManualSupabase, inserirClientesManuaisEmLoteSupabase, removerClienteManualSupabase } from "@/lib/data/clientes-manuais-client";
+import type { PedidoImportado } from "@/lib/data/historico-importado";
+import { formatDataHora } from "@/lib/format";
 
 type Cliente = ClienteAdmin & { nome: string; celular: string; email: string | null };
 type Status = "Ativo" | "Novo" | "Inativo" | "Cadastrado";
@@ -98,12 +100,14 @@ export function ClientesView({
   clientes,
   manuaisIniciais,
   externos,
+  historicoImportado,
 }: {
   lojaId: string;
   nomeLoja: string;
   clientes: Cliente[];
   manuaisIniciais: ClienteManual[];
   externos: ClienteExterno[];
+  historicoImportado: PedidoImportado[];
 }) {
   const { lojaSlug } = useParams<{ lojaSlug: string }>();
   const { mostrarToast } = useToast();
@@ -152,6 +156,16 @@ export function ClientesView({
 
   // origens presentes (só aparece o seletor quando há cliente de alguma integração)
   const origens = useMemo(() => [...new Set(externos.map((x) => x.origem))], [externos]);
+
+  // histórico importado (migration 2027-01-30), por cliente manual vinculado na importação.
+  const historicoPorClienteManual = useMemo(() => {
+    const m = new Map<string, PedidoImportado[]>();
+    for (const p of historicoImportado) {
+      if (!p.cliente_manual_id) continue;
+      m.set(p.cliente_manual_id, [...(m.get(p.cliente_manual_id) ?? []), p]);
+    }
+    return m;
+  }, [historicoImportado]);
 
   const visiveis = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -490,6 +504,7 @@ export function ClientesView({
                     <p className="text-admin-muted-foreground">Observações</p>
                     <p className="mt-1 whitespace-pre-wrap break-words font-semibold">{selecionado.manual.observacoes ?? "-"}</p>
                   </div>
+                  <HistoricoImportadoDoCliente pedidos={historicoPorClienteManual.get(selecionado.manual.id) ?? []} />
                 </>
               ) : (
                 (() => {
@@ -635,6 +650,30 @@ function Metric({ label, value }: { label: string; value: string }) {
     <div className="flex justify-between gap-4 border-b border-admin-border pb-2 last:border-0">
       <span className="text-admin-muted-foreground">{label}</span>
       <b className="text-right">{value}</b>
+    </div>
+  );
+}
+
+// Histórico vindo da importação (Gestão > Clientes > Importação). Nunca é pedido de verdade da
+// loja: não entra em Receita/Relatórios/Caixa, é só o que o lojista trouxe do sistema anterior.
+function HistoricoImportadoDoCliente({ pedidos }: { pedidos: PedidoImportado[] }) {
+  if (pedidos.length === 0) return null;
+  const total = pedidos.reduce((s, p) => s + p.valor_total, 0);
+  const ordenados = [...pedidos].sort((a, b) => new Date(b.feito_em).getTime() - new Date(a.feito_em).getTime());
+  return (
+    <div>
+      <p className="text-admin-muted-foreground">Histórico importado ({pedidos.length}, total {formatMoney(total)})</p>
+      <ul className="mt-1 space-y-2">
+        {ordenados.slice(0, 10).map((p) => (
+          <li key={p.id} className="flex justify-between gap-3 border-b border-admin-border pb-1.5 last:border-0">
+            <span className="min-w-0">
+              <span className="block text-xs text-admin-muted-foreground">{formatDataHora(p.feito_em)}</span>
+              <span className="block truncate text-xs">{p.itens.map((i) => `${i.quantidade}× ${i.produto_nome}`).join(", ") || "Pedido"}</span>
+            </span>
+            <span className="shrink-0 font-semibold tabular-nums">{formatMoney(p.valor_total)}</span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

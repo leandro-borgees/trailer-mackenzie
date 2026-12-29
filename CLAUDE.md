@@ -869,6 +869,25 @@ P1, lote 2 (28/12): período dos Relatórios fica em ?dias= e acompanha as abas 
 P1, lote 3 (28/12): Segmentos sem cartões repetidos; Fidelidade com cada regra recolhida e selo Ligado/Desligado; botão "Adicionar" do cardápio do cliente em mostarda (barra inferior só com ícones mantida, decisão do dono). Não feito por não existir no sistema: agendar post, responder ou pedir avaliação, retorno de anúncio. Próximo: P2. Para testar a demonstração em modo de produção é preciso forçar modoDemo temporariamente (nunca commitar).
 P2 (28/12, publicado em 3 lotes): entregador (avisos separados de GPS impreciso, sem sinal, sem internet e falha no envio; "Entreguei" em destaque), calculadora, aparência com prévia, frete, histórico, ocorrências, fichas, contas, produção em cartões e fiscal. Conferidas na demonstração e mantidas: 02, 14, 15, 18, 19, 27, 28, 31, 43, 45, 50, 53, 54, 56, 57 e 55. Em seguida: 07, 08, 21 e 46 conferidas, "Meus pedidos" compacto, período em Relatórios Operação (até 30 dias) e Clientes, e limite de largura no computador para buscas e campos longos e para os gráficos (920 px). Sem regra global de largura em campos: ela cola o rótulo ao lado. Frase curta da loja, frete grátis acima de um valor e sugestão de frete não existem.
 
+## Importação de clientes e histórico de pedidos (29/12/2026) — publicado e migration aplicada em 29/12
+
+Gestão > Clientes > "Importação" (`/gestao/clientes/importacao`): importa clientes (reaproveita o formato CSV do item 4 do
+relatório BigDim->TeiFood) e, novo, o **histórico de pedidos** de um sistema anterior. CSV com uma linha por item vendido
+(`numero_pedido, data, cliente, produto, quantidade, preco_unitario, forma_pagamento, canal, observacoes`); linhas com o
+mesmo `numero_pedido` viram um só pedido, com prévia (pedidos agrupados + linhas ignoradas e o motivo) antes de confirmar.
+Lógica pura e testada em `src/lib/data/historico-importado-client.ts` (`agruparHistoricoCsv`, `src/lib/data/
+historico-importado-client.test.ts`).
+- **Pedido importado NUNCA vira `pedidos`**: não passou por pagamento/estoque/nota, e forçar isso distorceria Receita,
+  Relatórios, Caixa e Fiscal com algo que nunca aconteceu no Trailler. Fica em `pedidos_importados` +
+  `pedido_itens_importados` (migration `2027-01-30_importacao_historico_pedidos.sql`, aplicada), só leitura/consulta, RLS
+  `is_admin_da_loja`. Vincula a um `clientes_manuais` quando o nome bate (senão fica só com `cliente_nome` em texto, igual
+  ao cliente externo do iFood).
+- Cada arquivo importado vira um **lote** (`lote_importacao`), com "Desfazer" pra apagar o lote inteiro se a importação
+  sair errada — nunca mexe em pedido real da loja.
+- O histórico importado aparece no perfil do cliente manual, em Gestão > Clientes (não entra nos indicadores/segmentos de
+  cliente, que continuam só com pedido real do site/marketplace).
+- Nada testado com arquivo real de outro sistema (só dado sintético, em `tsc`/`eslint`/vitest).
+
 ## Redesenho pelos modelos (28/12/2026) — publicado em 28/12
 Telas do painel, cliente e acesso refeitas sobre os 59 modelos do dono, sem mudar banco, API, pagamento ou fluxo de pedido. Novo: `/gestao/avisos` (lista o que `/api/avisos` já devolvia) e `components/ui/PainelAcesso.tsx` (entrar e recuperar senha). Desvios de propósito: barra do cliente só com ícones; sem textos de apoio; sem "marcar como lidos", "12 pedidos, cliente desde" nem interruptor de canal (não há dado); sugestões do assistente só preenchem o campo (algumas mudanças valem na hora). Conferido só em modo demonstração.
 

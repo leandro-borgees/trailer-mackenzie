@@ -1,0 +1,162 @@
+"use client";
+
+import type { PedidoImportado } from "./historico-importado";
+
+export interface LinhaHistoricoCsv {
+  numero_pedido: string;
+  data: string;
+  cliente_nome: string;
+  produto: string;
+  quantidade: string;
+  preco_unitario: string;
+  valor_total: string;
+  forma_pagamento: string;
+  canal: string;
+  observacoes: string;
+}
+
+export interface PedidoAgrupado {
+  numero_externo: string | null;
+  feito_em: string; // ISO
+  cliente_nome: string;
+  forma_pagamento: string | null;
+  canal: string | null;
+  observacoes: string | null;
+  itens: { produto_nome: string; quantidade: number; preco_unitario: number }[];
+  valor_total: number;
+}
+
+function numeroDigitadoLocal(texto: string): number {
+  const limpo = texto.trim().replace(/\./g, "").replace(",", ".");
+  const n = Number(limpo);
+  return Number.isFinite(n) ? n : NaN;
+}
+
+// dd/mm/aaaa, dd/mm/aaaa hh:mm ou ISO (aaaa-mm-dd[Thh:mm]); sem hora, assume meio-dia local
+// pra não cair no dia anterior por fuso.
+function dataDigitadaLocal(texto: string): string | null {
+  const t = texto.trim();
+  if (!t) return null;
+  const br = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2}))?$/);
+  if (br) {
+    const [, d, m, a, h, min] = br;
+    const dt = new Date(Number(a), Number(m) - 1, Number(d), h ? Number(h) : 12, min ? Number(min) : 0);
+    return Number.isNaN(dt.getTime()) ? null : dt.toISOString();
+  }
+  const iso = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T\s](\d{1,2}):(\d{2}))?/);
+  if (iso) {
+    const [, a, m, d, h, min] = iso;
+    const dt = new Date(Number(a), Number(m) - 1, Number(d), h ? Number(h) : 12, min ? Number(min) : 0);
+    return Number.isNaN(dt.getTime()) ? null : dt.toISOString();
+  }
+  return null;
+}
+
+/** Agrupa linhas do CSV (1 linha = 1 item) em pedidos: mesma chave de agrupamento
+ * (numero_pedido se vier preenchido, senão cliente+data) vira um só pedido com vários itens.
+ * Linha sem produto mas com valor_total vira um pedido de item único "Pedido" (migração de
+ * sistema que só exporta o total, sem o detalhe dos itens). Devolve também os problemas achados
+ * (linha ignorada e por quê), pra mostrar antes de confirmar a importação. */
+export function agruparHistoricoCsv(linhas: LinhaHistoricoCsv[]): { pedidos: PedidoAgrupado[]; problemas: string[] } {
+  const problemas: string[] = [];
+  const porChave = new Map<string, { cabecalho: Omit<PedidoAgrupado, "itens" | "valor_total">; itens: PedidoAgrupado["itens"]; linha: number }>();
+
+  linhas.forEach((l, i) => {
+    const numeroLinha = i + 2; // +1 cabeçalho, +1 base 1
+    const cliente = l.cliente_nome.trim();
+    if (!cliente) return problemas.push(`Linha ${numeroLinha}: sem nome de cliente, ignorada.`);
+    const feito_em = dataDigitadaLocal(l.data);
+    if (!feito_em) return problemas.push(`Linha ${numeroLinha}: data "${l.data}" não reconhecida (use dd/mm/aaaa), ignorada.`);
+
+    const produto = l.produto.trim() || "Pedido";
+    const quantidade = l.quantidade.trim() ? numeroDigitadoLocal(l.quantidade) : 1;
+    if (!Number.isFinite(quantidade) || quantidade <= 0) return problemas.push(`Linha ${numeroLinha}: quantidade inválida, ignorada.`);
+
+    let preco_unitario = l.preco_unitario.trim() ? numeroDigitadoLocal(l.preco_unitario) : NaN;
+    const valorTotalLinha = l.valor_total.trim() ? numeroDigitadoLocal(l.valor_total) : NaN;
+    if (!Number.isFinite(preco_unitario)) {
+      if (Number.isFinite(valorTotalLinha)) preco_unitario = valorTotalLinha / quantidade;
+      else return problemas.push(`Linha ${numeroLinha}: sem preço unitário nem valor total, ignorada.`);
+    }
+    if (preco_unitario < 0) return problemas.push(`Linha ${numeroLinha}: preço negativo, ignorada.`);
+
+    const chave = l.numero_pedido.trim() || `${cliente.toLowerCase()}|${feito_em}`;
+    const existente = porChave.get(chave);
+    if (existente) {
+      existente.itens.push({ produto_nome: produto, quantidade, preco_unitario });
+    } else {
+      porChave.set(chave, {
+        cabecalho: {
+          numero_externo: l.numero_pedido.trim() || null,
+          feito_em,
+          cliente_nome: cliente,
+          forma_pagamento: l.forma_pagamento.trim() || null,
+          canal: l.canal.trim() || null,
+          observacoes: l.observacoes.trim() || null,
+        },
+        itens: [{ produto_nome: produto, quantidade, preco_unitario }],
+        linha: numeroLinha,
+      });
+    }
+  });
+
+  const pedidos = [...porChave.values()].map(({ cabecalho, itens }) => ({
+    ...cabecalho,
+    itens,
+    valor_total: itens.reduce((soma, i) => soma + i.quantidade * i.preco_unitario, 0),
+  }));
+  return { pedidos, problemas };
+}
+
+export async function importarHistoricoPedidosSupabase(
+  lojaId: string,
+  pedidos: PedidoAgrupado[],
+  clientesManuaisPorNome: Map<string, string>, // nome em minúsculo -> cliente_manual_id
+): Promise<{ loteId: string; total: number }> {
+  const { createClient } = await import("@/lib/supabase/client");
+  const supabase = createClient();
+  const loteId = crypto.randomUUID();
+
+  const { data: inseridos, error } = await supabase
+    .from("pedidos_importados")
+    .insert(
+      pedidos.map((p) => ({
+        loja_id: lojaId,
+        cliente_manual_id: clientesManuaisPorNome.get(p.cliente_nome.toLowerCase()) ?? null,
+        cliente_nome: p.cliente_nome,
+        numero_externo: p.numero_externo,
+        feito_em: p.feito_em,
+        valor_total: Math.round(p.valor_total * 100) / 100,
+        forma_pagamento: p.forma_pagamento,
+        canal: p.canal,
+        observacoes: p.observacoes,
+        lote_importacao: loteId,
+      })),
+    )
+    .select("id");
+  if (error) throw error;
+
+  const itensParaInserir = (inseridos ?? []).flatMap((row, i) =>
+    pedidos[i].itens.map((item) => ({
+      pedido_importado_id: row.id,
+      produto_nome: item.produto_nome,
+      quantidade: item.quantidade,
+      preco_unitario: Math.round(item.preco_unitario * 100) / 100,
+    })),
+  );
+  if (itensParaInserir.length > 0) {
+    const { error: erroItens } = await supabase.from("pedido_itens_importados").insert(itensParaInserir);
+    if (erroItens) throw erroItens;
+  }
+  return { loteId, total: inseridos?.length ?? 0 };
+}
+
+/** Desfaz uma importação inteira (um lote = um envio de arquivo). Os itens somem junto (cascade). */
+export async function desfazerLoteImportadoSupabase(loteId: string): Promise<void> {
+  const { createClient } = await import("@/lib/supabase/client");
+  const supabase = createClient();
+  const { error } = await supabase.from("pedidos_importados").delete().eq("lote_importacao", loteId);
+  if (error) throw error;
+}
+
+export type { PedidoImportado };
