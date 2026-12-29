@@ -948,6 +948,19 @@ historico-importado-client.test.ts`).
     manual. Exportar CSV de Clientes também reflete. Verificado na `loja-teste` (rollback): cliente manual com 2
     pedidos importados (R$ 83 no total) soma certo.
 
+## Importação de clientes/histórico: cabeçalho reconhecido por IA (29/12/2026) — publicado em 29/12
+
+Problema real (relato do dono via WhatsApp, testando um arquivo de 538 clientes e 7.921 pedidos do BigDim): o arquivo não vinha
+com um cabeçalho que batesse com os nomes aceitos. Agora, quando falta uma coluna OBRIGATÓRIA (nome do cliente na importação de
+clientes; data e nome do cliente no histórico), em vez de só recusar o arquivo, `lerCsvInteligente` (`src/lib/importacao/
+ler-csv-inteligente-client.ts`) manda o cabeçalho + até 6 linhas de exemplo pra `/api/importacao/mapear-colunas`, que pede pra
+IA (mesma OpenAI do Assistente, `src/lib/importacao/mapear-colunas.ts`) achar a coluna certa pelo NOME e pelos DADOS (ex.: uma
+coluna "Fone" cheia de números de 11 dígitos é celular, mesmo sem se chamar "celular"). Se mesmo a IA não achar uma coluna
+obrigatória, mostra um aviso em português dizendo como o cabeçalho deveria ser, em vez de falhar calado. Conta no teto diário
+do Assistente (`agente_uso`, tipo "mensagem"); sem `OPENAI_API_KEY` cai no comportamento de antes (exige o cabeçalho certo).
+`src/lib/csv.ts` ganhou `indicesDeCabecalho`/`linhasPorIndice` (usados tanto pelo caminho normal quanto pelo da IA) — não quebra
+quem já usava `lerCsvComCabecalho`. Nada testado com arquivo real do BigDim ainda (só `tsc`/`eslint`/vitest, 112/711 passando).
+
 ## Redesenho pelos modelos (28/12/2026) — publicado em 28/12
 Telas do painel, cliente e acesso refeitas sobre os 59 modelos do dono, sem mudar banco, API, pagamento ou fluxo de pedido. Novo: `/gestao/avisos` (lista o que `/api/avisos` já devolvia) e `components/ui/PainelAcesso.tsx` (entrar e recuperar senha). Desvios de propósito: barra do cliente só com ícones; sem textos de apoio; sem "marcar como lidos", "12 pedidos, cliente desde" nem interruptor de canal (não há dado); sugestões do assistente só preenchem o campo (algumas mudanças valem na hora). Conferido só em modo demonstração.
 

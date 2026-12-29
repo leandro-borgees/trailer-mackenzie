@@ -10,7 +10,7 @@ import { BaixarCsv } from "@/components/admin/visoes/BaixarCsv";
 import { Button } from "@/components/ui/shadcn/button";
 import { useToast } from "@/components/ui/toast/toast-context";
 import { formatDataHora, formatMoney, plural } from "@/lib/format";
-import { lerCsvComCabecalho } from "@/lib/csv";
+import { lerCsvInteligente } from "@/lib/importacao/ler-csv-inteligente-client";
 import { motivoDuplicado } from "@/lib/duplicados";
 import type { ClienteManual } from "@/lib/data/clientes-manuais";
 import { inserirClientesManuaisEmLoteSupabase } from "@/lib/data/clientes-manuais-client";
@@ -58,20 +58,24 @@ export function ImportacaoView({
   const clientesDistintos = new Set(historico.map((p) => p.cliente_nome.toLowerCase())).size;
 
   // mesmo formato de "Importar CSV" já usado em Gestão > Clientes (item 4 do relatório
-  // BigDim->TeiFood): nome/celular/email/endereco/observacoes, duplicado ignorado.
+  // BigDim->TeiFood): nome/celular/email/endereco/observacoes, duplicado ignorado. Se o
+  // cabeçalho do arquivo não bater com nenhum desses nomes, a IA tenta reconhecer a coluna
+  // certa pelos dados (ver lerCsvInteligente).
   async function importarClientes(arquivo: File) {
-    const brutas = lerCsvComCabecalho(await arquivo.text(), {
-      nome: ["nome", "cliente"],
-      celular: ["celular", "telefone", "whatsapp"],
-      email: ["email", "e-mail"],
-      endereco: ["endereco", "endereço"],
-      bairro: ["bairro"],
-      cidade: ["cidade"],
-      cep: ["cep"],
-      observacoes: ["observacoes", "observações", "obs"],
-      cpf: ["cpf"],
-      data_nascimento: ["nascimento", "data_nascimento", "data de nascimento"],
-    }).filter((l) => l.nome.trim());
+    const { linhas: lidas, erro } = await lerCsvInteligente(lojaSlug, await arquivo.text(), {
+      nome: { aliases: ["nome", "cliente"], descricao: "Nome do cliente", obrigatoria: true },
+      celular: { aliases: ["celular", "telefone", "whatsapp"], descricao: "Celular/WhatsApp do cliente, com DDD" },
+      email: { aliases: ["email", "e-mail"], descricao: "E-mail do cliente" },
+      endereco: { aliases: ["endereco", "endereço"], descricao: "Endereço completo (rua e número)" },
+      bairro: { aliases: ["bairro"], descricao: "Bairro" },
+      cidade: { aliases: ["cidade"], descricao: "Cidade" },
+      cep: { aliases: ["cep"], descricao: "CEP" },
+      observacoes: { aliases: ["observacoes", "observações", "obs"], descricao: "Observações livres sobre o cliente" },
+      cpf: { aliases: ["cpf"], descricao: "CPF do cliente" },
+      data_nascimento: { aliases: ["nascimento", "data_nascimento", "data de nascimento"], descricao: "Data de nascimento (dd/mm/aaaa)" },
+    });
+    if (erro) return mostrarToast(erro, "erro");
+    const brutas = lidas.filter((l) => l.nome.trim());
     if (brutas.length === 0) return mostrarToast("Nenhuma linha com nome encontrada no arquivo.", "erro");
 
     // bairro/cidade/cep vêm de planilhas que separam o endereço em colunas (ex.: BigDim): junta
@@ -105,23 +109,26 @@ export function ImportacaoView({
   }
 
   async function lerHistorico(arquivo: File) {
-    const linhas = lerCsvComCabecalho(await arquivo.text(), {
-      numero_pedido: ["numero_pedido", "número do pedido", "pedido", "numero"],
-      data: ["data", "data do pedido", "data_pedido"],
-      cliente_nome: ["cliente", "cliente_nome", "nome do cliente", "nome"],
-      cliente_celular: ["celular", "telefone", "whatsapp", "cliente_celular"],
-      produto: ["produto", "item", "descricao", "descrição"],
-      quantidade: ["quantidade", "qtd", "qtde"],
-      preco_unitario: ["preco_unitario", "preço unitário", "valor_unitario", "valor unitário"],
-      valor_total: ["valor_total", "valor total", "total"],
-      forma_pagamento: ["forma_pagamento", "forma de pagamento", "pagamento"],
-      canal: ["canal", "origem"],
-      status: ["status", "situacao", "situação"],
-      endereco_entrega: ["endereco_entrega", "endereço de entrega", "endereco", "endereço"],
-      frete: ["frete", "taxa_entrega", "taxa de entrega"],
-      desconto: ["desconto", "cupom_desconto"],
-      observacoes: ["observacoes", "observações", "obs"],
+    // se o cabeçalho do arquivo (ex.: exportação do BigDim) não bater com nenhum nome
+    // conhecido, a IA tenta achar a coluna certa pelo que tem dentro dela (ver lerCsvInteligente).
+    const { linhas, erro } = await lerCsvInteligente(lojaSlug, await arquivo.text(), {
+      numero_pedido: { aliases: ["numero_pedido", "número do pedido", "pedido", "numero"], descricao: "Número/código do pedido no sistema antigo (repete em cada item do mesmo pedido)" },
+      data: { aliases: ["data", "data do pedido", "data_pedido"], descricao: "Data em que o pedido foi feito", obrigatoria: true },
+      cliente_nome: { aliases: ["cliente", "cliente_nome", "nome do cliente", "nome"], descricao: "Nome do cliente que fez o pedido", obrigatoria: true },
+      cliente_celular: { aliases: ["celular", "telefone", "whatsapp", "cliente_celular"], descricao: "Celular do cliente" },
+      produto: { aliases: ["produto", "item", "descricao", "descrição"], descricao: "Nome do produto/item vendido nessa linha (pode faltar se o arquivo só tem o total do pedido)" },
+      quantidade: { aliases: ["quantidade", "qtd", "qtde"], descricao: "Quantidade do item nessa linha" },
+      preco_unitario: { aliases: ["preco_unitario", "preço unitário", "valor_unitario", "valor unitário"], descricao: "Preço unitário do item" },
+      valor_total: { aliases: ["valor_total", "valor total", "total"], descricao: "Valor total do pedido ou da linha, em reais" },
+      forma_pagamento: { aliases: ["forma_pagamento", "forma de pagamento", "pagamento"], descricao: "Forma de pagamento (pix, dinheiro, cartão...)" },
+      canal: { aliases: ["canal", "origem"], descricao: "Canal de venda (balcão, ifood, whatsapp...)" },
+      status: { aliases: ["status", "situacao", "situação"], descricao: "Status do pedido (concluído, cancelado...)" },
+      endereco_entrega: { aliases: ["endereco_entrega", "endereço de entrega", "endereco", "endereço"], descricao: "Endereço de entrega, se foi entrega" },
+      frete: { aliases: ["frete", "taxa_entrega", "taxa de entrega"], descricao: "Valor do frete cobrado, uma vez por pedido" },
+      desconto: { aliases: ["desconto", "cupom_desconto"], descricao: "Valor de desconto dado, uma vez por pedido" },
+      observacoes: { aliases: ["observacoes", "observações", "obs"], descricao: "Observações do pedido" },
     });
+    if (erro) return mostrarToast(erro, "erro");
     const resultado = agruparHistoricoCsv(linhas);
     if (resultado.pedidos.length === 0) return mostrarToast("Nenhum pedido válido encontrado no arquivo.", "erro");
     setPrevia(resultado);

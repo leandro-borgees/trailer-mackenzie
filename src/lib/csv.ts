@@ -61,24 +61,41 @@ export function lerCsv(texto: string): string[][] {
   return linhas.filter((l) => l.some((c) => c.trim() !== ""));
 }
 
+export function normalizarCabecalho(s: string): string {
+  return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+}
+
+/** Acha, pra cada chave lógica, o índice da coluna do cabeçalho cujo nome bate com um dos
+ * `colunas[chave]` aceitos (sem acento/maiúsculo/minúsculo). -1 quando não encontra. */
+export function indicesDeCabecalho<K extends string>(cabecalhoBruto: string[], colunas: Record<K, string[]>): Record<K, number> {
+  const cabecalho = cabecalhoBruto.map(normalizarCabecalho);
+  const indices = {} as Record<K, number>;
+  for (const chave of Object.keys(colunas) as K[]) {
+    const aceitos = colunas[chave].map(normalizarCabecalho);
+    indices[chave] = cabecalho.findIndex((c) => aceitos.includes(c));
+  }
+  return indices;
+}
+
+/** Monta uma linha por objeto a partir de linhas de dados (sem cabeçalho) e um índice de coluna
+ * por chave lógica (-1 ou ausente = coluna não existe nesse arquivo, fica string vazia). */
+export function linhasPorIndice<K extends string>(linhasDeDados: string[][], indices: Partial<Record<K, number>>): Record<K, string>[] {
+  const chaves = Object.keys(indices) as K[];
+  return linhasDeDados.map((l) => {
+    const obj = {} as Record<K, string>;
+    for (const chave of chaves) {
+      const i = indices[chave];
+      obj[chave] = i != null && i >= 0 ? (l[i] ?? "").trim() : "";
+    }
+    return obj;
+  });
+}
+
 /** Lê um CSV com cabeçalho e devolve uma linha por objeto, pelas colunas nomeadas em `colunas`
  * (chave lógica -> um ou mais nomes de cabeçalho aceitos, sem acento/maiúsculo/minúsculo). */
 export function lerCsvComCabecalho<K extends string>(texto: string, colunas: Record<K, string[]>): Record<K, string>[] {
   const linhas = lerCsv(texto);
   if (linhas.length === 0) return [];
-  const normalizar = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
-  const cabecalho = linhas[0].map(normalizar);
-  const indices = {} as Record<K, number>;
-  for (const chave of Object.keys(colunas) as K[]) {
-    const aceitos = colunas[chave].map(normalizar);
-    indices[chave] = cabecalho.findIndex((c) => aceitos.includes(c));
-  }
-  return linhas.slice(1).map((l) => {
-    const obj = {} as Record<K, string>;
-    for (const chave of Object.keys(colunas) as K[]) {
-      const i = indices[chave];
-      obj[chave] = i >= 0 ? (l[i] ?? "").trim() : "";
-    }
-    return obj;
-  });
+  const indices = indicesDeCabecalho(linhas[0], colunas);
+  return linhasPorIndice(linhas.slice(1), indices);
 }
