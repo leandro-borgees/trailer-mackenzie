@@ -923,11 +923,10 @@ o cliente quer cancelar (nome + quantidade + motivo), em vez de só "cliente ped
   6. Pix na entrega: feito e migration aplicada em produção — nova forma `pix_entrega` em `FORMAS_NA_ENTREGA` (`src/lib/pagamento/na-entrega.ts`, ícone do Pix reaproveitado em
   `IconePagamento.tsx`); `supabase/migrations-aplicadas/2027-01-26_pix_na_entrega.sql` (`loja_config.na_entrega_formas` e `pedidos.pagamento_metodo_check` aceitam o valor novo;
   `pedido_registrar_recebimento` atualizada). Sem integração com o gateway: é só mais uma forma marcável, igual dinheiro/vale, sem desconto automático.
-  8. Limite de repetição por opção: feito — `produto_opcoes.limite_repeticao` (opcional, por opção, além do máximo do grupo), campo no editor de complementos, checagem no carrinho do
-  cliente (`ProdutoDetalhe.tsx`) e no servidor (`_criar_pedido_core`, dentro do loop de opções escolhidas). Migration `supabase/migrations-pendentes/2027-01-27_limite_repeticao_opcao.sql`
-  **AINDA NÃO APLICADA** — sem ela, QUALQUER gravação de complemento (não só quem usa limite) falha, porque `salvarComplementosSupabase` já manda a coluna nova; aplicar antes de publicar.
-  Atenção: muda a definição de `_criar_pedido_core` (acrescenta a checagem), então o teste `supabase/tests/insumos/rodar.mjs` (que compara o md5 da função contra `DEFINICAO_PRODUCAO_MD5`)
-  vai precisar de um `DEFINICAO_PRODUCAO_MD5` novo depois que a migration for aplicada.
+  8. Limite de repetição por opção: feito e migration aplicada em produção — `produto_opcoes.limite_repeticao` (opcional, por opção, além do máximo do grupo), campo no editor de
+  complementos, checagem no carrinho do cliente (`ProdutoDetalhe.tsx`) e no servidor (`_criar_pedido_core`, dentro do loop de opções escolhidas; `supabase/migrations-aplicadas/
+  2027-01-27_limite_repeticao_opcao.sql`). Atenção: mudou a definição de `_criar_pedido_core` (acrescentou a checagem), então `supabase/tests/insumos/rodar.mjs` (que compara o md5 da
+  função contra `DEFINICAO_PRODUCAO_MD5`) vai precisar de um `DEFINICAO_PRODUCAO_MD5` novo na próxima vez que rodar — ainda não atualizado.
   9. Performance ao salvar produto grande: feito — `salvarComplementosSupabase` gravava grupo por grupo e opção por opção, um de cada vez (`await` sequencial); agora cada grupo, e dentro
   dele cada opção, grava em paralelo (`Promise.all`), bem mais rápido com 50-100+ opções. Rascunho recuperável: "Cadastrar produto" salva o que foi digitado no localStorage do aparelho a
   cada meio segundo (nome/categoria/preço/descrição/tamanhos/grupos; a FOTO não sobrevive, não dá pra guardar um `File` ali) e oferece de volta se a aba fechar/travar no meio do

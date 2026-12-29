@@ -19,6 +19,8 @@ export interface OpcaoRascunho {
   imagem_url?: string | null;
   /** foto escolhida e ainda não enviada */
   imagemArquivo?: File | null;
+  /** quantas vezes esta opção pode se repetir no item; vazio = sem limite próprio (texto, pra digitação livre) */
+  limite?: string;
 }
 
 export interface GrupoRascunho {
@@ -44,6 +46,7 @@ export function paraRascunho(grupos: ProdutoGrupo[]): GrupoRascunho[] {
       disponivel: o.disponivel,
       ifood_opcao_id: o.ifood_opcao_id ?? null,
       imagem_url: o.imagem_url ?? null,
+      limite: o.limite_repeticao != null ? String(o.limite_repeticao) : "",
     })),
   }));
 }
@@ -70,6 +73,10 @@ export function validarGrupos(grupos: GrupoRascunho[]): string | null {
     for (const o of opcoes) {
       const preco = precoDigitado(o.preco);
       if (o.preco.trim() === "" || !Number.isFinite(preco) || preco < 0) return `"${nome}" / "${o.nome.trim()}": preço inválido.`;
+      if (o.limite?.trim()) {
+        const limite = Number(o.limite);
+        if (!Number.isInteger(limite) || limite < 1) return `"${nome}" / "${o.nome.trim()}": o limite de repetição deve ser 1 ou mais.`;
+      }
     }
     // grupo obrigatório precisa de opções disponíveis pra ser possível de cumprir
     if (minimo > 0 && !opcoes.some((o) => o.disponivel)) return `"${nome}" é obrigatório, mas nenhuma opção está disponível.`;

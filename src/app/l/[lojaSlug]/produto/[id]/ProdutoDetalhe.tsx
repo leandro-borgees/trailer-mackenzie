@@ -101,7 +101,8 @@ export function ProdutoDetalhe({
       const doGrupo = { ...(atual[g.id] ?? {}) };
       const total = Object.values(doGrupo).reduce((s, q) => s + q, 0);
       const novo = (doGrupo[opcaoId] ?? 0) + delta;
-      if (novo < 0 || (delta === 1 && total >= g.maximo)) return atual;
+      const limite = g.opcoes.find((o) => o.id === opcaoId)?.limite_repeticao;
+      if (novo < 0 || (delta === 1 && (total >= g.maximo || (limite != null && novo > limite)))) return atual;
       if (novo === 0) delete doGrupo[opcaoId];
       else doGrupo[opcaoId] = novo;
       return { ...atual, [g.id]: doGrupo };
@@ -254,6 +255,7 @@ export function ProdutoDetalhe({
                   );
                 }
 
+                const noLimite = o.limite_repeticao != null && qtd >= o.limite_repeticao;
                 return (
                   <div key={o.id} className={cn(linhaOpcao, !o.disponivel && "opacity-50")}>
                     {nome}
@@ -263,13 +265,13 @@ export function ProdutoDetalhe({
                         nome={o.nome}
                         onMenos={() => ajustar(g, o.id, -1)}
                         onMais={() => ajustar(g, o.id, 1)}
-                        maisDesativado={!o.disponivel || total >= g.maximo}
+                        maisDesativado={!o.disponivel || total >= g.maximo || noLimite}
                       />
                     ) : (
                       <button
                         type="button"
                         aria-label={`Adicionar ${o.nome}`}
-                        disabled={!o.disponivel || total >= g.maximo}
+                        disabled={!o.disponivel || total >= g.maximo || noLimite}
                         onClick={() => ajustar(g, o.id, 1)}
                         className="flex h-11 w-11 flex-none items-center justify-center rounded-lg border border-line text-xl font-extrabold text-acao disabled:opacity-40"
                       >

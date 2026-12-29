@@ -172,36 +172,51 @@ export async function salvarComplementosSupabase(lojaId: string, produtoId: stri
     if (error) throw error;
   }
 
-  for (const [ordem, g] of grupos.entries()) {
-    const campos = { nome: g.nome, minimo: Number(g.minimo), maximo: Number(g.maximo), ordem };
-    let grupoId = g.id;
-    if (grupoId) {
-      const { error } = await supabase.from("produto_grupos").update(campos).eq("id", grupoId);
-      if (error) throw error;
-    } else {
-      const { data, error } = await supabase.from("produto_grupos").insert({ ...campos, produto_id: produtoId }).select("id").single();
-      if (error) throw error;
-      grupoId = data.id as string;
-    }
+  // Cada grupo (e, dentro dele, cada opção) é independente dos demais: rodar em paralelo em vez
+  // de aguardar um de cada vez é o que torna rápido salvar um produto com muitos complementos
+  // (relatório de limitações da migração BigDim->TeiFood, 29/12/2026, item 9 — "Cadastrando..."
+  // levava dezenas de segundos com 50-100+ opções).
+  await Promise.all(
+    grupos.map(async (g, ordem) => {
+      const campos = { nome: g.nome, minimo: Number(g.minimo), maximo: Number(g.maximo), ordem };
+      let grupoId = g.id;
+      if (grupoId) {
+        const { error } = await supabase.from("produto_grupos").update(campos).eq("id", grupoId);
+        if (error) throw error;
+      } else {
+        const { data, error } = await supabase.from("produto_grupos").insert({ ...campos, produto_id: produtoId }).select("id").single();
+        if (error) throw error;
+        grupoId = data.id as string;
+      }
 
-    const opcoesAtuais = ((atuais ?? []).find((a) => a.id === grupoId)?.produto_opcoes ?? []) as { id: string }[];
-    const opcoesMantidas = new Set(g.opcoes.map((o) => o.id).filter(Boolean));
-    const opcoesRemovidas = opcoesAtuais.map((o) => o.id).filter((id) => !opcoesMantidas.has(id));
-    if (opcoesRemovidas.length > 0) {
-      const { error } = await supabase.from("produto_opcoes").delete().in("id", opcoesRemovidas);
-      if (error) throw error;
-    }
+      const opcoesAtuais = ((atuais ?? []).find((a) => a.id === grupoId)?.produto_opcoes ?? []) as { id: string }[];
+      const opcoesMantidas = new Set(g.opcoes.map((o) => o.id).filter(Boolean));
+      const opcoesRemovidas = opcoesAtuais.map((o) => o.id).filter((id) => !opcoesMantidas.has(id));
+      if (opcoesRemovidas.length > 0) {
+        const { error } = await supabase.from("produto_opcoes").delete().in("id", opcoesRemovidas);
+        if (error) throw error;
+      }
 
-    for (const [i, o] of g.opcoes.entries()) {
-      // `imagem_url` só entra quando há foto nova: sem foto a gravação fica como antes
-      const foto = o.imagemArquivo ? { imagem_url: await uploadImagemProdutoSupabase(lojaId, o.imagemArquivo) } : {};
-      const camposOpcao = { nome: o.nome, preco: numeroDigitado(o.preco), disponivel: o.disponivel, ordem: i, ...foto };
-      const { error } = o.id
-        ? await supabase.from("produto_opcoes").update(camposOpcao).eq("id", o.id)
-        : await supabase.from("produto_opcoes").insert({ ...camposOpcao, grupo_id: grupoId });
-      if (error) throw error;
-    }
-  }
+      await Promise.all(
+        g.opcoes.map(async (o, i) => {
+          // `imagem_url` só entra quando há foto nova: sem foto a gravação fica como antes
+          const foto = o.imagemArquivo ? { imagem_url: await uploadImagemProdutoSupabase(lojaId, o.imagemArquivo) } : {};
+          const camposOpcao = {
+            nome: o.nome,
+            preco: numeroDigitado(o.preco),
+            disponivel: o.disponivel,
+            ordem: i,
+            limite_repeticao: o.limite?.trim() ? Number(o.limite) : null,
+            ...foto,
+          };
+          const { error } = o.id
+            ? await supabase.from("produto_opcoes").update(camposOpcao).eq("id", o.id)
+            : await supabase.from("produto_opcoes").insert({ ...camposOpcao, grupo_id: grupoId });
+          if (error) throw error;
+        }),
+      );
+    }),
+  );
 
   const { data: salvos, error: erroFinal } = await supabase
     .from("produto_grupos")

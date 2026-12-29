@@ -567,6 +567,11 @@ export function AdminCardapioView({
     setDescricao("");
     setImagemArquivo(null);
     setImagemUrl("");
+    try {
+      localStorage.removeItem(chaveRascunhoNovo);
+    } catch {
+      /* localStorage indisponível: tudo bem, o rascunho só fica obsoleto */
+    }
     setTemTamanhos(false);
     setTamanhos([{ nome: "P", preco: "" }, { nome: "G", preco: "" }]);
     if (inputArquivoRef.current) inputArquivoRef.current.value = "";
@@ -622,9 +627,42 @@ export function AdminCardapioView({
     }
   }
 
+  // Rascunho do cadastro (item 9 do relatório de limitações da migração BigDim->TeiFood,
+  // 29/12/2026): se a aba fechar/travar no meio do preenchimento de um produto grande, reabrir
+  // "Cadastrar produto" recupera o que já tinha sido digitado. Fica só no aparelho (localStorage),
+  // nunca no banco; a foto escolhida não sobrevive (não dá pra guardar um File ali).
+  const chaveRascunhoNovo = `trailler:rascunho-produto:${lojaSlug}`;
+  useEffect(() => {
+    if (!modalAberto) return;
+    const t = setTimeout(() => {
+      try {
+        localStorage.setItem(chaveRascunhoNovo, JSON.stringify({ nome, categoria, preco, descricao, temTamanhos, tamanhos, grupos: novosGrupos }));
+      } catch {
+        /* localStorage indisponível (modo privado etc.): só não salva o rascunho */
+      }
+    }, 500);
+    return () => clearTimeout(t);
+  }, [modalAberto, chaveRascunhoNovo, nome, categoria, preco, descricao, temTamanhos, tamanhos, novosGrupos]);
+
   const abrirCadastro = () => {
     setAvisarClientes(false);
     setAbaNovo("basico");
+    try {
+      const bruto = localStorage.getItem(chaveRascunhoNovo);
+      const r = bruto ? (JSON.parse(bruto) as { nome?: string; categoria?: string; preco?: string; descricao?: string; temTamanhos?: boolean; tamanhos?: TamanhoRascunho[]; grupos?: GrupoRascunho[] }) : null;
+      if (r?.nome?.trim() && !nome.trim()) {
+        setNome(r.nome);
+        setCategoria(r.categoria ?? categorias[0]);
+        setPreco(r.preco ?? "");
+        setDescricao(r.descricao ?? "");
+        setTemTamanhos(!!r.temTamanhos);
+        if (r.tamanhos?.length) setTamanhos(r.tamanhos);
+        if (r.grupos?.length) setNovosGrupos(r.grupos);
+        mostrarToast("Recuperamos um rascunho que não tinha sido salvo.");
+      }
+    } catch {
+      /* rascunho corrompido ou localStorage indisponível: ignora e abre em branco */
+    }
     setModalAberto(true);
   };
   const alternarCategoria = (c: string) =>

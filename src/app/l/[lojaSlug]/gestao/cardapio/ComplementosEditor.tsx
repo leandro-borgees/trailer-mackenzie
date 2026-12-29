@@ -35,7 +35,7 @@ export function ComplementosEditor({
         nome: grupo.nome,
         minimo: grupo.minimo,
         maximo: grupo.maximo,
-        opcoes: grupo.opcoes.map((o) => ({ nome: o.nome, preco: o.preco, disponivel: o.disponivel, imagem_url: o.imagem_url ?? null })),
+        opcoes: grupo.opcoes.map((o) => ({ nome: o.nome, preco: o.preco, disponivel: o.disponivel, imagem_url: o.imagem_url ?? null, limite: o.limite })),
       },
     ]);
     setCopiarDe("");
@@ -101,6 +101,18 @@ export function ComplementosEditor({
                       <div className="flex gap-2">
                         <Input aria-label="Nome da opção" value={o.nome} onChange={(e) => atualizarOpcao(gi, oi, { nome: e.target.value })} placeholder="Ex: Bacon" className="min-w-0 flex-1 bg-admin-card" />
                         <Input aria-label="Preço da opção" type="text" inputMode="decimal" value={o.preco} onChange={(e) => atualizarOpcao(gi, oi, { preco: e.target.value })} placeholder="R$" className="w-24 flex-none bg-admin-card" />
+                        {Number(g.maximo) > 1 && (
+                          <Input
+                            aria-label="Limite de repetição desta opção"
+                            type="text"
+                            inputMode="numeric"
+                            value={o.limite ?? ""}
+                            onChange={(e) => atualizarOpcao(gi, oi, { limite: e.target.value })}
+                            placeholder="Limite"
+                            title="Quantas vezes esta opção pode se repetir no item (opcional; vazio = só o máximo do grupo vale)"
+                            className="w-20 flex-none bg-admin-card"
+                          />
+                        )}
                       </div>
                       <div className="flex items-center gap-3">
                         <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-admin-border bg-admin-card px-3 text-xs font-bold text-admin-muted-foreground focus-within:ring-2 focus-within:ring-admin-ring" title={o.imagemArquivo ? o.imagemArquivo.name : "Foto do complemento (JPG ou PNG)"}>

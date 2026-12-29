@@ -47,6 +47,8 @@ export interface ProdutoOpcao {
   ordem: number;
   ifood_opcao_id?: string | null;
   imagem_url?: string | null;
+  /** quantas vezes esta opção pode se repetir no mesmo item; null/undefined = sem limite (só o máximo do grupo vale) */
+  limite_repeticao?: number | null;
 }
 
 /** Grupo de complementos de um produto (ex.: "Adicionais", "Escolha o molho"). */

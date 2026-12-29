@@ -28,6 +28,13 @@ describe("validarGrupos", () => {
     expect(validarGrupos([{ ...valido(), maximo: "1.5" }])).toContain("máximo");
   });
 
+  it("recusa limite de repetição inválido, mas aceita quando é 1 ou mais", () => {
+    expect(validarGrupos([{ ...valido(), opcoes: [{ nome: "Bacon", preco: "4", disponivel: true, limite: "0" }] }])).toContain("limite de repetição");
+    expect(validarGrupos([{ ...valido(), opcoes: [{ nome: "Bacon", preco: "4", disponivel: true, limite: "abc" }] }])).toContain("limite de repetição");
+    expect(validarGrupos([{ ...valido(), opcoes: [{ nome: "Bacon", preco: "4", disponivel: true, limite: "2" }] }])).toBeNull();
+    expect(validarGrupos([{ ...valido(), opcoes: [{ nome: "Bacon", preco: "4", disponivel: true, limite: "" }] }])).toBeNull();
+  });
+
   it("recusa grupo obrigatório sem nenhuma opção disponível", () => {
     const g: GrupoRascunho = { ...valido(), minimo: "1", opcoes: [{ nome: "Bacon", preco: "4", disponivel: false }] };
     expect(validarGrupos([g])).toContain("obrigatório");
