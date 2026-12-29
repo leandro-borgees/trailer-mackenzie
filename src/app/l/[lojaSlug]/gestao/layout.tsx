@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { cookies } from "next/headers";
 import { getLojaPorSlug } from "@/lib/data/lojas";
-import { requireAdminDaLoja } from "@/lib/data/perfil";
+import { requireAdminDaLoja, papelDaLoja } from "@/lib/data/perfil";
 import { AdminRealtimeAlerta } from "@/components/admin/AdminRealtimeAlerta";
 import { AutoImpressao } from "@/components/admin/AutoImpressao";
 import { IfoodWidget } from "@/components/admin/IfoodWidget";
@@ -51,6 +51,7 @@ export default async function GestaoLayout({
     ? await getConfigAbertura(loja.id)
     : { aberto: true, abertura_automatica: false, horario_funcionamento: null, endereco_uf: null };
   const temAssistente = assistenteLigado();
+  const papel = await papelDaLoja(loja.id);
   const menuRecolhido = (await cookies()).get("mv-menu")?.value === "recolhido";
 
   // a demonstração não tem banco pra contar a fila
@@ -64,6 +65,7 @@ export default async function GestaoLayout({
       abertura={abertura}
       recebePagamento={recebePagamento}
       temAssistente={temAssistente}
+      papel={papel}
       lojaSlug={loja.slug}
       nomeLoja={loja.nome}
       menuRecolhidoInicial={menuRecolhido}

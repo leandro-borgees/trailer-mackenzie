@@ -1,6 +1,7 @@
 import { modoDemo, vazia } from "@/lib/mock/demo/modo";
 import { notFound } from "next/navigation";
 import { getLojaPorSlug } from "@/lib/data/lojas";
+import { bloquearAtendente } from "@/lib/data/perfil";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 import { createClient } from "@/lib/supabase/server";
 import { comissaoDaLoja } from "@/lib/pagamento/comissao";
@@ -23,6 +24,7 @@ export default async function GestaoPagamentos({
   const { mp } = await searchParams;
   const loja = await getLojaPorSlug(lojaSlug);
   if (!loja) notFound();
+  await bloquearAtendente(lojaSlug, loja.id);
 
   if (modoDemo) {
     return vazia(loja.id) ? (

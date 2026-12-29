@@ -54,9 +54,10 @@ export interface AdminNavGroup {
   items: AdminNavItem[];
 }
 
-export function gruposNav(lojaSlug: string): AdminNavGroup[] {
+export function gruposNav(lojaSlug: string, papel: "dono" | "gerente" | "atendente" = "dono"): AdminNavGroup[] {
   const base = `/l/${lojaSlug}/gestao`;
   const um = (caminho: string, label: string, icon: LucideIcon, extra: Partial<AdminNavItem> = {}): AdminNavItem => ({ href: `${base}${caminho}`, label, icon, ...extra });
+  const souAtendente = papel === "atendente";
   return [
     {
       label: "Operação",
@@ -166,16 +167,19 @@ export function gruposNav(lojaSlug: string): AdminNavGroup[] {
             { href: `${base}/loja?secao=entrega`, label: "Entrega", titulo: "Entrega" },
             { href: `${base}/loja?secao=aparencia`, label: "Aparência", titulo: "Aparência do cardápio" },
             { href: `${base}/loja/frete`, label: "Frete e margem", titulo: "Frete e margem por região" },
-            { href: `${base}/pagamentos`, label: "Pagamentos", titulo: "Pagamentos" },
+            // atendente não vê financeiro (também travado no banco: RLS e trigger de preço)
+            ...(souAtendente ? [] : [{ href: `${base}/pagamentos`, label: "Pagamentos", titulo: "Pagamentos" }]),
             // o WhatsApp só aparece onde já funciona
             ...(lojaSlug === "loja-teste" ? [{ href: `${base}/whatsapp`, label: "WhatsApp", titulo: "WhatsApp" }] : []),
             { href: `${base}/impressao`, label: "Este aparelho", titulo: "Este aparelho (impressão)" },
             { href: `${base}/fiscal`, label: "Fiscal", titulo: "Fiscal" },
+            { href: `${base}/equipe`, label: "Equipe", titulo: "Equipe e papéis" },
           ],
         }),
       ],
     },
-  ];
+  // atendente não vê o grupo Financeiro inteiro (Finanças e Relatórios)
+  ].filter((grupo) => !(souAtendente && grupo.label === "Financeiro"));
 }
 
 export function abaAtiva(aba: { href: string; exact?: boolean }, pathname: string) {

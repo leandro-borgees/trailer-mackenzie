@@ -97,6 +97,22 @@ export async function requireAdminDaLoja(lojaSlug: string, lojaId: string): Prom
   return perfil;
 }
 
+/** Papel do admin logado nessa loja (dono/gerente/atendente); 'dono' no mock e por padrão. */
+export async function papelDaLoja(lojaId: string): Promise<"dono" | "gerente" | "atendente"> {
+  if (mockPermitido() || !isSupabaseConfigured) return "dono";
+
+  const { createClient } = await import("@/lib/supabase/server");
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("admin_papel_da_loja", { p_loja_id: lojaId });
+  if (error) throw error;
+  return (data as "dono" | "gerente" | "atendente" | null) ?? "dono";
+}
+
+/** Tira o atendente de uma tela de financeiro/preço — manda pro Início da Gestão. */
+export async function bloquearAtendente(lojaSlug: string, lojaId: string): Promise<void> {
+  if ((await papelDaLoja(lojaId)) === "atendente") redirect(`/l/${lojaSlug}/gestao`);
+}
+
 /** Garante o super admin do SaaS logado — redireciona pro login quando não é. */
 export async function requireSuperAdmin(): Promise<Perfil> {
   if (mockPermitido()) return perfilAdminMock;

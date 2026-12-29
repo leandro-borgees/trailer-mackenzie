@@ -33,6 +33,8 @@ interface Gestao {
   alternarMenu: () => void;
   gruposFechados: string[];
   alternarGrupo: (grupo: string) => void;
+  /** 'atendente' esconde Financeiro/Pagamentos do menu e não muda preço (travado no banco também) */
+  papel: "dono" | "gerente" | "atendente";
 }
 
 const Contexto = createContext<Gestao | null>(null);
@@ -44,6 +46,7 @@ export function GestaoProvider({
   abertura,
   recebePagamento,
   temAssistente,
+  papel,
   lojaSlug,
   nomeLoja,
   menuRecolhidoInicial,
@@ -60,6 +63,7 @@ export function GestaoProvider({
   abertura: ConfigAbertura;
   recebePagamento: boolean;
   temAssistente: boolean;
+  papel: "dono" | "gerente" | "atendente";
   children: ReactNode;
 }) {
   const [aberto, setAberto] = useState(abertura.aberto);
@@ -139,7 +143,7 @@ export function GestaoProvider({
   }, [aberto, gravarAberto]);
 
   return (
-    <Contexto.Provider value={{ lojaId, aberto, foraDoHorario: aberto && !lojaEstaAberta({ ...abertura, aberto }, agora), alternarAberto, recebePagamento, temAssistente, aoVivo, setAoVivo, naFila, setNaFila, lojaSlug, nomeLoja, menuRecolhido, menuAnimado, alternarMenu, gruposFechados, alternarGrupo }}>
+    <Contexto.Provider value={{ lojaId, aberto, foraDoHorario: aberto && !lojaEstaAberta({ ...abertura, aberto }, agora), alternarAberto, recebePagamento, temAssistente, aoVivo, setAoVivo, naFila, setNaFila, lojaSlug, nomeLoja, menuRecolhido, menuAnimado, alternarMenu, gruposFechados, alternarGrupo, papel }}>
       {children}
       <ConfirmarExclusao
         aberto={confirmarFechar}
