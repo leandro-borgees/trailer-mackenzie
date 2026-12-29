@@ -91,55 +91,79 @@ export function AdminCardapioSupabase({
 
   async function onEditar(id: string, input: EdicaoProdutoInput) {
     const anterior = produtos;
+    // Cada passo grava direto no banco (não há uma transação só pra tudo); se um passo do
+    // meio falhar, os anteriores JÁ foram salvos. Por isso nunca descartamos tudo de volta
+    // pro estado antigo: aplicamos o que deu certo e avisamos exatamente o que não salvou,
+    // em vez de passar a impressão de que a edição inteira não pegou (ela pode ter pegado
+    // em parte, e um "desfazer" só local mentiria sobre o que está no banco).
+    let imagem_url: string | undefined;
     try {
-      const imagem_url = input.imagemArquivo ? await uploadImagemProdutoSupabase(lojaId, input.imagemArquivo) : undefined;
-      const campos = {
-        nome: input.nome,
-        categoria: input.categoria,
-        descricao: input.descricao.trim() || null,
-        ...(input.preco !== undefined ? { preco: input.preco } : {}),
-        ...(imagem_url ? { imagem_url } : {}),
-      };
-      await atualizarProdutoSupabase(id, campos);
-      const tamanhos = input.tamanhos ? await atualizarTamanhosSupabase(id, input.tamanhos) : undefined;
-      const grupos = input.grupos ? await salvarComplementosSupabase(lojaId, id, input.grupos) : undefined;
-      // o preço salvo é o BASE: some a marca de promoção (preco_original) até a página recarregar.
-      const mudouPreco = input.preco !== undefined || !!tamanhos;
-      setProdutos((atual) =>
-        atual.map((p) =>
-          p.id === id
-            ? {
-                ...p,
-                ...campos,
-                ...(mudouPreco ? { preco_original: undefined } : {}),
-                ...(tamanhos ? { tamanhos, preco: Math.min(...tamanhos.map((t) => t.preco)) } : {}),
-                ...(grupos ? { grupos } : {}),
-              }
-            : p,
-        ),
-      );
-      mostrarToast("Produto atualizado");
-      // complementos com preço ou pausa alterados: o iFood recebe por PATCH (nome e foto pedem "Reenviar item")
-      if (grupos) {
-        const antes = new Map((anterior.find((p) => p.id === id)?.grupos ?? []).flatMap((g) => g.opcoes).map((o) => [o.id, o]));
-        const agora = grupos.flatMap((g) => g.opcoes).filter((o) => antes.has(o.id));
-        const precos = agora.filter((o) => Number(antes.get(o.id)!.preco) !== Number(o.preco)).map((o) => o.id);
-        const pausas = agora.filter((o) => antes.get(o.id)!.disponivel !== o.disponivel).map((o) => o.id);
-        if (precos.length || pausas.length) {
-          const falhas = await sincronizarComplementosIfood(id, precos, pausas).catch((e: Error) => [e.message]);
-          if (falhas.length) mostrarToast(falhas.join(" · "), "erro");
-        }
-      }
-      // marketplaces: leva o preço novo ao iFood depois de gravar aqui; falha avisa, nunca desfaz a edição
-      if (mudouPreco) {
-        const contas = await sincronizarPrecoIfood(id).catch(() => []);
-        const ruins = contas.filter((c) => c.estado !== "confirmado");
-        if (ruins.length > 0) mostrarToast(ruins.map((c) => `${c.conta}: ${c.detalhe ?? (c.estado === "manual" ? "ajuste no iFood" : "falhou")}`).join(" · "), "erro");
-      }
+      imagem_url = input.imagemArquivo ? await uploadImagemProdutoSupabase(lojaId, input.imagemArquivo) : undefined;
     } catch (e) {
-      setProdutos(anterior);
+      console.error(e);
+      mostrarToast("Não deu pra enviar a foto nova. Tente de novo.", "erro");
+      return;
+    }
+    const campos = {
+      nome: input.nome,
+      categoria: input.categoria,
+      descricao: input.descricao.trim() || null,
+      ...(input.preco !== undefined ? { preco: input.preco } : {}),
+      ...(imagem_url ? { imagem_url } : {}),
+    };
+    try {
+      await atualizarProdutoSupabase(id, campos);
+    } catch (e) {
       console.error(e);
       mostrarToast("Não deu pra salvar a edição. Tente de novo.", "erro");
+      return;
+    }
+    // a partir daqui, nome/categoria/descrição/preço/foto já estão gravados: aplica já,
+    // pra tela nunca ficar desatualizada em relação ao banco mesmo se o próximo passo falhar.
+    const mudouPreco = input.preco !== undefined;
+    setProdutos((atual) => atual.map((p) => (p.id === id ? { ...p, ...campos, ...(mudouPreco ? { preco_original: undefined } : {}) } : p)));
+
+    let tamanhos: Awaited<ReturnType<typeof atualizarTamanhosSupabase>> | undefined;
+    if (input.tamanhos) {
+      try {
+        tamanhos = await atualizarTamanhosSupabase(id, input.tamanhos);
+        setProdutos((atual) => atual.map((p) => (p.id === id ? { ...p, tamanhos: tamanhos!, preco: Math.min(...tamanhos!.map((t) => t.preco)), preco_original: undefined } : p)));
+      } catch (e) {
+        console.error(e);
+        mostrarToast("Nome, categoria e descrição foram salvos, mas os tamanhos não. Abra Editar e tente de novo.", "erro");
+        return;
+      }
+    }
+
+    let grupos: Awaited<ReturnType<typeof salvarComplementosSupabase>> | undefined;
+    if (input.grupos) {
+      try {
+        grupos = await salvarComplementosSupabase(lojaId, id, input.grupos);
+        setProdutos((atual) => atual.map((p) => (p.id === id ? { ...p, grupos: grupos! } : p)));
+      } catch (e) {
+        console.error(e);
+        mostrarToast("O resto foi salvo, mas os complementos não. Abra Editar e tente de novo.", "erro");
+        return;
+      }
+    }
+
+    mostrarToast("Produto atualizado");
+    // complementos com preço ou pausa alterados: o iFood recebe por PATCH (nome e foto pedem "Reenviar item")
+    if (grupos) {
+      const antes = new Map((anterior.find((p) => p.id === id)?.grupos ?? []).flatMap((g) => g.opcoes).map((o) => [o.id, o]));
+      const agora = grupos.flatMap((g) => g.opcoes).filter((o) => antes.has(o.id));
+      const precos = agora.filter((o) => Number(antes.get(o.id)!.preco) !== Number(o.preco)).map((o) => o.id);
+      const pausas = agora.filter((o) => antes.get(o.id)!.disponivel !== o.disponivel).map((o) => o.id);
+      if (precos.length || pausas.length) {
+        const falhas = await sincronizarComplementosIfood(id, precos, pausas).catch((e: Error) => [e.message]);
+        if (falhas.length) mostrarToast(falhas.join(" · "), "erro");
+      }
+    }
+    // marketplaces: leva o preço novo ao iFood depois de gravar aqui; falha avisa, nunca desfaz a edição
+    if (mudouPreco || tamanhos) {
+      const contas = await sincronizarPrecoIfood(id).catch(() => []);
+      const ruins = contas.filter((c) => c.estado !== "confirmado");
+      if (ruins.length > 0) mostrarToast(ruins.map((c) => `${c.conta}: ${c.detalhe ?? (c.estado === "manual" ? "ajuste no iFood" : "falhou")}`).join(" · "), "erro");
     }
   }
 

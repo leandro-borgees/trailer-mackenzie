@@ -73,24 +73,33 @@ export async function duplicarProdutoSupabase(lojaId: string, produto: Produto):
     .single();
   if (error) throw error;
 
-  const tamanhos = produto.tamanhos && produto.tamanhos.length > 0
-    ? await atualizarTamanhosSupabase(novo.id, produto.tamanhos.map((t) => ({ nome: t.nome, preco: t.preco })))
-    : [];
+  // Tamanhos e complementos são gravados em chamadas separadas (não há uma transação
+  // só pra tudo). Se uma delas falhar, nunca deixa pra trás uma cópia pela metade
+  // (poucos grupos, sem tamanho): apaga o produto recém-criado e devolve o erro, pra
+  // o lojista tentar de novo e ou sair tudo certo, ou não sobrar nada.
+  try {
+    const tamanhos = produto.tamanhos && produto.tamanhos.length > 0
+      ? await atualizarTamanhosSupabase(novo.id, produto.tamanhos.map((t) => ({ nome: t.nome, preco: t.preco })))
+      : [];
 
-  const grupos = produto.grupos && produto.grupos.length > 0
-    ? await salvarComplementosSupabase(
-        lojaId,
-        novo.id,
-        produto.grupos.map((g) => ({
-          nome: g.nome,
-          minimo: String(g.minimo),
-          maximo: String(g.maximo),
-          opcoes: g.opcoes.map((o) => ({ nome: o.nome, preco: String(o.preco), disponivel: o.disponivel, imagem_url: o.imagem_url ?? null })),
-        })),
-      )
-    : [];
+    const grupos = produto.grupos && produto.grupos.length > 0
+      ? await salvarComplementosSupabase(
+          lojaId,
+          novo.id,
+          produto.grupos.map((g) => ({
+            nome: g.nome,
+            minimo: String(g.minimo),
+            maximo: String(g.maximo),
+            opcoes: g.opcoes.map((o) => ({ nome: o.nome, preco: String(o.preco), disponivel: o.disponivel, imagem_url: o.imagem_url ?? null })),
+          })),
+        )
+      : [];
 
-  return { ...novo, tamanhos, grupos };
+    return { ...novo, tamanhos, grupos };
+  } catch (e) {
+    await supabase.from("produtos").delete().eq("id", novo.id);
+    throw e;
+  }
 }
 
 // Sobe a foto pro bucket público `produtos-imagens` e devolve a URL pública

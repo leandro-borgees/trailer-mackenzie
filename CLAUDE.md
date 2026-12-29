@@ -904,3 +904,7 @@ o cliente quer cancelar (nome + quantidade + motivo), em vez de só "cliente ped
   Migration `supabase/migrations-aplicadas/2027-01-24_assistente_uso_foto.sql` (deixa `agente_uso.tipo` aceitar `'foto'`, pro teto
   diário contar).
 - Nada testado contra a OpenAI real (nem a visão, nem a ferramenta de estoque). `tsc` e `eslint` passam limpos.
+- **Correção (29/12, relato real de uso):** editar um produto (nome/preço) às vezes "não salvava" e duplicar às vezes saía cortado (poucos grupos). Causa: cada passo da edição (dados básicos, tamanhos, complementos) grava
+  numa chamada separada, sem transação única; quando um passo do meio falhava, o código de volta jogava a TELA inteira pro estado antigo, mesmo que os passos anteriores já tivessem gravado no banco — parecia que nada
+  salvou, mas em parte tinha salvo. `onEditar` (`AdminCardapioSupabase.tsx`) agora aplica cada passo que deu certo e avisa exatamente qual não salvou, sem fingir que desfez o que já está no banco. `duplicarProdutoSupabase`
+  agora apaga o produto novo se tamanhos/complementos falharem no meio, pra nunca sobrar uma cópia pela metade. `tsc`/`eslint` passam limpos; não testado contra o Supabase real (sem reprodução ao vivo do erro original).
