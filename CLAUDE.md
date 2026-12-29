@@ -878,15 +878,13 @@ Pedido do dono: menos marrom. Mostarda (`--mv-botao`, texto café) é a cor de A
 Café fica em texto, ícones, logo, avatar e liga/desliga, nunca em bloco grande. Item de menu ativo: mostarda claro com barra de 3px; aba: sublinhado mostarda;
 filtro selecionado: mostarda claro. Barras inferiores do celular são claras. `.tema-cafe` (landing) redefine `--mv-botao` para continuar como era.
 
-## Item da negociação de cancelamento parcial do iFood (28/12/2026) — código pronto, migration PENDENTE
+## Item da negociação de cancelamento parcial do iFood (28/12/2026) — publicado e migration aplicada em 29/12/2026
 
 O iFood não tem "trocar item": o que existe é negociação de CANCELAMENTO (total, parcial, por atraso ou durante o preparo — já
 implementado desde dezembro, ver "iFood Shipping"/Fase 4C). Quando é cancelamento PARCIAL (`action: PARTIAL_CANCELLATION`), o
-evento HSD traz `metadata.metadata.item`/`garnishItems` (ids do pedido); agora a tela de Pedidos mostra qual item/complemento
+evento HSD traz `metadata.metadata.item`/`garnishItems` (ids do pedido); a tela de Pedidos mostra qual item/complemento
 o cliente quer cancelar (nome + quantidade + motivo), em vez de só "cliente pediu para cancelar". `src/lib/ifood/disputa-itens.ts`
 (puro, resolve o id do iFood pro nome via `pedido_itens.origem_item_id`/`opcoes[].id_externo`) + `src/lib/data/disputas-resolver.ts`
-(busca os itens do pedido e resolve, serve server e client).
-**Migration ESCRITA mas NÃO aplicada** (`supabase/migrations-pendentes/2027-01-23_disputa_itens_cancelamento_parcial.sql`): adiciona
-`ifood_disputas.itens` (jsonb) e atualiza `ifood_registrar_disputa` pra gravar. Sem ela a coluna não existe — o código não quebra
-(assistente), mas `itens` do evento é descartado silenciosamente. Rodar no SQL Editor do Supabase antes de depender disso. Teste:
-`src/lib/ifood/disputa-itens.test.ts` + `src/lib/ifood/disputa-mapper.test.ts` (ambos passando). Nunca testado com negociação real.
+(busca os itens do pedido e resolve, serve server e client). Migration `migrations-aplicadas/2027-01-23_disputa_itens_cancelamento_parcial.sql`
+(`ifood_disputas.itens` jsonb + `ifood_registrar_disputa` grava). Teste: `src/lib/ifood/disputa-itens.test.ts` + `disputa-mapper.test.ts`
+(ambos passando). Nunca testado com negociação real.

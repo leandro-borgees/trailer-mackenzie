@@ -1,6 +1,6 @@
 -- Mostra QUAL item o cliente quer cancelar quando a negociação do iFood é PARTIAL_CANCELLATION
 -- (hoje a tela só dizia "cliente pediu para cancelar", sem dizer qual item/complemento).
--- ⚠️ NÃO aplicada ainda: rode este arquivo no SQL Editor do Supabase (projeto "Trailer Vila Mackenzie").
+-- Aplicada em 29/12/2026 (produção, projeto "Trailer Vila Mackenzie").
 
 alter table ifood_disputas add column if not exists itens jsonb;
 
