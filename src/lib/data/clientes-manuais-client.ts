@@ -48,6 +48,32 @@ export async function atualizarClienteManualSupabase(
   return data;
 }
 
+// Importação em lote (CSV): insere de uma vez, sem checar duplicidade (a tela já filtrou
+// antes de chamar). Nome é obrigatório; o resto fica null se vier vazio.
+export async function inserirClientesManuaisEmLoteSupabase(
+  lojaId: string,
+  linhas: { nome: string; celular: string; email: string; endereco: string; observacoes: string }[],
+): Promise<ClienteManual[]> {
+  const { createClient } = await import("@/lib/supabase/client");
+  const supabase = createClient();
+
+  const { data, error } = await supabase
+    .from("clientes_manuais")
+    .insert(
+      linhas.map((l) => ({
+        loja_id: lojaId,
+        nome: l.nome.trim(),
+        celular: l.celular.trim() || null,
+        email: l.email.trim() || null,
+        endereco: l.endereco.trim() || null,
+        observacoes: l.observacoes.trim() || null,
+      })),
+    )
+    .select("id, nome, celular, email, endereco, observacoes, criado_em");
+  if (error) throw error;
+  return data ?? [];
+}
+
 export async function removerClienteManualSupabase(id: string): Promise<void> {
   const { createClient } = await import("@/lib/supabase/client");
   const supabase = createClient();

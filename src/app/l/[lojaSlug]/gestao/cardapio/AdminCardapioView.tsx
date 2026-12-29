@@ -9,7 +9,7 @@ import { useToast } from "@/components/ui/toast/toast-context";
 import { useGestao } from "@/components/admin/teifood/gestao-context";
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useParams, useSearchParams } from "next/navigation";
-import { Boxes, Camera, ChevronDown, Copy, Eye, Layers, MoreHorizontal, Pencil, Plus, Send, Sparkles, Trash2, UploadCloud } from "lucide-react";
+import { Boxes, Camera, ChevronDown, Copy, Eye, Layers, MoreHorizontal, Pencil, Plus, Send, Sparkles, Trash2, Upload, UploadCloud } from "lucide-react";
 import { EstoqueProduto } from "@/components/admin/estoque/EstoqueProduto";
 import { SeloSituacao } from "@/components/admin/estoque/SeloSituacao";
 import { FichaTecnica } from "@/components/admin/insumos/FichaTecnica";
@@ -28,6 +28,7 @@ import { Input } from "@/components/ui/shadcn/input";
 import { Switch } from "@/components/ui/shadcn/switch";
 import { formatMoney } from "@/lib/format";
 import { numeroDigitado } from "@/lib/numero";
+import { lerCsvComCabecalho } from "@/lib/csv";
 import { cn } from "@/lib/cn";
 import type { Produto } from "@/lib/types";
 import { paraRascunho, validarGrupos, type GrupoRascunho } from "@/lib/complementos";
@@ -289,6 +290,8 @@ export function AdminCardapioView({
 }) {
   const { lojaSlug } = useParams<{ lojaSlug: string }>();
   const [modalAberto, setModalAberto] = useState(false);
+  const [importandoCsv, setImportandoCsv] = useState(false);
+  const inputCsvProdutosRef = useRef<HTMLInputElement>(null);
   const [ifoodEnviar, setIfoodEnviar] = useState<Produto | null>(null);
   const [ifoodLote, setIfoodLote] = useState(false);
   const [ifoodVer, setIfoodVer] = useState(false);
@@ -570,6 +573,55 @@ export function AdminCardapioView({
     setModalAberto(false);
   }
 
+  // Importação em lote (item 4 do relatório de limitações da migração BigDim->TeiFood,
+  // 29/12/2026): CSV com cabeçalho nome/categoria/preco/descricao. Só os campos básicos —
+  // tamanhos, complementos e foto continuam a cargo do lojista depois (abrir Editar). Produto
+  // com nome repetido é ignorado (mesma regra do cadastro manual, pra não duplicar sem querer).
+  async function importarCsv(arquivo: File) {
+    const linhas = lerCsvComCabecalho(await arquivo.text(), {
+      nome: ["nome", "produto"],
+      categoria: ["categoria"],
+      preco: ["preco", "preço", "valor"],
+      descricao: ["descricao", "descrição"],
+    }).filter((l) => l.nome.trim());
+    if (linhas.length === 0) return mostrarToast("Nenhuma linha com nome encontrada no arquivo.", "erro");
+
+    const nomesExistentes = new Set(produtos.map((p) => p.nome.trim().toLowerCase()));
+    let ok = 0;
+    let ignorados = 0;
+    let falhas = 0;
+    setImportandoCsv(true);
+    try {
+      for (const l of linhas) {
+        const chave = l.nome.trim().toLowerCase();
+        if (nomesExistentes.has(chave)) {
+          ignorados++;
+          continue;
+        }
+        nomesExistentes.add(chave);
+        const preco = numeroDigitado(l.preco);
+        if (!(preco > 0)) {
+          falhas++;
+          continue;
+        }
+        const erro = await onAdicionar({
+          nome: l.nome.trim(),
+          categoria: l.categoria.trim() || categorias[0] || "Sem categoria",
+          preco,
+          descricao: l.descricao,
+          imagemArquivo: null,
+          tamanhos: [],
+          avisarClientes: false,
+        });
+        if (erro) falhas++;
+        else ok++;
+      }
+      mostrarToast(`${ok} produto(s) importado(s)${ignorados ? `, ${ignorados} ignorado(s) (nome repetido)` : ""}${falhas ? `, ${falhas} falharam` : ""}.`, falhas ? "erro" : undefined);
+    } finally {
+      setImportandoCsv(false);
+    }
+  }
+
   const abrirCadastro = () => {
     setAvisarClientes(false);
     setAbaNovo("basico");
@@ -738,6 +790,20 @@ export function AdminCardapioView({
                   </DropdownMenuContent>
                 </DropdownMenu>
               )}
+              <Button variant="outline" className="h-11" disabled={importandoCsv} onClick={() => inputCsvProdutosRef.current?.click()}>
+                <Upload /> {importandoCsv ? "Importando..." : "Importar CSV"}
+              </Button>
+              <input
+                ref={inputCsvProdutosRef}
+                type="file"
+                accept=".csv,text/csv"
+                className="hidden"
+                onChange={(e) => {
+                  const arquivo = e.target.files?.[0];
+                  e.target.value = "";
+                  if (arquivo) void importarCsv(arquivo);
+                }}
+              />
               <Button variant="aceitar" className="h-11 rounded-full px-5" onClick={abrirCadastro}>
                 <Plus /> Cadastrar produto
               </Button>

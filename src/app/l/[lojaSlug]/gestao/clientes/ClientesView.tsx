@@ -2,9 +2,9 @@
 
 import { quando } from "@/lib/quando";
 import { SeletorCanal } from "@/components/admin/teifood/seletor-canal";
-import { useMemo, useState, type FormEvent, type ReactNode } from "react";
-import { baixarCSV } from "@/lib/csv";
-import { Download, MoreHorizontal, Pencil, SlidersHorizontal, Trash2, UserPlus } from "lucide-react";
+import { useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { baixarCSV, lerCsvComCabecalho } from "@/lib/csv";
+import { Download, MoreHorizontal, Pencil, SlidersHorizontal, Trash2, Upload, UserPlus } from "lucide-react";
 import { useParams, useSearchParams } from "next/navigation";
 import { ChannelLogo, OrigemBadge } from "@/components/admin/teifood/origem-badge";
 import { AppShell } from "@/components/admin/teifood/app-shell";
@@ -24,7 +24,7 @@ import { clienteRepetido } from "@/lib/duplicados";
 import type { ClienteExterno } from "@/lib/data/clientes-externos";
 import { nomeOrigem } from "@/lib/integracoes/origens";
 import type { ClienteManual } from "@/lib/data/clientes-manuais";
-import { atualizarClienteManualSupabase, inserirClienteManualSupabase, removerClienteManualSupabase } from "@/lib/data/clientes-manuais-client";
+import { atualizarClienteManualSupabase, inserirClienteManualSupabase, inserirClientesManuaisEmLoteSupabase, removerClienteManualSupabase } from "@/lib/data/clientes-manuais-client";
 
 type Cliente = ClienteAdmin & { nome: string; celular: string; email: string | null };
 type Status = "Ativo" | "Novo" | "Inativo" | "Cadastrado";
@@ -131,6 +131,8 @@ export function ClientesView({
   const [endereco, setEndereco] = useState("");
   const [observacoes, setObservacoes] = useState("");
   const [filtrosAbertos, setFiltrosAbertos] = useState(false);
+  const [importando, setImportando] = useState(false);
+  const inputCsvRef = useRef<HTMLInputElement>(null);
 
   const linhas = useMemo<Linha[]>(
     () => [
@@ -232,6 +234,42 @@ export function ClientesView({
     }
   }
 
+  // Importação em lote (item 4 do relatório de limitações da migração BigDim->TeiFood,
+  // 29/12/2026): CSV com cabeçalho nome/celular/email/endereco/observacoes. Duplicado (mesmo
+  // nome ou celular de quem já existe, ou repetido dentro do próprio arquivo) é ignorado.
+  async function importarCsv(arquivo: File) {
+    const linhas = lerCsvComCabecalho(await arquivo.text(), {
+      nome: ["nome", "cliente"],
+      celular: ["celular", "telefone", "whatsapp"],
+      email: ["email", "e-mail"],
+      endereco: ["endereco", "endereço"],
+      observacoes: ["observacoes", "observações", "obs"],
+    }).filter((l) => l.nome.trim());
+    if (linhas.length === 0) return mostrarToast("Nenhuma linha com nome encontrada no arquivo.", "erro");
+
+    const existentes = [...clientes, ...manuais];
+    const novos: typeof linhas = [];
+    let duplicados = 0;
+    for (const l of linhas) {
+      if (clienteRepetido([...existentes, ...novos], l.nome, l.celular)) duplicados++;
+      else novos.push(l);
+    }
+    if (novos.length === 0) return mostrarToast(`Todas as ${linhas.length} linhas já existem como cliente.`, "erro");
+    if (!window.confirm(`Importar ${novos.length} cliente(s) novo(s)${duplicados ? ` (${duplicados} já existiam e serão ignorados)` : ""}?`)) return;
+
+    setImportando(true);
+    try {
+      const inseridos = await inserirClientesManuaisEmLoteSupabase(lojaId, novos);
+      setManuais((atual) => [...inseridos, ...atual]);
+      mostrarToast(`${inseridos.length} cliente(s) importado(s)${duplicados ? `, ${duplicados} ignorado(s)` : ""}.`);
+    } catch (err) {
+      console.error(err);
+      mostrarToast("Não deu pra importar o arquivo. Tente de novo.", "erro");
+    } finally {
+      setImportando(false);
+    }
+  }
+
   async function remover(m: ClienteManual) {
     const anterior = manuais;
     setManuais((atual) => atual.filter((x) => x.id !== m.id));
@@ -253,9 +291,25 @@ export function ClientesView({
           title="Clientes"
          
           action={
-            <Button className="h-11" onClick={() => abrirFormulario(null)}>
-              <UserPlus /> Cadastrar cliente
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" className="h-11" disabled={importando} onClick={() => inputCsvRef.current?.click()}>
+                <Upload /> {importando ? "Importando..." : "Importar CSV"}
+              </Button>
+              <input
+                ref={inputCsvRef}
+                type="file"
+                accept=".csv,text/csv"
+                className="hidden"
+                onChange={(e) => {
+                  const arquivo = e.target.files?.[0];
+                  e.target.value = "";
+                  if (arquivo) void importarCsv(arquivo);
+                }}
+              />
+              <Button className="h-11" onClick={() => abrirFormulario(null)}>
+                <UserPlus /> Cadastrar cliente
+              </Button>
+            </div>
           }
         />
 
