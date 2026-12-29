@@ -29,7 +29,9 @@ export function montarComandaHtml(pedido: PedidoAdmin, nomeLoja: string, config:
   const itens = pedido.itens
     .map((i) => {
       const nome = escaparHtml(formatNomeItemPedido(i.nome_produto_no_momento, i.tamanho_nome));
-      const opcoes = (i.opcoes ?? []).map((o) => `<div class="obs">+ ${o.quantidade > 1 ? `${o.quantidade}x ` : ""}${escaparHtml(o.nome)}</div>`).join("");
+      const opcoes = (i.opcoes ?? [])
+        .map((o) => `<div class="${config.complementosDestacados ? "obs-grande" : "obs"}">+ ${o.quantidade > 1 ? `${o.quantidade}x ` : ""}${escaparHtml(o.nome)}</div>`)
+        .join("");
       const obs = i.observacoes ? `<div class="obs">OBS: ${escaparHtml(i.observacoes)}</div>` : "";
       return `<div class="item"><span>${i.quantidade}x ${nome}</span><span>${formatMoney(i.preco_no_momento * i.quantidade)}</span></div>${opcoes}${obs}`;
     })
@@ -104,6 +106,7 @@ export function montarComandaHtml(pedido: PedidoAdmin, nomeLoja: string, config:
   .linha { border-top: 1px dashed #000; margin: 8px 0; }
   .item { display: flex; justify-content: space-between; gap: 8px; font-weight: bold; }
   .obs { padding-left: 10px; font-size: 12px; }
+  .obs-grande { padding-left: 10px; font-size: 13px; font-weight: bold; }
   .total { display: flex; justify-content: space-between; font-size: 16px; font-weight: bold; }
 </style></head>
 <body>

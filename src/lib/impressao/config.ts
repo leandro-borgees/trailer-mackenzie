@@ -6,6 +6,8 @@ export interface ConfigImpressao {
   copias: 1 | 2 | 3;
   mostrarPrevisao: boolean;
   mostrarTelefone: boolean;
+  /** true: complemento ("+ bacon") sai em negrito e do mesmo tamanho do item, não miúdo — a cozinha não pode deixar passar */
+  complementosDestacados: boolean;
 }
 
 export const CONFIG_PADRAO: ConfigImpressao = {
@@ -13,6 +15,7 @@ export const CONFIG_PADRAO: ConfigImpressao = {
   copias: 1,
   mostrarPrevisao: true,
   mostrarTelefone: false,
+  complementosDestacados: true,
 };
 
 const chaveConfig = (slug: string) => `trailler:impressao:${slug}`;
@@ -29,6 +32,7 @@ export function lerConfigImpressao(slug: string): ConfigImpressao {
       copias: c.copias === 2 || c.copias === 3 ? c.copias : 1,
       mostrarPrevisao: c.mostrarPrevisao ?? CONFIG_PADRAO.mostrarPrevisao,
       mostrarTelefone: c.mostrarTelefone ?? CONFIG_PADRAO.mostrarTelefone,
+      complementosDestacados: c.complementosDestacados ?? CONFIG_PADRAO.complementosDestacados,
     };
   } catch {
     return CONFIG_PADRAO;

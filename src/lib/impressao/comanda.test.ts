@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { escaparHtml, montarComandaHtml } from "./comanda";
 import { montarComandaEscPos } from "./escpos";
+import { CONFIG_PADRAO } from "./config";
 import type { PedidoAdmin } from "@/lib/types";
 
 const pedido: PedidoAdmin = {
@@ -93,6 +94,22 @@ describe("montarComandaHtml: entrega própria", () => {
 
   it("retirada não ganha bloco de entrega", () => {
     expect(montarComandaHtml(pedido, "Trailer do Erivan")).not.toContain("ENTREGA");
+  });
+});
+
+describe("complemento destacado na comanda (relatório TeiFood x BigDim, item 12)", () => {
+  const comOpcao: PedidoAdmin = { ...pedido, itens: [{ ...pedido.itens[0], opcoes: [{ nome: "Bacon extra", quantidade: 2, preco: 4 }] }] };
+
+  it("sai em negrito e maior por padrão", () => {
+    const html = montarComandaHtml(comOpcao, "Loja");
+    expect(html).toContain('<div class="obs-grande">+ 2x Bacon extra</div>');
+    const termica = new TextDecoder("latin1").decode(montarComandaEscPos(comOpcao, "Loja"));
+    expect(termica).toContain("Bacon extra");
+  });
+
+  it("desligado, volta ao texto miúdo de antes", () => {
+    const html = montarComandaHtml(comOpcao, "Loja", { ...CONFIG_PADRAO, complementosDestacados: false });
+    expect(html).toContain('<div class="obs">+ 2x Bacon extra</div>');
   });
 });
 
