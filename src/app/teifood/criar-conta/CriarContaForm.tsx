@@ -11,7 +11,21 @@ import { Label } from "@/components/ui/shadcn/label";
 import { cn } from "@/lib/cn";
 import { formatarCelular } from "@/lib/validacao";
 
-const campoInicial = { nome: "", sobrenome: "", email: "", celular: "", senha: "", negocio: "", endereco: "" };
+const campoInicial = {
+  nome: "",
+  sobrenome: "",
+  email: "",
+  celular: "",
+  senha: "",
+  negocio: "",
+  cep: "",
+  logradouro: "",
+  numero: "",
+  complemento: "",
+  bairro: "",
+  cidade: "",
+  uf: "",
+};
 
 function slugify(texto: string): string {
   return texto
@@ -28,6 +42,26 @@ export function CriarContaForm() {
   const [f, setF] = useState(campoInicial);
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+
+  // Preenche rua/bairro/cidade pelo CEP (ViaCEP, só o CEP é enviado).
+  async function buscarCep() {
+    const cep = f.cep.replace(/\D/g, "");
+    if (cep.length !== 8) return;
+    try {
+      const r = await fetch(`https://viacep.com.br/ws/${cep}/json/`);
+      const j = await r.json();
+      if (j.erro) return;
+      setF((v) => ({
+        ...v,
+        logradouro: v.logradouro || j.logradouro || "",
+        bairro: v.bairro || j.bairro || "",
+        cidade: j.localidade || v.cidade,
+        uf: j.uf || v.uf,
+      }));
+    } catch {
+      // sem internet/serviço fora: a pessoa preenche na mão
+    }
+  }
 
   async function enviar(e: FormEvent) {
     e.preventDefault();
@@ -99,7 +133,20 @@ export function CriarContaForm() {
               Esse nome vira o link do seu cardápio: <strong>teifood.com.br/l/{slugify(f.negocio) || "…"}</strong>
             </p>
           </div>
-          {input("endereco", "Endereço do negócio", { placeholder: "Rua, número, bairro, cidade" }, "col-span-2")}
+          <div className="col-span-2 mt-1 text-sm font-bold">Endereço</div>
+          <div className="col-span-2 sm:w-40">
+            {input("cep", "CEP", { placeholder: "00000-000", inputMode: "numeric", onBlur: buscarCep })}
+          </div>
+          <div className="col-span-2 grid grid-cols-[minmax(0,1fr)_6rem] gap-4">
+            {input("logradouro", "Rua / Avenida", {})}
+            {input("numero", "Número", {})}
+          </div>
+          {input("complemento", "Complemento", { required: false })}
+          {input("bairro", "Bairro", {})}
+          <div className="col-span-2 grid grid-cols-[minmax(0,1fr)_6rem] gap-4">
+            {input("cidade", "Cidade", {})}
+            {input("uf", "UF", { maxLength: 2 })}
+          </div>
         </div>
         {erro && <p role="alert" className="mt-3 text-sm font-semibold text-sit-erro">{erro}</p>}
         <Button type="submit" disabled={enviando} className="mt-6 h-12 w-full rounded-lg text-base">

@@ -55,11 +55,15 @@ export function SiteHeader() {
           ))}
         </nav>
         <div className="flex items-center gap-1.5 sm:gap-2">
-          <Link href="/entrar" className="hidden min-h-11 items-center px-2 text-sm font-bold text-navy underline-offset-4 hover:underline sm:flex">Entrar</Link>
-          <Button asChild className="h-11 rounded-full px-4 text-sm font-bold sm:px-5">
-            <Link href="/teifood/criar-conta" className="no-underline">Criar conta</Link>
-          </Button>
-          <BotaoWhatsapp onde="topo" className="hidden h-11 text-sm md:inline-flex lg:hidden xl:inline-flex" />
+          <div className="flex h-11 items-center overflow-hidden rounded-full bg-mv-primario text-botao-texto">
+            <Link href="/entrar" className="hidden h-full items-center px-4 text-sm font-semibold no-underline hover:bg-botao-hover sm:flex">
+              Entrar
+            </Link>
+            <Link href="/teifood/criar-conta" className="flex h-full items-center rounded-full px-4 text-sm font-bold no-underline hover:bg-botao-hover sm:px-5">
+              Criar conta
+            </Link>
+          </div>
+          <BotaoWhatsapp onde="topo" className="hidden h-11 text-sm xl:inline-flex" />
           <Button variant="ghost" size="icon" className="size-11 text-navy hover:bg-admin-muted lg:hidden" aria-label={open ? "Fechar menu" : "Abrir menu"} aria-expanded={open} onClick={() => setOpen((v) => !v)}>
             {open ? <X className="size-5" /> : <Menu className="size-5" />}
           </Button>

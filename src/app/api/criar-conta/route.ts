@@ -29,14 +29,22 @@ export async function POST(request: Request) {
   const celular = formatarCelular(texto(corpo.celular));
   const senha = typeof corpo.senha === "string" ? corpo.senha : "";
   const negocio = texto(corpo.negocio);
-  const endereco = texto(corpo.endereco);
+  const cep = texto(corpo.cep).replace(/\D/g, "");
+  const logradouro = texto(corpo.logradouro);
+  const numero = texto(corpo.numero);
+  const complemento = texto(corpo.complemento);
+  const bairro = texto(corpo.bairro);
+  const cidade = texto(corpo.cidade);
+  const uf = texto(corpo.uf).toUpperCase();
 
   if (!nome || !sobrenome) return erro("Preencha nome e sobrenome.", 400);
   if (!emailValido(email)) return erro("Informe um e-mail válido.", 400);
   if (!celularValido(celular)) return erro("Informe um celular com DDD.", 400);
   if (senha.length < 6) return erro("A senha precisa ter pelo menos 6 caracteres.", 400);
   if (!negocio) return erro("Informe o nome do seu negócio.", 400);
-  if (!endereco) return erro("Informe o endereço do negócio.", 400);
+  if (cep.length !== 8) return erro("Informe um CEP válido.", 400);
+  if (!logradouro || !numero || !bairro || !cidade) return erro("Complete o endereço do negócio.", 400);
+  if (!/^[A-Z]{2}$/.test(uf)) return erro("Informe a UF do endereço.", 400);
 
   const admin = createServiceRoleClient();
 
@@ -71,7 +79,17 @@ export async function POST(request: Request) {
     return erro("Não deu pra criar a loja. Tente de novo.", 500);
   }
 
-  await admin.from("loja_config").insert({ loja_id: loja.id, aberto: false, endereco_logradouro: endereco });
+  await admin.from("loja_config").insert({
+    loja_id: loja.id,
+    aberto: false,
+    endereco_cep: cep,
+    endereco_logradouro: logradouro,
+    endereco_numero: numero,
+    endereco_complemento: complemento || null,
+    endereco_bairro: bairro,
+    endereco_cidade: cidade,
+    endereco_uf: uf,
+  });
   await admin.from("configuracoes_pagamento_secretas").insert({ loja_id: loja.id });
   const { error: erroVinculo } = await admin.from("loja_admins").insert({ loja_id: loja.id, perfil_id: usuario.user.id });
   if (erroVinculo) {
