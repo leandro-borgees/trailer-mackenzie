@@ -174,7 +174,7 @@ export function criarBancoSupabase(): Banco {
     },
     async cotarEntrega(lojaId, endereco) {
       const cfg = ler(
-        await db.from("loja_config").select("entrega_ativa, entrega_modo, loja_lat, loja_lng, raio_max_km, faixas_entrega, pedido_minimo_entrega, entrega_acrescimo_min").eq("loja_id", lojaId).maybeSingle(),
+        await db.from("loja_config").select("entrega_ativa, entrega_modo, loja_lat, loja_lng, raio_max_km, faixas_entrega, zonas_entrega, pedido_minimo_entrega, entrega_acrescimo_min").eq("loja_id", lojaId).maybeSingle(),
       ) as ConfigEntrega | null;
       if (!cfg || cfg.entrega_modo !== "propria") return { ok: false, mensagem: "A loja não faz entrega no momento." };
       const c = await cotarEntrega(

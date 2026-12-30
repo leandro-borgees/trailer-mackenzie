@@ -663,6 +663,33 @@ Cálculo puro em `src/lib/entrega/margem.ts`. Custo real da entrega é digitado 
 - `migrations-aplicadas/2026-12-21_frete_margem.sql` (rollback ao lado): `criar_pedido_entrega` recusa taxa diferente da regra vigente (`entrega_regra_mudou`; a rota
   devolve 409 e o checkout pede confirmação do novo total); faixa e custo dos itens são gravados na venda; `entrega_publicar_faixa` recusa edição simultânea.
 
+## Área de entrega desenhada no mapa (29/12/2026) — publicado e migration aplicada em 29/12
+
+Configurações > Entrega ganhou "Áreas no mapa (opcional)": desenhar o contorno de um bairro/condomínio
+(clique a clique num mapa Leaflet/OSM, como o editor do Portal do Parceiro do iFood), com nome, taxa,
+pedido mínimo e tempo próprios, em vez de só faixa por distância em linha reta. Pedido do dono depois de
+ver o editor do iFood num vídeo (bairro por bairro, cada um com preço/tempo). Código: `src/lib/entrega/
+zonas.ts` (puro, testado: `normalizarZonas`/`validarZonas`/`pontoEmPoligono`/`zonaDoPonto`, ray casting
+em lat/lng — ok em escala de cidade), `src/components/mapa/MapaZonas.tsx` (editor), `EntregaPanel.tsx`.
+- **Prioridade:** quando o endereço do cliente cai dentro de uma zona ATIVA (a primeira, na ordem salva,
+  cujo polígono cobre o ponto), ela vence a faixa por distância; sem zona cobrindo, cai nas faixas de
+  sempre (`cotarEntrega` em `src/lib/entrega/cotar.ts`). Dá pra ligar a entrega só com zonas (sem faixa
+  nenhuma) ou só com faixas (como já era) — `salvarConfigEntrega` exige pelo menos uma das duas.
+- **Taxa sempre no servidor:** a mesma regra existe em SQL — `_ponto_em_poligono`/`_entrega_zona`
+  (migration `2027-01-35_zonas_entrega.sql`, aplicada) — e `criar_pedido_entrega` confere a zona (ou a
+  faixa, se nenhuma zona cobrir) antes de criar o pedido, com o mesmo `entrega_regra_mudou` de sempre se
+  a taxa vista pelo cliente não bate mais com a regra vigente.
+- `loja_config.zonas_entrega` (jsonb, `[{nome, pontos:[[lat,lng],...], taxa, pedido_minimo?,
+  tempo_estimado_min?, ativa}]`). `pedido_entrega_faixas.de_km`/`ate_km` ficaram opcionais e ganhou
+  `zona_nome`: pedido vindo de zona grava só o nome; o Resultado por faixa (`src/lib/entrega/margem.ts`)
+  não precisou mudar, porque sem faixa salva ele reagrupa pela distância do pedido, igual já fazia com
+  faixa antiga removida.
+- Teste: `src/lib/entrega/zonas.test.ts` (18 casos). Verificado: `tsc`/`eslint` limpos, `vitest run`
+  113/113 arquivos. NÃO testado: desenhar de verdade no navegador, geocodificar um endereço real dentro
+  de uma zona desenhada, nem um pedido real passando pela zona. Fora do escopo desta entrega: editar o
+  formato dos vértices arrastando (hoje só clique pra adicionar e "Desfazer último ponto"; sem arrastar
+  ponto existente nem apagar um ponto do meio).
+
 ## Central de entregas e rastreio (23/12/2026) — publicado em 23/12
 Gestão > Entregas, rastreio público `/acompanhar/<token>` e painel `/entregar/<token>`. Detalhes, env `ORS_API_KEY` e migration (aplicada) em `docs/entregas-rastreio.md`.
 

@@ -108,9 +108,12 @@ export const demoEntrega: ConfigEntregaAdmin = {
   ativa: true,
   raioMaxKm: 8,
   faixas: [{ ate_km: 2, taxa: 5 }, { ate_km: 5, taxa: 8, pedido_minimo: 30 }, { ate_km: 8, taxa: 13, pedido_minimo: 50 }],
+  zonas: [],
   pedidoMinimo: 20,
   acrescimoMin: 20,
   localizada: true,
+  lojaLat: -16.6799,
+  lojaLng: -49.255,
 };
 
 const conta = (id: string, provedor: "ifood" | "99food", nome: string, extra: Partial<IntegracaoLoja> = {}): IntegracaoLoja => ({

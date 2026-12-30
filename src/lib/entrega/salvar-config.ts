@@ -1,12 +1,15 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { geocodificarEndereco } from "@/lib/entrega/geocodificar";
 import { normalizarFaixas, validarFaixas } from "@/lib/entrega/faixas";
+import { normalizarZonas, validarZonas } from "@/lib/entrega/zonas";
 
 export interface EntradaConfigEntrega {
   ativa?: boolean;
   modo?: string;
   raioMaxKm?: number | null;
   faixas?: unknown;
+  /** áreas desenhadas no mapa (opcional); junto com faixas, zonas vencem quando o endereço cai dentro */
+  zonas?: unknown;
   pedidoMinimo?: number;
   acrescimoMin?: number;
   /** o que estava na tela ao abrir: se a regra mudou no banco desde então, o save é recusado */
@@ -32,6 +35,7 @@ export async function salvarConfigEntrega(
   }
 
   const faixas = normalizarFaixas(c.faixas);
+  const zonas = normalizarZonas(c.zonas);
   const raio = c.raioMaxKm == null || c.raioMaxKm === 0 ? null : Number(c.raioMaxKm);
   const pedidoMinimo = Number(c.pedidoMinimo ?? 0);
   const acrescimo = Math.round(Number(c.acrescimoMin ?? 20));
@@ -55,13 +59,21 @@ export async function salvarConfigEntrega(
     entrega_parceira: null,
     raio_max_km: raio,
     faixas_entrega: faixas,
+    zonas_entrega: zonas,
     pedido_minimo_entrega: pedidoMinimo,
     entrega_acrescimo_min: acrescimo,
   };
 
   if (c.ativa) {
-    const erroFaixas = validarFaixas(faixas);
-    if (erroFaixas) return erro(400, erroFaixas);
+    if (faixas.length === 0 && zonas.length === 0) return erro(400, "Cadastre pelo menos uma faixa de distância ou desenhe uma área no mapa.");
+    if (faixas.length > 0) {
+      const erroFaixas = validarFaixas(faixas);
+      if (erroFaixas) return erro(400, erroFaixas);
+    }
+    if (zonas.length > 0) {
+      const erroZonas = validarZonas(zonas);
+      if (erroZonas) return erro(400, erroZonas);
+    }
 
     // a localização da loja vem do CEP do endereço cadastrado em Configurações
     const { data: cfg, error: erroCfg } = await supabase

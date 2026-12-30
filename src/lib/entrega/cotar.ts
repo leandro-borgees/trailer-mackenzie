@@ -1,6 +1,7 @@
 // Servidor: cota a entrega de uma loja para um CEP. A taxa SEMPRE nasce aqui (nunca vem do client).
 import { cepNaoExiste, geocodificarEndereco, type EnderecoEntrada, type EnderecoGeocodificado } from "./geocodificar";
 import { distanciaKm, faixaPorDistancia, minimoDaFaixa, normalizarFaixas, taxaPorDistancia, type FaixaEntrega } from "./faixas";
+import { normalizarZonas, zonaDoPonto } from "./zonas";
 
 export interface ConfigEntrega {
   entrega_ativa: boolean;
@@ -9,6 +10,8 @@ export interface ConfigEntrega {
   loja_lng: number | null;
   raio_max_km: number | null;
   faixas_entrega: unknown;
+  /** áreas desenhadas no mapa; vencem a faixa por distância quando o endereço cai dentro de uma */
+  zonas_entrega: unknown;
   pedido_minimo_entrega: number;
   entrega_acrescimo_min: number;
 }
@@ -35,7 +38,7 @@ export async function lerConfigEntrega(lojaId: string): Promise<ConfigEntrega | 
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("loja_config")
-    .select("entrega_ativa, entrega_modo, loja_lat, loja_lng, raio_max_km, faixas_entrega, pedido_minimo_entrega, entrega_acrescimo_min")
+    .select("entrega_ativa, entrega_modo, loja_lat, loja_lng, raio_max_km, faixas_entrega, zonas_entrega, pedido_minimo_entrega, entrega_acrescimo_min")
     .eq("loja_id", lojaId)
     .maybeSingle();
   if (error || !data) return null;
@@ -58,6 +61,23 @@ export async function cotarEntrega(cfg: ConfigEntrega, entrada: EnderecoEntrada)
   }
 
   const km = Math.round(distanciaKm({ lat: cfg.loja_lat, lng: cfg.loja_lng }, { lat: endereco.lat, lng: endereco.lng }) * 100) / 100;
+
+  // zona desenhada no mapa que cobre o endereço vence a faixa por distância
+  const zona = zonaDoPonto(normalizarZonas(cfg.zonas_entrega), endereco.lat, endereco.lng);
+  if (zona) {
+    return {
+      ok: true,
+      distancia_km: km,
+      taxa: zona.taxa,
+      endereco,
+      aproximado: endereco.precisao === "cep",
+      acrescimo_min: cfg.entrega_acrescimo_min,
+      pedido_minimo: zona.pedido_minimo ?? cfg.pedido_minimo_entrega,
+      nome_faixa: zona.nome,
+      tempo_estimado_min: zona.tempo_estimado_min ?? null,
+    };
+  }
+
   const faixas: FaixaEntrega[] = normalizarFaixas(cfg.faixas_entrega);
   const taxa = taxaPorDistancia(faixas, km, cfg.raio_max_km);
   if (taxa == null) {

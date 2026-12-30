@@ -1,6 +1,7 @@
 import { modoDemo, vazia } from "@/lib/mock/demo/modo";
 import { lojaEstaAberta, normalizarHorario, type DiaHorario, type ConfigAbertura } from "@/lib/loja/horario";
 import { normalizarFaixas, type FaixaEntrega } from "@/lib/entrega/faixas";
+import { normalizarZonas, type ZonaEntrega } from "@/lib/entrega/zonas";
 
 export interface LojaEndereco {
   cep: string;
@@ -113,18 +114,25 @@ export interface ConfigEntregaAdmin {
   ativa: boolean;
   raioMaxKm: number | null;
   faixas: FaixaEntrega[];
+  /** áreas desenhadas no mapa (opcional) */
+  zonas: ZonaEntrega[];
   pedidoMinimo: number;
   acrescimoMin: number;
   localizada: boolean; // a loja já tem coordenadas (CEP geocodificado)
+  lojaLat: number | null;
+  lojaLng: number | null;
 }
 
 export async function getConfigEntregaAdmin(lojaId: string): Promise<ConfigEntregaAdmin> {
-  if (modoDemo) return vazia(lojaId) ? { ativa: false, raioMaxKm: null, faixas: [], pedidoMinimo: 0, acrescimoMin: 20, localizada: false } : (await import("@/lib/mock/demo/gestao")).demoEntrega;
+  if (modoDemo)
+    return vazia(lojaId)
+      ? { ativa: false, raioMaxKm: null, faixas: [], zonas: [], pedidoMinimo: 0, acrescimoMin: 20, localizada: false, lojaLat: null, lojaLng: null }
+      : (await import("@/lib/mock/demo/gestao")).demoEntrega;
   const { createClient } = await import("@/lib/supabase/server");
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("loja_config")
-    .select("entrega_ativa, raio_max_km, faixas_entrega, pedido_minimo_entrega, entrega_acrescimo_min, loja_lat, loja_lng")
+    .select("entrega_ativa, raio_max_km, faixas_entrega, zonas_entrega, pedido_minimo_entrega, entrega_acrescimo_min, loja_lat, loja_lng")
     .eq("loja_id", lojaId)
     .maybeSingle();
   if (error) throw error;
@@ -132,8 +140,11 @@ export async function getConfigEntregaAdmin(lojaId: string): Promise<ConfigEntre
     ativa: data?.entrega_ativa ?? false,
     raioMaxKm: data?.raio_max_km == null ? null : Number(data.raio_max_km),
     faixas: normalizarFaixas(data?.faixas_entrega),
+    zonas: normalizarZonas(data?.zonas_entrega),
     pedidoMinimo: Number(data?.pedido_minimo_entrega ?? 0),
     acrescimoMin: data?.entrega_acrescimo_min ?? 20,
     localizada: data?.loja_lat != null && data?.loja_lng != null,
+    lojaLat: data?.loja_lat == null ? null : Number(data.loja_lat),
+    lojaLng: data?.loja_lng == null ? null : Number(data.loja_lng),
   };
 }
