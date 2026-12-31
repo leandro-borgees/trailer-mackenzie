@@ -605,6 +605,20 @@ export function EditorAreasEntrega({
 
       <TestarEndereco origem={origem} zonas={zonas} />
 
+      {/* alternador Mapa/Satélite, canto inferior-esquerdo (estilo Google: pequeno, com rótulo) */}
+      {estadoMapa.suportado && (
+        <button
+          type="button"
+          aria-label={estadoMapa.estilo === "ruas" ? "Ver satélite" : "Ver mapa"}
+          title={estadoMapa.estilo === "ruas" ? "Ver satélite" : "Ver mapa"}
+          onClick={() => mapaRef.current?.alternarEstilo()}
+          className="absolute bottom-20 left-3 z-10 flex items-center gap-1.5 rounded-lg bg-white px-3 py-2 text-xs font-semibold text-gray-800 shadow-md sm:bottom-4"
+        >
+          <Layers className="size-4" />
+          {estadoMapa.estilo === "ruas" ? "Satélite" : "Mapa"}
+        </button>
+      )}
+
       {/* controles do canto, flutuantes inferior-direito (estilo Google): localização, Satélite, bússola, 3D e zoom */}
       {estadoMapa.suportado && (
         <div className="absolute bottom-20 right-3 z-10 flex flex-col gap-2 sm:bottom-24 sm:right-4">
@@ -616,15 +630,6 @@ export function EditorAreasEntrega({
             className="flex size-10 items-center justify-center rounded-full bg-white text-gray-700 shadow-md"
           >
             <MapPin className="size-5" />
-          </button>
-          <button
-            type="button"
-            aria-label={estadoMapa.estilo === "ruas" ? "Ver satélite" : "Ver mapa"}
-            title={estadoMapa.estilo === "ruas" ? "Ver satélite" : "Ver mapa"}
-            onClick={() => mapaRef.current?.alternarEstilo()}
-            className="flex size-10 items-center justify-center rounded-full bg-white text-gray-700 shadow-md"
-          >
-            <Layers className="size-5" />
           </button>
           {estadoMapa.pitch3d && (
             <button

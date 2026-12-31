@@ -59,6 +59,107 @@ export interface MapaZonasPinturaRef {
   desenharLimite(anel: [number, number][] | null): void;
 }
 
+/** Cor do ícone de POI por categoria (OpenMapTiles `poi.class`) — só existe na MapTiler (o OpenFreeMap
+ * não publica a camada `poi` nos tiles grátis: conferido direto nos tiles antes de codar). */
+const COR_POI: [string, string][] = [
+  ["restaurant", "#EA580C"],
+  ["fast_food", "#EA580C"],
+  ["cafe", "#92400E"],
+  ["bar", "#92400E"],
+  ["bank", "#1D4ED8"],
+  ["hospital", "#DC2626"],
+  ["pharmacy", "#DC2626"],
+  ["school", "#7C3AED"],
+  ["college", "#7C3AED"],
+  ["fuel", "#0891B2"],
+  ["supermarket", "#059669"],
+  ["grocery", "#059669"],
+  ["hotel", "#9333EA"],
+  ["lodging", "#9333EA"],
+  ["park", "#16A34A"],
+  ["bus", "#475569"],
+  ["bus_stop", "#475569"],
+];
+
+/** POIs por categoria + escudo de rodovia (número da rota) — só quando a base é a MapTiler (tem as
+ * camadas `poi` e `ref` em `transportation_name`; o OpenFreeMap grátis não tem). */
+function camadasPoiRodovia(): maplibregl.LayerSpecification[] {
+  const matchCor: unknown[] = ["match", ["get", "class"]];
+  for (const [classe, cor] of COR_POI) matchCor.push(classe, cor);
+  matchCor.push("#6B7280");
+  return [
+    {
+      id: "poi-ponto",
+      type: "circle",
+      source: "base",
+      "source-layer": "poi",
+      minzoom: 15,
+      paint: {
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 15, 3, 18, 6],
+        "circle-color": matchCor as unknown as maplibregl.ExpressionSpecification,
+        "circle-stroke-width": 1,
+        "circle-stroke-color": "#ffffff",
+      },
+    },
+    {
+      id: "poi-rotulo",
+      type: "symbol",
+      source: "base",
+      "source-layer": "poi",
+      minzoom: 16.5,
+      layout: { "text-field": ["get", "name"], "text-size": 10, "text-font": ["Noto Sans Regular"], "text-offset": [0, 1.1], "text-anchor": "top" },
+      paint: { "text-color": "#3C4043", "text-halo-color": "#ffffff", "text-halo-width": 1.3 },
+    },
+    {
+      id: "rodovia-escudo",
+      type: "symbol",
+      source: "base",
+      "source-layer": "transportation_name",
+      filter: ["all", ["in", "class", "motorway", "trunk"], ["has", "ref"]],
+      minzoom: 11,
+      layout: {
+        "symbol-placement": "point",
+        "icon-image": "escudo-rodovia",
+        "icon-text-fit": "both",
+        "icon-text-fit-padding": [3, 6, 3, 6],
+        "text-field": ["get", "ref"],
+        "text-size": 10,
+        "text-font": ["Noto Sans Bold"],
+      },
+      paint: { "text-color": "#2B1A12" },
+    },
+  ];
+}
+
+/** Desenha num canvas de memória um retângulo amarelo arredondado (o "escudo" de rodovia) e registra
+ * como imagem 9-slice (stretch-x/y) no mapa, pra `icon-text-fit: "both"` esticar só o miolo e nunca
+ * borrar as quinas — precisa ser repetido a cada troca de estilo, porque `setStyle` descarta as
+ * imagens junto com o resto. */
+function registrarEscudoRodovia(m: MapLibreMap) {
+  if (m.hasImage("escudo-rodovia")) return;
+  const tam = 24;
+  const canvas = document.createElement("canvas");
+  canvas.width = tam;
+  canvas.height = tam;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  ctx.fillStyle = "#FBBF24";
+  ctx.strokeStyle = "#78350F";
+  ctx.lineWidth = 2;
+  const r = 5;
+  ctx.beginPath();
+  ctx.moveTo(r, 1);
+  ctx.arcTo(tam - 1, 1, tam - 1, tam - 1, r);
+  ctx.arcTo(tam - 1, tam - 1, 1, tam - 1, r);
+  ctx.arcTo(1, tam - 1, 1, 1, r);
+  ctx.arcTo(1, 1, tam - 1, 1, r);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  const img = ctx.getImageData(0, 0, tam, tam);
+  m.addImage("escudo-rodovia", img, { content: [6, 6, tam - 6, tam - 6], stretchX: [[6, tam - 6]], stretchY: [[6, tam - 6]] });
+}
+
 /** Camadas de rótulo/rua reaproveitadas tanto no mapa normal quanto por cima do satélite (hybrid). */
 function camadasVias(cor: string, halo: string): maplibregl.LayerSpecification[] {
   return [
@@ -138,10 +239,16 @@ function camadasVias(cor: string, halo: string): maplibregl.LayerSpecification[]
  * fundo cinza-branco claríssimo, ruas brancas com contorno, avenidas em amarelo pálido, parque e água
  * suaves, prédios 3D extrudados no zoom de rua, rótulo de bairro grande e de rua com hierarquia. */
 function estiloRuas(): maplibregl.StyleSpecification {
+  const chave = process.env.NEXT_PUBLIC_MAPTILER_KEY;
+  // com a chave da MapTiler, troca a fonte vetorial: mesmo esquema OpenMapTiles (as camadas
+  // transportation/place/water/landuse/building usadas acima continuam valendo), mas com as camadas
+  // `poi` e `ref` de rodovia preenchidas de verdade — conferido nos tiles: o OpenFreeMap grátis não
+  // tem POI nenhum (0 feições na camada "poi" testado ao vivo, mesmo em zoom de rua numa área urbana).
+  const baseUrl = chave ? `https://api.maptiler.com/tiles/v3/tiles.json?key=${chave}` : "https://tiles.openfreemap.org/planet";
   return {
     version: 8,
     glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
-    sources: { base: { type: "vector", url: "https://tiles.openfreemap.org/planet" } },
+    sources: { base: { type: "vector", url: baseUrl } },
     light: { anchor: "viewport", color: "#ffffff", intensity: 0.3, position: [1.5, 90, 40] },
     layers: [
       { id: "fundo", type: "background", paint: { "background-color": "#F6F6F6" } },
@@ -178,6 +285,7 @@ function estiloRuas(): maplibregl.StyleSpecification {
         },
       },
       ...camadasVias("#FDFDFD", "#ffffff").slice(3),
+      ...(chave ? camadasPoiRodovia() : []),
     ],
   };
 }
@@ -196,12 +304,13 @@ function estiloSatelite(): maplibregl.StyleSpecification {
     glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
     sources: {
       sat: { type: "raster", tiles, tileSize: 256, attribution: chave ? "© MapTiler © OpenStreetMap contributors" : "Esri, Maxar, Earthstar Geographics", maxzoom: 20 },
-      ...(chave ? { base: { type: "vector" as const, url: "https://tiles.openfreemap.org/planet" } } : {}),
+      ...(chave ? { base: { type: "vector" as const, url: `https://api.maptiler.com/tiles/v3/tiles.json?key=${chave}` } } : {}),
     },
     layers: [
       { id: "fundo", type: "background", paint: { "background-color": "#1a1a1a" } },
       { id: "sat", type: "raster", source: "sat" },
       ...(chave ? camadasVias("#ffffff", "#000000") : []),
+      ...(chave ? camadasPoiRodovia() : []),
     ],
   };
 }
@@ -446,6 +555,7 @@ export const MapaZonasPintura = forwardRef<
     // município) somem a cada troca de estilo (setStyle substitui tudo); recriamos aqui, chamado tanto
     // no 1º carregamento quanto depois de alternar Mapa/Satélite.
     function montarCamadasDeTrabalho() {
+      registrarEscudoRodovia(m);
       if (!m.getSource("zonas-mancha")) {
         // tolerance:0 desliga a simplificação do geojson-vt (a lib de tiles interna do MapLibre):
         // sem isso, afastado o bastante ela já descarta o polígono inteiro da mancha por ser "pequeno

@@ -907,6 +907,23 @@ contorno", "pincel com buraco", "autocomplete ruim"):**
   publicação persistindo de ponta a ponta contra o Supabase real (só a lógica de salvar-config.ts, que
   reaproveita o mesmo caminho de sempre); toque físico em celular.
 
+**POIs por categoria e escudo de rodovia (31/12, mesmo dia, item que faltava do retorno):** confirmado
+ao vivo, nos próprios tiles, que o OpenFreeMap (tile vetorial grátis usado até aqui) **não publica
+nenhum POI** (camada `poi` veio com 0 feições testando em zoom de rua numa área urbana) nem o número de
+rota de rodovia (`ref` em `transportation_name`), mesmo existindo no esquema OpenMapTiles — por isso o
+dono tinha razão em pedir a troca. Trocado: quando `NEXT_PUBLIC_MAPTILER_KEY` existe, a fonte vetorial
+de base (ruas e também a sobreposição do satélite) passa a ser a MapTiler (mesmo esquema OpenMapTiles,
+então nada das camadas antigas — vias/água/prédio/rótulo — precisou mudar), e duas camadas novas:
+POI com círculo colorido por categoria (`COR_POI` em `MapaZonasPintura.tsx`: restaurante, mercado,
+farmácia, banco, posto, hotel, escola etc., cada categoria numa cor) e "escudo" de rodovia (retângulo
+amarelo arredondado desenhado num canvas e registrado como imagem 9-slice via `icon-text-fit: "both"`,
+com o número da rota dentro) pra motorway/trunk com `ref`. Sem a chave, cai no OpenFreeMap de sempre,
+sem POI/escudo (como já era). Alternador Mapa/Satélite virou um botão com rótulo no canto
+INFERIOR-ESQUERDO (estilo Google: "Satélite"/"Mapa"), saindo do ícone genérico que ficava no canto
+inferior-direito. **NÃO testado com a chave real da MapTiler** (este ambiente de desenvolvimento não
+tem a env; só a produção, na Vercel, tem — confirmar depois do deploy que a conta MapTiler aceita
+tile vetorial, não só o satélite raster que já estava em uso). `tsc`/`eslint`/`vitest` limpos.
+
 ## Área de entrega desenhada no mapa (29/12/2026) — publicado e migration aplicada em 29/12 (histórico: o editor de polígono abaixo foi SUBSTITUÍDO em 31/12 pelo pincel 3D acima)
 
 Configurações > Entrega ganhou "Áreas no mapa (opcional)": desenhar o contorno de um bairro/condomínio
