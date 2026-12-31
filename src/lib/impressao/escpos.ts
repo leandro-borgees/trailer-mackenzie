@@ -15,13 +15,18 @@ function criarEncoder(colunas: number) {
 }
 
 function escreverLinhas(e: ReturnType<typeof criarEncoder>, linhas: LinhaComanda[]) {
+  // Texto comum também sai em negrito (igual o DepoX já faz): térmica com
+  // cabeça/fita gasta imprime o traço normal muito clarinho/desbotado — a
+  // própria foto mandada pelo dono mostrava isso. `l.negrito` continua
+  // existindo só pra destacar o que já é bold por cima do normal (não faz
+  // diferença no ESC/POS, que só tem um nível de negrito).
+  e.bold(true);
   for (const l of linhas) {
     e.align(l.alinhamento ?? "left");
-    if (l.negrito) e.bold(true);
     e.size(l.tamanho === 2 ? 2 : 1, l.tamanho === 2 ? 2 : 1);
     e.line(l.texto);
-    if (l.negrito) e.bold(false);
   }
+  e.bold(false);
   e.align("left").size(1, 1);
 }
 

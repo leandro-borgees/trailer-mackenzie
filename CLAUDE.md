@@ -1524,6 +1524,16 @@ inteira vira manual a partir daí). `produtos.ordem` (nullable) e `loja_config.o
 respeitado no carregamento/salvamento; só faltava o botão no editor). Os botões de mover só aparecem na visão sem filtro/busca em Cardápio (senão a reindexação ignoraria o que está escondido).
 Grupo de complementos: botões no `ComplementosEditor.tsx`, reordenam o rascunho local (persistem no próximo salvar, igual já funcionava pro array de opções). Nada testado logado no navegador.
 
+## Comanda: impressão desbotada na térmica (31/12/2026) — publicado em 31/12
+
+Foto mandada pelo dono de um pedido impresso de verdade: o texto saiu todo clarinho/desbotado (impressora
+com cabeça ou fita gasta). Igual o DepoX já faz (comentário de lá: "térmica com fita/cabeça já gastas
+imprimem o traço normal muito clarinho"), `escpos.ts` agora liga `e.bold(true)` pra TODO o texto, não só
+pras linhas marcadas como destaque — negrito cobre o traço mais forte mesmo com a impressora gasta. A
+prévia em HTML não muda (isso é só do papel térmico; a tela já renderiza normal/negrito certinho). Testado:
+`tsc`/`eslint`/`vitest` (736 testes) limpos. NÃO testado numa impressora física de verdade (só os bytes
+ESC/POS gerados) — o dono confirma no próximo pedido impresso.
+
 ## Comanda: seção "PAGAMENTO" com o que falta cobrar (31/12/2026) — publicado em 31/12
 
 Pedido do dono (mais detalhe de pagamento, igual a notinha do iFood): depois do TOTAL, a comanda agora abre
