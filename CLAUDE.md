@@ -1524,6 +1524,15 @@ inteira vira manual a partir daí). `produtos.ordem` (nullable) e `loja_config.o
 respeitado no carregamento/salvamento; só faltava o botão no editor). Os botões de mover só aparecem na visão sem filtro/busca em Cardápio (senão a reindexação ignoraria o que está escondido).
 Grupo de complementos: botões no `ComplementosEditor.tsx`, reordenam o rascunho local (persistem no próximo salvar, igual já funcionava pro array de opções). Nada testado logado no navegador.
 
+## Aba/tela de impressão renomeada (31/12/2026) — publicado em 31/12
+
+Reclamação do dono: "Este aparelho" (aba de Ajustes, item no menu do avatar) não dizia o que tinha dentro
+(impressora térmica/QZ Tray/comanda) — difícil de achar. Renomeado pra "Impressão" nos 3 lugares (aba de
+Ajustes, item do menu do avatar, título da página; a busca Ctrl+K e a barra lateral usam a mesma lista, então
+atualizam sozinhas), com uma linha de descrição abaixo do título explicando que é a configuração deste
+aparelho. Rota (`/gestao/impressao`) e tudo o mais continuam iguais. Testado: `tsc`/`eslint`/`vitest` (736
+testes) limpos, conferido na demonstração.
+
 ## Impressão térmica (QZ Tray): conexão mais robusta (31/12/2026) — publicado em 31/12
 
 Revisão geral pedida pelo dono (depois dos acertos na comanda): comparei `qz.ts` com o do DepoX, que é bem

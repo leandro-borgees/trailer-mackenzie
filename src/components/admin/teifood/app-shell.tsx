@@ -263,7 +263,7 @@ function MenuUsuario({ nomeAdmin, nomeLoja, lojaSlug }: { nomeAdmin: string; nom
           </DropdownMenuItem>
         )}
         <DropdownMenuItem asChild>
-          <Link href={`/l/${lojaSlug}/gestao/impressao`}><Printer /> Este aparelho</Link>
+          <Link href={`/l/${lojaSlug}/gestao/impressao`}><Printer /> Impressão</Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link href={`/l/${lojaSlug}/cardapio`}><Store /> Ver cardápio</Link>

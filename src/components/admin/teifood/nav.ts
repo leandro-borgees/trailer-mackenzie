@@ -199,7 +199,7 @@ export function gruposNav(lojaSlug: string, papel: "dono" | "gerente" | "atenden
             ...(souAtendente ? [] : [{ href: `${base}/pagamentos`, label: "Pagamentos", titulo: "Pagamentos" }]),
             // o WhatsApp só aparece onde já funciona
             ...(lojaSlug === "loja-teste" ? [{ href: `${base}/whatsapp`, label: "WhatsApp", titulo: "WhatsApp" }] : []),
-            { href: `${base}/impressao`, label: "Este aparelho", titulo: "Este aparelho (impressão)" },
+            { href: `${base}/impressao`, label: "Impressão", titulo: "Impressão (deste aparelho)" },
             { href: `${base}/fiscal`, label: "Fiscal", titulo: "Fiscal" },
             { href: `${base}/equipe`, label: "Equipe", titulo: "Equipe e papéis" },
           ],
