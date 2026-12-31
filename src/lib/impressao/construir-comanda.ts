@@ -68,6 +68,9 @@ const cepComHifen = (cep: string) => (/^\d{8}$/.test(cep) ? `${cep.slice(0, 5)}-
 export function construirLinhasComanda(pedido: PedidoAdmin, nomeLoja: string, config: ConfigImpressao, colunas: number): LinhaComanda[] {
   const linhas: LinhaComanda[] = [];
   const add = (texto: string, opts: Omit<LinhaComanda, "texto"> = {}) => linhas.push({ texto, ...opts });
+  // Linha em branco: a notinha do iFood é "arejada" (bastante espaço entre os blocos, não só
+  // tracinho) — usada nos mesmos lugares que ela, intercalada com os separadores já existentes.
+  const branco = () => add("");
   const traco = "-".repeat(colunas);
   const codigo = codigoPedido(pedido);
   const externo = pedido.origem === "ifood" || pedido.origem === "99food";
@@ -108,6 +111,7 @@ export function construirLinhasComanda(pedido: PedidoAdmin, nomeLoja: string, co
     if (propria.referencia) for (const l of quebrar(`Ref: ${propria.referencia}`, colunas)) add(l);
   }
   if (config.mostrarPrevisao && pedido.pronto_estimado_em) add(`Pronto às ${formatHora(pedido.pronto_estimado_em)}`);
+  branco();
   add(traco);
 
   const qtdItens = pedido.itens.reduce((s, i) => s + i.quantidade, 0);
@@ -130,6 +134,7 @@ export function construirLinhasComanda(pedido: PedidoAdmin, nomeLoja: string, co
     if (item.observacoes) for (const l of quebrar(`OBS: ${item.observacoes}`, colunas - 2)) add(`  ${l}`);
   }
   add(traco);
+  branco();
   add(doisLados("Valor dos itens", formatMoney(valorItens), colunas));
   if (propria && (pedido.taxa_entrega ?? 0) > 0) add(doisLados("Taxa de entrega", formatMoney(pedido.taxa_entrega ?? 0), colunas));
   if (Number(dados?.desconto?.valor ?? 0) > 0) add(doisLados("Desconto", `-${formatMoney(Number(dados!.desconto!.valor))}`, colunas));
@@ -153,9 +158,11 @@ export function construirLinhasComanda(pedido: PedidoAdmin, nomeLoja: string, co
   }
   if (externo && dados?.documento) add(`CPF/CNPJ: ${limpo(dados.documento)}`);
   if (externo && dados?.cupom) for (const l of quebrar(textoCupom(dados.cupom), colunas)) add(l);
+  branco();
   add(traco);
   add(doisLados("TOTAL", formatMoney(pedido.valor_total), colunas), { negrito: true });
   add(traco);
+  branco();
   add("PAGAMENTO", { negrito: true });
   if (pedido.recebimento_pendente) {
     for (const l of quebrar(limpo(textoCobrar(pedido.valor_total, pedido.pagamento_metodo, pedido.troco_para, formatMoney)), colunas)) add(l, { negrito: true });
@@ -166,6 +173,7 @@ export function construirLinhasComanda(pedido: PedidoAdmin, nomeLoja: string, co
     if (!dados?.a_receber) add(doisLados("Cobrar do cliente", formatMoney(0), colunas));
   }
   if (dados?.a_receber && Number(dados.troco ?? 0) > 0) add(`Levar troco: ${formatMoney(Number(dados.troco))}`);
+  branco();
 
   return linhas;
 }
