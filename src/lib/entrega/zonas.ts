@@ -11,7 +11,7 @@
 // com endereço de cliente de verdade), então a troca é direta, sem conversão.
 
 /** Tamanho de cada célula da grade, em metros (pintura legível, perto do bairro/quarteirão real). */
-export const TAMANHO_CELULA_M = 110;
+export const TAMANHO_CELULA_M = 100;
 
 const METROS_POR_GRAU_LAT = 111_320;
 

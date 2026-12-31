@@ -38,7 +38,11 @@ export interface ZonaMapa {
 }
 
 export interface MapaZonasPinturaRef {
-  irPara(lat: number, lng: number): void;
+  irPara(lat: number, lng: number, zoom?: number): void;
+  /** enquadra o retângulo (sudoeste, nordeste), pra abranger um bairro/município inteiro */
+  enquadrar(sw: [number, number], ne: [number, number]): void;
+  /** volta pro centro na loja, no zoom de bairro (botão "localização", como o do Google) */
+  voltarParaLoja(): void;
   zoomIn(): void;
   zoomOut(): void;
   /** inclina/achata a câmera (3D ↔ 2D), com animação */
@@ -59,16 +63,32 @@ function estiloRuas(): maplibregl.StyleSpecification {
     sources: { base: { type: "vector", url: "https://tiles.openfreemap.org/planet" } },
     light: { anchor: "viewport", color: "#ffffff", intensity: 0.3, position: [1.5, 90, 40] },
     layers: [
-      { id: "fundo", type: "background", paint: { "background-color": "#F8F9FA" } },
-      { id: "parque", type: "fill", source: "base", "source-layer": "landuse", filter: ["in", "class", "park", "forest", "wood", "grass", "cemetery"], paint: { "fill-color": "#CDEAC0", "fill-opacity": 0.85 } },
-      { id: "agua", type: "fill", source: "base", "source-layer": "water", paint: { "fill-color": "#AADAFF" } },
+      { id: "fundo", type: "background", paint: { "background-color": "#F6F6F6" } },
+      {
+        id: "verde-base",
+        type: "fill",
+        source: "base",
+        "source-layer": "landcover",
+        filter: ["in", "class", "wood", "grass", "forest"],
+        paint: { "fill-color": "#D4FCE4", "fill-opacity": 0.8 },
+        minzoom: 7,
+      },
+      {
+        id: "parque",
+        type: "fill",
+        source: "base",
+        "source-layer": "landuse",
+        filter: ["in", "class", "park", "cemetery"],
+        paint: { "fill-color": "#BFE8C8" },
+      },
+      { id: "agua", type: "fill", source: "base", "source-layer": "water", paint: { "fill-color": "#90DAEE" } },
       {
         id: "ruas-contorno",
         type: "line",
         source: "base",
         "source-layer": "transportation",
         filter: ["in", "class", "minor", "service", "track", "primary", "secondary", "tertiary", "trunk", "motorway"],
-        paint: { "line-color": "#D9D7D1", "line-width": ["interpolate", ["linear"], ["zoom"], 10, 1.4, 16, 7] },
+        paint: { "line-color": "#CBD6E2", "line-width": ["interpolate", ["linear"], ["zoom"], 10, 1.4, 16, 8] },
         minzoom: 11,
       },
       {
@@ -77,7 +97,7 @@ function estiloRuas(): maplibregl.StyleSpecification {
         source: "base",
         "source-layer": "transportation",
         filter: ["in", "class", "minor", "service", "track"],
-        paint: { "line-color": "#FFFFFF", "line-width": 1 },
+        paint: { "line-color": "#FCFCFC", "line-width": ["interpolate", ["linear"], ["zoom"], 13, 1, 17, 4] },
         minzoom: 13,
       },
       {
@@ -86,19 +106,19 @@ function estiloRuas(): maplibregl.StyleSpecification {
         source: "base",
         "source-layer": "transportation",
         filter: ["in", "class", "primary", "secondary", "tertiary", "trunk", "motorway"],
-        paint: { "line-color": "#FCD980", "line-width": ["interpolate", ["linear"], ["zoom"], 10, 1, 16, 5] },
+        paint: { "line-color": "#FDFDFD", "line-width": ["interpolate", ["linear"], ["zoom"], 10, 1.5, 16, 7] },
       },
       {
         id: "predios-3d",
         type: "fill-extrusion",
         source: "base",
         "source-layer": "building",
-        minzoom: 15,
+        minzoom: 16,
         paint: {
-          "fill-extrusion-color": "#E3DDD1",
+          "fill-extrusion-color": "#E8E9ED",
           "fill-extrusion-height": ["coalesce", ["get", "render_height"], 6],
           "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
-          "fill-extrusion-opacity": 0.92,
+          "fill-extrusion-opacity": 0.95,
         },
       },
       {
@@ -108,7 +128,7 @@ function estiloRuas(): maplibregl.StyleSpecification {
         "source-layer": "transportation_name",
         minzoom: 15,
         layout: { "symbol-placement": "line", "text-field": ["get", "name"], "text-size": 11, "text-font": ["Noto Sans Regular"] },
-        paint: { "text-color": "#6B7280", "text-halo-color": "#ffffff", "text-halo-width": 1.2 },
+        paint: { "text-color": "#5F6368", "text-halo-color": "#ffffff", "text-halo-width": 1.2 },
       },
       {
         id: "rotulo-rua-principal",
@@ -125,29 +145,60 @@ function estiloRuas(): maplibregl.StyleSpecification {
         type: "symbol",
         source: "base",
         "source-layer": "place",
-        filter: ["in", "class", "suburb", "neighbourhood", "quarter", "village", "town", "city"],
-        layout: { "text-field": ["get", "name"], "text-size": ["interpolate", ["linear"], ["zoom"], 11, 12, 15, 20], "text-font": ["Noto Sans Bold"] },
-        paint: { "text-color": "#5F6368", "text-halo-color": "#ffffff", "text-halo-width": 1.8 },
+        filter: ["in", "class", "suburb", "neighbourhood", "quarter", "village"],
+        minzoom: 13,
+        layout: {
+          "text-field": ["upcase", ["get", "name"]],
+          "text-size": ["interpolate", ["linear"], ["zoom"], 13, 10, 16, 13],
+          "text-font": ["Noto Sans Regular"],
+          "text-letter-spacing": 0.12,
+        },
+        paint: { "text-color": "#70757A", "text-halo-color": "#ffffff", "text-halo-width": 1.6 },
+      },
+      {
+        id: "rotulo-municipio",
+        type: "symbol",
+        source: "base",
+        "source-layer": "place",
+        filter: ["in", "class", "town", "city"],
+        layout: { "text-field": ["get", "name"], "text-size": ["interpolate", ["linear"], ["zoom"], 9, 14, 13, 18], "text-font": ["Noto Sans Bold"] },
+        paint: { "text-color": "#3C4043", "text-halo-color": "#ffffff", "text-halo-width": 1.8 },
       },
     ],
   };
 }
 
-/** Satélite: imagens aéreas públicas (Esri World Imagery), sem rótulo nenhum — só a foto. */
+/** Satélite: imagens aéreas da MapTiler, sem rótulo nenhum — só a foto (chave em
+ * NEXT_PUBLIC_MAPTILER_KEY; conta gratuita, até 100 mil carregamentos/mês). Sem a env, cai pro Esri
+ * como reserva (sabidamente instável sob uso real — "só 2 tiles carregam" — mas melhor que nada). */
 function estiloSatelite(): maplibregl.StyleSpecification {
+  const chave = process.env.NEXT_PUBLIC_MAPTILER_KEY;
+  const tiles = chave
+    ? [`https://api.maptiler.com/tiles/satellite-v2/{z}/{x}/{y}.jpg?key=${chave}`]
+    : ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"];
   return {
     version: 8,
     sources: {
       sat: {
         type: "raster",
-        tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
+        tiles,
         tileSize: 256,
-        attribution: "Esri, Maxar, Earthstar Geographics",
-        maxzoom: 19,
+        attribution: chave ? "© MapTiler © OpenStreetMap contributors" : "Esri, Maxar, Earthstar Geographics",
+        maxzoom: 20,
       },
     },
     layers: [{ id: "fundo", type: "background", paint: { "background-color": "#1a1a1a" } }, { id: "sat", type: "raster", source: "sat" }],
   };
+}
+
+/** Distância em linha reta (km) entre dois pontos (haversine), pro tooltip ("3,5 km · 35–45 min · R$ 8,99"). */
+function distanciaKmEntre(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const R = 6371;
+  const toRad = (g: number) => (g * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
 /** Polígono (GeoJSON) do quadrado de uma célula, pra desenhar a grade pintada. */
@@ -190,16 +241,19 @@ export const MapaZonasPintura = forwardRef<
     pincel: TamanhoPincel;
     /** célula pintada/apagada: devolve a lista inteira de células da zona ativa depois da mudança */
     onPintar: (celulasNovas: string[]) => void;
+    /** fim do traço (soltou o mouse/dedo): sinal pro editor fechar um nível de desfazer por traço,
+     * em vez de um só pra toda a sessão */
+    onFimTraco?: () => void;
     /** cor (hex) da zona ativa, pro contorno do pincel bater com o card/zona — cinza quando nenhuma está selecionada */
     corPincel: string;
     /** avisa o editor do que o aparelho suporta e do estado atual da câmera/estilo */
     onEstado?: (estado: { suportado: boolean; pitch3d: boolean; estilo: EstiloMapa }) => void;
   }
->(function MapaZonasPintura({ origem, zonas, zonaAtivaIdx, modo, pincel, onPintar, corPincel, onEstado }, ref) {
+>(function MapaZonasPintura({ origem, zonas, zonaAtivaIdx, modo, pincel, onPintar, onFimTraco, corPincel, onEstado }, ref) {
   const caixa = useRef<HTMLDivElement>(null);
   const mapa = useRef<MapLibreMap | null>(null);
   const pintando = useRef(false);
-  const [tooltip, setTooltip] = useState<{ x: number; y: number; nome: string; taxa: number; tempo?: string } | null>(null);
+  const [tooltip, setTooltip] = useState<{ x: number; y: number; nome: string; taxa: number; tempo?: string; distanciaKm: number } | null>(null);
   const [suportado, setSuportado] = useState(true);
   const semWebglRef = useRef(false);
   const pitch3dRef = useRef(false);
@@ -221,6 +275,10 @@ export const MapaZonasPintura = forwardRef<
   useEffect(() => {
     onPintarRef.current = onPintar;
   });
+  const onFimTracoRef = useRef(onFimTraco);
+  useEffect(() => {
+    onFimTracoRef.current = onFimTraco;
+  });
   const onEstadoRef = useRef(onEstado);
   useEffect(() => {
     onEstadoRef.current = onEstado;
@@ -231,8 +289,15 @@ export const MapaZonasPintura = forwardRef<
   }
 
   useImperativeHandle(ref, () => ({
-    irPara(lat: number, lng: number) {
-      mapa.current?.flyTo({ center: [lng, lat], zoom: 16, duration: 700 });
+    irPara(lat: number, lng: number, zoom = 16) {
+      mapa.current?.flyTo({ center: [lng, lat], zoom, duration: 700 });
+    },
+    enquadrar(sw: [number, number], ne: [number, number]) {
+      mapa.current?.fitBounds([sw, ne], { padding: 60, duration: 700 });
+    },
+    voltarParaLoja() {
+      const o = estado.current.origem;
+      if (o) mapa.current?.flyTo({ center: [o.lng, o.lat], zoom: 16, duration: 600 });
     },
     zoomIn() {
       mapa.current?.zoomIn({ duration: 250 });
@@ -285,6 +350,7 @@ export const MapaZonasPintura = forwardRef<
       pitchWithRotate: false,
     });
     m.addControl(new maplibregl.AttributionControl({ compact: true }));
+    m.addControl(new maplibregl.ScaleControl({ maxWidth: 100, unit: "metric" }), "bottom-right");
     mapa.current = m;
     avisarEstado();
 
@@ -382,7 +448,10 @@ export const MapaZonasPintura = forwardRef<
       pintando.current = true;
       aplicarPincel(e.lngLat.lat, e.lngLat.lng);
     });
-    const soltar = () => (pintando.current = false);
+    const soltar = () => {
+      if (pintando.current) onFimTracoRef.current?.();
+      pintando.current = false;
+    };
     m.on("mouseup", soltar);
     m.on("touchend", soltar);
     window.addEventListener("mouseup", soltar);
@@ -398,8 +467,11 @@ export const MapaZonasPintura = forwardRef<
       if (!cel) return;
       const chave = chaveCelula(cel.linha, cel.coluna);
       const dona = estado.current.zonas.find((z) => z.ativa !== false && z.celulas.includes(chave));
-      if (dona) setTooltip({ x: e.point.x, y: e.point.y, nome: dona.nome, taxa: dona.taxa, tempo: dona.tempoMin });
-      else setTooltip(null);
+      if (dona) {
+        const { origem: o } = estado.current;
+        const distanciaKm = o ? distanciaKmEntre(o.lat, o.lng, cel.lat, cel.lng) : 0;
+        setTooltip({ x: e.point.x, y: e.point.y, nome: dona.nome, taxa: dona.taxa, tempo: dona.tempoMin, distanciaKm });
+      } else setTooltip(null);
     });
     m.on("mouseout", () => setTooltip(null));
 
@@ -440,8 +512,8 @@ export const MapaZonasPintura = forwardRef<
           className="pointer-events-none absolute z-20 -translate-x-1/2 -translate-y-[120%] rounded-lg bg-[#2B1A12] px-2.5 py-1.5 text-xs font-bold text-white shadow-lg"
           style={{ left: tooltip.x, top: tooltip.y }}
         >
-          {tooltip.nome} · R$ {tooltip.taxa.toFixed(2).replace(".", ",")}
-          {tooltip.tempo ? ` · ${tooltip.tempo} min` : ""}
+          {tooltip.nome} · {tooltip.distanciaKm.toFixed(1).replace(".", ",")} km
+          {tooltip.tempo ? ` · ${tooltip.tempo} min` : ""} · R$ {tooltip.taxa.toFixed(2).replace(".", ",")}
         </div>
       )}
       {!suportado && (

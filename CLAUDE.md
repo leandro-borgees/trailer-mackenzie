@@ -760,6 +760,58 @@ verdade (confirmado via Playwright). `tsc`/`eslint` (0 erros)/`vitest` (730 test
 celular físico; fechar com alteração não salva mostrando o diálogo de confirmação de verdade no
 navegador (só revisado no código, não exercitado via Playwright nesta rodada).
 
+**Retorno de 31/12 (nota baixa: funcionamento 6,5, beleza 7, utilidade 7) — correções desta rodada,
+testadas e publicadas:** 4 pedidos, em ordem de prioridade do dono.
+1. **Satélite:** trocado de Esri (só 2 tiles carregavam, resto preto) pra **MapTiler Satellite**
+   (`estiloSatelite()`, `NEXT_PUBLIC_MAPTILER_KEY`; conta gratuita, até 100 mil carregamentos/mês,
+   chave salva neste ambiente de desenvolvimento via credencial — falta o dono pôr a mesma chave na
+   Vercel como `NEXT_PUBLIC_MAPTILER_KEY`, senão cai pro Esri de reserva, igual era). **Pendência em
+   aberto, não resolvida nesta rodada:** a chave do MapTiler vai direto na URL do tile
+   (`...?key=`), visível no tráfego do navegador de quem abre o editor — decidir ainda se restringe
+   "Allowed HTTP Origins" da chave a `teifood.com.br` (mais simples) ou se vira um proxy server-side
+   (esconde a chave, mas adiciona carga no servidor pro volume de tiles).
+2. **Busca com autocomplete de verdade:** `/api/entrega/buscar-endereco` passou a devolver `tipo`
+   (município/bairro/rua/ponto, pelo `addresstype` do Nominatim — `class`/`type` vêm genéricos
+   demais, "boundary"/"administrative", pra qualquer divisão) e `bbox`; o editor mostra ícone por
+   tipo + distância da loja em cada sugestão, e **achar um município ENQUADRA a cidade inteira**
+   (zoom de região, mostra os municípios vizinhos nomeados ao redor — testado com Goiânia: aparecem
+   Goianira, Trindade, Senador Canedo, Aparecida de Goiânia etc.). **Bug real achado e corrigido no
+   teste:** o bbox do Nominatim vem `[sul, norte, oeste, leste]`; o `fitBounds` do MapLibre espera
+   `[lng,lat]` em cada ponta — a 1ª versão mandou `[lat,lng]` e o mapa saltava pro meio do oceano, na
+   latitude/longitude trocadas. Corrigido trocando a ordem na API.
+3. **Desfazer/Refazer visível e por traço:** 2 botões (ícone, sempre visíveis no topo, nunca dentro
+   de "Mais opções") com pilha de verdade (`desfazerPilha`/`refazerPilha` em `EditorAreasEntrega.tsx`,
+   até 50 níveis): 1 traço de pincel inteiro (do apertar ao soltar, via `onFimTraco` novo no
+   `MapaZonasPintura`) vira 1 nível, não 1 célula por célula; desfazer depois de apagar restaura
+   exatamente o que foi apagado (não zera a sessão inteira, que era o bug do botão antigo).
+4. **Célula menor:** 110 m → **100 m** (migration `2027-01-38_celula_100m.sql`, SEM migração de dado:
+   confirmado de novo, igual na troca anterior, que nenhuma loja real tem zona pintada).
+5. **Tooltip completo:** agora mostra distância da loja também ("Área 1 · 0,1 km · R$ 0,00"), não só
+   taxa e tempo.
+6. **Cartografia mais perto do Google:** fundo mais claro (`#F6F6F6`), ruas/avenidas brancas com
+   contorno azulado (`#CBD6E2`, em vez da avenida pintada de amarelo antes), prédios 3D só a partir
+   do zoom de rua (16z, cor `#E8E9ED`), verde "não urbanizado" mais claro (`#D4FCE4`, landcover)
+   separado do parque/praça mais saturado (`#BFE8C8`), água mais clara (`#90DAEE`), rótulo de
+   MUNICÍPIO (cinza escuro) separado do rótulo de BAIRRO (cinza claro, TUDO MAIÚSCULO, letras mais
+   espaçadas) — antes os dois usavam a mesma camada/estilo. Escala no canto inferior direito
+   (`ScaleControl` do MapLibre, muda com o zoom). Botão de localização (voltar pra loja) novo nos
+   controles flutuantes.
+   **Não feito nesta rodada (fora do escopo por ora, sem dataset disponível):** ícone de placa
+   amarela de rodovia com número de rota (o tile vetorial livre não marca isso de um jeito
+   utilizável); contorno tracejado de município ao selecionar e "Pintar o município inteiro" — o
+   OpenFreeMap/OpenMapTiles só tem fronteira administrativa como LINHA (`boundary`), não como
+   polígono preenchível, então pintar a área toda exigiria um dataset à parte (ex.: malha do IBGE),
+   não incluído aqui; pedir separado se for prioridade.
+7. Testado via Playwright contra `node scripts/demo.mjs` (loja mock geocodificada em Goiânia):
+   abertura já centrada na loja com escala/localização/camadas/3D/zoom visíveis, pintura registrando
+   células reais com tooltip de distância, desfazer/refazer aparecendo e funcionando, autocomplete
+   com ícone+distância, enquadramento de município mostrando cidades vizinhas, mobile (390px) sem
+   sobreposição. `tsc`/`eslint` limpos; `vitest` de `src/lib/entrega` (43 testes) passando.
+   **NÃO testado:** satélite com a chave real do MapTiler (precisa da env na Vercel); toque real em
+   celular físico; comparação lado a lado com o Google Maps real (pedida como critério de aceite,
+   não feita nesta rodada); trava de origem nula dentro do editor em vez de fora dele (mantida como
+   estava: tela de bloqueio pedindo o endereço, não um formulário embutido pedindo-o na hora).
+
 ## Área de entrega desenhada no mapa (29/12/2026) — publicado e migration aplicada em 29/12 (histórico: o editor de polígono abaixo foi SUBSTITUÍDO em 31/12 pelo pincel 3D acima)
 
 Configurações > Entrega ganhou "Áreas no mapa (opcional)": desenhar o contorno de um bairro/condomínio

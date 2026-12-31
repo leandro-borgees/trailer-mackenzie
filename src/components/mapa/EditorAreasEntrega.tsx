@@ -4,7 +4,7 @@
 // com busca/pílulas/card de zonas flutuando por cima (sem sidebar, sem formulário em volta). Abre
 // centralizado na loja; some ao Salvar/Descartar, devolvendo (ou não) a lista de zonas pro chamador.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Box, Compass, Eraser, Hand, Layers, Loader2, Minus, MoreVertical, Paintbrush, Plus, Search, X } from "lucide-react";
+import { Box, Building2, Compass, Eraser, Hand, Layers, Loader2, MapPin, Minus, MoreVertical, Paintbrush, Plus, Redo2, Route, Search, Undo2, X } from "lucide-react";
 import { Button } from "@/components/ui/shadcn/button";
 import { Input } from "@/components/ui/shadcn/input";
 import { Switch } from "@/components/ui/shadcn/switch";
@@ -28,8 +28,25 @@ export interface ZonaEdicao {
   ativa: boolean;
 }
 
+interface ResultadoBusca {
+  lat: number;
+  lng: number;
+  nome: string;
+  tipo: "municipio" | "bairro" | "rua" | "ponto";
+  bbox?: [[number, number], [number, number]];
+}
+
 const paraNumero = (s: string) => Number(s.replace(",", "."));
 const CINZA_SEM_ZONA = "#9CA3AF";
+
+function distanciaKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const R = 6371;
+  const toRad = (g: number) => (g * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
 
 export function EditorAreasEntrega({
   origem,
@@ -48,11 +65,13 @@ export function EditorAreasEntrega({
   const [zonaAtivaIdx, setZonaAtivaIdx] = useState<number | null>(zonasIniciais.length > 0 ? 0 : null);
   const [modo, setModo] = useState<ModoMapa>("pintar");
   const [pincel, setPincel] = useState<TamanhoPincel>("m");
-  const [desfazer, setDesfazer] = useState<{ idx: number; celulas: string[] } | null>(null);
+  const [desfazerPilha, setDesfazerPilha] = useState<{ idx: number; celulas: string[] }[]>([]);
+  const [refazerPilha, setRefazerPilha] = useState<{ idx: number; celulas: string[] }[]>([]);
   const [menuAberto, setMenuAberto] = useState(false);
   const [confirmarFechar, setConfirmarFechar] = useState(false);
   const [estadoMapa, setEstadoMapa] = useState({ suportado: true, pitch3d: false, estilo: "ruas" as EstiloMapa });
   const mapaRef = useRef<MapaZonasPinturaRef>(null);
+  const tracoEmAndamentoRef = useRef<{ idx: number; celulas: string[] } | null>(null);
 
   const temAlteracao = useMemo(() => JSON.stringify(zonas) !== JSON.stringify(zonasIniciais), [zonas, zonasIniciais]);
 
@@ -86,6 +105,12 @@ export function EditorAreasEntrega({
     setModo("pintar");
   }
 
+  /** empilha o estado ANTERIOR de uma zona antes de uma mudança instantânea (raio/limpar), pro desfazer. */
+  function empilhar(idx: number, celulasAntes: string[]) {
+    setDesfazerPilha((p) => [...p, { idx, celulas: celulasAntes }].slice(-50));
+    setRefazerPilha([]);
+  }
+
   function pintarRaio(raioKm: number) {
     if (zonaAtivaIdx == null) return;
     const passos = Math.ceil((raioKm * 1000) / TAMANHO_CELULA_M) + 1;
@@ -95,34 +120,56 @@ export function EditorAreasEntrega({
         if (Math.hypot(dl, dc) * TAMANHO_CELULA_M <= raioKm * 1000) novas.add(`${dl},${dc}`);
       }
     }
-    setDesfazer({ idx: zonaAtivaIdx, celulas: zonas[zonaAtivaIdx].celulas });
+    empilhar(zonaAtivaIdx, zonas[zonaAtivaIdx].celulas);
     setZona(zonaAtivaIdx, { celulas: Array.from(novas) });
     setMenuAberto(false);
   }
 
   function limparTudo() {
     if (zonaAtivaIdx == null) return;
-    setDesfazer({ idx: zonaAtivaIdx, celulas: zonas[zonaAtivaIdx].celulas });
+    empilhar(zonaAtivaIdx, zonas[zonaAtivaIdx].celulas);
     setZona(zonaAtivaIdx, { celulas: [] });
     setMenuAberto(false);
   }
 
-  function desfazerUltimo() {
-    if (!desfazer) return;
-    setZona(desfazer.idx, { celulas: desfazer.celulas });
-    setDesfazer(null);
-    setMenuAberto(false);
+  function desfazer() {
+    if (desfazerPilha.length === 0) return;
+    const ultimo = desfazerPilha[desfazerPilha.length - 1];
+    setRefazerPilha((r) => [...r, { idx: ultimo.idx, celulas: zonas[ultimo.idx]?.celulas ?? [] }].slice(-50));
+    setZona(ultimo.idx, { celulas: ultimo.celulas });
+    setDesfazerPilha((p) => p.slice(0, -1));
   }
 
+  function refazer() {
+    if (refazerPilha.length === 0) return;
+    const ultimo = refazerPilha[refazerPilha.length - 1];
+    setDesfazerPilha((p) => [...p, { idx: ultimo.idx, celulas: zonas[ultimo.idx]?.celulas ?? [] }].slice(-50));
+    setZona(ultimo.idx, { celulas: ultimo.celulas });
+    setRefazerPilha((p) => p.slice(0, -1));
+  }
+
+  // 1 traço de pincel (do mousedown ao soltar) vira 1 nível de desfazer, não 1 célula por célula
   function aoPintar(celulasNovas: string[]) {
     if (zonaAtivaIdx == null) return;
-    setDesfazer((d) => d ?? { idx: zonaAtivaIdx, celulas: zonas[zonaAtivaIdx].celulas });
+    if (!tracoEmAndamentoRef.current) tracoEmAndamentoRef.current = { idx: zonaAtivaIdx, celulas: zonas[zonaAtivaIdx].celulas };
     setZona(zonaAtivaIdx, { celulas: celulasNovas });
+  }
+  function aoFimTraco() {
+    const t = tracoEmAndamentoRef.current;
+    if (!t) return;
+    tracoEmAndamentoRef.current = null;
+    setDesfazerPilha((p) => [...p, t].slice(-50));
+    setRefazerPilha([]);
   }
 
   const totalCelulas = zonas.reduce((s, z) => s + z.celulas.length, 0);
   const zonaAtiva = zonaAtivaIdx != null ? zonas[zonaAtivaIdx] : null;
   const corAtiva = zonaAtivaIdx != null ? CORES_ZONA[zonaAtivaIdx % CORES_ZONA.length] : CINZA_SEM_ZONA;
+
+  function aoAcharLugar(r: ResultadoBusca) {
+    if (r.tipo === "municipio" && r.bbox) mapaRef.current?.enquadrar(r.bbox[0], r.bbox[1]);
+    else mapaRef.current?.irPara(r.lat, r.lng, r.tipo === "bairro" ? 15 : 17);
+  }
 
   // bloqueante: sem a loja geocodificada não há âncora pra grade (o mapa cairia no país inteiro e a
   // pintura não registraria nada, em silêncio) — pedir pra confirmar o endereço antes, nunca abrir
@@ -154,13 +201,14 @@ export function EditorAreasEntrega({
         modo={modo}
         pincel={pincel}
         onPintar={aoPintar}
+        onFimTraco={aoFimTraco}
         corPincel={corAtiva}
         onEstado={setEstadoMapa}
       />
 
       {/* busca, topo-esquerda */}
-      <div className="absolute left-3 right-3 top-3 z-20 flex items-center gap-2 sm:left-4 sm:right-auto sm:top-4 sm:w-[340px]">
-        <BuscaEndereco onAchar={(lat, lng) => mapaRef.current?.irPara(lat, lng)} />
+      <div className="absolute left-3 right-3 top-3 z-20 flex items-center gap-2 sm:left-4 sm:right-auto sm:top-4 sm:w-[360px]">
+        <BuscaEndereco origem={origem} onAchar={aoAcharLugar} />
         <button
           type="button"
           aria-label="Fechar editor"
@@ -181,17 +229,41 @@ export function EditorAreasEntrega({
         <X className="size-5" />
       </button>
 
-      {/* pílula de modo, topo-centro */}
-      <div className="absolute left-1/2 top-16 z-10 flex -translate-x-1/2 items-center gap-1 rounded-full bg-white p-1 shadow-md sm:top-4">
-        <PilulaBotao ativo={modo === "pintar"} onClick={() => setModo("pintar")} destaque>
-          <Paintbrush className="size-4" /> Pintar área
-        </PilulaBotao>
-        <PilulaBotao ativo={modo === "apagar"} onClick={() => setModo("apagar")}>
-          <Eraser className="size-4" /> Apagar
-        </PilulaBotao>
-        <PilulaBotao ativo={modo === "mover"} onClick={() => setModo("mover")}>
-          <Hand className="size-4" /> Mover
-        </PilulaBotao>
+      {/* pílula de modo + desfazer/refazer, topo-centro */}
+      <div className="absolute left-1/2 top-16 z-10 flex -translate-x-1/2 items-center gap-1.5 sm:top-4">
+        <div className="flex items-center gap-1 rounded-full bg-white p-1 shadow-md">
+          <PilulaBotao ativo={modo === "pintar"} onClick={() => setModo("pintar")} destaque>
+            <Paintbrush className="size-4" /> Pintar área
+          </PilulaBotao>
+          <PilulaBotao ativo={modo === "apagar"} onClick={() => setModo("apagar")}>
+            <Eraser className="size-4" /> Apagar
+          </PilulaBotao>
+          <PilulaBotao ativo={modo === "mover"} onClick={() => setModo("mover")}>
+            <Hand className="size-4" /> Mover
+          </PilulaBotao>
+        </div>
+        <div className="flex items-center gap-1 rounded-full bg-white p-1 shadow-md">
+          <button
+            type="button"
+            aria-label="Desfazer"
+            title="Desfazer"
+            onClick={desfazer}
+            disabled={desfazerPilha.length === 0}
+            className="flex size-8 items-center justify-center rounded-full text-gray-700 disabled:opacity-30"
+          >
+            <Undo2 className="size-4" />
+          </button>
+          <button
+            type="button"
+            aria-label="Refazer"
+            title="Refazer"
+            onClick={refazer}
+            disabled={refazerPilha.length === 0}
+            className="flex size-8 items-center justify-center rounded-full text-gray-700 disabled:opacity-30"
+          >
+            <Redo2 className="size-4" />
+          </button>
+        </div>
       </div>
 
       {/* card "Suas zonas", esquerda (desktop) / folha inferior (mobile) */}
@@ -251,9 +323,6 @@ export function EditorAreasEntrega({
                   </button>
                 ))}
               </div>
-              <button type="button" onClick={desfazerUltimo} disabled={!desfazer} className="mb-1 min-h-9 w-full rounded-lg text-left text-sm font-semibold text-gray-700 disabled:opacity-40">
-                Desfazer última pintura
-              </button>
               <button type="button" onClick={limparTudo} className="min-h-9 w-full rounded-lg text-left text-sm font-semibold text-red-600">
                 Limpar tudo desta área
               </button>
@@ -305,9 +374,18 @@ export function EditorAreasEntrega({
         </p>
       </div>
 
-      {/* controles do canto, flutuantes inferior-direito (estilo Google): Satélite, bússola, 3D e zoom */}
+      {/* controles do canto, flutuantes inferior-direito (estilo Google): localização, Satélite, bússola, 3D e zoom */}
       {estadoMapa.suportado && (
         <div className="absolute bottom-20 right-3 z-10 flex flex-col gap-2 sm:bottom-24 sm:right-4">
+          <button
+            type="button"
+            aria-label="Voltar pra loja"
+            title="Voltar pra loja"
+            onClick={() => mapaRef.current?.voltarParaLoja()}
+            className="flex size-10 items-center justify-center rounded-full bg-white text-gray-700 shadow-md"
+          >
+            <MapPin className="size-5" />
+          </button>
           <button
             type="button"
             aria-label={estadoMapa.estilo === "ruas" ? "Ver satélite" : "Ver mapa"}
@@ -390,28 +468,32 @@ function PilulaBotao({ ativo, destaque, onClick, children }: { ativo: boolean; d
   );
 }
 
-/** Caixa de busca por endereço, com sugestão ao digitar (autocomplete), só pra centralizar o mapa
- * (não adiciona célula nem salva nada). Enter escolhe a 1ª sugestão da lista. */
-function BuscaEndereco({ onAchar }: { onAchar: (lat: number, lng: number) => void }) {
+const ICONE_TIPO: Record<ResultadoBusca["tipo"], typeof MapPin> = { municipio: Building2, bairro: MapPin, rua: Route, ponto: MapPin };
+const ROTULO_TIPO: Record<ResultadoBusca["tipo"], string> = { municipio: "Município", bairro: "Bairro", rua: "Rua", ponto: "Lugar" };
+
+/** Caixa de busca por endereço, com sugestão ao digitar (autocomplete, ícone por tipo e distância da
+ * loja), só pra centralizar o mapa (não adiciona célula nem salva nada). Enter escolhe a 1ª sugestão;
+ * achar um município enquadra a cidade inteira (bbox), em vez de só centralizar num ponto. */
+function BuscaEndereco({ origem, onAchar }: { origem: { lat: number; lng: number }; onAchar: (r: ResultadoBusca) => void }) {
   const [texto, setTexto] = useState("");
   const [buscando, setBuscando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
-  const [sugestoes, setSugestoes] = useState<{ lat: number; lng: number; nome: string }[]>([]);
+  const [sugestoes, setSugestoes] = useState<ResultadoBusca[]>([]);
   const [aberto, setAberto] = useState(false);
   const debounce = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  async function buscarAgora(q: string): Promise<{ lat: number; lng: number; nome: string }[]> {
+  async function buscarAgora(q: string): Promise<ResultadoBusca[]> {
     const r = await fetch(`/api/entrega/buscar-endereco?q=${encodeURIComponent(q)}`);
-    const j = (await r.json()) as { resultados: { lat: number; lng: number; nome: string }[] };
+    const j = (await r.json()) as { resultados: ResultadoBusca[] };
     return j.resultados;
   }
 
-  function escolher(s: { lat: number; lng: number; nome: string }) {
+  function escolher(s: ResultadoBusca) {
     setTexto(s.nome);
     setSugestoes([]);
     setAberto(false);
     setErro(null);
-    onAchar(s.lat, s.lng);
+    onAchar(s);
   }
 
   function aoDigitar(v: string) {
@@ -475,14 +557,28 @@ function BuscaEndereco({ onAchar }: { onAchar: (lat: number, lng: number) => voi
         {buscando && <Loader2 className="size-4 shrink-0 animate-spin text-gray-500" />}
       </div>
       {aberto && sugestoes.length > 0 && (
-        <ul className="absolute left-0 right-0 top-full z-20 mt-1 max-h-60 overflow-y-auto rounded-xl bg-white p-1 shadow-lg">
-          {sugestoes.map((s, i) => (
-            <li key={i}>
-              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => escolher(s)} className="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-50">
-                {s.nome}
-              </button>
-            </li>
-          ))}
+        <ul className="absolute left-0 right-0 top-full z-20 mt-1 max-h-72 overflow-y-auto rounded-xl bg-white p-1 shadow-lg">
+          {sugestoes.map((s, i) => {
+            const Icone = ICONE_TIPO[s.tipo];
+            return (
+              <li key={i}>
+                <button
+                  type="button"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => escolher(s)}
+                  className="flex w-full items-start gap-2 rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-50"
+                >
+                  <Icone className="mt-0.5 size-4 shrink-0 text-gray-400" />
+                  <span className="flex-1">
+                    <span className="block truncate">{s.nome}</span>
+                    <span className="text-xs text-gray-400">
+                      {ROTULO_TIPO[s.tipo]} · {distanciaKm(origem.lat, origem.lng, s.lat, s.lng).toFixed(1).replace(".", ",")} km da loja
+                    </span>
+                  </span>
+                </button>
+              </li>
+            );
+          })}
         </ul>
       )}
       {erro && <p className="absolute left-3 top-full mt-1 text-xs font-semibold text-red-600">{erro}</p>}
