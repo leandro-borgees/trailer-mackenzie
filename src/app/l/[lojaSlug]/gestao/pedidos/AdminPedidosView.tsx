@@ -9,11 +9,13 @@ import { codigoPedido, numeroCurto } from "@/lib/pedidos/codigo";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
-import { AlertTriangle, Bike, ChefHat, CircleCheck, ClipboardList, Clock, Loader2, Maximize2, Minimize2, Printer, RotateCw, ShoppingBag, SlidersHorizontal, Store, Truck, WifiOff, X, type LucideIcon, Check, Wallet } from "lucide-react";
+import { AlertTriangle, Bike, ChefHat, CircleCheck, ClipboardList, Clock, Loader2, Maximize2, Minimize2, Printer, RotateCw, ShoppingBag, SlidersHorizontal, Store, Truck, WifiOff, X, type LucideIcon, Check, Wallet, Settings, ChevronDown, Timer, UtensilsCrossed, Percent } from "lucide-react";
 import { Button, type ButtonProps } from "@/components/ui/shadcn/button";
 import { Switch } from "@/components/ui/shadcn/switch";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/shadcn/dropdown-menu";
 import { PreviaComandaDialog } from "@/components/admin/teifood/PreviaComanda";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
+// (reaproveita o Dialog acima pro modal de "Ajustes rápidos")
 import { AppShell } from "@/components/admin/teifood/app-shell";
 import { AvisoEstoquePedidos } from "@/components/admin/estoque/AvisoEstoquePedidos";
 import { ChannelLogo, OrigemBadge } from "@/components/admin/teifood/origem-badge";
@@ -57,6 +59,16 @@ const COLUNAS: { id: Coluna; titulo: string; icone: LucideIcon; cor: string; sel
   { id: "pronto", titulo: "Prontos", icone: CircleCheck, cor: "text-sit-pronto", selo: "bg-sit-pronto text-white", borda: "border-sit-pronto", vazio: "Nada esperando no balcão." },
   { id: "entrega", titulo: "Em entrega", icone: Truck, cor: "text-sit-entrega", selo: "bg-sit-entrega text-white", borda: "border-sit-entrega", vazio: "Nenhuma entrega na rua." },
   { id: "concluidos", titulo: "Concluídos", icone: CircleCheck, cor: "text-sit-concluido", selo: "bg-sit-concluido text-white", borda: "border-sit-concluido", vazio: "Nenhum pedido concluído hoje." },
+];
+
+// Menu "Ajustes rápidos" da fila: abre num modal grande (iframe), sem sair da tela de Pedidos.
+// Só o que o dia a dia da fila pede com frequência; configuração rara fica só em Gestão de verdade.
+const AJUSTES_RAPIDOS: { titulo: string; caminho: string; icone: LucideIcon }[] = [
+  { titulo: "Impressão", caminho: "impressao", icone: Printer },
+  { titulo: "Cardápio (pausar/reativar)", caminho: "cardapio/disponibilidade", icone: UtensilsCrossed },
+  { titulo: "Frete e margem", caminho: "loja/frete", icone: Percent },
+  { titulo: "Acréscimo de tempo", caminho: "tempo-entrega", icone: Timer },
+  { titulo: "Horário e abertura da loja", caminho: "loja?secao=entrega", icone: Store },
 ];
 
 /** Tempo curto do canto do cartão: "agora", "7 min", "2 h", "3 d". */
@@ -273,6 +285,8 @@ export function AdminPedidosView({
   const colunasDoBalcao = colunasVisiveis.filter((c) => c.id !== "novos");
   // no celular a busca e os filtros ficam recolhidos, a não ser que algum esteja em uso
   const [filtrosAbertos, setFiltrosAbertos] = useState(false);
+  // "Ajustes rápidos" da fila: abre a tela escolhida num modal (iframe), sem sair de Pedidos.
+  const [ajusteAberto, setAjusteAberto] = useState<{ titulo: string; url: string } | null>(null);
   const gestao = useGestao();
   const abaMobile = colunasVisiveis.some((c) => c.id === abaEscolhida) ? abaEscolhida : "pronto";
   const secaoAtencao = useRef<HTMLElement>(null);
@@ -890,6 +904,37 @@ export function AdminPedidosView({
           <Button variant="outline" className="h-11 border-admin-border" title="Atalho: F" onClick={() => setBalcao(true)}>
             <Maximize2 /> Modo balcão
           </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" className="h-11 border-admin-border">
+                <Settings /> Ajustes rápidos <ChevronDown className="size-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-64">
+              <DropdownMenuLabel>Abre numa janela aqui mesmo, sem sair da fila</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              {AJUSTES_RAPIDOS.map(({ titulo, caminho, icone: Icone }) => (
+                <DropdownMenuItem key={caminho} onSelect={() => setAjusteAberto({ titulo, url: `/l/${lojaSlug}/gestao/${caminho}` })}>
+                  <Icone /> {titulo}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <Dialog open={!!ajusteAberto} onOpenChange={(aberto) => !aberto && setAjusteAberto(null)}>
+            <DialogContent className="flex h-[92dvh] max-h-[92dvh] w-[96vw] max-w-5xl flex-col gap-0 p-0 max-sm:h-[100dvh] max-sm:max-h-[100dvh] max-sm:rounded-none">
+              <DialogHeader className="shrink-0 border-b border-admin-border px-4 py-3">
+                <DialogTitle>{ajusteAberto?.titulo}</DialogTitle>
+              </DialogHeader>
+              {ajusteAberto && (
+                <iframe
+                  key={ajusteAberto.url}
+                  src={ajusteAberto.url}
+                  title={ajusteAberto.titulo}
+                  className="min-h-0 flex-1 border-0"
+                />
+              )}
+            </DialogContent>
+          </Dialog>
           {chaveImpressao}
         </div>
 
