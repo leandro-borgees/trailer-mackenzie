@@ -108,9 +108,23 @@ export async function papelDaLoja(lojaId: string): Promise<"dono" | "gerente" | 
   return (data as "dono" | "gerente" | "atendente" | "operador" | null) ?? "dono";
 }
 
+/** Tira os papéis listados de uma tela — manda pro Início da Gestão. Esconder do menu não basta:
+ * sem isso, dá pra abrir a tela digitando a URL direto (inclusive navegação client-side). */
+export async function bloquearPapel(lojaSlug: string, lojaId: string, bloqueados: Array<"atendente" | "operador">): Promise<void> {
+  const papel = await papelDaLoja(lojaId);
+  if (bloqueados.includes(papel as "atendente" | "operador")) redirect(`/l/${lojaSlug}/gestao`);
+}
+
 /** Tira o atendente de uma tela de financeiro/preço — manda pro Início da Gestão. */
 export async function bloquearAtendente(lojaSlug: string, lojaId: string): Promise<void> {
-  if ((await papelDaLoja(lojaId)) === "atendente") redirect(`/l/${lojaSlug}/gestao`);
+  await bloquearPapel(lojaSlug, lojaId, ["atendente"]);
+}
+
+/** Tira atendente E operador de uma tela financeira (gateway, repasses, relatório de receita) — o
+ * operador tem Relatórios de vendas no próprio menu (RelatoriosLayout usa só bloquearAtendente), mas
+ * não tem acesso a nada financeiro de verdade (Pagamentos, Finanças, Desempenho por canal). */
+export async function bloquearFinanceiro(lojaSlug: string, lojaId: string): Promise<void> {
+  await bloquearPapel(lojaSlug, lojaId, ["atendente", "operador"]);
 }
 
 /** Garante o super admin do SaaS logado — redireciona pro login quando não é. */

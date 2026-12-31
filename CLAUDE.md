@@ -1238,11 +1238,31 @@ simples que o painel completo). Mais restrito que o atendente: as mesmas travas 
 ele (`not in ('atendente','operador')` nas duas funções). No menu (`gruposNav` em `nav.ts`), operador só vê: Pedidos,
 Produção, Cardápio, Acréscimo de tempo (tela nova e enxuta, `/gestao/tempo-entrega` + `TempoEntregaView.tsx`, só o campo de
 minutos — não abre a tela cheia de Ajustes > Entrega, que tem faixas/zonas/raio), Relatórios e Impressão (direto, sem passar
-por Ajustes da loja). "Ajustes da loja" some do menu de conta pro operador. **Sem guarda no servidor por rota** (ao contrário
-do atendente em Finanças): a navegação não mostra as outras telas, mas digitando a URL direto ainda dá pra abrir — defesa
-real fica na RLS/trigger do banco (preço e financeiro), que já bloqueiam; o resto (Clientes, Compras etc.) é só
-operacionalmente fora de escopo, não um dado sensível. Se precisar fechar essa brecha, fazer um guard central (rota por
-prefixo) depois.
+por Ajustes da loja). "Ajustes da loja" some do menu de conta pro operador. **Guarda no servidor nas telas financeiras
+(31/12/2026, fechado):** `bloquearAtendente` virou `bloquearPapel(lojaSlug, lojaId, [...papéis])`, com um atalho novo
+`bloquearFinanceiro` (bloqueia atendente E operador) usado em `financas/layout.tsx`, `pagamentos/page.tsx` e
+`desempenho/page.tsx` (antes só bloqueava atendente — operador conseguia abrir essas 3 telas digitando a URL direto).
+`relatorios/layout.tsx` continua só com atendente bloqueado (operador tem Relatórios no próprio menu, de propósito).
+`equipe/page.tsx` ganhou guarda própria (só operador: `bloquearPapel(..., ["operador"])`) porque a RPC `loja_equipe`
+devolve nome+e-mail de TODO MUNDO que administra a loja pra qualquer admin — testado contra o banco real (sessão
+simulada do papel operador) e confirmado o vazamento antes da guarda; gerente/atendente continuam vendo a lista (sem
+mexer em ninguém), como já era, decisão não mexida. **Resto das telas fora do menu do operador (Clientes, Compras,
+Ajustes da loja genéricos etc.) continua sem guarda de rota — decisão mantida**, porque não são dado sensível (preço e
+financeiro já travam no banco) e travar TODAS exigiria um guard central por prefixo (maior, não pedido desta vez).
+**Convite: cards de papel redesenhados (31/12/2026):** os 3 cards (Gerente/Atendente/Operador) eram um grid de 3
+colunas apertado (ruim no celular); viraram uma lista empilhada e larga (mesmo layout em desktop e celular, com
+"respiro"), com um rádio-círculo de seleção. Ganhou uma PRÉVIA AO VIVO do menu que aquele papel vai ver
+(`gruposNav(lojaSlug, papelConvite)`, a mesma função que monta a barra lateral de verdade — nunca uma lista digitada à
+parte, que desatualizaria), e, só pro Operador, uma linha explicando por que "Acréscimo de tempo" e "Relatórios" ficam
+no menu dele (são só operacionais, sem preço nem financeiro).
+**Testado de verdade (31/12/2026):** criado e removido um usuário real de teste na `loja-teste` (conta descartável
+`operador-teste-31dez@teifood-interno.com`, apagada depois), com sessão simulada (`set_config('request.jwt.claims',
+…)`, não como `postgres`): `admin_papel_da_loja` devolve `'operador'` pra esse usuário (confirma que
+`papelDaLoja()`/as guardas novas vão funcionar pra ele), `is_admin_financeiro_da_loja` = false, e a RPC `loja_equipe`
+devolveu nome+e-mail de todo mundo (prova do vazamento corrigido pela guarda nova). **NÃO testado: login de verdade
+pelo navegador** — este ambiente de desenvolvimento não tem as credenciais reais do Supabase (só o projeto na
+Vercel/produção tem), então não dá pra abrir uma sessão de navegador autenticada de verdade aqui; a validação do
+servidor foi por simulação de RLS, que é a mesma regra que as páginas usam.
 **Sirene (som de pedido novo) virou liga/desliga por aparelho**, pra toda a equipe, não só operador — igual ao interruptor
 do BigDim (`src/lib/pedidos/sirene.ts`, localStorage por loja; switch na barra lateral e no "Mais" do celular,
 `app-shell.tsx`; `AdminRealtimeAlerta.tsx` confere antes de tocar).

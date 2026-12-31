@@ -2,9 +2,10 @@
 
 // Equipe da loja: quem administra, com qual papel. Relatório TeiFood x BigDim, item 13.
 // Dono vê tudo; gerente/atendente só se veem na lista (sem botão de mexer em ninguém).
-import { useEffect, useState } from "react";
-import { Copy, Trash2, UserPlus, Users } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Check, Copy, Trash2, UserPlus, Users } from "lucide-react";
 import { AppShell } from "@/components/admin/teifood/app-shell";
+import { gruposNav } from "@/components/admin/teifood/nav";
 import { PageHeader, Panel, PanelHeader } from "@/components/admin/teifood/shared";
 import { ConfirmarExclusao } from "@/components/admin/teifood/confirmar-exclusao";
 import { Button } from "@/components/ui/shadcn/button";
@@ -22,8 +23,14 @@ const PAPEL_DESCRICAO: Record<MembroEquipe["papel"], string> = {
   dono: "Acesso completo, inclusive financeiro e preços.",
   gerente: "Acesso completo, igual ao dono (menos gerenciar a equipe).",
   atendente: "Sem financeiro (Pagamentos, Finanças, Relatórios) e sem mudar preço de produto.",
-  operador: "Gestor de pedidos simplificado: só Pedidos, Produção, Cardápio, Acréscimo de tempo, Relatórios e a impressora deste aparelho.",
+  operador: "Gestor de pedidos simplificado: só o dia a dia de balcão/cozinha, nada de financeiro.",
 };
+// por que "Acréscimo de tempo" e "Relatórios" ficam no menu do operador, apesar de enxuto: os dois
+// são só operacionais (ajustar a previsão de entrega, ver o que vendeu), sem preço nem dado financeiro
+// — o resto (Finanças, Pagamentos, Equipe, Ajustes da loja) é bloqueado também no servidor, não só
+// escondido do menu.
+const JUSTIFICATIVA_OPERADOR =
+  '"Acréscimo de tempo" e "Relatórios" ficam porque são só operacionais (ajustar previsão de entrega, ver vendas), sem preço nem dado financeiro.';
 
 export function EquipeView({ lojaId, lojaSlug, nomeLoja, meuPapel }: { lojaId: string; lojaSlug: string; nomeLoja: string; meuPapel: "dono" | "gerente" | "atendente" | "operador" }) {
   const { mostrarToast } = useToast();
@@ -35,6 +42,9 @@ export function EquipeView({ lojaId, lojaSlug, nomeLoja, meuPapel }: { lojaId: s
   const [link, setLink] = useState<string | null>(null);
   const [remover, setRemover] = useState<MembroEquipe | null>(null);
   const souDono = meuPapel === "dono";
+  // prévia ao vivo do menu que esse papel veria na Gestão, pra quem convida saber o que a pessoa vai
+  // enxergar antes de confirmar (mesma função que monta a barra lateral de verdade)
+  const previaMenu = useMemo(() => gruposNav(lojaSlug, papelConvite).flatMap((g) => g.items.map((i) => i.label)), [lojaSlug, papelConvite]);
 
   const carregar = () => void listarEquipeSupabase(lojaId).then(setEquipe).catch(() => mostrarToast("Não consegui carregar a equipe.", "erro"));
   useEffect(carregar, [lojaId]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -134,7 +144,7 @@ export function EquipeView({ lojaId, lojaSlug, nomeLoja, meuPapel }: { lojaId: s
       </Panel>
 
       <Dialog open={convidando} onOpenChange={setConvidando}>
-        <DialogContent className="max-w-sm">
+        <DialogContent className="max-w-sm sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>Convidar pra equipe</DialogTitle>
           </DialogHeader>
@@ -165,19 +175,40 @@ export function EquipeView({ lojaId, lojaSlug, nomeLoja, meuPapel }: { lojaId: s
               </div>
               <div className="space-y-1.5">
                 <Label>Papel</Label>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="space-y-2">
                   {(["gerente", "atendente", "operador"] as const).map((p) => (
                     <button
                       key={p}
                       type="button"
                       onClick={() => setPapelConvite(p)}
-                      className={`rounded-md border p-3 text-left text-sm ${papelConvite === p ? "border-admin-ring bg-admin-accent" : "border-admin-border"}`}
+                      className={`flex w-full items-start gap-3 rounded-lg border p-3 text-left text-sm transition-colors ${papelConvite === p ? "border-admin-ring bg-admin-accent" : "border-admin-border hover:bg-admin-muted"}`}
                     >
-                      <span className="block font-semibold">{PAPEL_LABEL[p]}</span>
-                      <span className="block text-xs text-admin-muted-foreground">{PAPEL_DESCRICAO[p]}</span>
+                      <span
+                        className={`mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border-2 ${papelConvite === p ? "border-admin-ring bg-admin-ring text-white" : "border-admin-border"}`}
+                      >
+                        {papelConvite === p && <Check className="size-3" />}
+                      </span>
+                      <span>
+                        <span className="block font-semibold">{PAPEL_LABEL[p]}</span>
+                        <span className="block text-xs text-admin-muted-foreground">{PAPEL_DESCRICAO[p]}</span>
+                      </span>
                     </button>
                   ))}
                 </div>
+              </div>
+
+              <div className="rounded-lg bg-admin-muted p-3">
+                <p className="mb-1.5 text-xs font-bold text-admin-muted-foreground">
+                  Menu que {PAPEL_LABEL[papelConvite].toLowerCase()} vai ver na Gestão:
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {previaMenu.map((item) => (
+                    <span key={item} className="rounded-full bg-admin-card px-2 py-1 text-xs font-semibold text-admin-foreground">
+                      {item}
+                    </span>
+                  ))}
+                </div>
+                {papelConvite === "operador" && <p className="mt-2 text-xs text-admin-muted-foreground">{JUSTIFICATIVA_OPERADOR}</p>}
               </div>
             </div>
           )}
