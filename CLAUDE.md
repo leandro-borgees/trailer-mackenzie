@@ -1162,6 +1162,28 @@ revertidas na `loja-teste` com usuário real (não como `postgres`, que ignora R
 financeiro, dono intacto, ninguém se auto-promove. Migration em 3 passos porque a 1ª tentativa de `revoke ... from anon` não
 bastou — função nova ganha `execute` pra `PUBLIC` (não só anon/authenticated): revogar precisa ser `from public`.
 
+**Papel "operador": gestor de pedidos simplificado (31/12/2026)** — publicado, migration `2027-02-02_papel_operador.sql`
+aplicada. Pedido do dono depois de comparar com o Gestor de Pedidos do BigDim (vídeo mostrando a tela enxuta de lá, bem mais
+simples que o painel completo). Mais restrito que o atendente: as mesmas travas de hoje (sem financeiro via
+`is_admin_financeiro_da_loja`, sem mexer em preço via `_bloquear_preco_atendente_produtos/tamanhos`) agora também valem pra
+ele (`not in ('atendente','operador')` nas duas funções). No menu (`gruposNav` em `nav.ts`), operador só vê: Pedidos,
+Produção, Cardápio, Acréscimo de tempo (tela nova e enxuta, `/gestao/tempo-entrega` + `TempoEntregaView.tsx`, só o campo de
+minutos — não abre a tela cheia de Ajustes > Entrega, que tem faixas/zonas/raio), Relatórios e Impressão (direto, sem passar
+por Ajustes da loja). "Ajustes da loja" some do menu de conta pro operador. **Sem guarda no servidor por rota** (ao contrário
+do atendente em Finanças): a navegação não mostra as outras telas, mas digitando a URL direto ainda dá pra abrir — defesa
+real fica na RLS/trigger do banco (preço e financeiro), que já bloqueiam; o resto (Clientes, Compras etc.) é só
+operacionalmente fora de escopo, não um dado sensível. Se precisar fechar essa brecha, fazer um guard central (rota por
+prefixo) depois.
+**Sirene (som de pedido novo) virou liga/desliga por aparelho**, pra toda a equipe, não só operador — igual ao interruptor
+do BigDim (`src/lib/pedidos/sirene.ts`, localStorage por loja; switch na barra lateral e no "Mais" do celular,
+`app-shell.tsx`; `AdminRealtimeAlerta.tsx` confere antes de tocar).
+Equipe (`EquipeView.tsx`, `equipe-admin.ts`, rota `/api/equipe/convidar`, `loja_equipe_mudar_papel`) e convite
+(`src/lib/loja/convite.ts`) aceitam o papel novo. **Testado em transações revertidas na `loja-teste`, com sessão simulada de
+usuário real** (`set_config('request.jwt.claims', …)`, não como `postgres`): `is_admin_financeiro_da_loja` = false pro
+operador, pausar/reativar produto continua liberado, mudar preço é recusado (`atendente_nao_pode_mudar_preco`),
+`loja_equipe_mudar_papel` aceita `'operador'` sem erro. NÃO testado: pelo navegador de verdade (tela nova, barra inferior
+com menu curto, switch da sirene).
+
 ## Reordenar categoria, produto e grupo de complementos (29/12/2026) — publicado e migration aplicada em 29/12
 Relatório TeiFood x BigDim (29/12/2026, item 4): botões "mover pra cima/baixo" (sem drag-and-drop, funciona igual no celular) em vez de arrastar.
 Lógica pura em `src/lib/cardapio/ordenar.ts` (testada): `moverNaLista` troca com o vizinho; `ordenarCategorias` aplica a ordem salva e manda categoria nova pro fim; `ordenarProdutosDaCategoria`
