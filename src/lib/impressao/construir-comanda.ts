@@ -5,7 +5,7 @@
 // que podiam ficar diferentes um do outro (e o HTML nem usava coluna fixa,
 // por isso o nome de um item podia quebrar numa largura diferente da
 // térmica, sem recuo, parecendo um item novo solto).
-import { ROTULO_NA_ENTREGA, textoCobrar } from "@/lib/pagamento/na-entrega";
+import { ROTULO_NA_ENTREGA } from "@/lib/pagamento/na-entrega";
 import { formatDataHora, formatHora, formatMoney, formatNomeItemPedido } from "@/lib/format";
 import type { ConfigImpressao } from "@/lib/impressao/config";
 import { codigoPedido } from "@/lib/pedidos/codigo";
@@ -81,9 +81,16 @@ export function construirLinhasComanda(pedido: PedidoAdmin, nomeLoja: string, co
     : pedido.pagamento_metodo
       ? (metodoLabel[pedido.pagamento_metodo] ?? pedido.pagamento_metodo)
       : pedido.pagamento_gateway;
+  const propria = ehEntregaPropria(pedido) ? pedido.endereco_entrega : null;
+  const tipoEntregaLabel = externo ? (dados?.tipo === "entrega" ? "Entrega" : "Retirada") : propria ? "Entrega Própria" : "Retirada";
 
+  // Cabeçalho igual ao da notinha do iFood: marca, nome da loja, tracinho,
+  // "Pedido: nnnn", tipo de entrega, data/horário, tracinho.
+  add("TeiFood", { alinhamento: "center" });
   add(limpo(nomeLoja).toUpperCase(), { alinhamento: "center", negrito: true });
-  add(codigo, { alinhamento: "center", negrito: true, tamanho: 2 });
+  add(traco);
+  add(`Pedido: ${codigo}`, { alinhamento: "center" });
+  add(tipoEntregaLabel, { alinhamento: "center" });
   add(formatDataHora(pedido.criado_em), { alinhamento: "center" });
   add(traco);
   for (const l of quebrar(`Cliente: ${pedido.cliente_nome}`, colunas)) add(l);
@@ -97,7 +104,6 @@ export function construirLinhasComanda(pedido: PedidoAdmin, nomeLoja: string, co
     add(dados?.tipo === "entrega" ? `ENTREGA (${canal})` : `RETIRADA (${canal})`, { negrito: true });
     if (dados?.tipo === "entrega" && dados.endereco) for (const l of quebrar(`End: ${dados.endereco}`, colunas)) add(l);
   }
-  const propria = ehEntregaPropria(pedido) ? pedido.endereco_entrega : null;
   if (propria) {
     const km = pedido.distancia_km != null ? ` - ${Number(pedido.distancia_km).toFixed(1).replace(".", ",")} km` : "";
     add(`ENTREGA${km}`, { negrito: true });
@@ -162,17 +168,19 @@ export function construirLinhasComanda(pedido: PedidoAdmin, nomeLoja: string, co
   add(traco);
   add(doisLados("TOTAL", formatMoney(pedido.valor_total), colunas), { negrito: true });
   add(traco);
+  // Pagamento: só se está pago (ou não) e a forma — nada técnico (sem "Cobrar do
+  // cliente", sem "COBRAR R$..."), sem negrito, com espaço pra dar altura (pedido
+  // do dono, comparando com a notinha do iFood).
+  const pendente = pedido.recebimento_pendente || !!dados?.a_receber;
   branco();
-  add("PAGAMENTO", { negrito: true });
-  if (pedido.recebimento_pendente) {
-    for (const l of quebrar(limpo(textoCobrar(pedido.valor_total, pedido.pagamento_metodo, pedido.troco_para, formatMoney)), colunas)) add(l, { negrito: true });
-  } else {
-    add(externo ? String(pagamento) : dados?.a_receber ? `RECEBER NA ENTREGA - ${pagamento}` : `Pago via ${pagamento}`);
-    // Detalhe de quanto já foi pago/coberto e o que falta (igual a notinha de
-    // expedição do iFood): pedido online já quitado não deixa nada a cobrar.
-    if (!dados?.a_receber) add(doisLados("Cobrar do cliente", formatMoney(0), colunas));
+  add(`* ${pendente ? "Pagamento pendente" : "Pagamento realizado"} *`, { alinhamento: "center" });
+  branco();
+  add(String(pagamento), { alinhamento: "center" });
+  const trocoPara = pedido.recebimento_pendente ? Number(pedido.troco_para ?? 0) : Number(dados?.troco ?? 0);
+  if (pendente && trocoPara > 0) {
+    branco();
+    add(`Troco para ${formatMoney(trocoPara)}`, { alinhamento: "center" });
   }
-  if (dados?.a_receber && Number(dados.troco ?? 0) > 0) add(`Levar troco: ${formatMoney(Number(dados.troco))}`);
   branco();
 
   return linhas;

@@ -44,7 +44,8 @@ describe("montarComandaHtml", () => {
     expect(html).toContain("2x Espetinho Misto (Grande)");
     expect(html).toContain("R$ 24,00");
     expect(html).toContain("R$ 37,90");
-    expect(html).toContain("Pago via Pix");
+    expect(html).toContain("Pagamento realizado");
+    expect(html).toContain("Pix");
   });
 
   it("não deixa nome nem observação do cliente virar HTML", () => {
@@ -139,9 +140,9 @@ it("pedido a receber não sai como pago, nem na janela nem na térmica", () => {
   const html = montarComandaHtml(aPagar, "Loja", config);
   const termica = new TextDecoder("latin1").decode(montarComandaEscPos(aPagar, "Loja", config));
   for (const texto of [html, termica]) {
-    expect(texto).toContain("COBRAR");
-    expect(texto).toContain("troco para");
-    expect(texto).not.toContain("Pago via");
+    expect(texto).toContain("Pagamento pendente");
+    expect(texto).toContain("Troco para R$ 50,00");
+    expect(texto).not.toContain("Pagamento realizado");
   }
 });
 
