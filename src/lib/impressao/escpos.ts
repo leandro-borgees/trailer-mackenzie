@@ -5,16 +5,16 @@
 import ReceiptPrinterEncoder from "@point-of-sale/receipt-printer-encoder";
 import { CONFIG_PADRAO, type ConfigImpressao } from "@/lib/impressao/config";
 import type { PedidoAdmin } from "@/lib/types";
-import { colunasPorLargura, construirLinhasComanda } from "@/lib/impressao/construir-comanda";
+import { colunasAutomaticas, colunasEfetivas, colunasPorLargura, construirLinhasComanda } from "@/lib/impressao/construir-comanda";
 import type { LinhaComanda } from "@/lib/impressao/linha-comanda";
 
-export { colunasPorLargura };
+export { colunasPorLargura, colunasAutomaticas, colunasEfetivas };
 
 function criarEncoder(colunas: number) {
   return new ReceiptPrinterEncoder({ language: "esc-pos", columns: colunas, codepageMapping: "epson" });
 }
 
-function escreverLinhas(e: ReturnType<typeof criarEncoder>, linhas: LinhaComanda[]) {
+function escreverLinhas(e: ReturnType<typeof criarEncoder>, linhas: LinhaComanda[], grande: boolean) {
   // Texto comum também sai em negrito (igual o DepoX já faz): térmica com
   // cabeça/fita gasta imprime o traço normal muito clarinho/desbotado — a
   // própria foto mandada pelo dono mostrava isso. `l.negrito` continua
@@ -23,7 +23,9 @@ function escreverLinhas(e: ReturnType<typeof criarEncoder>, linhas: LinhaComanda
   e.bold(true);
   for (const l of linhas) {
     e.align(l.alinhamento ?? "left");
-    e.size(l.tamanho === 2 ? 2 : 1, l.tamanho === 2 ? 2 : 1);
+    const base = l.tamanho === 2 ? 2 : 1;
+    const tam = Math.min(grande ? base * 2 : base, 8); // GS ! só aceita 1-8
+    e.size(tam, tam);
     e.line(l.texto);
   }
   e.bold(false);
@@ -31,12 +33,13 @@ function escreverLinhas(e: ReturnType<typeof criarEncoder>, linhas: LinhaComanda
 }
 
 export function montarComandaEscPos(pedido: PedidoAdmin, nomeLoja: string, config: ConfigImpressao = CONFIG_PADRAO): Uint8Array {
-  const colunas = colunasPorLargura(config.largura);
+  const colunas = colunasEfetivas(config);
   const e = criarEncoder(colunas);
   e.initialize().codepage("auto");
   const linhas = construirLinhasComanda(pedido, nomeLoja, config, colunas);
+  const grande = config.tamanhoFonte === "grande";
   for (let i = 0; i < config.copias; i++) {
-    escreverLinhas(e, linhas);
+    escreverLinhas(e, linhas, grande);
     e.newline(3).cut("partial");
   }
   return e.encode();

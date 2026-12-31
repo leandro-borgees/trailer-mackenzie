@@ -1,5 +1,5 @@
 import { CONFIG_PADRAO, lerConfigImpressaoAtual, lerImpressoraQz, slugAtual, type ConfigImpressao } from "@/lib/impressao/config";
-import { colunasPorLargura, construirLinhasComanda } from "@/lib/impressao/construir-comanda";
+import { colunasEfetivas, construirLinhasComanda } from "@/lib/impressao/construir-comanda";
 import { montarComandaEscPos } from "@/lib/impressao/escpos";
 import { imprimirQz } from "@/lib/impressao/qz";
 import type { LinhaComanda } from "@/lib/impressao/linha-comanda";
@@ -23,8 +23,12 @@ export function escaparHtml(texto: string): string {
  * que quebrava o nome do produto numa largura diferente da térmica e sem
  * recuo (a continuação do nome parecia um item novo, solto, na coluna 0). */
 export function montarComandaHtml(pedido: PedidoAdmin, nomeLoja: string, config: ConfigImpressao = CONFIG_PADRAO): string {
-  const colunas = colunasPorLargura(config.largura);
+  const colunas = colunasEfetivas(config);
   const linhas = construirLinhasComanda(pedido, nomeLoja, config, colunas);
+  // "Grande" não precisa de multiplicador extra aqui: a fonte já é calculada pra
+  // `colunas` caracteres caberem exatamente na largura do papel (abaixo) — reduzir
+  // as colunas (pra compensar o "Grande" na térmica) já deixa a fonte maior
+  // sozinha. Um *2 extra aqui dobraria duas vezes e cortaria a prévia à toa.
   const corpo = linhasParaHtml(linhas);
   const larguraMm = config.largura === 58 ? 50 : 72;
   // Fonte calculada pra caber exatamente `colunas` caracteres por linha (Courier

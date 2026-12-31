@@ -19,6 +19,19 @@ const metodoLabel: Record<string, string> = { ...ROTULO_NA_ENTREGA, pix: "Pix", 
 // papel de 80mm cabe ~48 colunas na fonte A da Epson; 58mm cabe ~32.
 export const colunasPorLargura = (largura: ConfigImpressao["largura"]): number => (largura === 58 ? 32 : 48);
 
+/** Colunas automáticas: pela largura do papel, e já na metade pro tamanho de fonte "grande" — a
+ * térmica desenha cada caractere com o dobro da largura nesse modo (`escpos.ts`), então só cabe
+ * metade dos caracteres por linha pra não passar da borda do papel. */
+export const colunasAutomaticas = (config: Pick<ConfigImpressao, "largura" | "tamanhoFonte">): number => {
+  const base = colunasPorLargura(config.largura);
+  return config.tamanhoFonte === "grande" ? Math.round(base / 2) : base;
+};
+
+/** Colunas que valem pra essa impressão: o que o lojista ajustou na mão (`config.colunas`), ou o
+ * automático (ver `colunasAutomaticas`). Único lugar que decide isso — ESC/POS e HTML usam a mesma
+ * conta, por isso prévia na tela e papel nunca ficam desencontrados. */
+export const colunasEfetivas = (config: ConfigImpressao): number => config.colunas ?? colunasAutomaticas(config);
+
 // tira caracteres de controle: nome/observação vêm do cliente e não podem
 // injetar comando na impressora nem quebrar o HTML.
 const limpo = (t: string) => t.replace(/[\u0000-\u001f\u007f]/g, " ").trim();

@@ -8,31 +8,56 @@ export interface ConfigImpressao {
   mostrarTelefone: boolean;
   /** true: complemento ("+ bacon") sai em negrito e do mesmo tamanho do item, não miúdo — a cozinha não pode deixar passar */
   complementosDestacados: boolean;
+  /** "grande": tudo na comanda sai no dobro do tamanho (letra bem maior, pra ler de longe) — some impressoras
+   * cortam a linha se as colunas não baixarem junto (ver `colunas`). */
+  tamanhoFonte: "normal" | "grande";
+  /** Quantas colunas (caracteres) cabem numa linha do papel. null = automático pela largura
+   * (`colunasPorLargura`); número = o lojista ajustou na mão (ex.: impressora não padrão, ou
+   * compensar o tamanho de fonte "grande", que ocupa o dobro do espaço por caractere). */
+  colunas: number | null;
 }
 
 export const CONFIG_PADRAO: ConfigImpressao = {
   largura: 80,
   copias: 1,
-  mostrarPrevisao: true,
+  mostrarPrevisao: false,
   mostrarTelefone: false,
   complementosDestacados: true,
+  tamanhoFonte: "normal",
+  colunas: null,
 };
 
 const chaveConfig = (slug: string) => `trailler:impressao:${slug}`;
 export const chaveAutoImprimir = (slug: string) => `trailler:autoimprimir:${slug}`;
 const chaveImpressoraQz = (slug: string) => `trailler:impressora-qz:${slug}`;
+// Migração única (31/12/2026): "Mostrar previsão de retirada" passou a vir desligada por padrão,
+// inclusive nos aparelhos que já tinham essa opção ligada de antes — na primeira leitura depois
+// dessa mudança, ignora o valor salvo e desliga uma vez só; depois disso o lojista liga de novo à
+// vontade (a marca abaixo evita desligar de novo a cada leitura).
+const chaveMigracaoPrevisaoOff = (slug: string) => `trailler:impressao:migrou-previsao-off:${slug}`;
 
 export function lerConfigImpressao(slug: string): ConfigImpressao {
   try {
     const bruto = localStorage.getItem(chaveConfig(slug));
-    if (!bruto) return CONFIG_PADRAO;
-    const c = JSON.parse(bruto) as Partial<ConfigImpressao>;
+    const c = bruto ? (JSON.parse(bruto) as Partial<ConfigImpressao>) : {};
+    let mostrarPrevisao = c.mostrarPrevisao ?? CONFIG_PADRAO.mostrarPrevisao;
+    try {
+      const chaveMig = chaveMigracaoPrevisaoOff(slug);
+      if (!localStorage.getItem(chaveMig)) {
+        mostrarPrevisao = false;
+        localStorage.setItem(chaveMig, "1");
+      }
+    } catch {
+      // sem localStorage: segue com o valor computado acima, sem marcar a migração.
+    }
     return {
       largura: c.largura === 58 ? 58 : 80,
       copias: c.copias === 2 || c.copias === 3 ? c.copias : 1,
-      mostrarPrevisao: c.mostrarPrevisao ?? CONFIG_PADRAO.mostrarPrevisao,
+      mostrarPrevisao,
       mostrarTelefone: c.mostrarTelefone ?? CONFIG_PADRAO.mostrarTelefone,
       complementosDestacados: c.complementosDestacados ?? CONFIG_PADRAO.complementosDestacados,
+      tamanhoFonte: c.tamanhoFonte === "grande" ? "grande" : "normal",
+      colunas: typeof c.colunas === "number" && Number.isInteger(c.colunas) && c.colunas >= 20 && c.colunas <= 64 ? c.colunas : null,
     };
   } catch {
     return CONFIG_PADRAO;

@@ -20,7 +20,7 @@ import {
   salvarImpressoraQz,
   type ConfigImpressao,
 } from "@/lib/impressao/config";
-import { montarComandaEscPos } from "@/lib/impressao/escpos";
+import { colunasAutomaticas, montarComandaEscPos } from "@/lib/impressao/escpos";
 import { imprimirQz, listarImpressoras, MSG_QZ_OFF } from "@/lib/impressao/qz";
 import { cn } from "@/lib/cn";
 import { plural } from "@/lib/format";
@@ -268,6 +268,42 @@ export function ImpressaoView({ nomeLoja }: { nomeLoja: string }) {
                         </button>
                       ))}
                     </div>
+                  </div>
+                  <div>
+                    <Label>Tamanho da fonte</Label>
+                    <div className="mt-1.5 flex gap-2">
+                      {([
+                        ["normal", "Normal"],
+                        ["grande", "Grande"],
+                      ] as const).map(([valor, rotulo]) => (
+                        <button key={valor} type="button" aria-pressed={config.tamanhoFonte === valor} className={opcao(config.tamanhoFonte === valor)} onClick={() => mudar({ tamanhoFonte: valor })}>
+                          {rotulo}
+                        </button>
+                      ))}
+                    </div>
+                    {config.tamanhoFonte === "grande" && (
+                      <p className="mt-1 text-xs text-admin-muted-foreground">Letra com o dobro do tamanho (as colunas já baixam sozinhas pra caber no papel).</p>
+                    )}
+                  </div>
+                  <div>
+                    <Label htmlFor="impressao-colunas">Colunas</Label>
+                    <input
+                      id="impressao-colunas"
+                      type="number"
+                      inputMode="numeric"
+                      min={20}
+                      max={64}
+                      placeholder={String(colunasAutomaticas(config))}
+                      value={config.colunas ?? ""}
+                      onChange={(e) => {
+                        const n = e.target.value === "" ? null : Math.round(Number(e.target.value));
+                        mudar({ colunas: n !== null && Number.isFinite(n) ? Math.min(64, Math.max(20, n)) : null });
+                      }}
+                      className="mt-1.5 h-11 w-full rounded-md border border-admin-input bg-admin-card px-3 text-sm text-admin-foreground outline-none focus-visible:ring-2 focus-visible:ring-admin-ring"
+                    />
+                    <p className="mt-1 text-xs text-admin-muted-foreground">
+                      Vazio = automático ({colunasAutomaticas(config)} agora). Só mude se o texto cortar na impressora.
+                    </p>
                   </div>
                 </div>
                 <label className="flex min-h-11 cursor-pointer items-center gap-3">
