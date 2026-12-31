@@ -1524,6 +1524,23 @@ inteira vira manual a partir daí). `produtos.ordem` (nullable) e `loja_config.o
 respeitado no carregamento/salvamento; só faltava o botão no editor). Os botões de mover só aparecem na visão sem filtro/busca em Cardápio (senão a reindexação ignoraria o que está escondido).
 Grupo de complementos: botões no `ComplementosEditor.tsx`, reordenam o rascunho local (persistem no próximo salvar, igual já funcionava pro array de opções). Nada testado logado no navegador.
 
+## Comanda: endereço em linhas separadas + taxas do iFood (31/12/2026) — publicado em 31/12
+
+Pedido do dono (foto de uma notinha de expedição do iFood, pedindo esse nível de detalhe): dois consertos
+de dado em `construir-comanda.ts`, construídos em cima do motor único do item anterior.
+1. Endereço da entrega própria agora sai em linhas separadas — `End:`, `Compl:`, `Bairro:`, `Cidade: UF -
+   CEP` — em vez de tudo junto numa linha só, igual a notinha de expedição.
+2. **Bug real achado comparando com a foto:** taxa de entrega e taxa de serviço do iFood (`dados.taxa_entrega`/
+   `dados.taxa_servico`, que o `pedido-mapper.ts` do iFood JÁ grava) só saíam na comanda quando `pedido.origem
+   === "99food"` — pedido do iFood com taxa nunca mostrava, mesmo com o dado certinho no banco. Meti as duas
+   linhas fora do bloco exclusivo do 99Food (que ficou só com o que é mesmo exclusivo dele: ID, localizador,
+   código de retirada, talheres).
+Testado: `tsc`/`eslint`/`vitest` (736 testes, novo teste cobrindo taxa do iFood) limpos; Playwright confirmou
+o endereço granular na prévia. NÃO testado numa impressora física nem com pedido real do iFood com taxa de
+serviço. Itens da foto NÃO replicados (fora do escopo desta rodada, por falta de dado ou feature nova):
+"Primeiro pedido!" (exigiria consultar histórico do cliente), "Entrega prevista: HH:MM" (não temos esse campo
+separado do "Pronto às"), footer com versão do sistema (é branding do iFood, não nosso).
+
 ## Comanda: motor único de linhas, igual à térmica/iFood (31/12/2026) — publicado em 31/12
 
 Pedido do dono (foto comparando "a nossa" x uma notinha real do iFood): a prévia em HTML e o papel ESC/POS

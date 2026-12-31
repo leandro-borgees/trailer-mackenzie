@@ -10,7 +10,7 @@ import { formatDataHora, formatHora, formatMoney, formatNomeItemPedido } from "@
 import type { ConfigImpressao } from "@/lib/impressao/config";
 import { codigoPedido } from "@/lib/pedidos/codigo";
 import type { PedidoAdmin } from "@/lib/types";
-import { ehEntregaPropria, formatarEndereco } from "@/lib/entrega/pedido";
+import { ehEntregaPropria } from "@/lib/entrega/pedido";
 import { textoCupom } from "@/lib/integracoes/cupom";
 import type { LinhaComanda } from "@/lib/impressao/linha-comanda";
 
@@ -50,6 +50,8 @@ const doisLados = (esq: string, dir: string, colunas: number) => {
   return `${esq}${" ".repeat(espaco)}${dir}`;
 };
 
+const cepComHifen = (cep: string) => (/^\d{8}$/.test(cep) ? `${cep.slice(0, 5)}-${cep.slice(5)}` : cep);
+
 export function construirLinhasComanda(pedido: PedidoAdmin, nomeLoja: string, config: ConfigImpressao, colunas: number): LinhaComanda[] {
   const linhas: LinhaComanda[] = [];
   const add = (texto: string, opts: Omit<LinhaComanda, "texto"> = {}) => linhas.push({ texto, ...opts });
@@ -83,7 +85,13 @@ export function construirLinhasComanda(pedido: PedidoAdmin, nomeLoja: string, co
   if (propria) {
     const km = pedido.distancia_km != null ? ` - ${Number(pedido.distancia_km).toFixed(1).replace(".", ",")} km` : "";
     add(`ENTREGA${km}`, { negrito: true });
-    for (const l of quebrar(`End: ${formatarEndereco(propria)}`, colunas)) add(l);
+    // Endereço em linhas separadas (rua/complemento/bairro/cidade), igual à
+    // notinha de expedição do iFood — antes ia tudo numa linha só.
+    const rua = [propria.logradouro, propria.numero].filter(Boolean).join(", ");
+    for (const l of quebrar(`End: ${rua}`, colunas)) add(l);
+    if (propria.complemento) for (const l of quebrar(`Compl: ${propria.complemento}`, colunas)) add(l);
+    if (propria.bairro) for (const l of quebrar(`Bairro: ${propria.bairro}`, colunas)) add(l);
+    for (const l of quebrar(`Cidade: ${propria.cidade}/${propria.uf} - CEP ${cepComHifen(propria.cep)}`, colunas)) add(l);
     if (propria.referencia) for (const l of quebrar(`Ref: ${propria.referencia}`, colunas)) add(l);
   }
   if (config.mostrarPrevisao && pedido.pronto_estimado_em) add(`Pronto às ${formatHora(pedido.pronto_estimado_em)}`);
@@ -116,15 +124,19 @@ export function construirLinhasComanda(pedido: PedidoAdmin, nomeLoja: string, co
   if (externo && dados?.observacoes) for (const l of quebrar(`OBS: ${dados.observacoes}`, colunas)) add(l);
   if (pedido.observacao) for (const l of quebrar(`OBS DO PEDIDO: ${pedido.observacao}`, colunas)) add(l, { negrito: true });
   if (externo && dados?.codigo_coleta) add(`Cod. coleta: ${limpo(dados.codigo_coleta)}`, { negrito: true });
+  // Taxas do pedido de fora: o iFood também manda taxa de entrega/serviço (não só o
+  // 99Food) — antes só saía pro 99Food, mesmo quando o iFood tinha o dado.
+  if (externo && dados) {
+    if ((dados.taxa_entrega ?? 0) > 0) add(doisLados("Taxa de entrega", formatMoney(dados.taxa_entrega ?? 0), colunas));
+    if ((dados.taxa_servico ?? 0) > 0) add(doisLados("Taxa de serviço", formatMoney(dados.taxa_servico ?? 0), colunas));
+    if ((dados.taxa_pedido_minimo ?? 0) > 0) add(doisLados("Taxa pedido mínimo", formatMoney(dados.taxa_pedido_minimo ?? 0), colunas));
+    if ((dados.gorjeta ?? 0) > 0) add(doisLados("Gorjeta", formatMoney(dados.gorjeta ?? 0), colunas));
+  }
   if (externo && pedido.origem === "99food" && dados) {
     if (dados.pedido_externo) add(`ID 99Food: ${limpo(dados.pedido_externo)}`);
     if (dados.localizador) add(`Localizador: ${limpo(dados.localizador)}`, { negrito: true });
     if (dados.codigo_retirada) add(`Cod. de retirada: ${limpo(dados.codigo_retirada)}`, { negrito: true });
     if (dados.talheres != null) add(dados.talheres ? "Enviar talheres" : "Sem talheres");
-    if ((dados.taxa_entrega ?? 0) > 0) add(doisLados("Taxa de entrega", formatMoney(dados.taxa_entrega ?? 0), colunas));
-    if ((dados.taxa_servico ?? 0) > 0) add(doisLados("Taxa de serviço", formatMoney(dados.taxa_servico ?? 0), colunas));
-    if ((dados.taxa_pedido_minimo ?? 0) > 0) add(doisLados("Taxa pedido mínimo", formatMoney(dados.taxa_pedido_minimo ?? 0), colunas));
-    if ((dados.gorjeta ?? 0) > 0) add(doisLados("Gorjeta", formatMoney(dados.gorjeta ?? 0), colunas));
   }
   if (externo && dados?.documento) add(`CPF/CNPJ: ${limpo(dados.documento)}`);
   if (externo && dados?.cupom) for (const l of quebrar(textoCupom(dados.cupom), colunas)) add(l);

@@ -78,10 +78,12 @@ describe("montarComandaHtml: entrega própria", () => {
   };
   const html = montarComandaHtml(entrega, "Trailer do Erivan");
 
-  it("imprime o endereço, a distância, a referência e a taxa", () => {
+  it("imprime o endereço em linhas separadas (rua/complemento/bairro/cidade), a distância, a referência e a taxa", () => {
     expect(html).toContain("ENTREGA - 3,1 km");
-    expect(html).toContain("Avenida T 4, 100");
-    expect(html).toContain("CEP 74230-030");
+    expect(html).toContain("End: Avenida T 4, 100");
+    expect(html).toContain("Compl: Apto &lt;1&gt;");
+    expect(html).toContain("Bairro: Setor Bueno");
+    expect(html).toContain("Cidade: Goiânia/GO - CEP 74230-030");
     expect(html).toContain("Ref: portão azul");
     expect(html).toContain("Taxa de entrega");
     expect(html).toContain("R$ 9,00");
@@ -111,6 +113,23 @@ describe("complemento destacado na comanda (relatório TeiFood x BigDim, item 12
     const html = montarComandaHtml(comOpcao, "Loja", { ...CONFIG_PADRAO, complementosDestacados: false });
     expect(html).toContain('style="text-align:left">  + 2x Bacon extra</div>');
   });
+});
+
+it("iFood com taxa de entrega e de serviço: as duas saem na comanda (antes só saía pro 99Food)", () => {
+  const ifood: PedidoAdmin = {
+    ...pedido,
+    origem: "ifood",
+    origem_codigo: "5858",
+    origem_dados: { tipo: "entrega", endereco: "R. Exemplo, 1", pagamento: "Pago no iFood", taxa_entrega: 3.99, taxa_servico: 0.99 },
+  };
+  const html = montarComandaHtml(ifood, "Loja");
+  const termica = new TextDecoder("latin1").decode(montarComandaEscPos(ifood, "Loja"));
+  for (const texto of [html, termica]) {
+    expect(texto).toContain("Taxa de entrega");
+    expect(texto).toContain("R$ 3,99");
+    expect(texto).toContain("Taxa de servi");
+    expect(texto).toContain("R$ 0,99");
+  }
 });
 
 it("pedido a receber não sai como pago, nem na janela nem na térmica", () => {
