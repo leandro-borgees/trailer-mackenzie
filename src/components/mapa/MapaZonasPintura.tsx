@@ -1,11 +1,10 @@
 "use client";
 
-// Mapa de pintura das áreas de entrega: cartografia estilo Google Maps/iFood — plana, de cima, só
-// ruas/quarteirões (ruas brancas, avenidas em amarelo pálido, parque/água suaves, rótulo de bairro
-// grande); sem prédio 3D nem inclinação, pra ficar mais funcional/legível (pedido do dono, 31/12).
-// Componente "burro": só o mapa + a grade pintada + tooltip; a interface flutuante (busca, pílulas
-// de modo, card de zonas, zoom) fica no editor em tela cheia que o usa (EditorAreasEntrega.tsx), que
-// comanda este mapa por ref.
+// Mapa de pintura das áreas de entrega: cartografia estilo Google Maps (fundo claríssimo, ruas
+// brancas, avenidas em amarelo pálido, água/parque suaves, prédios 3D extrudados no zoom de rua,
+// alternância Mapa/Satélite, bússola/3D). Componente "burro": só o mapa + a grade pintada + tooltip;
+// a interface flutuante (busca, pílulas de modo, card de zonas) fica no editor em tela cheia que o
+// usa (EditorAreasEntrega.tsx), que comanda este mapa por ref.
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import * as maplibregl from "maplibre-gl";
 import type { Map as MapLibreMap } from "maplibre-gl";
@@ -26,6 +25,7 @@ export const CORES_ZONA = ["#8b5cf6", "#F2A007", "#0f766e", "#c2410c", "#1d4ed8"
 
 export type ModoMapa = "pintar" | "apagar" | "mover";
 export type TamanhoPincel = "p" | "m" | "g";
+export type EstiloMapa = "ruas" | "satelite";
 
 const RAIO_PINCEL_M: Record<TamanhoPincel, number> = { p: 60, m: 150, g: 300 };
 
@@ -41,20 +41,25 @@ export interface MapaZonasPinturaRef {
   irPara(lat: number, lng: number): void;
   zoomIn(): void;
   zoomOut(): void;
+  /** inclina/achata a câmera (3D ↔ 2D), com animação */
+  alternar3d(): void;
+  /** gira de volta pro norte (bearing 0), com animação */
+  resetarNorte(): void;
+  /** troca entre o mapa de ruas e o satélite */
+  alternarEstilo(): void;
 }
 
-/** Estilo próprio em cima do tile vetorial aberto (OpenFreeMap/OpenMapTiles), familiar e funcional
- * tipo Google Maps/iFood: fundo cinza-branco claríssimo, ruas brancas com contorno, avenidas em
- * amarelo pálido, parque e água suaves, quarteirão/prédio em contorno simples (sem 3D), rótulo de
- * bairro grande e de rua pequeno. */
-function estiloTeiFood(): maplibregl.StyleSpecification {
+/** Estilo "ruas" em cima do tile vetorial aberto (OpenFreeMap/OpenMapTiles), no padrão Google Maps:
+ * fundo cinza-branco claríssimo, ruas brancas com contorno, avenidas em amarelo pálido, parque e água
+ * suaves, prédios 3D extrudados no zoom de rua, rótulo de bairro grande e de rua com hierarquia. */
+function estiloRuas(): maplibregl.StyleSpecification {
   return {
     version: 8,
     glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
     sources: { base: { type: "vector", url: "https://tiles.openfreemap.org/planet" } },
-    light: { anchor: "viewport", color: "#ffffff", intensity: 0.25, position: [1.5, 90, 40] },
+    light: { anchor: "viewport", color: "#ffffff", intensity: 0.3, position: [1.5, 90, 40] },
     layers: [
-      { id: "fundo", type: "background", paint: { "background-color": "#F5F5F3" } },
+      { id: "fundo", type: "background", paint: { "background-color": "#F8F9FA" } },
       { id: "parque", type: "fill", source: "base", "source-layer": "landuse", filter: ["in", "class", "park", "forest", "wood", "grass", "cemetery"], paint: { "fill-color": "#CDEAC0", "fill-opacity": 0.85 } },
       { id: "agua", type: "fill", source: "base", "source-layer": "water", paint: { "fill-color": "#AADAFF" } },
       {
@@ -84,12 +89,17 @@ function estiloTeiFood(): maplibregl.StyleSpecification {
         paint: { "line-color": "#FCD980", "line-width": ["interpolate", ["linear"], ["zoom"], 10, 1, 16, 5] },
       },
       {
-        id: "predios",
-        type: "fill",
+        id: "predios-3d",
+        type: "fill-extrusion",
         source: "base",
         "source-layer": "building",
         minzoom: 15,
-        paint: { "fill-color": "#E8E5DF", "fill-outline-color": "#D9D3C6" },
+        paint: {
+          "fill-extrusion-color": "#E3DDD1",
+          "fill-extrusion-height": ["coalesce", ["get", "render_height"], 6],
+          "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
+          "fill-extrusion-opacity": 0.92,
+        },
       },
       {
         id: "rotulo-rua",
@@ -99,6 +109,16 @@ function estiloTeiFood(): maplibregl.StyleSpecification {
         minzoom: 15,
         layout: { "symbol-placement": "line", "text-field": ["get", "name"], "text-size": 11, "text-font": ["Noto Sans Regular"] },
         paint: { "text-color": "#6B7280", "text-halo-color": "#ffffff", "text-halo-width": 1.2 },
+      },
+      {
+        id: "rotulo-rua-principal",
+        type: "symbol",
+        source: "base",
+        "source-layer": "transportation_name",
+        filter: ["in", "class", "primary", "secondary", "tertiary", "trunk", "motorway"],
+        minzoom: 13,
+        layout: { "symbol-placement": "line", "text-field": ["get", "name"], "text-size": 13, "text-font": ["Noto Sans Bold"] },
+        paint: { "text-color": "#57534E", "text-halo-color": "#ffffff", "text-halo-width": 1.4 },
       },
       {
         id: "rotulo-bairro",
@@ -113,6 +133,23 @@ function estiloTeiFood(): maplibregl.StyleSpecification {
   };
 }
 
+/** Satélite: imagens aéreas públicas (Esri World Imagery), sem rótulo nenhum — só a foto. */
+function estiloSatelite(): maplibregl.StyleSpecification {
+  return {
+    version: 8,
+    sources: {
+      sat: {
+        type: "raster",
+        tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
+        tileSize: 256,
+        attribution: "Esri, Maxar, Earthstar Geographics",
+        maxzoom: 19,
+      },
+    },
+    layers: [{ id: "fundo", type: "background", paint: { "background-color": "#1a1a1a" } }, { id: "sat", type: "raster", source: "sat" }],
+  };
+}
+
 /** Polígono (GeoJSON) do quadrado de uma célula, pra desenhar a grade pintada. */
 function poligonoCelula(latOrigem: number, lngOrigem: number, chave: string): GeoJSON.Feature {
   const { lat0, lng0, lat1, lng1 } = limitesCelula(latOrigem, lngOrigem, chave);
@@ -123,17 +160,23 @@ function poligonoCelula(latOrigem: number, lngOrigem: number, chave: string): Ge
   };
 }
 
-/** Círculo aproximado (GeoJSON), prévia do pincel seguindo o cursor. */
-function circuloPincel(lat: number, lng: number, raioM: number): GeoJSON.Feature {
+/** Anel (GeoJSON) do contorno do pincel, do raio real, seguindo o cursor. */
+function anelPincel(lat: number, lng: number, raioM: number): GeoJSON.Feature {
   const pontos = 28;
-  const dLat = raioM / 111_320;
-  const dLng = raioM / (111_320 * Math.cos((lat * Math.PI) / 180));
-  const coords: [number, number][] = [];
-  for (let i = 0; i <= pontos; i++) {
-    const a = (i / pontos) * 2 * Math.PI;
-    coords.push([lng + dLng * Math.cos(a), lat + dLat * Math.sin(a)]);
-  }
-  return { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [coords] } };
+  const fazerAnel = (r: number) => {
+    const dLat = r / 111_320;
+    const dLng = r / (111_320 * Math.cos((lat * Math.PI) / 180));
+    const coords: [number, number][] = [];
+    for (let i = 0; i <= pontos; i++) {
+      const a = (i / pontos) * 2 * Math.PI;
+      coords.push([lng + dLng * Math.cos(a), lat + dLat * Math.sin(a)]);
+    }
+    return coords;
+  };
+  // anel (não círculo cheio): contorno externo + interno em sentido oposto, pra deixar o miolo vazio
+  const fora = fazerAnel(raioM);
+  const dentro = fazerAnel(Math.max(raioM - 6, raioM * 0.85)).reverse();
+  return { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [fora, dentro] } };
 }
 
 export const MapaZonasPintura = forwardRef<
@@ -147,19 +190,30 @@ export const MapaZonasPintura = forwardRef<
     pincel: TamanhoPincel;
     /** célula pintada/apagada: devolve a lista inteira de células da zona ativa depois da mudança */
     onPintar: (celulasNovas: string[]) => void;
-    /** avisa o editor se o WebGL funciona neste aparelho (sem WebGL, cai num fundo liso sem tiles) */
-    onEstado?: (estado: { suportado: boolean }) => void;
+    /** cor (hex) da zona ativa, pro contorno do pincel bater com o card/zona — cinza quando nenhuma está selecionada */
+    corPincel: string;
+    /** avisa o editor do que o aparelho suporta e do estado atual da câmera/estilo */
+    onEstado?: (estado: { suportado: boolean; pitch3d: boolean; estilo: EstiloMapa }) => void;
   }
->(function MapaZonasPintura({ origem, zonas, zonaAtivaIdx, modo, pincel, onPintar, onEstado }, ref) {
+>(function MapaZonasPintura({ origem, zonas, zonaAtivaIdx, modo, pincel, onPintar, corPincel, onEstado }, ref) {
   const caixa = useRef<HTMLDivElement>(null);
   const mapa = useRef<MapLibreMap | null>(null);
   const pintando = useRef(false);
   const [tooltip, setTooltip] = useState<{ x: number; y: number; nome: string; taxa: number; tempo?: string } | null>(null);
   const [suportado, setSuportado] = useState(true);
-  const estado = useRef({ zonas, zonaAtivaIdx, modo, pincel, origem });
+  const semWebglRef = useRef(false);
+  const pitch3dRef = useRef(false);
+  const estiloRef = useRef<EstiloMapa>("ruas");
+  const estado = useRef({ zonas, zonaAtivaIdx, modo, pincel, origem, corPincel });
   useEffect(() => {
-    estado.current = { zonas, zonaAtivaIdx, modo, pincel, origem };
+    estado.current = { zonas, zonaAtivaIdx, modo, pincel, origem, corPincel };
   });
+  useEffect(() => {
+    const m = mapa.current;
+    if (!m?.getLayer("pincel-fill")) return;
+    m.setPaintProperty("pincel-fill", "fill-color", corPincel);
+    m.setPaintProperty("pincel-linha", "line-color", corPincel);
+  }, [corPincel]);
   // onPintar/onEstado são fechados pelo efeito de montagem (que roda só 1x); sem a ref, a pintura
   // chamaria sempre a versão da 1ª renderização (zonaAtivaIdx ainda null, antes de haver zona) e não
   // faria nada — mesmo bug de closure do "estado" acima, só que pra callback.
@@ -167,6 +221,14 @@ export const MapaZonasPintura = forwardRef<
   useEffect(() => {
     onPintarRef.current = onPintar;
   });
+  const onEstadoRef = useRef(onEstado);
+  useEffect(() => {
+    onEstadoRef.current = onEstado;
+  });
+
+  function avisarEstado() {
+    onEstadoRef.current?.({ suportado: !semWebglRef.current, pitch3d: pitch3dRef.current, estilo: estiloRef.current });
+  }
 
   useImperativeHandle(ref, () => ({
     irPara(lat: number, lng: number) {
@@ -177,6 +239,21 @@ export const MapaZonasPintura = forwardRef<
     },
     zoomOut() {
       mapa.current?.zoomOut({ duration: 250 });
+    },
+    alternar3d() {
+      if (!mapa.current || semWebglRef.current) return;
+      pitch3dRef.current = !pitch3dRef.current;
+      mapa.current.easeTo({ pitch: pitch3dRef.current ? 55 : 0, bearing: pitch3dRef.current ? -17 : 0, duration: 500 });
+      avisarEstado();
+    },
+    resetarNorte() {
+      mapa.current?.easeTo({ bearing: 0, duration: 400 });
+    },
+    alternarEstilo() {
+      if (!mapa.current || semWebglRef.current) return;
+      estiloRef.current = estiloRef.current === "ruas" ? "satelite" : "ruas";
+      mapa.current.setStyle(estiloRef.current === "ruas" ? estiloRuas() : estiloSatelite());
+      avisarEstado();
     },
   }));
 
@@ -191,13 +268,13 @@ export const MapaZonasPintura = forwardRef<
         return true;
       }
     })();
+    semWebglRef.current = semWebgl;
     setSuportado(!semWebgl);
-    onEstado?.({ suportado: !semWebgl });
 
     const centro = origem ?? { lat: -15.8, lng: -47.9 };
     const m = new maplibregl.Map({
       container: caixa.current,
-      style: semWebgl ? { version: 8, sources: {}, layers: [{ id: "fundo", type: "background", paint: { "background-color": "#F5F5F3" } }] } : estiloTeiFood(),
+      style: semWebgl ? { version: 8, sources: {}, layers: [{ id: "fundo", type: "background", paint: { "background-color": "#F8F9FA" } }] } : estiloRuas(),
       center: [centro.lng, centro.lat],
       zoom: origem ? 16 : 4,
       pitch: 0,
@@ -209,42 +286,13 @@ export const MapaZonasPintura = forwardRef<
     });
     m.addControl(new maplibregl.AttributionControl({ compact: true }));
     mapa.current = m;
+    avisarEstado();
 
-    m.on("load", () => {
-      if (origem) {
-        // chegada suave na loja: entra de longe e "pousa" no zoom de bairro, como o Google abrindo um local
-        m.flyTo({ center: [origem.lng, origem.lat], zoom: 16, duration: 1000 });
-      }
-      const marcador = origem
-        ? new maplibregl.Marker({ color: "#2B1A12" })
-            .setLngLat([origem.lng, origem.lat])
-            .setPopup(new maplibregl.Popup({ closeButton: false, offset: 18 }).setText("Sua loja"))
-            .addTo(m)
-        : null;
-      marcador?.togglePopup();
-
-      m.addSource("grade-pintada", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
-      m.addLayer({
-        id: "grade-fill",
-        type: "fill",
-        source: "grade-pintada",
-        paint: { "fill-color": ["get", "cor"], "fill-opacity": 0.45 },
-      });
-      m.addLayer({
-        id: "grade-linha",
-        type: "line",
-        source: "grade-pintada",
-        paint: { "line-color": ["get", "cor"], "line-width": 1.5, "line-opacity": 0.85 },
-      });
-      m.addSource("pincel-preview", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
-      m.addLayer({ id: "pincel-fill", type: "fill", source: "pincel-preview", paint: { "fill-color": "#2B1A12", "fill-opacity": 0.1 } });
-      m.addLayer({ id: "pincel-linha", type: "line", source: "pincel-preview", paint: { "line-color": "#2B1A12", "line-width": 1.5, "line-dasharray": [2, 2] } });
-      redesenharGrade();
-    });
+    let marcador: maplibregl.Marker | null = null;
 
     function redesenharGrade() {
       const { zonas: zs, origem: o } = estado.current;
-      if (!o) return;
+      if (!o || !m.getSource("grade-pintada")) return;
       const features: GeoJSON.Feature[] = [];
       zs.forEach((z, i) => {
         if (z.ativa === false) return;
@@ -253,6 +301,43 @@ export const MapaZonasPintura = forwardRef<
       const src = m.getSource("grade-pintada") as maplibregl.GeoJSONSource | undefined;
       src?.setData({ type: "FeatureCollection", features });
     }
+
+    // sources/layers de trabalho (grade pintada + prévia do pincel) somem a cada troca de estilo
+    // (setStyle substitui tudo); recriamos aqui, chamado tanto no 1º carregamento quanto depois de
+    // alternar Mapa/Satélite.
+    function montarCamadasDeTrabalho() {
+      if (!m.getSource("grade-pintada")) {
+        m.addSource("grade-pintada", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+        m.addLayer({ id: "grade-fill", type: "fill", source: "grade-pintada", paint: { "fill-color": ["get", "cor"], "fill-opacity": 0.45 } });
+        m.addLayer({ id: "grade-linha", type: "line", source: "grade-pintada", paint: { "line-color": ["get", "cor"], "line-width": 1.5, "line-opacity": 0.85 } });
+      }
+      if (!m.getSource("pincel-preview")) {
+        m.addSource("pincel-preview", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+        m.addLayer({ id: "pincel-fill", type: "fill", source: "pincel-preview", paint: { "fill-color": estado.current.corPincel, "fill-opacity": 0.12 } });
+        m.addLayer({ id: "pincel-linha", type: "line", source: "pincel-preview", paint: { "line-color": estado.current.corPincel, "line-width": 2 } });
+      }
+      redesenharGrade();
+    }
+
+    m.on("load", () => {
+      if (origem) {
+        // chegada suave na loja: entra de longe e "pousa" no zoom de bairro, como o Google abrindo um local
+        m.flyTo({ center: [origem.lng, origem.lat], zoom: 16, duration: 1000 });
+      }
+      marcador = origem
+        ? new maplibregl.Marker({ color: "#2B1A12" })
+            .setLngLat([origem.lng, origem.lat])
+            .setPopup(new maplibregl.Popup({ closeButton: false, offset: 18 }).setText("Sua loja"))
+            .addTo(m)
+        : null;
+      marcador?.togglePopup();
+      montarCamadasDeTrabalho();
+    });
+    // depois de alternar Mapa/Satélite (setStyle troca tudo: refaz grade/pincel na hora)
+    m.on("style.load", () => {
+      if (!m.isStyleLoaded()) return;
+      montarCamadasDeTrabalho();
+    });
 
     function celulaDoEvento(e: maplibregl.MapMouseEvent): { linha: number; coluna: number; lat: number; lng: number } | null {
       const { origem: o } = estado.current;
@@ -306,7 +391,7 @@ export const MapaZonasPintura = forwardRef<
       const { modo: md } = estado.current;
       if (md !== "mover") {
         const preview = m.getSource("pincel-preview") as maplibregl.GeoJSONSource | undefined;
-        preview?.setData({ type: "FeatureCollection", features: [circuloPincel(e.lngLat.lat, e.lngLat.lng, RAIO_PINCEL_M[estado.current.pincel])] });
+        preview?.setData({ type: "FeatureCollection", features: [anelPincel(e.lngLat.lat, e.lngLat.lng, RAIO_PINCEL_M[estado.current.pincel])] });
         if (pintando.current) aplicarPincel(e.lngLat.lat, e.lngLat.lng);
       }
       const cel = celulaDoEvento(e);
@@ -320,7 +405,6 @@ export const MapaZonasPintura = forwardRef<
 
     const obs = new ResizeObserver(() => m.resize());
     obs.observe(caixa.current);
-    (m as unknown as { __redesenharGrade?: () => void }).__redesenharGrade = redesenharGrade;
 
     return () => {
       obs.disconnect();
@@ -333,16 +417,15 @@ export const MapaZonasPintura = forwardRef<
 
   // redesenha a grade pintada quando as zonas/celulas mudam (sem recriar o mapa)
   useEffect(() => {
-    const m = mapa.current as unknown as { __redesenharGrade?: () => void; getSource?: MapLibreMap["getSource"] } | null;
-    if (!m?.getSource) return;
+    const m = mapa.current;
+    if (!m?.getSource("grade-pintada") || !origem) return;
     const src = m.getSource("grade-pintada") as maplibregl.GeoJSONSource | undefined;
-    if (!src || !origem) return;
     const features: GeoJSON.Feature[] = [];
     zonas.forEach((z, i) => {
       if (z.ativa === false) return;
       for (const c of z.celulas) features.push({ ...poligonoCelula(origem.lat, origem.lng, c), properties: { chave: c, cor: CORES_ZONA[i % CORES_ZONA.length] } });
     });
-    src.setData({ type: "FeatureCollection", features });
+    src?.setData({ type: "FeatureCollection", features });
   }, [zonas, origem]);
 
   useEffect(() => {

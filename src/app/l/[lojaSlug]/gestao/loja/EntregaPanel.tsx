@@ -248,13 +248,13 @@ export function EntregaPanel({ lojaId, inicial }: { lojaId: string; inicial: Con
             </ul>
           )}
 
-          {!ativa ? (
+          {!inicial.localizada ? (
+            <p className="text-xs text-admin-muted-foreground">Salve o endereço da loja na aba Loja (com CEP) e depois salve a entrega aqui uma vez, pra liberar o mapa.</p>
+          ) : !ativa ? (
             <p className="text-xs text-admin-muted-foreground">Dá pra pintar antes de ligar &quot;Fazer entrega&quot;, só não vale até lá.</p>
-          ) : !inicial.localizada ? (
-            <p className="text-xs text-admin-muted-foreground">Salve a entrega uma vez (com a loja já com CEP) pra liberar o mapa.</p>
           ) : null}
 
-          <Button type="button" variant="outline" onClick={() => setEditorAberto(true)} disabled={ativa && !inicial.localizada}>
+          <Button type="button" variant="outline" onClick={() => setEditorAberto(true)} disabled={!inicial.localizada}>
             <MapPin /> {zonas.length > 0 ? "Editar áreas no mapa" : "Pintar áreas no mapa"}
           </Button>
         </div>

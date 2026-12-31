@@ -725,6 +725,41 @@ prédio, tela cheia desktop e celular (390px, sem sobreposição entre o card de
 zoom). `tsc`/`eslint` (0 erros)/`vitest` (730 testes) limpos. **NÃO testado:** geocodificar endereço
 real de cliente dentro de uma zona pintada; toque real em celular físico.
 
+**Retorno do dono reprovando essa versão (nota 4/10, mesmo dia): "a casca tá certa, o mapa não tá
+pronto" — pedindo de volta o visual tipo Google Maps com prédio 3D (contradiz o "sem prédio" acima; o
+pedido mais recente venceu).** Causa raiz dos 2 problemas bloqueantes (mapa abrindo no Brasil inteiro;
+pintura não registrando nenhuma célula, em silêncio): os dois vinham do MESMO lugar — o botão "Editar/
+Pintar áreas no mapa" em `EntregaPanel.tsx` só ficava desabilitado quando `ativa && !inicial.localizada`,
+ou seja, com "Fazer entrega" desligado o botão abria mesmo sem a loja geocodificada (`origem = null`);
+sem `origem`, o mapa cai no fallback de centro do Brasil (zoom 4) e `celulaDoEvento`/`celulasDoPincel`
+retornam `null`/`[]` de cara, sem nenhum aviso. Corrigido trocando pra `disabled={!inicial.localizada}`
+(nunca mais abre sem endereço geocodificado, independente de "Fazer entrega" estar ligado) e o
+`EditorAreasEntrega` ganhou uma tela de bloqueio própria (defesa extra) caso `origem` ainda chegue nulo,
+pedindo pra confirmar o endereço antes.
+Resto do retorno, tudo implementado no mesmo `MapaZonasPintura.tsx`/`EditorAreasEntrega.tsx`: prédio 3D
+de volta (`fill-extrusion`, cinza-areia com sombra, a partir do zoom 15) + um novo estilo **Satélite**
+(raster do Esri World Imagery, botão de alternar tipo Google) + controles flutuantes no canto
+inferior-direito (Satélite/Mapa, bússola — só aparece em 3D —, 3D/2D, zoom), todos com `easeTo` suave
+(nunca por arrasto: pintar nunca se confunde com girar o mapa). Pincel virou um ANEL na cor da zona
+ativa (antes era um círculo tracejado cinza fixo), com a cor acompanhando ao vivo qual zona está
+selecionada (`corPincel`, nova prop). Busca ganhou sugestões ao digitar (debounce 300ms, lista do
+Nominatim, Enter continua escolhendo a 1ª); corrigido um bug real de camada achado no teste: a lista de
+sugestões aparecia atrás do card "Suas zonas" (z-index do container da busca era igual ao do card —
+corrigido subindo pra `z-20`). Fechar com alteração não salva agora pede confirmação (compara `zonas`
+com `zonasIniciais`), em vez de perder tudo na hora.
+**Testado de verdade em 31/12 (2ª rodada):** Playwright contra `node scripts/demo.mjs` (loja geocodificada,
+Goiânia) — editor abre já centrado na loja com o pin "Sua loja", pintura registra células de verdade
+(prints: "1 área · 12 células"), tooltip aparece, anel do pincel na cor da zona, prédios 3D e rótulos
+tipo Google Maps renderizam bem (desktop 1920px e celular 390px). 3D (`Ver em 3D`) e Satélite testados e
+funcionando (satélite precisou liberar `server.arcgisonline.com` na rede deste ambiente de
+desenvolvimento pra testar — a Vercel em produção já tem internet livre, não precisa de nada extra lá).
+Busca com autocomplete testada (sugestões aparecem, corrigido o bug de camada). Testado também o
+bloqueio: com a loja mockada como NÃO geocodificada (`localizada: false`), o botão fica desabilitado de
+verdade (confirmado via Playwright). `tsc`/`eslint` (0 erros)/`vitest` (730 testes) limpos.
+**NÃO testado ainda:** geocodificar endereço real de cliente dentro de uma zona pintada; toque real em
+celular físico; fechar com alteração não salva mostrando o diálogo de confirmação de verdade no
+navegador (só revisado no código, não exercitado via Playwright nesta rodada).
+
 ## Área de entrega desenhada no mapa (29/12/2026) — publicado e migration aplicada em 29/12 (histórico: o editor de polígono abaixo foi SUBSTITUÍDO em 31/12 pelo pincel 3D acima)
 
 Configurações > Entrega ganhou "Áreas no mapa (opcional)": desenhar o contorno de um bairro/condomínio

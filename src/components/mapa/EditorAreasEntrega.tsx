@@ -3,14 +3,16 @@
 // Editor de áreas de entrega em TELA CHEIA, visual tipo Google Maps: mapa ocupando a tela inteira,
 // com busca/pílulas/card de zonas flutuando por cima (sem sidebar, sem formulário em volta). Abre
 // centralizado na loja; some ao Salvar/Descartar, devolvendo (ou não) a lista de zonas pro chamador.
-import { useEffect, useRef, useState } from "react";
-import { Eraser, Hand, Loader2, Minus, MoreVertical, Paintbrush, Plus, Search, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Box, Compass, Eraser, Hand, Layers, Loader2, Minus, MoreVertical, Paintbrush, Plus, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/shadcn/button";
 import { Input } from "@/components/ui/shadcn/input";
 import { Switch } from "@/components/ui/shadcn/switch";
+import { ConfirmarExclusao } from "@/components/admin/teifood/confirmar-exclusao";
 import {
   CORES_ZONA,
   MapaZonasPintura,
+  type EstiloMapa,
   type MapaZonasPinturaRef,
   type ModoMapa,
   type TamanhoPincel,
@@ -27,6 +29,7 @@ export interface ZonaEdicao {
 }
 
 const paraNumero = (s: string) => Number(s.replace(",", "."));
+const CINZA_SEM_ZONA = "#9CA3AF";
 
 export function EditorAreasEntrega({
   origem,
@@ -34,6 +37,8 @@ export function EditorAreasEntrega({
   onSalvar,
   onFechar,
 }: {
+  /** null quando a loja ainda não tem endereço geocodificado — o editor não abre o mapa nesse caso
+   * (sem âncora, a grade e a pintura não funcionam: ver bloqueio logo abaixo). */
   origem: { lat: number; lng: number } | null;
   zonasIniciais: ZonaEdicao[];
   onSalvar: (zonas: ZonaEdicao[]) => void;
@@ -45,14 +50,24 @@ export function EditorAreasEntrega({
   const [pincel, setPincel] = useState<TamanhoPincel>("m");
   const [desfazer, setDesfazer] = useState<{ idx: number; celulas: string[] } | null>(null);
   const [menuAberto, setMenuAberto] = useState(false);
+  const [confirmarFechar, setConfirmarFechar] = useState(false);
+  const [estadoMapa, setEstadoMapa] = useState({ suportado: true, pitch3d: false, estilo: "ruas" as EstiloMapa });
   const mapaRef = useRef<MapaZonasPinturaRef>(null);
 
-  // Esc fecha (descarta); trava a rolagem do body enquanto a tela cheia está aberta
+  const temAlteracao = useMemo(() => JSON.stringify(zonas) !== JSON.stringify(zonasIniciais), [zonas, zonasIniciais]);
+
+  function pedirFechar() {
+    if (temAlteracao) setConfirmarFechar(true);
+    else onFechar();
+  }
+
+  // Esc fecha (pedindo confirmação se houver alteração); trava a rolagem do body enquanto a tela
+  // cheia está aberta
   useEffect(() => {
     const antes = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onFechar();
+      if (e.key === "Escape" && !confirmarFechar) pedirFechar();
     };
     window.addEventListener("keydown", onKey);
     return () => {
@@ -60,7 +75,7 @@ export function EditorAreasEntrega({
       window.removeEventListener("keydown", onKey);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [confirmarFechar, temAlteracao]);
 
   const setZona = (i: number, parcial: Partial<ZonaEdicao>) => setZonas((z) => z.map((x, j) => (j === i ? { ...x, ...parcial } : x)));
 
@@ -107,6 +122,27 @@ export function EditorAreasEntrega({
 
   const totalCelulas = zonas.reduce((s, z) => s + z.celulas.length, 0);
   const zonaAtiva = zonaAtivaIdx != null ? zonas[zonaAtivaIdx] : null;
+  const corAtiva = zonaAtivaIdx != null ? CORES_ZONA[zonaAtivaIdx % CORES_ZONA.length] : CINZA_SEM_ZONA;
+
+  // bloqueante: sem a loja geocodificada não há âncora pra grade (o mapa cairia no país inteiro e a
+  // pintura não registraria nada, em silêncio) — pedir pra confirmar o endereço antes, nunca abrir
+  // um mapa quebrado.
+  if (!origem) {
+    return (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+        <div className="w-full max-w-sm space-y-3 rounded-2xl bg-white p-5 text-center shadow-xl">
+          <p className="text-lg font-extrabold text-gray-900">Confirme o endereço da loja primeiro</p>
+          <p className="text-sm text-gray-600">
+            O mapa precisa saber onde fica a loja pra abrir já no lugar certo e deixar você pintar. Salve o endereço (com CEP) na aba Loja e
+            depois salve a entrega aqui uma vez — o mapa libera assim que a localização for encontrada.
+          </p>
+          <Button type="button" className="w-full" onClick={onFechar}>
+            Entendi
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="fixed inset-0 z-50 overflow-hidden bg-[#F5F5F3]">
@@ -118,15 +154,17 @@ export function EditorAreasEntrega({
         modo={modo}
         pincel={pincel}
         onPintar={aoPintar}
+        corPincel={corAtiva}
+        onEstado={setEstadoMapa}
       />
 
       {/* busca, topo-esquerda */}
-      <div className="absolute left-3 right-3 top-3 z-10 flex items-center gap-2 sm:left-4 sm:right-auto sm:top-4 sm:w-[340px]">
+      <div className="absolute left-3 right-3 top-3 z-20 flex items-center gap-2 sm:left-4 sm:right-auto sm:top-4 sm:w-[340px]">
         <BuscaEndereco onAchar={(lat, lng) => mapaRef.current?.irPara(lat, lng)} />
         <button
           type="button"
           aria-label="Fechar editor"
-          onClick={onFechar}
+          onClick={pedirFechar}
           className="flex size-11 shrink-0 items-center justify-center rounded-full bg-white text-gray-700 shadow-md sm:hidden"
         >
           <X className="size-5" />
@@ -137,7 +175,7 @@ export function EditorAreasEntrega({
       <button
         type="button"
         aria-label="Fechar editor"
-        onClick={onFechar}
+        onClick={pedirFechar}
         className="absolute right-4 top-4 z-10 hidden size-10 items-center justify-center rounded-full bg-white text-gray-700 shadow-md sm:flex"
       >
         <X className="size-5" />
@@ -267,23 +305,54 @@ export function EditorAreasEntrega({
         </p>
       </div>
 
-      {/* zoom, flutuante inferior-direita (estilo Google) */}
-      <div className="absolute bottom-20 right-3 z-10 flex flex-col gap-2 sm:bottom-24 sm:right-4">
-        <div className="flex flex-col overflow-hidden rounded-full bg-white shadow-md">
-          <button type="button" aria-label="Aumentar zoom" onClick={() => mapaRef.current?.zoomIn()} className="flex size-10 items-center justify-center text-gray-700">
-            <Plus className="size-5" />
+      {/* controles do canto, flutuantes inferior-direito (estilo Google): Satélite, bússola, 3D e zoom */}
+      {estadoMapa.suportado && (
+        <div className="absolute bottom-20 right-3 z-10 flex flex-col gap-2 sm:bottom-24 sm:right-4">
+          <button
+            type="button"
+            aria-label={estadoMapa.estilo === "ruas" ? "Ver satélite" : "Ver mapa"}
+            title={estadoMapa.estilo === "ruas" ? "Ver satélite" : "Ver mapa"}
+            onClick={() => mapaRef.current?.alternarEstilo()}
+            className="flex size-10 items-center justify-center rounded-full bg-white text-gray-700 shadow-md"
+          >
+            <Layers className="size-5" />
           </button>
-          <div className="h-px bg-gray-200" />
-          <button type="button" aria-label="Diminuir zoom" onClick={() => mapaRef.current?.zoomOut()} className="flex size-10 items-center justify-center text-gray-700">
-            <Minus className="size-5" />
+          {estadoMapa.pitch3d && (
+            <button
+              type="button"
+              aria-label="Virar pro norte"
+              title="Virar pro norte"
+              onClick={() => mapaRef.current?.resetarNorte()}
+              className="flex size-10 items-center justify-center rounded-full bg-white text-gray-700 shadow-md"
+            >
+              <Compass className="size-5" />
+            </button>
+          )}
+          <button
+            type="button"
+            aria-label={estadoMapa.pitch3d ? "Ver em 2D" : "Ver em 3D"}
+            title={estadoMapa.pitch3d ? "Ver em 2D" : "Ver em 3D"}
+            onClick={() => mapaRef.current?.alternar3d()}
+            className={`flex size-10 items-center justify-center rounded-full shadow-md ${estadoMapa.pitch3d ? "bg-gray-900 text-white" : "bg-white text-gray-700"}`}
+          >
+            <Box className="size-5" />
           </button>
+          <div className="flex flex-col overflow-hidden rounded-full bg-white shadow-md">
+            <button type="button" aria-label="Aumentar zoom" onClick={() => mapaRef.current?.zoomIn()} className="flex size-10 items-center justify-center text-gray-700">
+              <Plus className="size-5" />
+            </button>
+            <div className="h-px bg-gray-200" />
+            <button type="button" aria-label="Diminuir zoom" onClick={() => mapaRef.current?.zoomOut()} className="flex size-10 items-center justify-center text-gray-700">
+              <Minus className="size-5" />
+            </button>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Descartar/Salvar, pílula inferior-centro */}
       <div className="absolute inset-x-3 bottom-3 z-10 flex items-center justify-center gap-2 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2">
         <div className="flex items-center gap-2 rounded-full bg-white p-1.5 shadow-lg">
-          <Button type="button" variant="ghost" className="rounded-full" onClick={onFechar}>
+          <Button type="button" variant="ghost" className="rounded-full" onClick={pedirFechar}>
             Descartar
           </Button>
           <Button type="button" variant="aceitar" className="rounded-full" onClick={() => onSalvar(zonas)}>
@@ -291,6 +360,18 @@ export function EditorAreasEntrega({
           </Button>
         </div>
       </div>
+
+      <ConfirmarExclusao
+        aberto={confirmarFechar}
+        titulo="Sair sem salvar as áreas?"
+        descricao="O que você pintou ou mudou nesta sessão vai se perder."
+        rotulo="Sair sem salvar"
+        onCancelar={() => setConfirmarFechar(false)}
+        onConfirmar={() => {
+          setConfirmarFechar(false);
+          onFechar();
+        }}
+      />
     </div>
   );
 }
@@ -309,21 +390,62 @@ function PilulaBotao({ ativo, destaque, onClick, children }: { ativo: boolean; d
   );
 }
 
-/** Caixa de busca por endereço, só pra centralizar o mapa (não adiciona célula nem salva nada). */
+/** Caixa de busca por endereço, com sugestão ao digitar (autocomplete), só pra centralizar o mapa
+ * (não adiciona célula nem salva nada). Enter escolhe a 1ª sugestão da lista. */
 function BuscaEndereco({ onAchar }: { onAchar: (lat: number, lng: number) => void }) {
   const [texto, setTexto] = useState("");
   const [buscando, setBuscando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  const [sugestoes, setSugestoes] = useState<{ lat: number; lng: number; nome: string }[]>([]);
+  const [aberto, setAberto] = useState(false);
+  const debounce = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  async function buscar() {
+  async function buscarAgora(q: string): Promise<{ lat: number; lng: number; nome: string }[]> {
+    const r = await fetch(`/api/entrega/buscar-endereco?q=${encodeURIComponent(q)}`);
+    const j = (await r.json()) as { resultados: { lat: number; lng: number; nome: string }[] };
+    return j.resultados;
+  }
+
+  function escolher(s: { lat: number; lng: number; nome: string }) {
+    setTexto(s.nome);
+    setSugestoes([]);
+    setAberto(false);
+    setErro(null);
+    onAchar(s.lat, s.lng);
+  }
+
+  function aoDigitar(v: string) {
+    setTexto(v);
+    setErro(null);
+    if (debounce.current) clearTimeout(debounce.current);
+    if (v.trim().length < 3) {
+      setSugestoes([]);
+      return;
+    }
+    debounce.current = setTimeout(async () => {
+      setBuscando(true);
+      try {
+        setSugestoes(await buscarAgora(v.trim()));
+        setAberto(true);
+      } catch {
+        // silencioso: o Enter ainda tenta de novo e mostra erro se falhar
+      } finally {
+        setBuscando(false);
+      }
+    }, 300);
+  }
+
+  async function aoEnter() {
     if (texto.trim().length < 3) return;
+    if (sugestoes[0]) {
+      escolher(sugestoes[0]);
+      return;
+    }
     setBuscando(true);
     setErro(null);
     try {
-      const r = await fetch(`/api/entrega/buscar-endereco?q=${encodeURIComponent(texto.trim())}`);
-      const j = (await r.json()) as { resultados: { lat: number; lng: number; nome: string }[] };
-      const achou = j.resultados[0];
-      if (achou) onAchar(achou.lat, achou.lng);
+      const lista = await buscarAgora(texto.trim());
+      if (lista[0]) escolher(lista[0]);
       else setErro("Nenhum lugar encontrado.");
     } catch {
       setErro("Não deu pra buscar agora.");
@@ -338,11 +460,13 @@ function BuscaEndereco({ onAchar }: { onAchar: (lat: number, lng: number) => voi
         <Search className="size-4 shrink-0 text-gray-500" />
         <Input
           value={texto}
-          onChange={(e) => setTexto(e.target.value)}
+          onChange={(e) => aoDigitar(e.target.value)}
+          onFocus={() => sugestoes.length > 0 && setAberto(true)}
+          onBlur={() => setTimeout(() => setAberto(false), 150)}
           onKeyDown={(e) => {
             if (e.key === "Enter") {
               e.preventDefault();
-              buscar();
+              aoEnter();
             }
           }}
           placeholder="Buscar bairro ou endereço"
@@ -350,6 +474,17 @@ function BuscaEndereco({ onAchar }: { onAchar: (lat: number, lng: number) => voi
         />
         {buscando && <Loader2 className="size-4 shrink-0 animate-spin text-gray-500" />}
       </div>
+      {aberto && sugestoes.length > 0 && (
+        <ul className="absolute left-0 right-0 top-full z-20 mt-1 max-h-60 overflow-y-auto rounded-xl bg-white p-1 shadow-lg">
+          {sugestoes.map((s, i) => (
+            <li key={i}>
+              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => escolher(s)} className="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-50">
+                {s.nome}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
       {erro && <p className="absolute left-3 top-full mt-1 text-xs font-semibold text-red-600">{erro}</p>}
     </div>
   );
