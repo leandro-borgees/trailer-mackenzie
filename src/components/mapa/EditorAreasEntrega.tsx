@@ -1,0 +1,356 @@
+"use client";
+
+// Editor de áreas de entrega em TELA CHEIA, visual tipo Google Maps: mapa ocupando a tela inteira,
+// com busca/pílulas/card de zonas flutuando por cima (sem sidebar, sem formulário em volta). Abre
+// centralizado na loja; some ao Salvar/Descartar, devolvendo (ou não) a lista de zonas pro chamador.
+import { useEffect, useRef, useState } from "react";
+import { Eraser, Hand, Loader2, Minus, MoreVertical, Paintbrush, Plus, Search, X } from "lucide-react";
+import { Button } from "@/components/ui/shadcn/button";
+import { Input } from "@/components/ui/shadcn/input";
+import { Switch } from "@/components/ui/shadcn/switch";
+import {
+  CORES_ZONA,
+  MapaZonasPintura,
+  type MapaZonasPinturaRef,
+  type ModoMapa,
+  type TamanhoPincel,
+} from "@/components/mapa/MapaZonasPintura";
+import { TAMANHO_CELULA_M } from "@/lib/entrega/zonas";
+
+export interface ZonaEdicao {
+  nome: string;
+  taxa: string;
+  minimo?: string;
+  tempoMin?: string;
+  celulas: string[];
+  ativa: boolean;
+}
+
+const paraNumero = (s: string) => Number(s.replace(",", "."));
+
+export function EditorAreasEntrega({
+  origem,
+  zonasIniciais,
+  onSalvar,
+  onFechar,
+}: {
+  origem: { lat: number; lng: number } | null;
+  zonasIniciais: ZonaEdicao[];
+  onSalvar: (zonas: ZonaEdicao[]) => void;
+  onFechar: () => void;
+}) {
+  const [zonas, setZonas] = useState<ZonaEdicao[]>(zonasIniciais);
+  const [zonaAtivaIdx, setZonaAtivaIdx] = useState<number | null>(zonasIniciais.length > 0 ? 0 : null);
+  const [modo, setModo] = useState<ModoMapa>("pintar");
+  const [pincel, setPincel] = useState<TamanhoPincel>("m");
+  const [desfazer, setDesfazer] = useState<{ idx: number; celulas: string[] } | null>(null);
+  const [menuAberto, setMenuAberto] = useState(false);
+  const mapaRef = useRef<MapaZonasPinturaRef>(null);
+
+  // Esc fecha (descarta); trava a rolagem do body enquanto a tela cheia está aberta
+  useEffect(() => {
+    const antes = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onFechar();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = antes;
+      window.removeEventListener("keydown", onKey);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const setZona = (i: number, parcial: Partial<ZonaEdicao>) => setZonas((z) => z.map((x, j) => (j === i ? { ...x, ...parcial } : x)));
+
+  function novaZona() {
+    const i = zonas.length;
+    setZonas((z) => [...z, { nome: `Área ${i + 1}`, taxa: "", celulas: [], ativa: true }]);
+    setZonaAtivaIdx(i);
+    setModo("pintar");
+  }
+
+  function pintarRaio(raioKm: number) {
+    if (zonaAtivaIdx == null) return;
+    const passos = Math.ceil((raioKm * 1000) / TAMANHO_CELULA_M) + 1;
+    const novas = new Set(zonas[zonaAtivaIdx].celulas);
+    for (let dl = -passos; dl <= passos; dl++) {
+      for (let dc = -passos; dc <= passos; dc++) {
+        if (Math.hypot(dl, dc) * TAMANHO_CELULA_M <= raioKm * 1000) novas.add(`${dl},${dc}`);
+      }
+    }
+    setDesfazer({ idx: zonaAtivaIdx, celulas: zonas[zonaAtivaIdx].celulas });
+    setZona(zonaAtivaIdx, { celulas: Array.from(novas) });
+    setMenuAberto(false);
+  }
+
+  function limparTudo() {
+    if (zonaAtivaIdx == null) return;
+    setDesfazer({ idx: zonaAtivaIdx, celulas: zonas[zonaAtivaIdx].celulas });
+    setZona(zonaAtivaIdx, { celulas: [] });
+    setMenuAberto(false);
+  }
+
+  function desfazerUltimo() {
+    if (!desfazer) return;
+    setZona(desfazer.idx, { celulas: desfazer.celulas });
+    setDesfazer(null);
+    setMenuAberto(false);
+  }
+
+  function aoPintar(celulasNovas: string[]) {
+    if (zonaAtivaIdx == null) return;
+    setDesfazer((d) => d ?? { idx: zonaAtivaIdx, celulas: zonas[zonaAtivaIdx].celulas });
+    setZona(zonaAtivaIdx, { celulas: celulasNovas });
+  }
+
+  const totalCelulas = zonas.reduce((s, z) => s + z.celulas.length, 0);
+  const zonaAtiva = zonaAtivaIdx != null ? zonas[zonaAtivaIdx] : null;
+
+  return (
+    <div className="fixed inset-0 z-50 overflow-hidden bg-[#F5F5F3]">
+      <MapaZonasPintura
+        ref={mapaRef}
+        origem={origem}
+        zonas={zonas.map((z) => ({ ...z, taxa: paraNumero(z.taxa) || 0 }))}
+        zonaAtivaIdx={zonaAtivaIdx}
+        modo={modo}
+        pincel={pincel}
+        onPintar={aoPintar}
+      />
+
+      {/* busca, topo-esquerda */}
+      <div className="absolute left-3 right-3 top-3 z-10 flex items-center gap-2 sm:left-4 sm:right-auto sm:top-4 sm:w-[340px]">
+        <BuscaEndereco onAchar={(lat, lng) => mapaRef.current?.irPara(lat, lng)} />
+        <button
+          type="button"
+          aria-label="Fechar editor"
+          onClick={onFechar}
+          className="flex size-11 shrink-0 items-center justify-center rounded-full bg-white text-gray-700 shadow-md sm:hidden"
+        >
+          <X className="size-5" />
+        </button>
+      </div>
+
+      {/* fechar, topo-direita (desktop) */}
+      <button
+        type="button"
+        aria-label="Fechar editor"
+        onClick={onFechar}
+        className="absolute right-4 top-4 z-10 hidden size-10 items-center justify-center rounded-full bg-white text-gray-700 shadow-md sm:flex"
+      >
+        <X className="size-5" />
+      </button>
+
+      {/* pílula de modo, topo-centro */}
+      <div className="absolute left-1/2 top-16 z-10 flex -translate-x-1/2 items-center gap-1 rounded-full bg-white p-1 shadow-md sm:top-4">
+        <PilulaBotao ativo={modo === "pintar"} onClick={() => setModo("pintar")} destaque>
+          <Paintbrush className="size-4" /> Pintar área
+        </PilulaBotao>
+        <PilulaBotao ativo={modo === "apagar"} onClick={() => setModo("apagar")}>
+          <Eraser className="size-4" /> Apagar
+        </PilulaBotao>
+        <PilulaBotao ativo={modo === "mover"} onClick={() => setModo("mover")}>
+          <Hand className="size-4" /> Mover
+        </PilulaBotao>
+      </div>
+
+      {/* card "Suas zonas", esquerda (desktop) / folha inferior (mobile) */}
+      <div className="absolute bottom-20 left-3 right-16 z-10 max-h-[42vh] overflow-y-auto rounded-2xl bg-white p-3 shadow-lg sm:bottom-auto sm:left-4 sm:right-auto sm:top-20 sm:max-h-[calc(100vh-11rem)] sm:w-[280px]">
+        <p className="mb-2 text-sm font-bold text-gray-800">Suas zonas</p>
+        <ul className="space-y-1">
+          {zonas.map((z, i) => (
+            <li key={i}>
+              <button
+                type="button"
+                onClick={() => setZonaAtivaIdx(i)}
+                className={`flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-left text-sm ${zonaAtivaIdx === i ? "bg-gray-100" : ""}`}
+              >
+                <span className="size-3 shrink-0 rounded-full" style={{ background: CORES_ZONA[i % CORES_ZONA.length], opacity: z.ativa ? 1 : 0.4 }} />
+                <span className="flex-1 truncate font-semibold text-gray-800">{z.nome || `Área ${i + 1}`}</span>
+                <span className="shrink-0 text-xs text-gray-500">{z.taxa.trim() ? `R$ ${z.taxa}` : "—"}</span>
+                <span className="shrink-0 text-gray-400">›</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        <Button type="button" variant="outline" size="sm" className="mt-2 w-full" onClick={novaZona}>
+          <Plus /> Nova área
+        </Button>
+
+        <div className="mt-3 border-t border-gray-200 pt-3">
+          <p className="mb-1.5 text-xs font-semibold text-gray-500">Tamanho do pincel</p>
+          <div className="flex gap-1">
+            {(["p", "m", "g"] as const).map((t) => (
+              <button
+                key={t}
+                type="button"
+                onClick={() => setPincel(t)}
+                className={`min-h-9 flex-1 rounded-lg border text-xs font-semibold ${pincel === t ? "border-[#F2A007] bg-[#FFF3DA] text-[#5F4200]" : "border-gray-200 text-gray-600"}`}
+              >
+                {t === "p" ? "Pequeno" : t === "m" ? "Médio" : "Grande"}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="relative mt-2">
+          <button
+            type="button"
+            onClick={() => setMenuAberto((v) => !v)}
+            className="flex min-h-9 w-full items-center justify-center gap-1 rounded-lg text-xs font-semibold text-gray-600 hover:bg-gray-50"
+          >
+            <MoreVertical className="size-4" /> Mais opções
+          </button>
+          {menuAberto && (
+            <div className="absolute bottom-full left-0 right-0 z-20 mb-1 rounded-xl border border-gray-200 bg-white p-2 shadow-lg">
+              <p className="px-1 pb-1 text-xs font-semibold text-gray-500">Pintar raio</p>
+              <div className="mb-2 flex gap-1">
+                {[2, 3.5, 5].map((km) => (
+                  <button key={km} type="button" onClick={() => pintarRaio(km)} className="min-h-9 flex-1 rounded-lg border border-gray-200 text-xs font-semibold text-gray-700 hover:bg-gray-50">
+                    {String(km).replace(".", ",")} km
+                  </button>
+                ))}
+              </div>
+              <button type="button" onClick={desfazerUltimo} disabled={!desfazer} className="mb-1 min-h-9 w-full rounded-lg text-left text-sm font-semibold text-gray-700 disabled:opacity-40">
+                Desfazer última pintura
+              </button>
+              <button type="button" onClick={limparTudo} className="min-h-9 w-full rounded-lg text-left text-sm font-semibold text-red-600">
+                Limpar tudo desta área
+              </button>
+            </div>
+          )}
+        </div>
+
+        {zonaAtiva && (
+          <div className="mt-3 space-y-2 border-t border-gray-200 pt-3">
+            <label className="block space-y-1">
+              <span className="text-xs font-semibold text-gray-500">Nome da área</span>
+              <Input value={zonaAtiva.nome} onChange={(e) => setZona(zonaAtivaIdx!, { nome: e.target.value })} placeholder="Ex.: Vila Godinho" />
+            </label>
+            <div className="grid grid-cols-2 gap-2">
+              <label className="block space-y-1">
+                <span className="text-xs font-semibold text-gray-500">Taxa (R$)</span>
+                <Input inputMode="decimal" value={zonaAtiva.taxa} onChange={(e) => setZona(zonaAtivaIdx!, { taxa: e.target.value })} />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-xs font-semibold text-gray-500">Tempo (min)</span>
+                <Input inputMode="numeric" value={zonaAtiva.tempoMin ?? ""} onChange={(e) => setZona(zonaAtivaIdx!, { tempoMin: e.target.value })} placeholder="Ex.: 45" />
+              </label>
+            </div>
+            <label className="block space-y-1">
+              <span className="text-xs font-semibold text-gray-500">Pedido mínimo (opcional)</span>
+              <Input inputMode="decimal" value={zonaAtiva.minimo ?? ""} onChange={(e) => setZona(zonaAtivaIdx!, { minimo: e.target.value })} placeholder="Geral da loja" />
+            </label>
+            <div className="flex items-center justify-between pt-1">
+              <label className="flex items-center gap-2 text-sm">
+                <Switch aria-label="Área ativa" checked={zonaAtiva.ativa} onCheckedChange={(v) => setZona(zonaAtivaIdx!, { ativa: v })} />
+                {zonaAtiva.ativa ? "Ativa" : "Desativada"}
+              </label>
+              <button
+                type="button"
+                className="text-xs font-semibold text-red-600"
+                onClick={() => {
+                  setZonas((l) => l.filter((_, j) => j !== zonaAtivaIdx));
+                  setZonaAtivaIdx(null);
+                }}
+              >
+                Excluir área
+              </button>
+            </div>
+          </div>
+        )}
+
+        <p className="mt-3 border-t border-gray-200 pt-2 text-xs font-semibold text-gray-400">
+          {zonas.length} área{zonas.length === 1 ? "" : "s"} · {totalCelulas} célula{totalCelulas === 1 ? "" : "s"}
+        </p>
+      </div>
+
+      {/* zoom, flutuante inferior-direita (estilo Google) */}
+      <div className="absolute bottom-20 right-3 z-10 flex flex-col gap-2 sm:bottom-24 sm:right-4">
+        <div className="flex flex-col overflow-hidden rounded-full bg-white shadow-md">
+          <button type="button" aria-label="Aumentar zoom" onClick={() => mapaRef.current?.zoomIn()} className="flex size-10 items-center justify-center text-gray-700">
+            <Plus className="size-5" />
+          </button>
+          <div className="h-px bg-gray-200" />
+          <button type="button" aria-label="Diminuir zoom" onClick={() => mapaRef.current?.zoomOut()} className="flex size-10 items-center justify-center text-gray-700">
+            <Minus className="size-5" />
+          </button>
+        </div>
+      </div>
+
+      {/* Descartar/Salvar, pílula inferior-centro */}
+      <div className="absolute inset-x-3 bottom-3 z-10 flex items-center justify-center gap-2 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2">
+        <div className="flex items-center gap-2 rounded-full bg-white p-1.5 shadow-lg">
+          <Button type="button" variant="ghost" className="rounded-full" onClick={onFechar}>
+            Descartar
+          </Button>
+          <Button type="button" variant="aceitar" className="rounded-full" onClick={() => onSalvar(zonas)}>
+            Salvar áreas
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PilulaBotao({ ativo, destaque, onClick, children }: { ativo: boolean; destaque?: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm font-bold transition-colors ${
+        ativo ? (destaque ? "bg-[#F2A007] text-[#3A2900]" : "bg-gray-900 text-white") : "text-gray-600 hover:bg-gray-50"
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
+
+/** Caixa de busca por endereço, só pra centralizar o mapa (não adiciona célula nem salva nada). */
+function BuscaEndereco({ onAchar }: { onAchar: (lat: number, lng: number) => void }) {
+  const [texto, setTexto] = useState("");
+  const [buscando, setBuscando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+
+  async function buscar() {
+    if (texto.trim().length < 3) return;
+    setBuscando(true);
+    setErro(null);
+    try {
+      const r = await fetch(`/api/entrega/buscar-endereco?q=${encodeURIComponent(texto.trim())}`);
+      const j = (await r.json()) as { resultados: { lat: number; lng: number; nome: string }[] };
+      const achou = j.resultados[0];
+      if (achou) onAchar(achou.lat, achou.lng);
+      else setErro("Nenhum lugar encontrado.");
+    } catch {
+      setErro("Não deu pra buscar agora.");
+    } finally {
+      setBuscando(false);
+    }
+  }
+
+  return (
+    <div className="relative flex-1">
+      <div className="flex items-center gap-2 rounded-full bg-white px-3 py-1 shadow-md">
+        <Search className="size-4 shrink-0 text-gray-500" />
+        <Input
+          value={texto}
+          onChange={(e) => setTexto(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              buscar();
+            }
+          }}
+          placeholder="Buscar bairro ou endereço"
+          className="h-9 border-0 shadow-none focus-visible:ring-0"
+        />
+        {buscando && <Loader2 className="size-4 shrink-0 animate-spin text-gray-500" />}
+      </div>
+      {erro && <p className="absolute left-3 top-full mt-1 text-xs font-semibold text-red-600">{erro}</p>}
+    </div>
+  );
+}

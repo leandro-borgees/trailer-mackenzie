@@ -1,9 +1,12 @@
 "use client";
 
-// Editor de áreas de entrega: PINTA uma grade de células sobre um mapa 3D (prédios extrudados,
-// estilo próprio na paleta TeiFood), igual ao editor do Portal do Parceiro do iFood. Substitui o
-// antigo editor de polígono clique a clique (ver histórico em git: MapaZonas.tsx).
-import { useEffect, useRef, useState } from "react";
+// Mapa de pintura das áreas de entrega: cartografia estilo Google Maps/iFood — plana, de cima, só
+// ruas/quarteirões (ruas brancas, avenidas em amarelo pálido, parque/água suaves, rótulo de bairro
+// grande); sem prédio 3D nem inclinação, pra ficar mais funcional/legível (pedido do dono, 31/12).
+// Componente "burro": só o mapa + a grade pintada + tooltip; a interface flutuante (busca, pílulas
+// de modo, card de zonas, zoom) fica no editor em tela cheia que o usa (EditorAreasEntrega.tsx), que
+// comanda este mapa por ref.
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import * as maplibregl from "maplibre-gl";
 import type { Map as MapLibreMap } from "maplibre-gl";
 
@@ -17,9 +20,6 @@ function garantirWorkerUrl() {
   maplibregl.setWorkerUrl("/vendor/maplibre-gl-worker.mjs");
 }
 import "maplibre-gl/dist/maplibre-gl.css";
-import { Loader2, Search } from "lucide-react";
-import { Button } from "@/components/ui/shadcn/button";
-import { Input } from "@/components/ui/shadcn/input";
 import { celulaDoPonto, chaveCelula, limitesCelula, TAMANHO_CELULA_M } from "@/lib/entrega/zonas";
 
 export const CORES_ZONA = ["#8b5cf6", "#F2A007", "#0f766e", "#c2410c", "#1d4ed8", "#a16207"];
@@ -37,25 +37,42 @@ export interface ZonaMapa {
   ativa: boolean;
 }
 
-/** Estilo próprio em cima do tile vetorial aberto (OpenFreeMap/OpenMapTiles), na paleta TeiFood:
- * fundo creme, prédios extrudados em areia com sombra, água/parque discretos, rótulo de bairro grande. */
+export interface MapaZonasPinturaRef {
+  irPara(lat: number, lng: number): void;
+  zoomIn(): void;
+  zoomOut(): void;
+}
+
+/** Estilo próprio em cima do tile vetorial aberto (OpenFreeMap/OpenMapTiles), familiar e funcional
+ * tipo Google Maps/iFood: fundo cinza-branco claríssimo, ruas brancas com contorno, avenidas em
+ * amarelo pálido, parque e água suaves, quarteirão/prédio em contorno simples (sem 3D), rótulo de
+ * bairro grande e de rua pequeno. */
 function estiloTeiFood(): maplibregl.StyleSpecification {
   return {
     version: 8,
     glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
     sources: { base: { type: "vector", url: "https://tiles.openfreemap.org/planet" } },
-    light: { anchor: "viewport", color: "#fff3e0", intensity: 0.4, position: [1.5, 90, 40] },
+    light: { anchor: "viewport", color: "#ffffff", intensity: 0.25, position: [1.5, 90, 40] },
     layers: [
-      { id: "fundo", type: "background", paint: { "background-color": "#FFF8EC" } },
-      { id: "parque", type: "fill", source: "base", "source-layer": "landuse", filter: ["in", "class", "park", "forest", "wood", "grass", "cemetery"], paint: { "fill-color": "#DCE9D2", "fill-opacity": 0.8 } },
-      { id: "agua", type: "fill", source: "base", "source-layer": "water", paint: { "fill-color": "#AFD4D8" } },
+      { id: "fundo", type: "background", paint: { "background-color": "#F5F5F3" } },
+      { id: "parque", type: "fill", source: "base", "source-layer": "landuse", filter: ["in", "class", "park", "forest", "wood", "grass", "cemetery"], paint: { "fill-color": "#CDEAC0", "fill-opacity": 0.85 } },
+      { id: "agua", type: "fill", source: "base", "source-layer": "water", paint: { "fill-color": "#AADAFF" } },
+      {
+        id: "ruas-contorno",
+        type: "line",
+        source: "base",
+        "source-layer": "transportation",
+        filter: ["in", "class", "minor", "service", "track", "primary", "secondary", "tertiary", "trunk", "motorway"],
+        paint: { "line-color": "#D9D7D1", "line-width": ["interpolate", ["linear"], ["zoom"], 10, 1.4, 16, 7] },
+        minzoom: 11,
+      },
       {
         id: "ruas-secundarias",
         type: "line",
         source: "base",
         "source-layer": "transportation",
         filter: ["in", "class", "minor", "service", "track"],
-        paint: { "line-color": "#E9D9BE", "line-width": 1 },
+        paint: { "line-color": "#FFFFFF", "line-width": 1 },
         minzoom: 13,
       },
       {
@@ -64,20 +81,24 @@ function estiloTeiFood(): maplibregl.StyleSpecification {
         source: "base",
         "source-layer": "transportation",
         filter: ["in", "class", "primary", "secondary", "tertiary", "trunk", "motorway"],
-        paint: { "line-color": "#E0C79A", "line-width": ["interpolate", ["linear"], ["zoom"], 10, 1, 16, 5] },
+        paint: { "line-color": "#FCD980", "line-width": ["interpolate", ["linear"], ["zoom"], 10, 1, 16, 5] },
       },
       {
-        id: "predios-3d",
-        type: "fill-extrusion",
+        id: "predios",
+        type: "fill",
         source: "base",
         "source-layer": "building",
-        minzoom: 14,
-        paint: {
-          "fill-extrusion-color": "#EFE0C2",
-          "fill-extrusion-height": ["coalesce", ["get", "render_height"], 6],
-          "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
-          "fill-extrusion-opacity": 0.92,
-        },
+        minzoom: 15,
+        paint: { "fill-color": "#E8E5DF", "fill-outline-color": "#D9D3C6" },
+      },
+      {
+        id: "rotulo-rua",
+        type: "symbol",
+        source: "base",
+        "source-layer": "transportation_name",
+        minzoom: 15,
+        layout: { "symbol-placement": "line", "text-field": ["get", "name"], "text-size": 11, "text-font": ["Noto Sans Regular"] },
+        paint: { "text-color": "#6B7280", "text-halo-color": "#ffffff", "text-halo-width": 1.2 },
       },
       {
         id: "rotulo-bairro",
@@ -85,8 +106,8 @@ function estiloTeiFood(): maplibregl.StyleSpecification {
         source: "base",
         "source-layer": "place",
         filter: ["in", "class", "suburb", "neighbourhood", "quarter", "village", "town", "city"],
-        layout: { "text-field": ["get", "name"], "text-size": ["interpolate", ["linear"], ["zoom"], 11, 11, 15, 18], "text-font": ["Noto Sans Bold"] },
-        paint: { "text-color": "#2B1A12", "text-halo-color": "#FFF8EC", "text-halo-width": 1.6 },
+        layout: { "text-field": ["get", "name"], "text-size": ["interpolate", ["linear"], ["zoom"], 11, 12, 15, 20], "text-font": ["Noto Sans Bold"] },
+        paint: { "text-color": "#5F6368", "text-halo-color": "#ffffff", "text-halo-width": 1.8 },
       },
     ],
   };
@@ -115,33 +136,49 @@ function circuloPincel(lat: number, lng: number, raioM: number): GeoJSON.Feature
   return { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [coords] } };
 }
 
-export function MapaZonasPintura({
-  origem,
-  zonas,
-  zonaAtivaIdx,
-  modo,
-  pincel,
-  onPintar,
-}: {
-  origem: { lat: number; lng: number } | null;
-  zonas: ZonaMapa[];
-  /** índice da zona que recebe a tinta ao pintar; null se nenhuma selecionada */
-  zonaAtivaIdx: number | null;
-  modo: ModoMapa;
-  pincel: TamanhoPincel;
-  /** célula pintada/apagada: devolve a lista inteira de células da zona ativa depois da mudança */
-  onPintar: (celulasNovas: string[]) => void;
-}) {
+export const MapaZonasPintura = forwardRef<
+  MapaZonasPinturaRef,
+  {
+    origem: { lat: number; lng: number } | null;
+    zonas: ZonaMapa[];
+    /** índice da zona que recebe a tinta ao pintar; null se nenhuma selecionada */
+    zonaAtivaIdx: number | null;
+    modo: ModoMapa;
+    pincel: TamanhoPincel;
+    /** célula pintada/apagada: devolve a lista inteira de células da zona ativa depois da mudança */
+    onPintar: (celulasNovas: string[]) => void;
+    /** avisa o editor se o WebGL funciona neste aparelho (sem WebGL, cai num fundo liso sem tiles) */
+    onEstado?: (estado: { suportado: boolean }) => void;
+  }
+>(function MapaZonasPintura({ origem, zonas, zonaAtivaIdx, modo, pincel, onPintar, onEstado }, ref) {
   const caixa = useRef<HTMLDivElement>(null);
   const mapa = useRef<MapLibreMap | null>(null);
   const pintando = useRef(false);
-  const [suportado, setSuportado] = useState(true);
   const [tooltip, setTooltip] = useState<{ x: number; y: number; nome: string; taxa: number; tempo?: string } | null>(null);
-  const [pitch3d, setPitch3d] = useState(true);
+  const [suportado, setSuportado] = useState(true);
   const estado = useRef({ zonas, zonaAtivaIdx, modo, pincel, origem });
   useEffect(() => {
     estado.current = { zonas, zonaAtivaIdx, modo, pincel, origem };
   });
+  // onPintar/onEstado são fechados pelo efeito de montagem (que roda só 1x); sem a ref, a pintura
+  // chamaria sempre a versão da 1ª renderização (zonaAtivaIdx ainda null, antes de haver zona) e não
+  // faria nada — mesmo bug de closure do "estado" acima, só que pra callback.
+  const onPintarRef = useRef(onPintar);
+  useEffect(() => {
+    onPintarRef.current = onPintar;
+  });
+
+  useImperativeHandle(ref, () => ({
+    irPara(lat: number, lng: number) {
+      mapa.current?.flyTo({ center: [lng, lat], zoom: 16, duration: 700 });
+    },
+    zoomIn() {
+      mapa.current?.zoomIn({ duration: 250 });
+    },
+    zoomOut() {
+      mapa.current?.zoomOut({ duration: 250 });
+    },
+  }));
 
   useEffect(() => {
     if (!caixa.current) return;
@@ -154,44 +191,53 @@ export function MapaZonasPintura({
         return true;
       }
     })();
-    const fraco = typeof navigator !== "undefined" && navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 2;
-    const reduzirMovimento = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    const ok3d = !semWebgl && !fraco;
     setSuportado(!semWebgl);
-    setPitch3d(ok3d);
+    onEstado?.({ suportado: !semWebgl });
 
     const centro = origem ?? { lat: -15.8, lng: -47.9 };
     const m = new maplibregl.Map({
       container: caixa.current,
-      style: semWebgl ? { version: 8, sources: {}, layers: [{ id: "fundo", type: "background", paint: { "background-color": "#FFF8EC" } }] } : estiloTeiFood(),
+      style: semWebgl ? { version: 8, sources: {}, layers: [{ id: "fundo", type: "background", paint: { "background-color": "#F5F5F3" } }] } : estiloTeiFood(),
       center: [centro.lng, centro.lat],
       zoom: origem ? 16 : 4,
-      pitch: ok3d && !reduzirMovimento ? 55 : 0,
-      bearing: ok3d && !reduzirMovimento ? -17 : 0,
+      pitch: 0,
+      bearing: 0,
       attributionControl: false,
-      dragRotate: ok3d,
-      touchPitch: ok3d,
+      dragRotate: false,
+      touchPitch: false,
+      pitchWithRotate: false,
     });
-    m.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "top-right");
     m.addControl(new maplibregl.AttributionControl({ compact: true }));
     mapa.current = m;
 
     m.on("load", () => {
+      if (origem) {
+        // chegada suave na loja: entra de longe e "pousa" no zoom de bairro, como o Google abrindo um local
+        m.flyTo({ center: [origem.lng, origem.lat], zoom: 16, duration: 1000 });
+      }
+      const marcador = origem
+        ? new maplibregl.Marker({ color: "#2B1A12" })
+            .setLngLat([origem.lng, origem.lat])
+            .setPopup(new maplibregl.Popup({ closeButton: false, offset: 18 }).setText("Sua loja"))
+            .addTo(m)
+        : null;
+      marcador?.togglePopup();
+
       m.addSource("grade-pintada", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
       m.addLayer({
         id: "grade-fill",
         type: "fill",
         source: "grade-pintada",
-        paint: { "fill-color": ["get", "cor"], "fill-opacity": 0.5 },
+        paint: { "fill-color": ["get", "cor"], "fill-opacity": 0.45 },
       });
       m.addLayer({
         id: "grade-linha",
         type: "line",
         source: "grade-pintada",
-        paint: { "line-color": ["get", "cor"], "line-width": 1, "line-opacity": 0.7 },
+        paint: { "line-color": ["get", "cor"], "line-width": 1.5, "line-opacity": 0.85 },
       });
       m.addSource("pincel-preview", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
-      m.addLayer({ id: "pincel-fill", type: "fill", source: "pincel-preview", paint: { "fill-color": "#2B1A12", "fill-opacity": 0.12 } });
+      m.addLayer({ id: "pincel-fill", type: "fill", source: "pincel-preview", paint: { "fill-color": "#2B1A12", "fill-opacity": 0.1 } });
       m.addLayer({ id: "pincel-linha", type: "line", source: "pincel-preview", paint: { "line-color": "#2B1A12", "line-width": 1.5, "line-dasharray": [2, 2] } });
       redesenharGrade();
     });
@@ -225,7 +271,6 @@ export function MapaZonasPintura({
       const chaves: string[] = [];
       for (let dl = -passos; dl <= passos; dl++) {
         for (let dc = -passos; dc <= passos; dc++) {
-          // distância aproximada do centro da célula ao centro do pincel, em "células"
           if (Math.hypot(dl, dc) * TAMANHO_CELULA_M <= raio + TAMANHO_CELULA_M / 2) chaves.push(chaveCelula(linhaC + dl, colunaC + dc));
         }
       }
@@ -239,7 +284,7 @@ export function MapaZonasPintura({
       const atuais = new Set(zs[idx]?.celulas ?? []);
       if (md === "pintar") for (const c of alvo) atuais.add(c);
       else for (const c of alvo) atuais.delete(c);
-      onPintar(Array.from(atuais));
+      onPintarRef.current(Array.from(atuais));
     }
 
     m.on("mousedown", (e: maplibregl.MapMouseEvent) => {
@@ -300,101 +345,27 @@ export function MapaZonasPintura({
     src.setData({ type: "FeatureCollection", features });
   }, [zonas, origem]);
 
-  // recentra se a localização da loja só chegar depois do mapa já aberto
-  const centrado = useRef(false);
-  useEffect(() => {
-    if (origem && !centrado.current && mapa.current) {
-      centrado.current = true;
-      mapa.current.jumpTo({ center: [origem.lng, origem.lat], zoom: 16 });
-    }
-  }, [origem]);
-
   useEffect(() => {
     mapa.current?.dragPan[modo === "mover" ? "enable" : "disable"]();
   }, [modo]);
 
-  function irPara(lat: number, lng: number) {
-    mapa.current?.flyTo({ center: [lng, lat], zoom: 16, duration: 600 });
-  }
-
-  function alternar3d() {
-    const m = mapa.current;
-    if (!m) return;
-    const novo = !pitch3d;
-    setPitch3d(novo);
-    m.easeTo({ pitch: novo ? 55 : 0, bearing: novo ? -17 : 0, duration: 400 });
-  }
-
   return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap items-center gap-2">
-        <BuscaEndereco onAchar={irPara} />
-        <Button type="button" variant="outline" size="sm" className="shrink-0" onClick={alternar3d}>
-          {pitch3d ? "Ver em 2D" : "Ver em 3D"}
-        </Button>
-      </div>
-      <div className="relative">
-        <div ref={caixa} className="h-[420px] w-full overflow-hidden rounded-xl sm:h-[480px]" role="region" aria-label="Mapa das áreas de entrega" />
-        {tooltip && (
-          <div
-            className="pointer-events-none absolute z-20 -translate-x-1/2 -translate-y-[120%] rounded-lg bg-[#2B1A12] px-2.5 py-1.5 text-xs font-bold text-white shadow-lg"
-            style={{ left: tooltip.x, top: tooltip.y }}
-          >
-            {tooltip.nome} · R$ {tooltip.taxa.toFixed(2).replace(".", ",")}
-            {tooltip.tempo ? ` · ${tooltip.tempo} min` : ""}
-          </div>
-        )}
-        {!suportado && (
-          <p className="absolute inset-x-2 bottom-2 rounded-lg bg-admin-card/90 p-2 text-center text-xs text-admin-muted-foreground">
-            Este aparelho não mostra o mapa em 3D; a pintura continua funcionando normalmente.
-          </p>
-        )}
-      </div>
+    <div className="relative size-full">
+      <div ref={caixa} className="size-full" role="region" aria-label="Mapa das áreas de entrega" />
+      {tooltip && (
+        <div
+          className="pointer-events-none absolute z-20 -translate-x-1/2 -translate-y-[120%] rounded-lg bg-[#2B1A12] px-2.5 py-1.5 text-xs font-bold text-white shadow-lg"
+          style={{ left: tooltip.x, top: tooltip.y }}
+        >
+          {tooltip.nome} · R$ {tooltip.taxa.toFixed(2).replace(".", ",")}
+          {tooltip.tempo ? ` · ${tooltip.tempo} min` : ""}
+        </div>
+      )}
+      {!suportado && (
+        <p className="absolute inset-x-2 bottom-20 z-20 rounded-lg bg-white/95 p-2 text-center text-xs text-gray-600 shadow">
+          Este aparelho não mostra o mapa em 3D; a pintura continua funcionando normalmente.
+        </p>
+      )}
     </div>
   );
-}
-
-/** Caixa de busca por endereço, só pra centralizar o mapa (não adiciona célula nem salva nada). */
-function BuscaEndereco({ onAchar }: { onAchar: (lat: number, lng: number) => void }) {
-  const [texto, setTexto] = useState("");
-  const [buscando, setBuscando] = useState(false);
-  const [erro, setErro] = useState<string | null>(null);
-
-  async function buscar() {
-    if (texto.trim().length < 3) return;
-    setBuscando(true);
-    setErro(null);
-    try {
-      const r = await fetch(`/api/entrega/buscar-endereco?q=${encodeURIComponent(texto.trim())}`);
-      const j = (await r.json()) as { resultados: { lat: number; lng: number; nome: string }[] };
-      const achou = j.resultados[0];
-      if (achou) onAchar(achou.lat, achou.lng);
-      else setErro("Nenhum lugar encontrado com esse endereço.");
-    } catch {
-      setErro("Não deu pra buscar agora.");
-    } finally {
-      setBuscando(false);
-    }
-  }
-
-  return (
-    <div className="flex min-w-48 flex-1 gap-2">
-      <Input
-        value={texto}
-        onChange={(e) => setTexto(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") {
-            e.preventDefault();
-            buscar();
-          }
-        }}
-        placeholder="Buscar endereço ou bairro…"
-        className="h-9"
-      />
-      <Button type="button" variant="outline" size="sm" className="shrink-0" onClick={buscar} disabled={buscando}>
-        {buscando ? <Loader2 className="animate-spin" /> : <Search />}
-      </Button>
-      {erro && <span className="self-center text-xs text-destructive">{erro}</span>}
-    </div>
-  );
-}
+});

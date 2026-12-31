@@ -687,12 +687,43 @@ partir de `import.meta.url`, mas esse arquivo fica em `node_modules` e o Next n�
 só com o fundo creme, sem rua/prédio nenhum): corrigido com `maplibregl.setWorkerUrl(...)` apontando
 pra uma cópia estática em `public/vendor/maplibre-gl-worker.mjs`, mantida pelo postinstall
 `scripts/copiar-maplibre-worker.mjs`.
-Testado em 31/12: no banco (`loja-teste`, transação revertida) pedido dentro da zona grava `zona_nome`
-e taxa certa, taxa errada dá `entrega_regra_mudou`, fora de toda zona cai na faixa por distância de
-sempre. No navegador (Playwright contra `node scripts/demo.mjs`): pintar com o mouse grava células de
-verdade, mapa 3D renderiza prédios/ruas/bairro reais, tooltip aparece, desktop e celular (390px) ok.
-`tsc`/`eslint` (0 erros)/`vitest` (730 testes) limpos. **NÃO testado:** geocodificar endereço real de
-cliente dentro de uma zona pintada; toque real em celular físico; 3D num aparelho fraco de verdade.
+Testado em 31/12 (1ª versão): no banco (`loja-teste`, transação revertida) pedido dentro da zona grava
+`zona_nome` e taxa certa, taxa errada dá `entrega_regra_mudou`, fora de toda zona cai na faixa por
+distância de sempre. No navegador (Playwright contra `node scripts/demo.mjs`): mapa 3D renderizou
+prédios/ruas/bairro reais, tooltip apareceu, desktop e celular (390px) ok. `tsc`/`eslint`/`vitest`
+limpos.
+
+**Correção (31/12, mesmo dia, o dono reprovou o visual e pediu refeito igual ao Google Maps):** o
+editor embutido num card pequeno do formulário, bege lavado e com chips espalhados virou um EDITOR EM
+TELA CHEIA (`src/components/mapa/EditorAreasEntrega.tsx`), aberto por um botão "Editar/Pintar áreas no
+mapa" em Ajustes > Entrega (que agora só mostra um resumo das zonas); fecha com X/Esc/Descartar sem
+salvar, ou "Salvar áreas" que devolve a lista pro painel (ainda dentro do "Salvar entrega" de sempre).
+Interface flutuante como no Google Maps: busca "Buscar bairro ou endereço" topo-esquerda, pílula
+Pintar/Apagar/Mover topo-centro, card branco "Suas zonas" (nome/taxa, tamanho do pincel, "Mais opções"
+com pintar raio/desfazer/limpar) à esquerda (vira folha inferior no celular), zoom flutuante
+inferior-direita, Descartar/Salvar pílula inferior-centro. Abre com flyTo suave até o zoom de bairro,
+pin "Sua loja" no centro.
+**Visual simplificado a pedido do dono (sem prédio 3D):** depois de ver o resultado, o dono pediu
+"mais funcional, tipo o iFood", sem prédio nenhum — removido o `fill-extrusion` (ficou um contorno
+simples de quarteirão) e todo o 3D/inclinação/rotação (sem pitch, sem bearing, sem botão 2D/3D, sem
+bússola): o mapa é plano, de cima, só ruas/avenidas/parque/água, igual ao pedido. `MapaZonasPintura.tsx`
+virou um componente "burro" (só mapa + grade + tooltip) comandado por `ref` (`irPara`/`zoomIn`/
+`zoomOut`) pelo editor em tela cheia.
+**Célula menor:** 120 m → 110 m (pedido "célula menor, pintura mais legível"); sem migração de dado —
+nenhuma loja tinha zona pintada ainda (conferido no banco antes de mudar), só trocou a constante em
+`zonas.ts` e a função `_celula_do_ponto` (migration `2027-01-37_celula_110m.sql` + rollback).
+**Bug real achado e corrigido nesta correção:** a pintura não gravava nenhuma célula no editor novo
+(ficava sempre "0 células"). Causa: `MapaZonasPintura` monta seus listeners do mapa (mousedown/
+mousemove) uma única vez (`useEffect` com `[]`), e esse efeito fechava sobre a função `onPintar` da
+1ª renderização — nessa 1ª renderização ainda não existia nenhuma zona (`zonaAtivaIdx` era `null`), e
+a função antiga "presa" no closure sempre caía no `if (idx == null) return`, mesmo depois de criar e
+selecionar uma zona. Corrigido com uma `ref` (`onPintarRef`) atualizada a cada render, chamada em vez
+da função fechada — mesmo padrão que o `estado` ref já usava pra zonas/modo/pincel.
+Testado de novo (31/12): Playwright contra `node scripts/demo.mjs` confirmou a pintura gravando células
+de verdade ("1 área · 9 células" depois de um arraste), tooltip escuro aparecendo, mapa plano sem
+prédio, tela cheia desktop e celular (390px, sem sobreposição entre o card de zonas e os botões de
+zoom). `tsc`/`eslint` (0 erros)/`vitest` (730 testes) limpos. **NÃO testado:** geocodificar endereço
+real de cliente dentro de uma zona pintada; toque real em celular físico.
 
 ## Área de entrega desenhada no mapa (29/12/2026) — publicado e migration aplicada em 29/12 (histórico: o editor de polígono abaixo foi SUBSTITUÍDO em 31/12 pelo pincel 3D acima)
 
