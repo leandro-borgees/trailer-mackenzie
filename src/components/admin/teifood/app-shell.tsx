@@ -420,6 +420,7 @@ export function AppShell({
   const [busca, setBusca] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const sair = useSair();
   const gestao = useGestao();
   const recolhido = gestao?.menuRecolhido ?? false;
@@ -523,6 +524,17 @@ export function AppShell({
       ),
     }))
     .filter((g) => g.destinos.length > 0);
+
+  // Modo embutido (?embutido=1): só o conteúdo da tela, sem cabeçalho/menu lateral/barra inferior —
+  // usado pelo popup de "Ajustes rápidos" da fila de Pedidos, que mostra a mesma tela de Gestão dentro
+  // de um iframe e não pode duplicar o menu do sistema por cima.
+  if (searchParams.get("embutido") === "1") {
+    return (
+      <div className="admin-theme mv-painel min-h-screen bg-admin-background text-admin-foreground">
+        <main className="mv-blocos min-w-0 p-4 md:p-6">{children}</main>
+      </div>
+    );
+  }
 
   return (
     <div className="admin-theme mv-painel min-h-screen bg-admin-background text-admin-foreground">

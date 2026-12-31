@@ -914,7 +914,10 @@ export function AdminPedidosView({
               <DropdownMenuLabel>Abre numa janela aqui mesmo, sem sair da fila</DropdownMenuLabel>
               <DropdownMenuSeparator />
               {AJUSTES_RAPIDOS.map(({ titulo, caminho, icone: Icone }) => (
-                <DropdownMenuItem key={caminho} onSelect={() => setAjusteAberto({ titulo, url: `/l/${lojaSlug}/gestao/${caminho}` })}>
+                <DropdownMenuItem
+                  key={caminho}
+                  onSelect={() => setAjusteAberto({ titulo, url: `/l/${lojaSlug}/gestao/${caminho}${caminho.includes("?") ? "&" : "?"}embutido=1` })}
+                >
                   <Icone /> {titulo}
                 </DropdownMenuItem>
               ))}
