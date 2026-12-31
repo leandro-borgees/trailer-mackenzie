@@ -465,7 +465,7 @@ export function EditorAreasEntrega({
                   setMenuCenarios((v) => !v);
                   setMenuAberto(false);
                 }}
-                className="flex min-h-9 w-full items-center gap-1.5 rounded-lg px-2 text-left text-xs font-semibold text-gray-700 hover:bg-gray-50"
+                className="flex min-h-11 w-full items-center gap-1.5 rounded-lg px-2 text-left text-xs font-semibold text-gray-700 hover:bg-gray-50"
               >
                 <Sparkles className="size-4 shrink-0" /> Cenários (dia normal, chuva, evento…)
               </button>
@@ -476,7 +476,7 @@ export function EditorAreasEntrega({
                     setConfirmarDesfazerPublicacao(true);
                     setMenuAberto(false);
                   }}
-                  className="flex min-h-9 w-full items-center gap-1.5 rounded-lg px-2 text-left text-xs font-semibold text-gray-700 hover:bg-gray-50"
+                  className="flex min-h-11 w-full items-center gap-1.5 rounded-lg px-2 text-left text-xs font-semibold text-gray-700 hover:bg-gray-50"
                 >
                   <History className="size-4 shrink-0" /> Desfazer a última publicação
                 </button>
@@ -490,11 +490,11 @@ export function EditorAreasEntrega({
               <ul className="mb-2 space-y-1">
                 {cenarios.map((c) => (
                   <li key={c.nome} className="flex items-center gap-1">
-                    <button type="button" onClick={() => aplicarCenario(c)} className="min-h-8 flex-1 truncate rounded-lg px-2 text-left text-xs font-semibold text-gray-700 hover:bg-gray-50">
+                    <button type="button" onClick={() => aplicarCenario(c)} className="min-h-11 flex-1 truncate rounded-lg px-2 text-left text-xs font-semibold text-gray-700 hover:bg-gray-50">
                       {c.nome} <span className="text-gray-400">({c.zonas.length} área{c.zonas.length === 1 ? "" : "s"})</span>
                     </button>
-                    <button type="button" aria-label={`Excluir cenário ${c.nome}`} onClick={() => excluirCenario(c.nome)} className="flex size-8 shrink-0 items-center justify-center rounded-lg text-red-500 hover:bg-red-50">
-                      <X className="size-3.5" />
+                    <button type="button" aria-label={`Excluir cenário ${c.nome}`} onClick={() => excluirCenario(c.nome)} className="flex size-11 shrink-0 items-center justify-center rounded-lg text-red-500 hover:bg-red-50">
+                      <X className="size-4" />
                     </button>
                   </li>
                 ))}
@@ -517,7 +517,7 @@ export function EditorAreasEntrega({
               mapaRef.current?.desenharLimite(null);
             }}
             title="Tirar o limite do mapa"
-            className="ml-1 flex min-h-9 items-center gap-1 rounded-full border border-dashed border-[#E11D48] bg-white px-2.5 text-xs font-semibold text-[#E11D48]"
+            className="ml-1 flex min-h-11 items-center gap-1 rounded-full border border-dashed border-[#E11D48] bg-white px-2.5 text-xs font-semibold text-[#E11D48]"
           >
             {limiteMunicipio.nome.split(",")[0]} <X className="size-3.5" />
           </button>
@@ -527,7 +527,7 @@ export function EditorAreasEntrega({
             type="button"
             onClick={pintarMunicipioInteiro}
             title={`Pintar ${limiteMunicipio.nome.split(",")[0]} inteiro`}
-            className="ml-1 flex min-h-9 items-center gap-1 rounded-full bg-mv-botao px-2.5 text-xs font-semibold text-botao-texto"
+            className="ml-1 flex min-h-11 items-center gap-1 rounded-full bg-mv-botao px-2.5 text-xs font-semibold text-botao-texto"
           >
             <PaintBucket className="size-3.5" /> Pintar {limiteMunicipio.nome.split(",")[0]} inteiro
           </button>
@@ -539,7 +539,7 @@ export function EditorAreasEntrega({
               <span className="text-xs font-semibold text-gray-500">Nome da área</span>
               <Input value={zonaAtiva.nome} onChange={(e) => setZona(zonaAtivaIdx!, { nome: e.target.value })} placeholder="Ex.: Vila Godinho" />
             </label>
-            <label className="flex items-center gap-2 rounded-lg bg-red-50 px-2 py-1.5 text-sm">
+            <label className="flex min-h-11 items-center gap-2 rounded-lg bg-red-50 px-2 py-2.5 text-sm">
               <Switch
                 aria-label="Zona de exclusão"
                 checked={!!zonaAtiva.exclusao}
@@ -872,22 +872,25 @@ function TestarEndereco({ origem, zonas }: { origem: { lat: number; lng: number 
     }
   }
 
+  // no celular a barra Pintar/Apagar/Mover fica centralizada em top-16 (no editor principal): "Testar
+  // endereço" desce pra top-28 pra não ficar em cima dela; no desktop a barra está em top-4, então
+  // top-[4.5rem] (abaixo da busca) já fica livre.
   return (
-    <div className="absolute right-3 top-16 z-10 sm:right-4 sm:top-[4.5rem]">
+    <div className="absolute right-3 top-28 z-10 sm:right-4 sm:top-[4.5rem]">
       {!aberto ? (
         <button
           type="button"
           onClick={() => setAberto(true)}
-          className="flex min-h-9 items-center gap-1.5 rounded-full bg-white px-3 text-xs font-bold text-gray-700 shadow-md"
+          className="flex min-h-11 items-center gap-1.5 rounded-full bg-white px-3 text-xs font-bold text-gray-700 shadow-md"
         >
-          <Search className="size-3.5" /> Testar endereço
+          <Search className="size-4" /> Testar endereço
         </button>
       ) : (
         <div className="w-72 rounded-2xl bg-white p-3 shadow-lg">
           <div className="mb-2 flex items-center justify-between">
             <p className="text-xs font-bold text-gray-700">Testar um endereço</p>
-            <button type="button" aria-label="Fechar" onClick={() => setAberto(false)} className="flex size-6 items-center justify-center rounded-full text-gray-400 hover:bg-gray-50">
-              <X className="size-3.5" />
+            <button type="button" aria-label="Fechar" onClick={() => setAberto(false)} className="flex size-11 items-center justify-center rounded-full text-gray-400 hover:bg-gray-50">
+              <X className="size-4" />
             </button>
           </div>
           <div className="flex gap-1">

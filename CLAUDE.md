@@ -945,6 +945,15 @@ decimação (`decimar()`) subiu de 300 pra 1200 pontos, então o contorno real c
 navegador. Testado: "Pintar São Paulo inteiro" (município bem grande e recortado) preencheu 160.125
 células em ~4,2 s, sem travar a aba. `tsc`/`eslint`/`vitest` limpos.
 
+**Alvos de toque 44px+ nos elementos novos (31/12, mesmo dia):** botão de excluir cenário (era 32px),
+item de aplicar cenário, "Cenários"/"Desfazer a última publicação" no menu, chip do limite e "Pintar X
+inteiro", linha inteira do toggle de exclusão e o botão/fechar do "Testar endereço" — todos subiram pra
+44px (`min-h-11`/`size-11`). **Bug real achado testando no celular (390px):** o botão "Testar endereço"
+ficava em cima da barra Pintar/Apagar/Mover (os dois usavam a mesma posição `top-16` no celular) —
+corrigido descendo "Testar endereço" pra `top-28` só no celular (no desktop já não colidia). Testado
+via Playwright em 390×844: sem sobreposição, card do toggle de exclusão e o de testar endereço legíveis
+e clicáveis. `tsc`/`eslint`/`vitest` limpos.
+
 ## Área de entrega desenhada no mapa (29/12/2026) — publicado e migration aplicada em 29/12 (histórico: o editor de polígono abaixo foi SUBSTITUÍDO em 31/12 pelo pincel 3D acima)
 
 Configurações > Entrega ganhou "Áreas no mapa (opcional)": desenhar o contorno de um bairro/condomínio
