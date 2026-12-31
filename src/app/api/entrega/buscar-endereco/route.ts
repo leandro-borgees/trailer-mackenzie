@@ -28,7 +28,7 @@ function distanciaKm(lat1: number, lng1: number, lat2: number, lng2: number): nu
 
 /** Reduz o anel do polígono pra no máximo `max` pontos (amostragem simples), pra não mandar um
  * polígono de cidade inteiro com milhares de vértices pro navegador. */
-function decimar(anel: [number, number][], max = 300): [number, number][] {
+function decimar(anel: [number, number][], max = 1200): [number, number][] {
   if (anel.length <= max) return anel;
   const passo = anel.length / max;
   const out: [number, number][] = [];
@@ -81,7 +81,11 @@ export async function GET(request: Request) {
     url.searchParams.set("countrycodes", "br");
     url.searchParams.set("addressdetails", "1");
     url.searchParams.set("polygon_geojson", "1");
-    url.searchParams.set("polygon_threshold", "0.004");
+    // 0.0008 (bem mais fino que o 0.004 de antes): o Nominatim simplifica o contorno real do
+    // OSM (Douglas-Peucker) antes de mandar, e no valor antigo até um rio virava uma linha reta —
+    // testado ao vivo (São Paulo: 135 pontos em 0.004, contra ~1 200+ em 0.0008), o suficiente pra
+    // seguir a margem de um rio sem cortar pro outro lado.
+    url.searchParams.set("polygon_threshold", "0.0008");
     if (temLoja) {
       // viés de proximidade: pesa (não restringe, bounded=0) pelos ~2° de lat/lng ao redor da loja,
       // pra "Osas" sugerir Osasco/SP do lado antes de uma cidade homônima a 900 km

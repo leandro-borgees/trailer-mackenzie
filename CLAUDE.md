@@ -937,6 +937,14 @@ botão de preencher (sem bug nenhum do nosso lado: testado com "Moema, São Paul
 pintar à mão com o pincel a partir de onde a busca centralizou o mapa. `tsc`/`eslint`/`vitest` limpos;
 testado via Playwright (screenshot confirmando o preenchimento real).
 
+**Contorno mais fino perto de rio/divisa irregular (31/12, mesmo dia):** o polígono do Nominatim vinha
+bem simplificado (`polygon_threshold=0.004` — só 135 pontos pro contorno inteiro de São Paulo, uma
+cidade bem recortada por rio), o suficiente pra cortar uma curva de rio em linha reta e "vazar" pro
+município vizinho. Afinado pra `0.0008` (conferido ao vivo: ~1200+ pontos pra São Paulo) e o limite de
+decimação (`decimar()`) subiu de 300 pra 1200 pontos, então o contorno real chega quase inteiro até o
+navegador. Testado: "Pintar São Paulo inteiro" (município bem grande e recortado) preencheu 160.125
+células em ~4,2 s, sem travar a aba. `tsc`/`eslint`/`vitest` limpos.
+
 ## Área de entrega desenhada no mapa (29/12/2026) — publicado e migration aplicada em 29/12 (histórico: o editor de polígono abaixo foi SUBSTITUÍDO em 31/12 pelo pincel 3D acima)
 
 Configurações > Entrega ganhou "Áreas no mapa (opcional)": desenhar o contorno de um bairro/condomínio
