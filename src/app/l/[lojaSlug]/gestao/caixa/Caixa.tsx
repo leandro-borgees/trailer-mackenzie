@@ -149,8 +149,12 @@ function Vender({ lojaId, lojaSlug, nomeLoja, d, produtos, ocupado, executar, se
   const [ultimaEntrega, setUltimaEntrega] = useState(false);
   async function imprimir(id: string) {
     const pedido = (await buscarPedidosAdminSupabase(lojaId)).find((p) => p.id === id);
-    if (pedido) await imprimirComanda(pedido, nomeLoja);
-    else setAviso("Não achei a venda para imprimir. Abra em Pedidos.");
+    if (!pedido) return setAviso("Não achei a venda para imprimir. Abra em Pedidos.");
+    try {
+      await imprimirComanda(pedido, nomeLoja);
+    } catch (e) {
+      setAviso(e instanceof Error ? e.message : "Não deu para imprimir. Confira a impressora em Gestão > Impressão.");
+    }
   }
 
   async function vender() {

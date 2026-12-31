@@ -76,8 +76,8 @@ manual ou automática por aparelho. Impressão: se o aparelho tiver o QZ Tray
 instalado e uma impressora escolhida em Gestão > Impressão, imprime direto nela
 via ESC/POS (`src/lib/impressao/escpos.ts` + `qz.ts`, mesmo padrão do DepoX —
 `Documentos\app-deposito\src\lib\impressao\qz.ts`), sem abrir janela nenhuma.
-Sem QZ configurado (ou se a impressão via QZ falhar), cai pro modo antigo:
-janela de impressão do navegador (`--kiosk-printing` pra pular a janela).
+Sem impressora QZ escolhida, ou se o QZ falhar, NÃO imprime (lança erro pro lojista ver): não existe mais
+reserva pelo navegador (removida em 31/12/2026, ver "Impressão: tirada a reserva pelo navegador").
 Impressora do QZ fica em localStorage (por aparelho); largura/cópias/toggles
 continuam por loja, também em localStorage. Campo de "mensagem no rodapé" foi
 removido a pedido do usuário.
@@ -1541,6 +1541,26 @@ Ajustes, item do menu do avatar, título da página; a busca Ctrl+K e a barra la
 atualizam sozinhas), com uma linha de descrição abaixo do título explicando que é a configuração deste
 aparelho. Rota (`/gestao/impressao`) e tudo o mais continuam iguais. Testado: `tsc`/`eslint`/`vitest` (736
 testes) limpos, conferido na demonstração.
+
+## Impressão: tirada a reserva pelo navegador, só QZ Tray (31/12/2026) — publicado em 31/12
+
+Pedido do dono depois do teste real na impressora Epson: a impressão caiu pro modo de reserva (janela de
+impressão do Chrome, pedindo confirmação na mão, com o texto desbotado) em vez de ir direto pelo QZ Tray.
+Em vez de insistir em diagnosticar aquele aparelho, o dono pediu pra TIRAR a reserva pelo navegador do
+código: agora é SÓ QZ Tray. `imprimirComanda` (`src/lib/impressao/comanda.ts`) não tem mais o iframe +
+`window.print()`: sem impressora QZ escolhida em Gestão > Impressão, ou se o QZ falhar, lança erro — quem
+chamou mostra a mensagem ao lojista, em vez de abrir a janela do navegador sozinho.
+- `Caixa.tsx`, `PreviaComanda.tsx` e o botão "Imprimir teste" (`ImpressaoView.tsx`) agora mostram o erro na
+  tela (igual o botão "Testar" já fazia) em vez de deixar cair silenciosamente pro navegador.
+- `AutoImpressao.tsx` (impressão automática) passou a isolar a falha por pedido (`try/catch` dentro do
+  laço): se faltar impressora, um pedido não impresso não trava os próximos da mesma fila.
+- `montarComandaHtml` (a PRÉVIA em tela, usada em Gestão > Impressão e no diálogo antes de imprimir)
+  continua existindo — só a impressão de verdade pelo navegador foi removida.
+- A documentação do rodapé ("abra o Chrome com `--kiosk-printing`...") saiu do código: não existe mais
+  esse caminho.
+Testado: `tsc`/`eslint`/`vitest` (736 testes) limpos; conferido na demonstração que, sem impressora QZ
+escolhida, "Imprimir teste" mostra o aviso em vez de abrir qualquer janela. NÃO testado contra o QZ Tray
+de verdade (mesma limitação de sempre: sem Windows/impressora física neste ambiente de desenvolvimento).
 
 ## Impressão térmica (QZ Tray): conexão mais robusta (31/12/2026) — publicado em 31/12
 

@@ -38,9 +38,15 @@ export function AutoImpressao({ lojaId, lojaSlug, nomeLoja }: { lojaId: string; 
       localStorage.setItem(chaveImpressos, JSON.stringify(r.vistos));
       for (const id of r.imprimir) {
         const pedido = pedidos.find((p) => p.id === id);
-        // rápido: impressão automática não pode travar ~20 s por pedido esperando o QZ
-        // responder (sem ninguém olhando pra perceber e cair pra reserva na hora).
-        if (pedido) await imprimirComanda(pedido, nomeLoja, undefined, { rapido: true });
+        if (!pedido) continue;
+        try {
+          // rápido: impressão automática não pode travar ~20 s por pedido esperando o QZ
+          // responder (sem ninguém olhando pra perceber e cair pra reserva na hora).
+          await imprimirComanda(pedido, nomeLoja, undefined, { rapido: true });
+        } catch (e) {
+          // um pedido sem QZ configurado/conectado não pode travar os próximos da fila
+          console.error("impressão automática falhou:", e);
+        }
       }
     }
 

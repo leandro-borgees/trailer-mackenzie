@@ -195,7 +195,15 @@ export function ImpressaoView({ nomeLoja }: { nomeLoja: string }) {
                   )}
                 </div>
                 {avisoQz && <p role="status" className={cn("text-sm font-semibold", avisoQz.tipo === "erro" ? "text-admin-destructive" : "text-admin-success")}>{avisoQz.texto}</p>}
-              <Button variant="outline" className="h-11 w-full sm:w-auto" onClick={() => imprimirComanda(exemplo, nomeLoja, config)}>
+              <Button
+                variant="outline"
+                className="h-11 w-full sm:w-auto"
+                onClick={() =>
+                  imprimirComanda(exemplo, nomeLoja, config).catch((e) =>
+                    setAvisoQz({ tipo: "erro", texto: e instanceof Error ? e.message : MSG_QZ_OFF }),
+                  )
+                }
+              >
                 <Printer /> Imprimir teste
               </Button>
             </div>

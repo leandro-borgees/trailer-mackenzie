@@ -59,46 +59,15 @@ function linhasParaHtml(linhas: LinhaComanda[]): string {
     .join("");
 }
 
-/** Imprime a comanda. Se este aparelho tiver uma impressora QZ Tray
- * configurada (Gestão > Impressão), imprime direto nela, sem janela nenhuma.
- * Sem QZ configurado (ou se a impressão via QZ falhar), cai pro modo antigo:
- * iframe invisível + janela de impressão do navegador — pra imprimir direto
- * assim, sem essa janela, abra o Chrome do aparelho com --kiosk-printing e
- * deixe a Epson como impressora padrão. */
+/** Imprime a comanda: SÓ via QZ Tray, direto na térmica, sem janela nenhuma.
+ * Sem impressora QZ escolhida (Gestão > Impressão) ou se a impressão falhar,
+ * joga o erro pra quem chamou avisar o lojista — não existe mais impressão
+ * pelo navegador (removida a pedido do dono em 31/12/2026: a janela de
+ * impressão do Chrome saía com o texto desbotado e exigia confirmar na mão). */
 export async function imprimirComanda(pedido: PedidoAdmin, nomeLoja: string, configManual?: ConfigImpressao, opcoes: { rapido?: boolean } = {}): Promise<void> {
   const config = configManual ?? lerConfigImpressaoAtual();
   const slug = slugAtual();
   const impressoraQz = slug ? lerImpressoraQz(slug) : "";
-
-  if (impressoraQz) {
-    try {
-      await imprimirQz(impressoraQz, montarComandaEscPos(pedido, nomeLoja, config), opcoes);
-      return;
-    } catch (e) {
-      console.error("Impressão via QZ Tray falhou, caindo pro modo navegador:", e);
-    }
-  }
-
-  imprimirComandaNoNavegador(pedido, nomeLoja, config);
-}
-
-function imprimirComandaNoNavegador(pedido: PedidoAdmin, nomeLoja: string, config: ConfigImpressao): void {
-  const iframe = document.createElement("iframe");
-  iframe.setAttribute("aria-hidden", "true");
-  iframe.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden";
-  iframe.srcdoc = montarComandaHtml(pedido, nomeLoja, config);
-  iframe.onload = () => {
-    const janela = iframe.contentWindow;
-    if (!janela) {
-      iframe.remove();
-      return;
-    }
-    janela.focus();
-    janela.print();
-    // remove depois que a caixa de impressão fecha (ou após um tempo, se o
-    // navegador não avisar).
-    janela.onafterprint = () => iframe.remove();
-    setTimeout(() => iframe.remove(), 60_000);
-  };
-  document.body.appendChild(iframe);
+  if (!impressoraQz) throw new Error("Escolha a impressora em Gestão > Impressão.");
+  await imprimirQz(impressoraQz, montarComandaEscPos(pedido, nomeLoja, config), opcoes);
 }
