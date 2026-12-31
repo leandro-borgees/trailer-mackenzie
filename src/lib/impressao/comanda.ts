@@ -26,6 +26,8 @@ export function escaparHtml(texto: string): string {
  * o papel no fim da página. */
 export function montarComandaHtml(pedido: PedidoAdmin, nomeLoja: string, config: ConfigImpressao = CONFIG_PADRAO): string {
   const codigo = escaparHtml(codigoPedido(pedido));
+  const qtdItens = pedido.itens.reduce((s, i) => s + i.quantidade, 0);
+  const valorItens = pedido.itens.reduce((s, i) => s + i.preco_no_momento * i.quantidade, 0);
   const itens = pedido.itens
     .map((i) => {
       const nome = escaparHtml(formatNomeItemPedido(i.nome_produto_no_momento, i.tamanho_nome));
@@ -86,7 +88,10 @@ export function montarComandaHtml(pedido: PedidoAdmin, nomeLoja: string, config:
   ${tipoEntrega}${endereco}${blocoEntrega}
   ${previsao}
   <div class="linha"></div>
+  <div class="secao">ITENS DO PEDIDO (${qtdItens})</div>
   ${itens}
+  <div class="linha"></div>
+  <div class="item"><span>Valor dos itens</span><span>${formatMoney(valorItens)}</span></div>
   ${linhaTaxa}
   ${obsPedido}
   <div class="linha"></div>
@@ -104,6 +109,7 @@ export function montarComandaHtml(pedido: PedidoAdmin, nomeLoja: string, config:
   .loja { font-size: 15px; font-weight: bold; }
   .codigo { font-size: 30px; font-weight: bold; margin: 6px 0; }
   .linha { border-top: 1px dashed #000; margin: 8px 0; }
+  .secao { font-size: 12px; font-weight: bold; letter-spacing: 0.5px; margin-bottom: 4px; }
   .item { display: flex; justify-content: space-between; gap: 8px; font-weight: bold; }
   .obs { padding-left: 10px; font-size: 12px; }
   .obs-grande { padding-left: 10px; font-size: 13px; font-weight: bold; }

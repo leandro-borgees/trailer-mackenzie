@@ -84,6 +84,9 @@ function montarUmaVia(pedido: PedidoAdmin, nomeLoja: string, config: ConfigImpre
   }
   if (config.mostrarPrevisao && pedido.pronto_estimado_em) e.line(`Pronto às ${formatHora(pedido.pronto_estimado_em)}`);
   e.line(traco);
+  const qtdItens = pedido.itens.reduce((s, i) => s + i.quantidade, 0);
+  const valorItens = pedido.itens.reduce((s, i) => s + i.preco_no_momento * i.quantidade, 0);
+  e.bold(true).line(`ITENS DO PEDIDO (${qtdItens})`).bold(false);
   for (const item of pedido.itens) {
     const nome = formatNomeItemPedido(item.nome_produto_no_momento, item.tamanho_nome);
     const linhas = quebrar(`${item.quantidade}x ${nome}`, colunas);
@@ -98,6 +101,8 @@ function montarUmaVia(pedido: PedidoAdmin, nomeLoja: string, config: ConfigImpre
     }
     if (item.observacoes) for (const l of quebrar(`OBS: ${item.observacoes}`, colunas - 2)) e.line(`  ${l}`);
   }
+  e.line(traco);
+  e.line(doisLados("Valor dos itens", formatMoney(valorItens), colunas));
   if (propria && (pedido.taxa_entrega ?? 0) > 0) e.line(doisLados("Taxa de entrega", formatMoney(pedido.taxa_entrega ?? 0), colunas));
   if (Number(dados?.desconto?.valor ?? 0) > 0) e.line(doisLados("Desconto", `-${formatMoney(Number(dados!.desconto!.valor))}`, colunas));
   if (Number(pedido.cupom_desconto ?? 0) > 0) e.line(doisLados("Cupom", `-${formatMoney(Number(pedido.cupom_desconto))}`, colunas));

@@ -821,6 +821,13 @@ Planos e assinatura desativados (redirect em `next.config.ts`). Pagamento: preç
 ## Número curto do pedido (26/12/2026)
 `pedidos.numero` (sequência única do banco, a partir de 1001; não é seguida por loja). Texto pela função `numeroCurto` (`src/lib/pedidos/codigo.ts`); pedido de integração usa `origem_codigo`. Migration `migrations-aplicadas/2027-01-08_numero_pedido.sql` aplicada em 26/12; publicado em 26/12. Finanças, Conciliação (inclusive o vínculo manual) e Estoque também mostram o número. Teste: `supabase/tests/numero-pedido/rodar.mjs`.
 
+## Comanda mais parecida com a do iFood (31/12/2026)
+Pedido do dono (foto da notinha do iFood x a nossa): comanda (HTML e térmica ESC/POS) ganhou um cabeçalho de seção
+"ITENS DO PEDIDO (n)" antes da lista de itens e uma linha "Valor dos itens" (subtotal) antes das taxas/descontos,
+igual o bloco de valores do iFood (Valor total do pedido / Taxa de entrega / Descontos / Pagamento via). Sem
+mudança de conteúdo, só deixa o corpo da comanda mais estruturado/legível. Sem migration. `tsc`/`eslint`/vitest
+(18 testes de impressão) passam limpos. Não testado numa impressora física.
+
 ## Cupom fiscal na térmica e impressão automática (26/12/2026)
 Cupom da NFC-e em ESC/POS (`src/lib/impressao/danfe.ts`), montado com a consulta completa do Focus (`?completa=1`) da nota autorizada; sem QZ Tray, "Imprimir cupom" abre o DANFCe do emissor. Botões em Fiscal e no Caixa (emissão continua manual). Impressão automática das comandas passou para `components/admin/AutoImpressao.tsx`, no layout da Gestão (qualquer tela); não criar outro disparo automático.
 NÃO testado: Focus/SEFAZ reais (falta `FOCUS_NFE_TOKEN_PRINCIPAL`, certificado e CSC) nem impressora física. Campos obrigatórios do cupom não conferidos contra o manual do DANFE NFC-e (falta, p. ex., a linha de tributos aproximados da Lei 12.741): conferir ANTES de ligar `FISCAL_PRODUCAO`, comparando com o DANFCe do Focus.
