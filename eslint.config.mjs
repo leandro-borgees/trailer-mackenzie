@@ -16,6 +16,8 @@ const eslintConfig = defineConfig([
     // Fora do código do app (build local da Vercel e scripts soltos de cadastro de fotos).
     ".vercel/**",
     "fotos_produtos/**",
+    // cópia estática de um pacote (maplibre-gl), não código do app.
+    "public/vendor/**",
   ]),
 ]);
 

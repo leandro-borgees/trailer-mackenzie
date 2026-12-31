@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { MapPin, Pencil, Plus, Trash2 } from "lucide-react";
+import { Eraser, Hand, Paintbrush, Plus, Trash2, Undo2 } from "lucide-react";
 import { Panel, PanelHeader } from "@/components/admin/teifood/shared";
-import { MapaZonas, DesfazerPonto } from "@/components/mapa/MapaZonas";
+import { CORES_ZONA, MapaZonasPintura, type ModoMapa, type TamanhoPincel } from "@/components/mapa/MapaZonasPintura";
 import { Button } from "@/components/ui/shadcn/button";
 import { Input } from "@/components/ui/shadcn/input";
 import { Switch } from "@/components/ui/shadcn/switch";
@@ -27,7 +27,7 @@ interface ZonaEdicao {
   taxa: string;
   minimo?: string;
   tempoMin?: string;
-  pontos: [number, number][];
+  celulas: string[];
   ativa: boolean;
 }
 
@@ -54,43 +54,62 @@ export function EntregaPanel({ lojaId, inicial }: { lojaId: string; inicial: Con
       taxa: paraTexto(z.taxa),
       minimo: z.pedido_minimo !== undefined ? paraTexto(z.pedido_minimo) : undefined,
       tempoMin: z.tempo_estimado_min != null ? String(z.tempo_estimado_min) : undefined,
-      pontos: z.pontos,
+      celulas: z.celulas,
       ativa: z.ativa !== false,
     })),
   );
-  const [desenhandoIdx, setDesenhandoIdx] = useState<number | null>(null);
-  const [pontosRascunho, setPontosRascunho] = useState<[number, number][]>([]);
+  const [zonaAtivaIdx, setZonaAtivaIdx] = useState<number | null>(zonas.length > 0 ? 0 : null);
+  const [modoMapa, setModoMapa] = useState<ModoMapa>("pintar");
+  const [pincel, setPincel] = useState<TamanhoPincel>("m");
+  const [desfazer, setDesfazer] = useState<{ idx: number; celulas: string[] } | null>(null);
   const [salvando, setSalvando] = useState(false);
   const [msg, setMsg] = useState<{ tipo: "sucesso" | "erro"; texto: string } | null>(null);
 
   const atual = JSON.stringify([ativa, raio, faixas, minimo, acrescimo, zonas]);
   const [salvo, setSalvo] = useState(atual);
   // sem localização, salvar de novo é o jeito de procurar pelo CEP
-  const pendente = (atual !== salvo || (ativa && !inicial.localizada)) && desenhandoIdx === null;
+  const pendente = atual !== salvo || (ativa && !inicial.localizada);
+  const totalCelulas = zonas.reduce((s, z) => s + z.celulas.length, 0);
 
   const setFaixa = (i: number, parcial: Partial<FaixaEdicao>) => setFaixas((f) => f.map((x, j) => (j === i ? { ...x, ...parcial } : x)));
   const setZona = (i: number, parcial: Partial<ZonaEdicao>) => setZonas((z) => z.map((x, j) => (j === i ? { ...x, ...parcial } : x)));
 
   function novaZona() {
     const i = zonas.length;
-    setZonas((z) => [...z, { nome: "", taxa: "", pontos: [], ativa: true }]);
-    setDesenhandoIdx(i);
-    setPontosRascunho([]);
+    setZonas((z) => [...z, { nome: `Área ${i + 1}`, taxa: "", celulas: [], ativa: true }]);
+    setZonaAtivaIdx(i);
+    setModoMapa("pintar");
   }
-  function editarPontos(i: number) {
-    setDesenhandoIdx(i);
-    setPontosRascunho(zonas[i].pontos);
+
+  function pintarRaio(raioKm: number) {
+    if (zonaAtivaIdx == null) return;
+    const passos = Math.ceil((raioKm * 1000) / 120) + 1;
+    const novas = new Set(zonas[zonaAtivaIdx].celulas);
+    for (let dl = -passos; dl <= passos; dl++) {
+      for (let dc = -passos; dc <= passos; dc++) {
+        if (Math.hypot(dl, dc) * 120 <= raioKm * 1000) novas.add(`${dl},${dc}`);
+      }
+    }
+    setDesfazer({ idx: zonaAtivaIdx, celulas: zonas[zonaAtivaIdx].celulas });
+    setZona(zonaAtivaIdx, { celulas: Array.from(novas) });
   }
-  function concluirDesenho() {
-    if (desenhandoIdx === null) return;
-    setZona(desenhandoIdx, { pontos: pontosRascunho });
-    setDesenhandoIdx(null);
-    setPontosRascunho([]);
+
+  function limparTudo() {
+    if (zonaAtivaIdx == null) return;
+    setDesfazer({ idx: zonaAtivaIdx, celulas: zonas[zonaAtivaIdx].celulas });
+    setZona(zonaAtivaIdx, { celulas: [] });
   }
-  function cancelarDesenho() {
-    if (desenhandoIdx !== null && zonas[desenhandoIdx]?.pontos.length === 0) setZonas((z) => z.filter((_, j) => j !== desenhandoIdx));
-    setDesenhandoIdx(null);
-    setPontosRascunho([]);
+
+  function desfazerUltimo() {
+    if (!desfazer) return;
+    setZona(desfazer.idx, { celulas: desfazer.celulas });
+    setDesfazer(null);
+  }
+
+  function aoPintar(celulasNovas: string[]) {
+    if (zonaAtivaIdx == null) return;
+    setDesfazer((d) => d ?? { idx: zonaAtivaIdx, celulas: zonas[zonaAtivaIdx].celulas });
+    setZona(zonaAtivaIdx, { celulas: celulasNovas });
   }
 
   async function salvar() {
@@ -103,7 +122,7 @@ export function EntregaPanel({ lojaId, inicial }: { lojaId: string; inicial: Con
     }));
     const listaZonas = zonas.map((z) => ({
       nome: z.nome.trim(),
-      pontos: z.pontos,
+      celulas: z.celulas,
       taxa: z.taxa.trim() ? paraNumero(z.taxa) : NaN,
       ...(z.minimo?.trim() && { pedido_minimo: paraNumero(z.minimo) }),
       ...(z.tempoMin?.trim() && { tempo_estimado_min: Number(z.tempoMin) }),
@@ -256,96 +275,152 @@ export function EntregaPanel({ lojaId, inicial }: { lojaId: string; inicial: Con
         </div>
       </Panel>
 
-      {ativa && (
-        <Panel>
-          <PanelHeader title="Áreas no mapa (opcional)" />
-          <div className="space-y-4 p-4">
-            <p className="text-xs text-admin-muted-foreground">
-              Desenhe o contorno de um bairro ou condomínio no mapa com um preço e tempo próprios, do jeito que o seu cliente reconhece —
-              em vez de só distância em linha reta. Quando o endereço cai dentro de uma área, ela vence a faixa por distância.
+      <Panel>
+        <PanelHeader title="Áreas no mapa (opcional)" />
+        <div className="space-y-4 p-4">
+          {!ativa ? (
+            <p className="text-sm text-admin-muted-foreground">
+              Ligue &quot;Fazer entrega&quot; acima pra pintar áreas; dá pra desenhar aqui antes de ligar, só não vale até lá.
             </p>
+          ) : !inicial.localizada ? (
+            <p className="text-sm text-admin-muted-foreground">Salve a entrega uma vez (com a loja já com CEP) pra liberar o mapa.</p>
+          ) : (
+            <>
+              <p className="text-xs text-admin-muted-foreground">
+                Pinte no mapa o bairro ou condomínio com um preço e tempo próprios — igual o editor do iFood. Quando o endereço do cliente
+                cai numa célula pintada, essa área vence a faixa por distância.
+              </p>
 
-            {desenhandoIdx !== null ? (
-              <div className="space-y-2 rounded-lg border-2 border-dashed border-admin-primary p-2">
-                <p className="text-sm font-bold">Toque no mapa pra marcar os cantos da área ({pontosRascunho.length} ponto{pontosRascunho.length === 1 ? "" : "s"})</p>
-                <MapaZonas
-                  zonas={zonas}
-                  centro={inicial.lojaLat != null && inicial.lojaLng != null ? { lat: inicial.lojaLat, lng: inicial.lojaLng } : null}
-                  desenhando={desenhandoIdx}
-                  pontosAtuais={pontosRascunho}
-                  onMudarPontos={setPontosRascunho}
-                />
-                <div className="flex flex-wrap items-center gap-2">
-                  <DesfazerPonto pontos={pontosRascunho} onMudar={setPontosRascunho} />
-                  <Button type="button" variant="outline" size="sm" onClick={cancelarDesenho}>Cancelar</Button>
-                  <Button type="button" variant="aceitar" size="sm" disabled={pontosRascunho.length < 3} onClick={concluirDesenho}>
-                    Concluir área ({pontosRascunho.length < 3 ? `faltam ${3 - pontosRascunho.length}` : "pronta"})
-                  </Button>
-                </div>
+              <div className="flex flex-wrap gap-2">
+                {zonas.map((z, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    onClick={() => setZonaAtivaIdx(i)}
+                    className="flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-sm font-bold"
+                    style={{
+                      borderColor: CORES_ZONA[i % CORES_ZONA.length],
+                      background: zonaAtivaIdx === i ? CORES_ZONA[i % CORES_ZONA.length] : "transparent",
+                      color: zonaAtivaIdx === i ? "#fff" : CORES_ZONA[i % CORES_ZONA.length],
+                      opacity: z.ativa ? 1 : 0.5,
+                    }}
+                  >
+                    <span className="size-2.5 shrink-0 rounded-full" style={{ background: zonaAtivaIdx === i ? "#fff" : CORES_ZONA[i % CORES_ZONA.length] }} />
+                    {z.nome || `Área ${i + 1}`} · {z.celulas.length} célula{z.celulas.length === 1 ? "" : "s"}
+                  </button>
+                ))}
+                <Button type="button" variant="outline" size="sm" onClick={novaZona}>
+                  <Plus /> Nova área
+                </Button>
               </div>
-            ) : zonas.length > 0 || inicial.localizada ? (
-              <MapaZonas
-                zonas={zonas}
-                centro={inicial.lojaLat != null && inicial.lojaLng != null ? { lat: inicial.lojaLat, lng: inicial.lojaLng } : null}
-                desenhando={null}
-                pontosAtuais={[]}
-                onMudarPontos={() => {}}
-              />
-            ) : null}
 
-            <ul className="space-y-2">
-              {zonas.map((z, i) => (
-                <li key={i} className="rounded-lg border border-admin-border p-2">
-                  <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-2">
+              {zonaAtivaIdx != null && zonas[zonaAtivaIdx] && (
+                <div className="space-y-3 rounded-xl border border-admin-border p-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button type="button" variant={modoMapa === "pintar" ? "aceitar" : "outline"} size="sm" onClick={() => setModoMapa("pintar")}>
+                      <Paintbrush /> Pintar
+                    </Button>
+                    <Button type="button" variant={modoMapa === "apagar" ? "aceitar" : "outline"} size="sm" onClick={() => setModoMapa("apagar")}>
+                      <Eraser /> Apagar
+                    </Button>
+                    <Button type="button" variant={modoMapa === "mover" ? "aceitar" : "outline"} size="sm" onClick={() => setModoMapa("mover")}>
+                      <Hand /> Mover
+                    </Button>
+                    <span className="mx-1 h-6 w-px bg-admin-border" />
+                    {(["p", "m", "g"] as const).map((t) => (
+                      <Button key={t} type="button" variant={pincel === t ? "aceitar" : "outline"} size="sm" onClick={() => setPincel(t)}>
+                        Pincel {t === "p" ? "pequeno" : t === "m" ? "médio" : "grande"}
+                      </Button>
+                    ))}
+                    <Button type="button" variant="outline" size="sm" onClick={desfazerUltimo} disabled={!desfazer}>
+                      <Undo2 /> Desfazer
+                    </Button>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2 text-sm">
+                    <span className="self-center text-xs font-semibold text-admin-muted-foreground">Pintar raio:</span>
+                    {[2, 3.5, 5].map((km) => (
+                      <Button key={km} type="button" variant="outline" size="sm" onClick={() => pintarRaio(km)}>
+                        {String(km).replace(".", ",")} km
+                      </Button>
+                    ))}
+                    <Button type="button" variant="outline" size="sm" className="text-admin-destructive" onClick={limparTudo}>
+                      Limpar tudo
+                    </Button>
+                  </div>
+
+                  <MapaZonasPintura
+                    origem={{ lat: inicial.lojaLat!, lng: inicial.lojaLng! }}
+                    zonas={zonas.map((z) => ({ ...z, taxa: paraNumero(z.taxa) || 0 }))}
+                    zonaAtivaIdx={zonaAtivaIdx}
+                    modo={modoMapa}
+                    pincel={pincel}
+                    onPintar={aoPintar}
+                  />
+
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                     <label className="block space-y-1">
                       <span className="text-xs font-semibold text-admin-muted-foreground">Nome da área</span>
-                      <Input value={z.nome} onChange={(e) => setZona(i, { nome: e.target.value })} placeholder="Ex.: Vila Godinho" aria-label={`Área ${i + 1}: nome`} />
+                      <Input
+                        value={zonas[zonaAtivaIdx].nome}
+                        onChange={(e) => setZona(zonaAtivaIdx, { nome: e.target.value })}
+                        placeholder="Ex.: Vila Godinho"
+                        aria-label="Nome da área"
+                      />
                     </label>
                     <label className="block space-y-1">
                       <span className="text-xs font-semibold text-admin-muted-foreground">Taxa (R$)</span>
-                      <Input inputMode="decimal" value={z.taxa} onChange={(e) => setZona(i, { taxa: e.target.value })} aria-label={`Área ${i + 1}: taxa em reais`} />
+                      <Input inputMode="decimal" value={zonas[zonaAtivaIdx].taxa} onChange={(e) => setZona(zonaAtivaIdx, { taxa: e.target.value })} aria-label="Taxa da área em reais" />
+                    </label>
+                    <label className="block space-y-1">
+                      <span className="text-xs font-semibold text-admin-muted-foreground">Pedido mínimo (opcional)</span>
+                      <Input
+                        inputMode="decimal"
+                        value={zonas[zonaAtivaIdx].minimo ?? ""}
+                        onChange={(e) => setZona(zonaAtivaIdx, { minimo: e.target.value })}
+                        placeholder="Geral da loja"
+                        aria-label="Pedido mínimo da área"
+                      />
+                    </label>
+                    <label className="block space-y-1">
+                      <span className="text-xs font-semibold text-admin-muted-foreground">Tempo estimado (min)</span>
+                      <Input
+                        inputMode="numeric"
+                        value={zonas[zonaAtivaIdx].tempoMin ?? ""}
+                        onChange={(e) => setZona(zonaAtivaIdx, { tempoMin: e.target.value })}
+                        placeholder="Ex.: 45"
+                        aria-label="Tempo estimado da área em minutos"
+                      />
+                    </label>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label className="flex min-h-11 items-center gap-2 text-sm">
+                      <Switch aria-label="Área ativa" checked={zonas[zonaAtivaIdx].ativa} onCheckedChange={(v) => setZona(zonaAtivaIdx, { ativa: v })} />
+                      {zonas[zonaAtivaIdx].ativa ? "Ativa" : "Desativada (fica salva, mas não vale)"}
                     </label>
                     <Button
                       type="button"
                       variant="ghost"
-                      size="icon"
-                      aria-label={`Remover área ${i + 1}`}
-                      className="size-11 text-admin-destructive md:size-9"
-                      onClick={() => setZonas((l) => l.filter((_, j) => j !== i))}
+                      size="sm"
+                      className="text-admin-destructive"
+                      onClick={() => {
+                        setZonas((l) => l.filter((_, j) => j !== zonaAtivaIdx));
+                        setZonaAtivaIdx(null);
+                      }}
                     >
-                      <Trash2 className="size-4" />
+                      <Trash2 /> Excluir área
                     </Button>
                   </div>
-                  <div className="mt-2 grid grid-cols-2 gap-2">
-                    <label className="block space-y-1">
-                      <span className="text-xs font-semibold text-admin-muted-foreground">Pedido mínimo (opcional)</span>
-                      <Input inputMode="decimal" value={z.minimo ?? ""} onChange={(e) => setZona(i, { minimo: e.target.value })} placeholder="Geral da loja" aria-label={`Área ${i + 1}: pedido mínimo`} />
-                    </label>
-                    <label className="block space-y-1">
-                      <span className="text-xs font-semibold text-admin-muted-foreground">Tempo estimado (min, opcional)</span>
-                      <Input inputMode="numeric" value={z.tempoMin ?? ""} onChange={(e) => setZona(i, { tempoMin: e.target.value })} placeholder="Ex.: 45" aria-label={`Área ${i + 1}: tempo estimado em minutos`} />
-                    </label>
-                  </div>
-                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                    <label className="flex min-h-11 items-center gap-2 text-sm">
-                      <Switch aria-label={`Área ${i + 1}: ativa`} checked={z.ativa} onCheckedChange={(v) => setZona(i, { ativa: v })} />
-                      {z.ativa ? "Ativa" : "Desativada (fica salva, mas não vale)"}
-                    </label>
-                    <Button type="button" variant="outline" size="sm" onClick={() => editarPontos(i)}>
-                      <Pencil /> {z.pontos.length === 0 ? "Desenhar no mapa" : "Redesenhar contorno"}
-                    </Button>
-                  </div>
-                  <p className="mt-1 text-xs text-admin-muted-foreground">{z.pontos.length} ponto{z.pontos.length === 1 ? "" : "s"} no contorno.</p>
-                </li>
-              ))}
-            </ul>
+                </div>
+              )}
 
-            <Button type="button" variant="outline" size="sm" onClick={novaZona}>
-              <MapPin /> Desenhar nova área
-            </Button>
-          </div>
-        </Panel>
-      )}
+              <p className="text-xs font-semibold text-admin-muted-foreground">
+                {zonas.length} área{zonas.length === 1 ? "" : "s"} · {totalCelulas} célula{totalCelulas === 1 ? "" : "s"} pintada{totalCelulas === 1 ? "" : "s"}
+              </p>
+            </>
+          )}
+        </div>
+      </Panel>
 
       {(pendente || msg) && (
         <div className="sticky bottom-20 z-10 flex flex-wrap items-center gap-2 rounded-full border border-admin-border bg-admin-card text-admin-foreground p-2 pl-5 shadow-lg max-sm:rounded-mv md:bottom-4">

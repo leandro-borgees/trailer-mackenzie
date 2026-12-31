@@ -63,7 +63,7 @@ export async function cotarEntrega(cfg: ConfigEntrega, entrada: EnderecoEntrada)
   const km = Math.round(distanciaKm({ lat: cfg.loja_lat, lng: cfg.loja_lng }, { lat: endereco.lat, lng: endereco.lng }) * 100) / 100;
 
   // zona desenhada no mapa que cobre o endereço vence a faixa por distância
-  const zona = zonaDoPonto(normalizarZonas(cfg.zonas_entrega), endereco.lat, endereco.lng);
+  const zona = zonaDoPonto(normalizarZonas(cfg.zonas_entrega), { lat: cfg.loja_lat, lng: cfg.loja_lng }, endereco.lat, endereco.lng);
   if (zona) {
     return {
       ok: true,

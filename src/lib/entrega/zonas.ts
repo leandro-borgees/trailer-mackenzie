@@ -1,12 +1,24 @@
-// Área de entrega desenhada no mapa (polígono), além das faixas por distância (faixas.ts).
-// A primeira zona ATIVA (na ordem salva) cujo polígono contém o endereço vale; sem zona que cubra
-// o ponto, cai nas faixas por distância de sempre. Mesma regra em SQL: _entrega_zona()/_ponto_em_poligono()
-// (supabase/migrations-aplicadas/2027-01-35_zonas_entrega.sql), pra nunca confiar só no client.
+// Área de entrega PINTADA numa grade de células (igual ao editor do Portal do Parceiro do
+// iFood), além das faixas por distância (faixas.ts). A grade é ancorada na localização da loja
+// (loja_config.loja_lat/loja_lng); cada zona guarda o conjunto de células que o lojista pintou.
+// A primeira zona ATIVA (na ordem salva) cuja grade contém a célula do endereço vale; sem zona
+// que cubra o ponto, cai nas faixas por distância de sempre. Mesma regra em SQL: _entrega_zona()/
+// _celula_do_ponto() (supabase/migrations-aplicadas/2027-01-36_zonas_entrega_grade.sql), pra nunca
+// confiar só no client.
+//
+// Troca de formato (31/12/2026): antes a zona guardava `pontos` (polígono clique a clique); agora
+// guarda `celulas` (grade). Nenhuma zona real de produção usava o formato antigo (não testado ainda
+// com endereço de cliente de verdade), então a troca é direta, sem conversão.
+
+/** Tamanho de cada célula da grade, em metros. */
+export const TAMANHO_CELULA_M = 120;
+
+const METROS_POR_GRAU_LAT = 111_320;
 
 export interface ZonaEntrega {
   nome: string;
-  /** vértices do polígono, pelo menos 3, em [lat, lng] */
-  pontos: [number, number][];
+  /** células pintadas, cada uma como "linha,coluna" (grade ancorada na loja) */
+  celulas: string[];
   taxa: number;
   pedido_minimo?: number;
   tempo_estimado_min?: number;
@@ -15,25 +27,42 @@ export interface ZonaEntrega {
 
 const arred2 = (n: number) => Math.round(n * 100) / 100;
 
+/** Metros por grau de longitude na latitude da loja (a grade "encolhe" ao se afastar do equador). */
+function metrosPorGrauLng(latOrigemGraus: number): number {
+  return METROS_POR_GRAU_LAT * Math.cos((latOrigemGraus * Math.PI) / 180);
+}
+
+/** Linha,coluna da célula que contém o ponto, numa grade ancorada em (latOrigem, lngOrigem). */
+export function celulaDoPonto(latOrigem: number, lngOrigem: number, lat: number, lng: number, tamanhoM = TAMANHO_CELULA_M): [number, number] {
+  const linha = Math.floor(((lat - latOrigem) * METROS_POR_GRAU_LAT) / tamanhoM);
+  const coluna = Math.floor(((lng - lngOrigem) * metrosPorGrauLng(latOrigem)) / tamanhoM);
+  return [linha, coluna];
+}
+
+export const chaveCelula = (linha: number, coluna: number) => `${linha},${coluna}`;
+
+/** Centro (lat, lng) de uma célula "linha,coluna", pra desenhar o quadrado no mapa. */
+export function limitesCelula(latOrigem: number, lngOrigem: number, chave: string, tamanhoM = TAMANHO_CELULA_M): { lat0: number; lng0: number; lat1: number; lng1: number } {
+  const [linha, coluna] = chave.split(",").map(Number);
+  const dLat = tamanhoM / METROS_POR_GRAU_LAT;
+  const dLng = tamanhoM / metrosPorGrauLng(latOrigem);
+  return { lat0: latOrigem + linha * dLat, lng0: lngOrigem + coluna * dLng, lat1: latOrigem + (linha + 1) * dLat, lng1: lngOrigem + (coluna + 1) * dLng };
+}
+
 export function normalizarZonas(bruto: unknown): ZonaEntrega[] {
   if (!Array.isArray(bruto)) return [];
   return bruto
     .map((z): ZonaEntrega | null => {
       if (!z || typeof z !== "object") return null;
       const o = z as Record<string, unknown>;
-      const pontosBrutos = Array.isArray(o.pontos) ? o.pontos : [];
-      const pontos = pontosBrutos
-        .map((p): [number, number] | null => {
-          if (!Array.isArray(p) || p.length !== 2) return null;
-          const lat = Number(p[0]);
-          const lng = Number(p[1]);
-          return Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? [lat, lng] : null;
-        })
-        .filter((p): p is [number, number] => p !== null);
+      const celulasBrutas = Array.isArray(o.celulas) ? o.celulas : [];
+      const celulas = Array.from(
+        new Set(celulasBrutas.filter((c): c is string => typeof c === "string" && /^-?\d+,-?\d+$/.test(c))),
+      );
       const nome = typeof o.nome === "string" ? o.nome.trim().slice(0, 60) : "";
       const taxa = Number(o.taxa);
-      if (!nome || pontos.length < 3 || !Number.isFinite(taxa) || taxa < 0) return null;
-      const zona: ZonaEntrega = { nome, pontos, taxa: arred2(taxa), ativa: o.ativa !== false };
+      if (!nome || celulas.length < 1 || !Number.isFinite(taxa) || taxa < 0) return null;
+      const zona: ZonaEntrega = { nome, celulas, taxa: arred2(taxa), ativa: o.ativa !== false };
       if (typeof o.pedido_minimo === "number" && o.pedido_minimo >= 0 && o.pedido_minimo <= 10000) zona.pedido_minimo = arred2(o.pedido_minimo);
       if (typeof o.tempo_estimado_min === "number" && o.tempo_estimado_min > 0 && o.tempo_estimado_min <= 999) zona.tempo_estimado_min = Math.round(o.tempo_estimado_min);
       return zona;
@@ -41,36 +70,38 @@ export function normalizarZonas(bruto: unknown): ZonaEntrega[] {
     .filter((z): z is ZonaEntrega => z !== null);
 }
 
-/** null = ok. Nome obrigatório e único, pelo menos 3 pontos, taxa válida. */
+/** null = ok. Nome obrigatório e único, pelo menos 1 célula pintada, taxa válida, sem célula repetida entre zonas. */
 export function validarZonas(zonas: ZonaEntrega[]): string | null {
   const vistos = new Set<string>();
+  const celulasDeOutras = new Map<string, string>();
   for (const z of zonas) {
     if (!z.nome.trim()) return "Dê um nome a cada área (ex.: o nome do bairro).";
-    if (z.pontos.length < 3) return `A área "${z.nome}" precisa de pelo menos 3 pontos no mapa.`;
+    if (z.celulas.length < 1) return `Pinte pelo menos uma célula na área "${z.nome}".`;
     if (!(z.taxa >= 0 && z.taxa <= 10000)) return `A taxa da área "${z.nome}" é inválida.`;
     const chave = z.nome.trim().toLowerCase();
     if (vistos.has(chave)) return `Há duas áreas chamadas "${z.nome}".`;
     vistos.add(chave);
+    for (const c of z.celulas) {
+      const dona = celulasDeOutras.get(c);
+      if (dona && dona !== z.nome) return `A área "${z.nome}" e "${dona}" têm célula em comum — pinte por cima pra transferir.`;
+      celulasDeOutras.set(c, z.nome);
+    }
   }
   return null;
 }
 
-/** Ray casting (plano lat/lng; ok em escala de cidade). pontos em [lat, lng], mesma ordem salva. */
-export function pontoEmPoligono(pontos: [number, number][], lat: number, lng: number): boolean {
-  let dentro = false;
-  for (let i = 0, j = pontos.length - 1; i < pontos.length; j = i++) {
-    const [yi, xi] = pontos[i];
-    const [yj, xj] = pontos[j];
-    if (yi > lat !== yj > lat && lng < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) dentro = !dentro;
-  }
-  return dentro;
-}
-
-/** A primeira zona ativa (na ordem da lista) cujo polígono contém o ponto, ou null. */
-export function zonaDoPonto(zonas: ZonaEntrega[], lat: number | null | undefined, lng: number | null | undefined): ZonaEntrega | null {
-  if (lat == null || lng == null || !Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+/** A primeira zona ativa (na ordem da lista) cuja grade contém a célula do ponto, ou null. */
+export function zonaDoPonto(
+  zonas: ZonaEntrega[],
+  origem: { lat: number; lng: number } | null,
+  lat: number | null | undefined,
+  lng: number | null | undefined,
+): ZonaEntrega | null {
+  if (!origem || lat == null || lng == null || !Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  const [linha, coluna] = celulaDoPonto(origem.lat, origem.lng, lat, lng);
+  const chave = chaveCelula(linha, coluna);
   for (const z of zonas) {
-    if (z.ativa !== false && z.pontos.length >= 3 && pontoEmPoligono(z.pontos, lat, lng)) return z;
+    if (z.ativa !== false && z.celulas.includes(chave)) return z;
   }
   return null;
 }

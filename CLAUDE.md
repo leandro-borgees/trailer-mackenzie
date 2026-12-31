@@ -663,7 +663,38 @@ Cálculo puro em `src/lib/entrega/margem.ts`. Custo real da entrega é digitado 
 - `migrations-aplicadas/2026-12-21_frete_margem.sql` (rollback ao lado): `criar_pedido_entrega` recusa taxa diferente da regra vigente (`entrega_regra_mudou`; a rota
   devolve 409 e o checkout pede confirmação do novo total); faixa e custo dos itens são gravados na venda; `entrega_publicar_faixa` recusa edição simultânea.
 
-## Área de entrega desenhada no mapa (29/12/2026) — publicado e migration aplicada em 29/12
+## Área de entrega: pincel 3D no mapa (31/12/2026) — publicado e migration aplicada em 31/12
+
+Reescrita do editor abaixo (era clique-a-clique de polígono): agora PINTA com pincel numa grade,
+mapa 3D (prédios extrudados, cores TeiFood), igual o editor do Portal do Parceiro do iFood — pedido do
+dono, parte 1 de um prompt maior com 4 lotes (mapa, papel Operador, Fila de Pedidos em tela cheia,
+comanda — os outros 3 ainda não feitos). `MapaZonasPintura.tsx` usa MapLibre GL + tiles vetoriais do
+OpenFreeMap (`tiles.openfreemap.org`, grátis), estilo próprio (`estiloTeiFood()`: fundo creme, prédios
+extrudados em areia/sombra, água/parque discretos, rótulo de bairro). Abre em 3D (pitch 55°, botão
+2D/3D); degrada pra 2D sozinho sem WebGL ou `hardwareConcurrency <= 2`.
+**Troca de formato:** `zonas_entrega` passou de `pontos` (polígono) pra `celulas` (grade ancorada na
+loja, célula de 120 m, chave `"linha,coluna"`) — nenhuma zona real de produção usava o formato antigo
+ainda. `src/lib/entrega/zonas.ts` reescrito (`celulaDoPonto`/`chaveCelula`/`limitesCelula`/
+`zonaDoPonto`); migration `2027-01-36_zonas_entrega_grade.sql` (+ rollback) troca `_ponto_em_poligono`/
+`_entrega_zona` pela versão em grade; `criar_pedido_entrega` mantém o mesmo `entrega_regra_mudou`.
+**Bug achado no teste real:** `loja_config.loja_lat/loja_lng` são `double precision`, a função nova
+esperava `numeric` — corrigido com `::numeric` na chamada (já corrigido na migration aplicada).
+Editor: modos Pintar/Apagar/Mover, 3 tamanhos de pincel, "Pintar raio" (2/3,5/5 km), "Limpar tudo",
+Desfazer (1 nível), chips de zona coloridos, tooltip (nome · taxa · tempo) ao passar sobre célula
+pintada. A seção "Áreas no mapa" agora sempre aparece (mesmo com entrega desligada), com aviso, em vez
+de sumir. **Bug de infraestrutura corrigido:** o maplibre-gl calcula sozinho a URL do seu worker a
+partir de `import.meta.url`, mas esse arquivo fica em `node_modules` e o Next não o serve (mapa ficava
+só com o fundo creme, sem rua/prédio nenhum): corrigido com `maplibregl.setWorkerUrl(...)` apontando
+pra uma cópia estática em `public/vendor/maplibre-gl-worker.mjs`, mantida pelo postinstall
+`scripts/copiar-maplibre-worker.mjs`.
+Testado em 31/12: no banco (`loja-teste`, transação revertida) pedido dentro da zona grava `zona_nome`
+e taxa certa, taxa errada dá `entrega_regra_mudou`, fora de toda zona cai na faixa por distância de
+sempre. No navegador (Playwright contra `node scripts/demo.mjs`): pintar com o mouse grava células de
+verdade, mapa 3D renderiza prédios/ruas/bairro reais, tooltip aparece, desktop e celular (390px) ok.
+`tsc`/`eslint` (0 erros)/`vitest` (730 testes) limpos. **NÃO testado:** geocodificar endereço real de
+cliente dentro de uma zona pintada; toque real em celular físico; 3D num aparelho fraco de verdade.
+
+## Área de entrega desenhada no mapa (29/12/2026) — publicado e migration aplicada em 29/12 (histórico: o editor de polígono abaixo foi SUBSTITUÍDO em 31/12 pelo pincel 3D acima)
 
 Configurações > Entrega ganhou "Áreas no mapa (opcional)": desenhar o contorno de um bairro/condomínio
 (clique a clique num mapa Leaflet/OSM, como o editor do Portal do Parceiro do iFood), com nome, taxa,
