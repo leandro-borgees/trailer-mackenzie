@@ -1294,3 +1294,20 @@ põe os produtos com `ordem` manual primeiro (na ordem salva), os demais depois 
 inteira vira manual a partir daí). `produtos.ordem` (nullable) e `loja_config.ordem_categorias` (jsonb) — migration `2027-01-29_ordenar_cardapio.sql` (`produto_grupos.ordem` já existia e já era
 respeitado no carregamento/salvamento; só faltava o botão no editor). Os botões de mover só aparecem na visão sem filtro/busca em Cardápio (senão a reindexação ignoraria o que está escondido).
 Grupo de complementos: botões no `ComplementosEditor.tsx`, reordenam o rascunho local (persistem no próximo salvar, igual já funcionava pro array de opções). Nada testado logado no navegador.
+
+## Comanda: prévia antes de imprimir e rótulos unificados (31/12/2026) — publicado em 31/12
+
+Lote 4 de um pedido maior de correção/melhoria em 4 lotes (mapa, operador e Modo Balcão já feitos antes). "Imprimir
+comanda" (Pedidos e Histórico) imprimia DIRETO, sem chance de conferir — agora abre `PreviaComandaDialog`
+(`src/components/admin/teifood/PreviaComanda.tsx`), o mesmo iframe de prévia que já existia em Gestão > Impressão, só
+que com o pedido real em vez do exemplo sintético; o botão "Imprimir" dentro do diálogo chama `imprimirComanda` de
+verdade (QZ Tray ou janela do navegador, sem mudar nada da lógica de impressão em si). A impressão automática de
+pedido novo (`AutoImpressao.tsx`) continua direta, sem prévia — ela já é pra rodar sozinha, sem ninguém pra conferir.
+Rótulos da tela (`DetalhePedidoCorpo`, `pedido-comum.tsx`) unificados com os do papel: "Itens" virou "Itens do pedido
+(n)" e "Subtotal" virou "Valor dos itens", nomes iguais aos da comanda impressa (`comanda.ts`/`escpos.ts`).
+**Bug real corrigido:** o valor de cada linha da comanda HTML (`.item`, `.total`) podia quebrar entre "R$" e o número
+em telas estreitas, porque o span do valor não tinha `white-space: nowrap`/`flex-shrink: 0` dentro do flex — corrigido
+em `comanda.ts` (afeta a prévia em tela e a impressão de papel igual). Testado via Playwright contra
+`node scripts/demo.mjs`: abrir o Histórico, clicar num pedido, "Imprimir comanda" abre a prévia com os mesmos
+rótulos do papel, valor não quebra linha, desktop e celular. `tsc`/`eslint`/`vitest` (730 testes, 18 deles de
+impressão) limpos. Não testado numa impressora física.

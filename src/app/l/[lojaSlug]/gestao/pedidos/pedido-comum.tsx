@@ -122,6 +122,7 @@ export function DetalhePedidoCorpo({
   entrega?: ReactNode;
 }) {
   const subtotal = pedido.itens.reduce((s, i) => s + i.preco_no_momento * i.quantidade, 0);
+  const qtdItens = pedido.itens.reduce((s, i) => s + i.quantidade, 0);
   const externo = pedido.origem === "ifood" || pedido.origem === "99food";
   const dados = pedido.origem_dados;
   const entregaPropria = ehEntregaPropria(pedido);
@@ -170,7 +171,7 @@ export function DetalhePedidoCorpo({
       )}
 
       <section aria-label="Itens" className="space-y-2">
-        <h3 className={titulo}>Itens</h3>
+        <h3 className={titulo}>Itens do pedido ({qtdItens})</h3>
         <ul className="divide-y divide-admin-border rounded-lg border border-admin-border">
           {pedido.itens.map((i) => (
             <li key={i.id} className="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-3 px-4 py-3">
@@ -262,7 +263,7 @@ export function DetalhePedidoCorpo({
 
       <section aria-label="Valores" className="space-y-1.5 text-sm">
         <h3 className={titulo}>Valores</h3>
-        <Linha rotulo="Subtotal" valor={formatMoney(subtotal)} />
+        <Linha rotulo="Valor dos itens" valor={formatMoney(subtotal)} />
         {(externo || entregaPropria) && taxaEntrega > 0 && <Linha rotulo="Taxa de entrega" valor={formatMoney(taxaEntrega)} />}
         {Number(dados?.desconto?.valor ?? 0) > 0 && <Linha rotulo="Desconto no caixa" valor={`-${formatMoney(Number(dados!.desconto!.valor))}`} />}
         {Number(pedido.cupom_desconto ?? 0) > 0 && <Linha rotulo="Cupom ou cashback" valor={`-${formatMoney(Number(pedido.cupom_desconto))}`} />}

@@ -13,7 +13,7 @@ import { OrigemBadge } from "@/components/admin/teifood/origem-badge";
 import { Button } from "@/components/ui/shadcn/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/shadcn/table";
-import { imprimirComanda } from "@/lib/impressao/comanda";
+import { PreviaComandaDialog } from "@/components/admin/teifood/PreviaComanda";
 import { formatHora, formatMoney, formatNomeItemPedido } from "@/lib/format";
 import type { PedidoAdmin, StatusPedido } from "@/lib/types";
 import { DetalhePedidoCorpo, metodoLabel, painelLateral, Recolhido, SeloStatus, situacaoDoPedido } from "../pedido-comum";
@@ -108,6 +108,7 @@ export function HistoricoView({ nomeLoja, pedidos, contas = [] }: { nomeLoja: st
   const [modalidadeF, setModalidade] = useState("todas");
   const [ocorrencia, setOcorrencia] = useState("todas");
   const [aberto, setAberto] = useState<PedidoAdmin | null>(null);
+  const [previa, setPrevia] = useState<PedidoAdmin | null>(null);
 
   const filtrados = useMemo(() => {
     return pedidos.filter((p) => {
@@ -393,13 +394,15 @@ export function HistoricoView({ nomeLoja, pedidos, contas = [] }: { nomeLoja: st
               <DetalhePedidoCorpo pedido={aberto} totalPedidosDoCliente={aberto.cliente_id ? pedidosPorCliente.get(aberto.cliente_id) : undefined} />
             </div>
             <div className="border-t border-admin-border p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-5">
-              <Button variant="outline" className="h-11" onClick={() => imprimirComanda(aberto, nomeLoja)}>
+              <Button variant="outline" className="h-11" onClick={() => setPrevia(aberto)}>
                 <Printer /> Imprimir comanda
               </Button>
             </div>
           </DialogContent>
         )}
       </Dialog>
+
+      <PreviaComandaDialog pedido={previa} nomeLoja={nomeLoja} onFechar={() => setPrevia(null)} />
     </AppShell>
   );
 }

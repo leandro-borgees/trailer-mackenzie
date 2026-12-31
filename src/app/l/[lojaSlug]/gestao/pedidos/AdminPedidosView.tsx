@@ -12,7 +12,7 @@ import { useParams, useSearchParams } from "next/navigation";
 import { AlertTriangle, Bike, ChefHat, CircleCheck, ClipboardList, Clock, Loader2, Maximize2, Minimize2, Printer, RotateCw, ShoppingBag, SlidersHorizontal, Store, Truck, WifiOff, X, type LucideIcon, Check, Wallet } from "lucide-react";
 import { Button, type ButtonProps } from "@/components/ui/shadcn/button";
 import { Switch } from "@/components/ui/shadcn/switch";
-import { imprimirComanda } from "@/lib/impressao/comanda";
+import { PreviaComandaDialog } from "@/components/admin/teifood/PreviaComanda";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/shadcn/dialog";
 import { AppShell } from "@/components/admin/teifood/app-shell";
 import { AvisoEstoquePedidos } from "@/components/admin/estoque/AvisoEstoquePedidos";
@@ -399,6 +399,7 @@ export function AdminPedidosView({
   const atencao = itensDeAtencao(pedidos, disputas, falhas, agora);
 
   const aberto = abertoId ? pedidos.find((p) => p.id === abertoId) : undefined;
+  const [previa, setPrevia] = useState<PedidoAdmin | null>(null);
   const pedidosPorCliente = useMemo(() => {
     const m = new Map<string, number>();
     pedidos.filter((p) => p.status !== "cancelado" && p.cliente_id).forEach((p) => m.set(p.cliente_id!, (m.get(p.cliente_id!) ?? 0) + 1));
@@ -1116,7 +1117,7 @@ export function AdminPedidosView({
                       <X /> {etapaDoPedido(aberto) === "novos" ? "Recusar pedido" : "Cancelar pedido"}
                     </Button>
                   )}
-                  <Button variant="outline" className="h-11" onClick={() => imprimirComanda(aberto, nomeLoja)}>
+                  <Button variant="outline" className="h-11" onClick={() => setPrevia(aberto)}>
                     <Printer /> Imprimir
                   </Button>
                 </div>
@@ -1216,6 +1217,8 @@ export function AdminPedidosView({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <PreviaComandaDialog pedido={previa} nomeLoja={nomeLoja} onFechar={() => setPrevia(null)} />
     </AppShell>
   );
 }

@@ -111,9 +111,12 @@ export function montarComandaHtml(pedido: PedidoAdmin, nomeLoja: string, config:
   .linha { border-top: 1px dashed #000; margin: 8px 0; }
   .secao { font-size: 12px; font-weight: bold; letter-spacing: 0.5px; margin-bottom: 4px; }
   .item { display: flex; justify-content: space-between; gap: 8px; font-weight: bold; }
+  .item > span:first-child { min-width: 0; }
+  .item > span:last-child { white-space: nowrap; flex-shrink: 0; }
   .obs { padding-left: 10px; font-size: 12px; }
   .obs-grande { padding-left: 10px; font-size: 13px; font-weight: bold; }
-  .total { display: flex; justify-content: space-between; font-size: 16px; font-weight: bold; }
+  .total { display: flex; justify-content: space-between; gap: 8px; font-size: 16px; font-weight: bold; }
+  .total > span:last-child { white-space: nowrap; flex-shrink: 0; }
 </style></head>
 <body>
 ${Array.from({ length: config.copias }, () => corpo).join('<div style="break-after:page"></div>')}
