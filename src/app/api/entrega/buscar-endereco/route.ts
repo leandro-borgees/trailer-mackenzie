@@ -111,7 +111,8 @@ export async function GET(request: Request) {
           // Nominatim manda [sul, norte, oeste, leste]; o MapLibre espera [lng,lat] em cada ponta
           // (sudoeste, nordeste) pro fitBounds — por isso [oeste,sul] e [leste,norte], nunca [lat,lng].
           bbox: bbox && bbox.every(Number.isFinite) ? ([[bbox[2], bbox[0]], [bbox[3], bbox[1]]] as [[number, number], [number, number]]) : undefined,
-          limite: tipo === "municipio" ? anelExterno(x.geojson) : undefined,
+          // bairro também ganha contorno (igual município): o editor já pede os dois desde 31/12.
+          limite: tipo === "municipio" || tipo === "bairro" ? anelExterno(x.geojson) : undefined,
         };
       })
       .filter((x) => Number.isFinite(x.lat) && Number.isFinite(x.lng));

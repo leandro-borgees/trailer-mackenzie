@@ -924,6 +924,19 @@ inferior-direito. **NÃO testado com a chave real da MapTiler** (este ambiente d
 tem a env; só a produção, na Vercel, tem — confirmar depois do deploy que a conta MapTiler aceita
 tile vetorial, não só o satélite raster que já estava em uso). `tsc`/`eslint`/`vitest` limpos.
 
+**Limite de bairro ligado de ponta a ponta + botão visível (31/12, mesmo dia):** a rota
+`/api/entrega/buscar-endereco` só calculava o contorno (`limite`) pra `tipo === "municipio"`; o editor já
+aceitava bairro desde a correção anterior, mas a rota nunca mandava o polígono — corrigido (1 linha).
+"Pintar X inteiro" saiu de dentro de "Mais opções" e virou um botão sempre visível ao lado da busca,
+assim que o contorno é desenhado (pedido explícito do retorno: "o botão tem que ser diretamente
+visível"). **Achado testando de verdade:** nem todo bairro tem polígono no OpenStreetMap — alguns só
+existem como um PONTO (ex. "Setor Bueno, Goiânia" é um `node`, sem área), e aí não tem contorno nem
+botão de preencher (sem bug nenhum do nosso lado: testado com "Moema, São Paulo", que é mapeado como
+área de verdade, e o fluxo completo funcionou — contorno pontilhado, "Pintar Moema inteiro" visível,
+864 células preenchidas batendo com o contorno). Quando o bairro é só um ponto, o lojista ainda pode
+pintar à mão com o pincel a partir de onde a busca centralizou o mapa. `tsc`/`eslint`/`vitest` limpos;
+testado via Playwright (screenshot confirmando o preenchimento real).
+
 ## Área de entrega desenhada no mapa (29/12/2026) — publicado e migration aplicada em 29/12 (histórico: o editor de polígono abaixo foi SUBSTITUÍDO em 31/12 pelo pincel 3D acima)
 
 Configurações > Entrega ganhou "Áreas no mapa (opcional)": desenhar o contorno de um bairro/condomínio

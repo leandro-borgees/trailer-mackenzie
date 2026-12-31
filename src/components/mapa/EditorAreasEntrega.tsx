@@ -455,15 +455,6 @@ export function EditorAreasEntrega({
                   </button>
                 ))}
               </div>
-              {limiteMunicipio && (
-                <button
-                  type="button"
-                  onClick={pintarMunicipioInteiro}
-                  className="mb-2 flex min-h-9 w-full items-center gap-1.5 rounded-lg border border-gray-200 px-2 text-left text-xs font-semibold text-gray-700 hover:bg-gray-50"
-                >
-                  <PaintBucket className="size-4 shrink-0" /> Pintar {limiteMunicipio.nome.split(",")[0]} inteiro
-                </button>
-              )}
               <button type="button" onClick={limparTudo} className="min-h-9 w-full rounded-lg text-left text-sm font-semibold text-red-600">
                 Limpar tudo desta área
               </button>
@@ -529,6 +520,16 @@ export function EditorAreasEntrega({
             className="ml-1 flex min-h-9 items-center gap-1 rounded-full border border-dashed border-[#E11D48] bg-white px-2.5 text-xs font-semibold text-[#E11D48]"
           >
             {limiteMunicipio.nome.split(",")[0]} <X className="size-3.5" />
+          </button>
+        )}
+        {limiteMunicipio && zonaAtivaIdx != null && (
+          <button
+            type="button"
+            onClick={pintarMunicipioInteiro}
+            title={`Pintar ${limiteMunicipio.nome.split(",")[0]} inteiro`}
+            className="ml-1 flex min-h-9 items-center gap-1 rounded-full bg-mv-botao px-2.5 text-xs font-semibold text-botao-texto"
+          >
+            <PaintBucket className="size-3.5" /> Pintar {limiteMunicipio.nome.split(",")[0]} inteiro
           </button>
         )}
 
