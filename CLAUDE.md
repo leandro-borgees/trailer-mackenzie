@@ -1524,6 +1524,26 @@ inteira vira manual a partir daí). `produtos.ordem` (nullable) e `loja_config.o
 respeitado no carregamento/salvamento; só faltava o botão no editor). Os botões de mover só aparecem na visão sem filtro/busca em Cardápio (senão a reindexação ignoraria o que está escondido).
 Grupo de complementos: botões no `ComplementosEditor.tsx`, reordenam o rascunho local (persistem no próximo salvar, igual já funcionava pro array de opções). Nada testado logado no navegador.
 
+## Impressão térmica (QZ Tray): conexão mais robusta (31/12/2026) — publicado em 31/12
+
+Revisão geral pedida pelo dono (depois dos acertos na comanda): comparei `qz.ts` com o do DepoX, que é bem
+mais maduro nesse ponto, e portei 3 consertos reais:
+1. **Tentava só 1 vez e desistia na hora** (`retries: 1`): clique manual em "Imprimir" cai pro navegador se o
+   QZ Tray só estiver um pouco lento pra responder (comum logo depois de abrir o programa). Agora um clique
+   manual tenta por ~20 s antes de desistir (igual o DepoX); só a impressão AUTOMÁTICA (`AutoImpressao.tsx`,
+   ninguém olhando) continua rápida (`{ rapido: true }`, 1 tentativa), pra nunca travar a tela por pedido.
+2. **Socket meio-aberto depois de uma falha:** uma tentativa de conexão que falhasse deixava o WebSocket da
+   biblioteca num estado que fazia o PRÓXIMO clique falhar igual, só resolvendo com F5. Agora desconecta antes
+   de tentar de novo.
+3. **Sem mensagem própria pro bloqueio do navegador:** Chrome/Edge recentes bloqueiam um site falar com
+   programa local (o QZ Tray) sem permissão explícita, e falhava na hora parecendo "QZ não instalado". Agora
+   detecta esse caso (`permissaoRedeLocal`) e explica como liberar (cadeado > Configurações do site > Rede
+   local > Permitir).
+`imprimirQz`/`imprimirComanda` ganharam o parâmetro opcional `{ rapido }` (retrocompatível, default = tentativa
+completa). Testado: `tsc`/`eslint`/`vitest` (736 testes) limpos, tela de Impressão conferida na demonstração.
+NÃO testado contra o QZ Tray de verdade (não tem como instalar um programa de Windows neste ambiente de
+desenvolvimento) — o dono confirma clicando em "Buscar"/"Testar" normalmente.
+
 ## Comanda: impressão desbotada na térmica (31/12/2026) — publicado em 31/12
 
 Foto mandada pelo dono de um pedido impresso de verdade: o texto saiu todo clarinho/desbotado (impressora

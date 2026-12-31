@@ -65,14 +65,14 @@ function linhasParaHtml(linhas: LinhaComanda[]): string {
  * iframe invisível + janela de impressão do navegador — pra imprimir direto
  * assim, sem essa janela, abra o Chrome do aparelho com --kiosk-printing e
  * deixe a Epson como impressora padrão. */
-export async function imprimirComanda(pedido: PedidoAdmin, nomeLoja: string, configManual?: ConfigImpressao): Promise<void> {
+export async function imprimirComanda(pedido: PedidoAdmin, nomeLoja: string, configManual?: ConfigImpressao, opcoes: { rapido?: boolean } = {}): Promise<void> {
   const config = configManual ?? lerConfigImpressaoAtual();
   const slug = slugAtual();
   const impressoraQz = slug ? lerImpressoraQz(slug) : "";
 
   if (impressoraQz) {
     try {
-      await imprimirQz(impressoraQz, montarComandaEscPos(pedido, nomeLoja, config));
+      await imprimirQz(impressoraQz, montarComandaEscPos(pedido, nomeLoja, config), opcoes);
       return;
     } catch (e) {
       console.error("Impressão via QZ Tray falhou, caindo pro modo navegador:", e);

@@ -38,7 +38,9 @@ export function AutoImpressao({ lojaId, lojaSlug, nomeLoja }: { lojaId: string; 
       localStorage.setItem(chaveImpressos, JSON.stringify(r.vistos));
       for (const id of r.imprimir) {
         const pedido = pedidos.find((p) => p.id === id);
-        if (pedido) await imprimirComanda(pedido, nomeLoja);
+        // rápido: impressão automática não pode travar ~20 s por pedido esperando o QZ
+        // responder (sem ninguém olhando pra perceber e cair pra reserva na hora).
+        if (pedido) await imprimirComanda(pedido, nomeLoja, undefined, { rapido: true });
       }
     }
 
