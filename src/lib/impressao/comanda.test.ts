@@ -79,7 +79,7 @@ describe("montarComandaHtml: entrega própria", () => {
   const html = montarComandaHtml(entrega, "Trailer do Erivan");
 
   it("imprime o endereço, a distância, a referência e a taxa", () => {
-    expect(html).toContain("ENTREGA · 3,1 km");
+    expect(html).toContain("ENTREGA - 3,1 km");
     expect(html).toContain("Avenida T 4, 100");
     expect(html).toContain("CEP 74230-030");
     expect(html).toContain("Ref: portão azul");
@@ -100,16 +100,16 @@ describe("montarComandaHtml: entrega própria", () => {
 describe("complemento destacado na comanda (relatório TeiFood x BigDim, item 12)", () => {
   const comOpcao: PedidoAdmin = { ...pedido, itens: [{ ...pedido.itens[0], opcoes: [{ nome: "Bacon extra", quantidade: 2, preco: 4 }] }] };
 
-  it("sai em negrito e maior por padrão", () => {
+  it("sai em negrito por padrão", () => {
     const html = montarComandaHtml(comOpcao, "Loja");
-    expect(html).toContain('<div class="obs-grande">+ 2x Bacon extra</div>');
+    expect(html).toContain('style="text-align:left;font-weight:700">  + 2x Bacon extra</div>');
     const termica = new TextDecoder("latin1").decode(montarComandaEscPos(comOpcao, "Loja"));
     expect(termica).toContain("Bacon extra");
   });
 
-  it("desligado, volta ao texto miúdo de antes", () => {
+  it("desligado, volta ao texto normal de antes", () => {
     const html = montarComandaHtml(comOpcao, "Loja", { ...CONFIG_PADRAO, complementosDestacados: false });
-    expect(html).toContain('<div class="obs">+ 2x Bacon extra</div>');
+    expect(html).toContain('style="text-align:left">  + 2x Bacon extra</div>');
   });
 });
 

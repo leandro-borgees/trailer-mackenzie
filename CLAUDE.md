@@ -1524,6 +1524,24 @@ inteira vira manual a partir daí). `produtos.ordem` (nullable) e `loja_config.o
 respeitado no carregamento/salvamento; só faltava o botão no editor). Os botões de mover só aparecem na visão sem filtro/busca em Cardápio (senão a reindexação ignoraria o que está escondido).
 Grupo de complementos: botões no `ComplementosEditor.tsx`, reordenam o rascunho local (persistem no próximo salvar, igual já funcionava pro array de opções). Nada testado logado no navegador.
 
+## Comanda: motor único de linhas, igual à térmica/iFood (31/12/2026) — publicado em 31/12
+
+Pedido do dono (foto comparando "a nossa" x uma notinha real do iFood): a prévia em HTML e o papel ESC/POS
+eram DOIS códigos escritos à mão (`comanda.ts` em caixas flexíveis com fonte comum, `escpos.ts` em colunas
+fixas) — podiam ficar diferentes, e a prévia nem usava a mesma contagem de colunas da térmica. Resultado real
+visto no teste: o nome do produto quebrava numa largura diferente da térmica e SEM RECUO ("(Grande)" caía
+sozinho na coluna 0, parecendo um item novo). Resolvido olhando como o DepoX (projeto irmão) faz: um motor só
+(`construir-comanda.ts`, `construirLinhasComanda`) monta uma lista de linhas (texto + alinhamento/negrito/
+tamanho, tipo `LinhaComanda` em `linha-comanda.ts`) a partir do pedido, em COLUNAS FIXAS (48 pro papel de 80mm,
+32 pro de 58mm, `colunasPorLargura`); `escpos.ts` manda essas linhas pra térmica, `comanda.ts` desenha as
+MESMAS linhas em HTML com fonte monoespaçada calculada pra caber exatamente as colunas do papel (igual ao
+`navegador.ts` do DepoX) — preview e papel agora são garantidamente iguais. Quebra de nome de produto ganhou
+recuo de 2 espaços na continuação (como as opções "+" e "OBS:" já tinham), pra nunca mais parecer um item
+solto. Testado via Playwright contra `node scripts/demo.mjs`: exemplo "Entrega" (nome que quebra + endereço +
+taxa) e "iFood" batem com a notinha real mandada pelo dono (mesmos rótulos "ITENS DO PEDIDO (n)"/"Valor dos
+itens", alinhamento de preço à direita, sem linha solta). `tsc`/`eslint`/`vitest` (735 testes) limpos. NÃO
+testado numa impressora física (só a prévia em HTML e os bytes ESC/POS gerados).
+
 ## Comanda: prévia antes de imprimir e rótulos unificados (31/12/2026) — publicado em 31/12
 
 Lote 4 de um pedido maior de correção/melhoria em 4 lotes (mapa, operador e Modo Balcão já feitos antes). "Imprimir

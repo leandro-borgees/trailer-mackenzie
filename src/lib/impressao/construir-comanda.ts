@@ -1,0 +1,141 @@
+// Fonte única da comanda: monta a lista de linhas (texto + alinhamento/negrito/
+// tamanho) a partir do pedido. `escpos.ts` manda essas linhas pra impressora
+// térmica; `comanda.ts` desenha as MESMAS linhas em HTML monoespaçado pra
+// prévia/impressão pelo navegador. Antes eram dois códigos escritos à mão,
+// que podiam ficar diferentes um do outro (e o HTML nem usava coluna fixa,
+// por isso o nome de um item podia quebrar numa largura diferente da
+// térmica, sem recuo, parecendo um item novo solto).
+import { ROTULO_NA_ENTREGA, textoCobrar } from "@/lib/pagamento/na-entrega";
+import { formatDataHora, formatHora, formatMoney, formatNomeItemPedido } from "@/lib/format";
+import type { ConfigImpressao } from "@/lib/impressao/config";
+import { codigoPedido } from "@/lib/pedidos/codigo";
+import type { PedidoAdmin } from "@/lib/types";
+import { ehEntregaPropria, formatarEndereco } from "@/lib/entrega/pedido";
+import { textoCupom } from "@/lib/integracoes/cupom";
+import type { LinhaComanda } from "@/lib/impressao/linha-comanda";
+
+const metodoLabel: Record<string, string> = { ...ROTULO_NA_ENTREGA, pix: "Pix", debito: "Débito", credito: "Crédito", dinheiro: "Dinheiro", fiado: "Fiado", misto: "Dividido" };
+
+// papel de 80mm cabe ~48 colunas na fonte A da Epson; 58mm cabe ~32.
+export const colunasPorLargura = (largura: ConfigImpressao["largura"]): number => (largura === 58 ? 32 : 48);
+
+// tira caracteres de controle: nome/observação vêm do cliente e não podem
+// injetar comando na impressora nem quebrar o HTML.
+const limpo = (t: string) => t.replace(/[\u0000-\u001f\u007f]/g, " ").trim();
+
+function quebrar(texto: string, largura: number): string[] {
+  const palavras = limpo(texto).split(/\s+/).filter(Boolean);
+  const linhas: string[] = [];
+  let atual = "";
+  for (const p of palavras) {
+    if (p.length > largura) {
+      if (atual) linhas.push(atual);
+      atual = "";
+      for (let i = 0; i < p.length; i += largura) linhas.push(p.slice(i, i + largura));
+      continue;
+    }
+    if (!atual) atual = p;
+    else if (atual.length + 1 + p.length <= largura) atual += ` ${p}`;
+    else {
+      linhas.push(atual);
+      atual = p;
+    }
+  }
+  if (atual) linhas.push(atual);
+  return linhas;
+}
+
+const doisLados = (esq: string, dir: string, colunas: number) => {
+  const espaco = Math.max(1, colunas - esq.length - dir.length);
+  return `${esq}${" ".repeat(espaco)}${dir}`;
+};
+
+export function construirLinhasComanda(pedido: PedidoAdmin, nomeLoja: string, config: ConfigImpressao, colunas: number): LinhaComanda[] {
+  const linhas: LinhaComanda[] = [];
+  const add = (texto: string, opts: Omit<LinhaComanda, "texto"> = {}) => linhas.push({ texto, ...opts });
+  const traco = "-".repeat(colunas);
+  const codigo = codigoPedido(pedido);
+  const externo = pedido.origem === "ifood" || pedido.origem === "99food";
+  const canal = pedido.origem === "99food" ? "99Food" : "iFood";
+  const dados = pedido.origem_dados;
+  const pagamento = externo
+    ? (dados?.pagamento ?? canal)
+    : pedido.pagamento_metodo
+      ? (metodoLabel[pedido.pagamento_metodo] ?? pedido.pagamento_metodo)
+      : pedido.pagamento_gateway;
+
+  add(limpo(nomeLoja).toUpperCase(), { alinhamento: "center", negrito: true });
+  add(codigo, { alinhamento: "center", negrito: true, tamanho: 2 });
+  add(formatDataHora(pedido.criado_em), { alinhamento: "center" });
+  add(traco);
+  for (const l of quebrar(`Cliente: ${pedido.cliente_nome}`, colunas)) add(l);
+  if (config.mostrarTelefone && pedido.cliente_celular) add(`Tel: ${pedido.cliente_celular}`);
+  if (pedido.canal === "whatsapp") add("PEDIDO PELO WHATSAPP", { negrito: true });
+  if (dados?.agendado_para) add(`AGENDADO PARA ${formatDataHora(dados.agendado_para)}`, { negrito: true });
+  if (externo) {
+    if (pedido.sem_cobertura) for (const l of quebrar(`SEM COBERTURA: ${pedido.sem_cobertura.join(", ")}`, colunas)) add(l, { negrito: true });
+    if (pedido.estoque_pendente) for (const l of quebrar(`ESTOQUE PENDENTE: ${pedido.estoque_pendente.join(", ")}`, colunas)) add(l, { negrito: true });
+    if (pedido.origem_nome) for (const l of quebrar(`Conta: ${pedido.origem_nome} (${canal})`, colunas)) add(l, { negrito: true });
+    add(dados?.tipo === "entrega" ? `ENTREGA (${canal})` : `RETIRADA (${canal})`, { negrito: true });
+    if (dados?.tipo === "entrega" && dados.endereco) for (const l of quebrar(`End: ${dados.endereco}`, colunas)) add(l);
+  }
+  const propria = ehEntregaPropria(pedido) ? pedido.endereco_entrega : null;
+  if (propria) {
+    const km = pedido.distancia_km != null ? ` - ${Number(pedido.distancia_km).toFixed(1).replace(".", ",")} km` : "";
+    add(`ENTREGA${km}`, { negrito: true });
+    for (const l of quebrar(`End: ${formatarEndereco(propria)}`, colunas)) add(l);
+    if (propria.referencia) for (const l of quebrar(`Ref: ${propria.referencia}`, colunas)) add(l);
+  }
+  if (config.mostrarPrevisao && pedido.pronto_estimado_em) add(`Pronto às ${formatHora(pedido.pronto_estimado_em)}`);
+  add(traco);
+
+  const qtdItens = pedido.itens.reduce((s, i) => s + i.quantidade, 0);
+  const valorItens = pedido.itens.reduce((s, i) => s + i.preco_no_momento * i.quantidade, 0);
+  add(`ITENS DO PEDIDO (${qtdItens})`, { negrito: true });
+  for (const item of pedido.itens) {
+    const nome = formatNomeItemPedido(item.nome_produto_no_momento, item.tamanho_nome);
+    const linhasNome = quebrar(`${item.quantidade}x ${nome}`, colunas);
+    linhasNome.forEach((l, i) => {
+      // Recuo nas linhas de continuação (quando o nome não cabe numa linha só):
+      // sem isso a continuação ficava solta na coluna 0, parecendo um item novo.
+      const texto = i === 0 ? l : `  ${l}`;
+      if (i < linhasNome.length - 1) add(texto);
+      else add(doisLados(texto, formatMoney(item.preco_no_momento * item.quantidade), colunas), { negrito: true });
+    });
+    for (const o of item.opcoes ?? []) {
+      const destacado = config.complementosDestacados;
+      for (const l of quebrar(`+ ${o.quantidade > 1 ? `${o.quantidade}x ` : ""}${o.nome}`, colunas - 2)) add(`  ${l}`, destacado ? { negrito: true } : {});
+    }
+    if (item.observacoes) for (const l of quebrar(`OBS: ${item.observacoes}`, colunas - 2)) add(`  ${l}`);
+  }
+  add(traco);
+  add(doisLados("Valor dos itens", formatMoney(valorItens), colunas));
+  if (propria && (pedido.taxa_entrega ?? 0) > 0) add(doisLados("Taxa de entrega", formatMoney(pedido.taxa_entrega ?? 0), colunas));
+  if (Number(dados?.desconto?.valor ?? 0) > 0) add(doisLados("Desconto", `-${formatMoney(Number(dados!.desconto!.valor))}`, colunas));
+  if (Number(pedido.cupom_desconto ?? 0) > 0) add(doisLados("Cupom", `-${formatMoney(Number(pedido.cupom_desconto))}`, colunas));
+  if (externo && dados?.observacoes) for (const l of quebrar(`OBS: ${dados.observacoes}`, colunas)) add(l);
+  if (pedido.observacao) for (const l of quebrar(`OBS DO PEDIDO: ${pedido.observacao}`, colunas)) add(l, { negrito: true });
+  if (externo && dados?.codigo_coleta) add(`Cod. coleta: ${limpo(dados.codigo_coleta)}`, { negrito: true });
+  if (externo && pedido.origem === "99food" && dados) {
+    if (dados.pedido_externo) add(`ID 99Food: ${limpo(dados.pedido_externo)}`);
+    if (dados.localizador) add(`Localizador: ${limpo(dados.localizador)}`, { negrito: true });
+    if (dados.codigo_retirada) add(`Cod. de retirada: ${limpo(dados.codigo_retirada)}`, { negrito: true });
+    if (dados.talheres != null) add(dados.talheres ? "Enviar talheres" : "Sem talheres");
+    if ((dados.taxa_entrega ?? 0) > 0) add(doisLados("Taxa de entrega", formatMoney(dados.taxa_entrega ?? 0), colunas));
+    if ((dados.taxa_servico ?? 0) > 0) add(doisLados("Taxa de serviço", formatMoney(dados.taxa_servico ?? 0), colunas));
+    if ((dados.taxa_pedido_minimo ?? 0) > 0) add(doisLados("Taxa pedido mínimo", formatMoney(dados.taxa_pedido_minimo ?? 0), colunas));
+    if ((dados.gorjeta ?? 0) > 0) add(doisLados("Gorjeta", formatMoney(dados.gorjeta ?? 0), colunas));
+  }
+  if (externo && dados?.documento) add(`CPF/CNPJ: ${limpo(dados.documento)}`);
+  if (externo && dados?.cupom) for (const l of quebrar(textoCupom(dados.cupom), colunas)) add(l);
+  add(traco);
+  add(doisLados("TOTAL", formatMoney(pedido.valor_total), colunas), { negrito: true });
+  if (pedido.recebimento_pendente) {
+    for (const l of quebrar(limpo(textoCobrar(pedido.valor_total, pedido.pagamento_metodo, pedido.troco_para, formatMoney)), colunas)) add(l, { negrito: true });
+  } else {
+    add(externo ? String(pagamento) : dados?.a_receber ? `RECEBER NA ENTREGA - ${pagamento}` : `Pago via ${pagamento}`);
+  }
+  if (dados?.a_receber && Number(dados.troco ?? 0) > 0) add(`Levar troco: ${formatMoney(Number(dados.troco))}`);
+
+  return linhas;
+}
