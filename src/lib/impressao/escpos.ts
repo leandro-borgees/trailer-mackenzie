@@ -10,8 +10,18 @@ import type { LinhaComanda } from "@/lib/impressao/linha-comanda";
 
 export { colunasPorLargura, colunasAutomaticas, colunasEfetivas };
 
+// A biblioteca só aceita um desses 5 valores pra "columns" (larguras de papel reais que ela conhece
+// pra montar comandos internos de alinhamento/corte) — qualquer outro número lança erro na hora de
+// criar o encoder. `colunas` do lojista (automática ou ajustada na mão, ex. 38) segue sendo usada de
+// verdade pra quebrar o texto em linhas (`construirLinhasComanda`) e pro tamanho de letra da prévia em
+// HTML; aqui só escolhemos, pro encoder em si, o valor suportado mais perto dela.
+const COLUNAS_SUPORTADAS_ESCPOS = [32, 35, 42, 44, 48] as const;
+function colunaSuportadaMaisPerto(colunas: number): number {
+  return COLUNAS_SUPORTADAS_ESCPOS.reduce((melhor, v) => (Math.abs(v - colunas) < Math.abs(melhor - colunas) ? v : melhor));
+}
+
 function criarEncoder(colunas: number) {
-  return new ReceiptPrinterEncoder({ language: "esc-pos", columns: colunas, codepageMapping: "epson" });
+  return new ReceiptPrinterEncoder({ language: "esc-pos", columns: colunaSuportadaMaisPerto(colunas), codepageMapping: "epson" });
 }
 
 function escreverLinhas(e: ReturnType<typeof criarEncoder>, linhas: LinhaComanda[], grande: boolean) {

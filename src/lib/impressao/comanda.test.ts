@@ -122,8 +122,9 @@ it("iFood com taxa de entrega e de serviço: as duas saem na comanda (antes só 
     origem_codigo: "5858",
     origem_dados: { tipo: "entrega", endereco: "R. Exemplo, 1", pagamento: "Pago no iFood", taxa_entrega: 3.99, taxa_servico: 0.99 },
   };
-  const html = montarComandaHtml(ifood, "Loja");
-  const termica = new TextDecoder("latin1").decode(montarComandaEscPos(ifood, "Loja"));
+  const config = { ...CONFIG_PADRAO, colunas: null };
+  const html = montarComandaHtml(ifood, "Loja", config);
+  const termica = new TextDecoder("latin1").decode(montarComandaEscPos(ifood, "Loja", config));
   for (const texto of [html, termica]) {
     expect(texto).toContain("Taxa de entrega");
     expect(texto).toContain("R$ 3,99");
@@ -134,8 +135,9 @@ it("iFood com taxa de entrega e de serviço: as duas saem na comanda (antes só 
 
 it("pedido a receber não sai como pago, nem na janela nem na térmica", () => {
   const aPagar = { ...pedido, recebimento_pendente: true, pagamento_gateway: "na_entrega", pagamento_metodo: "dinheiro" as const, troco_para: 50 };
-  const html = montarComandaHtml(aPagar, "Loja");
-  const termica = new TextDecoder("latin1").decode(montarComandaEscPos(aPagar, "Loja"));
+  const config = { ...CONFIG_PADRAO, colunas: null };
+  const html = montarComandaHtml(aPagar, "Loja", config);
+  const termica = new TextDecoder("latin1").decode(montarComandaEscPos(aPagar, "Loja", config));
   for (const texto of [html, termica]) {
     expect(texto).toContain("COBRAR");
     expect(texto).toContain("troco para");

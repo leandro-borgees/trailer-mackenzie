@@ -24,7 +24,7 @@ export const CONFIG_PADRAO: ConfigImpressao = {
   mostrarTelefone: false,
   complementosDestacados: true,
   tamanhoFonte: "normal",
-  colunas: null,
+  colunas: 38,
 };
 
 const chaveConfig = (slug: string) => `trailler:impressao:${slug}`;
@@ -35,6 +35,12 @@ const chaveImpressoraQz = (slug: string) => `trailler:impressora-qz:${slug}`;
 // dessa mudança, ignora o valor salvo e desliga uma vez só; depois disso o lojista liga de novo à
 // vontade (a marca abaixo evita desligar de novo a cada leitura).
 const chaveMigracaoPrevisaoOff = (slug: string) => `trailler:impressao:migrou-previsao-off:${slug}`;
+// Migração única (31/12/2026): "Colunas" passou a vir sempre em 38 por padrão (antes era automático
+// pela largura, 48 no papel de 80mm) — pedido do dono pra letra sair maior sem precisar mexer em
+// "Tamanho da fonte". Mesma marca do item acima, mas própria (não reaproveita a mesma chave): só
+// força uma vez, mesmo em aparelho que já tinha ajustado "Colunas" na mão antes; depois disso o
+// lojista muda à vontade.
+const chaveMigracaoColunas38 = (slug: string) => `trailler:impressao:migrou-colunas-38:${slug}`;
 
 export function lerConfigImpressao(slug: string): ConfigImpressao {
   try {
@@ -50,6 +56,17 @@ export function lerConfigImpressao(slug: string): ConfigImpressao {
     } catch {
       // sem localStorage: segue com o valor computado acima, sem marcar a migração.
     }
+    let colunas =
+      typeof c.colunas === "number" && Number.isInteger(c.colunas) && c.colunas >= 20 && c.colunas <= 64 ? c.colunas : null;
+    try {
+      const chaveMig = chaveMigracaoColunas38(slug);
+      if (!localStorage.getItem(chaveMig)) {
+        colunas = 38;
+        localStorage.setItem(chaveMig, "1");
+      }
+    } catch {
+      // sem localStorage: segue com o valor computado acima, sem marcar a migração.
+    }
     return {
       largura: c.largura === 58 ? 58 : 80,
       copias: c.copias === 2 || c.copias === 3 ? c.copias : 1,
@@ -57,7 +74,7 @@ export function lerConfigImpressao(slug: string): ConfigImpressao {
       mostrarTelefone: c.mostrarTelefone ?? CONFIG_PADRAO.mostrarTelefone,
       complementosDestacados: c.complementosDestacados ?? CONFIG_PADRAO.complementosDestacados,
       tamanhoFonte: c.tamanhoFonte === "grande" ? "grande" : "normal",
-      colunas: typeof c.colunas === "number" && Number.isInteger(c.colunas) && c.colunas >= 20 && c.colunas <= 64 ? c.colunas : null,
+      colunas,
     };
   } catch {
     return CONFIG_PADRAO;
