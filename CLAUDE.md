@@ -691,10 +691,19 @@ em lat/lng — ok em escala de cidade), `src/components/mapa/MapaZonas.tsx` (edi
   `entrega_regra_mudou`; endereço fora de todas as zonas cai certo na faixa por distância de sempre
   (`de_km`/`ate_km` gravados, `zona_nome` nulo). O mapa também foi verificado mostrando ruas/bairros reais
   (Leaflet/OSM, mesmos tiles já usados no rastreio) com uma zona desenhada por cima, igual ao editor do
-  iFood. NÃO testado: desenhar de verdade no navegador pelo lojista (só visto renderizando), geocodificar
-  um endereço real de cliente dentro de uma zona desenhada. Fora do escopo desta entrega: editar o
-  formato dos vértices arrastando (hoje só clique pra adicionar e "Desfazer último ponto"; sem arrastar
-  ponto existente nem apagar um ponto do meio).
+  iFood.
+- **Ajustes de 30/12 (pedido do dono, pra ficar igual ao iFood):** ponto do contorno agora é arrastável
+  (ajusta o traçado sem refazer do zero) e clicável (apaga, até do meio); busca de endereço no mapa
+  (`/api/entrega/buscar-endereco`, proxy pro Nominatim) pra centralizar antes de desenhar. **Bug real achado
+  e corrigido testando com Playwright:** o arraste só movia o ponto 1 pixel e parava — o estado (React)
+  mudava a cada tick do arraste, o que recriava os marcadores do Leaflet no meio do gesto; agora só atualiza
+  o estado ao soltar o ponto (`dragend`), e o polígono/linha seguem o dedo ao vivo sem mexer no React.
+  Verificado no navegador local (Playwright: desenhar, arrastar ponto de verdade — posição conferida em
+  pixel — e apagar). A busca de endereço funciona (confirmado por fora, consulta direta ao Nominatim);
+  **não deu pra testar end-to-end neste ambiente de teste** porque o `fetch` do Node aqui não passa pelo
+  proxy de rede do sandbox (diferente do navegador/curl) — isso é só uma limitação deste ambiente de
+  desenvolvimento, não afeta a Vercel em produção (acesso direto à internet, sem proxy).
+  Ainda fora do escopo: arrastar fora de um ponto existente pra inserir um novo no meio do traçado.
 
 ## Central de entregas e rastreio (23/12/2026) — publicado em 23/12
 Gestão > Entregas, rastreio público `/acompanhar/<token>` e painel `/entregar/<token>`. Detalhes, env `ORS_API_KEY` e migration (aplicada) em `docs/entregas-rastreio.md`.
