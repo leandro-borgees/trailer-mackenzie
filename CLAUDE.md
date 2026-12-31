@@ -1542,6 +1542,43 @@ atualizam sozinhas), com uma linha de descrição abaixo do título explicando q
 aparelho. Rota (`/gestao/impressao`) e tudo o mais continuam iguais. Testado: `tsc`/`eslint`/`vitest` (736
 testes) limpos, conferido na demonstração.
 
+## Menu "Ajustes rápidos" na fila de Pedidos (31/12/2026) — publicado em 31/12
+
+Botão "Ajustes rápidos" em Gestão > Pedidos (ao lado de "Modo balcão"): menu com atalhos pro dia a dia
+sem sair da fila — Impressão, Cardápio (pausar/reativar), Frete e margem, Acréscimo de tempo e
+Horário/abertura da loja (lista em `AJUSTES_RAPIDOS`, `AdminPedidosView.tsx`). Cada item abre um modal
+grande (`Dialog`) com um `<iframe>` da tela real de Gestão — **só o conteúdo**, sem duplicar o
+cabeçalho/menu lateral: o `AppShell` ganhou um modo embutido (`?embutido=1` na URL), que some com
+header/sidebar/barra inferior e mostra só o `<main>`; sem o parâmetro, a navegação normal não muda em
+nada. Testado via Playwright contra `node scripts/demo.mjs`. Não testado no celular nem logado com
+dado real.
+
+## Impressão: tamanho da fonte, colunas e prévia desligada por padrão (31/12/2026) — publicado em 31/12
+
+Pedido do dono depois de comparar com a tela "Configurar Impressão" de um sistema de referência (foto
+com campos de fonte/margens/colunas/setores). Criados na tela de Impressão: **"Tamanho da fonte"**
+(Normal/Grande — no Grande, ESC/POS desenha cada caractere com o dobro da largura/altura,
+`e.size()` em `escpos.ts`) e **"Colunas"** (ajuste manual de quantos caracteres cabem numa linha;
+vazio = automático). `colunasAutomaticas` (`construir-comanda.ts`) já baixa a automática pela metade
+quando a fonte é Grande, senão o texto passaria da borda do papel — por isso a prévia em HTML
+(`comanda.ts`) NÃO precisa de nenhum multiplicador extra pro "Grande": o tamanho da fonte na tela já
+vem só da conta `largura ÷ colunas`, e colunas (automática ou manual) já reflete o modo escolhido.
+**Bug real achado testando antes de publicar:** a 1ª versão aplicava um `*2` extra na prévia HTML só
+por causa do "Grande", em cima da fonte que o `colunas` reduzido já tinha dobrado sozinho — dobrava
+duas vezes e cortava o texto na tela mesmo com as colunas já ajustadas. Corrigido removendo o `*2`
+(ver acima: só o `colunas` decide o tamanho da fonte na prévia).
+Setores de impressão (Delivery/Local/Mesas/Notas Fiscais/Garçom) do sistema de referência NÃO foram
+criados — o Trailler não tem mesas/garçom (decisão antiga) nem fluxo de impressão separado por tipo de
+pedido; e o campo "Rodapé" também ficou de fora (foi removido a pedido do dono antes, ver "App no
+celular" mais abaixo — confirmar com ele antes de recriar).
+**"Mostrar previsão de retirada" passou a vir DESLIGADA por padrão**, inclusive nos aparelhos que já
+tinham essa opção ligada de antes: migração única em `lerConfigImpressao` (`config.ts`) que ignora o
+valor salvo e desliga uma vez só (marca `trailler:impressao:migrou-previsao-off:<slug>` no
+localStorage pra não desligar de novo a cada leitura); o lojista pode ligar de novo à vontade depois.
+Testado: `tsc`/`eslint`/`vitest` (736 testes) limpos; Playwright confirmou o padrão desligado e a
+prévia do "Grande" cabendo certinho no papel sem cortar. NÃO testado numa impressora física nem
+logado com dado real.
+
 ## Impressão: tirada a reserva pelo navegador, só QZ Tray (31/12/2026) — publicado em 31/12
 
 Pedido do dono depois do teste real na impressora Epson: a impressão caiu pro modo de reserva (janela de
