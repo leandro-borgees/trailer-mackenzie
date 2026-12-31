@@ -685,8 +685,14 @@ em lat/lng — ok em escala de cidade), `src/components/mapa/MapaZonas.tsx` (edi
   não precisou mudar, porque sem faixa salva ele reagrupa pela distância do pedido, igual já fazia com
   faixa antiga removida.
 - Teste: `src/lib/entrega/zonas.test.ts` (18 casos). Verificado: `tsc`/`eslint` limpos, `vitest run`
-  113/113 arquivos. NÃO testado: desenhar de verdade no navegador, geocodificar um endereço real dentro
-  de uma zona desenhada, nem um pedido real passando pela zona. Fora do escopo desta entrega: editar o
+  113/113 arquivos. **Testado de verdade na `loja-teste` (30/12, transação revertida, nada gravado):**
+  `_entrega_zona`/`_ponto_em_poligono` com as coordenadas reais da loja; `criar_pedido_entrega` dentro
+  da zona cria o pedido e grava `zona_nome` (com `de_km`/`ate_km` nulos); taxa errada dentro da zona dá
+  `entrega_regra_mudou`; endereço fora de todas as zonas cai certo na faixa por distância de sempre
+  (`de_km`/`ate_km` gravados, `zona_nome` nulo). O mapa também foi verificado mostrando ruas/bairros reais
+  (Leaflet/OSM, mesmos tiles já usados no rastreio) com uma zona desenhada por cima, igual ao editor do
+  iFood. NÃO testado: desenhar de verdade no navegador pelo lojista (só visto renderizando), geocodificar
+  um endereço real de cliente dentro de uma zona desenhada. Fora do escopo desta entrega: editar o
   formato dos vértices arrastando (hoje só clique pra adicionar e "Desfazer último ponto"; sem arrastar
   ponto existente nem apagar um ponto do meio).
 
