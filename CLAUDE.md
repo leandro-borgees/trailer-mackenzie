@@ -1278,6 +1278,14 @@ relógio e contadores grandes), pensado pro dono deixar isso ligado numa TV/tabl
 continua aberto noutra aba/aparelho. `AdminNavItem.externo` (novo campo em `nav.ts`) marca o item pra abrir em aba nova
 tanto na barra lateral quanto no "Mais" do celular. Nome ainda não validado com o dono (pode trocar depois). Sem
 migration, sem tela nova de verdade (reaproveita o Modo Balcão existente). Não testado no navegador.
+**Modo Balcão: Concluídos de volta (31/12/2026):** o Modo Balcão (`?modo=balcao`, `AdminPedidosView.tsx`) tirava a
+coluna Concluídos e a de Novos ficava sempre vazia (pedido pago já entra direto em Em preparo). Trocado: agora tira
+"Novos" (que não serve pra TV, fica vazia o dia inteiro) e mantém "Concluídos" — 4 colunas iguais, sem rolagem
+horizontal, confirmando visualmente que o pedido saiu da fila. Estado vazio de coluna ganhou um tamanho maior
+(`grande`: texto grande, mais respiro) pra ficar legível de longe também quando a coluna está sem pedido. Barra de
+cima já era compacta (um relógio de tamanho normal + contadores grandes, sem "relógio gigante marrom"). Testado via
+Playwright contra `node scripts/demo.mjs`: TV (1920×1080) e celular (390px), pedidos de exemplo em toda coluna
+(inclusive Concluídos). Não testado numa TV/tablet físico de cozinha.
 
 ## Reordenar categoria, produto e grupo de complementos (29/12/2026) — publicado e migration aplicada em 29/12
 Relatório TeiFood x BigDim (29/12/2026, item 4): botões "mover pra cima/baixo" (sem drag-and-drop, funciona igual no celular) em vez de arrastar.

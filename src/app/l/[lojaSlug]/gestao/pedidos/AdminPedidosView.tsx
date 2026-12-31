@@ -267,8 +267,10 @@ export function AdminPedidosView({
   const [abaTocada, setAbaMobile] = useState<Coluna | null>(atalho === "coleta" || atalho === "expedicao" ? "pronto" : null);
   const abaEscolhida: Coluna = abaTocada ?? (pedidos.some((p) => etapaDoPedido(p) === "novos") ? "novos" : "preparo");
   const colunasVisiveis = COLUNAS.filter((c) => !expedicao || c.id === "pronto" || c.id === "entrega");
-  // o Modo Balcão é só a fila ativa
-  const colunasDoBalcao = colunasVisiveis.filter((c) => c.id !== "concluidos");
+  // Modo Balcão (TV da cozinha): mantém Concluídos (confirma visualmente que o pedido saiu da fila) e
+  // tira "Novos" (pedido pago já entra direto em Em preparo, então essa coluna fica vazia o dia
+  // inteiro — não vale a tela de uma TV).
+  const colunasDoBalcao = colunasVisiveis.filter((c) => c.id !== "novos");
   // no celular a busca e os filtros ficam recolhidos, a não ser que algum esteja em uso
   const [filtrosAbertos, setFiltrosAbertos] = useState(false);
   const gestao = useGestao();
@@ -766,7 +768,12 @@ export function AdminPedidosView({
                 </header>
                 <div className={cn("grid auto-rows-max content-start gap-2.5 md:max-lg:grid-cols-2", !grande && "lg:max-h-[calc(100dvh-20rem)] lg:overflow-y-auto lg:[scrollbar-width:thin]")}>
                   {lista.length === 0 ? (
-                    <p className="col-span-full rounded-[10px] border border-dashed border-campo/40 px-3 py-6 text-center text-xs text-admin-muted-foreground">
+                    <p
+                      className={cn(
+                        "col-span-full rounded-[10px] border border-dashed border-campo/40 text-center text-admin-muted-foreground",
+                        grande ? "px-4 py-16 text-lg font-semibold" : "px-3 py-6 text-xs",
+                      )}
+                    >
                       {busca.trim() || origemFiltro !== "todas" || contaFiltro ? "Nenhum pedido com esse filtro." : col.vazio}
                     </p>
                   ) : (
