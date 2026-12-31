@@ -7,7 +7,7 @@ export interface MembroEquipe {
   nome: string;
   sobrenome: string;
   email: string;
-  papel: "dono" | "gerente" | "atendente";
+  papel: "dono" | "gerente" | "atendente" | "operador";
   eh_voce: boolean;
 }
 
@@ -18,7 +18,7 @@ export async function listarEquipeSupabase(lojaId: string): Promise<MembroEquipe
   return (data ?? []) as MembroEquipe[];
 }
 
-export async function mudarPapelEquipeSupabase(lojaId: string, perfilId: string, papel: "dono" | "gerente" | "atendente"): Promise<void> {
+export async function mudarPapelEquipeSupabase(lojaId: string, perfilId: string, papel: "dono" | "gerente" | "atendente" | "operador"): Promise<void> {
   const supabase = createClient();
   const { error } = await supabase.rpc("loja_equipe_mudar_papel", { p_loja_id: lojaId, p_perfil_id: perfilId, p_papel: papel });
   if (error) throw error;
@@ -30,7 +30,7 @@ export async function removerDaEquipeSupabase(lojaId: string, perfilId: string):
   if (error) throw error;
 }
 
-export async function convidarEquipeSupabase(lojaSlug: string, email: string, papel: "gerente" | "atendente"): Promise<string> {
+export async function convidarEquipeSupabase(lojaSlug: string, email: string, papel: "gerente" | "atendente" | "operador"): Promise<string> {
   const resposta = await fetch("/api/equipe/convidar", {
     method: "POST",
     headers: { "Content-Type": "application/json" },

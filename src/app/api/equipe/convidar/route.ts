@@ -3,10 +3,10 @@ import { createClient } from "@/lib/supabase/server";
 import { criarTokenConvite } from "@/lib/loja/convite";
 import { emailValido } from "@/lib/validacao";
 
-const PAPEIS = ["gerente", "atendente"] as const;
+const PAPEIS = ["gerente", "atendente", "operador"] as const;
 
-// Convite de um membro da equipe (gerente/atendente) pro dono da loja — o papel vem
-// sempre do servidor, nunca de volta do cliente sem checar: só dono muda equipe.
+// Convite de um membro da equipe (gerente/atendente/operador) pro dono da loja — o papel
+// vem sempre do servidor, nunca de volta do cliente sem checar: só dono muda equipe.
 export async function POST(request: Request) {
   const supabase = await createClient();
   const {
@@ -18,7 +18,7 @@ export async function POST(request: Request) {
   const email = typeof corpo?.email === "string" ? corpo.email.trim().toLowerCase() : "";
   const papel = corpo?.papel;
   if (typeof corpo?.lojaSlug !== "string" || !emailValido(email) || !PAPEIS.includes(papel as (typeof PAPEIS)[number])) {
-    return NextResponse.json({ error: "Informe um e-mail válido e um papel (gerente ou atendente)." }, { status: 400 });
+    return NextResponse.json({ error: "Informe um e-mail válido e um papel (gerente, atendente ou operador)." }, { status: 400 });
   }
 
   const { data: loja } = await supabase.from("lojas").select("id").eq("slug", corpo.lojaSlug).maybeSingle();
@@ -32,6 +32,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Só o dono da loja convida gente pra equipe." }, { status: 403 });
   }
 
-  const link = `${new URL(request.url).origin}/teifood/convite#${criarTokenConvite(loja.id, email, papel as "gerente" | "atendente")}`;
+  const link = `${new URL(request.url).origin}/teifood/convite#${criarTokenConvite(loja.id, email, papel as "gerente" | "atendente" | "operador")}`;
   return NextResponse.json({ link });
 }

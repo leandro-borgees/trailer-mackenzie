@@ -44,6 +44,7 @@ import { Switch } from "@/components/ui/shadcn/switch";
 import { cn } from "@/lib/cn";
 import { LogoTeiFood, SimboloTeiFood } from "@/components/ui/MarcaTeiFood";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
+import { sireneLigada, alternarSirene } from "@/lib/pedidos/sirene";
 import { Sexta } from "@/components/admin/assistente/Sexta";
 import { AvisoPagamento } from "@/components/admin/AvisoPagamento";
 import { marcarRolagem } from "@/lib/rolagem";
@@ -161,6 +162,32 @@ function Menu({ grupos, atual, compacto }: { grupos: AdminNavGroup[]; atual?: st
   );
 }
 
+/** Som de pedido novo neste aparelho — igual ao interruptor "Sirene Ligada" do BigDim. */
+function SireneSwitch({ lojaId, compacto }: { lojaId: string | null; compacto?: boolean }) {
+  const [ligada, setLigada] = useState(() => (lojaId ? sireneLigada(lojaId) : true));
+  if (!lojaId) return null;
+  return (
+    <label
+      className={cn(
+        "flex min-h-9 items-center gap-2 rounded-lg px-3 text-xs font-bold text-admin-sidebar-muted",
+        compacto && "justify-center px-0",
+      )}
+      title={ligada ? "Sirene ligada: toca som quando chega pedido" : "Sirene desligada: sem som de pedido novo"}
+    >
+      {!compacto && <span className="flex-1 truncate">Sirene {ligada ? "ligada" : "desligada"}</span>}
+      <Switch
+        aria-label="Som de pedido novo"
+        checked={ligada}
+        onCheckedChange={(v) => {
+          setLigada(v);
+          alternarSirene(lojaId, v);
+        }}
+        className="data-[state=checked]:bg-sit-pronto data-[state=unchecked]:bg-navy/40"
+      />
+    </label>
+  );
+}
+
 /** Abas da área atual: fileira rolável de pílulas. */
 function AbasArea({ abas, pathname }: { abas: AdminAba[]; pathname: string }) {
   const fileira = useMostrarAbaAtiva<HTMLElement>(pathname);
@@ -212,6 +239,7 @@ const iniciais = (nome: string) =>
 
 function MenuUsuario({ nomeAdmin, nomeLoja, lojaSlug }: { nomeAdmin: string; nomeLoja: string; lojaSlug: string }) {
   const sair = useSair();
+  const souOperador = useGestao()?.papel === "operador";
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -227,9 +255,11 @@ function MenuUsuario({ nomeAdmin, nomeLoja, lojaSlug }: { nomeAdmin: string; nom
           <span className="block truncate font-normal">{nomeLoja}</span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
-        <DropdownMenuItem asChild>
-          <Link href={`/l/${lojaSlug}/gestao/loja`}><Settings /> Ajustes da loja</Link>
-        </DropdownMenuItem>
+        {!souOperador && (
+          <DropdownMenuItem asChild>
+            <Link href={`/l/${lojaSlug}/gestao/loja`}><Settings /> Ajustes da loja</Link>
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem asChild>
           <Link href={`/l/${lojaSlug}/gestao/impressao`}><Printer /> Este aparelho</Link>
         </DropdownMenuItem>
@@ -466,8 +496,16 @@ export function AppShell({
     return lista;
   }, [grupos, aberto, onToggleAberto, sair, router]);
 
-  // Início, Pedidos, Cardápio, Marketing: a aba de Marketing fica acesa em qualquer tela do grupo
-  const barra = [["Início", "Início"], ["Pedidos", "Pedidos"], ["Cardápio", "Cardápio"], ["Campanhas", "Marketing"]].map(([label, rotulo]) => ({ ...todos.find((i) => i.label === label)!, rotulo }));
+  // Início, Pedidos, Cardápio, Marketing: a aba de Marketing fica acesa em qualquer tela do grupo.
+  // Papel sem um desses itens (ex.: operador, menu bem mais curto): usa os 4 primeiros do menu dele.
+  const barraPadrao = [["Início", "Início"], ["Pedidos", "Pedidos"], ["Cardápio", "Cardápio"], ["Campanhas", "Marketing"]]
+    .map(([label, rotulo]) => {
+      const item = todos.find((i) => i.label === label);
+      return item ? { ...item, rotulo } : null;
+    });
+  const barra = barraPadrao.every((x) => x !== null)
+    ? (barraPadrao as NonNullable<(typeof barraPadrao)[number]>[])
+    : todos.slice(0, 4).map((i) => ({ ...i, rotulo: i.label }));
   const ativaNaBarra = rota?.grupo.label === "Marketing" ? 3 : barra.findIndex((a) => a.href === rota?.item.href);
   const naBarra = ativaNaBarra >= 0;
 
@@ -556,6 +594,9 @@ export function AppShell({
           {recolhido ? <SimboloTeiFood className="size-8" /> : <LogoTeiFood className="h-8" />}
         </Link>
         <Menu grupos={grupos} atual={rota?.item.href} compacto={recolhido} />
+        <div className="px-3 pt-1">
+          <SireneSwitch lojaId={gestao?.lojaId ?? null} compacto={recolhido} />
+        </div>
         <div className={cn("flex items-center gap-2 px-3 pt-2 pb-3", recolhido ? "justify-center" : "justify-between")}>
           {!recolhido && <span className="min-w-0 truncate pl-2 text-xs text-admin-sidebar-muted">{nomeLoja}</span>}
           <button
@@ -642,6 +683,9 @@ export function AppShell({
             aria-label="Buscar no menu"
             className="h-12 shrink-0 rounded-full border border-admin-border bg-admin-card px-4 text-base outline-none focus-visible:ring-2 focus-visible:ring-admin-ring"
           />
+          <div className="rounded-2xl border border-admin-border px-1">
+            <SireneSwitch lojaId={gestao?.lojaId ?? null} />
+          </div>
           {gruposMais.length === 0 && <p className="py-4 text-center text-sm text-admin-muted-foreground">Nada com esse nome.</p>}
           {gruposMais.map((g) => (
             <div key={g.label}>

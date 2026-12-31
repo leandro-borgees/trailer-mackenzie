@@ -34,7 +34,7 @@ interface Gestao {
   gruposFechados: string[];
   alternarGrupo: (grupo: string) => void;
   /** 'atendente' esconde Financeiro/Pagamentos do menu e não muda preço (travado no banco também) */
-  papel: "dono" | "gerente" | "atendente";
+  papel: "dono" | "gerente" | "atendente" | "operador";
 }
 
 const Contexto = createContext<Gestao | null>(null);
@@ -63,7 +63,7 @@ export function GestaoProvider({
   abertura: ConfigAbertura;
   recebePagamento: boolean;
   temAssistente: boolean;
-  papel: "dono" | "gerente" | "atendente";
+  papel: "dono" | "gerente" | "atendente" | "operador";
   children: ReactNode;
 }) {
   const [aberto, setAberto] = useState(abertura.aberto);

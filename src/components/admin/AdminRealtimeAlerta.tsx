@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { tocarAlertaPedido } from "@/lib/som-alerta";
+import { sireneLigada } from "@/lib/pedidos/sirene";
 import { isSupabaseConfigured } from "@/lib/supabase/is-configured";
 import { createClient } from "@/lib/supabase/client";
 import { useLoja } from "@/lib/loja/loja-context";
@@ -125,9 +126,9 @@ export function AdminRealtimeAlerta({ lojaId }: { lojaId: string }) {
 
   useEffect(() => {
     if (!tocando) return;
-    const t = setInterval(tocarAlertaPedido, 8000);
+    const t = setInterval(() => sireneLigada(lojaId) && tocarAlertaPedido(), 8000);
     return () => clearInterval(t);
-  }, [tocando]);
+  }, [tocando, lojaId]);
 
   useEffect(() => {
     const aoAbrir = (e: Event) => atender((e as CustomEvent<string>).detail);
@@ -171,7 +172,7 @@ export function AdminRealtimeAlerta({ lojaId }: { lojaId: string }) {
               setMensagem("⚠️ Pedido pago sem estoque: você precisa decidir");
               setDestino("/gestao/estoque");
               setVisivel(true);
-              tocarAlertaPedido();
+              if (sireneLigada(lojaId)) tocarAlertaPedido();
             }
             // saiu do preparo (pronto, cancelado...): alguém já viu
             if (id && status !== "recebido" && status !== "em_preparo") atender(id);
@@ -179,7 +180,7 @@ export function AdminRealtimeAlerta({ lojaId }: { lojaId: string }) {
               setMensagem("🔔 Novo pedido chegou!");
               setDestino("/gestao/pedidos");
               setVisivel(true);
-              tocarAlertaPedido();
+              if (sireneLigada(lojaId)) tocarAlertaPedido();
               pendentes.current.add(id);
               guardar(chavePendentes, pendentes.current);
               setTocando(true);
@@ -194,7 +195,7 @@ export function AdminRealtimeAlerta({ lojaId }: { lojaId: string }) {
             setMensagem("⚠️ Cliente do iFood pediu pra cancelar um pedido");
             setDestino("/gestao/pedidos");
             setVisivel(true);
-            tocarAlertaPedido();
+            if (sireneLigada(lojaId)) tocarAlertaPedido();
           },
         )
         // o topo só mostra "Ao vivo" enquanto o canal está de fato conectado

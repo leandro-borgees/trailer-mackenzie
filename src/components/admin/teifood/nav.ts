@@ -8,6 +8,7 @@ import {
   Boxes,
   Calculator,
   ChefHat,
+  Clock,
   Coins,
   Heart,
   House,
@@ -15,6 +16,7 @@ import {
   Wallet,
   Megaphone,
   Plug,
+  Printer,
   ReceiptText,
   Settings,
   Star,
@@ -54,10 +56,31 @@ export interface AdminNavGroup {
   items: AdminNavItem[];
 }
 
-export function gruposNav(lojaSlug: string, papel: "dono" | "gerente" | "atendente" = "dono"): AdminNavGroup[] {
+export function gruposNav(lojaSlug: string, papel: "dono" | "gerente" | "atendente" | "operador" = "dono"): AdminNavGroup[] {
   const base = `/l/${lojaSlug}/gestao`;
   const um = (caminho: string, label: string, icon: LucideIcon, extra: Partial<AdminNavItem> = {}): AdminNavItem => ({ href: `${base}${caminho}`, label, icon, ...extra });
   const souAtendente = papel === "atendente";
+
+  // operador: gestor de pedidos simplificado (pedido do dono em 31/12/2026, comparando
+  // com o Gestor de Pedidos do BigDim) — só o dia a dia de balcão/cozinha, nada de
+  // financeiro, clientes, marketing ou o resto das configurações (também travado no
+  // banco: RLS e trigger de preço, igual o atendente).
+  if (papel === "operador") {
+    return [
+      {
+        label: "Operação",
+        items: [
+          um("/pedidos", "Pedidos", ReceiptText, { atalho: "p" }),
+          um("/producao", "Produção", ChefHat),
+          um("/cardapio", "Cardápio", Utensils),
+          um("/tempo-entrega", "Acréscimo de tempo", Clock),
+          um("/relatorios", "Relatórios", BarChart3),
+          um("/impressao", "Impressão", Printer),
+        ],
+      },
+    ];
+  }
+
   return [
     {
       label: "Operação",

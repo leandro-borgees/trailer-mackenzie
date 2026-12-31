@@ -17,19 +17,20 @@ import { convidarEquipeSupabase, listarEquipeSupabase, mudarPapelEquipeSupabase,
 const fieldClass =
   "min-h-11 w-full rounded-md border border-admin-input bg-admin-card px-3 py-2 text-sm text-admin-foreground outline-none focus-visible:ring-2 focus-visible:ring-admin-ring";
 
-const PAPEL_LABEL: Record<MembroEquipe["papel"], string> = { dono: "Dono", gerente: "Gerente", atendente: "Atendente" };
+const PAPEL_LABEL: Record<MembroEquipe["papel"], string> = { dono: "Dono", gerente: "Gerente", atendente: "Atendente", operador: "Operador" };
 const PAPEL_DESCRICAO: Record<MembroEquipe["papel"], string> = {
   dono: "Acesso completo, inclusive financeiro e preços.",
   gerente: "Acesso completo, igual ao dono (menos gerenciar a equipe).",
   atendente: "Sem financeiro (Pagamentos, Finanças, Relatórios) e sem mudar preço de produto.",
+  operador: "Gestor de pedidos simplificado: só Pedidos, Produção, Cardápio, Acréscimo de tempo, Relatórios e a impressora deste aparelho.",
 };
 
-export function EquipeView({ lojaId, lojaSlug, nomeLoja, meuPapel }: { lojaId: string; lojaSlug: string; nomeLoja: string; meuPapel: "dono" | "gerente" | "atendente" }) {
+export function EquipeView({ lojaId, lojaSlug, nomeLoja, meuPapel }: { lojaId: string; lojaSlug: string; nomeLoja: string; meuPapel: "dono" | "gerente" | "atendente" | "operador" }) {
   const { mostrarToast } = useToast();
   const [equipe, setEquipe] = useState<MembroEquipe[] | null>(null);
   const [convidando, setConvidando] = useState(false);
   const [email, setEmail] = useState("");
-  const [papelConvite, setPapelConvite] = useState<"gerente" | "atendente">("atendente");
+  const [papelConvite, setPapelConvite] = useState<"gerente" | "atendente" | "operador">("atendente");
   const [enviando, setEnviando] = useState(false);
   const [link, setLink] = useState<string | null>(null);
   const [remover, setRemover] = useState<MembroEquipe | null>(null);
@@ -115,6 +116,7 @@ export function EquipeView({ lojaId, lojaSlug, nomeLoja, meuPapel }: { lojaId: s
                       <option value="dono">Dono</option>
                       <option value="gerente">Gerente</option>
                       <option value="atendente">Atendente</option>
+                      <option value="operador">Operador</option>
                     </select>
                   ) : (
                     <span className="rounded bg-admin-muted px-2 py-1 text-xs font-bold text-admin-muted-foreground">{PAPEL_LABEL[m.papel]}</span>
@@ -163,8 +165,8 @@ export function EquipeView({ lojaId, lojaSlug, nomeLoja, meuPapel }: { lojaId: s
               </div>
               <div className="space-y-1.5">
                 <Label>Papel</Label>
-                <div className="grid grid-cols-2 gap-2">
-                  {(["gerente", "atendente"] as const).map((p) => (
+                <div className="grid grid-cols-3 gap-2">
+                  {(["gerente", "atendente", "operador"] as const).map((p) => (
                     <button
                       key={p}
                       type="button"

@@ -98,14 +98,14 @@ export async function requireAdminDaLoja(lojaSlug: string, lojaId: string): Prom
 }
 
 /** Papel do admin logado nessa loja (dono/gerente/atendente); 'dono' no mock e por padrão. */
-export async function papelDaLoja(lojaId: string): Promise<"dono" | "gerente" | "atendente"> {
+export async function papelDaLoja(lojaId: string): Promise<"dono" | "gerente" | "atendente" | "operador"> {
   if (mockPermitido() || !isSupabaseConfigured) return "dono";
 
   const { createClient } = await import("@/lib/supabase/server");
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("admin_papel_da_loja", { p_loja_id: lojaId });
   if (error) throw error;
-  return (data as "dono" | "gerente" | "atendente" | null) ?? "dono";
+  return (data as "dono" | "gerente" | "atendente" | "operador" | null) ?? "dono";
 }
 
 /** Tira o atendente de uma tela de financeiro/preço — manda pro Início da Gestão. */

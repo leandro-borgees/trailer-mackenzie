@@ -108,3 +108,14 @@ export async function salvarConfigEntrega(
   if (error) return erro(500, error.message);
   return { ok: true, aviso };
 }
+
+/** Só o acréscimo de tempo (minutos): a tela simplificada do operador (gestor de
+ * pedidos, pedido do dono em 31/12/2026) mexe só nesse campo, sem tocar nas demais
+ * regras de entrega (faixas, zonas, raio) que essa tela não mostra. */
+export async function salvarAcrescimoEntrega(supabase: SupabaseClient, lojaId: string, minutos: number): Promise<ResultadoConfigEntrega> {
+  const acrescimo = Math.round(Number(minutos));
+  if (!(acrescimo >= 0 && acrescimo <= 240)) return { ok: false, status: 400, error: "Acréscimo de tempo inválido." };
+  const { error } = await supabase.from("loja_config").update({ entrega_acrescimo_min: acrescimo }).eq("loja_id", lojaId);
+  if (error) return { ok: false, status: 500, error: error.message };
+  return { ok: true, aviso: null };
+}
