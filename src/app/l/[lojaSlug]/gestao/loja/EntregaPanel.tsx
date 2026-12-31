@@ -239,6 +239,8 @@ export function EntregaPanel({ lojaId, inicial }: { lojaId: string; inicial: Con
                   <span className="size-2.5 shrink-0 rounded-full" style={{ background: CORES_ZONA[i % CORES_ZONA.length], opacity: z.ativa ? 1 : 0.4 }} />
                   <span className="flex-1 truncate font-bold">{z.nome || `Área ${i + 1}`}</span>
                   <span className="shrink-0 text-admin-muted-foreground">{z.taxa.trim() ? `R$ ${z.taxa}` : "sem taxa"}</span>
+                  {z.tempoMin?.trim() && <span className="shrink-0 text-xs text-admin-muted-foreground">· {z.tempoMin} min</span>}
+                  {z.minimo?.trim() && <span className="shrink-0 text-xs text-admin-muted-foreground">· mín R$ {z.minimo}</span>}
                   <span className="shrink-0 text-xs text-admin-muted-foreground">
                     · {z.celulas.length} célula{z.celulas.length === 1 ? "" : "s"}
                   </span>

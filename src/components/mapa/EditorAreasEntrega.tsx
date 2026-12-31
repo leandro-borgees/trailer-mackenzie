@@ -4,7 +4,7 @@
 // com busca/pílulas/card de zonas flutuando por cima (sem sidebar, sem formulário em volta). Abre
 // centralizado na loja; some ao Salvar/Descartar, devolvendo (ou não) a lista de zonas pro chamador.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Box, Building2, Compass, Eraser, Hand, Layers, Loader2, MapPin, Minus, MoreVertical, Paintbrush, Plus, Redo2, Route, Search, Undo2, X } from "lucide-react";
+import { Box, Building2, Compass, Eraser, Hand, Layers, Loader2, MapPin, Minus, MoreVertical, Paintbrush, PaintBucket, Plus, Redo2, Route, Search, Undo2, X } from "lucide-react";
 import { Button } from "@/components/ui/shadcn/button";
 import { Input } from "@/components/ui/shadcn/input";
 import { Switch } from "@/components/ui/shadcn/switch";
@@ -17,7 +17,7 @@ import {
   type ModoMapa,
   type TamanhoPincel,
 } from "@/components/mapa/MapaZonasPintura";
-import { TAMANHO_CELULA_M } from "@/lib/entrega/zonas";
+import { celulaDoPonto, chaveCelula, limitesCelula, TAMANHO_CELULA_M } from "@/lib/entrega/zonas";
 
 export interface ZonaEdicao {
   nome: string;
@@ -34,10 +34,27 @@ interface ResultadoBusca {
   nome: string;
   tipo: "municipio" | "bairro" | "rua" | "ponto";
   bbox?: [[number, number], [number, number]];
+  /** contorno do município, [lng,lat] — só quando tipo === "municipio" e o Nominatim devolveu o polígono */
+  limite?: [number, number][];
 }
 
 const paraNumero = (s: string) => Number(s.replace(",", "."));
 const CINZA_SEM_ZONA = "#9CA3AF";
+/** acima disso, nem tenta pintar o município inteiro (evita travar testando dezenas de milhares de
+ * células) — pedir pra pintar por partes com o pincel/raio nesse caso. */
+const MAX_CELULAS_MUNICIPIO = 400_000;
+
+/** ray casting: o ponto (lng,lat) está dentro do anel (lng,lat)[]? */
+function pontoDentroDoAnel(lng: number, lat: number, anel: [number, number][]): boolean {
+  let dentro = false;
+  for (let i = 0, j = anel.length - 1; i < anel.length; j = i++) {
+    const [xi, yi] = anel[i];
+    const [xj, yj] = anel[j];
+    const intersecta = yi > lat !== yj > lat && lng < ((xj - xi) * (lat - yi)) / (yj - yi) + xi;
+    if (intersecta) dentro = !dentro;
+  }
+  return dentro;
+}
 
 function distanciaKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
   const R = 6371;
@@ -70,6 +87,7 @@ export function EditorAreasEntrega({
   const [menuAberto, setMenuAberto] = useState(false);
   const [confirmarFechar, setConfirmarFechar] = useState(false);
   const [estadoMapa, setEstadoMapa] = useState({ suportado: true, pitch3d: false, estilo: "ruas" as EstiloMapa });
+  const [limiteMunicipio, setLimiteMunicipio] = useState<{ nome: string; anel: [number, number][] } | null>(null);
   const mapaRef = useRef<MapaZonasPinturaRef>(null);
   const tracoEmAndamentoRef = useRef<{ idx: number; celulas: string[] } | null>(null);
 
@@ -132,6 +150,32 @@ export function EditorAreasEntrega({
     setMenuAberto(false);
   }
 
+  /** preenche as células dentro do contorno do município buscado, pro lojista só ajustar as bordas
+   * apagando depois — pedido explícito do dono, igual ao "pintar o bairro inteiro" do editor do iFood. */
+  function pintarMunicipioInteiro() {
+    if (zonaAtivaIdx == null || !limiteMunicipio) return;
+    const anel = limiteMunicipio.anel;
+    const lats = anel.map((p) => p[1]);
+    const lngs = anel.map((p) => p[0]);
+    const [linhaMin, colMin] = celulaDoPonto(origem!.lat, origem!.lng, Math.min(...lats), Math.min(...lngs));
+    const [linhaMax, colMax] = celulaDoPonto(origem!.lat, origem!.lng, Math.max(...lats), Math.max(...lngs));
+    if ((linhaMax - linhaMin + 1) * (colMax - colMin + 1) > MAX_CELULAS_MUNICIPIO) {
+      alert("Esse município é grande demais pra pintar de uma vez. Pinte por partes com o pincel ou o raio.");
+      return;
+    }
+    const novas = new Set(zonas[zonaAtivaIdx].celulas);
+    for (let l = linhaMin; l <= linhaMax; l++) {
+      for (let c = colMin; c <= colMax; c++) {
+        const chave = chaveCelula(l, c);
+        const { lat0, lng0, lat1, lng1 } = limitesCelula(origem!.lat, origem!.lng, chave);
+        if (pontoDentroDoAnel((lng0 + lng1) / 2, (lat0 + lat1) / 2, anel)) novas.add(chave);
+      }
+    }
+    empilhar(zonaAtivaIdx, zonas[zonaAtivaIdx].celulas);
+    setZona(zonaAtivaIdx, { celulas: Array.from(novas) });
+    setMenuAberto(false);
+  }
+
   function desfazer() {
     if (desfazerPilha.length === 0) return;
     const ultimo = desfazerPilha[desfazerPilha.length - 1];
@@ -169,6 +213,13 @@ export function EditorAreasEntrega({
   function aoAcharLugar(r: ResultadoBusca) {
     if (r.tipo === "municipio" && r.bbox) mapaRef.current?.enquadrar(r.bbox[0], r.bbox[1]);
     else mapaRef.current?.irPara(r.lat, r.lng, r.tipo === "bairro" ? 15 : 17);
+    if (r.tipo === "municipio" && r.limite) {
+      setLimiteMunicipio({ nome: r.nome, anel: r.limite });
+      mapaRef.current?.desenharLimite(r.limite);
+    } else {
+      setLimiteMunicipio(null);
+      mapaRef.current?.desenharLimite(null);
+    }
   }
 
   // bloqueante: sem a loja geocodificada não há âncora pra grade (o mapa cairia no país inteiro e a
@@ -323,12 +374,34 @@ export function EditorAreasEntrega({
                   </button>
                 ))}
               </div>
+              {limiteMunicipio && (
+                <button
+                  type="button"
+                  onClick={pintarMunicipioInteiro}
+                  className="mb-2 flex min-h-9 w-full items-center gap-1.5 rounded-lg border border-gray-200 px-2 text-left text-xs font-semibold text-gray-700 hover:bg-gray-50"
+                >
+                  <PaintBucket className="size-4 shrink-0" /> Pintar {limiteMunicipio.nome.split(",")[0]} inteiro
+                </button>
+              )}
               <button type="button" onClick={limparTudo} className="min-h-9 w-full rounded-lg text-left text-sm font-semibold text-red-600">
                 Limpar tudo desta área
               </button>
             </div>
           )}
         </div>
+        {limiteMunicipio && (
+          <button
+            type="button"
+            onClick={() => {
+              setLimiteMunicipio(null);
+              mapaRef.current?.desenharLimite(null);
+            }}
+            title="Tirar o limite do mapa"
+            className="ml-1 flex min-h-9 items-center gap-1 rounded-full border border-dashed border-[#E11D48] bg-white px-2.5 text-xs font-semibold text-[#E11D48]"
+          >
+            {limiteMunicipio.nome.split(",")[0]} <X className="size-3.5" />
+          </button>
+        )}
 
         {zonaAtiva && (
           <div className="mt-3 space-y-2 border-t border-gray-200 pt-3">
@@ -483,7 +556,7 @@ function BuscaEndereco({ origem, onAchar }: { origem: { lat: number; lng: number
   const debounce = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   async function buscarAgora(q: string): Promise<ResultadoBusca[]> {
-    const r = await fetch(`/api/entrega/buscar-endereco?q=${encodeURIComponent(q)}`);
+    const r = await fetch(`/api/entrega/buscar-endereco?q=${encodeURIComponent(q)}&lat=${origem.lat}&lng=${origem.lng}`);
     const j = (await r.json()) as { resultados: ResultadoBusca[] };
     return j.resultados;
   }

@@ -28,6 +28,8 @@ export type TamanhoPincel = "p" | "m" | "g";
 export type EstiloMapa = "ruas" | "satelite";
 
 const RAIO_PINCEL_M: Record<TamanhoPincel, number> = { p: 60, m: 150, g: 300 };
+/** zoom de abertura: bairro inteiro (o Google abre assim; 16+ já corta o bairro, de rua) */
+const ZOOM_BAIRRO = 15;
 
 export interface ZonaMapa {
   nome: string;
@@ -51,6 +53,83 @@ export interface MapaZonasPinturaRef {
   resetarNorte(): void;
   /** troca entre o mapa de ruas e o satélite */
   alternarEstilo(): void;
+  /** desenha (ou, com null, apaga) o contorno pontilhado de um município buscado, em [lng,lat] */
+  desenharLimite(anel: [number, number][] | null): void;
+}
+
+/** Camadas de rótulo/rua reaproveitadas tanto no mapa normal quanto por cima do satélite (hybrid). */
+function camadasVias(cor: string, halo: string): maplibregl.LayerSpecification[] {
+  return [
+    {
+      id: "ruas-contorno",
+      type: "line",
+      source: "base",
+      "source-layer": "transportation",
+      filter: ["in", "class", "minor", "service", "track", "primary", "secondary", "tertiary", "trunk", "motorway"],
+      paint: { "line-color": cor === "#FDFDFD" ? "#CBD6E2" : "#000000", "line-opacity": cor === "#FDFDFD" ? 1 : 0.35, "line-width": ["interpolate", ["linear"], ["zoom"], 10, 1.4, 16, 8] },
+      minzoom: 11,
+    },
+    {
+      id: "ruas-secundarias",
+      type: "line",
+      source: "base",
+      "source-layer": "transportation",
+      filter: ["in", "class", "minor", "service", "track"],
+      paint: { "line-color": cor, "line-opacity": cor === "#FDFDFD" ? 1 : 0.65, "line-width": ["interpolate", ["linear"], ["zoom"], 13, 1, 17, 4] },
+      minzoom: 13,
+    },
+    {
+      id: "ruas-principais",
+      type: "line",
+      source: "base",
+      "source-layer": "transportation",
+      filter: ["in", "class", "primary", "secondary", "tertiary", "trunk", "motorway"],
+      paint: { "line-color": cor, "line-opacity": cor === "#FDFDFD" ? 1 : 0.85, "line-width": ["interpolate", ["linear"], ["zoom"], 10, 1.5, 16, 7] },
+    },
+    {
+      id: "rotulo-rua",
+      type: "symbol",
+      source: "base",
+      "source-layer": "transportation_name",
+      minzoom: 15,
+      layout: { "symbol-placement": "line", "text-field": ["get", "name"], "text-size": 11, "text-font": ["Noto Sans Regular"] },
+      paint: { "text-color": cor === "#FDFDFD" ? "#5F6368" : "#ffffff", "text-halo-color": halo, "text-halo-width": 1.2 },
+    },
+    {
+      id: "rotulo-rua-principal",
+      type: "symbol",
+      source: "base",
+      "source-layer": "transportation_name",
+      filter: ["in", "class", "primary", "secondary", "tertiary", "trunk", "motorway"],
+      minzoom: 13,
+      layout: { "symbol-placement": "line", "text-field": ["get", "name"], "text-size": 13, "text-font": ["Noto Sans Bold"] },
+      paint: { "text-color": cor === "#FDFDFD" ? "#57534E" : "#ffffff", "text-halo-color": halo, "text-halo-width": 1.4 },
+    },
+    {
+      id: "rotulo-bairro",
+      type: "symbol",
+      source: "base",
+      "source-layer": "place",
+      filter: ["in", "class", "suburb", "neighbourhood", "quarter", "village"],
+      minzoom: 13,
+      layout: {
+        "text-field": ["upcase", ["get", "name"]],
+        "text-size": ["interpolate", ["linear"], ["zoom"], 13, 10, 16, 13],
+        "text-font": ["Noto Sans Regular"],
+        "text-letter-spacing": 0.12,
+      },
+      paint: { "text-color": cor === "#FDFDFD" ? "#70757A" : "#ffffff", "text-halo-color": halo, "text-halo-width": 1.6 },
+    },
+    {
+      id: "rotulo-municipio",
+      type: "symbol",
+      source: "base",
+      "source-layer": "place",
+      filter: ["in", "class", "town", "city"],
+      layout: { "text-field": ["get", "name"], "text-size": ["interpolate", ["linear"], ["zoom"], 9, 14, 13, 18], "text-font": ["Noto Sans Bold"] },
+      paint: { "text-color": cor === "#FDFDFD" ? "#3C4043" : "#ffffff", "text-halo-color": halo, "text-halo-width": 1.8 },
+    },
+  ];
 }
 
 /** Estilo "ruas" em cima do tile vetorial aberto (OpenFreeMap/OpenMapTiles), no padrão Google Maps:
@@ -82,32 +161,7 @@ function estiloRuas(): maplibregl.StyleSpecification {
         paint: { "fill-color": "#BFE8C8" },
       },
       { id: "agua", type: "fill", source: "base", "source-layer": "water", paint: { "fill-color": "#90DAEE" } },
-      {
-        id: "ruas-contorno",
-        type: "line",
-        source: "base",
-        "source-layer": "transportation",
-        filter: ["in", "class", "minor", "service", "track", "primary", "secondary", "tertiary", "trunk", "motorway"],
-        paint: { "line-color": "#CBD6E2", "line-width": ["interpolate", ["linear"], ["zoom"], 10, 1.4, 16, 8] },
-        minzoom: 11,
-      },
-      {
-        id: "ruas-secundarias",
-        type: "line",
-        source: "base",
-        "source-layer": "transportation",
-        filter: ["in", "class", "minor", "service", "track"],
-        paint: { "line-color": "#FCFCFC", "line-width": ["interpolate", ["linear"], ["zoom"], 13, 1, 17, 4] },
-        minzoom: 13,
-      },
-      {
-        id: "ruas-principais",
-        type: "line",
-        source: "base",
-        "source-layer": "transportation",
-        filter: ["in", "class", "primary", "secondary", "tertiary", "trunk", "motorway"],
-        paint: { "line-color": "#FDFDFD", "line-width": ["interpolate", ["linear"], ["zoom"], 10, 1.5, 16, 7] },
-      },
+      ...camadasVias("#FDFDFD", "#ffffff").slice(0, 3),
       {
         id: "predios-3d",
         type: "fill-extrusion",
@@ -121,56 +175,15 @@ function estiloRuas(): maplibregl.StyleSpecification {
           "fill-extrusion-opacity": 0.95,
         },
       },
-      {
-        id: "rotulo-rua",
-        type: "symbol",
-        source: "base",
-        "source-layer": "transportation_name",
-        minzoom: 15,
-        layout: { "symbol-placement": "line", "text-field": ["get", "name"], "text-size": 11, "text-font": ["Noto Sans Regular"] },
-        paint: { "text-color": "#5F6368", "text-halo-color": "#ffffff", "text-halo-width": 1.2 },
-      },
-      {
-        id: "rotulo-rua-principal",
-        type: "symbol",
-        source: "base",
-        "source-layer": "transportation_name",
-        filter: ["in", "class", "primary", "secondary", "tertiary", "trunk", "motorway"],
-        minzoom: 13,
-        layout: { "symbol-placement": "line", "text-field": ["get", "name"], "text-size": 13, "text-font": ["Noto Sans Bold"] },
-        paint: { "text-color": "#57534E", "text-halo-color": "#ffffff", "text-halo-width": 1.4 },
-      },
-      {
-        id: "rotulo-bairro",
-        type: "symbol",
-        source: "base",
-        "source-layer": "place",
-        filter: ["in", "class", "suburb", "neighbourhood", "quarter", "village"],
-        minzoom: 13,
-        layout: {
-          "text-field": ["upcase", ["get", "name"]],
-          "text-size": ["interpolate", ["linear"], ["zoom"], 13, 10, 16, 13],
-          "text-font": ["Noto Sans Regular"],
-          "text-letter-spacing": 0.12,
-        },
-        paint: { "text-color": "#70757A", "text-halo-color": "#ffffff", "text-halo-width": 1.6 },
-      },
-      {
-        id: "rotulo-municipio",
-        type: "symbol",
-        source: "base",
-        "source-layer": "place",
-        filter: ["in", "class", "town", "city"],
-        layout: { "text-field": ["get", "name"], "text-size": ["interpolate", ["linear"], ["zoom"], 9, 14, 13, 18], "text-font": ["Noto Sans Bold"] },
-        paint: { "text-color": "#3C4043", "text-halo-color": "#ffffff", "text-halo-width": 1.8 },
-      },
+      ...camadasVias("#FDFDFD", "#ffffff").slice(3),
     ],
   };
 }
 
-/** Satélite: imagens aéreas da MapTiler, sem rótulo nenhum — só a foto (chave em
- * NEXT_PUBLIC_MAPTILER_KEY; conta gratuita, até 100 mil carregamentos/mês). Sem a env, cai pro Esri
- * como reserva (sabidamente instável sob uso real — "só 2 tiles carregam" — mas melhor que nada). */
+/** Satélite "híbrido" (igual ao Google): foto aérea da MapTiler por baixo + ruas/rótulos do tile
+ * vetorial aberto por cima, em branco com halo escuro (chave em NEXT_PUBLIC_MAPTILER_KEY; conta
+ * gratuita, até 100 mil carregamentos/mês). Sem a env, cai pro Esri como reserva — só a foto, sem
+ * rótulo (Esri não tem tile vetorial livre equivalente pra sobrepor). */
 function estiloSatelite(): maplibregl.StyleSpecification {
   const chave = process.env.NEXT_PUBLIC_MAPTILER_KEY;
   const tiles = chave
@@ -178,16 +191,16 @@ function estiloSatelite(): maplibregl.StyleSpecification {
     : ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"];
   return {
     version: 8,
+    glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
     sources: {
-      sat: {
-        type: "raster",
-        tiles,
-        tileSize: 256,
-        attribution: chave ? "© MapTiler © OpenStreetMap contributors" : "Esri, Maxar, Earthstar Geographics",
-        maxzoom: 20,
-      },
+      sat: { type: "raster", tiles, tileSize: 256, attribution: chave ? "© MapTiler © OpenStreetMap contributors" : "Esri, Maxar, Earthstar Geographics", maxzoom: 20 },
+      ...(chave ? { base: { type: "vector" as const, url: "https://tiles.openfreemap.org/planet" } } : {}),
     },
-    layers: [{ id: "fundo", type: "background", paint: { "background-color": "#1a1a1a" } }, { id: "sat", type: "raster", source: "sat" }],
+    layers: [
+      { id: "fundo", type: "background", paint: { "background-color": "#1a1a1a" } },
+      { id: "sat", type: "raster", source: "sat" },
+      ...(chave ? camadasVias("#ffffff", "#000000") : []),
+    ],
   };
 }
 
@@ -202,13 +215,47 @@ function distanciaKmEntre(lat1: number, lng1: number, lat2: number, lng2: number
 }
 
 /** Polígono (GeoJSON) do quadrado de uma célula, pra desenhar a grade pintada. */
-function poligonoCelula(latOrigem: number, lngOrigem: number, chave: string): GeoJSON.Feature {
+function poligonoCelula(latOrigem: number, lngOrigem: number, chave: string): { feature: GeoJSON.Feature; cantos: [number, number][] } {
   const { lat0, lng0, lat1, lng1 } = limitesCelula(latOrigem, lngOrigem, chave);
-  return {
-    type: "Feature",
-    properties: { chave },
-    geometry: { type: "Polygon", coordinates: [[[lng0, lat0], [lng1, lat0], [lng1, lat1], [lng0, lat1], [lng0, lat0]]] },
-  };
+  const anel: [number, number][] = [
+    [lng0, lat0],
+    [lng1, lat0],
+    [lng1, lat1],
+    [lng0, lat1],
+    [lng0, lat0],
+  ];
+  return { feature: { type: "Feature", properties: { chave }, geometry: { type: "Polygon", coordinates: [anel] } }, cantos: anel.slice(0, 4) };
+}
+
+/** Fecho convexo (algoritmo de Andrew/monotone chain) — usado pra desenhar a "mancha" de cada zona
+ * quando afastado (município/região), onde as células individuais ficariam pequenas demais pra ver. */
+function fechoConvexo(pontos: [number, number][]): [number, number][] {
+  const vistos = new Set<string>();
+  const unicos: [number, number][] = [];
+  for (const p of pontos) {
+    const k = `${p[0]},${p[1]}`;
+    if (!vistos.has(k)) {
+      vistos.add(k);
+      unicos.push(p);
+    }
+  }
+  if (unicos.length < 3) return unicos;
+  const s = unicos.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cross = (o: [number, number], a: [number, number], b: [number, number]) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lower: [number, number][] = [];
+  for (const p of s) {
+    while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 0) lower.pop();
+    lower.push(p);
+  }
+  const upper: [number, number][] = [];
+  for (let i = s.length - 1; i >= 0; i--) {
+    const p = s[i];
+    while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0) upper.pop();
+    upper.push(p);
+  }
+  upper.pop();
+  lower.pop();
+  return lower.concat(upper);
 }
 
 /** Anel (GeoJSON) do contorno do pincel, do raio real, seguindo o cursor. */
@@ -253,6 +300,8 @@ export const MapaZonasPintura = forwardRef<
   const caixa = useRef<HTMLDivElement>(null);
   const mapa = useRef<MapLibreMap | null>(null);
   const pintando = useRef(false);
+  const ultimoPonto = useRef<{ lat: number; lng: number } | null>(null);
+  const limiteAtualRef = useRef<[number, number][] | null>(null);
   const [tooltip, setTooltip] = useState<{ x: number; y: number; nome: string; taxa: number; tempo?: string; distanciaKm: number } | null>(null);
   const [suportado, setSuportado] = useState(true);
   const semWebglRef = useRef(false);
@@ -289,7 +338,7 @@ export const MapaZonasPintura = forwardRef<
   }
 
   useImperativeHandle(ref, () => ({
-    irPara(lat: number, lng: number, zoom = 16) {
+    irPara(lat: number, lng: number, zoom = ZOOM_BAIRRO) {
       mapa.current?.flyTo({ center: [lng, lat], zoom, duration: 700 });
     },
     enquadrar(sw: [number, number], ne: [number, number]) {
@@ -297,7 +346,7 @@ export const MapaZonasPintura = forwardRef<
     },
     voltarParaLoja() {
       const o = estado.current.origem;
-      if (o) mapa.current?.flyTo({ center: [o.lng, o.lat], zoom: 16, duration: 600 });
+      if (o) mapa.current?.flyTo({ center: [o.lng, o.lat], zoom: ZOOM_BAIRRO, duration: 600 });
     },
     zoomIn() {
       mapa.current?.zoomIn({ duration: 250 });
@@ -317,8 +366,16 @@ export const MapaZonasPintura = forwardRef<
     alternarEstilo() {
       if (!mapa.current || semWebglRef.current) return;
       estiloRef.current = estiloRef.current === "ruas" ? "satelite" : "ruas";
-      mapa.current.setStyle(estiloRef.current === "ruas" ? estiloRuas() : estiloSatelite());
+      // diff:false força o MapLibre a trocar o estilo inteiro em vez de tentar comparar/reaproveitar
+      // (a diferença entre o vetorial e o raster faz o diff falhar silenciosamente em alguns casos, e
+      // as camadas de trabalho — pintura, pincel, limite — nunca mais voltavam depois de alternar).
+      mapa.current.setStyle(estiloRef.current === "ruas" ? estiloRuas() : estiloSatelite(), { diff: false });
       avisarEstado();
+    },
+    desenharLimite(anel: [number, number][] | null) {
+      limiteAtualRef.current = anel;
+      const src = mapa.current?.getSource("limite-municipio") as maplibregl.GeoJSONSource | undefined;
+      src?.setData({ type: "FeatureCollection", features: anel ? [{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: [...anel, anel[0]] } }] : [] });
     },
   }));
 
@@ -341,7 +398,7 @@ export const MapaZonasPintura = forwardRef<
       container: caixa.current,
       style: semWebgl ? { version: 8, sources: {}, layers: [{ id: "fundo", type: "background", paint: { "background-color": "#F8F9FA" } }] } : estiloRuas(),
       center: [centro.lng, centro.lat],
-      zoom: origem ? 16 : 4,
+      zoom: origem ? ZOOM_BAIRRO : 4,
       pitch: 0,
       bearing: 0,
       attributionControl: false,
@@ -360,22 +417,73 @@ export const MapaZonasPintura = forwardRef<
       const { zonas: zs, origem: o } = estado.current;
       if (!o || !m.getSource("grade-pintada")) return;
       const features: GeoJSON.Feature[] = [];
+      const manchas: GeoJSON.Feature[] = [];
       zs.forEach((z, i) => {
         if (z.ativa === false) return;
-        for (const c of z.celulas) features.push({ ...poligonoCelula(o.lat, o.lng, c), properties: { chave: c, cor: CORES_ZONA[i % CORES_ZONA.length] } });
+        const cor = CORES_ZONA[i % CORES_ZONA.length];
+        const cantosDaZona: [number, number][] = [];
+        for (const c of z.celulas) {
+          const { feature, cantos } = poligonoCelula(o.lat, o.lng, c);
+          features.push({ ...feature, properties: { chave: c, cor } });
+          cantosDaZona.push(...cantos);
+        }
+        if (cantosDaZona.length >= 3) {
+          const anel = fechoConvexo(cantosDaZona);
+          manchas.push({ type: "Feature", properties: { cor }, geometry: { type: "Polygon", coordinates: [[...anel, anel[0]]] } });
+        }
       });
       const src = m.getSource("grade-pintada") as maplibregl.GeoJSONSource | undefined;
       src?.setData({ type: "FeatureCollection", features });
+      const srcMancha = m.getSource("zonas-mancha") as maplibregl.GeoJSONSource | undefined;
+      srcMancha?.setData({ type: "FeatureCollection", features: manchas });
     }
 
-    // sources/layers de trabalho (grade pintada + prévia do pincel) somem a cada troca de estilo
-    // (setStyle substitui tudo); recriamos aqui, chamado tanto no 1º carregamento quanto depois de
-    // alternar Mapa/Satélite.
+    // sources/layers de trabalho (mancha afastada + grade pintada + prévia do pincel + limite do
+    // município) somem a cada troca de estilo (setStyle substitui tudo); recriamos aqui, chamado tanto
+    // no 1º carregamento quanto depois de alternar Mapa/Satélite.
     function montarCamadasDeTrabalho() {
+      if (!m.getSource("zonas-mancha")) {
+        // tolerance:0 desliga a simplificação do geojson-vt (a lib de tiles interna do MapLibre):
+        // sem isso, afastado o bastante ela já descarta o polígono inteiro da mancha por ser "pequeno
+        // demais" pra aquele nível — a área pintada sumia de verdade, não só ficava sem opacidade.
+        m.addSource("zonas-mancha", { type: "geojson", data: { type: "FeatureCollection", features: [] }, tolerance: 0 });
+        // visível só afastado (município/região) — zoom 14+ a pintura real (grade) já cobre o lugar
+        m.addLayer({
+          id: "mancha-fill",
+          type: "fill",
+          source: "zonas-mancha",
+          paint: { "fill-color": ["get", "cor"], "fill-opacity": ["interpolate", ["linear"], ["zoom"], 10, 0.5, 14, 0] },
+        });
+        m.addLayer({
+          id: "mancha-linha",
+          type: "line",
+          source: "zonas-mancha",
+          paint: { "line-color": ["get", "cor"], "line-width": 2, "line-opacity": ["interpolate", ["linear"], ["zoom"], 10, 0.9, 14, 0] },
+        });
+      }
       if (!m.getSource("grade-pintada")) {
-        m.addSource("grade-pintada", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
-        m.addLayer({ id: "grade-fill", type: "fill", source: "grade-pintada", paint: { "fill-color": ["get", "cor"], "fill-opacity": 0.45 } });
-        m.addLayer({ id: "grade-linha", type: "line", source: "grade-pintada", paint: { "line-color": ["get", "cor"], "line-width": 1.5, "line-opacity": 0.85 } });
+        m.addSource("grade-pintada", { type: "geojson", data: { type: "FeatureCollection", features: [] }, tolerance: 0 });
+        m.addLayer({
+          id: "grade-fill",
+          type: "fill",
+          source: "grade-pintada",
+          paint: { "fill-color": ["get", "cor"], "fill-opacity": ["interpolate", ["linear"], ["zoom"], 13, 0, 14, 0.45] },
+        });
+        m.addLayer({
+          id: "grade-linha",
+          type: "line",
+          source: "grade-pintada",
+          paint: { "line-color": ["get", "cor"], "line-width": 1.5, "line-opacity": ["interpolate", ["linear"], ["zoom"], 13, 0, 14, 0.85] },
+        });
+      }
+      if (!m.getSource("limite-municipio")) {
+        m.addSource("limite-municipio", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+        m.addLayer({
+          id: "limite-municipio-linha",
+          type: "line",
+          source: "limite-municipio",
+          paint: { "line-color": "#E11D48", "line-width": 2.5, "line-dasharray": [2, 1.5] },
+        });
       }
       if (!m.getSource("pincel-preview")) {
         m.addSource("pincel-preview", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
@@ -383,26 +491,52 @@ export const MapaZonasPintura = forwardRef<
         m.addLayer({ id: "pincel-linha", type: "line", source: "pincel-preview", paint: { "line-color": estado.current.corPincel, "line-width": 2 } });
       }
       redesenharGrade();
+      if (limiteAtualRef.current) {
+        const src = m.getSource("limite-municipio") as maplibregl.GeoJSONSource | undefined;
+        src?.setData({ type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: [...limiteAtualRef.current, limiteAtualRef.current[0]] } }] });
+      }
+    }
+
+    function recriarMarcador() {
+      marcador?.remove();
+      if (!origem) {
+        marcador = null;
+        return;
+      }
+      const el = document.createElement("div");
+      el.style.display = "flex";
+      el.style.flexDirection = "column";
+      el.style.alignItems = "center";
+      el.style.pointerEvents = "none";
+      el.innerHTML = `
+        <div style="background:#2B1A12;color:#fff;font:700 11px 'Noto Sans',sans-serif;padding:3px 8px;border-radius:999px;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.35);margin-bottom:3px;">Sua loja</div>
+        <div style="width:14px;height:14px;border-radius:50% 50% 50% 0;background:#F2A007;border:2px solid #2B1A12;transform:rotate(-45deg);box-shadow:0 1px 3px rgba(0,0,0,.4);"></div>
+      `;
+      marcador = new maplibregl.Marker({ element: el, anchor: "bottom" }).setLngLat([origem.lng, origem.lat]).addTo(m);
     }
 
     m.on("load", () => {
       if (origem) {
         // chegada suave na loja: entra de longe e "pousa" no zoom de bairro, como o Google abrindo um local
-        m.flyTo({ center: [origem.lng, origem.lat], zoom: 16, duration: 1000 });
+        m.flyTo({ center: [origem.lng, origem.lat], zoom: ZOOM_BAIRRO, duration: 1000 });
       }
-      marcador = origem
-        ? new maplibregl.Marker({ color: "#2B1A12" })
-            .setLngLat([origem.lng, origem.lat])
-            .setPopup(new maplibregl.Popup({ closeButton: false, offset: 18 }).setText("Sua loja"))
-            .addTo(m)
-        : null;
-      marcador?.togglePopup();
+      recriarMarcador();
       montarCamadasDeTrabalho();
     });
-    // depois de alternar Mapa/Satélite (setStyle troca tudo: refaz grade/pincel na hora)
+    // depois de alternar Mapa/Satélite (setStyle troca tudo: refaz grade/pincel/limite e o pin na hora
+    // — o marcador em si é DOM e sobrevive ao setStyle, mas recriar aqui também é defesa redundante
+    // caso o navegador descarte o container do mapa no meio da troca)
     m.on("style.load", () => {
-      if (!m.isStyleLoaded()) return;
+      // sem o guard isStyleLoaded(): ele podia dar false bem na hora em que "style.load" dispara (a
+      // troca ruas<->satélite mistura fonte vetorial e raster) e abortava a remontagem em silêncio —
+      // foi exatamente esse o bug real da pintura sumindo ao alternar satélite e não voltar nunca mais.
       montarCamadasDeTrabalho();
+      if (!marcador?.getElement().isConnected) recriarMarcador();
+    });
+    // defesa redundante: se por algum motivo o style.load disparar antes de os tiles existirem e a 1ª
+    // tentativa falhar silenciosamente, o "idle" seguinte tenta de novo (idempotente).
+    m.on("idle", () => {
+      if (!m.getSource("grade-pintada")) montarCamadasDeTrabalho();
     });
 
     function celulaDoEvento(e: maplibregl.MapMouseEvent): { linha: number; coluna: number; lat: number; lng: number } | null {
@@ -428,29 +562,55 @@ export const MapaZonasPintura = forwardRef<
       return chaves;
     }
 
+    const acumuladoRef = { current: null as Set<string> | null };
+
     function aplicarPincel(lat: number, lng: number) {
       const { zonas: zs, zonaAtivaIdx: idx, modo: md } = estado.current;
       if (idx == null || md === "mover") return;
+      if (!acumuladoRef.current) acumuladoRef.current = new Set(zs[idx]?.celulas ?? []);
       const alvo = celulasDoPincel(lat, lng);
-      const atuais = new Set(zs[idx]?.celulas ?? []);
-      if (md === "pintar") for (const c of alvo) atuais.add(c);
-      else for (const c of alvo) atuais.delete(c);
-      onPintarRef.current(Array.from(atuais));
+      if (md === "pintar") for (const c of alvo) acumuladoRef.current.add(c);
+      else for (const c of alvo) acumuladoRef.current.delete(c);
+      onPintarRef.current(Array.from(acumuladoRef.current));
+    }
+
+    /** pincel contínuo: interpola o segmento entre o ponto anterior e o atual, pra arrastar rápido não
+     * deixar buraco entre duas posições distantes de mousemove. */
+    function aplicarPincelContinuo(lat: number, lng: number) {
+      const anterior = ultimoPonto.current;
+      ultimoPonto.current = { lat, lng };
+      if (!anterior) {
+        aplicarPincel(lat, lng);
+        return;
+      }
+      const distM = distanciaKmEntre(anterior.lat, anterior.lng, lat, lng) * 1000;
+      const passoM = TAMANHO_CELULA_M / 2;
+      const passos = Math.min(60, Math.max(1, Math.ceil(distM / passoM)));
+      for (let i = 1; i <= passos; i++) {
+        const t = i / passos;
+        aplicarPincel(anterior.lat + (lat - anterior.lat) * t, anterior.lng + (lng - anterior.lng) * t);
+      }
     }
 
     m.on("mousedown", (e: maplibregl.MapMouseEvent) => {
       if (estado.current.modo === "mover") return;
       pintando.current = true;
+      acumuladoRef.current = null;
+      ultimoPonto.current = { lat: e.lngLat.lat, lng: e.lngLat.lng };
       aplicarPincel(e.lngLat.lat, e.lngLat.lng);
     });
     m.on("touchstart", (e: maplibregl.MapTouchEvent) => {
       if (estado.current.modo === "mover") return;
       pintando.current = true;
+      acumuladoRef.current = null;
+      ultimoPonto.current = { lat: e.lngLat.lat, lng: e.lngLat.lng };
       aplicarPincel(e.lngLat.lat, e.lngLat.lng);
     });
     const soltar = () => {
       if (pintando.current) onFimTracoRef.current?.();
       pintando.current = false;
+      acumuladoRef.current = null;
+      ultimoPonto.current = null;
     };
     m.on("mouseup", soltar);
     m.on("touchend", soltar);
@@ -461,7 +621,7 @@ export const MapaZonasPintura = forwardRef<
       if (md !== "mover") {
         const preview = m.getSource("pincel-preview") as maplibregl.GeoJSONSource | undefined;
         preview?.setData({ type: "FeatureCollection", features: [anelPincel(e.lngLat.lat, e.lngLat.lng, RAIO_PINCEL_M[estado.current.pincel])] });
-        if (pintando.current) aplicarPincel(e.lngLat.lat, e.lngLat.lng);
+        if (pintando.current) aplicarPincelContinuo(e.lngLat.lat, e.lngLat.lng);
       }
       const cel = celulaDoEvento(e);
       if (!cel) return;
@@ -481,23 +641,35 @@ export const MapaZonasPintura = forwardRef<
     return () => {
       obs.disconnect();
       window.removeEventListener("mouseup", soltar);
+      marcador?.remove();
       m.remove();
       mapa.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // redesenha a grade pintada quando as zonas/celulas mudam (sem recriar o mapa)
+  // redesenha a grade pintada (e a mancha afastada) quando as zonas/celulas mudam (sem recriar o mapa)
   useEffect(() => {
     const m = mapa.current;
     if (!m?.getSource("grade-pintada") || !origem) return;
-    const src = m.getSource("grade-pintada") as maplibregl.GeoJSONSource | undefined;
     const features: GeoJSON.Feature[] = [];
+    const manchas: GeoJSON.Feature[] = [];
     zonas.forEach((z, i) => {
       if (z.ativa === false) return;
-      for (const c of z.celulas) features.push({ ...poligonoCelula(origem.lat, origem.lng, c), properties: { chave: c, cor: CORES_ZONA[i % CORES_ZONA.length] } });
+      const cor = CORES_ZONA[i % CORES_ZONA.length];
+      const cantosDaZona: [number, number][] = [];
+      for (const c of z.celulas) {
+        const { feature, cantos } = poligonoCelula(origem.lat, origem.lng, c);
+        features.push({ ...feature, properties: { chave: c, cor } });
+        cantosDaZona.push(...cantos);
+      }
+      if (cantosDaZona.length >= 3) {
+        const anel = fechoConvexo(cantosDaZona);
+        manchas.push({ type: "Feature", properties: { cor }, geometry: { type: "Polygon", coordinates: [[...anel, anel[0]]] } });
+      }
     });
-    src?.setData({ type: "FeatureCollection", features });
+    (m.getSource("grade-pintada") as maplibregl.GeoJSONSource | undefined)?.setData({ type: "FeatureCollection", features });
+    (m.getSource("zonas-mancha") as maplibregl.GeoJSONSource | undefined)?.setData({ type: "FeatureCollection", features: manchas });
   }, [zonas, origem]);
 
   useEffect(() => {

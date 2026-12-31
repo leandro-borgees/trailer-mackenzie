@@ -812,6 +812,56 @@ testadas e publicadas:** 4 pedidos, em ordem de prioridade do dono.
    não feita nesta rodada); trava de origem nula dentro do editor em vez de fora dele (mantida como
    estava: tela de bloqueio pedindo o endereço, não um formulário embutido pedindo-o na hora).
 
+**Chave do MapTiler colocada na Vercel (31/12, mesmo dia):** o dono criou a conta e colou a chave no chat; salva como
+`NEXT_PUBLIC_MAPTILER_KEY` em produção direto pela ferramenta da Vercel (sem precisar do navegador), com redeploy pra
+pegar a env (ela só é lida em build). Confirmado com um request real contra a `api.maptiler.com` (tile 200 OK) e o
+deploy `READY` com `teifood.com.br` apontando pra ele. Pendência: a chave não está restrita por "Allowed HTTP Origins"
+no MapTiler ainda (decisão de segurança em aberto: client exposto vs. proxy server-side).
+
+**Correção grande (31/12, mesmo dia, nota 6/8/6 — "a pintura some ao trocar satélite", "zoom de município sem
+contorno", "pincel com buraco", "autocomplete ruim"):**
+1. **Bug real achado: a pintura sumia ao alternar Mapa↔Satélite e nunca mais voltava.** Causa: o listener de
+   `style.load` em `MapaZonasPintura.tsx` tinha um guard `if (!m.isStyleLoaded()) return;` que podia dar `false`
+   bem na hora em que o evento dispara (a troca ruas↔satélite mistura fonte vetorial e raster) — abortava a
+   remontagem das camadas de trabalho (grade pintada, mancha, pincel, limite) em silêncio, pra sempre. Corrigido
+   removendo o guard (as checagens `!m.getSource(...)` dentro da função já são idempotentes) + um listener extra de
+   `idle` como defesa redundante. O pin "Sua loja" também passou de `Popup` (que fecha sozinho em qualquer clique no
+   mapa — `closeOnClick` é `true` por padrão, esse era o motivo do rótulo sumir ao pintar) pra um marcador DOM
+   próprio, sempre visível.
+2. **2º bug real achado, só aparecia bem afastado (zoom de município/região): a "mancha" da zona (fecho convexo dos
+   cantos das células, pra zona pintada continuar visível quando longe demais pra ver a grade) sumia por completo,
+   não só ficava sem opacidade.** Causa: o `geojson-vt` (lib interna de tiles do MapLibre) SIMPLIFICA/descarta
+   geometria pequena demais pro nível de zoom — um polígono de poucas centenas de metros é descartado inteiro numa
+   tile de zoom de cidade. Corrigido com `tolerance: 0` nas fontes `zonas-mancha` e `grade-pintada` (desliga a
+   simplificação). Confirmado com `queryRenderedFeatures` que a geometria realmente rendeiriza; numa área pequena
+   (1 zona, 48 células) ela fica só um pontinho de poucos pixels no zoom de região — isso é esperado (do tamanho
+   real da área vs. a escala), não bug: numa zona do tamanho de um bairro de verdade ela aparece proporcionalmente
+   maior.
+3. **Limite do município + "Pintar o município inteiro":** não precisou de base de dados nova — o próprio Nominatim
+   aceita `polygon_geojson=1` e devolve o contorno real do município na mesma busca já usada pro autocomplete
+   (decimado a ≤300 pontos no servidor, pra não mandar polígono de milhares de vértices). Contorno pontilhado
+   coral desenhado no mapa (persistente, redesenhado em todo `style.load`); botão em "Mais opções" preenche as
+   células dentro do polígono (ray casting pelo centro de cada célula na bbox do município). Testado com Goiânia
+   de verdade: 73.122 células preenchidas batendo com o contorno, em poucos segundos (limite subiu de 60 mil pra
+   400 mil células de bbox, senão cidade grande batia no teto e não pintava nada, em silêncio — 2º bug real achado
+   no teste, não só o 1º).
+4. **Autocomplete com viés de proximidade:** a API (`buscar-endereco/route.ts`) agora recebe `lat`/`lng` da loja,
+   manda `viewbox`+`bounded=0` pro Nominatim pesar (não restringir) pelos ~2° ao redor da loja, ordena os resultados
+   pela distância real (haversine) no servidor e tira duplicata (mesmo nome+lat/lng arredondado). "Osasco" agora
+   mostra o bairro (0,2 km) antes do município (4,2 km), nunca uma cidade homônima longe.
+5. **Pincel contínuo (sem buraco):** a pintura agora interpola o segmento entre o ponto anterior e o atual do
+   `mousemove` (passos de meia célula), em vez de só marcar onde o cursor realmente passou — arrastar rápido não
+   deixa mais cruzes isoladas.
+6. Testado via Playwright contra `node scripts/demo.mjs`: pintura sobrevivendo a 3 trocas de satélite (antes
+   sumia, confirmado o bug e a correção lado a lado); pincel contínuo formando bloco sólido sem buraco; busca de
+   município desenhando o contorno e enquadrando a cidade com as vizinhas nomeadas ao redor; "Pintar o município
+   inteiro" preenchendo de verdade. `tsc`/`eslint` limpos; `vitest` de `src/lib/entrega` (43 testes) passando.
+   **NÃO testado:** satélite com rótulos por cima (estilo híbrido) contra o MapTiler real (só testado o fallback
+   Esri, bloqueado neste ambiente de desenvolvimento); POIs/hierarquia de vias mais fina e miniatura de camadas
+   (item "o que falta pra ser Google" do retorno) ficaram de fora desta rodada, por tempo — pedir separado se for
+   prioridade; escudo de rodovia e preencher o polígono do município (contorno, mas sem fill automático direto do
+   polígono, só via "pintar inteiro") seguem sem dataset de polígono administrativo de verdade.
+
 ## Área de entrega desenhada no mapa (29/12/2026) — publicado e migration aplicada em 29/12 (histórico: o editor de polígono abaixo foi SUBSTITUÍDO em 31/12 pelo pincel 3D acima)
 
 Configurações > Entrega ganhou "Áreas no mapa (opcional)": desenhar o contorno de um bairro/condomínio
