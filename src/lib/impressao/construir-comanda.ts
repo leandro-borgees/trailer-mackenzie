@@ -87,6 +87,9 @@ export function construirLinhasComanda(pedido: PedidoAdmin, nomeLoja: string, co
   // Cabeçalho igual ao da notinha do iFood: marca, nome da loja, tracinho,
   // "Pedido: nnnn", tipo de entrega, data/horário, tracinho.
   branco();
+  branco();
+  branco();
+  branco();
   add("TeiFood", { alinhamento: "center" });
   add(limpo(nomeLoja).toUpperCase(), { alinhamento: "center", negrito: true });
   add(traco);
