@@ -164,6 +164,7 @@ export function CentralEntregas({
       </div>
 
       <Indicadores
+        caixaAlta={false}
         itens={[
           { rotulo: "Aguardando coleta", valor: contar((e) => e.situacao === "coleta"), ativo: situacao === "coleta", onClick: filtrar("coleta") },
           { rotulo: "Em rota", valor: contar((e) => e.situacao === "rota"), ativo: situacao === "rota", onClick: filtrar("rota") },

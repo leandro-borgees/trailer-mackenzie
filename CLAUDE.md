@@ -1524,6 +1524,15 @@ inteira vira manual a partir daí). `produtos.ordem` (nullable) e `loja_config.o
 respeitado no carregamento/salvamento; só faltava o botão no editor). Os botões de mover só aparecem na visão sem filtro/busca em Cardápio (senão a reindexação ignoraria o que está escondido).
 Grupo de complementos: botões no `ComplementosEditor.tsx`, reordenam o rascunho local (persistem no próximo salvar, igual já funcionava pro array de opções). Nada testado logado no navegador.
 
+## Títulos dos cartões de Entregas sem caixa alta (31/12/2026) — publicado em 31/12
+
+Reclamação do dono: "AGUARDANDO COLETA", "EM ROTA", "ATRASADAS", "ENTREGUES HOJE", "TEMPO MEDIANO" em
+Gestão > Entregas ficavam em CAIXA ALTA (classe `uppercase` do componente genérico `Indicadores`, usado em
+mais 15 telas — Clientes, Caixa, Relatórios, Frete, Fichas etc.). Só nessa tela, não nas outras (nenhum pedido
+de redesenho geral): `Indicadores` ganhou a prop `caixaAlta` (padrão `true`, preserva todas as outras telas),
+e `CentralEntregas.tsx` passa `caixaAlta={false}`. Testado: `tsc`/`eslint`/`vitest` (736 testes) limpos,
+conferido na demonstração (mobile e desktop).
+
 ## Aba/tela de impressão renomeada (31/12/2026) — publicado em 31/12
 
 Reclamação do dono: "Este aparelho" (aba de Ajustes, item no menu do avatar) não dizia o que tinha dentro

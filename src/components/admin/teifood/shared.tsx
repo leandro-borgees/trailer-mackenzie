@@ -68,8 +68,11 @@ export const FUNDO_SITUACAO: Record<Situacao, string> = {
 /** Faixa com até 3 números, antes da lista. Com onClick, o número filtra. */
 export function Indicadores({
   itens,
+  caixaAlta = true,
 }: {
   itens: { rotulo: string; valor: ReactNode; detalhe?: ReactNode; situacao?: Situacao; ativo?: boolean; onClick?: () => void }[];
+  /** Falso deixa o rótulo (ex.: "Aguardando coleta") do jeito que foi escrito, sem virar CAIXA ALTA. */
+  caixaAlta?: boolean;
 }) {
   return (
     <div
@@ -84,7 +87,7 @@ export function Indicadores({
             {...(i.onClick ? { type: "button" as const, onClick: i.onClick, "aria-pressed": !!i.ativo } : {})}
             className={cn("min-w-0 rounded-mv border border-admin-border bg-admin-card px-3 py-3 text-left shadow-(--mv-sombra) max-lg:last:odd:col-span-2 sm:px-4", i.onClick && "hover:bg-admin-muted focus-visible:-outline-offset-2", i.ativo && "bg-admin-muted")}
           >
-            <span className="block w-0 min-w-full truncate text-xs font-extrabold uppercase tracking-wide text-admin-muted-foreground">{i.rotulo}</span>
+            <span className={cn("block w-0 min-w-full truncate text-xs font-extrabold tracking-wide text-admin-muted-foreground", caixaAlta && "uppercase")}>{i.rotulo}</span>
             <span className={cn("block whitespace-nowrap font-(family-name:--font-marca) text-lg font-bold tabular-nums sm:text-2xl xl:text-[1.75rem]", i.situacao && COR_SITUACAO[i.situacao])}>{i.valor}</span>
             {i.detalhe && <span className="block w-0 min-w-full truncate text-xs text-admin-muted-foreground">{i.detalhe}</span>}
           </Caixa>
