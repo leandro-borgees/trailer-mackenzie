@@ -142,10 +142,15 @@ export function construirLinhasComanda(pedido: PedidoAdmin, nomeLoja: string, co
   if (externo && dados?.cupom) for (const l of quebrar(textoCupom(dados.cupom), colunas)) add(l);
   add(traco);
   add(doisLados("TOTAL", formatMoney(pedido.valor_total), colunas), { negrito: true });
+  add(traco);
+  add("PAGAMENTO", { negrito: true });
   if (pedido.recebimento_pendente) {
     for (const l of quebrar(limpo(textoCobrar(pedido.valor_total, pedido.pagamento_metodo, pedido.troco_para, formatMoney)), colunas)) add(l, { negrito: true });
   } else {
     add(externo ? String(pagamento) : dados?.a_receber ? `RECEBER NA ENTREGA - ${pagamento}` : `Pago via ${pagamento}`);
+    // Detalhe de quanto já foi pago/coberto e o que falta (igual a notinha de
+    // expedição do iFood): pedido online já quitado não deixa nada a cobrar.
+    if (!dados?.a_receber) add(doisLados("Cobrar do cliente", formatMoney(0), colunas));
   }
   if (dados?.a_receber && Number(dados.troco ?? 0) > 0) add(`Levar troco: ${formatMoney(Number(dados.troco))}`);
 

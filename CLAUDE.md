@@ -1524,6 +1524,17 @@ inteira vira manual a partir daí). `produtos.ordem` (nullable) e `loja_config.o
 respeitado no carregamento/salvamento; só faltava o botão no editor). Os botões de mover só aparecem na visão sem filtro/busca em Cardápio (senão a reindexação ignoraria o que está escondido).
 Grupo de complementos: botões no `ComplementosEditor.tsx`, reordenam o rascunho local (persistem no próximo salvar, igual já funcionava pro array de opções). Nada testado logado no navegador.
 
+## Comanda: seção "PAGAMENTO" com o que falta cobrar (31/12/2026) — publicado em 31/12
+
+Pedido do dono (mais detalhe de pagamento, igual a notinha do iFood): depois do TOTAL, a comanda agora abre
+uma seção com cabeçalho "PAGAMENTO" (em `construir-comanda.ts`, igual o DepoX já faz) antes da linha de forma
+de pagamento. Pedido já pago online ganhou uma linha nova "Cobrar do cliente: R$ 0,00" (deixa explícito que
+não falta nada, igual a notinha de expedição do iFood); pedido a receber na entrega continua mostrando o
+valor e o troco de sempre (`textoCobrar`), sem a linha "Cobrar do cliente" duplicada. Taxas e descontos já
+saíam antes do TOTAL (ver item anterior); esta rodada só organizou o bloco de pagamento em si.
+Testado: `tsc`/`eslint`/`vitest` (736 testes) limpos; Playwright confirmou o "PAGAMENTO"/"Cobrar do cliente"
+na prévia (Entrega e iFood). NÃO testado numa impressora física.
+
 ## Comanda: endereço em linhas separadas + taxas do iFood (31/12/2026) — publicado em 31/12
 
 Pedido do dono (foto de uma notinha de expedição do iFood, pedindo esse nível de detalhe): dois consertos
