@@ -138,6 +138,8 @@ function Menu({ grupos, atual, compacto }: { grupos: AdminNavGroup[]; atual?: st
                   <Link
                     key={item.href}
                     href={item.href}
+                    target={item.externo ? "_blank" : undefined}
+                    rel={item.externo ? "noopener noreferrer" : undefined}
                     title={compacto ? item.label : undefined}
                     aria-label={compacto ? (fila ? `${item.label}, ${fila} na fila` : item.label) : undefined}
                     aria-current={ativo ? "page" : undefined}
@@ -517,7 +519,7 @@ export function AppShell({
       destinos: g.items.flatMap((item) =>
         (termo ? (item.abas?.filter((a) => !a.emBreve) ?? [{ href: item.href, titulo: item.label, exact: item.exact }]) : [{ href: item.href, titulo: item.label, exact: item.exact }])
           .filter((d) => !termo || normalizar(`${d.titulo} ${item.label} ${g.label}`).includes(termo))
-          .map((d) => ({ ...d, icon: item.icon, ativo: termo ? abaAtiva(d, pathname) : item.href === rota?.item.href })),
+          .map((d) => ({ ...d, icon: item.icon, externo: item.externo, ativo: termo ? abaAtiva(d, pathname) : item.href === rota?.item.href })),
       ),
     }))
     .filter((g) => g.destinos.length > 0);
@@ -694,7 +696,15 @@ export function AppShell({
                 {g.destinos.map((d) => {
                   const Icon = d.icon;
                   return (
-                    <Link key={d.href} href={d.href} aria-current={d.ativo ? "page" : undefined} onClick={() => setMais(false)} className={cn("flex min-h-12 items-center gap-3 px-3 text-sm font-bold", d.ativo && "bg-acao-suave")}>
+                    <Link
+                      key={d.href}
+                      href={d.href}
+                      target={d.externo ? "_blank" : undefined}
+                      rel={d.externo ? "noopener noreferrer" : undefined}
+                      aria-current={d.ativo ? "page" : undefined}
+                      onClick={() => !d.externo && setMais(false)}
+                      className={cn("flex min-h-12 items-center gap-3 px-3 text-sm font-bold", d.ativo && "bg-acao-suave")}
+                    >
                       <Icon className="size-5" />
                       {d.titulo}
                     </Link>

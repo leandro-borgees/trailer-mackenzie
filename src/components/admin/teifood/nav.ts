@@ -12,6 +12,7 @@ import {
   Coins,
   Heart,
   House,
+  Maximize2,
   ShoppingCart,
   Wallet,
   Megaphone,
@@ -49,6 +50,8 @@ export interface AdminNavItem {
   /** atalho de teclado (G + tecla) */
   atalho?: string;
   abas?: AdminAba[];
+  /** abre numa aba nova, sem sair da tela atual (tela de operação, pra deixar numa TV/tablet à parte) */
+  externo?: boolean;
 }
 
 export interface AdminNavGroup {
@@ -71,6 +74,7 @@ export function gruposNav(lojaSlug: string, papel: "dono" | "gerente" | "atenden
         label: "Operação",
         items: [
           um("/pedidos", "Pedidos", ReceiptText, { atalho: "p" }),
+          um("/pedidos?modo=balcao", "Fila de Pedidos", Maximize2, { externo: true }),
           um("/producao", "Produção", ChefHat),
           um("/cardapio", "Cardápio", Utensils),
           um("/tempo-entrega", "Acréscimo de tempo", Clock),
@@ -94,6 +98,7 @@ export function gruposNav(lojaSlug: string, papel: "dono" | "gerente" | "atenden
             { href: `${base}/pedidos/ocorrencias`, label: "Ocorrências", titulo: "Ocorrências: atrasos e cancelamentos" },
           ],
         }),
+        um("/pedidos?modo=balcao", "Fila de Pedidos", Maximize2, { externo: true }),
         um("/producao", "Produção", ChefHat),
         um("/entregas", "Entregas", Bike),
         um("/caixa", "Caixa", Wallet),

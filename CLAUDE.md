@@ -1183,6 +1183,12 @@ usuário real** (`set_config('request.jwt.claims', …)`, não como `postgres`):
 operador, pausar/reativar produto continua liberado, mudar preço é recusado (`atendente_nao_pode_mudar_preco`),
 `loja_equipe_mudar_papel` aceita `'operador'` sem erro. NÃO testado: pelo navegador de verdade (tela nova, barra inferior
 com menu curto, switch da sirene).
+**"Fila de Pedidos" em aba separada (31/12/2026):** item novo no menu (ícone de expandir), pra qualquer papel — abre
+`/gestao/pedidos?modo=balcao` numa ABA NOVA (`target="_blank"`), o Modo Balcão que já existia (tela cheia, sem menu,
+relógio e contadores grandes), pensado pro dono deixar isso ligado numa TV/tablet da cozinha enquanto o painel completo
+continua aberto noutra aba/aparelho. `AdminNavItem.externo` (novo campo em `nav.ts`) marca o item pra abrir em aba nova
+tanto na barra lateral quanto no "Mais" do celular. Nome ainda não validado com o dono (pode trocar depois). Sem
+migration, sem tela nova de verdade (reaproveita o Modo Balcão existente). Não testado no navegador.
 
 ## Reordenar categoria, produto e grupo de complementos (29/12/2026) — publicado e migration aplicada em 29/12
 Relatório TeiFood x BigDim (29/12/2026, item 4): botões "mover pra cima/baixo" (sem drag-and-drop, funciona igual no celular) em vez de arrastar.
