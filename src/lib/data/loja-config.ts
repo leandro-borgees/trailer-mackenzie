@@ -116,6 +116,10 @@ export interface ConfigEntregaAdmin {
   faixas: FaixaEntrega[];
   /** áreas desenhadas no mapa (opcional) */
   zonas: ZonaEntrega[];
+  /** snapshot de antes do último salvamento, pra "Desfazer a última publicação" (histórico simples) */
+  zonasAnterior: ZonaEntrega[];
+  /** cenários (pré-configurações) salvos, ex. "dia normal"/"chuva"/"evento" */
+  cenarios: { nome: string; zonas: ZonaEntrega[] }[];
   pedidoMinimo: number;
   acrescimoMin: number;
   localizada: boolean; // a loja já tem coordenadas (CEP geocodificado)
@@ -126,21 +130,29 @@ export interface ConfigEntregaAdmin {
 export async function getConfigEntregaAdmin(lojaId: string): Promise<ConfigEntregaAdmin> {
   if (modoDemo)
     return vazia(lojaId)
-      ? { ativa: false, raioMaxKm: null, faixas: [], zonas: [], pedidoMinimo: 0, acrescimoMin: 20, localizada: false, lojaLat: null, lojaLng: null }
+      ? { ativa: false, raioMaxKm: null, faixas: [], zonas: [], zonasAnterior: [], cenarios: [], pedidoMinimo: 0, acrescimoMin: 20, localizada: false, lojaLat: null, lojaLng: null }
       : (await import("@/lib/mock/demo/gestao")).demoEntrega;
   const { createClient } = await import("@/lib/supabase/server");
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("loja_config")
-    .select("entrega_ativa, raio_max_km, faixas_entrega, zonas_entrega, pedido_minimo_entrega, entrega_acrescimo_min, loja_lat, loja_lng")
+    .select(
+      "entrega_ativa, raio_max_km, faixas_entrega, zonas_entrega, zonas_entrega_anterior, zonas_entrega_cenarios, pedido_minimo_entrega, entrega_acrescimo_min, loja_lat, loja_lng",
+    )
     .eq("loja_id", lojaId)
     .maybeSingle();
   if (error) throw error;
+  const cenariosBrutos = Array.isArray(data?.zonas_entrega_cenarios) ? data.zonas_entrega_cenarios : [];
   return {
     ativa: data?.entrega_ativa ?? false,
     raioMaxKm: data?.raio_max_km == null ? null : Number(data.raio_max_km),
     faixas: normalizarFaixas(data?.faixas_entrega),
     zonas: normalizarZonas(data?.zonas_entrega),
+    zonasAnterior: normalizarZonas(data?.zonas_entrega_anterior),
+    cenarios: cenariosBrutos
+      .filter((c): c is { nome?: unknown; zonas?: unknown } => !!c && typeof c === "object")
+      .map((c) => ({ nome: typeof c.nome === "string" ? c.nome : "", zonas: normalizarZonas(c.zonas) }))
+      .filter((c) => c.nome),
     pedidoMinimo: Number(data?.pedido_minimo_entrega ?? 0),
     acrescimoMin: data?.entrega_acrescimo_min ?? 20,
     localizada: data?.loja_lat != null && data?.loja_lng != null,

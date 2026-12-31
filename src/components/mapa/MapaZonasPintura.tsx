@@ -37,6 +37,8 @@ export interface ZonaMapa {
   tempoMin?: string;
   celulas: string[];
   ativa: boolean;
+  /** zona de exclusão ("não entrego aqui"): tooltip mostra isso em vez da taxa */
+  exclusao?: boolean;
 }
 
 export interface MapaZonasPinturaRef {
@@ -295,18 +297,20 @@ export const MapaZonasPintura = forwardRef<
     corPincel: string;
     /** avisa o editor do que o aparelho suporta e do estado atual da câmera/estilo */
     onEstado?: (estado: { suportado: boolean; pitch3d: boolean; estilo: EstiloMapa }) => void;
+    /** camada inicial (satélite é o padrão aprovado pelo dono; "ruas" quando o usuário já trocou antes). */
+    estiloInicial?: EstiloMapa;
   }
->(function MapaZonasPintura({ origem, zonas, zonaAtivaIdx, modo, pincel, onPintar, onFimTraco, corPincel, onEstado }, ref) {
+>(function MapaZonasPintura({ origem, zonas, zonaAtivaIdx, modo, pincel, onPintar, onFimTraco, corPincel, onEstado, estiloInicial }, ref) {
   const caixa = useRef<HTMLDivElement>(null);
   const mapa = useRef<MapLibreMap | null>(null);
   const pintando = useRef(false);
   const ultimoPonto = useRef<{ lat: number; lng: number } | null>(null);
   const limiteAtualRef = useRef<[number, number][] | null>(null);
-  const [tooltip, setTooltip] = useState<{ x: number; y: number; nome: string; taxa: number; tempo?: string; distanciaKm: number } | null>(null);
+  const [tooltip, setTooltip] = useState<{ x: number; y: number; nome: string; taxa: number; tempo?: string; distanciaKm: number; exclusao?: boolean } | null>(null);
   const [suportado, setSuportado] = useState(true);
   const semWebglRef = useRef(false);
   const pitch3dRef = useRef(false);
-  const estiloRef = useRef<EstiloMapa>("ruas");
+  const estiloRef = useRef<EstiloMapa>(estiloInicial ?? "satelite");
   const estado = useRef({ zonas, zonaAtivaIdx, modo, pincel, origem, corPincel });
   useEffect(() => {
     estado.current = { zonas, zonaAtivaIdx, modo, pincel, origem, corPincel };
@@ -396,7 +400,7 @@ export const MapaZonasPintura = forwardRef<
     const centro = origem ?? { lat: -15.8, lng: -47.9 };
     const m = new maplibregl.Map({
       container: caixa.current,
-      style: semWebgl ? { version: 8, sources: {}, layers: [{ id: "fundo", type: "background", paint: { "background-color": "#F8F9FA" } }] } : estiloRuas(),
+      style: semWebgl ? { version: 8, sources: {}, layers: [{ id: "fundo", type: "background", paint: { "background-color": "#F8F9FA" } }] } : estiloRef.current === "satelite" ? estiloSatelite() : estiloRuas(),
       center: [centro.lng, centro.lat],
       zoom: origem ? ZOOM_BAIRRO : 4,
       pitch: 0,
@@ -630,7 +634,7 @@ export const MapaZonasPintura = forwardRef<
       if (dona) {
         const { origem: o } = estado.current;
         const distanciaKm = o ? distanciaKmEntre(o.lat, o.lng, cel.lat, cel.lng) : 0;
-        setTooltip({ x: e.point.x, y: e.point.y, nome: dona.nome, taxa: dona.taxa, tempo: dona.tempoMin, distanciaKm });
+        setTooltip({ x: e.point.x, y: e.point.y, nome: dona.nome, taxa: dona.taxa, tempo: dona.tempoMin, distanciaKm, exclusao: dona.exclusao });
       } else setTooltip(null);
     });
     m.on("mouseout", () => setTooltip(null));
@@ -685,7 +689,9 @@ export const MapaZonasPintura = forwardRef<
           style={{ left: tooltip.x, top: tooltip.y }}
         >
           {tooltip.nome} · {tooltip.distanciaKm.toFixed(1).replace(".", ",")} km
-          {tooltip.tempo ? ` · ${tooltip.tempo} min` : ""} · R$ {tooltip.taxa.toFixed(2).replace(".", ",")}
+          {tooltip.exclusao
+            ? " · sem entrega aqui"
+            : `${tooltip.tempo ? ` · ${tooltip.tempo} min` : ""} · R$ ${tooltip.taxa.toFixed(2).replace(".", ",")}`}
         </div>
       )}
       {!suportado && (

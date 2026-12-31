@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { celulaDoPonto, chaveCelula, normalizarZonas, validarZonas, zonaDoPonto, type ZonaEntrega } from "./zonas";
+import { celulaDoPonto, chaveCelula, normalizarZonas, resumoCobertura, validarZonas, zonaDoPonto, type ZonaEntrega } from "./zonas";
 
 const ORIGEM = { lat: -23.55, lng: -46.63 };
 
@@ -79,5 +79,42 @@ describe("zonaDoPonto", () => {
   it("sem origem ou sem coordenada devolve null", () => {
     expect(zonaDoPonto([a], null, ORIGEM.lat, ORIGEM.lng)).toBeNull();
     expect(zonaDoPonto([a], ORIGEM, null, null)).toBeNull();
+  });
+  it("zona de exclusão vence mesmo fora de ordem (posição não importa)", () => {
+    const exclusao: ZonaEntrega = { nome: "Sem entrega", celulas: [chaveCelula(0, 0)], taxa: 0, exclusao: true };
+    const r1 = zonaDoPonto([a, exclusao], ORIGEM, ORIGEM.lat, ORIGEM.lng);
+    const r2 = zonaDoPonto([exclusao, a], ORIGEM, ORIGEM.lat, ORIGEM.lng);
+    expect(r1 && "exclusao" in r1 && r1.exclusao).toBe(true);
+    expect(r2 && "exclusao" in r2 && r2.exclusao).toBe(true);
+  });
+  it("sem exclusão cobrindo, a zona comum vale normalmente", () => {
+    const exclusao: ZonaEntrega = { nome: "Sem entrega", celulas: [chaveCelula(9, 9)], taxa: 0, exclusao: true };
+    expect(zonaDoPonto([exclusao, a], ORIGEM, ORIGEM.lat, ORIGEM.lng)?.nome).toBe("A");
+  });
+});
+
+describe("resumoCobertura", () => {
+  it("conta zonas comuns, células únicas, área aproximada e faixa de taxa", () => {
+    const a: ZonaEntrega = { nome: "A", celulas: [chaveCelula(0, 0), chaveCelula(0, 1)], taxa: 5 };
+    const b: ZonaEntrega = { nome: "B", celulas: [chaveCelula(3, 3)], taxa: 9 };
+    const r = resumoCobertura([a, b]);
+    expect(r.totalZonas).toBe(2);
+    expect(r.totalCelulas).toBe(3);
+    expect(r.taxaMenor).toBe(5);
+    expect(r.taxaMaior).toBe(9);
+    expect(r.avisos).toEqual([`A área "B" tem só 1 célula pintada — confira se não faltou pintar o resto.`]);
+  });
+  it("avisa zona sem taxa e zona com 1 célula só", () => {
+    const z: ZonaEntrega = { nome: "A", celulas: [chaveCelula(0, 0)], taxa: 0 };
+    const r = resumoCobertura([z]);
+    expect(r.avisos.some((a) => a.includes("sem taxa"))).toBe(true);
+    expect(r.avisos.some((a) => a.includes("só 1 célula"))).toBe(true);
+  });
+  it("zona de exclusão não entra na contagem de zonas/taxa nem gera aviso de taxa", () => {
+    const exclusao: ZonaEntrega = { nome: "Sem entrega", celulas: [chaveCelula(0, 0)], taxa: 0, exclusao: true };
+    const r = resumoCobertura([exclusao]);
+    expect(r.totalZonas).toBe(0);
+    expect(r.taxaMenor).toBeNull();
+    expect(r.avisos).toEqual([]);
   });
 });

@@ -12,12 +12,35 @@ export interface EntradaConfigEntrega {
   zonas?: unknown;
   pedidoMinimo?: number;
   acrescimoMin?: number;
+  /** cenários (pré-configurações) salvos: [{nome, zonas}], trocados em 1 clique no editor */
+  cenarios?: unknown;
+  /** desfaz a última publicação de áreas: troca zonas_entrega pelo snapshot anterior, ignora `zonas` */
+  desfazerZonas?: boolean;
   /** o que estava na tela ao abrir: se a regra mudou no banco desde então, o save é recusado */
   visto?: { faixas: unknown; pedidoMinimo: number };
 }
 
+interface CenarioEntrega {
+  nome: string;
+  zonas: ReturnType<typeof normalizarZonas>;
+}
+
+function normalizarCenarios(bruto: unknown): CenarioEntrega[] {
+  if (!Array.isArray(bruto)) return [];
+  return bruto
+    .map((c): CenarioEntrega | null => {
+      if (!c || typeof c !== "object") return null;
+      const o = c as Record<string, unknown>;
+      const nome = typeof o.nome === "string" ? o.nome.trim().slice(0, 60) : "";
+      if (!nome) return null;
+      return { nome, zonas: normalizarZonas(o.zonas) };
+    })
+    .filter((c): c is CenarioEntrega => c !== null)
+    .slice(0, 10);
+}
+
 export type ResultadoConfigEntrega =
-  | { ok: true; aviso: string | null }
+  | { ok: true; aviso: string | null; zonas?: ReturnType<typeof normalizarZonas>; zonasAnterior?: ReturnType<typeof normalizarZonas>; cenarios?: CenarioEntrega[] }
   | { ok: false; status: number; error: string };
 
 /** Valida e grava as regras de entrega da loja (usado pela tela de Configurações e pelo Assistente).
@@ -35,7 +58,15 @@ export async function salvarConfigEntrega(
   }
 
   const faixas = normalizarFaixas(c.faixas);
-  const zonas = normalizarZonas(c.zonas);
+  const cenarios = normalizarCenarios(c.cenarios);
+
+  // snapshot de 1 nível pra "Desfazer a última publicação" (histórico simples, pedido do dono):
+  // cada salvamento guarda o zonas_entrega de ANTES em zonas_entrega_anterior; desfazer troca os dois.
+  const { data: antes } = await supabase.from("loja_config").select("zonas_entrega, zonas_entrega_anterior").eq("loja_id", lojaId).maybeSingle();
+  const zonasAtuais = normalizarZonas(antes?.zonas_entrega);
+  const zonasAnteriores = normalizarZonas(antes?.zonas_entrega_anterior);
+  const zonas = c.desfazerZonas ? zonasAnteriores : normalizarZonas(c.zonas);
+  const novaAnterior = zonasAtuais;
   const raio = c.raioMaxKm == null || c.raioMaxKm === 0 ? null : Number(c.raioMaxKm);
   const pedidoMinimo = Number(c.pedidoMinimo ?? 0);
   const acrescimo = Math.round(Number(c.acrescimoMin ?? 20));
@@ -60,9 +91,11 @@ export async function salvarConfigEntrega(
     raio_max_km: raio,
     faixas_entrega: faixas,
     zonas_entrega: zonas,
+    zonas_entrega_anterior: novaAnterior,
     pedido_minimo_entrega: pedidoMinimo,
     entrega_acrescimo_min: acrescimo,
   };
+  if (c.cenarios !== undefined) campos.zonas_entrega_cenarios = cenarios;
 
   if (c.ativa) {
     if (faixas.length === 0 && zonas.length === 0) return erro(400, "Cadastre pelo menos uma faixa de distância ou desenhe uma área no mapa.");
@@ -106,7 +139,7 @@ export async function salvarConfigEntrega(
 
   const { error } = await supabase.from("loja_config").update(campos).eq("loja_id", lojaId);
   if (error) return erro(500, error.message);
-  return { ok: true, aviso };
+  return { ok: true, aviso, zonas, zonasAnterior: novaAnterior, cenarios: c.cenarios !== undefined ? cenarios : undefined };
 }
 
 /** Só o acréscimo de tempo (minutos): a tela simplificada do operador (gestor de

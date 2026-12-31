@@ -862,6 +862,51 @@ contorno", "pincel com buraco", "autocomplete ruim"):**
    prioridade; escudo de rodovia e preencher o polígono do município (contorno, mas sem fill automático direto do
    polígono, só via "pintar inteiro") seguem sem dataset de polígono administrativo de verdade.
 
+**Mecânica do dia a dia + satélite padrão (31/12, 4º retorno do mapa, implementado após plano aprovado):**
+- **Satélite virou o padrão** ao abrir o editor (antes era "ruas"); a escolha do lojista (satélite/mapa)
+  fica salva no aparelho (`localStorage`, chave `teifood_editor_mapa_estilo`), não precisa trocar de
+  novo toda vez. Simplificação: a preferência é por APARELHO, não por loja+usuário (um dado a mais pra
+  guardar por loja que não valia o custo nesta rodada).
+- **Zona de exclusão** ("não entrego aqui"): toggle na zona (esconde taxa/tempo/mínimo quando ligado),
+  vence QUALQUER outra zona ou faixa por distância, em qualquer posição da lista — não precisa estar
+  "por cima" das outras. Migration `2027-01-39_zona_exclusao_cenarios_historico.sql` (aplicada):
+  `_entrega_zona` checa exclusão primeiro (sempre), `criar_pedido_entrega` recusa o pedido
+  (`entrega_fora_da_area`) quando a zona vigente é de exclusão. Testado no banco: pedido dentro de
+  zona de exclusão é recusado de verdade (`entrega_fora_da_area`), mesmo pedido em transação revertida.
+- **Cenários (pré-configurações):** `loja_config.zonas_entrega_cenarios` (jsonb, até 10, mesma
+  migration). O editor deixa salvar o conjunto de áreas de agora com um nome ("Chuva forte", "Evento")
+  e trocar pra outro em 1 clique (substitui as áreas da tela; só grava de verdade ao clicar em "Salvar
+  áreas"/"Salvar entrega", igual qualquer outra mudança no editor — não é uma troca instantânea no
+  banco). Testado via Playwright: salvar um cenário e ver aparecer na lista.
+- **Desfazer a última publicação (histórico simples, pedido do dono: "a versão simples resolve"):**
+  `loja_config.zonas_entrega_anterior` guarda o `zonas_entrega` de ANTES de cada salvamento
+  (`salvarConfigEntrega` sempre faz esse snapshot); o editor oferece "Desfazer a última publicação"
+  (1 nível só, não é log de quem mudou e quando). Confirmação pelo `ConfirmarExclusao` de sempre.
+- **Resumo de cobertura + avisos ao editar:** `resumoCobertura()` em `zonas.ts` (testado) mostra no
+  rodapé do card "N áreas · M células · ~X km² · R$ menor–maior" e avisos que não bloqueiam (zona sem
+  taxa, zona com só 1 célula — sinal de que faltou pintar o resto). Zona de exclusão não entra na
+  contagem de áreas/taxa do resumo.
+- **"Testar um endereço" dentro do editor:** botão flutuante no topo-direito; digita um endereço e
+  mostra em qual área ELE CAIRIA (testando contra o que está na tela agora, ainda não salvo) ou se fica
+  fora das áreas pintadas — útil pra conferir sem fazer pedido de verdade. Só testa contra zonas (não
+  vê as faixas por distância, que este editor não carrega); avisa isso explicitamente quando não acha
+  zona cobrindo.
+- **Limite de bairro (além de município):** a busca de endereço já desenhava o contorno pontilhado +
+  "pintar o município inteiro" via `polygon_geojson` do Nominatim; agora o mesmo mecanismo vale pra
+  bairro/suburb (campo `limite` da API passou a vir também pra `tipo === "bairro"`).
+- **Fora do escopo desta rodada, nunca prometido:** POIs coloridos por categoria e escudo de rodovia
+  numerado (sem dataset utilizável nos tiles vetoriais grátis que o editor usa), distância real por rua
+  (exigiria contratar um serviço de rota), histórico completo com quem mudou e quando (só o 1 nível
+  pedido), compressão da grade pra município gigantesco (testado até ~193 mil células de bbox sem
+  travar, não testado além disso).
+- Testado: `tsc`/`eslint` limpos, `vitest` de `src/lib/entrega` (48 testes, incluindo exclusão e
+  resumoCobertura novos) passando, migration testada no banco real (`loja-teste`, transação revertida):
+  exclusão bloqueando pedido de verdade. Playwright confirmou satélite como padrão na abertura, toggle
+  de exclusão escondendo os campos certos e marcando "sem entrega" no card, "Testar endereço" acertando
+  a zona de exclusão, e "Salvar cenário" aparecendo na lista. **NÃO testado:** cenários/desfazer
+  publicação persistindo de ponta a ponta contra o Supabase real (só a lógica de salvar-config.ts, que
+  reaproveita o mesmo caminho de sempre); toque físico em celular.
+
 ## Área de entrega desenhada no mapa (29/12/2026) — publicado e migration aplicada em 29/12 (histórico: o editor de polígono abaixo foi SUBSTITUÍDO em 31/12 pelo pincel 3D acima)
 
 Configurações > Entrega ganhou "Áreas no mapa (opcional)": desenhar o contorno de um bairro/condomínio

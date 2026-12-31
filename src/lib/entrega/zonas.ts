@@ -23,6 +23,14 @@ export interface ZonaEntrega {
   pedido_minimo?: number;
   tempo_estimado_min?: number;
   ativa?: boolean;
+  /** zona de exclusão: "não entrego aqui", vence qualquer outra zona/faixa, não cobra nada */
+  exclusao?: boolean;
+}
+
+/** Resultado de zonaDoPonto quando o ponto cai numa zona de exclusão (prioridade sobre tudo). */
+export interface ZonaExclusao {
+  exclusao: true;
+  nome: string;
 }
 
 const arred2 = (n: number) => Math.round(n * 100) / 100;
@@ -60,9 +68,11 @@ export function normalizarZonas(bruto: unknown): ZonaEntrega[] {
         new Set(celulasBrutas.filter((c): c is string => typeof c === "string" && /^-?\d+,-?\d+$/.test(c))),
       );
       const nome = typeof o.nome === "string" ? o.nome.trim().slice(0, 60) : "";
-      const taxa = Number(o.taxa);
+      const exclusao = o.exclusao === true;
+      const taxa = exclusao ? 0 : Number(o.taxa);
       if (!nome || celulas.length < 1 || !Number.isFinite(taxa) || taxa < 0) return null;
       const zona: ZonaEntrega = { nome, celulas, taxa: arred2(taxa), ativa: o.ativa !== false };
+      if (exclusao) zona.exclusao = true;
       if (typeof o.pedido_minimo === "number" && o.pedido_minimo >= 0 && o.pedido_minimo <= 10000) zona.pedido_minimo = arred2(o.pedido_minimo);
       if (typeof o.tempo_estimado_min === "number" && o.tempo_estimado_min > 0 && o.tempo_estimado_min <= 999) zona.tempo_estimado_min = Math.round(o.tempo_estimado_min);
       return zona;
@@ -77,7 +87,7 @@ export function validarZonas(zonas: ZonaEntrega[]): string | null {
   for (const z of zonas) {
     if (!z.nome.trim()) return "Dê um nome a cada área (ex.: o nome do bairro).";
     if (z.celulas.length < 1) return `Pinte pelo menos uma célula na área "${z.nome}".`;
-    if (!(z.taxa >= 0 && z.taxa <= 10000)) return `A taxa da área "${z.nome}" é inválida.`;
+    if (!z.exclusao && !(z.taxa >= 0 && z.taxa <= 10000)) return `A taxa da área "${z.nome}" é inválida.`;
     const chave = z.nome.trim().toLowerCase();
     if (vistos.has(chave)) return `Há duas áreas chamadas "${z.nome}".`;
     vistos.add(chave);
@@ -90,18 +100,60 @@ export function validarZonas(zonas: ZonaEntrega[]): string | null {
   return null;
 }
 
-/** A primeira zona ativa (na ordem da lista) cuja grade contém a célula do ponto, ou null. */
+/**
+ * A zona de exclusão (qualquer posição na lista, vence sempre) ou, senão, a primeira zona comum
+ * ativa (na ordem da lista) cuja grade contém a célula do ponto; null se nada cobre o ponto.
+ */
 export function zonaDoPonto(
   zonas: ZonaEntrega[],
   origem: { lat: number; lng: number } | null,
   lat: number | null | undefined,
   lng: number | null | undefined,
-): ZonaEntrega | null {
+): ZonaEntrega | ZonaExclusao | null {
   if (!origem || lat == null || lng == null || !Number.isFinite(lat) || !Number.isFinite(lng)) return null;
   const [linha, coluna] = celulaDoPonto(origem.lat, origem.lng, lat, lng);
   const chave = chaveCelula(linha, coluna);
   for (const z of zonas) {
-    if (z.ativa !== false && z.celulas.includes(chave)) return z;
+    if (z.ativa !== false && z.exclusao && z.celulas.includes(chave)) return { exclusao: true, nome: z.nome };
+  }
+  for (const z of zonas) {
+    if (z.ativa !== false && !z.exclusao && z.celulas.includes(chave)) return z;
   }
   return null;
+}
+
+export function zonaEdicaoParaEntrega(zs: { nome: string; taxa: string; exclusao?: boolean; celulas: string[]; ativa: boolean }[]): ZonaEntrega[] {
+  return zs.map((z) => ({ nome: z.nome, taxa: z.exclusao ? 0 : Number(z.taxa.replace(",", ".")) || 0, celulas: z.celulas, ativa: z.ativa, ...(z.exclusao && { exclusao: true }) }));
+}
+
+export interface ResumoCobertura {
+  totalZonas: number;
+  totalCelulas: number;
+  /** área aproximada em km², pela contagem de células × tamanho da célula */
+  areaKm2: number;
+  taxaMenor: number | null;
+  taxaMaior: number | null;
+  avisos: string[];
+}
+
+/** Resumo de cobertura + avisos (não bloqueiam, só alertam) ao salvar as áreas. */
+export function resumoCobertura(zonas: ZonaEntrega[], tamanhoM = TAMANHO_CELULA_M): ResumoCobertura {
+  const ativas = zonas.filter((z) => z.ativa !== false);
+  const totalCelulas = new Set(ativas.flatMap((z) => z.celulas)).size;
+  const areaCelulaKm2 = (tamanhoM * tamanhoM) / 1_000_000;
+  const comuns = ativas.filter((z) => !z.exclusao);
+  const taxas = comuns.map((z) => z.taxa);
+  const avisos: string[] = [];
+  for (const z of comuns) {
+    if (!(z.taxa > 0)) avisos.push(`A área "${z.nome}" está sem taxa (R$ 0).`);
+    if (z.celulas.length === 1) avisos.push(`A área "${z.nome}" tem só 1 célula pintada — confira se não faltou pintar o resto.`);
+  }
+  return {
+    totalZonas: comuns.length,
+    totalCelulas,
+    areaKm2: Math.round(totalCelulas * areaCelulaKm2 * 100) / 100,
+    taxaMenor: taxas.length ? Math.min(...taxas) : null,
+    taxaMaior: taxas.length ? Math.max(...taxas) : null,
+    avisos,
+  };
 }

@@ -20,5 +20,5 @@ export async function POST(request: Request) {
 
   const r = await salvarConfigEntrega(supabase, c.lojaId, c);
   if (!r.ok) return NextResponse.json({ error: r.error }, { status: r.status });
-  return NextResponse.json({ ok: true, aviso: r.aviso });
+  return NextResponse.json({ ok: true, aviso: r.aviso, zonas: r.zonas, zonasAnterior: r.zonasAnterior, cenarios: r.cenarios });
 }

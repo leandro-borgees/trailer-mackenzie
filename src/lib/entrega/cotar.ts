@@ -64,6 +64,9 @@ export async function cotarEntrega(cfg: ConfigEntrega, entrada: EnderecoEntrada)
 
   // zona desenhada no mapa que cobre o endereço vence a faixa por distância
   const zona = zonaDoPonto(normalizarZonas(cfg.zonas_entrega), { lat: cfg.loja_lat, lng: cfg.loja_lng }, endereco.lat, endereco.lng);
+  if (zona && "exclusao" in zona) {
+    return { ok: false, motivo: "fora_da_area", mensagem: "Não entregamos nesse endereço." };
+  }
   if (zona) {
     return {
       ok: true,

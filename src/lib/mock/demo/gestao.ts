@@ -109,6 +109,8 @@ export const demoEntrega: ConfigEntregaAdmin = {
   raioMaxKm: 8,
   faixas: [{ ate_km: 2, taxa: 5 }, { ate_km: 5, taxa: 8, pedido_minimo: 30 }, { ate_km: 8, taxa: 13, pedido_minimo: 50 }],
   zonas: [],
+  zonasAnterior: [],
+  cenarios: [],
   pedidoMinimo: 20,
   acrescimoMin: 20,
   localizada: true,

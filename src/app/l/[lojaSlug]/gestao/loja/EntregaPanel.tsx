@@ -4,13 +4,25 @@ import { useState } from "react";
 import { MapPin, Plus, Trash2 } from "lucide-react";
 import { Panel, PanelHeader } from "@/components/admin/teifood/shared";
 import { CORES_ZONA } from "@/components/mapa/MapaZonasPintura";
-import { EditorAreasEntrega, type ZonaEdicao } from "@/components/mapa/EditorAreasEntrega";
+import { EditorAreasEntrega, type CenarioEdicao, type ZonaEdicao } from "@/components/mapa/EditorAreasEntrega";
 import { Button } from "@/components/ui/shadcn/button";
 import { Input } from "@/components/ui/shadcn/input";
 import { Switch } from "@/components/ui/shadcn/switch";
 import type { ConfigEntregaAdmin } from "@/lib/data/loja-config";
 import { validarFaixas } from "@/lib/entrega/faixas";
-import { validarZonas } from "@/lib/entrega/zonas";
+import { validarZonas, type ZonaEntrega } from "@/lib/entrega/zonas";
+
+function zonaEntregaParaEdicao(z: ZonaEntrega): ZonaEdicao {
+  return {
+    nome: z.nome,
+    taxa: paraTexto(z.taxa),
+    minimo: z.pedido_minimo !== undefined ? paraTexto(z.pedido_minimo) : undefined,
+    tempoMin: z.tempo_estimado_min != null ? String(z.tempo_estimado_min) : undefined,
+    celulas: z.celulas,
+    ativa: z.ativa !== false,
+    ...(z.exclusao && { exclusao: true }),
+  };
+}
 
 interface FaixaEdicao {
   ate: string;
@@ -40,26 +52,31 @@ export function EntregaPanel({ lojaId, inicial }: { lojaId: string; inicial: Con
   );
   const [minimo, setMinimo] = useState(paraTexto(inicial.pedidoMinimo));
   const [acrescimo, setAcrescimo] = useState(String(inicial.acrescimoMin));
-  const [zonas, setZonas] = useState<ZonaEdicao[]>(
-    inicial.zonas.map((z) => ({
-      nome: z.nome,
-      taxa: paraTexto(z.taxa),
-      minimo: z.pedido_minimo !== undefined ? paraTexto(z.pedido_minimo) : undefined,
-      tempoMin: z.tempo_estimado_min != null ? String(z.tempo_estimado_min) : undefined,
-      celulas: z.celulas,
-      ativa: z.ativa !== false,
-    })),
-  );
+  const [zonas, setZonas] = useState<ZonaEdicao[]>(inicial.zonas.map(zonaEntregaParaEdicao));
+  const [zonasAnterior, setZonasAnterior] = useState<ZonaEdicao[]>(inicial.zonasAnterior.map(zonaEntregaParaEdicao));
+  const [cenarios, setCenarios] = useState<CenarioEdicao[]>(inicial.cenarios.map((c) => ({ nome: c.nome, zonas: c.zonas.map(zonaEntregaParaEdicao) })));
   const [editorAberto, setEditorAberto] = useState(false);
   const [salvando, setSalvando] = useState(false);
   const [msg, setMsg] = useState<{ tipo: "sucesso" | "erro"; texto: string } | null>(null);
 
-  const atual = JSON.stringify([ativa, raio, faixas, minimo, acrescimo, zonas]);
+  const atual = JSON.stringify([ativa, raio, faixas, minimo, acrescimo, zonas, cenarios]);
   const [salvo, setSalvo] = useState(atual);
   // sem localização, salvar de novo é o jeito de procurar pelo CEP
   const pendente = atual !== salvo || (ativa && !inicial.localizada);
 
   const setFaixa = (i: number, parcial: Partial<FaixaEdicao>) => setFaixas((f) => f.map((x, j) => (j === i ? { ...x, ...parcial } : x)));
+
+  function paraZonasRaw(zs: ZonaEdicao[]) {
+    return zs.map((z) => ({
+      nome: z.nome.trim(),
+      celulas: z.celulas,
+      taxa: z.exclusao ? 0 : z.taxa.trim() ? paraNumero(z.taxa) : NaN,
+      ...(z.exclusao && { exclusao: true }),
+      ...(!z.exclusao && z.minimo?.trim() && { pedido_minimo: paraNumero(z.minimo) }),
+      ...(!z.exclusao && z.tempoMin?.trim() && { tempo_estimado_min: Number(z.tempoMin) }),
+      ativa: z.ativa,
+    }));
+  }
 
   async function salvar() {
     const lista = faixas.map((f) => ({
@@ -69,14 +86,8 @@ export function EntregaPanel({ lojaId, inicial }: { lojaId: string; inicial: Con
       ...(f.nome?.trim() && { nome: f.nome.trim() }),
       ...(f.tempoMin?.trim() && { tempo_estimado_min: Number(f.tempoMin) }),
     }));
-    const listaZonas = zonas.map((z) => ({
-      nome: z.nome.trim(),
-      celulas: z.celulas,
-      taxa: z.taxa.trim() ? paraNumero(z.taxa) : NaN,
-      ...(z.minimo?.trim() && { pedido_minimo: paraNumero(z.minimo) }),
-      ...(z.tempoMin?.trim() && { tempo_estimado_min: Number(z.tempoMin) }),
-      ativa: z.ativa,
-    }));
+    const listaZonas = paraZonasRaw(zonas);
+    const listaCenarios = cenarios.map((c) => ({ nome: c.nome, zonas: paraZonasRaw(c.zonas) }));
     const geral = minimo.trim() ? paraNumero(minimo) : 0;
     if (ativa) {
       if (lista.length === 0 && listaZonas.length === 0) {
@@ -111,14 +122,22 @@ export function EntregaPanel({ lojaId, inicial }: { lojaId: string; inicial: Con
           raioMaxKm: raio.trim() ? paraNumero(raio) : null,
           faixas: lista,
           zonas: listaZonas,
+          cenarios: listaCenarios,
           pedidoMinimo: geral,
           visto,
           acrescimoMin: acrescimo.trim() ? Number(acrescimo) : 20,
         }),
       });
-      const j = (await r.json().catch(() => ({}))) as { error?: string; aviso?: string | null };
+      const j = (await r.json().catch(() => ({}))) as {
+        error?: string;
+        aviso?: string | null;
+        zonas?: ZonaEntrega[];
+        zonasAnterior?: ZonaEntrega[];
+        cenarios?: { nome: string; zonas: ZonaEntrega[] }[];
+      };
       if (!r.ok) throw new Error(j.error ?? "Não deu pra salvar agora. Tente de novo.");
       setVisto({ faixas: lista, pedidoMinimo: geral });
+      if (j.zonasAnterior) setZonasAnterior(j.zonasAnterior.map(zonaEntregaParaEdicao));
       setSalvo(atual);
       setMsg({
         tipo: j.aviso ? "erro" : "sucesso",
@@ -266,9 +285,12 @@ export function EntregaPanel({ lojaId, inicial }: { lojaId: string; inicial: Con
         <EditorAreasEntrega
           origem={inicial.lojaLat != null && inicial.lojaLng != null ? { lat: inicial.lojaLat, lng: inicial.lojaLng } : null}
           zonasIniciais={zonas}
+          zonasAnteriores={zonasAnterior}
+          cenariosIniciais={cenarios}
           onFechar={() => setEditorAberto(false)}
-          onSalvar={(novas) => {
+          onSalvar={(novas, novosCenarios) => {
             setZonas(novas);
+            setCenarios(novosCenarios);
             setEditorAberto(false);
           }}
         />

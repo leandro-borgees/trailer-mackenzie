@@ -4,7 +4,30 @@
 // com busca/pílulas/card de zonas flutuando por cima (sem sidebar, sem formulário em volta). Abre
 // centralizado na loja; some ao Salvar/Descartar, devolvendo (ou não) a lista de zonas pro chamador.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Box, Building2, Compass, Eraser, Hand, Layers, Loader2, MapPin, Minus, MoreVertical, Paintbrush, PaintBucket, Plus, Redo2, Route, Search, Undo2, X } from "lucide-react";
+import {
+  AlertTriangle,
+  Ban,
+  Box,
+  Building2,
+  Compass,
+  Eraser,
+  Hand,
+  History,
+  Layers,
+  Loader2,
+  MapPin,
+  Minus,
+  MoreVertical,
+  Paintbrush,
+  PaintBucket,
+  Plus,
+  Redo2,
+  Route,
+  Search,
+  Sparkles,
+  Undo2,
+  X,
+} from "lucide-react";
 import { Button } from "@/components/ui/shadcn/button";
 import { Input } from "@/components/ui/shadcn/input";
 import { Switch } from "@/components/ui/shadcn/switch";
@@ -17,7 +40,7 @@ import {
   type ModoMapa,
   type TamanhoPincel,
 } from "@/components/mapa/MapaZonasPintura";
-import { celulaDoPonto, chaveCelula, limitesCelula, TAMANHO_CELULA_M } from "@/lib/entrega/zonas";
+import { celulaDoPonto, chaveCelula, limitesCelula, resumoCobertura, TAMANHO_CELULA_M, zonaDoPonto, zonaEdicaoParaEntrega } from "@/lib/entrega/zonas";
 
 export interface ZonaEdicao {
   nome: string;
@@ -26,7 +49,16 @@ export interface ZonaEdicao {
   tempoMin?: string;
   celulas: string[];
   ativa: boolean;
+  /** zona de exclusão: "não entrego aqui", vence qualquer outra zona/faixa, prioridade sobre tudo */
+  exclusao?: boolean;
 }
+
+export interface CenarioEdicao {
+  nome: string;
+  zonas: ZonaEdicao[];
+}
+
+const LS_ESTILO_MAPA = "teifood_editor_mapa_estilo";
 
 interface ResultadoBusca {
   lat: number;
@@ -68,6 +100,8 @@ function distanciaKm(lat1: number, lng1: number, lat2: number, lng2: number): nu
 export function EditorAreasEntrega({
   origem,
   zonasIniciais,
+  zonasAnteriores = [],
+  cenariosIniciais = [],
   onSalvar,
   onFechar,
 }: {
@@ -75,23 +109,45 @@ export function EditorAreasEntrega({
    * (sem âncora, a grade e a pintura não funcionam: ver bloqueio logo abaixo). */
   origem: { lat: number; lng: number } | null;
   zonasIniciais: ZonaEdicao[];
-  onSalvar: (zonas: ZonaEdicao[]) => void;
+  /** snapshot de antes do último salvamento, pra "Desfazer a última publicação" (histórico simples). */
+  zonasAnteriores?: ZonaEdicao[];
+  /** cenários (pré-configurações) já salvos, ex. "dia normal"/"chuva"/"evento". */
+  cenariosIniciais?: CenarioEdicao[];
+  onSalvar: (zonas: ZonaEdicao[], cenarios: CenarioEdicao[]) => void;
   onFechar: () => void;
 }) {
   const [zonas, setZonas] = useState<ZonaEdicao[]>(zonasIniciais);
+  const [cenarios, setCenarios] = useState<CenarioEdicao[]>(cenariosIniciais);
   const [zonaAtivaIdx, setZonaAtivaIdx] = useState<number | null>(zonasIniciais.length > 0 ? 0 : null);
   const [modo, setModo] = useState<ModoMapa>("pintar");
   const [pincel, setPincel] = useState<TamanhoPincel>("m");
   const [desfazerPilha, setDesfazerPilha] = useState<{ idx: number; celulas: string[] }[]>([]);
   const [refazerPilha, setRefazerPilha] = useState<{ idx: number; celulas: string[] }[]>([]);
   const [menuAberto, setMenuAberto] = useState(false);
+  const [menuCenarios, setMenuCenarios] = useState(false);
+  const [novoCenarioNome, setNovoCenarioNome] = useState("");
+  const [confirmarDesfazerPublicacao, setConfirmarDesfazerPublicacao] = useState(false);
   const [confirmarFechar, setConfirmarFechar] = useState(false);
-  const [estadoMapa, setEstadoMapa] = useState({ suportado: true, pitch3d: false, estilo: "ruas" as EstiloMapa });
+  const [estiloInicial] = useState<EstiloMapa>(() => {
+    if (typeof window === "undefined") return "satelite";
+    const salvo = window.localStorage.getItem(LS_ESTILO_MAPA);
+    return salvo === "ruas" || salvo === "satelite" ? salvo : "satelite";
+  });
+  const [estadoMapa, setEstadoMapa] = useState({ suportado: true, pitch3d: false, estilo: estiloInicial as EstiloMapa });
   const [limiteMunicipio, setLimiteMunicipio] = useState<{ nome: string; anel: [number, number][] } | null>(null);
   const mapaRef = useRef<MapaZonasPinturaRef>(null);
   const tracoEmAndamentoRef = useRef<{ idx: number; celulas: string[] } | null>(null);
 
-  const temAlteracao = useMemo(() => JSON.stringify(zonas) !== JSON.stringify(zonasIniciais), [zonas, zonasIniciais]);
+  // satélite é o padrão aprovado pelo dono; quem troca pra mapa claro (ou volta) não precisa trocar
+  // de novo toda vez que abre o editor — fica salvo neste aparelho.
+  useEffect(() => {
+    if (typeof window !== "undefined") window.localStorage.setItem(LS_ESTILO_MAPA, estadoMapa.estilo);
+  }, [estadoMapa.estilo]);
+
+  const temAlteracao = useMemo(
+    () => JSON.stringify(zonas) !== JSON.stringify(zonasIniciais) || JSON.stringify(cenarios) !== JSON.stringify(cenariosIniciais),
+    [zonas, zonasIniciais, cenarios, cenariosIniciais],
+  );
 
   function pedirFechar() {
     if (temAlteracao) setConfirmarFechar(true);
@@ -213,13 +269,33 @@ export function EditorAreasEntrega({
   function aoAcharLugar(r: ResultadoBusca) {
     if (r.tipo === "municipio" && r.bbox) mapaRef.current?.enquadrar(r.bbox[0], r.bbox[1]);
     else mapaRef.current?.irPara(r.lat, r.lng, r.tipo === "bairro" ? 15 : 17);
-    if (r.tipo === "municipio" && r.limite) {
+    if ((r.tipo === "municipio" || r.tipo === "bairro") && r.limite) {
       setLimiteMunicipio({ nome: r.nome, anel: r.limite });
       mapaRef.current?.desenharLimite(r.limite);
     } else {
       setLimiteMunicipio(null);
       mapaRef.current?.desenharLimite(null);
     }
+  }
+
+  const resumo = useMemo(() => resumoCobertura(zonaEdicaoParaEntrega(zonas)), [zonas]);
+
+  function aplicarCenario(c: CenarioEdicao) {
+    setZonas(c.zonas);
+    setZonaAtivaIdx(c.zonas.length > 0 ? 0 : null);
+    setMenuCenarios(false);
+  }
+  function salvarCenarioAtual() {
+    const nome = novoCenarioNome.trim();
+    if (!nome) return;
+    setCenarios((cs) => {
+      const semEsse = cs.filter((c) => c.nome.toLowerCase() !== nome.toLowerCase());
+      return [...semEsse, { nome, zonas }].slice(0, 10);
+    });
+    setNovoCenarioNome("");
+  }
+  function excluirCenario(nome: string) {
+    setCenarios((cs) => cs.filter((c) => c.nome !== nome));
   }
 
   // bloqueante: sem a loja geocodificada não há âncora pra grade (o mapa cairia no país inteiro e a
@@ -255,6 +331,7 @@ export function EditorAreasEntrega({
         onFimTraco={aoFimTraco}
         corPincel={corAtiva}
         onEstado={setEstadoMapa}
+        estiloInicial={estiloInicial}
       />
 
       {/* busca, topo-esquerda */}
@@ -330,7 +407,11 @@ export function EditorAreasEntrega({
               >
                 <span className="size-3 shrink-0 rounded-full" style={{ background: CORES_ZONA[i % CORES_ZONA.length], opacity: z.ativa ? 1 : 0.4 }} />
                 <span className="flex-1 truncate font-semibold text-gray-800">{z.nome || `Área ${i + 1}`}</span>
-                <span className="shrink-0 text-xs text-gray-500">{z.taxa.trim() ? `R$ ${z.taxa}` : "—"}</span>
+                {z.exclusao ? (
+                  <span className="shrink-0 text-xs font-semibold text-red-600">sem entrega</span>
+                ) : (
+                  <span className="shrink-0 text-xs text-gray-500">{z.taxa.trim() ? `R$ ${z.taxa}` : "—"}</span>
+                )}
                 <span className="shrink-0 text-gray-400">›</span>
               </button>
             </li>
@@ -386,6 +467,54 @@ export function EditorAreasEntrega({
               <button type="button" onClick={limparTudo} className="min-h-9 w-full rounded-lg text-left text-sm font-semibold text-red-600">
                 Limpar tudo desta área
               </button>
+              <div className="my-1.5 border-t border-gray-200" />
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuCenarios((v) => !v);
+                  setMenuAberto(false);
+                }}
+                className="flex min-h-9 w-full items-center gap-1.5 rounded-lg px-2 text-left text-xs font-semibold text-gray-700 hover:bg-gray-50"
+              >
+                <Sparkles className="size-4 shrink-0" /> Cenários (dia normal, chuva, evento…)
+              </button>
+              {zonasAnteriores.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setConfirmarDesfazerPublicacao(true);
+                    setMenuAberto(false);
+                  }}
+                  className="flex min-h-9 w-full items-center gap-1.5 rounded-lg px-2 text-left text-xs font-semibold text-gray-700 hover:bg-gray-50"
+                >
+                  <History className="size-4 shrink-0" /> Desfazer a última publicação
+                </button>
+              )}
+            </div>
+          )}
+          {menuCenarios && (
+            <div className="absolute bottom-full left-0 right-0 z-20 mb-1 rounded-xl border border-gray-200 bg-white p-2 shadow-lg">
+              <p className="px-1 pb-1 text-xs font-semibold text-gray-500">Cenários salvos</p>
+              {cenarios.length === 0 && <p className="px-1 pb-2 text-xs text-gray-400">Nenhum ainda. Monte as áreas e salve um cenário abaixo.</p>}
+              <ul className="mb-2 space-y-1">
+                {cenarios.map((c) => (
+                  <li key={c.nome} className="flex items-center gap-1">
+                    <button type="button" onClick={() => aplicarCenario(c)} className="min-h-8 flex-1 truncate rounded-lg px-2 text-left text-xs font-semibold text-gray-700 hover:bg-gray-50">
+                      {c.nome} <span className="text-gray-400">({c.zonas.length} área{c.zonas.length === 1 ? "" : "s"})</span>
+                    </button>
+                    <button type="button" aria-label={`Excluir cenário ${c.nome}`} onClick={() => excluirCenario(c.nome)} className="flex size-8 shrink-0 items-center justify-center rounded-lg text-red-500 hover:bg-red-50">
+                      <X className="size-3.5" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <div className="flex gap-1">
+                <Input value={novoCenarioNome} onChange={(e) => setNovoCenarioNome(e.target.value)} placeholder="Ex.: Chuva forte" className="h-9 text-xs" />
+                <Button type="button" size="sm" variant="outline" disabled={!novoCenarioNome.trim()} onClick={salvarCenarioAtual}>
+                  Salvar
+                </Button>
+              </div>
+              <p className="mt-1.5 px-1 text-[11px] text-gray-400">Salva as áreas de agora com este nome. Aplicar um cenário troca as áreas da tela (confirme em &quot;Salvar áreas&quot;).</p>
             </div>
           )}
         </div>
@@ -409,20 +538,34 @@ export function EditorAreasEntrega({
               <span className="text-xs font-semibold text-gray-500">Nome da área</span>
               <Input value={zonaAtiva.nome} onChange={(e) => setZona(zonaAtivaIdx!, { nome: e.target.value })} placeholder="Ex.: Vila Godinho" />
             </label>
-            <div className="grid grid-cols-2 gap-2">
-              <label className="block space-y-1">
-                <span className="text-xs font-semibold text-gray-500">Taxa (R$)</span>
-                <Input inputMode="decimal" value={zonaAtiva.taxa} onChange={(e) => setZona(zonaAtivaIdx!, { taxa: e.target.value })} />
-              </label>
-              <label className="block space-y-1">
-                <span className="text-xs font-semibold text-gray-500">Tempo (min)</span>
-                <Input inputMode="numeric" value={zonaAtiva.tempoMin ?? ""} onChange={(e) => setZona(zonaAtivaIdx!, { tempoMin: e.target.value })} placeholder="Ex.: 45" />
-              </label>
-            </div>
-            <label className="block space-y-1">
-              <span className="text-xs font-semibold text-gray-500">Pedido mínimo (opcional)</span>
-              <Input inputMode="decimal" value={zonaAtiva.minimo ?? ""} onChange={(e) => setZona(zonaAtivaIdx!, { minimo: e.target.value })} placeholder="Geral da loja" />
+            <label className="flex items-center gap-2 rounded-lg bg-red-50 px-2 py-1.5 text-sm">
+              <Switch
+                aria-label="Zona de exclusão"
+                checked={!!zonaAtiva.exclusao}
+                onCheckedChange={(v) => setZona(zonaAtivaIdx!, { exclusao: v })}
+              />
+              <span className="flex items-center gap-1 text-red-700">
+                <Ban className="size-3.5" /> Zona de exclusão (não entrego aqui)
+              </span>
             </label>
+            {!zonaAtiva.exclusao && (
+              <div className="grid grid-cols-2 gap-2">
+                <label className="block space-y-1">
+                  <span className="text-xs font-semibold text-gray-500">Taxa (R$)</span>
+                  <Input inputMode="decimal" value={zonaAtiva.taxa} onChange={(e) => setZona(zonaAtivaIdx!, { taxa: e.target.value })} />
+                </label>
+                <label className="block space-y-1">
+                  <span className="text-xs font-semibold text-gray-500">Tempo (min)</span>
+                  <Input inputMode="numeric" value={zonaAtiva.tempoMin ?? ""} onChange={(e) => setZona(zonaAtivaIdx!, { tempoMin: e.target.value })} placeholder="Ex.: 45" />
+                </label>
+              </div>
+            )}
+            {!zonaAtiva.exclusao && (
+              <label className="block space-y-1">
+                <span className="text-xs font-semibold text-gray-500">Pedido mínimo (opcional)</span>
+                <Input inputMode="decimal" value={zonaAtiva.minimo ?? ""} onChange={(e) => setZona(zonaAtivaIdx!, { minimo: e.target.value })} placeholder="Geral da loja" />
+              </label>
+            )}
             <div className="flex items-center justify-between pt-1">
               <label className="flex items-center gap-2 text-sm">
                 <Switch aria-label="Área ativa" checked={zonaAtiva.ativa} onCheckedChange={(v) => setZona(zonaAtivaIdx!, { ativa: v })} />
@@ -442,10 +585,25 @@ export function EditorAreasEntrega({
           </div>
         )}
 
-        <p className="mt-3 border-t border-gray-200 pt-2 text-xs font-semibold text-gray-400">
-          {zonas.length} área{zonas.length === 1 ? "" : "s"} · {totalCelulas} célula{totalCelulas === 1 ? "" : "s"}
-        </p>
+        <div className="mt-3 border-t border-gray-200 pt-2">
+          <p className="text-xs font-semibold text-gray-400">
+            {resumo.totalZonas} área{resumo.totalZonas === 1 ? "" : "s"} · {totalCelulas} célula{totalCelulas === 1 ? "" : "s"} · ~{resumo.areaKm2} km²
+            {resumo.taxaMenor != null && (
+              <>
+                {" "}
+                · R$ {resumo.taxaMenor === resumo.taxaMaior ? resumo.taxaMenor.toFixed(2).replace(".", ",") : `${resumo.taxaMenor.toFixed(2).replace(".", ",")}–${resumo.taxaMaior!.toFixed(2).replace(".", ",")}`}
+              </>
+            )}
+          </p>
+          {resumo.avisos.map((a, i) => (
+            <p key={i} className="mt-1 flex items-start gap-1 text-[11px] font-semibold text-amber-700">
+              <AlertTriangle className="mt-0.5 size-3 shrink-0" /> {a}
+            </p>
+          ))}
+        </div>
       </div>
+
+      <TestarEndereco origem={origem} zonas={zonas} />
 
       {/* controles do canto, flutuantes inferior-direito (estilo Google): localização, Satélite, bússola, 3D e zoom */}
       {estadoMapa.suportado && (
@@ -506,11 +664,24 @@ export function EditorAreasEntrega({
           <Button type="button" variant="ghost" className="rounded-full" onClick={pedirFechar}>
             Descartar
           </Button>
-          <Button type="button" variant="aceitar" className="rounded-full" onClick={() => onSalvar(zonas)}>
+          <Button type="button" variant="aceitar" className="rounded-full" onClick={() => onSalvar(zonas, cenarios)}>
             Salvar áreas
           </Button>
         </div>
       </div>
+
+      <ConfirmarExclusao
+        aberto={confirmarDesfazerPublicacao}
+        titulo="Desfazer a última publicação de áreas?"
+        descricao="As áreas voltam pra como estavam antes do último &quot;Salvar entrega&quot;. O que você mudou nesta sessão se perde."
+        rotulo="Desfazer"
+        onCancelar={() => setConfirmarDesfazerPublicacao(false)}
+        onConfirmar={() => {
+          setZonas(zonasAnteriores);
+          setZonaAtivaIdx(zonasAnteriores.length > 0 ? 0 : null);
+          setConfirmarDesfazerPublicacao(false);
+        }}
+      />
 
       <ConfirmarExclusao
         aberto={confirmarFechar}
@@ -655,6 +826,96 @@ function BuscaEndereco({ origem, onAchar }: { origem: { lat: number; lng: number
         </ul>
       )}
       {erro && <p className="absolute left-3 top-full mt-1 text-xs font-semibold text-red-600">{erro}</p>}
+    </div>
+  );
+}
+
+/** Botão flutuante "Testar endereço": digita um endereço e mostra em qual área (do que está na tela
+ * AGORA, ainda não salvo) ele cairia, ou se fica fora delas — pra conferir sem fazer pedido de
+ * verdade. Só testa contra as zonas pintadas; fora delas, cai na faixa por distância (se houver),
+ * que este editor não enxerga, então avisa isso em vez de inventar uma resposta. */
+function TestarEndereco({ origem, zonas }: { origem: { lat: number; lng: number }; zonas: ZonaEdicao[] }) {
+  const [aberto, setAberto] = useState(false);
+  const [texto, setTexto] = useState("");
+  const [buscando, setBuscando] = useState(false);
+  const [resultado, setResultado] = useState<{ nome: string; zona: string | null; exclusao: boolean } | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
+
+  async function testar() {
+    const q = texto.trim();
+    if (q.length < 3) return;
+    setBuscando(true);
+    setErro(null);
+    setResultado(null);
+    try {
+      const r = await fetch(`/api/entrega/buscar-endereco?q=${encodeURIComponent(q)}&lat=${origem.lat}&lng=${origem.lng}`);
+      const j = (await r.json()) as { resultados: ResultadoBusca[] };
+      const alvo = j.resultados[0];
+      if (!alvo) {
+        setErro("Não achei esse endereço.");
+        return;
+      }
+      const zona = zonaDoPonto(zonaEdicaoParaEntrega(zonas), origem, alvo.lat, alvo.lng);
+      if (zona && "exclusao" in zona) setResultado({ nome: alvo.nome, zona: zona.nome, exclusao: true });
+      else if (zona) setResultado({ nome: alvo.nome, zona: `${zona.nome} · R$ ${zona.taxa.toFixed(2).replace(".", ",")}`, exclusao: false });
+      else setResultado({ nome: alvo.nome, zona: null, exclusao: false });
+    } catch {
+      setErro("Não deu pra testar agora.");
+    } finally {
+      setBuscando(false);
+    }
+  }
+
+  return (
+    <div className="absolute right-3 top-16 z-10 sm:right-4 sm:top-[4.5rem]">
+      {!aberto ? (
+        <button
+          type="button"
+          onClick={() => setAberto(true)}
+          className="flex min-h-9 items-center gap-1.5 rounded-full bg-white px-3 text-xs font-bold text-gray-700 shadow-md"
+        >
+          <Search className="size-3.5" /> Testar endereço
+        </button>
+      ) : (
+        <div className="w-72 rounded-2xl bg-white p-3 shadow-lg">
+          <div className="mb-2 flex items-center justify-between">
+            <p className="text-xs font-bold text-gray-700">Testar um endereço</p>
+            <button type="button" aria-label="Fechar" onClick={() => setAberto(false)} className="flex size-6 items-center justify-center rounded-full text-gray-400 hover:bg-gray-50">
+              <X className="size-3.5" />
+            </button>
+          </div>
+          <div className="flex gap-1">
+            <Input
+              value={texto}
+              onChange={(e) => setTexto(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  testar();
+                }
+              }}
+              placeholder="Rua, bairro ou CEP"
+              className="h-9 text-xs"
+            />
+            <Button type="button" size="sm" disabled={buscando || texto.trim().length < 3} onClick={testar}>
+              {buscando ? <Loader2 className="size-3.5 animate-spin" /> : "Testar"}
+            </Button>
+          </div>
+          {erro && <p className="mt-2 text-xs font-semibold text-red-600">{erro}</p>}
+          {resultado && (
+            <p className="mt-2 text-xs text-gray-600">
+              <span className="block truncate font-semibold text-gray-800">{resultado.nome}</span>
+              {resultado.exclusao ? (
+                <span className="font-semibold text-red-600">Cai na zona &quot;{resultado.zona}&quot; — não entregamos aí.</span>
+              ) : resultado.zona ? (
+                <span className="font-semibold text-emerald-700">Cai na área &quot;{resultado.zona}&quot;.</span>
+              ) : (
+                <span>Fora das áreas pintadas na tela. Se houver faixa por distância, ela decide (este teste não vê as faixas).</span>
+              )}
+            </p>
+          )}
+        </div>
+      )}
     </div>
   );
 }
