@@ -5,6 +5,7 @@ import { cn } from "@/lib/cn";
 
 const NAV = [
   { id: "lojas", href: "/super-admin", rotulo: "Lojas" },
+  { id: "vendas", href: "/super-admin/vendas", rotulo: "Vendas" },
   { id: "nova", href: "/super-admin/nova", rotulo: "Nova loja" },
   { id: "saude", href: "/super-admin/saude", rotulo: "Saúde do sistema" },
 ] as const;
