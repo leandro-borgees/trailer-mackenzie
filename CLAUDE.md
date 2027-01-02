@@ -1332,6 +1332,18 @@ coluna que o código não aceita de verdade.
 ## Redesenho pelos modelos (28/12/2026) — publicado em 28/12
 Telas do painel, cliente e acesso refeitas sobre os 59 modelos do dono, sem mudar banco, API, pagamento ou fluxo de pedido. Novo: `/gestao/avisos` (lista o que `/api/avisos` já devolvia) e `components/ui/PainelAcesso.tsx` (entrar e recuperar senha). Desvios de propósito: barra do cliente só com ícones; sem textos de apoio; sem "marcar como lidos", "12 pedidos, cliente desde" nem interruptor de canal (não há dado); sugestões do assistente só preenchem o campo (algumas mudanças valem na hora). Conferido só em modo demonstração.
 
+## Super admin: vendas por loja (02/01/2027) — publicado e migration aplicada em 02/01
+
+Pedido do dono: enxergar todas as lojas que usam o sistema, vendas de cada uma e o que mais vendem, pra conhecer melhor
+os clientes (lojistas). `/super-admin/vendas`: lista todas as lojas com pedidos/faturamento/ticket médio do período
+(7/30/90 dias); cada linha expande e mostra mais vendidos, canal (site/iFood/balcão/…) e forma de pagamento daquela
+loja. RPCs `super_admin_resumo_lojas(dias)` e `super_admin_detalhe_loja(loja_id, dias)` (security definer, checam
+`is_super_admin()` por dentro — a RLS normal de `pedidos` só deixa o admin DA loja ver, então o super admin precisa
+dessas funções pra ver todas de uma vez; nunca expõem linha de pedido nem dado de cliente, só números agregados).
+Migration `supabase/migrations-aplicadas/2027-02-03_super_admin_vendas.sql` aplicada em produção. Testado com sessão
+simulada no banco real (super admin vê as 4 lojas com dado real; outro usuário é recusado). NÃO testado logado pelo
+navegador.
+
 ## Proporção das cores (28/12/2026), vale sobre o que diz antes sobre botão e navegação em café
 
 Pedido do dono: menos marrom. Mostarda (`--mv-botao`, texto café) é a cor de AÇÃO, um botão principal por tela; os demais são `outline`.
