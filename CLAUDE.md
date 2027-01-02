@@ -1344,6 +1344,15 @@ Migration `supabase/migrations-aplicadas/2027-02-03_super_admin_vendas.sql` apli
 simulada no banco real (super admin vê as 4 lojas com dado real; outro usuário é recusado). NÃO testado logado pelo
 navegador.
 
+**Tela de detalhe por loja (02/01/2027, mesmo dia, retorno do dono: "essa visãozinha tá muito porca"):** a lista
+passou a levar pra `/super-admin/vendas/[slug]`, uma página própria por loja (PageHeader, Indicadores, painéis —
+sem cartão dentro de cartão), em vez do accordion inline. RPC `super_admin_detalhe_loja` ganhou `mes_atual`
+(faturamento/pedidos do mês corrente, calendário, fuso de São Paulo — fixo, não muda com o período escolhido) e
+`por_dia` (série diária do período 7/30/90, um dia por `generate_series`, pra um gráfico de barras tipo o de
+Relatórios). Migration `2027-02-04_super_admin_detalhe_loja_por_dia.sql` aplicada e testada com dado real (AÇAÍ:
+mês corrente bateu com a soma dos dias do período de 7 dias). NÃO testado logado pelo navegador (só `tsc`/`eslint`/
+`vitest`).
+
 ## Proporção das cores (28/12/2026), vale sobre o que diz antes sobre botão e navegação em café
 
 Pedido do dono: menos marrom. Mostarda (`--mv-botao`, texto café) é a cor de AÇÃO, um botão principal por tela; os demais são `outline`.

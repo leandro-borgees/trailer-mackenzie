@@ -14,6 +14,8 @@ export interface ResumoLoja {
 export interface DetalheLoja {
   pedidos: number;
   faturamento: number;
+  mesAtual: { pedidos: number; faturamento: number };
+  porDia: { dia: string; pedidos: number; faturamento: number }[];
   produtos: { nome: string; quantidade: number; receita: number }[];
   porOrigem: { origem: string; pedidos: number; receita: number }[];
   porMetodo: { metodo: string; pedidos: number; receita: number }[];
@@ -59,6 +61,8 @@ export async function getDetalheVendasLoja(lojaId: string, dias: number): Promis
   const d = (data ?? {}) as {
     pedidos?: number;
     faturamento?: number;
+    mes_atual?: { pedidos: number; faturamento: number };
+    por_dia?: { dia: string; pedidos: number | string; faturamento: number | string }[];
     produtos?: { nome: string; quantidade: number; receita: number }[];
     por_origem?: { origem: string; pedidos: number; receita: number }[];
     por_metodo?: { metodo: string; pedidos: number; receita: number }[];
@@ -66,6 +70,8 @@ export async function getDetalheVendasLoja(lojaId: string, dias: number): Promis
   return {
     pedidos: Number(d.pedidos ?? 0),
     faturamento: Number(d.faturamento ?? 0),
+    mesAtual: { pedidos: Number(d.mes_atual?.pedidos ?? 0), faturamento: Number(d.mes_atual?.faturamento ?? 0) },
+    porDia: (d.por_dia ?? []).map((p) => ({ dia: p.dia, pedidos: Number(p.pedidos), faturamento: Number(p.faturamento) })),
     produtos: d.produtos ?? [],
     porOrigem: d.por_origem ?? [],
     porMetodo: d.por_metodo ?? [],
